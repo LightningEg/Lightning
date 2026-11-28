@@ -585,7 +585,7 @@ a.compact-row { text-decoration:none; }  /* r39: a whole row is the link; its wo
 details.compact-row { display: block; }
 details.compact-row > summary { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; cursor: pointer; }
 details.compact-row > summary > b { margin-inline-start: auto; }
-.main details.compact-row > summary::after { margin-left: 0 !important; }  /* the chevron follows the figure, not half the free space */
+.main details.compact-row > summary::after { margin-left: 0 !important; margin-right: 0 !important; }  /* the chevron follows the figure, not half the free space, in both directions */
 .compact-list:has(> details.compact-row) > div.compact-row { padding-inline-end: 22px; }  /* a plain row's figure ends where the others' do, before their chevron */
 a.compact-row:hover > span:first-child { text-decoration:underline; text-underline-offset:3px; }
 
