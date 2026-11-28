@@ -19,10 +19,12 @@ from decimal import ROUND_HALF_UP, Decimal
 from io import StringIO
 
 from lightning.accounts.domain import TYPE_SHORT, AccountType
+from lightning.categories.domain import SYSTEM_CODE
 from lightning.core.dates import fmt_date, month_of, parse_date, today
 from lightning.core.errors import ValidationError
 from lightning.core.figures import FIGURES
 from lightning.core.money import ZERO, from_e6
+from lightning.planning.schedule import describe
 from lightning.workflows.ai_analysis import AIAnalysisService
 
 # ---------------------------------------------------------------------------- what the person chooses
@@ -41,8 +43,20 @@ PRESETS = {
                  "Explain the change in what I own using the net worth bridge. Separate what I saved from what prices and "
                  "exchange rates did and from money I moved in, and tell me whether the change was something I did or "
                  "something that happened to me."),
+    "plan": ("Can I afford it before payday",
+             "Tell me what I can safely spend until my next income. Start from Safe to spend and the bills, instalments and "
+             "income ahead, say which of them matter most, whether anything looks forgotten or too high, and what I could "
+             "move or cut if money gets tight."),
+    "invest": ("Check my investments",
+               "Look at what I own and how it did. Say how my money is spread across kinds of holding and accounts, how much "
+               "of the change came from what I put in and how much from prices and exchange rates, and whether anything "
+               "looks too concentrated or idle. Do not recommend a specific security to buy or sell."),
     "own": ("My own question", "Answer the question at the end of this file."),
 }
+# The question each tab opens with when its Ask AI button is pressed (owner, 2026-11-28: one button in the header of
+# every analysis tab, its question chosen for that page). Keys are lightning.ui.sections tab keys.
+PAGE_PRESETS = {"summary": "review", "spending": "spending", "budget": "budget", "plan": "plan", "recurring": "plan",
+                "holdings": "invest", "accounts": "networth"}
 SIZES = {
     "digest": ("Digest", "The answers and the biggest drivers. No rows."),
     "standard": ("Standard", "More detail and the 40 largest income and spending rows."),
@@ -51,10 +65,13 @@ SIZES = {
 STANDARD_ROWS = 40
 FULL_ROW_CAP = 3000
 QUESTION_LIMIT = 800
-# How many entries each size shows in the ranked tables.
-LIMITS = {"digest": {"categories": 6, "counterparties": 5, "largest": 3},
-          "standard": {"categories": 12, "counterparties": 10, "largest": 8},
-          "full": {"categories": 25, "counterparties": 15, "largest": 12}}
+# How many entries each size shows in the ranked tables, and in "Your setup" (payees used in the period, saved payees
+# not used in it, bills and income ahead). The category tree is always whole: it is the vocabulary the answer must use.
+LIMITS = {"digest": {"categories": 6, "counterparties": 5, "largest": 3, "payees": 25, "unused": 0, "ahead": 10},
+          "standard": {"categories": 12, "counterparties": 10, "largest": 8, "payees": 150, "unused": 200, "ahead": 30},
+          "full": {"categories": 25, "counterparties": 15, "largest": 12, "payees": 2000, "unused": 2000, "ahead": 60}}
+AHEAD_DAYS = 45
+INDENT = "\u00a0\u00a0"     # two no-break spaces: a level of the category tree, kept by Markdown tables
 # The figures whose meaning the reader needs (Lightning's registry is the one home of these definitions).
 GLOSSARY_KEYS = ("money_in", "money_out", "net_flow", "savings_rate", "what_you_own", "net_worth", "result", "planned",
                  "spent", "left_in_plan", "safe_to_spend", "expected_by_payday", "free_cash")
@@ -84,6 +101,14 @@ GLOSSARY_OVERRIDES = {
     "safe_to_spend": "Free cash after everything promised before your next income, counting no income that has not arrived. An estimate.",
     "expected_by_payday": "Safe to spend today plus the income expected before your next payday. An estimate.",
 }
+# The plan's own words, said plainly, for a question about the budget (they were a separate Budget page prompt before).
+BUDGET_WORDS = (
+    ("Pace", "Where everyday spending should be today if it were spread evenly over the month in a straight line. Ahead "
+             "of pace means spending faster than that line; behind means slower."),
+    ("Held for", "Money or units in my accounts that belong to someone else (a relative, a friend). It is kept out of my "
+                 "income, my spending and my plan."),
+)
+BUDGET_KEYS = ("carryover", "everyday_spending", "left_in_plan_after_bills")
 SPENDING_ROLES = {"income", "expense", "refund", "expense paid externally", "dividend"}
 
 
@@ -162,6 +187,7 @@ class Names:
         self._counterparty: dict[str, str] = {}
         self._account: dict[str, str] = {}
         self._holding: dict[str, str] = {}
+        self._scheduled: dict[str, str] = {}
 
     def counterparty(self, name: str | None) -> str:
         name = cell(name)
@@ -176,6 +202,14 @@ class Names:
         index = len(self._account)
         label = chr(65 + index % 26) * (index // 26 + 1)
         return self._account.setdefault(name, f"Account {label}")
+
+    def scheduled(self, name: str | None, kind: str) -> str:
+        """A bill, loan or income's own name, or "Bill 1", "Income 1" when names are hidden (its name can hold a person's)."""
+        name = cell(name)
+        if not self.hide or not name:
+            return name
+        same = sum(1 for label in self._scheduled.values() if label.startswith(kind + " "))
+        return self._scheduled.setdefault(f"{kind}:{name}", f"{kind} {same + 1}")
 
     def scrub(self, text: str) -> str:
         """One line of free text with every known name replaced by its label (longest names first)."""
@@ -253,7 +287,38 @@ class AskAIService:
         if parse_date(end) >= today():
             facts["ahead"] = c.forecaster.forecast(today())
         facts["holdings"], _ = c.position.owned_holdings(end)
+        facts.update(self._setup(start, end))
         return facts
+
+    def _setup(self, start: str, end: str) -> dict:
+        """The person's own vocabulary, so an answer can use it: every category with what it took in the period, every
+        saved payee with its aliases, how often it was paid and where it is usually filed, and what is scheduled ahead."""
+        c, r = self.c, self.c.reporting
+        spent = {}
+        for depth in (1, 2, 3):
+            spent.update({g.code: g.value for g in r.spending_by_category(start, end, depth)})
+        usual = {row["code"]: row["usual"] for row in r.spending_vs_usual(start, end) if row.get("usual") is not None}
+        tree = [cat for cat in c.categories.tree(active_only=True)
+                if cat.parent_id is not None and not cat.code.startswith(SYSTEM_CODE)]
+        parents = {cat.parent_id for cat in tree}
+        tree = [cat for cat in tree if cat.depth > 1 or cat.id in parents]     # an empty L1 holds nothing to file under
+        paid: dict[str, set] = {}
+        for row in r.spending_lines(start, end):
+            name = (row["counterparty"] or "").strip()
+            if name:
+                paid.setdefault(name, set()).add(row["transaction_id"])
+        ahead = []
+        if parse_date(end) >= today():
+            horizon = today() + timedelta(days=AHEAD_DAYS)
+            for item in c.planning.items(active_only=True):
+                for payment in c.planning.payments(item, fmt_date(horizon), today()):
+                    if payment.outstanding and payment.due_date <= fmt_date(horizon):
+                        ahead.append(payment)
+            ahead.sort(key=lambda pay: (pay.due_date, pay.item.name.casefold()))
+        return {"tree": tree, "tree_spent": spent, "tree_usual": usual, "payees": c.counterparties.list_active(),
+                "aliases": c.counterparties.aliases_by_counterparty(), "usual_category": c.transactions.usual_categories(),
+                "paid_count": {name: len(ids) for name, ids in paid.items()}, "bills_ahead": ahead,
+                "recurring": c.planning.items(active_only=True)}
 
     # -- the rows ------------------------------------------------------------------
     def rows(self, options: AskOptions, names: Names) -> tuple[list[list[str]], int, list[str], int]:
@@ -348,6 +413,11 @@ class AskAIService:
             meaning = GLOSSARY_OVERRIDES.get(key, figure.meaning)
             equation = f" ({figure.equation})" if figure.formula and key not in GLOSSARY_OVERRIDES else ""
             add(f"- **{figure.label}**: {meaning}{equation}")
+        if options.preset == "budget":
+            out.extend(f"- **{word}**: {meaning}" for word, meaning in BUDGET_WORDS)
+            for key in BUDGET_KEYS:
+                figure = FIGURES[key]
+                add(f"- **{figure.label}**: {figure.meaning}" + (f" ({figure.equation})" if figure.formula else ""))
         add("")
         add("What the **role** column means:")
         add("")
@@ -360,6 +430,9 @@ class AskAIService:
         self._plan(out, f, options, size)
         self._owned(out, f, names, size, base)
         self._ahead(out, f, base)
+        self._category_tree(out, f, size)
+        self._payees(out, f, names, limits, base)
+        self._bills_ahead(out, f, names, limits, base)
         self._transactions(out, rows, rows_total, size, base, left_out)
 
         notices = list(f["notices"])
@@ -539,8 +612,6 @@ class AskAIService:
         for group in nw.by_class:
             add(f"- {cell(group.label)}: {money(group.value)}")
         add("")
-        if size == "digest":
-            return
         add("By account:")
         add("")
         add(f"| Account | Kind | Currency | Balance ({base}) |")
@@ -583,6 +654,115 @@ class AskAIService:
         if ahead.next_income_date:
             add(f"- Next income expected: {ahead.next_income_date}" + (" (an estimate)" if ahead.next_income_estimated else ""))
         add("")
+
+    def _category_tree(self, out, f, size):
+        tree = f["tree"]
+        if not tree:
+            return
+        add = out.append
+        kinds = {"IN": "income", "OUT": "spending", "BOTH": "either"}
+        add("## Your categories")
+        add("")
+        add("Every category you can file under, as a tree (use these exact names when you suggest where something belongs). "
+            "Spent is money out after refunds in this period; usual month is the average of the earlier months.")
+        add("")
+        if size == "digest":
+            for cat in tree:
+                if cat.depth == 1:
+                    kids = [f"{k.name} (income)" if k.direction.value == "IN" else k.name
+                            for k in tree if k.parent_id == cat.id]
+                    add(f"- {cell(cat.name)}" + (f": {', '.join(cell(k) for k in kids)}" if kids else ""))
+            add("")
+            return
+        add("| Category | Kind | Spent | Usual month |")
+        add("|---|---|---:|---:|")
+        for cat in tree:
+            value, usual = f["tree_spent"].get(cat.code), f["tree_usual"].get(cat.code)
+            if cat.depth == 1:
+                add(f"| **{cell(cat.name)}** | | {money(value) if value else ''} | |")
+                continue
+            income = cat.direction.value == "IN"
+            spent = "" if income and not value else (money(value) if value else "0")
+            indent = INDENT * (cat.depth - 1)
+            add(f"| {indent}{cell(cat.name)} | {kinds[cat.direction.value]} | {spent} | "
+                f"{money(usual) if usual is not None else ''} |")
+        add("")
+
+    def _payees(self, out, f, names, limits, base):
+        payees = f["payees"]
+        if not payees:
+            return
+        add = out.append
+        paths = self._ai._categories()[1]
+        spent = dict(f["counterparties"])
+        counts = f["paid_count"]
+        usual = f["usual_category"]
+        used = [p for p in payees if p["name"] in counts or p["name"] in spent]
+        used.sort(key=lambda p: (-spent.get(p["name"], ZERO), -counts.get(p["name"], 0), p["name"].casefold()))
+        unused = [p for p in payees if p not in used]
+        add("## Your payees")
+        add("")
+        add("The names you saved for the shops, people and employers you pay or are paid by. Payments counts the spending "
+            f"transactions in this period; spent is in {base}; usually filed under is the category Lightning learned from "
+            "your recent choices, else the payee's default." + ("" if names.hide else
+                                                                  " Also written as lists the spellings Lightning already treats as the same payee."))
+        add("")
+        if used:
+            add("| Payee | Payments | Spent | Usually filed under |" + ("" if names.hide else " Also written as |"))
+            add("|---|---:|---:|---|" + ("" if names.hide else "---|"))
+            for p in used[:limits["payees"]]:
+                learned = (usual.get(p["name"]) or {}).get("category_id") or p["default_category_id"]
+                row = (f"| {names.counterparty(p['name'])} | {counts.get(p['name'], 0)} | {money(spent.get(p['name']))} | "
+                       f"{cell(paths.get(learned, '').replace(' › ', ' > '))} |")
+                if not names.hide:
+                    row += " " + "; ".join(cell(a["alias"], 40) for a in f["aliases"].get(p["id"], [])[:8]) + " |"
+                add(row)
+            if len(used) > limits["payees"]:
+                add("")
+                add(f"{len(used) - limits['payees']} more payees were paid in this period; choose Full to list them.")
+        else:
+            add("No saved payee was paid in this period.")
+        if unused:
+            add("")
+            shown = unused[:limits["unused"]] if not names.hide else []
+            if shown:
+                more = len(unused) - len(shown)
+                add("Saved, with no spending in this period: " + ", ".join(cell(p["name"], 40) for p in shown)
+                    + (f", and {more} more." if more else "."))
+            else:
+                add(f"{len(unused)} other saved payees had no spending in this period.")
+        add("")
+
+    def _bills_ahead(self, out, f, names, limits, base):
+        items = [i for i in f["recurring"] if i.active]
+        ahead = f["bills_ahead"]
+        if not items and not ahead:
+            return
+        add = out.append
+        paths = self._ai._categories()[1]
+        add("## Bills, instalments and income you scheduled")
+        add("")
+        if items:
+            add("Everything you set to repeat or pay off, as scheduled (amount per payment, in its own currency).")
+            add("")
+            add("| Name | Kind | Amount | How often | Category |")
+            add("|---|---|---:|---|---|")
+            for item in sorted(items, key=lambda i: (i.is_income, i.kind_label, i.name.casefold())):
+                add(f"| {names.scheduled(item.name, item.kind_label)} | {item.kind_label} | {money(item.amount)} | {cell(describe(item))} | "
+                    f"{cell(paths.get(item.category_id, '').replace(' › ', ' > '))} |")
+            add("")
+        if ahead:
+            add(f"Not yet paid: late, or due in the next {AHEAD_DAYS} days. Money out is negative.")
+            add("")
+            add("| Due | Name | Kind | Amount |")
+            add("|---|---|---|---:|")
+            for pay in ahead[:limits["ahead"]]:
+                sign = "" if pay.item.is_income else "-"
+                add(f"| {pay.due_date} | {names.scheduled(pay.item.name, pay.item.kind_label)} | {pay.item.kind_label} | {sign}{money(pay.amount)} |")
+            if len(ahead) > limits["ahead"]:
+                add("")
+                add(f"{len(ahead) - limits['ahead']} more are due in that time; choose Full to list them.")
+            add("")
 
     def _transactions(self, out, rows, rows_total, size, base, left_out=0):
         add = out.append

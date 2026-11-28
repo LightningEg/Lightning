@@ -310,6 +310,21 @@ def _back_url(request) -> str:
 
 templates.env.globals["back_url"] = _back_url
 templates.env.globals["sections_for"] = sections.for_request
+
+
+def _ask_ai_for(request) -> dict | None:
+    """The Ask AI button's settings for this page (owner, 2026-11-28): only on the landing page of a tab that has a
+    question of its own (workflows.ask_ai.PAGE_PRESETS), carrying the page's own dates. None hides the button."""
+    from lightning.workflows.ask_ai import PAGE_PRESETS, PRESETS, SIZES
+    tab = sections.for_request(request)["tab"]
+    if tab is None or tab.key not in PAGE_PRESETS or request.url.path != tab.href:
+        return None
+    q = request.query_params
+    return {"preset": PAGE_PRESETS[tab.key], "presets": PRESETS, "sizes": SIZES,
+            **{key: str(q.get(key, "") or "") for key in ("period", "month", "date_from", "date_to")}}
+
+
+templates.env.globals["ask_ai_for"] = _ask_ai_for
 templates.env.globals["fig"] = FIGURES
 def build_version(identity: Path = Path(__file__).resolve().parents[1] / "build_identity.txt") -> str:
     """The version Settings shows: the build's own name when the build wrote one (the phone test build
