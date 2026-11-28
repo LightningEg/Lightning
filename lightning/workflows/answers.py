@@ -46,7 +46,8 @@ def answer(c, text: str, today: date) -> dict | None:
     name, total, rows, count, link = found
     now, then = total(period), total(before)
     largest = sorted(rows, key=lambda row: abs(row.amount), reverse=True)[:ROWS]
-    return {"name": name, "period": _period_label(period), "before_label": _period_label(before),
+    # A16 ("L1 › L2"): the answer is headed by the category's own name, not its path.
+    return {"name": name.split(" › ")[-1], "period": _period_label(period), "before_label": _period_label(before),
             "total": now, "before": then, "change": now - then, "count": count, "rows": largest,
             "href": "/transactions?" + urlencode(link | {"date_from": fmt_date(period.start),
                                                          "date_to": fmt_date(period.end)})}

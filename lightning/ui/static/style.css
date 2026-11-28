@@ -516,6 +516,8 @@ body.popup-open { overflow: hidden; }
 .health-status{font-size:12px;font-weight:600;color:var(--positive,var(--pos))}
 .health-status.muted{color:var(--muted)}
 .health-outside .health-status{color:var(--rose,var(--neg))}
+/* Owner, 2026-11-28 (A03): Watch is neither good nor needs-you, so it reads in Ink 2 like its quiet chip (kpis._BAND_CHIP), not Meadow. */
+.health-watch .health-status{color:var(--ink-2)}
 .health-numbers{margin:5px 0;color:var(--muted);font-size:12px}
 .health-numbers summary{cursor:pointer;color:var(--text);font-weight:600}
 .health-numbers dl{margin:8px 0 0}
@@ -578,6 +580,13 @@ body { background: var(--surface-2); }
 .compact-row small { display: block; color: var(--muted); font-weight: 400; }
 .form-grid > .field-wide { grid-column:1 / -1; }
 a.compact-row { text-decoration:none; }  /* r39: a whole row is the link; its words are not each underlined */
+/* Owner, 2026-11-28: a row that opens (details.compact-row) puts its figure in the same end column as the plain rows; its
+   summary shrank to its words, so "+5,673 EGP" sat beside the label while the total sat at the far end. */
+details.compact-row { display: block; }
+details.compact-row > summary { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; cursor: pointer; }
+details.compact-row > summary > b { margin-inline-start: auto; }
+.main details.compact-row > summary::after { margin-left: 0 !important; margin-right: 0 !important; }  /* the chevron follows the figure, not half the free space, in both directions */
+.compact-list:has(> details.compact-row) > div.compact-row { padding-inline-end: 22px; }  /* a plain row's figure ends where the others' do, before their chevron */
 a.compact-row:hover > span:first-child { text-decoration:underline; text-underline-offset:3px; }
 
 .ledger { padding: 0; overflow-x: auto; }
@@ -867,7 +876,10 @@ textarea:not(#_) { height:auto; min-height:88px; padding:12px 16px; }
 .reserve-overview .metric-card:last-child .metric-value { color:#fff; }
 .reserve-overview .metric-card:last-child .metric-note { color:rgba(255,255,255,.86); }
 .reserve-overview .metric-card:first-child,.reserve-overview .metric-card:nth-child(2) { background:var(--tint-held); border-color:var(--edge); }
-.flash,.notice { border-radius:12px; padding:14px 16px; }
+.flash { border-radius:12px; padding:14px 16px; }
+/* Owner, 2026-11-28: a notice has no background, so its text starts on the card's own edge; the 16px inset made 23
+   notices look out of line ("Your emergency target is more than the cash you own" on Reserves). */
+.notice { border-radius:12px; padding:10px 0; }
 .table-wrap,.table-scroll { border-radius:14px; overflow-x:auto; }
 table { font:500 14px/1.5 var(--body); }
 th { padding:10px 12px; color:var(--muted); font-size:12px; font-weight:700; }
@@ -2309,6 +2321,8 @@ html:not(.phone) .main .multiples .multiple { padding:0; border:0; background:tr
 .planner-mode:not(#_) { display:grid; gap:6px; border:0; padding:0; margin:0; }
 .planner-mode-label:not(#_) { color:var(--ink-2); font:700 13px/18px var(--body); }
 .planner-mode-seg:not(#_) { display:inline-flex; align-items:center; gap:4px; height:48px; padding:4px; border-radius:999px; background:var(--track); }
+/* Owner, 2026-11-28: the two-option segment fits its options; it stretched across the form as an empty grey track. */
+.planner-mode-seg:not(#_) { justify-self: start; }
 .planner-mode-seg label:not(#_) { flex:none; min-width:0; margin:0; cursor:pointer; }
 .planner-mode-seg span:not(#_) { display:grid; place-items:center; height:40px; padding:0 16px; border-radius:999px; font:700 var(--fs-2)/1 var(--body); color:var(--ink-2); background:transparent; }
 .planner-mode-seg label:hover span:not(#_) { background:rgba(255,255,255,.7); color:var(--ink); }
@@ -2649,7 +2663,8 @@ html[dir="rtl"] .code, html[dir="rtl"] code, html[dir="rtl"] [data-ref], html[di
 .main .key-notes:has(> :only-child) .key-note :is(.kn-figure,p,.kn-action) { margin:0; }
 @media (max-width:900px) { .main .key-notes:has(> :only-child) .key-note { grid-template-columns:auto minmax(0,1fr); row-gap:8px; } }
 .main .section-bar:not(:has(.section-tabs)):has(+ .key-notes) { float:right; margin:0 0 0 16px; }
-.main .register-rows { min-width:1120px!important; table-layout:fixed; border-collapse:collapse; }
+/* Owner, 2026-11-28: 880px, not the 1366 window's 1120px, so at 1280px Amount stays on screen; narrower still scrolls. */
+.main .register-rows { min-width:880px!important; table-layout:fixed; border-collapse:collapse; }
 .main .register-rows .col-select { width:40px; }
 .main .register-rows .col-date { width:132px; }
 .main .register-rows .col-counterparty { width:32%; }  /* r38: names get the width ("CIB Payroll → Office gam…" was cut) */
@@ -2801,13 +2816,15 @@ html[dir="rtl"] td[dir="ltr"], html[dir="rtl"] li.code { text-align: right; }
 .side-search:hover, .side-search:focus-visible { background:var(--hover); }
 
 /* Register at 1440 px: the table fills its card, no inner scroll; narrower screens still scroll. */
-.main .register-rows { min-width:980px!important; }
+.main .register-rows { min-width:880px!important; }  /* owner, 2026-11-28: fits the card from a 1280px window (980 hid Amount) */
 .main .register-rows .col-date { width:132px; }
 .main .register-rows .col-amount { width:138px; }
 .main .register-rows .col-balance { width:116px; }
 /* Plan forecast numbers: five columns inside half a card wrap instead of scrolling. */
 .main .plan-forecast-table :is(th,td) { padding-inline:6px; white-space:normal; }
 .main .plan-forecast-table td.num { white-space:nowrap; }
+/* Owner, 2026-11-28 (r37 P8): an opened Out cell's explanation wraps in a readable column instead of one 800px line. */
+.main .plan-forecast-table td.num details > :not(summary) { display:block; white-space:normal; max-width:18rem; margin-inline-start:auto; text-align:start; }
 /* The calendar button is hidden (the date opens its own calendar), so its grid column no longer takes room from the date. */
 .iso-date-control { grid-template-columns:minmax(0,1fr); }
 /* FX positions and conversion (v1.1) */
@@ -3264,8 +3281,12 @@ table.figures tfoot th { border-top: 1px solid var(--line); }
 .settings-row[hidden] { display: none; }
 .settings-list + .settings-list { margin-top: 16px; }
 .settings-list > h2, .settings-list > summary h2 { margin: 0 0 4px; font-size: 16px; }
-.settings-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px;
+/* Owner, 2026-11-28: the words keep at least 12rem; a control too wide to sit beside them moves under them, still on
+   the end side, so no hint wraps into four lines and every control lines up on one edge. */
+.settings-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
   padding: 12px 0; border-top: 1px solid var(--border); }
+.settings-row > div:first-child { flex: 1 1 12rem; }
+.settings-row > .settings-control { margin-inline-start: auto; }
 .settings-list > h2 + .settings-row, .settings-list > summary + .settings-row { border-top: 0; }
 .settings-row > div:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .settings-row label, .settings-name { font-weight: 600; margin: 0; }
@@ -3289,7 +3310,7 @@ table.figures tfoot th { border-top: 1px solid var(--line); }
 .switch input:checked:not(#_)::after { transform: translateX(16px); }
 [dir=rtl] .switch input:checked:not(#_)::after { transform: translateX(-16px); }
 @media (prefers-reduced-motion: reduce) { .switch input, .switch input::after { transition: none; } }
-@media (max-width: 640px) { .settings-row { grid-template-columns: 1fr; } .settings-control { justify-content: flex-start; } }
+@media (max-width: 640px) { .settings-row > .settings-control { margin-inline-start: 0; justify-content: flex-start; } }
 
 .afford-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; padding: 12px 16px;
   border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
