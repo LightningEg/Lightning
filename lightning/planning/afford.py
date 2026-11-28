@@ -40,8 +40,12 @@ def can_afford(amount: Decimal, safe_to_spend: Decimal, free_cash: Decimal, unti
                                      f"Fits only after {currency} {arriving:,.0f} arrives on {income.date}.")
     when = f" until {until}" if until else ""
     if free_cash - amount >= ZERO:
-        return Affordability(amount, "plan", left, ZERO,
-                             f"Only by cutting your plan: it takes {-left:,.0f} from budget, bills or goals{when}.")
+        if safe_to_spend < ZERO:
+            headline = (f"Your plan is already short by {currency} {-safe_to_spend:,.0f}. "
+                        f"After this purchase, the total gap is {currency} {-left:,.0f}{when}.")
+        else:
+            headline = f"After this purchase, your plan is short by {currency} {-left:,.0f}{when}."
+        return Affordability(amount, "plan", left, ZERO, headline)
     return Affordability(amount, "no", left, amount - free_cash,
                          f"No. You are {amount - free_cash:,.0f} short of free cash.")
 
@@ -84,6 +88,7 @@ class AccountAnswer:
     lowest_after: Decimal | None  # lowest day-end balance from that date to the end of the window, with the purchase
     short_on: str | None          # first day the account would go below zero with the purchase
     enough: bool | None
+    first_shortfall: Decimal | None = None
 
 
 def account_check(series, account_id: int, on: str, amount: Decimal, name: str) -> AccountAnswer:
@@ -96,5 +101,6 @@ def account_check(series, account_id: int, on: str, amount: Decimal, name: str) 
         return AccountAnswer(name, on, None, None, None, None, None)
     later = [(day, balances[account_id] - amount) for day, balances in points if day >= on and account_id in balances]
     lowest = min([balance_on - amount] + [value for _, value in later])
-    short_on = next((day for day, value in [(on, balance_on - amount)] + later if value < ZERO), None)
-    return AccountAnswer(name, on, balance_on, balance_on - amount, lowest, short_on, short_on is None)
+    first = next(((day, -value) for day, value in [(on, balance_on - amount)] + later if value < ZERO), None)
+    short_on, shortfall = first or (None, None)
+    return AccountAnswer(name, on, balance_on, balance_on - amount, lowest, short_on, first is None, shortfall)
