@@ -31,7 +31,7 @@
   <input name="afford_date" value="{{ afford_date }}" data-smart-date inputmode="numeric" placeholder="{{ 'Date (today if empty)'|tr(locale) }}" aria-label="{{ 'Date'|tr(locale) }}">
   <button class="btn">{{ 'Check'|tr(locale) }}</button>
   {% if afford_account %}{% set aa = afford_account.answer %}<div class="afford-answer" role="status" id="afford-account">
-    {% include "planning/afford_account.html" %}
+    {% include "partials/afford_account.html" %}
     <p><b>{{ ('Fits your plan' if afford.verdict == 'yes' else 'Your plan')|tr(locale) }}:</b> {{ afford.headline|tr(locale) }} <small class="muted">{{ 'Counts bills, budget and goals before the next income.'|tr(locale) }}</small></p>
     <p><a class="btn small" href="{{ afford_account.record_url }}">{{ 'Record this purchase'|tr(locale) }}</a> {% if afford_plan_url %}<a class="btn small" data-popup-open href="{{ afford_plan_url }}">{{ 'Plan this purchase'|tr(locale) }}</a> {% endif %}<small class="muted">{{ 'Nothing is recorded until you save it.'|tr(locale) }}</small></p></div>
   {% endif %}

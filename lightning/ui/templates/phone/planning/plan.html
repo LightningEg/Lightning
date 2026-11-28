@@ -77,7 +77,7 @@
         <label>{{ 'Date'|tr(locale) }}<input name="afford_date" type="date" min="{{ as_of }}" value="{{ afford_date }}"></label>
         <button class="btn primary phone-save">{{ 'Check'|tr(locale) }}</button>
       </form>
-      {% if afford_account %}{% set aa = afford_account.answer %}{% include "planning/afford_account.html" %}{% endif %}
+      {% if afford_account %}{% set aa = afford_account.answer %}{% include "partials/afford_account.html" %}{% endif %}
       {% if afford %}<p class="phone-note" role="status">{{ afford.headline|tr(locale) }}</p>
       {% if afford_plan_url %}<a class="phone-row" href="{{ afford_plan_url }}"><span>{{ 'Plan this purchase'|tr(locale) }}<small>{{ 'Nothing is saved until you save it.'|tr(locale) }}</small></span><b>{{ chevron() }}</b></a>{% endif %}
       {% elif afford_error %}<div class="flash error" role="alert">{{ afford_error|tr(locale) }}</div>{% endif %}
