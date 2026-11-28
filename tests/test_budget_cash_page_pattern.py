@@ -78,14 +78,13 @@ def test_carryover_off_offers_to_turn_it_on(client):
         assert "Carried over" in page
 
 
-def test_budget_keeps_the_ai_prompt_in_the_menu_and_the_unassigned_row_in_the_lead(client):
-    """12Q5 (r32 U8): the prompt sits behind the header's More actions, Not yet given a job under the Lead's answer."""
+def test_budget_asks_ai_from_the_header_and_keeps_the_unassigned_row_in_the_lead(client):
+    """12Q5 (r32 U8), then owner 2026-11-28: the AI hand-off is the header's Ask AI button (set to Check my budget), not a
+    prompt in More actions; Not yet given a job sits under the Lead's answer."""
     c, http = client
     page = http.get("/budget?month=2026-10").text
-    menu = page[page.index('class="action-menu budget-ai-menu"'):]
-    menu = menu[:menu.index("</details>")]
-    assert "data-ai-copy" in menu and "data-ai-edit" in menu
-    assert page.count("data-ai-copy") == 1 and 'class="ai-line"' not in page
+    assert page.count("data-ask-open") == 1 and '<option value="budget" selected>' in page
+    assert "data-ai-copy" not in page and 'class="ai-line"' not in page
     lead = page[page.index('class="card lead-card lead-hero"'):]
     lead = lead[:lead.index("</section>")]
     assert "Not yet given a job" in lead and 'id="budget-unassigned"' not in page
