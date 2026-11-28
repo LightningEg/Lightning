@@ -79,3 +79,36 @@ def test_every_phone_settings_list_row_has_its_icon(mohab):
     for block in lists:
         for cls in re.findall(r'<(?:a|div|form)[^>]* class="(phone-row[^"]*)"', block):
             assert "has-chip" in cls, cls
+
+
+# Round 2 (other widths, the phone by eye).
+
+def test_the_register_fits_its_card_from_a_1280px_window():
+    css = open("lightning/ui/static/style.css", encoding="utf-8").read()
+    assert not re.search(r"\.register-rows \{ min-width:(9[0-9]{2}|1[0-9]{3})px", css)   # 1120 and 980 hid Amount at 1280
+
+
+def test_phone_headline_figures_are_whole_pounds(mohab):
+    gold = next(a for a in mohab.accounts.list() if a.name == "Gold at home")
+    page = _phone(mohab).get(f"/accounts/{gold.id}").text
+    lead = page.split('class="phone-lead"', 1)[1].split("</div>", 1)[0]
+    assert ".00" not in lead and re.search(r">[\d,]+ <small>", lead), lead
+
+
+def test_category_paths_never_head_a_row_or_an_answer(mohab):
+    fill = _phone(mohab).get("/budget/fill?month=2026-10").text
+    visible = re.sub(r'aria-label="[^"]*"', "", fill)   # a screen reader still hears the whole path
+    assert "Personal › " not in visible
+    search = _phone(mohab).get("/search?q=food").text
+    assert "Personal › Food" not in search and "Food &amp; groceries" in search
+
+
+def test_the_budget_settings_sentence_stays_one_sentence(mohab):
+    page = _phone(mohab).get("/settings?section=budget").text
+    assert re.search(r'<span>Plan with the income in <a href="/plan/recurring">Recurring</a> instead of the average</span>', page)
+
+
+def test_phone_choice_groups_are_not_boxed_and_titles_keep_their_words():
+    css = open("lightning/ui/static/phone.css", encoding="utf-8").read()
+    assert "fieldset:not(.planner-mode) { border: 0;" in css
+    assert ".phone-appbar-title { overflow-wrap: normal; word-break: normal; min-width: min-content; }" in css

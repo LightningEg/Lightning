@@ -2663,7 +2663,8 @@ html[dir="rtl"] .code, html[dir="rtl"] code, html[dir="rtl"] [data-ref], html[di
 .main .key-notes:has(> :only-child) .key-note :is(.kn-figure,p,.kn-action) { margin:0; }
 @media (max-width:900px) { .main .key-notes:has(> :only-child) .key-note { grid-template-columns:auto minmax(0,1fr); row-gap:8px; } }
 .main .section-bar:not(:has(.section-tabs)):has(+ .key-notes) { float:right; margin:0 0 0 16px; }
-.main .register-rows { min-width:1120px!important; table-layout:fixed; border-collapse:collapse; }
+/* Owner, 2026-11-28: 880px, not the 1366 window's 1120px, so at 1280px Amount stays on screen; narrower still scrolls. */
+.main .register-rows { min-width:880px!important; table-layout:fixed; border-collapse:collapse; }
 .main .register-rows .col-select { width:40px; }
 .main .register-rows .col-date { width:132px; }
 .main .register-rows .col-counterparty { width:32%; }  /* r38: names get the width ("CIB Payroll → Office gam…" was cut) */
@@ -2815,7 +2816,7 @@ html[dir="rtl"] td[dir="ltr"], html[dir="rtl"] li.code { text-align: right; }
 .side-search:hover, .side-search:focus-visible { background:var(--hover); }
 
 /* Register at 1440 px: the table fills its card, no inner scroll; narrower screens still scroll. */
-.main .register-rows { min-width:980px!important; }
+.main .register-rows { min-width:880px!important; }  /* owner, 2026-11-28: fits the card from a 1280px window (980 hid Amount) */
 .main .register-rows .col-date { width:132px; }
 .main .register-rows .col-amount { width:138px; }
 .main .register-rows .col-balance { width:116px; }
