@@ -26,7 +26,7 @@
 {% set card = s.card %}
 <div class="phone-review-progress"><p role="status"><b>{{ '{n} of {total}'|tr(locale, n=s.index + 1, total=s.review_total) }}</b><span>{{ 'From your bank messages'|tr(locale) if card.kind == 'sms' else '' }}</span></p><span class="phone-progress" aria-hidden="true"><i style="width:{{ '%.1f'|format((s.index + 1) / s.review_total * 100) }}%"></i></span></div>
 <section class="phone-section phone-review-card is-rose" aria-labelledby="card-heading">
-  <header class="phone-section-head"><h2 id="card-heading">{{ card.title|tr(locale) if card.kind in ('other', 'interest', 'sms') else card.title }}</h2>{% if card.amount is not none %}<b><bdi class="fig">{{ card.amount|money }}</bdi></b>{% endif %}</header>
+  <header class="phone-section-head"><h2 id="card-heading">{{ card.title|tr(locale) if card.kind in ('other', 'interest', 'sms') else card.title }}</h2>{% if card.amount is not none %}<b><bdi class="fig">{{ card.amount|money(False, 0) }}</bdi></b>{% endif %}{# A16: the card's headline is whole pounds #}</header>
   {% if card.day %}<p class="phone-note">{{ card.day }}</p>{% endif %}
   {% if card.detail %}<p class="review-card-detail">{{ card.detail|tr(locale) }}</p>{% endif %}
   {# 3AY8 (owner 2026-11-11): the kind's own verb is the Primary; Change and Skip sit beside it #}
