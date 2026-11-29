@@ -16,7 +16,8 @@
 {% block content %}
 {% if section in ('', 'general') %}
 {% set session = request.state.session_token|default('') %}
-{# IV-11M8 (mockup v2.0): a profile card, then How it looks, Your data and Safety as list cards; Your setup and About keep what was here. #}
+{# IV-11M8 (mockup v2.0): a profile card, then How it looks, Your data and Safety as list cards; Your setup and About keep what was here.
+   Owner, 2026-11-28: every row has its Lucide chip, so all the rows' words start on one line; Back up now is a quiet pill like its neighbours. #}
 {% macro chip(d) %}<span class="phone-txn-av is-flat" aria-hidden="true"><svg viewBox="0 0 24 24">{{ d|safe }}</svg></span>{% endmacro %}
 {% macro head(tile, title, sub, id, tint='') %}<header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24">{{ tile|safe }}</svg></span><span class="phone-head-text"><h2 id="{{ id }}">{{ title|tr(locale) }}</h2><small>{{ sub|tr(locale) }}</small></span></header>{% endmacro %}
 {% set name = profile_name or ('Your profile'|tr(locale)) %}
@@ -75,7 +76,7 @@
     <a class="phone-row has-chip" href="/import">{{ chip('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>') }}<span>{{ 'Bring in a statement'|tr(locale) }}<small>{{ 'CIB, NBE and other banks'|tr(locale) }}</small></span><b>{{ chevron() }}</b></a>
     <a class="phone-row has-chip" href="/exports/all" data-popup-open>{{ chip('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>') }}<span>{{ 'Export everything'|tr(locale) }}<small>{% if last_backup_day %}{{ 'Last backup {day}'|tr(locale, day=last_backup_day|day_label(locale)) }}{% else %}{{ 'No backup yet.'|tr(locale) }}{% endif %}</small></span><b>{{ chevron() }}</b></a>
     <div class="phone-row has-chip">{{ chip('<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/>') }}<span>{{ 'Back up now'|tr(locale) }}<small>{{ 'One is made each time the app starts.'|tr(locale) }}{% if backups %} {{ '{n} kept on this phone.'|tr(locale, n=backups|length) }}{% endif %}</small></span>
-      <form method="post" action="/settings/backup"><button class="phone-pill is-strong">{{ 'Back up now'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ session }}"></form></div>
+      <form method="post" action="/settings/backup"><button class="phone-pill">{{ 'Back up now'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ session }}"></form></div>
     {% if backups %}<a class="phone-row has-chip" href="/settings/backup/latest">{{ chip('<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>') }}<span>{{ 'Save a copy'|tr(locale) }}</span><b>{{ chevron() }}</b></a>{% endif %}
     {% set outside = request.state.outside_row|default(none) %}{% if outside %}<form method="post" action="/profiles/outside-copy" class="phone-row has-chip">{{ chip('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>') }}<span>{{ 'Keep a copy outside the app'|tr(locale) }}<small>{% if outside.problem %}{{ outside.problem|tr(locale) }}{% elif outside.last %}{{ 'Last copy: {day}, in {folder}.'|tr(locale, day=outside.last|day_label(locale), folder=outside.folder) }}{% elif outside.chosen %}{{ 'A copy goes to {folder} the next time you open Lightning.'|tr(locale, folder=outside.folder) }}{% else %}{{ 'A folder you choose keeps your newest copies, even if the app is removed.'|tr(locale) }}{% endif %}</small></span><input type="hidden" name="csrf" value="{{ request.state.csrf|default('') }}"><b class="phone-row-btns"><button class="phone-pill" name="action" value="choose">{{ ('Change folder' if outside.chosen else 'Choose a folder')|tr(locale) }}</button>{% if outside.problem and outside.folder %}<button class="phone-pill" name="action" value="retry">{{ 'Retry now'|tr(locale) }}</button>{% endif %}{% if outside.chosen %}<button class="phone-pill" name="action" value="stop">{{ 'Stop'|tr(locale) }}</button>{% endif %}</b></form>{% endif %}
     <a class="phone-row has-chip" href="/exports/import">{{ chip('<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>') }}<span>{{ 'Import'|tr(locale) }}<small>{{ 'A full copy, or records in from another profile.'|tr(locale) }}</small></span><b>{{ chevron() }}</b></a>
@@ -96,22 +97,22 @@
 <section class="phone-section" aria-labelledby="your-setup-heading">
   {{ head('<path d="M4 6h16M4 12h16M4 18h10"/>', 'Your setup', 'Categories, rules and checks', 'your-setup-heading') }}
   <div class="phone-rows is-list">
-    <a class="phone-row" href="/categories"><span>{{ 'Categories'|tr(locale) }}</span><b>{{ chevron() }}</b></a>
-    <a class="phone-row" href="/counterparties"><span>{{ 'Payees'|tr(locale) }}</span><b>{{ chevron() }}</b></a>
-    <a class="phone-row" href="/rules"><span>{{ 'Rules'|tr(locale) }}</span><b>{{ chevron() }}</b></a>
-    <a class="phone-row" href="/settings?section=currencies"><span>{{ 'Currencies'|tr(locale) }}</span><b dir="ltr">{{ base }}{{ chevron() }}</b></a>
-    <a class="phone-row" href="/checks"><span>{{ 'Data checks'|tr(locale) }}</span><b>{{ chevron() }}</b></a>
-    <form method="post" action="/zakat/enabled" class="phone-row"><span><label for="zakat-on">{{ 'Show zakat'|tr(locale) }}</label></span><input type="hidden" name="__session" value="{{ session }}"><b><label class="switch"><input id="zakat-on" type="checkbox" name="on" value="1" {{ 'checked' if zakat_on }} data-autosubmit><span class="sr-only">{{ 'Show zakat'|tr(locale) }}</span></label><noscript><button class="btn small">{{ 'Save'|tr(locale) }}</button></noscript></b></form>
+    <a class="phone-row has-chip" href="/categories">{{ chip('<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r="1.5"/>') }}<span>{{ 'Categories'|tr(locale) }}</span><b>{{ chevron() }}</b></a>
+    <a class="phone-row has-chip" href="/counterparties">{{ chip('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>') }}<span>{{ 'Payees'|tr(locale) }}</span><b>{{ chevron() }}</b></a>
+    <a class="phone-row has-chip" href="/rules">{{ chip('<path d="M22 3H2l8 9.5V19l4 2v-8.5z"/>') }}<span>{{ 'Rules'|tr(locale) }}</span><b>{{ chevron() }}</b></a>
+    <a class="phone-row has-chip" href="/settings?section=currencies">{{ chip('<circle cx="8" cy="8" r="6"/><path d="M18.1 10.4A6 6 0 1 1 10.3 18M7 6h1v4M16.7 13.9l.7.7-2.8 2.8"/>') }}<span>{{ 'Currencies'|tr(locale) }}</span><b dir="ltr">{{ base }}{{ chevron() }}</b></a>
+    <a class="phone-row has-chip" href="/checks">{{ chip('<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>') }}<span>{{ 'Data checks'|tr(locale) }}</span><b>{{ chevron() }}</b></a>
+    <form method="post" action="/zakat/enabled" class="phone-row has-chip">{{ chip('<path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>') }}<span><label for="zakat-on">{{ 'Show zakat'|tr(locale) }}</label></span><input type="hidden" name="__session" value="{{ session }}"><b><label class="switch"><input id="zakat-on" type="checkbox" name="on" value="1" {{ 'checked' if zakat_on }} data-autosubmit><span class="sr-only">{{ 'Show zakat'|tr(locale) }}</span></label><noscript><button class="btn small">{{ 'Save'|tr(locale) }}</button></noscript></b></form>
   </div>
 </section>
 
 <section class="phone-section" aria-labelledby="about-heading">
   {{ head('<circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/>', 'About and licences', 'Privacy, version, your data', 'about-heading') }}
   <div class="phone-rows is-list">
-    <a class="phone-row" href="{{ outside_url('privacy', locale) }}#app" target="_blank" rel="noopener"><span>{{ 'Read the privacy notice'|tr(locale) }}<small>{{ 'No account and no analytics: your records stay on your devices.'|tr(locale) }}</small></span><b>↗</b></a>
-    <div class="phone-row"><span>{{ 'Lightning version'|tr(locale) }}</span><b dir="ltr">v{{ app_version }}</b></div>
-    <a class="phone-row" href="/settings/glossary"><span>{{ 'Glossary'|tr(locale) }}<small>{{ 'The words Lightning uses, in plain language'|tr(locale) }}</small></span><b>{{ chevron() }}</b></a>
-    <a class="phone-row" href="/settings/licences"><span>{{ 'Licences'|tr(locale) }}<small>{{ 'Lightning and the parts it is built from'|tr(locale) }}</small></span><b>{{ chevron() }}</b></a>
+    <a class="phone-row has-chip" href="{{ outside_url('privacy', locale) }}#app" target="_blank" rel="noopener">{{ chip('<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>') }}<span>{{ 'Read the privacy notice'|tr(locale) }}<small>{{ 'No account and no analytics: your records stay on your devices.'|tr(locale) }}</small></span><b>↗</b></a>
+    <div class="phone-row has-chip">{{ chip('<path d="M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>') }}<span>{{ 'Lightning version'|tr(locale) }}</span><b dir="ltr">v{{ app_version }}</b></div>
+    <a class="phone-row has-chip" href="/settings/glossary">{{ chip('<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>') }}<span>{{ 'Glossary'|tr(locale) }}<small>{{ 'The words Lightning uses, in plain language'|tr(locale) }}</small></span><b>{{ chevron() }}</b></a>
+    <a class="phone-row has-chip" href="/settings/licences">{{ chip('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/>') }}<span>{{ 'Licences'|tr(locale) }}<small>{{ 'Lightning and the parts it is built from'|tr(locale) }}</small></span><b>{{ chevron() }}</b></a>
   </div>
   <h3 class="phone-sub-title" id="delete-heading">{{ 'Delete your data'|tr(locale) }}</h3>
   <p class="phone-note">{{ "Your profiles live only in Lightning’s own storage on this phone. To delete them all, open Android’s Settings › Apps › Lightning › Storage and clear it, or uninstall Lightning. Save a copy first if you may want them back."|tr(locale) }}</p>
