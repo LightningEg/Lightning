@@ -16,7 +16,6 @@ from lightning.core.dates import fmt_date, parse_date, today
 from lightning.core.errors import LightningError, ValidationError
 from lightning.core.figures import label
 from lightning.core.money import ZERO, fmt, to_decimal
-from lightning.core.plural import counted
 
 from . import register
 from .. import charts, kpis, status as page_status
@@ -126,8 +125,7 @@ async def list_accounts(request: Request):
     if rows and not net_worth.unvalued:
         lead = kpis.card(label("what_you_own"), net_worth.what_you_own,
                          kpis.compare("is held for others, not yours", fmt(held, 0), "hold") if held
-                         else kpis.compare("All of it is yours"), tone="hold", key="own",
-                         line_=kpis.line(f"Across {counted(len(active), 'account', 'accounts')}"))
+                         else kpis.compare("All of it is yours"), tone="hold", key="own")  # the header counts the accounts
     groups = account_totals.group_totals(rows, lambda account: SIDEBAR_GROUPS[account.account_type])
     order = list(dict.fromkeys(SIDEBAR_GROUPS.values()))
     groups = sorted(groups.items(), key=lambda item: order.index(item[0]))

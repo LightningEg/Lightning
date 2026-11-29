@@ -22,7 +22,7 @@
   <div class="account-group-cols{{ '' if differs.any else ' is-one' }}"><span></span><span>{{ fig.in_your_accounts.label }}</span>{% if differs.any %}<span>{{ fig.what_you_own.label }}</span>{% endif %}</div>
   {% for acc, balance, owned, count in g.rows %}
   <a class="account-row{{ ' is-void' if not acc.active }}{{ '' if differs.any else ' is-one' }}" href="{{ '/deposits/' ~ acc.id if acc.account_type.value == 'DEPOSIT' else ('/gameya/' ~ acc.id if acc.account_type.value == 'GAMEYA' else '/accounts/' ~ acc.id) }}">
-    <span class="account-row-name">{{ inst_tile(acc.institution or acc.name, kind='CASH_AT_HAND' if acc.cash_at_hand else acc.account_type.value) }}<span><b>{{ acc.name }}</b><small>{{ acc.type_label }}{% if not acc.active %} · {{ "inactive"|tr(locale) }}{% endif %}</small></span></span>
+    <span class="account-row-name">{{ inst_tile(acc.institution or acc.name, kind='CASH_AT_HAND' if acc.cash_at_hand else acc.account_type.value) }}{# A16 "A line that repeats its label": the short type, and none when the name already says it #}{% set kind = acc.type_short|tr(locale) if acc.type_short|lower not in acc.name|lower else "" %}<span><b>{{ acc.name }}</b>{% if kind or not acc.active %}<small>{{ kind }}{% if not acc.active %}{{ " · " if kind }}{{ "inactive"|tr(locale) }}{% endif %}</small>{% endif %}</span></span>
     <span class="num">{% if balance is none %}<span class="muted">{{ 'Unavailable'|tr(locale) }}</span>{% else %}{{ balance|money }}{% endif %}</span>
     {% if differs.any %}<span class="num">{% if owned is none %}<span class="muted">{{ 'Unavailable'|tr(locale) }}</span>{% else %}{{ owned|money }}{% endif %}</span>{% endif %}
   </a>{% endfor %}

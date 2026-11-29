@@ -175,6 +175,6 @@
 </div>{% endif %}{% endmacro %}
 {% macro expected_block(e, base) %}{% if e %}<div class="expected-by-payday" id="expected-by-payday" data-fig="expected_by_payday">
   <p><b>{{ e.label|tr(ui_locale()) }}</b> <span class="fig">{{ e.value|money(places=0) }}</span> <small>{{ base }}</small>
-  <small class="muted"> · {{ 'Payday'|tr(ui_locale()) }} {{ e.date|keep_dates }} · {{ 'Payday chosen from'|tr(ui_locale()) }} {{ e.source|tr(ui_locale()) }}</small></p>
-  <p class="muted"><small>{% if e.incomes %}{{ 'Expected income counted'|tr(ui_locale()) }}: {% for i in e.incomes %}{{ i.name }} · {{ i.date|keep_dates }} · {{ i.amount|money(places=0) }} {{ base }}{{ '; ' if not loop.last }}{% endfor %}{% else %}{{ 'No other income is expected before payday.'|tr(ui_locale()) }}{% endif %}</small></p>
+  <small class="muted"> · {{ 'Payday'|tr(ui_locale()) }} {{ e.date|keep_dates }}</small></p>
+  {% if e.incomes %}<p class="muted"><small>{{ 'Expected income counted'|tr(ui_locale()) }}: {% for i in e.incomes %}{{ i.name }} · {{ i.date|keep_dates }} · {{ i.amount|money(places=0) }} {{ base }}{{ '; ' if not loop.last }}{% endfor %}</small></p>{% endif %}
 </div>{% endif %}{% endmacro %}

@@ -19,7 +19,7 @@
 {% if lead %}{% set lead_rows = [] %}{% for item in allocation.locked %}{% set _ = lead_rows.append({"label": "Locked certificate"|tr(locale) ~ " · " ~ item.asset, "note": "not counted until {date}"|tr(locale, date=item.locked_until), "value": item.value|money, "muted": true}) %}{% endfor %}
 {# r38: the sidebar's Investments counts brokerage cash; Portfolio value does not, so the row says where the two differ #}{% set _ = lead_rows.append({"label": fig.brokerage_cash.label, "note": "not in {figure}"|tr(locale, figure=fig.portfolio_value.label|lower), "value": allocation.cash|money if allocation.cash is not none else 'Unavailable'|tr(locale)}) %}
 {% set _ = lead_rows.append({"label": fig.holdings_after_sale.label, "value": allocation.after_sale|money if investment_report.value is not none else 'Unavailable'|tr(locale), "href": "/settings?section=assets-valuations"}) %}
-{% call lead_card(lead, lens.code, rows=lead_rows) %}<div class="lead-side-head"><div><h3>{{ "Allocation"|tr(locale) }}</h3><p>{{ fig.portfolio_value.label }} by asset class · {{ period.end_text }}</p></div></div>
+{% call lead_card(lead, lens.code, rows=lead_rows) %}<div class="lead-side-head"><div><h3>{{ "Allocation"|tr(locale) }}</h3></div></div>
       {{ donut(investment_donut, fig.portfolio_value.label, lens.code, (fig.what_you_own.label, allocation.what_you_own)) }}{% endcall %}
 {% if since_return and since_return.explanation %}<p class="muted small">{{ ('XIRR' if since_return.annualized else 'Return')|tr(locale) }} · {{ since_return.explanation|tr(locale) }}</p>{% endif %}
 {% else %}<section class="stat-tiles inv-top" aria-label="This period">
@@ -45,7 +45,7 @@
 </section>
 <section class="card wide-card inv-alloc" aria-label="Allocation">
   <div class="overview-split">
-    <section><div class="overview-block-head"><div><h3>{{ "Allocation"|tr(locale) }}</h3><p>{{ fig.portfolio_value.label }} by asset class · {{ period.end_text }}</p></div></div>
+    <section><div class="overview-block-head"><div><h3>{{ "Allocation"|tr(locale) }}</h3></div></div>
       {{ donut(investment_donut, fig.portfolio_value.label, lens.code, (fig.what_you_own.label, allocation.what_you_own)) }}
       {% for item in allocation.locked %}<div class="overview-static-row locked-row"><span>{{ "Locked certificate"|tr(locale) }} · {{ item.asset }} <small>{{ "not counted until {date}"|tr(locale, date=item.locked_until) }}</small></span><b class="muted">{{ item.value|money }}</b></div>{% endfor %}
       <div class="overview-inline-list inv-after-sale"><div class="overview-static-row"><span>{{ fig.brokerage_cash.label }}</span><b>{{ allocation.cash|money if allocation.cash is not none else 'Unavailable' }}</b></div><a class="overview-static-row" href="/settings?section=assets-valuations"><span>{{ fig.holdings_after_sale.label }}</span><b>{{ allocation.after_sale|money if investment_report.value is not none else 'Unavailable' }}</b></a></div></section>
@@ -61,7 +61,7 @@
   <p class="muted small">{{ "Not in {currency}: {share}% of your investments"|tr(locale, currency=base, share='%.0f'|format(cc.abroad_share)) }}</p>
   {% if fx_gain %}<p class="muted small">{{ "Of your total gain {gain}, {fx} came from exchange rates"|tr(locale, gain=total_gain|money(True), fx=fx_gain|money(True)) }}</p>{% endif %}
   {% else %}<p class="chart-empty">{{ "No holdings to show."|tr(locale) }}</p>{% endif %}
-</section>{% else %}<p class="muted small inv-all-base">{{ "All in {currency}"|tr(locale, currency=base) }}</p>{% endif %}
+</section>{% endif %}
 {% include "investments/_explain.html" %}
 {% if investment_report.missing %}<p class="notice">Price quality: {% for issue in investment_report.missing %}{{ issue.asset }} — {{ issue.reason|tr(locale) }}{% if not loop.last %}; {% endif %}{% endfor %}</p>{% endif %}
 {% if investment_report.unrealized_change is none %}<p class="notice">{{ "A dated market price is missing at a period boundary, so the result is unavailable."|tr(locale) }}</p>{% endif %}
@@ -98,12 +98,12 @@
 </section>
 
 {# IV-12Z4: the table answers the first follow-up; income and the flows by class open on request and remember it #}
-<details class="flow-disclosure" id="inv-flows-more" data-remember-open><summary class="overview-section-head inv-head"><h2>{{ "Income collected (dividends and interest)"|tr(locale) }}</h2>{% if flows.rows %}<span>{{ "Money and value by class"|tr(locale) }}</span>{% endif %}</summary>
+<details class="flow-disclosure" id="inv-flows-more" data-remember-open><summary class="overview-section-head inv-head"><h2>{{ "Income collected (dividends and interest)"|tr(locale) }}</h2></summary>
 <section class="card wide-card inv-flows" aria-label="Dividends and flows">
   <div class="overview-split{{ ' is-single' if not flows.rows }}">
-    <section><div class="overview-block-head"><div><h3>{{ "Income collected (dividends and interest)"|tr(locale) }}</h3><p>Year to date · {{ ytd_year }}-01-01 to today</p></div><a class="quiet-link" data-popup-open href="/investments/report-detail?kind=dividends&amp;from={{ ytd_year }}-01-01&amp;to={{ today }}">{{ "See them"|tr(locale) }}</a></div>
+    <section><div class="overview-block-head"><div><h3>{{ "Income collected (dividends and interest)"|tr(locale) }}</h3><p>{{ "Year to date"|tr(locale) }}</p></div><a class="quiet-link" data-popup-open href="/investments/report-detail?kind=dividends&amp;from={{ ytd_year }}-01-01&amp;to={{ today }}">{{ "See them"|tr(locale) }}</a></div>
       {{ bars(ytd_dividends, 'in', 'No dividends collected this year yet.') }}</section>
-{% if flows.rows %}    <section><div class="overview-block-head"><div><h3>{{ "Money and value by class"|tr(locale) }}</h3><p>{{ period.start_text }} to {{ period.end_text }} · money in and out, and how each class’s value moved</p></div></div>
+{% if flows.rows %}    <section><div class="overview-block-head"><div><h3>{{ "Money and value by class"|tr(locale) }}</h3><p>{{ period.start_text }} to {{ period.end_text }}</p></div></div>
       {{ diverging(flows, 'Money in and out, and change in value by asset class') }}</section>{% endif %}
   </div>
 </section>
