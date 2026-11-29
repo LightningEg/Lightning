@@ -865,6 +865,7 @@ async def edit_account(request: Request, account_id: int):
         "owner_id": str(next((line.owner_id for line in opening_txn.lines if line.owner_id is not None), ""))
         if opening_txn else "",
     }
+    values["original_opening_balance"] = values["opening_balance"]
     return render(request, "accounts/form.html", **_form_context(request, values, account=a))
 
 
@@ -874,13 +875,22 @@ async def update_account(request: Request, account_id: int):
     account = c.accounts.get(account_id)
     form = await request.form()
     values = {k: str(form.get(k, "")) for k in FIELDS}
+    values["original_opening_balance"] = str(form.get("original_opening_balance", ""))
     if "last4" not in form:  # the form no longer shows it: keep what is stored
         values["last4"] = account.last4 or ""
     try:
         with settled_save(request, container(request)):
+            balance = c.account_flows.opening_of(account)
+            if "opening_balance" in form and values["account_type"] not in ("DEPOSIT", "GAMEYA"):
+                entered = c.account_flows.parse_opening(values["opening_balance"])
+                original = values["original_opening_balance"]
+                if original and balance != to_decimal(original, "opening_balance") and entered != balance:
+                    raise ValidationError("The starting balance changed. Reopen the account before editing it.",
+                                          "opening_balance")
+                balance = entered
             account = c.account_flows.update_account(
                 account_id, name=values["name"], account_type=values["account_type"],
-                opening_date=account.opening_date, opening_balance=str(c.account_flows.opening_of(account)),
+                opening_date=account.opening_date, opening_balance=balance,
                 institution=values["institution"], last4=values["last4"], notes=values["notes"],
                 opening_balance_date=values["opening_balance_date"],
                 owner_id=int(values["owner_id"]) if values["owner_id"].isdigit() else None,

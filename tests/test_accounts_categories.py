@@ -321,3 +321,19 @@ def test_editing_an_account_keeps_its_last4(c):
                     "opening_balance_date": "2026-09-01", "notes": ""}, follow_redirects=False)
     assert r.status_code == 303
     assert c.accounts.get(a.id).last4 == "1234" and c.accounts.get(a.id).name == "CIB Main"
+
+
+def test_correct_starting_balance_and_refuse_a_stale_edit(c):
+    from fastapi.testclient import TestClient
+    from lightning.ui.web import create_app
+    account = c.account_flows.open_account("Wallet", "CASH", "2026-09-01", "4000")
+    client = TestClient(create_app(c))
+    url = f"/accounts/{account.id}/edit"
+    fields = {"name": "Wallet", "account_type": "CASH", "opening_balance_date": "2026-09-01",
+              "original_opening_balance": "4000", "opening_balance": "4,200"}
+    assert 'name="original_opening_balance"' in client.get(url).text
+    assert client.post(url, data=fields, follow_redirects=False).status_code == 303
+    assert c.account_flows.opening_of(account) == 4200
+    response = client.post(url, data={**fields, "name": "Stale wallet", "opening_balance": "5000"})
+    assert response.status_code == 400 and "Reopen the account" in response.text
+    assert c.account_flows.opening_of(account) == 4200 and c.accounts.get(account.id).name == "Wallet"

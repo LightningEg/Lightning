@@ -96,3 +96,13 @@ def test_larger_register_page_can_select_and_edit_one_hundred_entries(c, setup, 
     page.wait_for_selector("tr.editing", state="detached")
     assert sum(c.transactions.get(t.id).notes == "Example bulk edit" for t in made) == 100
     assert "page_size=100" in page.url
+
+
+def test_opening_balance_label_tracks_the_selected_currency(c, account_page):
+    page, origin = account_page
+    c.currencies.register("USD")
+    page.goto(origin + "/accounts/new")
+    label = page.locator("label[for=opening_balance] [data-opening-currency]")
+    expect(label).to_have_text("EGP")
+    page.locator("#currency").select_option("USD", force=True)
+    expect(label).to_have_text("USD")

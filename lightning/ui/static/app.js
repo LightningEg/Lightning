@@ -459,7 +459,9 @@ const initAccountForm = (root = document) => {
     institution.addEventListener("change", applyInstitution);
     institution.addEventListener("input", applyInstitution);
   }
+  const openingCurrency = opening?.querySelector("[data-opening-currency]");
   if (currency) currency.addEventListener("change", () => {
+    if (openingCurrency) openingCurrency.textContent = currency.value;
     if (nameInput && suggestedName && nameInput.value === suggestedName) applyInstitution();
   });
 };

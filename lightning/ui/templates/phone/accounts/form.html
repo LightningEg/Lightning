@@ -28,10 +28,12 @@
   </div>
   <section class="phone-section" id="opening-balance-section" {% if values.account_type in ('DEPOSIT', 'GAMEYA') %}hidden style="display:none"{% endif %}>
     <h2>{{ 'Starting balance'|tr(locale) }}</h2>
+    {% if not account %}<p id="opening-help" class="muted small">{{ 'Enter what you already had on this date. Record only payments and income that came after that balance.'|tr(locale) }}</p>{% endif %}
     <div class="phone-fields">
       <div class="field {{ 'has-error' if error_field == 'opening_balance' }}">
-        <label for="opening_balance">Balance ({{ account.currency if account else values.currency or base }})</label>
-        <input id="opening_balance" name="opening_balance" type="text" inputmode="decimal" value="{{ values.opening_balance or '' }}" placeholder="0.00">
+        {% if account %}<input type="hidden" name="original_opening_balance" value="{{ values.original_opening_balance }}">{% endif %}
+        <label for="opening_balance">{{ 'Balance'|tr(locale) }} (<bdi data-opening-currency>{{ chosen }}</bdi>)</label>
+        <input id="opening_balance" {% if not account %}aria-describedby="opening-help"{% endif %} name="opening_balance" type="text" inputmode="decimal" value="{{ values.opening_balance or '' }}" placeholder="0.00">
       </div>
       <div class="field {{ 'has-error' if error_field == 'opening_balance_date' }}">
         <label for="opening_balance_date">{{ 'As of'|tr(locale) }} </label>
