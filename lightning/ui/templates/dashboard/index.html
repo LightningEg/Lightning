@@ -36,7 +36,7 @@
           </div>
         </section>
         <section aria-labelledby="nw-trend-heading">
-          <div class="overview-block-head"><div><h3 id="nw-trend-heading">{{ "Over time"|tr(locale) }}</h3></div></div>
+          <div class="overview-block-head"><div><h3 id="nw-trend-heading">{{ "Over time"|tr(locale) }}</h3><p>{{ 'Through {date}'|tr(locale, date=position_as_of) }}</p></div></div>
           {{ trend(networth_trend, networth_trend.series[0].name|tr(locale) ~ ' · ' ~ position_as_of, 'Plan', 120) }}
           {% if networth_trend.missing_months %}<p class="muted small">{{ 'Missing valuations for {months}.'|tr(locale, months=networth_trend.missing_months|join(', ')) }}</p>{% endif %}
           {% for month, amount in networth_trend.openings %}<p class="muted small">{{ month }} includes {{ amount|money }} of opening balances: yours before, so not a change.</p>{% endfor %}

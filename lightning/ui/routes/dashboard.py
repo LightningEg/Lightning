@@ -376,8 +376,8 @@ def _period_stats(c, period, first, as_of, position, cash_flow, change, change_r
 
 
 def _period_chip(period, first, as_of) -> str:
-    """The period, short, as every card's chip names it: the month alone (Nov 2026, A06.1); the header already says
-    "so far"."""
+    """The period, short, as every card's chip names it: the month alone (November 2026, A06.1); the header already
+    says "so far", and with it the chip was cut off."""
     return {"month": month_of(first), "ytd": "Year to date",  # not money
             "all": "All time"}.get(period.key, f"{fmt_date(first)} to {fmt_date(as_of)}")
 
