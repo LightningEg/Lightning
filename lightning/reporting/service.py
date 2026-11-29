@@ -576,6 +576,13 @@ class ReportingService:
     def account_balance(self, account_id: int, as_of: date | str | None = None) -> Decimal:
         return from_e6(self.q.account_quantity(account_id, as_of=self._day(as_of) if as_of else None))
 
+    def account_balances(self, account_id: int, days: list[date]) -> list[Decimal]:
+        """One account's balance at each day; the last day (today) comes from the cached position, the rest in one read."""
+        if not days:
+            return []
+        past = self.q.account_quantity_at_days(account_id, [self._day(day) for day in days[:-1]])
+        return [from_e6(q) for q in past] + [self.account_balance(account_id, days[-1])]
+
     def foreign_currency_accounts(self, as_of: date | str) -> list[dict]:
         """Native cash and profile-currency value, grouped for the Currencies tab."""
         day = self._day(as_of)

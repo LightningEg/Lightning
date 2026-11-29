@@ -141,6 +141,15 @@ class ReportQueries:
         quantities = self.account_quantities(as_of, before)
         return quantities.get(account_id, 0)
 
+    def account_quantity_at_days(self, account_id: int, days: list[str]) -> list[int]:
+        """One account's cash position at each of ``days``, read in one ledger query (a balance chart's points)."""
+        if not days:
+            return []
+        cols = ", ".join(f"SUM(CASE WHEN le.date <= ? THEN le.quantity_e6 ELSE 0 END) AS d{i}" for i in range(len(days)))
+        row = self.db.conn.execute(f"SELECT {cols} FROM ledger_entries le {POSTED} WHERE {CASH_ONLY} AND le.account_id = ?",
+                                   [*days, account_id]).fetchone()
+        return [int(row[i] or 0) for i in range(len(days))]
+
     @request_cached(deep=True)
     def account_quantities(self, as_of: str | None = None, before: str | None = None) -> dict[int, int]:
         """Cash positions for every account at a date, read in one grouped ledger query."""

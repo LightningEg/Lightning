@@ -198,6 +198,20 @@ def net_worth_trend(c, end: date, count: int = 12) -> dict:
     return out
 
 
+def account_balance_trend(c, account_id: int, end: date, count: int = 6) -> dict:
+    """One account's balance at each month end, the last point today (owner, 2026-11-29: an account page shows
+    where its money has been, not only the figure today). Balances come from the ledger (ReportingService)."""
+    ends = month_ends(end, count, c.reporting.first_activity_date())
+    out = charts.trend([key for key, _ in ends],
+                       [{"name": "Balance", "tone": "hold", "area": True,
+                         "values": [v.quantize(Decimal(1)) for v in c.reporting.account_balances(account_id, [d for _, d in ends])]}])  # A16: whole EGP
+    if not out["too_short"] and end != parse_month(month_of(end))[1]:
+        last = out["series"][0]["last"]
+        if last and last["label"] == month_of(end):
+            last["label"] = fmt_date(end)
+    return out
+
+
 def free_cash_steps(position) -> dict | None:
     """Cash you own, less cash kept apart, plus investments counted as cash, less reserves and bills due, down to
     free cash."""
@@ -279,6 +293,13 @@ def _step(value: Decimal, ranked: list[Decimal]) -> int:
         return 4
     rank = bisect_right(ranked, abs(value)) - 1
     return min(4, 1 + rank * 4 // (len(ranked) - 1))
+
+
+def heat_steps(amounts: list[Decimal]) -> list[int]:
+    """Rose steps 0–4 for a list of amounts, darker is more (A03 Rose steps; owner, 2026-11-29: the spending
+    calendar reads at a glance)."""
+    ranked = _ranked(amounts)
+    return [_step(amount, ranked) for amount in amounts]
 
 
 def day_calendars(c, first: date, last: date, code_filter: str = "", months: int = 12) -> dict:

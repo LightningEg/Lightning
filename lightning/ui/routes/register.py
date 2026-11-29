@@ -29,6 +29,7 @@ from lightning.core.errors import ConflictError, LightningError, ValidationError
 from lightning.core.money import ZERO, fmt, to_decimal
 from lightning.market.iso import venue_name
 from lightning.core.refs import DocType
+from lightning.ui import visuals
 from lightning.transactions.tags import normalize as normal_tag
 
 from ..web import settled_save, container, render
@@ -572,6 +573,8 @@ def page(request: Request, account_id: int | None, entry: dict | None = None, ed
         broker=c.accounts.broker_of(account) if account and account.account_type == AccountType.BROKERAGE else None,
         today=fmt_date(today()),
         account_balance=c.reporting.account_balance(account.id, today()) if account else None,
+        balance_trend=visuals.account_balance_trend(c, account.id, today())
+            if account and account.account_type in (AccountType.CASH, AccountType.BANK) and not q else None,
         asset=_asset_view(c, account),
         manual_asset_value=c.accounts.manual_value(account.id, fmt_date(today())) if account and account.account_type == AccountType.OTHER_ASSET else None,
         group=c.accounts.reporting_group(account) if account else "",
