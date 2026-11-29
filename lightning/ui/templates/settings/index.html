@@ -9,7 +9,7 @@
 {# Settings audit 2026-10-28: a list of rows (name, one-line hint, control), not a wide card per button. #}
 <section class="card settings-list" aria-labelledby="theme-heading">
   <h2 id="theme-heading">{{ ('Appearance and region' if section == 'general' else 'Appearance and language')|tr(locale) }}</h2>
-  <div class="settings-row"><div><label for="app-theme">{{ 'Theme'|tr(locale) }}</label><small>{{ 'Applies at once and saves with this profile.'|tr(locale) }}</small></div>
+  <div class="settings-row"><div><label for="app-theme">{{ 'Theme'|tr(locale) }}</label></div>
     <div class="settings-control"><select id="app-theme" data-theme-select aria-describedby="theme-status"></select><span id="theme-status" class="settings-status" data-theme-status role="status"></span></div></div>
   <div class="settings-row" data-theme-night hidden><div><label for="theme-night">{{ 'Night version'|tr(locale) }}</label><small>{{ "Day, night, or follow this computer’s light or dark setting."|tr(locale) }}</small></div>
     <div class="settings-control"><select id="theme-night"><option value="day">{{ 'Day'|tr(locale) }}</option><option value="night">{{ 'Night'|tr(locale) }}</option><option value="follow">{{ 'Follow this computer'|tr(locale) }}</option></select></div></div>

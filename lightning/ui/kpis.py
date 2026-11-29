@@ -356,7 +356,7 @@ def overview(flow, *, period_chip: str, rates: list[Decimal | None], usual: Deci
         planned, left = plan["planned"], plan["left"]
         used = used_of_plan(planned, left)
         plan_compare = (compare("over the plan", fmt(-left, 0), "bad") if left < 0
-                        else compare(f"of the {fmt(planned, 0)} plan used", f"{share_of_plan(used, planned):.0f}%" if planned > 0 else "—"))
+                        else compare("of the plan used", f"{share_of_plan(used, planned):.0f}%" if planned > 0 else "—"))  # the line names the plan
         cards.append(card(figure_label("left_in_plan"), left if left >= 0 else -left, plan_compare,
                           tone="over" if left < 0 else "out", needs=left < 0, key="plan",
                           chip_=chip("Over plan", "over") if left < 0 else chip(month), visual=meter(used, planned),
@@ -385,7 +385,7 @@ def _investing(flow, invest, invest_before, before_label: str, money_added: Deci
     added = max(money_added, ZERO)
     return card(label_, invest, comparison, tone="in", key="investing", kind="rate", chip_=chip(period_chip),
                 visual=meter(min(added, flow.net), flow.net) if flow.net > 0 else None,
-                line_=line(f"{fmt(added, 0)} moved into investments, a share of the {fmt(flow.net, 0)} you kept" if flow.net > 0 else f"{fmt(added, 0)} moved into investments"), href=href)
+                line_=line(f"{fmt(added, 0)} invested of {fmt(flow.net, 0)} kept" if flow.net > 0 else f"{fmt(added, 0)} moved into investments"), href=href)
 
 
 # ── Loans ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -461,8 +461,9 @@ def recurring(*, monthly_out: Decimal, fixed, limit: Decimal | None, band: str |
               due_count: int, due_total: Decimal) -> list[dict]:
     """Cash planning › Recurring (3Q1): what repeats a month, its share of income against your limit, subscriptions
     and what is due now. ``fixed`` is FinancialHealth's fixed_costs_to_income ratio."""
+    # the period is the chip (A08.1), not a line under the card that says only "a month"
     cards = [card("Bills and subscriptions", monthly_out, compare(f"{fmt(a_year(monthly_out), 0)} a year"), tone="out",
-                  line_=line("a month"), href="#recurring-totals", key="bills")]
+                  chip_=chip("a month"), href="#recurring-totals", key="bills")]
     pct = fixed.percent
     text, tone = _BAND_CHIP.get(band, ("", "quiet"))
     cards.append(card(figure_label(fixed.key), pct,
@@ -475,7 +476,7 @@ def recurring(*, monthly_out: Decimal, fixed, limit: Decimal | None, band: str |
                       needs=band == "alert", key=fixed.key))
     if subscriptions_per_year:
         cards.append(card("Subscriptions", a_month(subscriptions_per_year), compare(f"{fmt(subscriptions_per_year, 0)} a year"),
-                          tone="out", line_=line("a month"), key="subscriptions"))
+                          tone="out", chip_=chip("a month"), key="subscriptions"))
     if due_count:
         cards.append(card("Due now", due_total, compare(f"in {counted(due_count, 'payment', 'payments')}"),
                           tone="over", chip_=chip("Needs you", "over"), needs=True, href="#recurring-list", key="due"))

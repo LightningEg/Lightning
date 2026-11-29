@@ -969,7 +969,7 @@ def test_safe_to_spend_until_payday(mohab):
 def test_free_cash_shows_what_was_taken_off(mohab):
     answer = mohab.answers["free_cash"]
     assert answer.shows("Cash you own 72,663 Kept apart −400 THNDR EGP 400 Reserves −20,000 Emergency fund 20,000")
-    assert answer.figure("Free cash After reserves and bills due Cash planning") == D("52263")
+    assert answer.figure("Free cash Cash planning") == D("52263")  # the rows above say what was taken off
 
 
 def test_september_spending_by_category(mohab):
