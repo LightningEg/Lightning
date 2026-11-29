@@ -109,28 +109,19 @@ def sample(c, monkeypatch):
     return c
 
 
-def test_spending_hands_over_its_categories_and_links_to_ask_an_ai(sample):
+def test_spending_and_budget_hand_over_through_the_header_ask_ai_button_not_a_second_prompt(sample):
+    """Owner, 2026-11-28: the page prompts that asked for a file to be attached became the header's Ask AI button."""
     client = TestClient(create_app(sample))
-    page = client.get("/birdview/expenses?period=month&month=2026-09").text
-    window = _is_hand_off(page, "I want to understand my spending from", "Want a second opinion on this period?")
-    assert "Money out" in window and "2026-09-01" in window.replace("2026-09-01", "2026-09-01")
-    assert "/settings/ask-ai?period=month&amp;month=2026-09" in page
-    assert not re.search(r"\d{1,3}(,\d{3})+", window.split("categories my spending fell into", 1)[1].split("I will attach")[0])
-
-
-def test_budget_hands_over_the_plans_own_words_before_the_question(sample):
-    page = TestClient(create_app(sample)).get("/budget?month=2026-10").text
-    window = _is_hand_off(page, "here is what its words mean", "pace, rolled over, held for")
-    for word in ("- Pace:", "Carryover:", "- Held for:", "Left in plan:", "Everyday spending:"):
-        assert word in window
-    assert 'href="/settings/ask-ai"' in page
+    for url, preset in (("/birdview/expenses?period=month&month=2026-09", "spending"), ("/budget?month=2026-10", "budget")):
+        page = client.get(url).text
+        assert "data-ask-open" in page and f'<option value="{preset}" selected>' in page
+        assert "I want to understand my spending from" not in page and "here is what its words mean" not in page
 
 
 def test_every_prompt_builder_is_free_of_amounts():
     texts = [ai_prompts.rejected_csv_prompt("A", "EGP", ["Date", "Amount"], [("2", "Balance 1,250.50 and 12345 left")]),
              ai_prompts.counterparty_cleanup_prompt([{"id": 1, "name": "X", "active": True}], {}),
-             ai_prompts.spending_prompt("2026-09-01", "2026-09-30", ["Food"], "EGP"),
-             ai_prompts.budget_prompt(), ai_prompts.bank_category_prompt("CIB", "EGP", ["Food"])]
+             ai_prompts.bank_category_prompt("CIB", "EGP", ["Food"])]
     for text in texts:
         assert not re.search(r"\d,\d{3}|\d\.\d{2}\b", text.replace("2026", "")), text[:60]
 
@@ -140,9 +131,6 @@ WHY_LINES = (
     "This prompt gives your AI tool what it cannot guess: your file’s header, what Lightning rejected and the columns it accepts. It fixes the file for you instead of you hunting for the problem.",
     "This prompt gives your AI tool what it cannot guess: your file’s header, what Lightning rejected on each line and the columns it accepts. It fixes the file for you instead of you hunting for the problem.",
     "Seen the same shop under two spellings? This prompt gives your AI tool your saved names and aliases, which it cannot guess. It answers with a list to paste into Add alias.",
-    "Stuck on how to reach a target? This prompt explains the plan’s own words (pace, rolled over, held for) to your AI tool first, which it cannot guess. Its advice then fits your plan, not a generic budget.",
-    "Add your numbers with Ask an AI",
-    "Want a second opinion on this period? This prompt gives your AI tool Lightning’s own words and your category names, which it cannot guess. Add the numbers with",
 )
 
 
@@ -151,15 +139,13 @@ def test_every_why_this_helps_line_has_an_arabic_string():
         assert re.search(r"[؀-ۿ]", ARABIC_UI.get(line, "")), line
 
 
-def test_the_ai_handoff_waits_below_the_answer_on_spending_and_counterparties(c, setup):  # F9 (r24)
+def test_the_ai_handoff_waits_below_the_answer_on_counterparties(c, setup):  # F9 (r24)
     from fastapi.testclient import TestClient
     from lightning.ui.web import create_app
     accounts, cats = setup
     c.transactions.record_outflow("2026-10-05", accounts["cib"].id, "120", cats["EXP.PERSONAL.FOOD"].id, counterparty="Spinneys")
     c.transactions.record_outflow("2026-10-06", accounts["cib"].id, "80", cats["EXP.PERSONAL.FOOD"].id, counterparty="Carrefour")
     client = TestClient(create_app(c))
-    spending = client.get("/birdview/expenses?period=custom&date_from=2026-10-01&date_to=2026-10-31").text
-    assert "Get another analysis" in spending and spending.index("By category") < spending.index("Get another analysis")
     names = client.get("/counterparties").text
     # Collapsed to one line: the explanation and the Copy/Edit buttons only show once it is opened.
     assert '<details class="ai-line ai-more"><summary>Get another analysis</summary>' in names

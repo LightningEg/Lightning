@@ -51,6 +51,7 @@ def test_next_month_opens_read_only_on_the_pc(c, setup):
     page = browser.get(f"/budget?month={NEXT}")
     assert page.status_code == 200
     main = page.text.split('<main', 1)[1]
+    main = re.sub(r'<dialog class="review-dialog ask-ai-dialog".*?</dialog>', "", main, flags=re.S)  # Ask AI only reads
     assert not re.search(r'<form[^>]*method="post"', main) and "/budget/fill" not in main
     text = visible_text(page.text)
     assert "This is how January 2027 starts. You can change it from 1 Jan 2027." in text
@@ -68,6 +69,7 @@ def test_next_month_opens_read_only_on_the_phone(c, setup):
     page = phone.get(f"/budget?month={NEXT}")
     assert page.status_code == 200
     main = page.text.split('<main', 1)[1]
+    main = re.sub(r'<dialog class="review-dialog ask-ai-dialog".*?</dialog>', "", main, flags=re.S)  # Ask AI only reads
     assert not re.search(r'<form[^>]*method="post"', main)
     assert "Landlord" in visible_text(page.text)
     assert f'href="/budget?month={NEXT}' in phone.get("/budget").text  # this month's stepper leads to next month

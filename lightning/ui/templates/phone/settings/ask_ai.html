@@ -1,11 +1,15 @@
-{# Ask an AI on the phone (IV-12Y5): the PC page holds the form; the phone says where it is and the way back. #}
+{# Ask an AI on the phone (owner, 2026-11-28): the same one-paste brief as the PC, with Share to hand it to an AI app.
+   Each analysis tab's header button opens this form with that tab's question; this page is its home in Settings. #}
 {% extends "base.html" %}
+{% from "partials/ask_ai.html" import ask_ai_form with context %}
 {% block title %}{{ 'Ask an AI'|tr(locale) }}{% endblock %}
 {% block phone_back %}<a class="phone-back" href="/settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Back'|tr(locale) }}</span></a>{% endblock %}
 {% block heading %}<h1>{{ 'Ask an AI'|tr(locale) }}</h1>{% endblock %}
 {% block content %}
-<section class="phone-section">
-  <p>{{ '{name} works best on your PC, where there is room for it. Your data is the same on both.'|tr(locale, name='Ask an AI'|tr(locale)) }}</p>
-  <a class="btn primary" href="/settings">{{ 'Back'|tr(locale) }}</a>
+<section class="phone-section" data-ask-ai>
+  <p class="phone-note">{{ ai_period.start_text }} to {{ ai_period.end_text }} · {{ ai_preview.transactions }} {{ 'transactions'|tr(locale) }}</p>
+  <p class="phone-note">{{ 'One paste for the AI tool you use: your question, Lightning’s words, these dates’ figures, your categories, payees, bills and accounts. Lightning sends nothing.'|tr(locale) }}</p>
+  {{ ask_ai_form({'preset': 'review', 'presets': ai_presets, 'sizes': ai_sizes, 'period': ai_period.key, 'month': ai_month, 'date_from': ai_period.start_text, 'date_to': ai_period.end_text}, phone=true) }}
 </section>
+<script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('ask-ai.js') }}" defer></script>
 {% endblock %}

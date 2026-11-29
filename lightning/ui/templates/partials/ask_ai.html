@@ -1,0 +1,28 @@
+{# Ask AI (owner, 2026-11-28; guideline A05 and C03): one button in the header of every analysis tab, just before the
+   gear, in the same place on every tab. It opens a window already set to the tab's question and the page's dates.
+   Copy all puts one Markdown brief on the clipboard: the task, Lightning's words, the figures, your categories, payees,
+   bills and accounts, then the rows (workflows/ask_ai.py builds it). Nothing is sent anywhere: static/ask-ai.js asks
+   this device's own server for the brief, then copies, shares (phone) or saves it. `ask` comes from ask_ai_for(request). #}
+{% from "partials/icons.html" import icon_ask_ai with context %}
+{% macro ask_ai_form(ask, phone=false) -%}
+<form action="/settings/ask-ai" method="post" class="stack ask-ai-form" data-ask-form>
+  {% for key in ('period', 'month', 'date_from', 'date_to') %}{% if ask[key] %}<input type="hidden" name="{{ key }}" value="{{ ask[key] }}">{% endif %}{% endfor %}
+  <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
+  <label class="field"><span class="field-label">{{ 'What do you want to know?'|tr(locale) }}</span><select name="preset">{% for key, preset in ask.presets.items() %}<option value="{{ key }}" {{ 'selected' if key == ask.preset }}>{{ preset[0]|tr(locale) }}</option>{% endfor %}</select></label>
+  <div class="planner-mode" role="radiogroup" aria-label="{{ 'How much detail'|tr(locale) }}"><span class="planner-mode-label">{{ 'How much detail'|tr(locale) }}</span><span class="planner-mode-seg">{% for key, size in ask.sizes.items() %}<label title="{{ size[1]|tr(locale) }}"><input type="radio" name="size" value="{{ key }}" {{ 'checked' if key == 'standard' }}><span>{{ size[0]|tr(locale) }}</span></label>{% endfor %}</span></div>
+  <label class="field"><span class="field-label">{{ 'Your question (optional)'|tr(locale) }}</span><textarea name="question" rows="2" maxlength="800"></textarea></label>
+  <label class="field-check"><input type="checkbox" name="hide_names" value="1"> <span>{{ 'Hide names'|tr(locale) }}</span></label>
+  <div class="actions"><button class="btn primary" type="button" data-ask-copy>{{ 'Copy all'|tr(locale) }}</button>{% if phone %}<button class="btn" type="button" data-ask-share hidden>{{ 'Send to an app'|tr(locale) }}</button>{% endif %}<button class="btn" type="button" data-ask-save>{{ 'Save as a file'|tr(locale) }}</button></div>
+  <p class="small muted" role="status" aria-live="polite" data-ask-status></p>
+</form>
+{%- endmacro %}
+{% macro ask_ai_button(ask, phone=false) -%}
+<button type="button" class="{{ 'phone-icon' if phone else 'btn small ask-ai-open' }}" data-ask-open aria-haspopup="dialog" aria-label="{{ 'Ask AI about this page'|tr(locale) }}" title="{{ 'Ask AI about this page'|tr(locale) }}">{{ icon_ask_ai() }}{% if not phone %}<span>{{ 'Ask AI'|tr(locale) }}</span>{% endif %}</button>
+<dialog class="review-dialog ask-ai-dialog" data-ask-ai aria-label="{{ 'Ask AI about this page'|tr(locale) }}">
+  <h2>{{ 'Ask AI about this page'|tr(locale) }}</h2>
+  <p class="muted small">{{ 'One paste for the AI tool you use: your question, Lightning’s words, these dates’ figures, your categories, payees, bills and accounts. Lightning sends nothing.'|tr(locale) }}</p>
+  {{ ask_ai_form(ask, phone) }}
+  <div class="actions"><button type="button" class="btn" data-ask-close>{{ 'Close'|tr(locale) }}</button><a class="btn" href="/settings/ask-ai">{{ 'More choices'|tr(locale) }}</a></div>
+</dialog>
+<script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('ask-ai.js') }}" defer></script>
+{%- endmacro %}
