@@ -379,6 +379,7 @@ ARABIC_UI = {
     'Money out {amt}': 'فلوس خارجة {amt}',
     'of the {amt} plan used': 'من خطة {amt} اتصرف',
     'of the plan used': 'من الخطة اتصرف',
+    'No posted transaction near {date} looks like this payment.': 'مفيش معاملة متسجلة قريبة من {date} شبه الدفعة دي.',
     'Up to 1 year': 'لحد سنة',
     '1 to 5 years': 'من سنة لخمس سنين',
     'Over 5 years': 'أكتر من خمس سنين',
