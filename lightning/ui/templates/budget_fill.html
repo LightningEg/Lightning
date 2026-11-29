@@ -37,10 +37,10 @@
           <tr>
             {# r39 (A16 "L1 › L2"): the category's own name, its group small after it #}{% set parts = row.category_name.split(' › ') %}{% set cat %}{{ parts[-1] }}{% if parts|length > 1 %} <small class="muted">{{ parts[:-1]|join(' · ') }}</small>{% endif %}{% endset %}
             <td>{% if row.selectable %}<label><input type="checkbox" name="selected" value="{{ row.category_id }}" {{ 'checked' if row.selected }}> {{ cat }}</label>{% else %}{{ cat }}{% endif %}</td>
-            <td>{{ row.note }}</td>
+            <td class="fill-source">{{ row.note }}</td>
             <td class="num">{% if row.current_rule %}{{ row.current_rule }}{% else %}—{% endif %}</td>
             <td class="num">{% if row.selectable %}<input name="amount_{{ row.category_id }}" type="number" min="0" step="0.01" inputmode="decimal" value="{{ values.get(row.category_id, row.amount|string) if values is defined else row.amount }}" aria-label="Proposed monthly limit for {{ row.category_name }}">{% else %}—{% endif %}</td>
-            <td>{% if row.conflict %}<span class="notice">{% for part in row.conflict|sentences %}<span>{{ part }}</span> {% endfor %}</span>{% elif row.current_amount is not none %}Current limit differs.{% else %}New limit{% endif %}</td>
+            <td>{% if row.conflict %}<span class="notice">{% for part in row.conflict|sentences %}<span>{{ part }}</span> {% endfor %}</span>{% elif row.current_amount is none %}<span class="kc-chip">{{ 'New limit'|tr(locale) }}</span>{% endif %}</td>
           </tr>
         {% endfor %}
         </tbody></table>
