@@ -379,6 +379,7 @@ ARABIC_UI = {
     'Money out {amt}': 'فلوس خارجة {amt}',
     'of the {amt} plan used': 'من خطة {amt} اتصرف',
     'of the plan used': 'من الخطة اتصرف',
+    'Add a reserve for a payment or a savings goal': 'أضف مبلغ محجوز لدفعة أو لهدف ادخار',
     '{amt} invested of {x} kept': '{amt} اتستثمروا من {x} اتحوشوا',
     'No plan for {sa} yet': 'لسه مفيش خطة لـ {sa}',
     'Make a plan': 'اعمل خطة',

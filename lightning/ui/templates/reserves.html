@@ -50,7 +50,7 @@
       <form method="post" action="/reserves/emergency"><input type="hidden" name="allocated" value="{{ refill.safe_to|money(False, 2) }}"><button class="btn small">{{ 'Refill'|tr(locale) }} {{ refill.safe|money(False, 0) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endif %}
       {% if not refill.all_is_safe and refill.all > refill.safe %}<p class="muted small">{{ 'Moving {amount} leaves Expected by payday at {after}: money your plan still needs would be missing.'|tr(locale, amount=refill.all|money(False, 0) ~ ' ' ~ base, after=refill.all_after|money(True, 0) ~ ' ' ~ base) }}</p>
       <form method="post" action="/reserves/emergency"><input type="hidden" name="allocated" value="{{ refill.all_to|money(False, 2) }}"><button class="btn small">{{ 'Refill'|tr(locale) }} {{ refill.all|money(False, 0) }} {{ 'anyway'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endif %}</details>{% endif %}
-    {% if refill.schedule %}<details class="refill-more" id="refill-schedule" open><summary>{{ 'Refill in instalments'|tr(locale) }}</summary>
+    {% if refill.schedule %}<details class="refill-more" id="refill-schedule"><summary>{{ 'Refill in instalments'|tr(locale) }}</summary>
       <div class="compact-list">{% for step in refill.schedule %}<div class="compact-row"><span><b>{{ step.date }}</b><small class="muted">{{ 'Emergency fund after'|tr(locale) }} {{ step.fund_after|money(False, 0) }} {{ base }} · {{ fig.lowest_point_ahead.label if step.lowest else 'Expected by payday after'|tr(locale) }} <span class="{{ 'neg' if not step.keeps_plan }}">{{ step.safe_after|money(True, 0) }} {{ base }}</span></small></span><b>{{ step.amount|money(False, 0) }} {{ base }}</b></div>{% endfor %}</div></details>{% endif %}
     <form method="get" action="/reserves" class="refill-manual"><label>{{ 'Or choose your own amount'|tr(locale) }} <input name="refill_amount" inputmode="decimal" class="money-input" value="{{ refill.manual_raw or '' }}"></label> <button class="btn small">{{ 'Preview'|tr(locale) }}</button></form>
     {% if refill.manual %}<form method="post" action="/reserves/emergency" id="refill-manual-preview"><p class="muted small">{{ 'Moving {amount} makes the fund {to}; Expected by payday becomes {after}.'|tr(locale, amount=refill.manual.amount|money(False, 0) ~ ' ' ~ base, to=refill.manual.to|money(False, 0) ~ ' ' ~ base, after=refill.manual.after|money(True, 0) ~ ' ' ~ base) }}</p><input type="hidden" name="allocated" value="{{ refill.manual.to|money(False, 2) }}"><button class="btn small">{{ 'Refill'|tr(locale) }} {{ refill.manual.amount|money(False, 0) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endif %}</div>{% endif %}
@@ -73,9 +73,9 @@
   {% include "partials/emergency_liquidity_context.html" %}
 </section>
 
-<section class="card reserve-list data-panel">
+{# owner, 2026-11-29: with no reserve yet, the question is the add form's own heading, not a card that says "Nothing yet" #}{% if reserves %}<section class="card reserve-list data-panel">
   <div class="section-head"><div><h2>{{ "What are you saving for?"|tr(locale) }}</h2></div></div>
-  {% if not reserves %}<p class="muted">{{ "Nothing yet. Add a reserve below for a payment or a savings goal."|tr(locale) }}</p>{% else %}
+  {% if not reserves %}{% else %}
   <ul class="reserve-rows">
     {% for reserve in reserves %}{% set status = 'Spent in full' if reserve.spent >= reserve.target else ('Partly spent' if reserve.spent > 0 else 'Not spent yet') %}<li class="reserve-row" id="reserve-{{ reserve.id }}">
       <div class="reserve-line">
@@ -118,10 +118,10 @@
     </li>
     {% endfor %}
   </ul>{% endif %}
-</section>
+</section>{% endif %}
 {% if completed_reserves %}<details class="card data-panel"><summary><b>{{ "Payments made"|tr(locale) }}</b><span class="muted small">{{ completed_reserves|length }} completed</span></summary><p class="muted small">{{ "Recurring payments appear here after the matched payment completes an occurrence. Savings goals stay separate."|tr(locale) }}</p><div class="table-wrap"><table><thead><tr><th>{{ "Payment"|tr(locale) }}</th><th>{{ "Due"|tr(locale) }}</th><th>{{ "State"|tr(locale) }}</th><th>{{ "Matched transaction"|tr(locale) }}</th></tr></thead><tbody>{% for reserve in completed_reserves %}<tr><td>{{ reserve.name }}</td><td>{{ reserve.due_date or '—' }}</td><td>{{ 'Paid/reconciled' if reserve.spent >= reserve.target else 'Completed' }}</td><td>{% for payment in reserve.payments %}<a href="/transactions/{{ payment.id }}">{{ payment.ref }} · {{ payment.date }} · {% if payment.amount < 0 %}{{ 'Back {amt}'|tr(locale, amt=(0 - payment.amount)|money) }}{% else %}{{ payment.amount|money }}{% endif %}</a>{% else %}<span class="muted">{{ "No linked transaction"|tr(locale) }}</span>{% endfor %}</td></tr>{% endfor %}</tbody></table></div></details>{% endif %}
 <details id="add-reserve" class="card reserve-create" {{ 'open' if error }}>
-  <summary><b>{{ "Add a reserve"|tr(locale) }}</b></summary>
+  <summary><b>{{ "Add a reserve"|tr(locale) if reserves else "What are you saving for?"|tr(locale) }}</b>{% if not reserves %}<span class="muted small">{{ "Add a reserve for a payment or a savings goal"|tr(locale) }}</span>{% endif %}</summary>
   
   <form method="post" action="/reserves" class="reserve-create-form">
     <label>{{ 'Name'|tr(locale) }}<input type="text" name="name" placeholder="e.g. Rent" required spellcheck="false" autocomplete="off"></label>

@@ -42,7 +42,9 @@ def _phone(c):
 def test_every_account_group_uses_the_same_figure_columns(mohab):
     page = _pc(mohab).get("/accounts").text
     heads = re.findall(r'<div class="account-group-cols([^"]*)"', page)
-    assert len(heads) > 1 and len(set(heads)) == 1, heads   # Cash & bank's two columns no longer sit apart from the rest
+    assert len(heads) == 1, heads   # the columns are named once for the whole card (owner, 2026-11-29), so no group differs
+    rows = set(re.findall(r'<a class="account-row([^"]*)"', page))
+    assert len({r.replace(" is-void", "") for r in rows}) == 1, rows   # every group's rows use those same columns
 
 
 def test_the_prices_total_column_is_right_aligned_like_its_header(mohab):

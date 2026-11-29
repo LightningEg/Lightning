@@ -1,7 +1,7 @@
 {# NF-12AL3: what changed leads Budget. Rows come from ReviewInbox.changes; Accept is each row's own action, Dismiss
    remembers the row until its evidence changes. Nothing here is mandatory. #}
 {% if changes is not none %}{% set back = '/budget?month=' ~ month ~ '#changes' %}
-<section class="{{ 'phone-section' if phone_mode() else 'card wide-card' }} budget-changes" id="changes" aria-labelledby="changes-h">
+{# owner, 2026-11-29: on the PC these are page alerts, so they read as Needs you rows (A09), not a card around one row #}<section class="{{ 'phone-section' if phone_mode() else 'needs' }} budget-changes" id="changes" aria-labelledby="changes-h">
   <h2 id="changes-h">{% if changes %}{{ ('1 change to look at' if changes|length == 1 else '{n} changes to look at')|tr(locale, n=changes|length) }}{% else %}{{ 'Your plan continues'|tr(locale) }}{% endif %}</h2>
   {% if not changes %}<p class="muted small">{{ 'Nothing in your income, bills or spending asks for a new plan this month.'|tr(locale) }}</p>
   {% else %}{% set shown = 2 %}<div class="{{ 'phone-rows' if phone_mode() else 'compact-list' }}">{% for item in changes %}{% if loop.index == shown + 1 %}<details class="budget-changes-more"><summary>{{ 'Show all {n}'|tr(locale, n=changes|length) }}</summary>{% endif %}
