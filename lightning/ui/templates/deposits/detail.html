@@ -9,13 +9,12 @@
 {% block content %}
 <section class="card">
   <h2>{{ 'Your certificates'|tr(locale) }}</h2>
-  <p class="muted">{{ 'Each purchase is paid from the bank or cash account you select. Certificates are held here as non-cash assets.'|tr(locale) }}</p>
   {% if certificates %}
   {% block certificate_list %}  <div class="table-scroll"><table>
     <thead><tr><th>{{ 'Certificate'|tr(locale) }}</th><th>{{ 'Interest rate'|tr(locale) }}</th><th class="num">{{ 'Next payment'|tr(locale) }}</th><th>{{ 'Maturity'|tr(locale) }}</th><th>{{ 'Status'|tr(locale) }}</th><th></th></tr></thead>
     <tbody>{% for cert in certificates %}{% set t = cert.terms %}
       <tr id="certificate-{{ t.id }}">
-        <td><a href="/investments/holding/{{ t.asset_id }}?account={{ account.id }}"><b>{{ t.name }}</b></a><br><small class="muted">{{ t.principal|money }} {{ account.currency }} · {{ 'bought {date}'|tr(locale, date=t.start_date) }}</small></td>
+        <td><a href="/investments/holding/{{ t.asset_id }}?account={{ account.id }}"><b>{{ t.name }}</b></a><br><small class="muted">{{ t.principal|money(places=0) }} {{ account.currency }} · {{ 'bought {date}'|tr(locale, date=t.start_date) }}</small></td>
         <td>{{ t.annual_rate }}%<br><small class="muted">{{ schedule_label(t) }}</small></td>
         {% set n = next_payments[t.id] %}<td class="num">{% if n %}{{ n.amount|money }}<br><small class="muted">{{ n.date }}</small>{% else %}—{% endif %}</td>
         <td>{{ t.maturity_date }}{% if t.lockup_end_date != t.start_date and t.lockup_end_date != t.maturity_date %}<br><small class="muted">{{ 'withdraw from {date}'|tr(locale, date=t.lockup_end_date) }}</small>{% endif %}</td>
@@ -23,6 +22,10 @@
           {% set o = outlooks[t.id] %}{% if not (cert.redeemed or cert.units == 0) and o.expected %}<br><small class="muted">{{ 'Expected {date}: about {amount} {currency}. A forecast from its terms, not cash received.'|tr(locale, date=o.expected_date, amount=o.expected|money(places=0), currency=account.currency) }}</small>{% endif %}</td>
         <td>{% include "partials/certificate_actions.html" %}</td>
       </tr>
+      {% set te = terms_elapsed[t.id] %}{% if te and not (cert.redeemed or cert.units == 0) %}<tr class="cd-term-row"><td colspan="6">
+        {# owner, 2026-11-29: the term at a glance; the tick is where the lock-up ends #}
+        <div class="cd-term" role="img" aria-label="{{ '{n} of {m} months'|tr(locale, n=te.months, m=te.of) }}"><span class="cd-term-track"><i style="width:{{ te.share }}%"></i>{% if te.lock %}<b style="left:{{ te.lock }}%" title="{{ 'withdraw from {date}'|tr(locale, date=t.lockup_end_date) }}"></b>{% endif %}</span><small>{{ '{n} of {m} months'|tr(locale, n=te.months, m=te.of) }}</small></div>
+      </td></tr>{% endif %}
     {% endfor %}</tbody>
   </table></div>
   {% endblock %}
@@ -35,7 +38,7 @@
 {% block receipt_reconciliation %}{% include "deposits/receipt_events.html" %}{% endblock %}
 
 <details class="card" id="buy-certificate" style="margin-top:16px"{{ ' open' if error or not certificates or values.principal }}>
-  <summary class="btn primary">{{ 'Buy a certificate'|tr(locale) }}</summary>
+  <summary><b>{{ 'Buy a certificate'|tr(locale) }}</b></summary>
   {% if not account.institution %}<p class="error">{{ 'Set this portfolio account’s Institution to the bank name before adding CDs.'|tr(locale) }} <a href="/accounts/{{ account.id }}/edit">{{ 'Edit account'|tr(locale) }}</a>.</p>{% endif %}
   {% if not liquid_accounts %}<p class="error">Add a bank or cash account in {{ account.currency }} to fund the purchase and receive its payouts.</p>{% endif %}
   {% if error %}<p class="error" role="alert">{{ error|tr(locale) }}</p>{% endif %}

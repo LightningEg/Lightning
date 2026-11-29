@@ -28,7 +28,6 @@
       <option value="">{{ 'Choose a posted expense'|tr(locale) }}</option>
       {% for expense in expenses %}{% set txn = expense.transaction %}<option value="{{ txn.id }}" {{ 'selected' if values.transaction_id == txn.id|string }}>{{ txn.date }} · {{ txn.counterparty or txn.description or txn.ref }} · {{ expense.max_amount|money }} {{ base }}{% if expense.suggested %} · {{ 'Suggested category'|tr(locale) }}{% endif %}</option>{% endfor %}
     </select></label>
-    <p class="muted small">{{ 'Category settings only suggest expenses. Claims cannot exceed the original owned expense. Link refunds or repayments explicitly so each receipt reduces the claim once.'|tr(locale) }}</p>
     <div class="field-row">
       <label>{{ 'Expected reimbursement'|tr(locale) }} ({{ base }})<input type="text" name="expected" value="{{ values.expected }}" inputmode="decimal" required></label>
       <label>{{ 'Payer'|tr(locale) }}<select name="payer_id" data-own-picker><option value="">{{ 'Optional'|tr(locale) }}</option>{% for party in counterparties %}<option value="{{ party.id }}" {{ 'selected' if values.payer_id == party.id|string }}>{{ party.name }}</option>{% endfor %}</select></label>

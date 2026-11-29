@@ -1,6 +1,5 @@
 <section id="interest-receipts" class="card cd-interest-receipts" aria-labelledby="interest-receipts-title">
   <h2 id="interest-receipts-title">{{ 'Expected interest receipts'|tr(locale) }}</h2>
-  <p class="muted">{{ 'Match interest already paid into a bank account. Receipts remain ordinary transactions; confirmation never posts another entry.'|tr(locale) }}</p>
   {% if interest_receipts %}
   {% if suggestions %}<form method="post" action="/deposits/{{ account.id }}/interest/match-all" class="actions"><button class="btn">{{ 'Match all suggested'|tr(locale) }} ({{ suggestions }})</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endif %}
     {% for event in interest_receipts %}

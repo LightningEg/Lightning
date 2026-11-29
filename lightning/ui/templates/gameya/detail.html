@@ -55,6 +55,9 @@
   <div class="overview-headline">{{ held(progress.balance|abs, '', 0) }} <small>{{ account.currency }}</small></div>
   <p class="muted">{{ 'The circle owes you'|tr(locale) if owes_you else 'You owe the circle'|tr(locale) }}</p>
   {% else %}<p class="muted">{{ ('No recorded balance yet.' if progress.overdue or progress.payout_due else 'Nothing owed either way.')|tr(locale) }}</p>{% endif %}
+  {# owner, 2026-11-29: the circle at a glance, one step per instalment: paid ones filled, your turn outlined #}
+  <div class="gameya-steps" style="--n:{{ terms.members }}" role="img" aria-label="{{ progress.paid }} {{ 'of'|tr(locale) }} {{ terms.members }} {{ 'Instalments paid'|tr(locale)|lower }}">{% for i in range(1, terms.members + 1) %}<i class="{{ 'is-paid' if i <= progress.paid }}{{ ' is-turn' if i == terms.my_turn }}"></i>{% endfor %}</div>
+  <p class="gameya-key"><span><i class="is-paid"></i>{{ 'Paid'|tr(locale) }}</span><span><i class="is-turn"></i>{{ 'Your turn'|tr(locale) }}</span></p>
   <div class="overview-inline-list">
     <div class="overview-static-row"><span>{{ 'Instalments paid'|tr(locale) }}</span><b>{{ progress.paid }} {{ 'of'|tr(locale) }} {{ terms.members }}</b></div>
     <div class="overview-static-row"><span>{{ ('Oldest unrecorded instalment' if progress.next_date and progress.next_date < today_iso else 'Next instalment')|tr(locale) }}</span><b>{% if progress.next_date %}{{ progress.next_date }} · {{ terms.installment|money(False, 0) }}{% else %}{{ 'All recorded'|tr(locale) }}{% endif %}</b></div>

@@ -16,8 +16,9 @@
 {% set k = {'label': label, 'value': page.total|round(0), 'kind': 'money', 'signed': false, 'chip': none, 'visual': none,
             'compare': {'figure': page.this_month|money(False, 0), 'tone': 'plain', 'text': ('this month'|tr(locale)) ~ ' · ' ~ usual},
             'line': {'text': '', 'action': '', 'href': ''}} %}
-{% call lead_card(k, base) %}<div class="lead-side-head"><div><h3>{{ 'By month'|tr(locale) }}</h3><p>{{ 'Months with money'|tr(locale) }}</p></div></div>
-  <div class="lead-rows">{% for row in shown %}<div class="lead-row"><span>{{ row.month }}</span><b>{{ row[page.side]|money(False, 0) }}</b></div>{% else %}<div class="lead-row"><span>{{ 'Nothing in the last 12 months'|tr(locale) }}</span></div>{% endfor %}</div>{% endcall %}
+{% call lead_card(k, base) %}<div class="lead-side-head"><div><h3>{{ 'By month'|tr(locale) }}</h3></div></div>
+  {# owner, 2026-11-29: each month as a bar against the largest, so the months compare at a glance #}{% set top = shown|map(attribute=page.side)|max if shown else 0 %}
+  <div class="lead-rows">{% for row in shown %}<div class="lead-row lead-bar-row"><span>{{ row.month }}</span><i class="lead-bar tone-{{ 'in' if paid_you else 'out' }}" style="width:{{ '%.1f'|format(row[page.side] / top * 100 if top else 0) }}%"></i><b>{{ row[page.side]|money(False, 0) }}</b></div>{% else %}<div class="lead-row"><span>{{ 'Nothing in the last 12 months'|tr(locale) }}</span></div>{% endfor %}</div>{% endcall %}
 
 
 {% set has_plans = page.plans or page.reserves %}{% set editable = not request.state.read_only|default(false) %}
