@@ -28,6 +28,9 @@ html.phone, .phone-body { max-width: 100%; overflow-x: clip; }
 .phone-back svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .phone-appbar-title { flex: 1; min-width: 0; }
 .phone-appbar-icons { display: flex; gap: 2px; margin-right: -8px; }
+/* Four tools (search, hide amounts, Ask AI, the tab's gear) close up so the last never spills past a 360px screen;
+   each keeps its 44px target (C05) */
+.phone-appbar-icons:has(> :nth-child(4)) { gap: 0; margin-right: -12px; }
 .phone-icon { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0;
   border: 0; border-radius: 999px; background: transparent; color: var(--c-ink); cursor: pointer; }
 .phone-icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -1739,3 +1742,5 @@ html.phone .phone-back > span { min-width: 0; overflow: hidden; text-overflow: e
 /* Three worded choices fit their pills: "Income arrives late" wraps inside its own pill, "Buy something" stays inside. */
 html.phone .phone-content .phone-segment > a { display: flex; min-width: 0; text-decoration: none; }
 html.phone .phone-content .phone-segment > a > span { padding: 4px 8px; text-align: center; line-height: 1.15; font-size: 13px; border-radius: 20px; }
+/* The page name gives way before the tools: at 320px it ends in "…" rather than pushing the gear off the screen (C12) */
+.phone-appbar .phone-appbar-title:not(#_) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
