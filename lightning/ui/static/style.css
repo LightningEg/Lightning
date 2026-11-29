@@ -945,7 +945,7 @@ body:has(.overview-stack) .main { max-width:none; }
 /* Overview visual refresh from Lightning App guideline 2.1 · Bloom */
 body:has(.overview-stack) .main { width:100%; max-width:none; min-width:0; }
 body:has(.overview-stack) .topbar h1 { font-size:32px; line-height:38px; }
-.overview-stack { gap:48px; }
+.overview-stack { gap:24px; }  /* A15: 24 between sections (owner, 2026-11-29; was 48) */
 .overview-section-head { align-items:flex-end; margin:0 0 16px; padding:0 0 12px; border-bottom:1px solid var(--line); }
 .overview-section-head h2 { font:800 24px/30px var(--display); }
 .overview-section-head>span { color:var(--muted); font:500 13px/20px var(--body); }
@@ -1003,7 +1003,7 @@ body:has(.overview-stack) .topbar h1 { font-size:32px; line-height:38px; }
 
 body:has(.overview-stack) .overview-stack { overflow:visible; }
 @media(max-width:900px) {
-  .overview-stack { gap:40px; }
+  .overview-stack { gap:24px; }
   .overview-section .overview-headline { font-size:40px; line-height:44px; }
 }
 @media(max-width:640px) {
@@ -3683,3 +3683,9 @@ p { text-wrap:pretty; }
 .main .refill-manual input:not(#_):not(.x_) { width:180px; min-height:var(--control-h-small); height:var(--control-h-small); }
 .main #add-reserve > summary .small { margin-inline-start:10px; font-weight:500; }
 .main .emergency-fund > .refill-prompt { margin-bottom:16px; }
+/* Donut legend: name, amount and share on one line (the amount had a line of its own under every name) */
+.chart-legend-list:not(#_) { gap:4px; }
+.chart-legend-list li:not(#_) { grid-template-columns:12px minmax(0,1fr) auto 56px; min-height:30px; }
+.chart-legend-list li small:not(#_) { grid-column:3; grid-row:1; color:var(--ink-2); font-size:13px; font-variant-numeric:tabular-nums; }
+.chart-legend-list li b:not(#_) { grid-column:4; grid-row:1; text-align:right; }
+.chart-legend-list .chart-legend-total:not(#_) { padding-top:6px; margin-top:2px; }
