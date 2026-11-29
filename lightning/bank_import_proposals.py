@@ -13,6 +13,7 @@ from lightning.categories.domain import Movement
 from lightning.core.errors import NotFoundError, ValidationError
 from lightning.database.settings import SettingsStore
 from lightning.foreign_amounts import ForeignAmounts
+from lightning.rules.import_suggestions import suggest_categories
 from lightning.transactions.tags import tags_in
 
 # A bank may post a purchase days after the transaction already in the ledger.
@@ -285,6 +286,8 @@ class ImportProposals:
                 parsed["_default_match"] = "skip" if parsed["_possible_duplicate"] else "new"
             parsed["_link_question"] = ("More than one recorded payment fits this line. Choose the one it is, or skip it."
                                         if len(parsed["_link_candidates"]) > 1 else None)
+        if self.rules and not batch["file_name"].startswith("SMS ") and any(r["_status"] == "REVIEW" for r in result):
+            suggest_categories(result, self.categories, self.rules, self._account(batch["account_id"]))
         return batch, result
 
     def _link_candidates(self, account_id: int, parsed: dict, batch_id: int | None = None) -> list[dict]:

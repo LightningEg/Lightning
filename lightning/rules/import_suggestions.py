@@ -1,0 +1,86 @@
+"""Local evidence for a statement category. A suggestion never supplies a posting default."""
+from __future__ import annotations
+
+import re
+import unicodedata
+from collections import defaultdict
+from decimal import Decimal
+
+from lightning.categories.domain import Movement
+from lightning.rules import engine
+
+
+# Bank spellings are whole descriptors. Short brands such as WE need an identifying context.
+MERCHANTS = (
+    ("Talabat", "DINING", ("talabat egypt", "طلبات")),
+    ("Uber", "TRANSPORT", ("uber trip", "uber bv", "أوبر", "اوبر")),
+    ("Careem", "TRANSPORT", ("careem ride", "كريم رايد", "كريم للنقل")),
+    ("Vodafone", "UTILITIES", ("vodafone egypt", "فودافون", "فودافون مصر")),
+    ("Orange Egypt", "UTILITIES", ("orange telecom", "اورنج مصر", "أورنج مصر")),
+    ("WE Telecom", "UTILITIES", ("we internet", "telecom egypt", "المصرية للاتصالات", "وي انترنت")),
+    ("Fawry", "UTILITIES", ("fawry bill payment", "فوري", "فورى")),
+    ("Carrefour", "FOOD", ("carrefour egypt", "كارفور")),
+    ("Seoudi", "FOOD", ("seoudi market", "سعودي", "سعودى ماركت")),
+    ("Shell Egypt", "TRANSPORT", ("shell station", "محطة شل")),
+    ("TotalEnergies", "TRANSPORT", ("total energies", "محطة توتال")),
+    ("Mobil Egypt", "TRANSPORT", ("mobil station", "محطة موبيل")),
+)
+KEYWORDS = {"pharmacy": "HEALTH", "صيدلية": "HEALTH"}
+_UNSAFE = re.compile(r"\b(?:otp|pin|code|password|transfer|instapay|p2p|تحويل|رمز|كود|حوالة)\b|one time")
+
+
+def descriptor(name):
+    text = unicodedata.normalize("NFKC", str(name or "")).casefold()
+    return " ".join(re.findall(r"[^\W_]+", text))
+
+
+_MERCHANT = {descriptor(alias): (name, code) for name, code, aliases in MERCHANTS for alias in (name, *aliases)}
+
+
+def identity(name):
+    key = descriptor(name)
+    key = re.sub(r"^(?:pos purchase|card purchase|pos) ", "", key)
+    merchant = _MERCHANT.get(key)
+    return (descriptor(merchant[0]) if merchant else key), merchant
+
+
+def suggest_categories(rows, categories, rules, account):
+    """Annotate eligible review rows. Keep conflicting history undecided and ignore inactive categories."""
+    available = {c.id: c for c in categories.pickable() if c.active and not c.is_system}
+    by_code = {c.code: c for c in available.values()}
+    history = defaultdict(set)
+    for entry in rules.repo.single_category_history():
+        key, _ = identity(entry["canonical"] or entry["counterparty"])
+        history[key, entry["type"]].add(entry["category_id"])
+    active_rules = rules.repo.rules()
+    for row in rows:
+        if (row["_status"] != "REVIEW" or row["Category"] or not row["Counterparty"] or
+                any(row.get(k) for k in ("_errors", "_possible_duplicate", "_balance_row", "_voided_earlier",
+                                         "_transfer_target_suggestion", "_identity_ambiguous", "_internal", "_is_custody"))):
+            continue
+        name = row["Counterparty"]
+        key, merchant = identity(name)
+        if not key or _UNSAFE.search(descriptor(name)):
+            continue
+        out = Decimal(row["Amount"]) < 0
+        cid = row["_category_id"]
+        reason = "Matches your rule" if row["_rule_id"] else "From your past filing"
+        if not cid:
+            match = engine.run(active_rules, {"counterparty": [name, key], "notes": row["Notes"],
+                               "amount": row["Amount"], "account_id": account.id, "account_code": account.code})
+            previous = history.get((key, "OUT" if out else "IN"), set())
+            if match.category_id:
+                cid, reason = match.category_id, "Matches your rule"
+            elif len(previous) == 1:
+                cid = next(iter(previous))
+            elif previous or not out:
+                continue
+            else:
+                word = next((w for w in key.split() if w in KEYWORDS), None)
+                code = merchant[1] if merchant else KEYWORDS.get(word)
+                category = by_code.get(f"EXP.PERSONAL.{code}")
+                cid = category.id if category else None
+                reason = "Known merchant" if merchant else "The word pharmacy" if word == "pharmacy" else "The word صيدلية"
+        category = available.get(cid)
+        if category and (not out or category.movement == Movement.OUTFLOW):
+            row["_category_suggestion"] = {"id": cid, "category": category.name, "reason": reason}
