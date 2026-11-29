@@ -205,7 +205,9 @@ PAGE_READ_BUDGET = {
     # 30-day table, which it paid for with its own reads: 250 to 260.
     # 7T3 (2026-10-28): an account that plans pay from reads the dated forecast once for the day it goes below zero.
     # IV-12J3 (2026-11-14): one read of the certificates paid at maturity, whose value grows as they earn.
-    "/accounts/1": 152, "/transactions": 110, "/budget?period=month": 120,
+    # Owner, 2026-11-29: a cash or bank account shows its balance over time: its past month ends in one read, and
+    # one for where its history starts (the chart's first month).
+    "/accounts/1": 154, "/transactions": 110, "/budget?period=month": 120,
     "/budget?period=all": 160, "/plan": 260, "/investments": 175, "/birdview/expenses?period=all": 180,
 }
 

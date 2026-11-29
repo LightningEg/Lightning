@@ -72,14 +72,14 @@ def _term_elapsed(t) -> dict | None:
         lock = date.fromisoformat(t.lockup_end_date) if t.lockup_end_date else start
     except (TypeError, ValueError):
         return None
-    days = (end - start).days
+    days = (end - start).days  # not money
     if days <= 0:
         return None
     now = min(max(today(), start), end)
     def months(a: date, b: date) -> int:
-        return max(0, (b.year - a.year) * 12 + b.month - a.month - (1 if b.day < a.day else 0))
-    return {"share": round((now - start).days / days * 100, 1),
-            "lock": round((min(max(lock, start), end) - start).days / days * 100, 1) if lock > start else None,
+        return max(0, (b.year - a.year) * 12 + b.month - a.month - (1 if b.day < a.day else 0))  # not money
+    return {"share": round((now - start).days / days * 100, 1),  # not money
+            "lock": round((min(max(lock, start), end) - start).days / days * 100, 1) if lock > start else None,  # not money
             "months": months(start, now), "of": months(start, end)}
 
 
