@@ -1615,6 +1615,8 @@ ARABIC_UI = {
     'Currency': 'العملة',
     'Starting balance': 'الرصيد الافتتاحي',
     'Balance': 'الرصيد',
+    'Enter what you already had on this date. Record only payments and income that came after that balance.': 'ده الرصيد اللي كان معاك في التاريخ ده. سجّل بس اللي دفعته أو استلمته بعد الرصيد ده.',
+    'The starting balance changed. Reopen the account before editing it.': 'الرصيد في بداية الفترة اتغيّر. افتح الحساب تاني قبل التعديل.',
     'Held for': 'مملوك لـ',
     'Change a field in any ticked row and every ticked row takes it.': 'غيّر أي خانة في أي صف محدد وكل الصفوف المحددة هتاخدها.',
     'More details': 'تفاصيل أكتر',
