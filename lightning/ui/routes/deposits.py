@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 
+from datetime import date
+
 from fastapi import APIRouter, Request
 
 from lightning.accounts.domain import AccountType
@@ -51,6 +53,7 @@ def _page(request: Request, account_id: int, values=None, error="", status_code=
         legacy = None
     outlooks = {cert.terms.id: c.deposits.maturity_outlook(cert) for cert in certificates}
     next_payments = {cert.terms.id: c.deposits.next_payment(cert, today()) for cert in certificates}
+    terms_elapsed = {cert.terms.id: _term_elapsed(cert.terms) for cert in certificates}
     interest_receipts = c.deposit_receipts.match_plan(account_id)
     suggestions = sum(1 for item in interest_receipts if item["suggested"])  # not money: a count
     return render(request, "deposits/detail.html", status_code=status_code, account=account,
@@ -58,7 +61,26 @@ def _page(request: Request, account_id: int, values=None, error="", status_code=
                   liquid_accounts=liquid, liquid_by_id=liquid_by_id, sale_factor=factor, legacy=legacy,
                   legacy_cash=c.deposits.legacy_cash_balance(account_id), today_iso=fmt_date(today()),
                   interest_receipts=interest_receipts, suggestions=suggestions, outlooks=outlooks, next_payments=next_payments,
-                  redeem_id=_query_int(request, "redeem"))
+                  terms_elapsed=terms_elapsed, redeem_id=_query_int(request, "redeem"))
+
+
+def _term_elapsed(t) -> dict | None:
+    """How far a certificate is through its term, for its bar: the share of days gone, where the lock-up ends,
+    and whole months gone of the term's months. Dates only, never money (owner, 2026-11-29: deep pages get a visual)."""
+    try:
+        start, end = date.fromisoformat(t.start_date), date.fromisoformat(t.maturity_date)
+        lock = date.fromisoformat(t.lockup_end_date) if t.lockup_end_date else start
+    except (TypeError, ValueError):
+        return None
+    days = (end - start).days  # not money
+    if days <= 0:
+        return None
+    now = min(max(today(), start), end)
+    def months(a: date, b: date) -> int:
+        return max(0, (b.year - a.year) * 12 + b.month - a.month - (1 if b.day < a.day else 0))  # not money
+    return {"share": round((now - start).days / days * 100, 1),  # not money
+            "lock": round((min(max(lock, start), end) - start).days / days * 100, 1) if lock > start else None,  # not money
+            "months": months(start, now), "of": months(start, end)}
 
 
 def _query_int(request: Request, key: str) -> int | None:

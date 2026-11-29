@@ -135,6 +135,8 @@
 </div>
 {% endif %}
 
+{% if balance_trend and not balance_trend.too_short %}{% from "partials/charts.html" import trend %}{# owner, 2026-11-29: a deep page shows a visual: where this account's money has been #}
+<section class="card account-trend" aria-labelledby="account-trend-h"><h2 id="account-trend-h">{{ 'Balance over time'|tr(locale) }}</h2>{{ trend(balance_trend, 'Balance over time'|tr(locale), 'Plan', 110) }}</section>{% endif %}
 {% if account %}<div class="register-intro section-head"><div><h2>{{ ('Money in and out'|tr(locale)) if asset else ('Transactions'|tr(locale)) }}</h2></div></div>{% endif %}
 <div class="toolbar register-filters">
   <form method="get" class="toolbar-filters" data-auto-filter>
@@ -228,7 +230,7 @@
         {% set cat = r.type_label if r.type in ('BUY', 'SEL', 'DIV') or r.type_label == 'Ownership change' else r.category_label.split(' › ')[-1] %}
         {% set note_text = (r.notes ~ ((' ' ~ r.description) if r.type == 'TRF' and r.description else ''))|trim %}
         <td class="register-date-cell"><time class="code {{ 'same-day' if r.date == ns.last_date }}">{{ r.date }}</time></td>
-        <td class="register-counterparty-cell"><span class="register-primary-line">{% if r.type == 'TRF' and show_account %}<span class="pill transfer">↔</span> {{ r.account_label }} → {{ r.other_account_label }}{% elif r.type == 'TRF' %}<span class="pill transfer">↔</span> {{ ('From {name}' if r.amount > 0 else 'To {name}')|tr(locale, name=r.other_account_label) }}{% elif r.type == 'CNV' %}<span class="pill transfer">↔</span> {{ r.other_account_label }}{% else %}{{ r.counterparty or r.description or '—' }}{% endif %}</span>{% if r.type == 'CNV' and conversions.get(r.txn_id) %}{% set cv = conversions[r.txn_id] %}<small class="register-subline">{{ cv.sent|money }} {{ cv.sent_currency }} → {{ cv.received|money }} {{ cv.received_currency }}</small>{% elif show_account and r.type != 'TRF' %}<small class="register-subline">{{ r.account_label }}</small>{% endif %}{% if custody_owners.get(r.txn_id) %}<small class="register-subline">Held for {{ custody_owners[r.txn_id] }}</small>{% endif %}</td>
+        <td class="register-counterparty-cell"><span class="register-primary-line">{% if r.type == 'TRF' and show_account %}<span class="pill transfer">↔</span>{{ r.account_label }} → {{ r.other_account_label }}{% elif r.type == 'TRF' %}<span class="pill transfer">↔</span>{{ ('From {name}' if r.amount > 0 else 'To {name}')|tr(locale, name=r.other_account_label) }}{% elif r.type == 'CNV' %}<span class="pill transfer">↔</span>{{ r.other_account_label }}{% else %}{{ r.counterparty or r.description or '—' }}{% endif %}</span>{% if r.type == 'CNV' and conversions.get(r.txn_id) %}{% set cv = conversions[r.txn_id] %}<small class="register-subline">{{ cv.sent|money }} {{ cv.sent_currency }} → {{ cv.received|money }} {{ cv.received_currency }}</small>{% elif show_account and r.type != 'TRF' %}<small class="register-subline">{{ r.account_label }}</small>{% endif %}{% if custody_owners.get(r.txn_id) %}<small class="register-subline">Held for {{ custody_owners[r.txn_id] }}</small>{% endif %}</td>
         <td class="register-category-cell" title="{{ r.category_label }}">{{ cat or '—' }}</td>
         <td class="register-notes-cell">{% if note_text %}<span class="register-note" title="{{ note_text }}">{{ note_text|tagged }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
         {# A11: in is green with +, out is ink with −, a transfer has no sign. #}

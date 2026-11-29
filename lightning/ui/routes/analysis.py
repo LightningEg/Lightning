@@ -19,7 +19,7 @@ from lightning.core.errors import LightningError
 from lightning.core.money import ZERO, fmt
 from lightning.reporting.period_compare import CompareTotals, compare_rows, item_trend
 
-from .. import kpis
+from .. import kpis, visuals
 from ..web import container, render
 
 router = APIRouter()
@@ -253,5 +253,6 @@ async def spending_calendar_page(request: Request):
     by_date = {row["date"]: row for row in rows}
     weeks = [[None if d.month != first.month else by_date.get(str(d), {"date": str(d), "amount": ZERO, "transactions": 0})
               for d in week] for week in calendar.Calendar().monthdatescalendar(first.year, first.month)]
-    return render(request, "analysis/calendar.html", month=month, weeks=weeks,
+    steps = dict(zip([row["date"] for row in rows], visuals.heat_steps([row["amount"] for row in rows])))
+    return render(request, "analysis/calendar.html", month=month, weeks=weeks, steps=steps,
                   days=rows, age=c.reporting.cash_age(today()))
