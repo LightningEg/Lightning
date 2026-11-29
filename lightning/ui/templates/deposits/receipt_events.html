@@ -5,7 +5,7 @@
     {% for event in interest_receipts %}
     <article class="cd-interest-receipt">
       <h3>{{ event.certificate_name }} · {{ event.event_date }}</h3>
-      <p>{{ 'Expected'|tr(locale) }} {{ event.expected|money }} {{ account.currency }} · {{ 'Confirmed'|tr(locale) }} {{ event.received|money }} · {{ 'Remaining'|tr(locale) }} {{ event.remaining|money }}</p>
+      {# owner, 2026-11-29: confirmed of expected as a bar, the figures beside it, not a sentence #}<div class="receipt-meter"><span class="cd-term-track"><i style="width:{{ '%.1f'|format((event.received / event.expected * 100) if event.expected else 0) }}%"></i></span><small>{{ 'Confirmed'|tr(locale) }} <b>{{ event.received|money }}</b> {{ 'of'|tr(locale) }} {{ event.expected|money }} {{ account.currency }}</small></div>
       {% for receipt in event.receipts %}
       <div class="row"><span>{{ receipt.date }} · {{ receipt.ref }} · {{ receipt.amount|money }} {{ account.currency }}</span>
         <form method="post" action="/deposits/{{ account.id }}/certificates/{{ event.certificate_id }}/interest/{{ event.event_date }}/remove"><input type="hidden" name="transaction_id" value="{{ receipt.transaction_id }}"><button class="btn small">{{ 'Remove match'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>

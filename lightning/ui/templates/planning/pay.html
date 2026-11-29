@@ -10,6 +10,7 @@
   <form method="post" action="/plan/items/{{ item.id }}/pay"><input type="hidden" name="due" value="{{ payment.due_date }}"><input type="hidden" name="back" value="{{ back }}"><input type="hidden" name="outcome" value="reopen"><button class="btn">{{ 'Put it back on the schedule' if payment.status.value == 'SKIPPED' else 'Mark unpaid' }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
 </section>
 {% else %}
+{# owner, 2026-11-29: with nothing to match, one quiet line, not a card around it #}{% if not exact and not others %}<p class="muted small pay-none">{{ 'No posted transaction near {date} looks like this payment.'|tr(locale, date=payment.due_date) }}</p>{% else %}
 <section class="card stack">
   <h2>{{ "Already in your transactions?"|tr(locale) }}</h2>
   {% if exact %}<h3>{{ "Close matches"|tr(locale) }}</h3><div class="compact-list">{% for r in exact %}
@@ -20,15 +21,13 @@
     <form method="post" action="/plan/items/{{ item.id }}/pay" class="compact-row"><input type="hidden" name="due" value="{{ payment.due_date }}"><input type="hidden" name="back" value="{{ back }}"><input type="hidden" name="transaction_id" value="{{ r.id }}"><input type="hidden" name="outcome" value="link">
       <span><b>{{ r.counterparty or r.ref }}</b><small class="muted">{{ r.date }} · {{ r.ref }}</small></span>
       <span class="plan-payment-side"><b>{{ r.amount|money }} {{ currency }}</b><button class="btn small">{{ "Link this payment"|tr(locale) }}</button></span><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endfor %}</div>{% endif %}
-  {% if not exact and not others %}<p class="muted">No posted transaction near {{ payment.due_date }} looks like this payment.</p>{% endif %}
-</section>
-{% if effects %}<section class="card stack" id="pay-effects"><h2>{{ "If you record it"|tr(locale) }}</h2>
+</section>{% endif %}
+{% if effects and (effects.reserve or effects.budget) %}<section class="card stack" id="pay-effects"><h2>{{ "If you record it"|tr(locale) }}</h2>
   <div class="asset-rows">
     {% if effects.reserve %}<div class="compact-row"><span>{{ effects.reserve.name }}</span><b>{{ effects.reserve.before|money(places=0) }} → {{ effects.reserve.after|money(places=0) }} {{ base }}</b></div>
     <p class="muted small">{{ 'The saved money covers {amount} {currency} of this bill.'|tr(locale, amount=effects.reserve.used|money(places=0), currency=base) }}</p>{% endif %}
     {% if effects.budget %}<div class="compact-row"><span>{{ effects.budget.name }} · {{ effects.budget.month }}</span><b class="{{ 'neg' if effects.budget.over }}">{{ effects.budget.left_before|money(places=0) }} → {{ effects.budget.left_after|money(places=0) }} {{ base }}</b></div>
     <p class="muted small">{{ 'Left in the budget before and after this payment.'|tr(locale) }}</p>{% endif %}
-    {% if not effects.reserve and not effects.budget %}<p class="muted">{{ 'No reserve or budget limit is attached to this payment.'|tr(locale) }}</p>{% endif %}
   </div></section>{% endif %}
 <form method="post" action="/plan/items/{{ item.id }}/pay" class="card stack">
   <h2>{{ "Record it now"|tr(locale) }}</h2>
