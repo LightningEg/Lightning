@@ -204,7 +204,7 @@ def account_balance_trend(c, account_id: int, end: date, count: int = 6) -> dict
     ends = month_ends(end, count, c.reporting.first_activity_date())
     out = charts.trend([key for key, _ in ends],
                        [{"name": "Balance", "tone": "hold", "area": True,
-                         "values": [c.reporting.account_balance(account_id, day).quantize(Decimal(1)) for _, day in ends]}])  # A16: whole EGP
+                         "values": [v.quantize(Decimal(1)) for v in c.reporting.account_balances(account_id, [d for _, d in ends])]}])  # A16: whole EGP
     if not out["too_short"] and end != parse_month(month_of(end))[1]:
         last = out["series"][0]["last"]
         if last and last["label"] == month_of(end):
