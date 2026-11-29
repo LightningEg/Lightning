@@ -13,7 +13,6 @@ from lightning.budgeting.domain import spent_outside
 from lightning.core.dates import month_of, parse_month
 from lightning.planning.domain import plan_parts
 from lightning.planning.salary_day import payday_to_plan
-from lightning.ui.budget_rows import cover_from
 from lightning.ui.charts import ranked_donut
 from lightning.ui.budget_exclusions import exclusion_context
 
@@ -51,7 +50,6 @@ class BudgetScreen:
     fixed_planned: Decimal
     fixed_paid: Decimal
     fixed_count: int
-    move: dict | None = None          # room to cover the largest overspend: {name, amount, href}
     raise_offer: dict | None = None   # recurring pay above the plan's average, or below it from a date (kind "drop"; a current month only)
     month_bar: dict | None = None     # IV-11D2: the everyday plan as one bar: spent, left, over (amounts add to the plan)
     spend: dict | None = None         # IV-11D5: where the month went: a donut of four categories then Other, and its rows
@@ -113,16 +111,13 @@ def build(c, day: date, month: str = "") -> BudgetScreen:
     shown_needs = tuple(needs[:ATTENTION])
     listed = tuple(r for r in rows if r not in shown_needs)     # a category is never listed twice
     planned, paid, count = c.planning.month_fixed_costs(e.payments, shown, day)
-    move = None
-    if state == "current" and rows and rows[0].left < 0:
-        move = cover_from(c, shown, {"category_id": rows[0].category_id, "over": -rows[0].left}, e.room)
     changes = ReviewInbox(c).changes(day) if state == "current" else None
     raise_offer = (c.health.income_change_offer(shown)
                    if changes and any(item["href"].startswith("/budget/raise") for item in changes) else None)
     return BudgetScreen(shown, prev, nxt, state, left, used,
                         e.spent_less_pace if state == "current" else None, e.per_day,
                         shown_needs, max(len(needs) - ATTENTION, 0), listed, planned, paid, count,  # not money
-                        move, raise_offer,
+                        raise_offer,
                         month_bar(e.everyday_plan, e.everyday_spent), spend_donut(rows, e.everyday_spent),
                         working=e.everyday_left_working,
                         payday=payday_to_plan(c.db, c.settings, day) if state == "current" else None,

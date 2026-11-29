@@ -79,17 +79,6 @@ def month_bills(c, everyday, month: str) -> dict[int, tuple[Decimal, Decimal]]:
     return bills_by_category(c.planning, everyday.payments, month, today())
 
 
-def cover_from(c, month: str, target: dict, room: dict[int, Decimal]) -> dict | None:
-    to_id = target["category_id"]
-    options = c.budgets.cover_options(month, to_id, target["over"], room, schedule=c.schedules.view())
-    if not options:
-        return None
-    row = options[0]
-    amount_text = fmt(row["amount"], 0 if row["amount"] == row["amount"].to_integral_value() else 2)
-    return {**row, "amount_text": amount_text,
-            "href": f"/budget/move?month={month}&to={to_id}&from={row['id']}&amount={row['amount']}&cover=1"}
-
-
 def tree_ids(c, category_id: int) -> set[int]:
     """A category and every category below it."""
     children: dict[int, list[int]] = {}

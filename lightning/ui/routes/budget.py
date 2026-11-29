@@ -21,10 +21,10 @@ from lightning.planning.health import PlanCheck
 from .. import charts, keynotes, kpis, status as page_status
 from ..web import container, redirect, render, settled_save
 from ..periods import parse_period
-from ..budget_rows import cover_from, last_payments, neighbours, pace_line
+from ..budget_rows import last_payments, neighbours, pace_line
 from ..budget_exclusions import exclusion_context
 from ..date_text import day_text
-from lightning.workflows.review import ReviewInbox
+from lightning.workflows.review import cover_from, ReviewInbox
 
 router = APIRouter(prefix="/budget")
 TRACK_SUGGESTION_PERCENT = Decimal(20)
@@ -170,7 +170,7 @@ def _page(request: Request, month: str, values: dict | None = None, error: str =
         # BU-2 (3H2): an overspend raises Needs you when it matters: 100 or more and 5% or more of the category's plan.
         # A smaller one still reads rose on its own bar.
         over = sorted(({"name": r["label"], "over": r["b"]["over_by"], "category_id": r["category_id"]}
-                       for r in meter_lines if r["b"]["is_over"] and over_matters(r["b"]["over_by"], r["total"])),
+                       for r in meter_lines if changes is None and r["b"]["is_over"] and over_matters(r["b"]["over_by"], r["total"])),
                       key=lambda r: -r["over"])
         kpi_cards = kpis.budget_month(everyday, over=over, check=check, raise_offer=raise_offer,
                                       move=cover_from(c, month, over[0], everyday.room) if over else None, month=month,
