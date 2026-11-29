@@ -3,7 +3,7 @@
 {% block heading %}<h1>{{ 'Reimbursements'|tr(locale) }}</h1>{% endblock %}
 {% block content %}
 {% import "partials/estimate_date.html" as dates with context %}
-<p class="muted">{{ 'Record repayments as Money in using the original expense category. They reduce spending in that category; linking a receipt only tracks what is still owed.'|tr(locale) }}</p>
+<ol class="step-strip"><li><b>1</b>{{ 'Pick the expense you paid for someone'|tr(locale) }}</li><li><b>2</b>{{ 'Say how much comes back'|tr(locale) }}</li><li><b>3</b>{{ 'The repayment, recorded as Money in, lowers that spending'|tr(locale) }}</li></ol>
 {% if error %}<p class="flash error">{{ error|tr(locale) }}</p>{% endif %}
 
 {% if pairs %}<section class="card" aria-labelledby="suggested-pairs">
