@@ -3740,3 +3740,21 @@ p { text-wrap:pretty; }
 .main .spend-cal td.heat-1 { background:var(--rose-soft); } .main .spend-cal td.heat-2 { background:#F6CFDB; }
 .main .spend-cal td.heat-3 { background:#EDA3BB; } .main .spend-cal td.heat-4 { background:#D4567F; }
 .main .spend-cal td.heat-4 a { color:#fff; }
+/* No blocks of text (owner, 2026-11-29): steps, scales and equations instead */
+.main .step-strip { display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:8px; margin:0 0 12px; padding:0; list-style:none; }
+.main .step-strip li { display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--line); border-radius:14px; background:var(--paper); color:var(--ink); font-size:var(--fs-2); line-height:1.35; }
+.main .step-strip li b { flex:none; display:grid; place-items:center; width:24px; height:24px; border-radius:999px; background:var(--action); color:var(--on-action); font-size:12px; }
+.main .horizon-scale { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:4px; margin:0 0 12px; }
+.main .horizon-scale > span { display:grid; gap:2px; padding:8px 12px; border-radius:10px; border:2px solid transparent; color:var(--ink); }
+.main .horizon-scale b { font-size:var(--fs-2); } .main .horizon-scale small { color:var(--ink-2); font-size:var(--fs-meta, 12px); }
+.main .horizon-scale .hz-short { background:#D8EEFC; } .main .horizon-scale .hz-medium { background:#D0F4E6; } .main .horizon-scale .hz-long { background:#FFF0CE; }
+.main .horizon-scale .is-on { border-color:var(--ink); }
+.main .relation-sum { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:8px 0 0; font-size:var(--fs-meta, 12px); color:var(--ink-2); }
+.main .relation-sum > span { display:inline-flex; align-items:baseline; gap:6px; padding:3px 9px; border:1px solid var(--line); border-radius:999px; background:color-mix(in srgb, var(--surface) 70%, transparent); }
+.main .relation-sum > span b { color:var(--ink); font-variant-numeric:tabular-nums; }
+.main .relation-sum > span.is-total { border-color:var(--ink-2); font-weight:700; }
+.main .relation-sum > i { font-style:normal; font-weight:700; color:var(--ink-2); }
+/* Upcoming: a day's mark says how much (its name on hover), not a first letter to decode */
+.main .pay-cal-marks .pay-mark:not(#_) { width:auto; min-width:22px; padding:0 6px; font-variant-numeric:tabular-nums; }
+.main .receipt-meter { display:flex; align-items:center; gap:12px; margin:6px 0 4px; }
+.main .receipt-meter small { flex:none; color:var(--ink-2); font-size:var(--fs-meta, 12px); font-variant-numeric:tabular-nums; }

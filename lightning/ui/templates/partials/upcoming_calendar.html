@@ -28,7 +28,7 @@
     {% for week in weeks %}{% for d in week %}{% if d is none %}<span class="pay-cal-day is-pad" aria-hidden="true"></span>{% else %}
     <a class="pay-cal-day{{ ' is-today' if d.today }}{{ ' is-chosen' if d.chosen }}{{ ' is-payday' if d.payday }}{{ ' is-short' if d.short }}{{ ' is-late' if d.late }}" role="gridcell" href="{{ cal_path }}?month={{ month }}&amp;day={{ d.date }}{{ keep }}"{% if d.chosen %} aria-current="date"{% endif %} title="{{ d.date|day }}{% for e in d.entries %} · {{ e.name }}{% endfor %}">
       <i>{{ d.day }}</i>
-      {% if d.entries %}<span class="pay-cal-marks">{% for e in d.entries %}<b class="pay-mark is-{{ e.state }}{{ ' is-in' if e.incoming }}" aria-hidden="true">{{ e.name[:1] }}</b>{% endfor %}{% if d.more %}<small>+{{ d.more }}</small>{% endif %}</span>{% endif %}
+      {% if d.entries %}<span class="pay-cal-marks">{% for e in d.entries %}<b class="pay-mark is-{{ e.state }}{{ ' is-in' if e.incoming }}" aria-hidden="true" title="{{ e.name }}">{{ e.amount|money(False, 0) }}</b>{% endfor %}{% if d.more %}<small>+{{ d.more }}</small>{% endif %}</span>{% endif %}
       {% if d.payday %}<em class="pay-cal-flag is-in">{{ 'Payday'|tr(locale) }}</em>{% elif d.short %}<em class="pay-cal-flag is-short">{{ 'Short'|tr(locale) }}</em>{% endif %}
     </a>{% endif %}{% endfor %}{% endfor %}
   </div>

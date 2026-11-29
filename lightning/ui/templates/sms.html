@@ -46,7 +46,8 @@
 {% endif %}
 <section class="card form-card" aria-labelledby="paste-heading">
   <h2 id="paste-heading">{{ "Paste messages"|tr(locale) }}</h2>
-  <p class="muted">{{ "Copy them from your SMS app; leave a blank line between messages. CIB and NBE are read today, and other wordings by a general rule you check; codes, declined payments and offers are skipped."|tr(locale) }}</p>
+  <ol class="step-strip"><li><b>1</b>{{ 'Copy messages from your SMS app'|tr(locale) }}</li><li><b>2</b>{{ 'Leave a blank line between them'|tr(locale) }}</li><li><b>3</b>{{ 'Paste, then check each one'|tr(locale) }}</li></ol>
+  <p class="muted small">{{ 'CIB and NBE are read today; codes, declined payments and offers are skipped.'|tr(locale) }}</p>
   <form method="post" action="/sms/paste">
     <label for="sms-messages">{{ "Messages"|tr(locale) }}</label><textarea id="sms-messages" name="messages" rows="8" required dir="auto"></textarea>
     <div class="actions"><button class="btn primary" type="submit">{{ "Read them"|tr(locale) }}</button></div>
