@@ -13,7 +13,7 @@ from lightning.import_reconcile import balance_gaps
 from lightning.bank_import_rows import staged_amount, staged_total
 from lightning.bank_imports import OPTIONAL, REQUIRED, SEPARATE_AMOUNT_FIELDS, decode_csv
 from lightning.core.errors import LightningError, ValidationError
-from lightning.core.limits import (MAX_CSV_MAPPING_REQUEST_BYTES, MAX_IMPORT_REVIEW_FIELDS, MAX_IMPORT_REVIEW_REQUEST_BYTES,
+from lightning.core.limits import (MAX_CSV_MAPPING_REQUEST_BYTES, MAX_IMPORT_REVIEW_REQUEST_BYTES,
                                    MAX_WORKSHEET_REQUEST_BYTES, MAX_STATEMENT_DOCUMENT_BYTES,
                                    MAX_STATEMENT_UPLOAD_FILES)
 from lightning.core.money import ZERO, fmt
@@ -125,7 +125,7 @@ def _rejected_prompt(account, headers, problems, failing=0):
 
 def _review_form_max_fields(row_count: int) -> int:
     # Allow for row choices and group metadata within the HTTP confirmation limit.
-    return min(MAX_IMPORT_REVIEW_FIELDS, max(1_000, row_count * 15 + 100))  # not money: form field count
+    return max(1_000, row_count * 12 + 100)  # not money: form field count
 
 
 @router.get("/{account_id:int}/import")
