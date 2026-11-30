@@ -67,7 +67,11 @@
     return false;
   }
 
+  // Only ASCII digits or a middle dot beside a figure can change on this pass.
+  const mayNeedLocalization = /[0-9·]/;
+
   function localizeTextNode(node) {
+    if (!mayNeedLocalization.test(node.nodeValue)) return;
     if (!excludedTextNode(node)) {
       const localized = localizeNumericText(node.nodeValue);
       if (localized !== node.nodeValue) node.nodeValue = localized;
@@ -76,7 +80,7 @@
 
   function localizeAttribute(element, name) {
     const value = element.getAttribute(name);
-    if (value == null || (element.matches(protectedSelector) && name !== "placeholder") || element.classList?.contains("code")) return;
+    if (value == null || !mayNeedLocalization.test(value) || (element.matches(protectedSelector) && name !== "placeholder") || element.classList?.contains("code")) return;
     const localized = localizeNumericText(value);
     if (localized !== value) element.setAttribute(name, localized);
   }

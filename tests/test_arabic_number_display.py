@@ -66,3 +66,25 @@ def test_the_arabic_overview_says_gm_percent_and_its_period_in_arabic_digits(c, 
     assert "٪" in shown and not re.search(r"\d%", shown)
     assert not re.search(r"\b\d{4}-\d\d(?:-\d\d)?\b", shown.replace("OUT-", "").replace("IN-", ""))
     assert "أكتوبر ٢٠٢٦" in shown  # the period chip: the month in words and Arabic-Indic digits
+
+
+def test_inserted_arabic_text_and_attribute_updates_keep_number_separators():
+    from tests.browser_support import require_chromium
+    chromium = require_chromium()
+    from playwright.sync_api import expect, sync_playwright
+
+    with sync_playwright() as playwright:
+        with playwright.chromium.launch(executable_path=chromium) as browser:
+            page = browser.new_page()
+            page.set_content('<html lang="ar"><body><p title="الحساب">الحساب</p></body></html>')
+            page.add_script_tag(path=str(SCRIPT))
+            line = page.locator("p")
+            line.evaluate("""p => {
+                p.firstChild.data = 'المتاح · ١٢';
+                p.title = 'المتاح · 12';
+                p.insertAdjacentHTML('afterend', '<code title="TXN-12">TXN-12</code>');
+            }""")
+            expect(line).to_have_text("المتاح، ١٢")
+            expect(line).to_have_attribute("title", "المتاح، \u2066١٢\u2069")
+            expect(page.locator("code")).to_have_text("TXN-12")
+            expect(page.locator("code")).to_have_attribute("title", "TXN-12")
