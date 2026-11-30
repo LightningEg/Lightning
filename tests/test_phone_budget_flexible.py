@@ -204,3 +204,39 @@ def test_spending_ring_and_category_links_use_the_selected_month(mohab, monkeypa
     assert links
     for link in links:
         assert link.endswith(month) and client.get(link).status_code == 200
+
+
+def test_six_month_trend_keeps_refunds_below_zero_and_opens_the_biggest_day(c, setup):
+    from decimal import Decimal
+
+    bank = setup[0]["cib"].id
+    food = setup[1]["EXP.PERSONAL.FOOD"].id
+    c.budgets.set_budget(food, "2026-11", "500", schedule=c.schedules.view())
+    c.transactions.record_outflow("2026-10-01", bank, "310", food, description="Earlier groceries")
+    c.transactions.record_outflow("2026-11-03", bank, "50", food, description="Market basket")
+    c.transactions.record_refund("2026-11-04", bank, "205", food)
+    trend = screen.spending_trend(c, "2026-11", date(2026, 11, 30))
+    assert trend["daily_usual"] == Decimal(10)
+    assert trend["biggest"]["date"] == "2026-11-03"
+    empty, positive, negative = trend["months"][-3:]
+    assert empty["share"] == 0
+    assert positive["base"] == pytest.approx(trend["zero"])
+    assert positive["share"] + positive["base"] == pytest.approx(100)
+    assert negative["base"] == 0 and negative["share"] == pytest.approx(trend["zero"])
+    app = create_app(c)
+    mount_phone(app)
+    client = TestClient(app)
+    page = client.get("/budget?month=2026-11&view=spending").text
+    assert '/transactions?date_from=2026-11-03&amp;date_to=2026-11-03' in page
+    register = client.get("/transactions?date_from=2026-11-03&date_to=2026-11-03")
+    assert register.status_code == 200 and "Market basket" in register.text
+    assert "Earlier groceries" not in register.text
+
+
+def test_only_refunds_or_fully_refunded_days_have_no_biggest_spending_day(c, setup):
+    bank = setup[0]["cib"].id
+    food = setup[1]["EXP.PERSONAL.FOOD"].id
+    c.transactions.record_outflow("2026-11-02", bank, "25", food)
+    c.transactions.record_refund("2026-11-02", bank, "25", food)
+    c.transactions.record_refund("2026-11-03", bank, "10", food)
+    assert c.reporting.spending_pattern(["2026-11"], date(2026, 11, 30))["biggest"] is None

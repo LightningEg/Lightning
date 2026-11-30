@@ -53,11 +53,13 @@
 {% if s.trend %}{% set tr_ = s.trend %}
 <section class="phone-section is-rose" aria-labelledby="six-heading">
   <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 16v-4M12 16V8M17 16v-7"/></svg></span><span class="phone-head-text"><h2 id="six-heading">{{ 'Six months'|tr(locale) }}</h2>{% if tr_.usual %}<small>{{ 'Your usual month is {amt}'|tr(locale, amt=tr_.usual|money) }}</small>{% endif %}</span></header>
-  <div class="phone-months-bars" role="img" aria-label="{{ 'Spending in each of the last six months'|tr(locale) }}">{% if tr_.usual_share %}<i class="phone-usual-line" style="bottom: calc(22px + (100% - 40px) * {{ '%.3f'|format(tr_.usual_share / 100) }})"></i>{% endif %}{% for m in tr_.months %}<span class="{{ 'is-current' if m.current }}"><i style="height: {{ '%.1f'|format([m.share, 2]|max) }}%"></i><small>{{ m.month|month_short(locale) }}</small>{% if m.current %}<b class="fig">{{ m.spent|money }}</b>{% endif %}</span>{% endfor %}</div>
+  <div class="phone-months-bars" role="img" aria-label="{{ 'Spending in each of the last six months'|tr(locale) }}">
+    {% if tr_.zero %}<i class="phone-usual-line" aria-hidden="true" style="border-top-style: solid; bottom: calc(22px + (100% - 40px) * {{ '%.5f'|format(tr_.zero / 100) }})"></i>{% endif %}
+    {% if tr_.usual_share %}<i class="phone-usual-line" style="bottom: calc(22px + (100% - 40px) * {{ '%.3f'|format(tr_.usual_share / 100) }})"></i>{% endif %}{% for m in tr_.months %}<span class="{{ 'is-current' if m.current }}"><i style="position: absolute; bottom: {{ '%.3f'|format(m.base) }}%; height: {{ '%.3f'|format(m.share) }}%"></i><small>{{ m.month|month_short(locale) }}</small>{% if m.current %}<b class="fig">{{ m.spent|money }}</b>{% endif %}</span>{% endfor %}</div>
 </section>
 <div class="phone-kpis">
   {% if tr_.daily is not none %}<div class="phone-kpi"><span class="phone-kpi-label">{{ 'Daily average'|tr(locale) }}</span><b class="phone-kpi-value">{{ tr_.daily|money }}</b>{% if tr_.daily_usual %}<small class="{{ 'pos' if tr_.daily <= tr_.daily_usual else 'neg' }}">{{ ('{amt} under your usual' if tr_.daily <= tr_.daily_usual else '{amt} over your usual')|tr(locale, amt=(tr_.daily - tr_.daily_usual)|abs|money) }}</small>{% endif %}</div>{% endif %}
-  {% if tr_.biggest %}<div class="phone-kpi"><span class="phone-kpi-label">{{ 'Biggest day'|tr(locale) }}</span><b class="phone-kpi-value">{{ tr_.biggest.amount|money }}</b><small>{{ tr_.biggest.date|day_label(locale) }}</small></div>{% endif %}
+  {% if tr_.biggest %}<a class="phone-kpi" href="/transactions?date_from={{ tr_.biggest.date }}&amp;date_to={{ tr_.biggest.date }}"><span class="phone-kpi-label">{{ 'Biggest day'|tr(locale) }}</span><b class="phone-kpi-value">{{ tr_.biggest.amount|money }}</b><small>{{ tr_.biggest.date|day_label(locale) }}</small></a>{% endif %}
 </div>
 {% endif %}
 {% else %}
