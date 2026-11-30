@@ -38,3 +38,23 @@ test('signed values include a plus only when the displayed value is positive', (
   assert.equal(window.lightningNumber(0, { signed: true }), '0');
   assert.equal(window.lightningNumber(0.001, { signed: true }), '0');
 });
+
+test('repeated preview values reuse the formatter for their display options', () => {
+  const created = vm.runInContext(`(() => {
+    const original = Intl.NumberFormat;
+    let count = 0;
+    Intl.NumberFormat = new Proxy(original, {
+      construct(target, args) { count++; return Reflect.construct(target, args); },
+    });
+    try {
+      for (const value of [12, 12.5, -12.5]) {
+        window.lightningNumber(value, {min: 4, max: 4});
+        window.lightningNumber(value, {min: 4, max: 4, signed: true});
+      }
+      return count;
+    } finally {
+      Intl.NumberFormat = original;
+    }
+  })()`, context);
+  assert.equal(created, 2);
+});
