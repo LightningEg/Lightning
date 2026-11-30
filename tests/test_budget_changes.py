@@ -88,3 +88,54 @@ def test_needs_you_shows_one_row_with_the_count(c, setup):
     summary = [item for item in items if item["href"].endswith("#changes")]
     assert len(summary) == 1 and summary[0]["label"].startswith(f"{len(changes)} change")
     assert not any(item.get("change") for item in items)  # the rows themselves live on Budget only
+
+
+@pytest.mark.parametrize("phone", [False, True])
+def test_one_overspend_points_to_one_confirmed_budget_decision(c, setup, phone):
+    from html import escape
+    from lightning.ui.phone.router import mount_phone
+    from lightning.ui.web import create_app
+    from tests.screens import _ScreenClient
+
+    c.settings.set("locale", "ar" if phone else "en")
+    month = "2026-12"
+    accounts, _ = setup
+    food = _food(c)
+    source = c.categories.get_by_code("EXP.PERSONAL.TRANSPORT").id
+    schedule = c.schedules.view()
+    c.budgets.save_month(month, {food: "100", source: "15"}, schedule=schedule)
+    c.transactions.record_outflow("2026-12-15", accounts["cib"].id, "122", food)
+    app = create_app(c)
+    if phone:
+        mount_phone(app)
+
+        @app.middleware("http")
+        async def phone_frame(request, call_next):
+            request.state.phone = True
+            return await call_next(request)
+
+    client = _ScreenClient(app, "http://testserver")
+    inbox = ReviewInbox(c)
+    def limits():
+        plans = c.budgets.amounts_for(month, schedule=schedule)
+        return plans[food][0], plans[source][0]
+
+    row, = [r for r in inbox.changes(TODAY) if r.get("overspend_id")]
+    link, = [r for r in inbox.items(TODAY) if r.get("overspend_id")]
+    assert link["review_id"] == row["review_id"]
+    assert link["href"].endswith(f"#overspend-{food}")
+    todo = client.get("/todo" if phone else "/needs-you/budget").text
+    assert escape(link["href"]) in todo
+    page = client.get(link["href"]).text
+    assert page.count(f'id="overspend-{food}"') == 1 and page.count(escape(row["href"])) == 1
+    choice = f"{source}/15.00"
+    assert f'value="{choice}"' in client.get(row["href"]).text
+    assert limits() == (100, 15)
+    inbox.decide(row["review_id"], "reviewed", TODAY)
+    assert not any(r.get("overspend_id") for r in inbox.changes(TODAY) + inbox.items(TODAY))
+    assert limits() == (100, 15)
+    inbox.decide(row["review_id"], "restore", TODAY)
+    client.post("/budget/move", data={"month": month, "to": food, "cover_choice": choice})
+    assert limits() == (115, 0)
+    remaining, = [r for r in inbox.changes(TODAY) if r.get("overspend_id")]
+    assert remaining["glance"]["amount"] == 7 and "cover=1" not in remaining["href"]

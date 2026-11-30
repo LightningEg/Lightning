@@ -40,18 +40,18 @@ def test_holding_page_acts_with_its_account_and_asset(c, setup):
     assert "holding-few-months" in page and "How bumpy" not in page  # X-5: one month, no history to draw
 
 
-def test_a_small_overspend_is_a_rose_bar_not_a_needs_you_row(c, setup):
-    """BU-2: 50 over a 10,000 plan reads rose on its bar; 600 over raises Needs you."""
+def test_an_overspend_is_a_budget_suggestion_instead_of_a_separate_needs_you_row(c, setup):
+    """R40 M4: either amount has one decision in Budget, including a small gap."""
     accounts, cats = setup
     month = fmt_date(today())[:7]
-    food, fun = cats["EXP.PERSONAL.FOOD"], cats.get("EXP.PERSONAL.ENTERTAINMENT") or cats["EXP.PERSONAL.FOOD"]
+    food = cats["EXP.PERSONAL.FOOD"]
     c.budgets.set_budget(food.id, month, "10000", schedule=c.schedules.view())
     c.transactions.record_outflow(fmt_date(today()), accounts["cib"].id, "10050", food.id)
     client = TestClient(create_app(c))
     name = food.name.replace("&", "&amp;")
-    assert f"{name} is 50 over its plan" not in client.get(f"/budget?month={month}").text
+    assert client.get(f"/budget?month={month}").text.count(f"{name} is 50 over its plan") == 1
     c.transactions.record_outflow(fmt_date(today()), accounts["cib"].id, "550", food.id)
-    assert f"{name} is 600 over its plan" in client.get(f"/budget?month={month}").text
+    assert client.get(f"/budget?month={month}").text.count(f"{name} is 600 over its plan") == 1
 
 
 def test_the_gameya_is_in_the_next_30_days(c, setup):

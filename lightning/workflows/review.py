@@ -41,6 +41,17 @@ def _plural(count: int, one: str, many: str) -> str:
     return f"{count} {one if count == 1 else many}"
 
 
+def cover_from(c, month: str, target: dict, room: dict[int, Decimal]) -> dict | None:
+    to_id = target["category_id"]
+    options = c.budgets.cover_options(month, to_id, target["over"], room, schedule=c.schedules.view())
+    if not options:
+        return None
+    row = options[0]
+    amount_text = fmt(row["amount"], 0 if row["amount"] == row["amount"].to_integral_value() else 2)
+    return {**row, "amount_text": amount_text,
+            "href": f"/budget/move?month={month}&to={to_id}&from={row['id']}&amount={row['amount']}&cover=1"}
+
+
 def glance(name: str, verb: str, amount=None, when: str = "", n=None, sa: str = "") -> dict:
     """The item at a glance, for Home's To do (IV-11E, guideline C11.1: `Vodafone 350 · in 3 days  Pay ›`): what it is
     about, its figure, when or how many as a translatable phrase (``{n}`` and ``{sa}`` filled in), and one verb that
@@ -315,19 +326,6 @@ class ReviewInbox:
                           "detail": f"Last priced: {named}{more}. Values use these old prices.",
                           "href": "/investments/prices", "action": "Update prices", "priority": 2,
                           "glance": glance("Prices", "Update", None, "1 out of date" if len(stale) == 1 else "{n} out of date", len(stale))})
-        for section in c.budgets.month_view(month_of(on), schedule=c.schedules.view()).sections:
-            for line in section.lines:
-                if line.depth == 2 and line.over:
-                    items.append({"label": f"{line.name} over plan",
-                                  "detail": f"{fmt(line.planned_actual - line.available, 0)} {c.base_currency} over this month's plan.",
-                                  "href": f"/budget?month={month_of(on)}&open_group=all#limit-{line.category_id}",
-                                  "action": "Change the plan", "priority": 2,
-                                  "glance": glance(line.name, "Adjust", line.planned_actual - line.available, "over plan")})
-            if section.planned_actual > section.available:
-                items.append({"label": f"{section.name} over plan",
-                              "detail": f"{fmt(section.planned_actual - section.available, 0)} {c.base_currency} over this month's plan.",
-                              "href": "/budget", "priority": 2,
-                              "glance": glance(section.name, "Adjust", section.planned_actual - section.available, "over plan")})
         # The month's plan against the savings target and dated goals (one check: HealthService.plan_check).
         check = c.health.plan_check(month_of(on))
         if check.planned is not None and check.over_by and check.planned_savings_rate is not None:
@@ -350,7 +348,9 @@ class ReviewInbox:
         visible = []
         self.handled = {"reviewed": 0, "snoozed": 0}
         # NF-12AL3: what changed in the plan is one row here, the count, leading to the card on Budget (one home).
-        open_changes = self.changes(on)
+        changes = self.changes(on, include_handled=True)
+        items.extend(item for item in changes if item.get("overspend_id"))
+        open_changes = [item for item in changes if not item.get("overspend_id") and item["review_state"] == "active"]
         if open_changes:
             items.append({"label": _plural(len(open_changes), "change to look at in Budget", "changes to look at in Budget"),
                           "detail": open_changes[0]["label"],
@@ -360,10 +360,14 @@ class ReviewInbox:
         for item in sorted(items, key=lambda item: item["priority"]):
             # Visible facts define the situation, not days-late badges or the current date.
             # A changed amount, due date, count or recommendation gets a fresh reminder.
-            self._stamp(item, on)
+            if "review_id" not in item:  # Budget changes already carry their saved decision.
+                self._stamp(item, on)
             if item["review_state"] in self.handled:
                 self.handled[item["review_state"]] += 1   # still open: never counted as resolved
             if include_handled or item["review_state"] == "active":
+                if item.get("overspend_id"):
+                    item = dict(item, href=f"/budget?month={month_of(on)}#overspend-{item['overspend_id']}",
+                                popup=False, action="See it")
                 visible.append(item)
         return visible
 
@@ -474,6 +478,34 @@ class ReviewInbox:
                           "glance": glance(_month_name(short["month"]), "See", short["short"], "short of your target")})
         return found
 
+    def _overspends(self, on: date, addressed: set[int]) -> list[dict]:
+        """One suggestion on Budget for each overspent limit. A parent roll-up is the same spending."""
+        c, month = self.c, month_of(on)
+        schedule = c.schedules.view()
+        if not c.budgets.has_plan(month, schedule=schedule):
+            return []
+        view = c.budgets.month_view(month, schedule=schedule)
+        over = [line for section in view.sections for line in section.lines if line.over]
+        if not over:
+            return []
+        room = c.forecaster.everyday(month, on).room
+        overspent_ids = {line.category_id for line in over}
+        rows = []
+        for line in sorted(over, key=lambda line: line.remaining):
+            cid = line.category_id
+            if cid in addressed or (c.budgets.tree_ids(cid) - {cid}) & overspent_ids:
+                continue
+            gap = -line.remaining
+            move = cover_from(c, month, {"category_id": cid, "over": gap}, room)
+            places = 0 if all(v == v.to_integral_value() for v in (line.planned_actual, line.available)) else 2
+            rows.append({"overspend_id": cid, "label": f"{line.name} is {fmt(gap, places)} over its plan",
+                         "detail": f"{fmt(line.planned_actual, places)} spent of {fmt(line.available, places)}",
+                         "href": move["href"] if move else f"/budget/category/{cid}/sheet?month={month}",
+                         "popup": True, "action": f"Move {move['amount_text']} from {move['name']}" if move else "See it",
+                         "source_version": f"{month}:{cid}:{gap}", "priority": 2,
+                         "glance": glance(line.name, "See it", gap, "over plan")})
+        return rows
+
     def _budget_changes(self, on: date) -> list[dict]:
         """NF-12AL3 (owner, 2026-11-13): what changed in this month's plan, gathered for the one card that leads Budget:
         an income change (NF-12AL1), a plan below its bills, a category over plan two months running, one running out
@@ -503,7 +535,9 @@ class ReviewInbox:
                           "action": "Change the plan", "priority": 2,  # where its limit is typed (IV-3AL2)
                           "glance": glance(row["name"], "Adjust", row["scheduled"] - row["planned"], "below its bills")})
         below = {row["category_id"] for row in c.budgets.below_scheduled(month, schedule=c.schedules.view())}  # already named: plan below its bills
+        addressed = set(below)
         for row in (row for row in c.budgets.over_twice(month, schedule=c.schedules.view()) if row["category_id"] not in below):
+            addressed.add(row["category_id"])
             first, second = (_month_name(key).split()[0] for key in row["months"])
             detail = f"Over its plan in {first} and {second}, by up to {fmt(row['amount'], 0)} {cur}."
             if row["from_id"]:
@@ -519,6 +553,7 @@ class ReviewInbox:
                               "href": f"/budget?month={month}&open_group=all#limit-{row['category_id']}",
                               "action": "Change the plan", "priority": 2,
                               "glance": glance(row["name"], "Adjust", row["amount"], "over plan 2 months")})
+        found.extend(self._overspends(on, addressed))
         for row in c.budgets.running_out(month, on, schedule=c.schedules.view()):  # NF-12S
             raise_href = f"/budget?month={month}&open_group=all#limit-{row['category_id']}"
             # NF-12AL2: "may" when the category has too little history for a curve of its own.

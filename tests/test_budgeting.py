@@ -318,7 +318,7 @@ def test_expense_is_covered_only_by_a_limit_that_includes_it(b):
 
 
 def test_cover_offer_can_be_paid_from_the_donors_base_limit(b):
-    from lightning.ui.budget_rows import cover_from
+    from lightning.workflows.review import cover_from
     from lightning.ui.phone.screens import budget as phone_budget
 
     c, accounts, ids = b
@@ -331,7 +331,8 @@ def test_cover_offer_can_be_paid_from_the_donors_base_limit(b):
     assert room[bus] == 300 and room[software] == 200
     offer = cover_from(c, "2026-12", {"category_id": food, "over": Decimal(150)}, room)
     assert f"from={software}&" in offer["href"]
-    assert phone_budget.build(c, date(2026, 12, 2), "2026-12").move == offer
+    rows = phone_budget.build(c, date(2026, 12, 2), "2026-12").changes
+    assert [r["href"] for r in rows if r.get("overspend_id") == food] == [offer["href"]]
     c.budgets.move_room("2026-12", food, software, offer["amount"], True, schedule=schedule)
     assert c.budgets.plan_left(food, "2026-12", schedule=schedule)["left"] == 0
 
@@ -363,7 +364,7 @@ def test_month_only_salary_rule_can_match_the_old_rate_after_a_raise(b):
 def test_choose_month_only_cover_with_partial_room_and_stale_offer(b, monkeypatch):
     from fastapi.testclient import TestClient
     from lightning.ui.web import create_app
-    from lightning.ui.budget_rows import cover_from
+    from lightning.workflows.review import cover_from
 
     c, accounts, ids = b
     monkeypatch.setenv("LIGHTNING_TODAY", "2026-12-05")
