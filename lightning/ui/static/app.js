@@ -66,12 +66,18 @@ document.addEventListener("submit", (event) => {
 }, true);
 
 // Match server-rendered numbers regardless of the device's regional settings.
+const amountFormatters = new Map();
 window.lightningNumber = (value, {min = 0, max = 2, signed = false} = {}) => {
-  const text = new Intl.NumberFormat("en-US", {
-    minimumFractionDigits: min, maximumFractionDigits: max,
-    signDisplay: signed ? "exceptZero" : "auto",
-  }).format(value);
-  return text.replace(/^-/, "−");
+  const signDisplay = signed ? "exceptZero" : "auto";
+  const key = `${min}:${max}:${signDisplay}`;
+  let formatter = amountFormatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat("en-US", {
+      minimumFractionDigits: min, maximumFractionDigits: max, signDisplay,
+    });
+    amountFormatters.set(key, formatter);
+  }
+  return formatter.format(value).replace(/^-/, "−");
 };
 
 // Give every server-rendered or dynamically-inserted message the same
