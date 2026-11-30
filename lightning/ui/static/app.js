@@ -388,9 +388,6 @@ if (popupFlashRoot) {
 // A pick list is position:fixed, so it must not sit inside a card that carries a transform, filter or contain (a theme's
 // card lift, a popup's rise): there "fixed" means "relative to the card" and the list lands far from its field. It lives
 // at the top of the page instead, or inside the open window when the field is in one (a modal window hides the page).
-// A pick list redraws on every keystroke; page-wide scans that look for new forms and fields have nothing to find there,
-// and on a long import (tens of thousands of nodes) each scan cost milliseconds per key.
-const pickListOnly = (records) => records.every((record) => record.target.closest?.(".counterparty-results, .category-results, .pick-list"));
 const pickerHome = (input) => input.closest("#app-popup-content") || input.closest("dialog") || document.body;
 const pinFixed = (list, left, top) => { list.style.left = `${left}px`; list.style.top = `${top}px`; };
 // The server uses the same Python matcher as Search and History. Only enabled options from
@@ -930,15 +927,28 @@ const DATE_ERROR = "Use yyyy-mm-dd, like 2026-01-31.";
 const CALENDAR_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
 const CALENDAR_LOCALE = document.documentElement.lang || "en";
 const WEEK_START = Number(document.documentElement.dataset.weekStart);
-const MONTH_NAMES = Array.from({length: 12}, (_, month) => new Intl.DateTimeFormat(CALENDAR_LOCALE, {month: "long"}).format(new Date(2024, month, 1)));
-const WEEKDAY_NAMES = Array.from({length: 7}, (_, day) => new Intl.DateTimeFormat(CALENDAR_LOCALE, {weekday: "short"}).format(new Date(2024, 0, 7 + WEEK_START + day)));
+let calendarLabels;
+const getCalendarLabels = () => {
+  if (!calendarLabels) {
+    const longMonth = new Intl.DateTimeFormat(CALENDAR_LOCALE, {month: "long"});
+    const shortMonth = new Intl.DateTimeFormat(CALENDAR_LOCALE, {month: "short"});
+    const weekday = new Intl.DateTimeFormat(CALENDAR_LOCALE, {weekday: "short"});
+    const months = Array.from({length: 12}, (_, m) => new Date(2024, m, 1));
+    calendarLabels = {
+      monthNames: months.map(date => longMonth.format(date)),
+      monthShort: months.map(date => shortMonth.format(date)),
+      weekdayNames: Array.from({length: 7}, (_, d) => weekday.format(new Date(2024, 0, 7 + WEEK_START + d))),
+    };
+  }
+  return calendarLabels;
+};
 const isoOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const MONTH_SHORT = Array.from({length: 12}, (_, month) => new Intl.DateTimeFormat(CALENDAR_LOCALE, {month: "short"}).format(new Date(2024, month, 1)));
 let openCal = null;
 const closeCalendar = () => { if (!openCal) return; openCal.panel.remove(); openCal.button?.setAttribute("aria-expanded", "false"); openCal = null; };
 const openCalendar = (text, button) => {
   if (openCal && openCal.text === text) { closeCalendar(); return; }
   closeCalendar();
+  const {monthNames, monthShort, weekdayNames} = getCalendarLabels();
   const picked = isoDate(text.value) || "";
   const today = isoOf(new Date());
   const start = picked || today;
@@ -961,9 +971,9 @@ const openCalendar = (text, button) => {
     panel.innerHTML = `<div class="date-popup-head"><button type="button" data-year-step="-1" aria-label="${t("Previous year")}">‹</button>
       <button type="button" class="date-popup-title" data-level="years" aria-label="${t("Choose a year")}">${year}</button>
       <button type="button" data-year-step="1" aria-label="${t("Next year")}">›</button></div>
-      <div class="date-popup-cells" role="grid">${MONTH_SHORT.map((name, m) => {
+      <div class="date-popup-cells" role="grid">${monthShort.map((name, m) => {
         const cls = ["date-popup-cell", year === nowYear && m === nowMonth ? "is-today" : "", year === pickedYear && m === pickedMonth ? "is-picked" : ""].join(" ");
-        return `<button type="button" class="${cls}" data-month="${m}" tabindex="${m === monthFocus ? 0 : -1}" aria-label="${MONTH_NAMES[m]} ${year}"${year === pickedYear && m === pickedMonth ? ' aria-pressed="true"' : ""}>${name}</button>`;
+        return `<button type="button" class="${cls}" data-month="${m}" tabindex="${m === monthFocus ? 0 : -1}" aria-label="${monthNames[m]} ${year}"${year === pickedYear && m === pickedMonth ? ' aria-pressed="true"' : ""}>${name}</button>`;
       }).join("")}</div>${foot()}`;
   };
   const drawYears = () => {
@@ -985,8 +995,8 @@ const openCalendar = (text, button) => {
     for (let i = 0; i < 42; i += 1) cells.push(new Date(year, month, 1 - lead + i));
     const rows = cells[35].getMonth() !== month ? 5 : 6;
     panel.innerHTML = `<div class="date-popup-head"><button type="button" data-step="-1" aria-label="${t("Previous month")}">‹</button>
-      <button type="button" class="date-popup-title" data-level="months" aria-label="${t("Choose a month")}">${MONTH_NAMES[month]} ${year}</button><button type="button" data-step="1" aria-label="${t("Next month")}">›</button></div>
-      <div class="date-popup-grid" role="grid">${WEEKDAY_NAMES.map((d) => `<span class="date-popup-dow">${d}</span>`).join("")}
+      <button type="button" class="date-popup-title" data-level="months" aria-label="${t("Choose a month")}">${monthNames[month]} ${year}</button><button type="button" data-step="1" aria-label="${t("Next month")}">›</button></div>
+      <div class="date-popup-grid" role="grid">${weekdayNames.map((d) => `<span class="date-popup-dow">${d}</span>`).join("")}
       ${cells.slice(0, rows * 7).map((d) => {
         const iso = isoOf(d);
         const cls = ["date-popup-day", d.getMonth() !== month ? "is-other" : "", iso === today ? "is-today" : "", iso === picked ? "is-picked" : ""].join(" ");
@@ -2977,43 +2987,56 @@ initMonthPickers();
   window.addEventListener("resize", close);
 })();
 
+// Set up controls in newly inserted rows and popups. A field's pieces can also arrive in separate updates.
+const watchFields = (selector, setup) => {
+  document.querySelectorAll(selector).forEach(setup);
+  new MutationObserver(records => {
+    const fields = new Set();
+    for (const record of records) {
+      if (record.target.closest?.(".counterparty-results, .category-results, .pick-list")) continue;
+      const parent = record.target.closest?.(selector);
+      if (parent) fields.add(parent);
+      for (const node of record.addedNodes) {
+        if (!(node instanceof Element)) continue;
+        if (node.matches(selector)) fields.add(node);
+        if (node.firstElementChild) node.querySelectorAll(selector).forEach(field => fields.add(field));
+      }
+    }
+    for (const field of fields) if (field.isConnected) setup(field);
+  }).observe(document.body, {childList: true, subtree: true});
+};
+
 // Target allocation: each Required % saves on Enter or when you leave it, then the table is redrawn
 // in place, so the page never reloads or jumps.
-(() => {
-  const bind = (root) => {
-    root.querySelectorAll("[data-target-save]").forEach((form) => {
-      if (form.dataset.bound) return;
-      form.dataset.bound = "1";
-      const input = form.elements.target_weight;
-      let before = input.value;
-      const save = async () => {
-        const value = input.value.trim().replace("%", "");
-        if (value === before.trim().replace("%", "") || (form.elements.bucket.value || "") === "") return;  // empty clears the target
-        const box = form.closest(".targets"), state = box?.querySelector(".save-state");
-        const data = new URLSearchParams(new FormData(form)); data.set("target_weight", value);
-        if (state) state.textContent = t("Saving…");
-        const response = await fetch(form.action, { method: "POST", body: data, headers: { "X-Requested-With": "fetch" } });
-        if (!response.ok) { if (state) state.textContent = await response.text(); return; }
-        before = input.value;
-        const focusBucket = form.elements.bucket.value;
-        const fresh = await (await fetch(box.dataset.targetsSrc)).text();
-        const holder = document.createElement("div"); holder.innerHTML = fresh;
-        const next = holder.querySelector(".targets");
-        box.replaceWith(next); bind(next);
-        next.querySelector(".save-state").textContent = t("Saved");
-        const rows = [...next.querySelectorAll('[data-target-save] input[name="bucket"]')];
-        const at = rows.findIndex((b) => b.value === focusBucket);
-        rows[at + 1]?.closest("form").elements.target_weight.focus();
-      };
-      input.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); save(); } });
-      input.addEventListener("blur", () => { if (!form.classList.contains("target-add")) save(); });
-      form.elements.bucket.addEventListener?.("change", () => input.focus());
-      form.addEventListener("submit", (event) => { event.preventDefault(); save(); });
-    });
+watchFields("[data-target-save]", (form) => {
+  const input = form.elements.target_weight;
+  if (form.dataset.bound || !input || !form.elements.bucket) return;
+  form.dataset.bound = "1";
+  let before = input.value;
+  const save = async () => {
+    const value = input.value.trim().replace("%", "");
+    if (value === before.trim().replace("%", "") || (form.elements.bucket.value || "") === "") return;  // empty clears the target
+    const box = form.closest(".targets"), state = box?.querySelector(".save-state");
+    const data = new URLSearchParams(new FormData(form)); data.set("target_weight", value);
+    if (state) state.textContent = t("Saving…");
+    const response = await fetch(form.action, { method: "POST", body: data, headers: { "X-Requested-With": "fetch" } });
+    if (!response.ok) { if (state) state.textContent = await response.text(); return; }
+    before = input.value;
+    const focusBucket = form.elements.bucket.value;
+    const fresh = await (await fetch(box.dataset.targetsSrc)).text();
+    const holder = document.createElement("div"); holder.innerHTML = fresh;
+    const next = holder.querySelector(".targets");
+    box.replaceWith(next);
+    next.querySelector(".save-state").textContent = t("Saved");
+    const rows = [...next.querySelectorAll('[data-target-save] input[name="bucket"]')];
+    const at = rows.findIndex((b) => b.value === focusBucket);
+    rows[at + 1]?.closest("form").elements.target_weight.focus();
   };
-  bind(document);
-  new MutationObserver((records) => { if (!pickListOnly(records)) bind(document); }).observe(document.body, { childList: true, subtree: true });
-})();
+  input.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); save(); } });
+  input.addEventListener("blur", () => { if (!form.classList.contains("target-add")) save(); });
+  form.elements.bucket.addEventListener?.("change", () => input.focus());
+  form.addEventListener("submit", (event) => { event.preventDefault(); save(); });
+});
 
 // No browser history under fields: suggestions come only from the app's own lists (counterparties,
 // categories, accounts). Applies to every form, including ones loaded into a popup later.
@@ -3055,7 +3078,7 @@ document.addEventListener("click", (event) => {
    click saves the field the way Enter does. */
 (() => {
   const chevron = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-  const enhance = (root = document) => root.querySelectorAll(".row-field-unit, .sc-unit").forEach((box) => {
+  watchFields(".row-field-unit, .sc-unit", (box) => {
     const unit = box.querySelector("i"), input = box.querySelector("input");
     if (!input || !unit || unit.textContent.trim() !== "%" || box.dataset.stepper) return;
     box.dataset.stepper = "1";
@@ -3079,8 +3102,6 @@ document.addEventListener("click", (event) => {
       timer = setTimeout(() => input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })), 700);
     });
   });
-  enhance();
-  new MutationObserver((records) => { if (!pickListOnly(records)) enhance(); }).observe(document.body, { childList: true, subtree: true });
 })();
 
 /* Our dropdown list. The select box itself stays (its style, form value and change events); clicking
