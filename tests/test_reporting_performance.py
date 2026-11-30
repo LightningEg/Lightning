@@ -130,6 +130,27 @@ def _select_count(c, action):
     return result, sum(sql.lstrip().upper().startswith("SELECT") for sql in statements)
 
 
+def test_category_list_and_code_lookup_share_one_read_and_return_independent_rows(c):
+    from lightning.core.memo import request_cache
+
+    repo = c.categories.repo
+    expected = repo.list()
+    first = expected[0]
+
+    def read_categories():
+        repo.get_by_code(first.code).name = "Changed lookup"
+        rows = repo.list()
+        rows[0].name = "Changed list"
+        rows.reverse()
+        return repo.list()
+
+    with request_cache(c.db):
+        rows, reads = _select_count(c, read_categories)
+        assert reads == 1 and rows == expected
+        c.db.execute("UPDATE categories SET name=? WHERE id=?", ("Updated name", first.id))
+        assert repo.list()[0].name == repo.get_by_code(first.code).name == "Updated name"
+
+
 def test_a_request_reads_a_figure_once_and_forgets_it_after_a_write(c, setup):
     from lightning.core.memo import request_cache
     accounts, cats = setup
