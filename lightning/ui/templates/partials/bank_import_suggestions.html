@@ -1,0 +1,14 @@
+{% if suggestion_groups %}
+<div class="import-summary">
+  <h2>{{ 'Suggested categories'|tr(locale) }}</h2>
+  <p class="muted small">{{ 'Select categories to use when you post. Open individual rows to choose differently or leave them in review.'|tr(locale) }}</p>
+  {% for suggestion in suggestion_groups %}
+  <div class="import-question">
+    <label class="import-check">
+      <input type="checkbox" name="suggested_group" value="{{ suggestion.token }}"{{ ' checked' if suggestion.token in selected_suggestions }}>
+      <b dir="auto">{{ suggestion.category|tr(locale) }}</b> · {{ suggestion.rows|length|counted('row', 'rows') }}
+    </label>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}

@@ -27,6 +27,7 @@
 <datalist id="import-parties">{% for a in account_choices %}<option value="{{ a.name }}" data-pick="account:{{ a.id }}" data-group="Your accounts" data-label="{{ a.currency }} · {{ 'Account'|tr(locale) }}">{% endfor %}{% for cp in counterparties %}<option value="{{ cp.name }}" data-pick="counterparty:{{ cp.id }}" data-group="People and businesses">{% endfor %}</datalist>
 <datalist id="import-owners"><option value="{{ 'You'|tr(locale) }}" data-pick="self">{% for cp in owners %}<option value="{{ cp.name }}" data-pick="counterparty:{{ cp.id }}">{% endfor %}</datalist>
 <form method="post" action="/accounts/{{ account.id }}/import/{{ batch.id }}/confirm" id="import-review-form"><section class="card import-review">
+  {% include "partials/bank_import_suggestions.html" %}
   {% if sms %}<div class="card-heading"><div><h2>{% if rows|length == 1 %}{{ '1 message'|tr(locale) }}{% else %}{{ '{n} messages'|tr(locale, n=rows|length) }}{% endif %}</h2></div></div>
   {% elif view == 'summary' %}<div class="card-heading"><div><h2>{{ rows|length|counted('row', 'rows') }}</h2></div><a class="btn" href="/accounts/{{ account.id }}/import/{{ batch.id }}?rows=all">{{ 'See every row'|tr(locale) }}</a></div><input type="hidden" name="view" value="summary">
   {% include "partials/bank_import_summary.html" %}
