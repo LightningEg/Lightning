@@ -135,3 +135,7 @@ wealth, privately on your own devices. That is this milestone. Household sharing
 Append dated dispositions here; keep the findings above as written.
 
 - **2026-11-27:** at the owner's request, [r41](../r41-the-next-big-thing/report.md) places this milestone as phase 1 of the next big thing (the payday plan that fills itself).
+- **2026-11-29, M4 (F14 and F5):** Budget owns the current month's overspend suggestion. To do links to the same
+  row and respects its dismissal. The cover preview shows both limits and any uncovered amount before confirmation.
+  Roll-ups of the same spending add no extra row. The two To do groups from #785 remain in use.
+  Regression coverage: `tests/test_budget_changes.py` and `tests/test_budgeting.py`.
