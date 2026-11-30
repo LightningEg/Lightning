@@ -54,9 +54,6 @@ def _eligible(row: dict) -> bool:
 
 def suggest_categories(rows, categories, rules, account):
     """Annotate eligible review rows. Keep conflicting history undecided and ignore inactive categories."""
-    candidates = [row for row in rows if _eligible(row)]
-    if not candidates:
-        return
     available = {c.id: c for c in categories.pickable() if c.active and not c.is_system}
     by_code = {c.code: c for c in available.values()}
     history = defaultdict(set)
@@ -64,7 +61,9 @@ def suggest_categories(rows, categories, rules, account):
         key, _ = identity(entry["canonical"] or entry["counterparty"])
         history[key, entry["type"]].add(entry["category_id"])
     active_rules = rules.repo.rules()
-    for row in candidates:
+    for row in rows:
+        if not _eligible(row):
+            continue
         name = row["Counterparty"]
         key, merchant = identity(name)
         if not key:
