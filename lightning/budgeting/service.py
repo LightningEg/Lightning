@@ -176,12 +176,16 @@ class BudgetService:
         bills = schedule.bills(month)
         one_offs = self.one_off_ids()
         lines = [line for section in self.month_view(month, schedule=schedule).sections for line in section.lines]
+        categories = None
+        history = None
         paced: dict[int, dict] = {}
         for line in lines:
             if line.depth < 2 or line.direct is None or line.available is None or line.available <= ZERO:
                 continue
-            ids = {line.category_id} | {c.id for c in self.categories.descendants(line.category_id)
-                                        if c.id not in one_offs}
+            if categories is None:
+                categories = self.categories.tree()
+            prefix = line.code + "."
+            ids = {line.category_id} | {c.id for c in categories if c.code.startswith(prefix) and c.id not in one_offs}
             if ids & loans:
                 continue
             billed = sum((bills[i]["amount"] for i in ids if i in bills), ZERO)
@@ -190,7 +194,9 @@ class BudgetService:
             if limit <= ZERO:
                 continue
             spent = max(line.planned_actual - paid, ZERO)
-            share, own = self._spending_curve(ids, first, days)
+            if history is None:
+                history = self._pace_history(first)
+            share, own = self._spending_curve(ids, history, days)
             expected = share[days_gone] if share[days_gone] > ZERO else Decimal(days_gone) / days
             paced[line.category_id] = {"limit": limit, "spent": spent, "share": share, "own": own,
                                        "now": share[days_gone], "projected": spent / expected, "expected": expected}
@@ -222,21 +228,23 @@ class BudgetService:
         rows.sort(key=lambda r: (r["day"], r["name"].casefold()))
         return rows
 
-    def _spending_curve(self, ids: set[int], first: date, days: int) -> tuple[list[Decimal], bool]:
-        """NF-12AL2: the share of a month's spending done by each day (index 0..days, 0 then 1 at the end) for these
-        categories, averaged over the last ``PACE_HISTORY_MONTHS`` completed months before ``first`` that had
-        spending, when at least ``PACE_HISTORY_NEEDED`` did; else the straight line t / days. A shorter past month
-        counts as whole from its last day on. The flag says whether the curve is the category's own."""
+    def _pace_history(self, first: date) -> list[list[dict[int, Decimal]]]:
+        """Read the completed months once for all categories paced in this budget."""
         months = []
         end = first - timedelta(days=1)
         for _ in range(PACE_HISTORY_MONTHS):
             months.append((end.replace(day=1), end))
             end = end.replace(day=1) - timedelta(days=1)
         by_day = self.reporting.money_out_by_category_by_day(months[-1][0], months[0][1])
+        return [[by_day.get((start + timedelta(days=n)).isoformat(), {}) for n in range(stop.day)]
+                for start, stop in months]
+
+    @staticmethod
+    def _spending_curve(ids: set[int], history: list[list[dict[int, Decimal]]], days: int) -> tuple[list[Decimal], bool]:
+        """Average the category's cumulative spending shares, extending short months at their final share."""
         shares = []
-        for start, stop in months:
-            daily = [sum((by_day.get((start + timedelta(days=n)).isoformat(), {}).get(i, ZERO) for i in ids), ZERO)
-                     for n in range(stop.day)]
+        for month in history:
+            daily = [sum((day.get(i, ZERO) for i in ids), ZERO) for day in month]
             total = sum(daily, ZERO)
             if total <= ZERO:
                 continue
@@ -244,7 +252,7 @@ class BudgetService:
             for amount in daily:
                 running += amount
                 cumulative.append(min(max(running / total, ZERO), Decimal(1)))
-            shares.append([cumulative[min(t, stop.day)] for t in range(days + 1)])
+            shares.append([cumulative[min(t, len(month))] for t in range(days + 1)])
         if len(shares) < PACE_HISTORY_NEEDED:
             return [Decimal(t) / days for t in range(days + 1)], False
         return [sum((share[t] for share in shares), ZERO) / len(shares) for t in range(days + 1)], True
