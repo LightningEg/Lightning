@@ -212,13 +212,12 @@ The dollar steps are not yet inside the year (NOW.md, Next 3). User feedback bat
 <a id="compared-with-the-best-budgeting-apps"></a>
 ## 6. Compared with the best budgeting apps
 
-Evidence, and what users of the Egyptian apps love and hate, are in [Competition](COMPETITION.md); this is only the gap list, reviewed 2026-10-13. Already on par: suggested (never created) recurring items, bills with paid-matching, projected balance with its lowest point, dated goal needs, yearly subscription totals, loan payoff, rollover budgets, review inbox (2026-10-05), rules with conditions, multi-currency (v1.1), real investment returns, local gold, money held for others.
+Evidence, and what users of the Egyptian apps love and hate, are in [Competition](COMPETITION.md); this is only the gap list, reviewed 2026-10-13. Already on par: suggested (never created) recurring items, bills with paid-matching, projected balance with its lowest point, dated goal needs, yearly subscription totals, loan payoff, rollover budgets, review inbox (2026-10-05), rules with conditions, [statement category suggestions](ARCHITECTURE.md#csv-import-and-export-contract), multi-currency (v1.1), real investment returns, local gold, money held for others.
 
 | # | Still missing | Why it matters |
 |---|---|---|
 | 1 | Capture on the phone in seconds | Cash spending is forgotten unless logged on the spot. Phone recording and bank SMS are built and in owner review (Roadmap); voice and receipt capture are not. |
 | 2 | Automatic transaction feed | No Egyptian aggregator exists; PDF and Excel statements (project #17) are the cheaper route. Every parsed message is reviewed before it posts. |
-| 3 | Rule suggestions from what you file | A first import still needs one decision per distinct name. |
 | 4 | Reminders | A user who doesn't open the app never sees a due bill. |
 | 5 | Spending history ("am I improving?") | Answered by Monarch. |
 | 6 | Give every pound a job | YNAB's "Ready to assign". |

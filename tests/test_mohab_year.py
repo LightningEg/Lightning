@@ -362,7 +362,9 @@ def _first_evening(o: Mohab) -> None:
             answers[f"counterparty_pick_{row}"] = f"new:{party}"
         if transfer_to:
             answers[f"counterparty_pick_{row}"] = f"account:{accounts[transfer_to]}"
-        if category:
+        if raw == "TALABAT":
+            answers[f"suggestion_{row}"] = Choose("Use suggestion")
+        elif category:
             answers[f"category_{row}"] = Choose(category)
         if held_for:
             answers[f"whom_{row}"] = held_for
@@ -934,6 +936,8 @@ def test_dates_typed_as_day_and_month_become_full_dates(mohab):
 
 
 def test_the_import_posts_what_he_decided_and_skips_the_card_payment(mohab):
+    assert mohab.notes["questions"].shows("Suggested categories", "Eating out")
+    assert mohab.notes["review"].shows("Known merchant", "Use suggestion")
     assert mohab.notes["import"].shows("42 posted · 1 skipped · 0 duplicates")
 
 

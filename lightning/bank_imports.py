@@ -267,6 +267,9 @@ class BankImportService:
     def preview(self, batch_id: int):
         return self._proposals.preview(batch_id)
 
+    def row_count(self, batch_id: int) -> int:
+        return self.db.scalar("SELECT COUNT(*) FROM bank_import_rows WHERE batch_id=?", (batch_id,))
+
     def _category_for(self, parsed, counterparty, outcome=None, usual=None):
         return self._proposals._category_for(parsed, counterparty, outcome, usual)
 

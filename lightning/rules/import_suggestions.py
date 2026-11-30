@@ -44,8 +44,19 @@ def identity(name):
     return (descriptor(merchant[0]) if merchant else key), merchant
 
 
+def _eligible(row: dict) -> bool:
+    return (row["_status"] == "REVIEW" and not row["_category_id"] and not row["Category"] and bool(row["Counterparty"])
+            and not any(row.get(key) for key in ("_errors", "_possible_duplicate", "_balance_row", "_voided_earlier",
+                                                 "_transfer_target_suggestion", "_identity_ambiguous", "_internal",
+                                                 "_is_custody", "_category_ambiguous", "_file_split"))
+            and not _UNSAFE.search(descriptor(row["Counterparty"])) and not _UNSAFE.search(descriptor(row["Notes"])))
+
+
 def suggest_categories(rows, categories, rules, account):
     """Annotate eligible review rows. Keep conflicting history undecided and ignore inactive categories."""
+    candidates = [row for row in rows if _eligible(row)]
+    if not candidates:
+        return
     available = {c.id: c for c in categories.pickable() if c.active and not c.is_system}
     by_code = {c.code: c for c in available.values()}
     history = defaultdict(set)
@@ -53,34 +64,27 @@ def suggest_categories(rows, categories, rules, account):
         key, _ = identity(entry["canonical"] or entry["counterparty"])
         history[key, entry["type"]].add(entry["category_id"])
     active_rules = rules.repo.rules()
-    for row in rows:
-        if (row["_status"] != "REVIEW" or row["Category"] or not row["Counterparty"] or
-                any(row.get(k) for k in ("_errors", "_possible_duplicate", "_balance_row", "_voided_earlier",
-                                         "_transfer_target_suggestion", "_identity_ambiguous", "_internal", "_is_custody"))):
-            continue
+    for row in candidates:
         name = row["Counterparty"]
         key, merchant = identity(name)
-        if not key or _UNSAFE.search(descriptor(name)):
+        if not key:
             continue
         out = Decimal(row["Amount"]) < 0
-        cid = row["_category_id"]
-        reason = "Matches your rule" if row["_rule_id"] else "From your past filing"
-        if not cid:
-            match = engine.run(active_rules, {"counterparty": [name, key], "notes": row["Notes"],
-                               "amount": row["Amount"], "account_id": account.id, "account_code": account.code})
-            previous = history.get((key, "OUT" if out else "IN"), set())
-            if match.category_id:
-                cid, reason = match.category_id, "Matches your rule"
-            elif len(previous) == 1:
-                cid = next(iter(previous))
-            elif previous or not out:
-                continue
-            else:
-                word = next((w for w in key.split() if w in KEYWORDS), None)
-                code = merchant[1] if merchant else KEYWORDS.get(word)
-                category = by_code.get(f"EXP.PERSONAL.{code}")
-                cid = category.id if category else None
-                reason = "Known merchant" if merchant else "The word pharmacy" if word == "pharmacy" else "The word صيدلية"
+        match = engine.run(active_rules, {"counterparty": [name, key], "notes": row["Notes"],
+                           "amount": row["Amount"], "account_id": account.id, "account_code": account.code})
+        previous = history.get((key, "OUT" if out else "IN"), set())
+        if match.category_id:
+            cid, reason = match.category_id, "Matches your rule"
+        elif len(previous) == 1:
+            cid, reason = next(iter(previous)), "From your past filing"
+        elif previous or not out:
+            continue
+        else:
+            word = next((w for w in key.split() if w in KEYWORDS), None)
+            code = merchant[1] if merchant else KEYWORDS.get(word)
+            category = by_code.get(f"EXP.PERSONAL.{code}")
+            cid = category.id if category else None
+            reason = "Known merchant" if merchant else "The word pharmacy" if word == "pharmacy" else "The word صيدلية"
         category = available.get(cid)
         if category and (not out or category.movement == Movement.OUTFLOW):
             row["_category_suggestion"] = {"id": cid, "category": category.name, "reason": reason}
