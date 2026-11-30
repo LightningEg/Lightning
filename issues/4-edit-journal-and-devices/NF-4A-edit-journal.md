@@ -218,7 +218,7 @@ Compaction tests must cover a returned device after more than 30 days, removed d
 
 No production protocol switch before complete write coverage. Early stages use isolated dummy profiles; they are end-to-end engineering milestones, not claims that the full product is ready. Claims belong in [NOW.md](../../NOW.md). The owner authorized J1–J6; stages proceed in order without treating a prototype as production acceptance.
 
-**Current boundary (2026-10-22; validation and review builds: [PR #97](https://github.com/LightningEg/Lightning/pull/97)):** the local implementation now includes normal profile conversion/unlock, resumable enrollment, all financial POST command coverage, home automation, command review, owner rotation, LAN home handoff, upgrade barriers, signed backups and fresh-incarnation queue recovery. See Architecture for executable boundaries. Consolidated tests and Windows/Android development builds are pending on the integration branch. Cloudflare deployment is deliberately replaced by an unconfigured carrier. Live provider quotas, real Android sleep/background behavior, ordinary-PC reboot/power-loss evidence and final native acceptance remain open; dummy-data use continues until acceptance.
+**Current boundary (2026-10-22; validation and review builds: [PR #97](https://github.com/LightningEg/Lightning/pull/97)):** the local implementation now includes normal profile conversion/unlock, resumable enrollment, all financial POST command coverage, home automation, command review, owner rotation, LAN home handoff, upgrade barriers, signed backups and fresh-incarnation queue recovery. See Architecture for executable boundaries. The consolidated suite and both development builds passed on the integration revision (evidence in [4A1](#4a1-consolidate-the-local-implementation-on-the-integration-branch--l)). Cloudflare deployment is deliberately replaced by an unconfigured carrier. Live provider quotas, real Android sleep/background behavior, ordinary-PC reboot/power-loss evidence and final native acceptance remain open; dummy-data use continues until acceptance.
 
 | Stage | Deliverable and exit gate |
 |---|---|
@@ -273,7 +273,7 @@ Seeded simulation checks invariants after every transition, not just after succe
 Measure encoded bytes, round trips, replay time, snapshot frequency, storage growth and catch-up latency on a representative year and large import. A small edit exchanges only bounded protocol overhead and its new data. Release evidence includes focused tests, the full suite, `tests/test_two_devices.py`, `tests/test_mohab_year.py`, ordinary-PC/phone checks, and A16/Part C review for affected screens. Passing the simulator is not evidence for phone wake-up timing or physical power-loss survival.
 
 ## 4A1 Consolidate the local implementation on the integration branch · L
-Per the 2026-10-22 boundary: consolidated tests and Windows and Android development builds (PR #97). Claude's journal claim.
+Completed in [PR #97](https://github.com/LightningEg/Lightning/pull/97), merged as `565b3249`. The consolidated suite on integration head `81e7c671` recorded 2,254 passes and 28 skips, including the journal-backed Mohab year. The [development build run](https://github.com/LightningEg/Lightning/actions/runs/39822312195) passed both Windows and Android jobs on that same revision. Physical device acceptance is tracked in 4A5–4A6.
 
 ## 4A2 J6c-e validation: areas, home automation, upgrades and backups · L
 Local implementation built; validation pending (§10).
