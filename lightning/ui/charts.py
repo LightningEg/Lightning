@@ -468,9 +468,11 @@ def ranked_donut(slices: list[dict], limit: int = 5) -> dict:
     """A donut whose slices stay in size order (largest first, from 12 o'clock): four by name, then "Other"
     (``limit`` counts Other). Each slice gets ``rank`` (0-4) for its colour and the same dash fields as ``donut``."""
     parts = sorted((s for s in slices if s["value"] and s["value"] > 0), key=lambda s: (-s["value"], s["label"].casefold()))
-    if len(parts) > limit:
-        rest = parts[limit - 1:]
-        parts = parts[:limit - 1] + [{"label": "Other", "value": sum((s["value"] for s in rest), ZERO), "other": True}]
+    named = [s for s in parts if not s.get("other")]
+    rest = named[limit - 1:] + [s for s in parts if s.get("other")]
+    parts = named[:limit - 1]
+    if rest:
+        parts.append({"label": "Other", "value": sum((s["value"] for s in rest), ZERO), "other": True})
     total = sum((s["value"] for s in parts), ZERO)
     if not total:
         return {"segments": [], "total": ZERO}
@@ -513,7 +515,10 @@ PACE_LABEL_GAP = 18  # px between the centres of its two end labels: 12px type, 
 def pace(by_day: list[Decimal], plan: Decimal, days: int, last_month: list[Decimal] | None = None) -> dict:
     """Pace (burn-up, A12.1.9): spending added up day by day against a straight line from zero to the plan,
     with the month before by the same day of the month. Positions in percent of the plot (0,0 top left)."""
-    last_month = last_month or []
+    # Compare cumulative spending through the same day, carrying a shorter month's final balance forward.
+    last_month = (last_month or [])[:days]
+    if last_month and len(last_month) < days:
+        last_month += [last_month[-1]] * (days - len(last_month))
     top = max([plan, *by_day, *last_month, Decimal(1)]) * Decimal("1.08")
 
     def x(day: int) -> float:

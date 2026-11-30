@@ -186,3 +186,21 @@ def test_refund_after_carryover_uses_up_the_allowance(c, setup):
     budget = screen.build(c, date(2026, 11, 3), "2026-11")
     row = next(row for row in budget.categories if row.category_id == food)
     assert row.left == 125 and row.state == "ok"
+
+
+def test_spending_ring_and_category_links_use_the_selected_month(mohab, monkeypatch):
+    import re
+
+    app = create_app(mohab)
+    mount_phone(app)
+    client = TestClient(app)
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-11-12")
+    month = "2026-10"
+    page = client.get(f"/budget?month={month}&view=spending").text
+    figure = page.split('<figure class="phone-donut"', 1)[1].split("</figure>", 1)[0]
+    offsets = [float(v) for v in re.findall(r'stroke-dashoffset="([^"]+)"', figure)]
+    assert offsets[0] == 25 and offsets == sorted(offsets, reverse=True)
+    links = re.findall(r'href="(/budget/category/\d+/sheet\?month=[^"]+)"', figure)
+    assert links
+    for link in links:
+        assert link.endswith(month) and client.get(link).status_code == 200

@@ -87,3 +87,27 @@ def test_biggest_holdings_show_four_and_preserve_the_rest_as_other():
     assert sum(row['value'] for row in chart['rows']) == sum(values)
     assert chart['rows'][-1]['width'] == 100
     assert bars_with_other([{'label': 'Only', 'value': D('2')}], 'Other')['rows'][0]['label'] == 'Only'
+
+
+def test_pace_compares_the_same_day_across_unequal_months():
+    from decimal import Decimal as D
+    from lightning.ui.charts import pace
+
+    for days, previous_days in [(28, 31), (29, 31), (31, 28), (30, 31)]:
+        previous = [D(day * 100) for day in range(1, previous_days + 1)]
+        chart = pace([D(1)] * days, D(1000), days, previous)
+        assert chart["before_total"] == chart["today"]["before"] == previous[min(days, previous_days) - 1]
+        assert chart["before"].split()[-1] == f'100.00,{chart["before_end_y"]:.2f}'
+
+
+def test_ranked_donut_reserves_one_other_slice_and_preserves_category_identity():
+    from decimal import Decimal as D
+    from lightning.ui.charts import ranked_donut
+
+    named = [{"label": str(i), "value": D(i), "category_id": i} for i in range(1, 6)]
+    for outside in ([], [{"label": "Other", "value": D(100), "other": True}]):
+        chart = ranked_donut(named + outside)
+        assert [s.get("category_id") for s in chart["segments"]] == [5, 4, 3, 2, None]
+        other = chart["segments"][-1]
+        assert other["other"] and other["value"] == 1 + sum(s["value"] for s in outside)
+        assert chart["total"] == sum(s["value"] for s in named + outside)
