@@ -69,13 +69,20 @@ class ForeignAmounts:
         most SETTLE_DAYS before it, their pound equivalent within SETTLE_SHARE of it. Nearest amount first."""
         if amount >= 0:
             return []
-        rows = self.db.all(
+        return self.match_amount(self.open_on_day(account_id, day), amount)
+
+    def open_on_day(self, account_id: int, day: str):
+        """Purchases in the settlement window, shared by statement rows on the same day."""
+        return self.db.all(
             "SELECT f.*, t.date, SUM(l.amount_e6) AS pounds_e6 FROM foreign_amounts f "
             "JOIN transactions t ON t.id=f.transaction_id AND t.status='POSTED' "
             "JOIN ledger_entries l ON l.transaction_id=t.id AND l.account_id=? "
             "AND l.asset_id IN (SELECT id FROM financial_assets WHERE is_cash=1) "
             "WHERE f.settled=0 AND julianday(t.date) BETWEEN julianday(?)-? AND julianday(?) "
             "GROUP BY f.transaction_id", (int(account_id), day, SETTLE_DAYS, day))
+
+    @staticmethod
+    def match_amount(rows, amount: Decimal) -> list[dict]:
         found = []
         for row in rows:
             held = from_e6(row["pounds_e6"])

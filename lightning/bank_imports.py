@@ -36,7 +36,6 @@ class BankImportService:
         self.money_from_others = money_from_others
         self.reserves = reserves
         self.rules = rules
-        self._proposals = ImportProposals(db, accounts, categories, counterparties, transactions, rules)
         self._poster = ImportPoster(db, accounts, categories, counterparties, transactions, money_from_others, reserves, rules)
 
     def first_pending_review(self):
@@ -264,8 +263,41 @@ class BankImportService:
                 json.dumps({"raw": raw, "parsed": parsed}, ensure_ascii=False), ref, "REVIEW"))
         return batch_id
 
+    @property
+    def _proposals(self):
+        # A review's mutable lookup tables belong to this operation, including overlapping requests.
+        return ImportProposals(self.db, self.accounts, self.categories, self.counterparties, self.transactions, self.rules)
+
+    def posted_spending_categories(self, batch_id: int) -> dict[str, set[int]]:
+        """Months and spending categories shown in the budget feedback after posting."""
+        rows = self.db.all(
+            "SELECT substr(t.date,1,7) AS month, l.category_id FROM bank_import_rows r "
+            "JOIN transactions t ON t.id=r.transaction_id JOIN ledger_entries l ON l.transaction_id=t.id "
+            "WHERE r.batch_id=? AND r.status='POSTED' AND l.effect='OUTFLOW' AND l.category_id IS NOT NULL "
+            "ORDER BY r.row_number,l.line_no", (batch_id,))
+        by_month: dict[str, set[int]] = {}
+        for row in rows:
+            by_month.setdefault(row["month"], set()).add(row["category_id"])
+        return by_month
+
     def preview(self, batch_id: int):
-        return self._proposals.preview(batch_id)
+        return self._proposals.preview(self.get_batch(batch_id))
+
+    def get_batch(self, batch_id: int):
+        batch = self.db.one("SELECT * FROM bank_import_batches WHERE id=?", (batch_id,))
+        if not batch:
+            raise NotFoundError("Import batch not found.")
+        return batch
+
+    def review_rows(self, batch_id: int):
+        """A pending batch needs proposals. A completed receipt needs only its source rows and links."""
+        batch = self.get_batch(batch_id)
+        if batch["status"] != "POSTED":
+            return self._proposals.preview(batch)
+        rows = self.db.all("SELECT raw_json,status,transaction_id FROM bank_import_rows "
+                           "WHERE batch_id=? ORDER BY row_number", (batch_id,))
+        return batch, [json.loads(row["raw_json"])["parsed"] |
+                       {"_status": row["status"], "_transaction_id": row["transaction_id"]} for row in rows]
 
     def row_count(self, batch_id: int) -> int:
         return self.db.scalar("SELECT COUNT(*) FROM bank_import_rows WHERE batch_id=?", (batch_id,))

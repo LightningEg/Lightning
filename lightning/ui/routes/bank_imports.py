@@ -31,17 +31,8 @@ MAX_JOURNAL_CSV_COMMAND_BYTES = 40 * 1024  # not money: bytes
 
 
 def _budget_import_feedback(c, batch_id: int) -> str:
-    _, rows = c.bank_imports.preview(batch_id)
-    by_month: dict[str, set[int]] = {}
-    for row in rows:
-        if row.get("_status") != "POSTED" or not row.get("_transaction_id"):
-            continue
-        txn = c.transactions.get(int(row["_transaction_id"]))
-        for line in txn.lines:
-            if line.category_id and line.effect.value == "OUTFLOW":
-                by_month.setdefault(txn.date[:7], set()).add(line.category_id)
     impacts = []
-    for month, category_ids in by_month.items():
+    for month, category_ids in c.bank_imports.posted_spending_categories(batch_id).items():
         view = c.budgets.month_view(month, schedule=c.schedules.view())
         budget_lines = {line.category_id: line for section in view.sections for line in section.lines}
         for category_id in category_ids:
@@ -408,7 +399,7 @@ def _row_ui(row: dict, form=None) -> dict:
             "match": str(row.get("_match") or row.get("_default_match") or ""), "fee": "", "conversion_amount": ""}
 
 
-def _suggestions_json(c, row: dict, account_ids: dict[str, int], party_ids: dict[str, int]) -> str:
+def _suggestions_json(row: dict, account_ids: dict[str, int], party_ids: dict[str, int]) -> str:
     """The row's suggested counterparty spellings and transfer account, shown first in its picker."""
     picks = []
     target = row.get("_transfer_target_suggestion")
@@ -439,23 +430,16 @@ def _question_key(row: dict) -> str:
     return "name:" + (name or f"__line_{row['_line']}")
 
 
-def _review_groups(c, rows: list[dict], form=None, sort: str = "") -> list[dict]:
+def _review_groups(rows: list[dict], sort: str = "") -> list[dict]:
     """Rows grouped by imported name (a header with its total and state, the rows under it). Every row keeps its
     own counterparty, category, held-for, notes and amount; a group is only a place to fold and to tick."""
-    all_accounts = c.accounts.list(active_only=True)
-    accounts = {a.name: a.id for a in all_accounts if sum(b.name == a.name for b in all_accounts) == 1}  # not money: counts
-    parties = {p["name"]: p["id"] for p in c.counterparties.list_active()}
     by_key: dict[str, list[dict]] = {}
     for row in rows:
         by_key.setdefault(_question_key(row), []).append(row)
     groups = []
     for index, (key, members) in enumerate(by_key.items()):
         for row in members:
-            row["_ui"] = _row_ui(row, form)
             row["_state"] = _row_status(row)
-            row["_suggest"] = _suggestions_json(c, row, accounts, parties)
-            if row.get("_category_suggestion"):
-                row["_suggestion_token"] = _suggestion_token(row)
         status = min((r["_state"] for r in members), key=_STATUS_ORDER.get)
         kind, _, label = key.partition(":")
         groups.append({
@@ -472,6 +456,22 @@ def _review_groups(c, rows: list[dict], form=None, sort: str = "") -> list[dict]
             group["rows"].sort(key=lambda r: -abs(_amount(r)))
         return sorted(groups, key=lambda g: -max(abs(_amount(r)) for r in g["rows"]))
     return sorted(groups, key=lambda g: (_STATUS_ORDER[g["status"]], int(g["rows"][0]["_line"])))
+
+
+def _prepare_visible_rows(c, groups, form=None):
+    if not groups:
+        return
+    accounts = {}
+    for account in c.accounts.list(active_only=True):
+        accounts[account.name] = None if account.name in accounts else account.id
+    accounts = {name: account_id for name, account_id in accounts.items() if account_id is not None}
+    parties = {p["name"]: p["id"] for p in c.counterparties.list_active()}
+    for group in groups:
+        for row in group["rows"]:
+            row["_ui"] = _row_ui(row, form)
+            row["_suggest"] = _suggestions_json(row, accounts, parties)
+            if row.get("_category_suggestion"):
+                row["_suggestion_token"] = _suggestion_token(row)
 
 
 def _suggestion_token(row: dict) -> str:
@@ -532,17 +532,22 @@ def _question_cards(rows: list[dict], summary: dict) -> list[dict]:
 def _render_review(request, c, account_id: int, batch, rows, *, summary, form=None, msg="", error="", status_code=200,
                    paged=False, view="rows"):
     account = c.accounts.get(account_id)
-    if view == "summary" and batch["status"] != "POSTED":
+    if batch["status"] == "POSTED":
+        return render(request, "bank_import_preview.html", account=account, batch=batch, rows=rows,
+                      summary=summary, balance_gaps=balance_gaps(rows), msg=msg, error=error,
+                      undo_count=len(c.bank_imports.created_transactions(batch["id"])), status_code=status_code)
+    if view == "summary":
         # Summary first (NF-7AB1): no rows are drawn; each question card fetches its own rows when opened.
         paged, form = True, None
         rows_for_groups = []
     else:
         view, rows_for_groups = "rows", rows
-    groups = _review_groups(c, rows_for_groups, form)
+    groups = _review_groups(rows_for_groups)
     # Rows not drawn post with their suggested choices, as an untouched row does today; names that need the person
     # come first, so a long file's first page is the part that asks something.
     pieces = _review_pieces(groups) if paged else groups
     shown = _take_page(pieces, 0) if paged else groups
+    _prepare_visible_rows(c, shown, form)
     counts = {"all": len(groups)} | {key: sum(1 for g in groups if g["status"] == key) for key in _STATUS_ORDER}  # not money: counts
     accounts_here = [a for a in c.accounts.list(active_only=True) if a.id != account_id and (a.currency == account.currency or a.account_type.value in ("BANK", "CASH", "BROKERAGE"))]
     failing = [r for r in rows if _row_status(r) == "err"]
@@ -560,8 +565,7 @@ def _render_review(request, c, account_id: int, batch, rows, *, summary, form=No
                   summary=summary, msg=msg, error=error, reject_prompt=reject_prompt, status_code=status_code,
                   view=view, cards=_question_cards(rows, summary) if view == "summary" else [],
                   quick_picks=_quick_picks(c) if view == "summary" else "",
-                  done=sum(c.bank_imports.summary(batch["id"]).values()),  # not money
-                  undo_count=len(c.bank_imports.created_transactions(batch["id"])) if batch["status"] == "POSTED" else 0)
+                  done=sum(c.bank_imports.summary(batch["id"]).values()))  # not money
 
 
 @router.post("/{account_id:int}/import/counterparty")
@@ -592,7 +596,7 @@ async def create_counterparty_now(request: Request, account_id: int):
 @router.get("/{account_id:int}/import/{batch_id:int}")
 async def preview(request: Request, account_id: int, batch_id: int):
     c = container(request)
-    batch, rows = c.bank_imports.preview(batch_id)
+    batch, rows = c.bank_imports.review_rows(batch_id)
     if batch["account_id"] != account_id:
         return redirect(f"/accounts/{account_id}", "Import batch not found for this account.")
     # A bank-SMS batch is a handful of messages: it keeps its rows. A file opens on its questions; "See every row"
@@ -615,9 +619,10 @@ async def more_groups(request: Request, account_id: int, batch_id: int, start: i
         if state not in _STATUS_ORDER:
             return PlainTextResponse("", status_code=404)
         rows = [r for r in rows if r.get("_status") == "REVIEW" and _row_status(r) == state]
-    pieces = _review_pieces(_review_groups(c, rows, sort=sort))
+    pieces = _review_pieces(_review_groups(rows, sort=sort))
     start = max(0, start)
     page = _take_page(pieces, start)
+    _prepare_visible_rows(c, page)
     account = c.accounts.get(account_id)
     categories = _categories(c)
     response = render(request, "partials/bank_import_groups.html", account=account, batch=batch, groups=page,
@@ -632,7 +637,7 @@ async def more_groups(request: Request, account_id: int, batch_id: int, start: i
 @router.post("/{account_id:int}/import/{batch_id:int}/discard")
 async def discard(request: Request, account_id: int, batch_id: int):
     c = container(request)
-    batch, _ = c.bank_imports.preview(batch_id)
+    batch = c.bank_imports.get_batch(batch_id)
     if batch["account_id"] != account_id:
         return redirect(f"/accounts/{account_id}", "Import batch not found for this account.")
     try:
@@ -846,7 +851,7 @@ def _posted_result(request, c, account_id: int, batch_id: int, count: dict, form
             feedback += f" {report.summary()}"  # not money: text
     if count.get("ambiguous_reserves"):
         feedback += f" {counted(count['ambiguous_reserves'], 'row', 'rows')} could match multiple reserves; choose beside each transaction in its account list."  # not money: text
-    batch, result_rows = c.bank_imports.preview(batch_id)
+    batch, result_rows = c.bank_imports.review_rows(batch_id)
     remaining = sum(row["_status"] == "REVIEW" for row in result_rows)  # not money: counts
     if remaining:
         _keep_typed(form, result_rows)

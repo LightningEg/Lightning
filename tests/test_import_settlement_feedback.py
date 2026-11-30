@@ -97,3 +97,17 @@ def test_ambiguous_bill_is_not_claimed_as_settled(c, setup):
     assert response.status_code == 200 and "Import complete: 1 posted" in response.text
     assert "Settled bills:" not in response.text
     assert not c.planning.linked_transaction_ids()
+
+
+def test_completed_receipt_reads_posted_rows_without_rebuilding_proposals(c, setup, monkeypatch):
+    account, category, _, batch, payload = _import(c, setup)
+    client = TestClient(create_app(c))
+    assert client.post(f"/accounts/{account.id}/import/{batch}/confirm", data=payload).status_code == 200
+
+    def unexpected_preview(*args):
+        pytest.fail("A completed statement should not run the proposal engine")
+
+    monkeypatch.setattr(type(c.bank_imports._proposals), "preview", unexpected_preview)
+    assert c.bank_imports.posted_spending_categories(batch) == {"2026-09": {category.id}}
+    receipt = client.get(f"/accounts/{account.id}/import/{batch}")
+    assert receipt.status_code == 200 and "1 posted" in receipt.text and "Undo" in receipt.text
