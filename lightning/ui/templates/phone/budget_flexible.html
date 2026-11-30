@@ -40,9 +40,13 @@
 <section class="phone-section is-rose phone-spend" aria-labelledby="spend-heading">
   <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 12 3v9zM15 3.5A9 9 0 0 1 20.5 9H15z"/></svg></span><span class="phone-head-text"><h2 id="spend-heading">{{ 'Where it went'|tr(locale) }}</h2><small>{{ 'Everyday spending this month'|tr(locale) }}</small></span></header>
   <figure class="phone-donut" aria-label="{{ 'Where it went'|tr(locale) }}">
-    <div class="phone-donut-ring"><svg viewBox="0 0 42 42" aria-hidden="true" focusable="false"><circle class="phone-donut-track" cx="21" cy="21" r="15.915"/>{% for g in s.spend.segments %}<circle class="phone-donut-seg is-rank-{{ g.rank }}" cx="21" cy="21" r="15.915" stroke-dasharray="{{ '%.2f'|format(g.share) }} {{ '%.2f'|format(100 - g.share) }}" stroke-dashoffset="{{ '%.2f'|format(25 - g.offset) }}"/>{% endfor %}</svg>
+    <div class="phone-donut-ring"><svg viewBox="0 0 42 42" aria-hidden="true" focusable="false"><circle class="phone-donut-track" cx="21" cy="21" r="15.915"/>{% for g in s.spend.segments %}<circle class="phone-donut-seg is-rank-{{ g.rank }}" cx="21" cy="21" r="15.915" pathLength="100" stroke-dasharray="{{ '%.2f'|format(g.share) }} {{ '%.2f'|format(100 - g.share) }}" stroke-dashoffset="{{ '%.2f'|format(g.offset) }}"/>{% endfor %}</svg>
       <div class="phone-donut-hole"><b>{{ s.spend.total|money }}</b><small>{{ 'spent'|tr(locale) }}</small></div></div>
-    <div class="phone-rows">{% for g in s.spend.segments %}<div class="phone-row phone-donut-row"><span><i class="phone-key is-rank-{{ g.rank }}" aria-hidden="true"></i>{{ (g.label|tr(locale)) if (g.other or g.fixed) else g.label }}</span><b>{{ '%d'|format(g.share|round) }}%</b></div>{% endfor %}</div>
+    <div class="phone-rows">{% for g in s.spend.segments %}
+      {% if g.category_id is defined %}<a class="phone-row phone-donut-row" href="/budget/category/{{ g.category_id }}/sheet?month={{ s.month }}">{% else %}<div class="phone-row phone-donut-row">{% endif %}
+      <span><i class="phone-key is-rank-{{ g.rank }}" aria-hidden="true"></i>{{ (g.label|tr(locale)) if (g.other or g.fixed) else g.label }}</span><b>{{ '%d'|format(g.share|round) }}%</b>
+      {% if g.category_id is defined %}</a>{% else %}</div>{% endif %}
+    {% endfor %}</div>
   </figure>
 </section>
 {% endif %}

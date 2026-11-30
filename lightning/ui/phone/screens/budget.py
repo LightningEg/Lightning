@@ -179,7 +179,7 @@ def month_bar(plan: Decimal, spent: Decimal) -> dict | None:
 def spend_donut(rows: list[CategoryRow], spent: Decimal) -> dict | None:
     """IV-11D5, BV-12O: where the month went. Fixed costs paid are already inside their categories (rent in Housing), so
     the slices are the categories alone and any spending they leave out joins Other: the total is the plan's Spent."""
-    slices = [{"label": r.name, "value": r.spent} for r in rows]
+    slices = [{"label": r.name, "value": r.spent, "category_id": r.category_id} for r in rows]
     rest = spent_outside(spent, [r.spent for r in rows])
     if rest > 0:
         slices.append({"label": "Other", "value": rest, "other": True})
