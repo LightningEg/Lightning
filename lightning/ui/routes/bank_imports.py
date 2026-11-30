@@ -13,7 +13,7 @@ from lightning.import_reconcile import balance_gaps
 from lightning.bank_import_rows import staged_amount, staged_total
 from lightning.bank_imports import OPTIONAL, REQUIRED, SEPARATE_AMOUNT_FIELDS, decode_csv
 from lightning.core.errors import LightningError, ValidationError
-from lightning.core.limits import (MAX_CSV_MAPPING_REQUEST_BYTES, MAX_IMPORT_REVIEW_REQUEST_BYTES,
+from lightning.core.limits import (MAX_CSV_MAPPING_REQUEST_BYTES, MAX_IMPORT_REVIEW_FIELDS, MAX_IMPORT_REVIEW_REQUEST_BYTES,
                                    MAX_WORKSHEET_REQUEST_BYTES, MAX_STATEMENT_DOCUMENT_BYTES,
                                    MAX_STATEMENT_UPLOAD_FILES)
 from lightning.core.money import ZERO, fmt
@@ -124,9 +124,8 @@ def _rejected_prompt(account, headers, problems, failing=0):
 
 
 def _review_form_max_fields(row_count: int) -> int:
-    # Each row submits about twelve fields (date, counterparty and its pick, category, held for and its pick,
-    # notes, amount, skip, match, remember); leave room for form metadata.
-    return max(1_000, row_count * 15 + 100)  # not money: form field count
+    # Allow for row choices and group metadata within the HTTP confirmation limit.
+    return min(MAX_IMPORT_REVIEW_FIELDS, max(1_000, row_count * 15 + 100))  # not money: form field count
 
 
 @router.get("/{account_id:int}/import")
@@ -775,9 +774,9 @@ async def confirm(request: Request, account_id: int, batch_id: int):
     small_under = _small_under(form)
     selected = set(form.getlist("suggested_group"))
     suggestion_groups = {group["token"]: group["rows"] for group in _suggestion_groups(rows)} if selected else {}
-    suggested_rows = {row["_import_row_id"] for token in selected & suggestion_groups.keys()
+    suggested_rows = {row["_import_row_id"] for token in selected.intersection(suggestion_groups)
                       for row in suggestion_groups[token]}
-    stale_suggestion = bool(selected - suggestion_groups.keys())
+    stale_suggestion = bool(selected.difference(suggestion_groups))
     for row in rows:
         decision = _decision(form, row)
         row_id = row["_import_row_id"]
