@@ -152,10 +152,16 @@ def spending_trend(c, month: str, day: date) -> dict | None:
         return None
     pattern = c.reporting.spending_pattern(keys, day)
     months, usual = pattern["months"], pattern["usual"]
-    top = max(months.values())
-    return {"months": [{"month": k, "spent": v, "share": float(v / top * 100) if top > 0 else 0.0, "current": k == month}  # not money: bar heights
+    low = min(ZERO, *months.values())
+    span = max(ZERO, *months.values()) - low or Decimal(1)  # not money: chart range
+
+    def position(value):
+        return float((value - low) / span * 100)  # not money: vertical position
+
+    return {"months": [{"month": k, "spent": v, "base": position(min(v, ZERO)),
+                        "share": float(abs(v) / span * 100), "current": k == month}  # not money: bar height
                        for k, v in months.items()],
-            "usual": usual, "usual_share": float(usual / top * 100) if usual and top > 0 else None,  # not money: the line's height
+            "zero": position(ZERO), "usual": usual, "usual_share": position(usual) if usual is not None else None,
             "daily": pattern["daily"], "daily_usual": pattern["daily_usual"], "biggest": pattern["biggest"]}
 
 

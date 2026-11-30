@@ -1182,13 +1182,15 @@ class ReportingService:
             if key in months:
                 months[key] += d["amount"]
         current = month_keys[-1]
-        earlier = [v for k, v in months.items() if k != current and v > ZERO]
-        usual = sum(earlier, ZERO) / len(earlier) if earlier else None
+        earlier = {k: v for k, v in months.items() if k != current and v > ZERO}
+        earlier_total = sum(earlier.values(), ZERO)
+        earlier_days = sum(parse_month(k)[1].day for k in earlier)
+        usual = earlier_total / len(earlier) if earlier else None
         elapsed = max((end - current_first).days + 1, 0)
-        this = [d for d in days if str(d["date"])[:7] == current]
+        this = [d for d in days if str(d["date"])[:7] == current and d["amount"] > ZERO]
         return {"months": months, "usual": usual,
                 "daily": months[current] / elapsed if elapsed > 0 else None,
-                "daily_usual": usual / 30 if usual else None,
+                "daily_usual": earlier_total / earlier_days if earlier_days else None,
                 "biggest": max(this, key=lambda d: d["amount"]) if this else None}
 
     def spending_calendar(self, date_from, date_to):
