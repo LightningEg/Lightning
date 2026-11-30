@@ -36,8 +36,13 @@ class CategoryRepository:
     def __init__(self, db: Database):
         self.db = db
 
-    @request_cached(deep=True)
     def list(self) -> list[Category]:
+        if in_request():
+            # Category fields are scalars and enums. Each caller can edit its own records.
+            return [copy.copy(category) for category in self._by_code().values()]
+        return self._ordered()
+
+    def _ordered(self) -> list[Category]:
         return [_row(r) for r in self.db.all("SELECT * FROM categories ORDER BY sort_order, code")]
 
     def get(self, category_id: int) -> Category | None:
@@ -46,7 +51,7 @@ class CategoryRepository:
 
     @request_cached
     def _by_code(self) -> Mapping[str, Category]:
-        return MappingProxyType({row["code"]: _row(row) for row in self.db.all("SELECT * FROM categories")})
+        return MappingProxyType({category.code: category for category in self._ordered()})
 
     def get_by_code(self, code: str) -> Category | None:
         # A report names many categories by code: during a request one read serves them all (IT-3AO4; Spending asked
