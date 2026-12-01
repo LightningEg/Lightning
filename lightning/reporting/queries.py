@@ -275,6 +275,21 @@ class ReportQueries:
         ``limit``/``offset`` select a slice of the rows, oldest first. ``one_transfer_row``: with every account,
         a transfer is one row (its sending side) instead of two."""
         where, params = self._statement_filter(account_id, date_from, date_to, one_transfer_row)
+        return self._grouped_statement_lines(where, params, limit, offset)
+
+    def transaction_statement_lines(self, txn_ids: list[int]) -> list[dict]:
+        """Only the cash rows for these IDs, in the same order as the register."""
+        ids = sorted(set(txn_ids))
+        rows = []
+        for start in range(0, len(ids), 500):
+            chunk = ids[start:start + 500]
+            marks = ",".join("?" for _ in chunk)
+            rows.extend(self._grouped_statement_lines(f"le.transaction_id IN ({marks}) AND {CASH_ONLY}", chunk))
+        if len(ids) > 500:
+            rows.sort(key=lambda row: (row["date"], row["txn_id"], row["account_id"]))
+        return rows
+
+    def _grouped_statement_lines(self, where, params, limit=-1, offset=0) -> list[dict]:
         rows = self.db.all(
             f"SELECT le.date, le.account_id, SUM(le.quantity_e6) AS quantity_e6, SUM(le.amount_e6) AS amount_e6,"
             f" SUM(le.amount_base_e6) AS amount_base_e6,"

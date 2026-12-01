@@ -194,7 +194,14 @@
   if (document.readyState !== "loading") toast();
 
   /* Search as you type: the field asks for the results alone, after a short pause, and the page keeps its own place. */
+  let liveForm, stopLive;
+  const leaveSearch = () => {
+    stopLive?.();
+    liveForm = stopLive = null;
+  };
+  window.addEventListener("pagehide", () => stopLive?.());
   const live = (root) => {
+    if (liveForm && !liveForm.isConnected) leaveSearch();
     root.querySelectorAll("form[data-live-search]").forEach((form) => {
       if (form.dataset.liveReady) return;
       form.dataset.liveReady = "1";
@@ -226,7 +233,8 @@
       };
       field.addEventListener("input", () => { forget(); clearTimeout(timer); timer = setTimeout(ask, 140); });
       form.addEventListener("submit", (event) => { event.preventDefault(); clearTimeout(timer); ask(); });
-      window.addEventListener("pagehide", () => { clearTimeout(timer); forget(); });
+      liveForm = form;
+      stopLive = () => { clearTimeout(timer); forget(); };
     });
   };
   document.addEventListener("DOMContentLoaded", () => live(document));

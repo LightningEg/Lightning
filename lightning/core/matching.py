@@ -11,6 +11,7 @@ from lightning.core.money import ascii_digits
 # Short account/instrument codes use exact and prefix comparison only.
 CUTOFFS = {"Account": 78, "Counterparty": 68, "Person": 78, "Category": 70,
            "Investment": 78, "Reserve": 72, "Page": 72, "Action": 72, "Text": 72}
+_WORD_BREAK = re.compile(r"[\s›·/&,()-]+")
 NUMERIC = re.compile(r"[\d\s,./:+−-]+")
 
 # Letters and signs NFKD alone does not bring together: the taa marbuta typed as heh, the alef
@@ -54,17 +55,19 @@ def fold_search_text(text: str) -> str:
 
 def match_score(needle: str, text: str, fuzzy: bool = True, kind: str = "Text") -> float:
     """Exact, prefix, word prefix, substring, then bounded typo similarity; no transliteration."""
-    needle, text = fold_search_text(needle), fold_search_text(text)
+    return folded_match_score(fold_search_text(needle), fold_search_text(text), fuzzy, kind)
+
+
+def folded_match_score(needle: str, text: str, fuzzy: bool, kind: str) -> float:
+    """Score two already folded strings using the same rules as match_score."""
     if not needle or not text:
         return 0.0
     if needle == text:
         return 1.0
     if text.startswith(needle):
         return 0.95
-    if any(word.startswith(needle) for word in re.split(r"[\s›·/&,()-]+", text)):
-        return 0.9
     if needle in text:
-        return 0.8
+        return 0.9 if any(word.startswith(needle) for word in _WORD_BREAK.split(text)) else 0.8
     if not fuzzy or len(needle) < 3 or len(text) < 4 or NUMERIC.fullmatch(needle):
         return 0.0
     from rapidfuzz.fuzz import ratio
@@ -73,7 +76,7 @@ def match_score(needle: str, text: str, fuzzy: bool = True, kind: str = "Text") 
     # Near spellings of a word within a longer name also count. Three-letter queries need a near-exact word.
     cutoff = max(cutoff, 84) if len(needle) == 3 else cutoff
     similarity = max(ratio(needle, part, score_cutoff=cutoff)
-                     for part in (text, *re.split(r"[\s›·/&,()-]+", text)))
+                     for part in (text, *_WORD_BREAK.split(text)))
     return similarity / 100 * 0.75
 
 

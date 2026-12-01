@@ -5,6 +5,7 @@
     python tools/perf_check.py --slow 150   # flag pages slower than 150 ms (default 150) or over 400 queries
     python tools/perf_check.py --phone      # the phone app's pages (phone frame, folds load when opened)
 
+    python tools/perf_check.py --search-payees 5000   # the search page and live results with a large directory
     python tools/perf_check.py --statement-rows 2500  # just the import summary, rows and next page; add --phone for mobile
 
 Builds a temporary database (never real data), asks each page twice (the first call is cold, the second is what a
@@ -36,10 +37,15 @@ def main() -> int:
     parser.add_argument("--slow", type=int, default=150, help="milliseconds a warm page may take")
     parser.add_argument("--queries", type=int, default=400, help="queries a page may ask")
     parser.add_argument("--phone", action="store_true", help="render the pages as the phone app does")
-    parser.add_argument("--statement-rows", type=int, help="measure the review of a synthetic statement of this size")
+    workload = parser.add_mutually_exclusive_group()
+    workload.add_argument("--search-payees", type=int, help="measure search with this many additional synthetic payees")
+    workload.add_argument("--statement-rows", type=int, help="measure the review of a synthetic statement of this size")
     args = parser.parse_args()
     if args.statement_rows is not None and args.statement_rows < 1:
         parser.error("--statement-rows must be positive")
+
+    if args.search_payees is not None and args.search_payees < 1:
+        parser.error("--search-payees must be positive")
 
     from fastapi.testclient import TestClient
 
@@ -88,6 +94,15 @@ def main() -> int:
             batch, _ = container.bank_imports.stage(account.id, "benchmark.csv", "\n".join(lines).encode())
             path = f"/accounts/{account.id}/import/{batch}"
             pages = [path, path + "?rows=all"]
+        if args.search_payees:
+            from lightning.counterparties import normalize
+            with container.db.transaction():
+                names = (f"Sample Store {i}" for i in range(args.search_payees))
+                container.db.conn.executemany(
+                    "INSERT INTO counterparties(name, normalized_name, created_at, updated_at) "
+                    "VALUES (?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)", ((name, normalize(name)) for name in names))
+            pages = ["/search?q=store", "/search?q=food", "/search?q=150", "/search?q=احمد",
+                     "/search?q=store&" + ("fragment=1" if args.phone else "format=json")]
         client = TestClient(app, base_url="http://127.0.0.1")
         worst = 0
         print(f"{'page':26}{'warm ms':>8}{'queries':>9}  most repeated query")
