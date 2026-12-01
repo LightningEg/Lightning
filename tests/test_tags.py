@@ -65,3 +65,22 @@ def test_notes_link_their_tags_and_the_link_opens_every_tagged_transaction(eid, 
 def test_a_tag_nobody_used_shows_nothing(eid):
     page = TestClient(create_app(eid)).get("/transactions?tag=ramadan").text
     assert "Tagged #ramadan · 0 transactions · Money in 0.00 · Money out 0.00" in page
+
+
+def test_tag_counts_and_ids_share_one_scan_and_refresh_after_a_write(eid, setup):
+    from lightning.core.memo import request_cache
+
+    accounts, cats = setup
+    statements = []
+    eid.db.conn.set_trace_callback(statements.append)
+    try:
+        with request_cache(eid.db):
+            assert dict(eid.transactions.tags())["eid"] == 3
+            eid.transactions.tag_transaction_ids("eid").clear()
+            assert len(eid.transactions.tag_transaction_ids("eid")) == 3
+            assert sum("instr(notes" in sql for sql in statements) == 1
+            eid.transactions.record_outflow("2026-09-15", accounts["cib"].id, "1",
+                                            cats["EXP.PERSONAL.FOOD"].id, notes="#Eid #eid")
+            assert dict(eid.transactions.tags())["eid"] == 4
+    finally:
+        eid.db.conn.set_trace_callback(None)
