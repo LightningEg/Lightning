@@ -14,7 +14,7 @@ def _groups(context: dict) -> dict:
         kind = row["kind"]
         # A typed Add action precedes the ranked groups. The empty launcher shows its full list.
         if context["query"] and row.get("match_reason") != "entry":
-            counts[kind] += 1
+            counts[kind] += 1  # not money: results per group
             if counts[kind] > 5:
                 continue
         if kind in ("Page", "Action"):

@@ -150,7 +150,7 @@ def matches(c, query: str, privacy: bool = False, per_group: int = 6, payments: 
     for party in c.counterparties.list_active():
         kind = "Person" if party["id"] in people else "Counterparty"
         canonical = _score(needle, party["name"], fuzzy, kind)
-        alias = max((_score(needle, row["alias"], fuzzy, kind) * 0.98
+        alias = max((_score(needle, row["alias"], fuzzy, kind) * 0.98  # not money: alias search score
                      for row in aliases.get(party["id"], ())), default=0)
         score = max(canonical, alias)
         if score:
@@ -182,7 +182,7 @@ def matches(c, query: str, privacy: bool = False, per_group: int = 6, payments: 
     paid: list[dict] = []
     if payments and len(needle) >= 2 and not needle.startswith("#"):  # the first matching payments, newest first, above the other groups (IV-12W)
         if payment_rows is None:
-            ids, _ = c.transactions.newest_search_ids(ascii_digits(query), payments * 2)
+            ids, _ = c.transactions.newest_search_ids(ascii_digits(query), payments * 2)  # not money: candidate count
             payment_rows = c.reporting.rows_for_transactions(ids)
         shown: set[int] = set()
         for row in payment_rows:
@@ -209,7 +209,7 @@ def page_results(c, query: str, privacy: bool) -> dict:
     preview_limit = 5
     ids, total = [], 0
     if query:
-        ids, total = c.transactions.newest_search_ids(ascii_digits(query), max(payment_limit, 2 * preview_limit))
+        ids, total = c.transactions.newest_search_ids(ascii_digits(query), max(payment_limit, 2 * preview_limit))  # not money: candidate count
     rows = c.reporting.rows_for_transactions(ids)
     visible_ids = set(ids[:payment_limit])
     return {"query": query, "answer": answer(c, query, today()) if query else None,
