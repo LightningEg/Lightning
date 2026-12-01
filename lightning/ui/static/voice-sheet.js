@@ -6,10 +6,6 @@
     active = null;
     receive(unchanged() ? text : null, reason);
   };
-  window.addEventListener("voiceavailable", () => {
-    document.querySelectorAll("[data-voice-entry]").forEach(box => box.dispatchEvent(new Event("refresh")));
-  });
-
   window.lightningInitVoice = (form) => {
     const box = form.querySelector("[data-voice-entry]");
     if (!box) return;
@@ -27,7 +23,7 @@
     let categoryChoices = [];
     let unclearDate = false;
     const refresh = () => { box.hidden = !window.lightningVoiceAvailable || field("kind").value !== "out"; };
-    box.addEventListener("refresh", refresh);
+    let context;
     form.addEventListener("change", refresh);
     refresh();
 
@@ -64,6 +60,19 @@
       button.onclick = () => { choices.replaceChildren(); select(); };
       choices.append(button);
     }
+    function readContext() {
+      const categories = [...field("category_id").options].filter(o => !o.disabled && o.dataset.movement === "OUTFLOW")
+        .map(o => ({label:o.textContent.trim(),value:o.value}));
+      const payees = [...form.querySelectorAll("#popup-counterparties option")].map(o => ({
+        label: o.value,
+        aliases: JSON.parse(o.dataset.aliases || "[]"),
+        defaultCategory: o.dataset.defaultCategory,
+        category: o.dataset.category,
+        history: (o.dataset.history || "").split(",").filter(Boolean)
+      }));
+      const today = box.dataset.voiceToday;
+      return window.lightningVoiceContext({categories, payees, today});
+    }
     function receive(text, reason) {
       mic.textContent = micLabel;
       if (!box.isConnected || box.hidden || box.closest("dialog:not([open])")) return;
@@ -79,17 +88,7 @@
         status.textContent = errors[reason] || say("Couldn’t hear you. Try again or type.", "مسِمعتكش. جرّب تاني أو اكتب المصروف.");
         return;
       }
-      const categories = [...field("category_id").options].filter(o => !o.disabled && o.dataset.movement === "OUTFLOW")
-        .map(o => ({label:o.textContent.trim(),value:o.value}));
-      const payees = [...form.querySelectorAll("#popup-counterparties option")].map(o => ({
-        label: o.value,
-        aliases: JSON.parse(o.dataset.aliases || "[]"),
-        defaultCategory: o.dataset.defaultCategory,
-        category: o.dataset.category,
-        history: (o.dataset.history || "").split(",").filter(Boolean)
-      }));
-      const today = box.dataset.voiceToday;
-      const context = {categories,payees,today};
+      context ||= readContext();
       const draft = window.lightningVoiceParse(text,context);
       choices.replaceChildren();
       const phrases = text.split(/\s+(?:and\s+|و\s*)/iu);

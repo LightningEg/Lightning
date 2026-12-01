@@ -431,7 +431,7 @@ def _transaction_popup_context(request, account, values, action, error=None, txn
                 category_names={cat.id: c.categories.display_name(cat.id) for cat in c.categories.pickable()},
                 category_parent_names={cat.id: cat.name for cat in c.categories.tree() if cat.depth == 1},
                 counterparties=counterparties,
-                counterparty_categories=register.counterparty_category_map(c, [row["name"] for row in counterparties]),
+                counterparty_categories=register.categories_for_parties(c, {row["name"]: row for row in counterparties}),
                 owners=c.counterparties.list_owners(),
                 split_available=split_available,
                 split_categories=split_categories or [],

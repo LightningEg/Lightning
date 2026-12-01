@@ -25,6 +25,22 @@
     if (form && event.target.matches("select") && event.target.value) form.requestSubmit();
   });
 
+  // Only an eligible Add sheet in an on-device speech WebView needs the dictation code.
+  const voiceAssets = document.currentScript.dataset;
+  let voiceModules;
+  const initVoice = (box) => {
+    if (!box || !window.lightningVoiceAvailable || box.dataset.voiceReady) return;
+    box.dataset.voiceReady = "1";
+    voiceModules ||= Promise.all([import(voiceAssets.voiceParser), import(voiceAssets.voiceSheet)]);
+    voiceModules.then(() => {
+      if (box.isConnected) window.lightningInitVoice(box.closest("form"));
+    }).catch(() => {
+      voiceModules = null;
+      delete box.dataset.voiceReady;
+    });
+  };
+  window.addEventListener("voiceavailable", () => document.querySelectorAll("[data-voice-entry]").forEach(initVoice));
+
   /* The Add sheet. */
   const initEntry = (root) => {
     root.querySelectorAll(".phone-entry.is-new").forEach((sheet) => {
@@ -35,7 +51,7 @@
       const select = form.querySelector('select[name="category_id"]');
       const chips = sheet.querySelector("[data-category-chips]");
       const kindNow = () => (form.querySelector('[name="kind"]:checked') || {}).value || "out";
-      window.lightningInitVoice(form);
+      initVoice(form.querySelector("[data-voice-entry]"));
       let openOther = false;
       const sync = () => {
         const kind = kindNow();

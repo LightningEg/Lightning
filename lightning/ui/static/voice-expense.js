@@ -75,14 +75,26 @@
   }
 
   const aliases = [["fuel","petrol","بنزين"],["shell","شل"],["carrefour","كارفور"],["groceries","food groceries","بقاله"],["taxi","تاكسي"]];
-  function matches(words, options) {
-    const found = [];
-    for (const option of options) {
+  function nameIndex(options) {
+    return options.map(option => {
       const name = normalize(option.label);
-      const names = [name, ...(option.aliases || []).map(normalize), ...aliases.filter(pair => pair.includes(name)).flat()];
-      for (const phrase of new Set(names)) {
+      const nicknames = (option.aliases || []).map(normalize);
+      const translations = aliases.find(group => group.includes(name)) || [];
+      return {option, name, phrases: [name, ...nicknames, ...translations.filter(word => word !== name)]};
+    });
+  }
+
+  function voiceContext({categories, payees, today}) {
+    return {categories, today, categoryNames: nameIndex(categories), payeeNames: nameIndex(payees)};
+  }
+
+  function matches(words, names) {
+    const found = [];
+    const padded = " " + words + " ";
+    for (const {option, name, phrases} of names) {
+      for (const phrase of phrases) {
         if (!phrase) continue;
-        const pos = (" " + words + " ").indexOf(" " + phrase + " ");
+        const pos = padded.indexOf(" " + phrase + " ");
         if (pos >= 0) found.push({option, pos, end: pos + phrase.length, exact: phrase === name});
       }
     }
@@ -95,7 +107,8 @@
     ["may", "مايو"], ["june", "يونيو"], ["july", "يوليو"], ["august", "اغسطس"],
     ["september", "سبتمبر"], ["october", "اكتوبر"], ["november", "نوفمبر"], ["december", "ديسمبر"]
   ];
-  const monthPattern = monthNames.flat().join("|");
+  const months = new Set(monthNames.flat());
+  const monthPattern = [...months].join("|");
   const calendarDay = new RegExp("(?:^| )(?:(\\d{1,2}) (" + monthPattern + ")|(" + monthPattern +
     ") (\\d{1,2}))(?: (\\d{4}))?(?= |$)", "g");
 
@@ -131,20 +144,21 @@
     // Ask for ambiguous calendar expressions. Remove their numbers before reading the price.
     words = words.replace(/\b\d+[/-]\d+(?:[/-]\d+)?\b/g, () => { days.add(""); return " "; });
     words = words.replace(/(?:^| )(?:\d+ days? ago|من \d+ ايام)(?= |$)/g, () => { days.add(""); return " "; });
-    const unclear = words.split(" ").some(word => monthNames.flat().includes(word) ||
+    const unclear = words.split(" ").some(word => months.has(word) ||
       /^(?:last|ago|tomorrow|اول|بكره|السبت|الاحد|الاتنين|الثلاثاء|الاربعاء|الخميس|الجمعه|monday|tuesday|wednesday|thursday|friday|saturday|sunday)$/.test(word));
     if (unclear) days.add("");
     return {words: words.trim().replace(/\s+/g, " "), spoken: days.size > 0,
       value: days.size > 1 ? "" : days.size === 1 ? [...days][0] : today};
   }
 
-  function parse(text, {categories, payees, today}) {
+  function parse(text, context) {
+    const {categories, categoryNames, payeeNames, today} = context.payeeNames ? context : voiceContext(context);
     const normalized = normalize(text).replace(/[.,](?!\d)/g, " ").replace(/\s+/g, " ").trim();
     const tokens = normalized.split(" ");
     const date = readDate(normalized, today);
     let words = date.words;
-    const cats = matches(words,categories);
-    const parties = matches(words,payees);
+    const cats = matches(words, categoryNames);
+    const parties = matches(words, payeeNames);
     // Strip matched names and their aliases before looking for prices (for example, "Studio 54").
     for (const option of [...cats, ...parties]) {
       for (const name of [option.label, ...(option.aliases || [])]) {
@@ -164,8 +178,8 @@
     const values = amounts(explicitTotal ? totalWords : words);
     const change = /(?:^| )(?:change|cash back|الباقي|باقي|فكه)(?= |$)/.test(words);
     const unitPrice = /(?:^| )(?:each|per|apiece|للواحد|للواحده|للقطعه|للكيلو)(?= |$)/.test(words);
-    const foreign = /[$€]/.test(text) || tokens.some(token =>
-      /^(?:usd|eur|gbp|sar|aed|riyals?|dirhams?|dollars?|euros?|دولار|يورو|ريال|درهم)$/.test(token));
+    const foreign = /[$€]/.test(text) || /(?:^| )british pounds?(?= |$)/.test(normalized) || tokens.some(token =>
+      /^(?:usd|eur|gbp|sar|aed|sterling|استرليني|استرلينيه|riyals?|dirhams?|dollars?|euros?|دولار|يورو|ريال|درهم)$/.test(token));
     const half = !explicitTotal && /(?:جنيه|جنيها|pounds?) (?:ونص|and a half)(?: |$)/.test(words);
     const amount = values.length === 1 && Number(values[0]) > 0 ? values[0] : "";
     const unsupported = /[$€]/.test(text) || tokens.some(token =>
@@ -199,5 +213,6 @@
       multipleAmounts: values.length > 1
     };
   }
+  globalThis.lightningVoiceContext = voiceContext;
   globalThis.lightningVoiceParse = parse;
 })();

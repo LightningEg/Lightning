@@ -132,6 +132,10 @@ def test_the_register_fills_by_name_and_decides_by_amount_on_save(c, setup):
                   "category_id": str(cats["EXP.PERSONAL.UTILITIES"])})
     assert c.rules.category_for_name("WE") == cats["EXP.PERSONAL.SHOPPING"]
     assert c.rules.depends_on_more_than_name("Vodafone") and not c.rules.depends_on_more_than_name("WE")
+    names = ["WE", "Vodafone", "Unknown"]
+    assert c.rules.name_categories(names) == {
+        name: (c.rules.category_for_name(name), c.rules.depends_on_more_than_name(name)) for name in names
+    }
     for amount in ("-450", "-90"):
         saved = client.post(f"/accounts/{cib}/register", data={
             "date": "2026-10-03", "counterparty": "Vodafone", "category": "", "amount": amount})

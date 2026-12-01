@@ -2589,43 +2589,54 @@ initCurrencySearch();
       work.addEventListener("change", showExpected);
       showExpected();
     }
-    const update = () => {
-      const kind = kinds.find((input) => input.checked)?.value || "out";
+    const estimateDate = form.querySelector('[name="estimate_date"]');
+    const updateKind = (kind) => {
       form.querySelectorAll(".transfer-only").forEach((field) => field.hidden = kind !== "transfer");
       form.querySelectorAll(".money-only").forEach((field) => field.hidden = kind === "transfer");
       form.querySelectorAll(".out-only").forEach((field) => field.hidden = kind !== "out");
       if (category) {
-        let cleared = false;
-        [...category.options].forEach((option) => {
-          option.hidden = kind === "out" && option.value !== "" && option.dataset.movement !== "OUTFLOW";  // in: income, or a refund
-          if (option.hidden && option.selected) { category.value = ""; cleared = true; }
-        });
+        for (const option of category.options) {
+          option.hidden = kind === "out" && option.value !== "" && option.dataset.movement !== "OUTFLOW";
+        }
         category.disabled = kind === "transfer";
-        // The own-picker shows the message on its visible field; a plain select carries `required` itself.
         if (category.setPickerRequired) category.setPickerRequired(kind !== "transfer");
         else category.required = kind !== "transfer";
-        if (cleared) category.dispatchEvent(new Event("change", { bubbles: true }));  // the picker's text follows
-      }
-      const estimateDate = form.querySelector('[name="estimate_date"]');
-      if (estimateDate) {
-        const income = kind === "in" && category?.selectedOptions?.[0]?.dataset.movement === "INFLOW";
-        estimateDate.disabled = kind === "transfer" || income;
-        const section = estimateDate.closest(".money-only");
-        if (section) section.hidden = estimateDate.disabled;
       }
       if (destination) {
         if (destination.setPickerRequired) destination.setPickerRequired(kind === "transfer");
         else destination.required = kind === "transfer";
       }
+    };
+    let previousKind;
+    const update = (event) => {
+      const kind = kinds.find((input) => input.checked)?.value || "out";
+      const changedKind = previousKind !== kind;
+      if (changedKind) {
+        previousKind = kind;
+        updateKind(kind);
+      }
+      if (changedKind || event?.target === category) {
+        if (category?.selectedOptions[0]?.hidden) {
+          category.value = "";
+          category.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        if (estimateDate) {
+          const income = kind === "in" && category?.selectedOptions?.[0]?.dataset.movement === "INFLOW";
+          estimateDate.disabled = kind === "transfer" || income;
+          const section = estimateDate.closest(".money-only");
+          if (section) section.hidden = estimateDate.disabled;
+        }
+      }
+      if (!note || (!changedKind && ![amount, owner, destination].includes(event?.target))) return;
       const value = Number((amount.value || "").replaceAll(",", ""));
       const shown = Number.isFinite(value) && value > 0 ? window.lightningNumber(value) : "…";
       const account = root.dataset.accountName, currency = root.dataset.currency;
       if (kind === "transfer") {
         const to = destination.selectedOptions[0]?.textContent || "the selected account";
-        if (note) note.textContent = t("Cash in {account} decreases by {amount} {currency}; cash in {target} increases by the same amount.", {account, amount: shown, currency, target: to});
+        note.textContent = t("Cash in {account} decreases by {amount} {currency}; cash in {target} increases by the same amount.", {account, amount: shown, currency, target: to});
       } else {
         const own = owner.selectedOptions[0]?.textContent || "you";
-        if (note) note.textContent = t("Cash in {account} {direction} by {amount} {currency}; balance owned by {owner}.", {account, direction: t(kind === "out" ? "decreases" : "increases"), amount: shown, currency, owner: own});
+        note.textContent = t("Cash in {account} {direction} by {amount} {currency}; balance owned by {owner}.", {account, direction: t(kind === "out" ? "decreases" : "increases"), amount: shown, currency, owner: own});
       }
     };
     form.addEventListener("input", update); form.addEventListener("change", update); update();

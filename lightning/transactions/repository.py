@@ -8,6 +8,7 @@ import sqlite3
 from lightning.core.balances import running_balances
 from lightning.core.dates import now_iso
 from lightning.core.ledger import Effect, PostingLine
+from lightning.core.memo import request_cached
 from lightning.core.money import ascii_digits, from_e6, to_e6
 from lightning.core.matching import fold_search_text, match_score, NUMERIC
 from lightning.core.refs import DocType, parse_ref
@@ -316,6 +317,7 @@ class TransactionRepository:
             " WHERE t.status = 'POSTED' AND t.type = ? AND t.date >= ? AND le.category_id IS NOT NULL"
             " GROUP BY le.category_id ORDER BY n DESC, le.category_id LIMIT ?", (kind, since, limit))]
 
+    @request_cached
     def recent_categories(self, window: int) -> list:
         """Each counterparty's last ``window`` categorised transactions, newest first, under its saved
         name (so aliases count together); one row per transaction and category."""

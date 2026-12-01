@@ -69,6 +69,28 @@ def test_usual_payees_are_the_three_most_used_lately(month):
     assert [p["name"] for p in c.transactions.usual_payees()] == ["Taxi", "Tea Stand", "Bakery"]
 
 
+def test_voice_history_and_payee_suggestions_share_a_read_until_a_write(month):
+    from lightning.core.dates import today
+    from lightning.core.memo import request_cache
+
+    c, accounts, cats = month
+    food = cats["EXP.PERSONAL.FOOD"].id
+    args = (accounts["wallet"].id, today().isoformat(), "-10", food, None, "Tea Stand", "")
+    c.transactions.record_in_account(*args)
+    statements = []
+    c.db.conn.set_trace_callback(statements.append)
+    try:
+        with request_cache(c.db):
+            before = c.transactions.usual_categories()
+            assert c.transactions.recent_payee_categories()["Tea Stand"] == [food]
+            c.transactions.record_in_account(*args)
+            after = c.transactions.usual_categories()
+    finally:
+        c.db.conn.set_trace_callback(None)
+    assert "Tea Stand" not in before and after["Tea Stand"]["category_id"] == food
+    assert sum("SELECT counterparty, category_id, date, id FROM" in sql for sql in statements) == 2
+
+
 def test_home_keeps_its_phone_page_after_a_save(month):
     c, _, _ = month
     page = _phone(c).get("/?msg=Saved.").text

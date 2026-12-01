@@ -486,7 +486,8 @@ class TransactionService:
         for row in self.repo.payee_entries_since(since):  # newest first
             count[row["counterparty"]] = count.get(row["counterparty"], 0) + 1
             newest.setdefault(row["counterparty"], row)
-        order = sorted(count, key=lambda name: (-count[name], list(newest).index(name)))
+        # Rows arrive newest first. A stable sort keeps that order when frequencies tie.
+        order = sorted(count, key=count.get, reverse=True)
         return [{"name": name, "kind": "in" if newest[name]["effect"] == "INFLOW" else "out",
                  "account_id": int(newest[name]["account_id"]), "category_id": int(newest[name]["category_id"])}
                 for name in order[:limit]]
