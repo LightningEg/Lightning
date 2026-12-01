@@ -3636,11 +3636,13 @@ document.addEventListener('change', (event) => {
   const turned = () => { if (viewport.width !== width) { width = viewport.width; tallest = 0; } };  // turning the phone starts again
   const sync = () => {
     turned();
-    if (!typing()) tallest = Math.max(tallest, viewport.height);
+    tallest = Math.max(tallest, viewport.height);
     root.classList.toggle("keyboard-open", typing() && tallest - viewport.height > 120);
   };
   viewport.addEventListener("resize", sync);
-  document.addEventListener("focusin", () => { turned(); tallest = Math.max(tallest, viewport.height); sync(); });
+  // Autofocus can run before this listener is installed. Capture the full height before the keyboard opens.
+  window.addEventListener("load", sync, { once: true });
+  document.addEventListener("focusin", sync);
   document.addEventListener("focusout", () => setTimeout(sync, 0));
   // After the first paint: measuring the viewport while the page is still loading forces an early layout (IT-3AO3).
   requestAnimationFrame(() => setTimeout(sync, 0));
