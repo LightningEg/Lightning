@@ -11,7 +11,7 @@
   <form class="card phone-card phone-form" method="post" action="/zakat/settings">
     <p class="phone-note">{{ 'Pick the day each year that you count zakat from. The next ones follow the lunar year, 354 days apart.'|tr(locale) }}</p>
     <input type="hidden" name="only_day" value="1"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
-    <div class="field"><label for="zakat-day">{{ 'Zakat day'|tr(locale) }}</label><input id="zakat-day" name="zakat_day" type="date" data-native-date required></div>
+    <div class="field"><label for="zakat-day">{{ 'Zakat day'|tr(locale) }}</label><input id="zakat-day" name="zakat_day" type="date" required></div>
     <button class="btn primary phone-save">{{ 'Save zakat day'|tr(locale) }}</button>
   </form>
 </section>

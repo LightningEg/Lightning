@@ -29,7 +29,7 @@
         <option value="">{{ 'Choose…'|tr(locale) }}</option>
         {% for a in assets %}<option data-currency="{{ a.currency }}" value="{{ a.id }}" {{ 'selected' if values.asset_id == a.id|string }}>{{ a.name }}</option>{% endfor %}
       </select>
-      <div class="help"><a href="/investments/assets/new?then={{ kind }}">{{ "+ New investment"|tr(locale) }}</a></div>
+      <div class="help"><a class="phone-quiet" href="/investments/assets/new?then={{ kind }}">{{ "+ New investment"|tr(locale) }}</a></div>
     </div>
   </div>
 

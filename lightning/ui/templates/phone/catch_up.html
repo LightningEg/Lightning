@@ -21,5 +21,6 @@
   </div>
 </section>
 {% endif %}
-<section class="phone-section"><a class="btn" href="/home">{{ ("Done" if not s.away else "Later")|tr(locale) }}</a></section>
+{# The way out is a full-width button under the page (C09.4), not a button alone inside an empty card. #}
+<div class="phone-actions"><a class="btn{{ ' primary' if not s.away }} phone-save" href="/home">{{ ("Done" if not s.away else "Later")|tr(locale) }}</a></div>
 {% endblock %}

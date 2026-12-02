@@ -78,7 +78,7 @@
     {% elif r._possible_duplicate %}<p>{{ 'Check for a duplicate payment'|tr(locale) }}</p>
     {% elif r._needs_account %}<p>{{ 'Which account received this transfer?'|tr(locale) }}</p>
     {% endif %}
-    <a href="/accounts/{{ b.account_id }}/import/{{ b.batch_id }}">{{ 'Review details'|tr(locale) }}</a>
+    <a class="phone-link-row" href="/accounts/{{ b.account_id }}/import/{{ b.batch_id }}">{{ 'Review details'|tr(locale) }}</a>
   </div>
   {% endfor %}
 </section>

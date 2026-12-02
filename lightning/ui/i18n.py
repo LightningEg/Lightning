@@ -1841,6 +1841,8 @@ ARABIC_UI = {
     'Asset class': 'فئة الأصل',
     'Current %': 'النسبة الحالية',
     'Required %': 'النسبة المطلوبة',
+    'Required share': 'النصيب المطلوب',
+    'More about this': 'اعرف أكتر',
     'Difference': 'الفرق',
     'Value to adjust': 'قيمة التعديل',
     'Monthly investing goal': 'هدف الاستثمار الشهري',

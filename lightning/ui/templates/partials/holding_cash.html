@@ -18,7 +18,7 @@
     <p><output aria-live="polite">{{ cash_preview }}</output></p>
     <button class="btn">{{ 'Save'|tr(locale) }}</button>
   </form>
-  <a href="/investments/assets/{{ h.asset_id }}/edit">{{ "Edit investment default"|tr(locale) }}</a>
+  <a class="holding-cash-default" href="/investments/assets/{{ h.asset_id }}/edit">{{ "Edit investment default"|tr(locale) }}</a>
   {% else %}
   <p>{{ cash_preview }} <a href="/investments/holding/{{ h.asset_id }}?account={{ h.account_id }}">{{ 'Open current holding'|tr(locale) }}</a></p>
   {% endif %}

@@ -1,0 +1,2 @@
+{# A help "?" beside a heading or a short line: the rest of an explanation lives here, not as a paragraph on the card (owner, 2026-12-02). #}
+{% macro tip(text) %}<button type="button" class="info-tip" data-tip="{{ text }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button>{% endmacro %}
