@@ -167,31 +167,59 @@ class ReimbursementService:
         expenses.sort(key=lambda row: not row.get("suggested", False))
         return expenses
 
-    def _claim_summary(self, row) -> dict:
+    def suggested_expense_amount(self, transaction_id: int) -> Decimal | None:
+        """Offer for an expense the caller has already checked for a claim."""
+        info = self._expense_capacity(transaction_id)
+        if info["eligible"] and info.get("suggested"):
+            return from_e6(info["net_e6"])
+        return None
+
+    def _claim_summaries(self, rows) -> list[dict]:
+        summaries = []
+        # Bound SQLite parameters even on profiles with years of claims and split repayments.
+        for start in range(0, len(rows), 400):
+            batch = rows[start:start + 400]
+            claim_ids = [row["id"] for row in batch]
+            placeholders = ",".join("?" for _ in batch)
+            expense_ids = [row["expense_id"] for row in batch if row["expense_id"] is not None]
+            expenses = self._expense_capacities(expense_ids) if expense_ids else {}
+            refunds = {}
+            if any(row["paid_for_work"] for row in batch):
+                refunds = dict(self.db.all(
+                    "SELECT claim_id,SUM(work_e6) FROM work_claim_refund_lines "
+                    f"WHERE claim_id IN ({placeholders}) GROUP BY claim_id", claim_ids))
+            by_claim = {}
+            receipt_ids = []
+            for link in self.db.all(
+                    "SELECT rr.*,t.ref,t.date,t.description,t.counterparty,t.type,t.status "
+                    "FROM reimbursement_receipts rr LEFT JOIN transactions t ON t.id=rr.receipt_id "
+                    f"WHERE rr.claim_id IN ({placeholders}) ORDER BY rr.claim_id,rr.id", claim_ids):
+                by_claim.setdefault(link["claim_id"], []).append(link)
+                if link["receipt_id"] is not None:
+                    receipt_ids.append(link["receipt_id"])
+            receipts = {}
+            for offset in range(0, len(receipt_ids), 400):
+                receipts.update(self._receipt_capacities(receipt_ids[offset:offset + 400]))
+            for row in batch:
+                summaries.append(self._claim_summary(
+                    row, expenses.get(row["expense_id"], {}), refunds.get(row["id"], 0),
+                    by_claim.get(row["id"], []), receipts))
+        return summaries
+
+    @staticmethod
+    def _claim_summary(row, expense, refunded_e6, links, receipts) -> dict:
         claim = dict(row)
         claim["expected"] = from_e6(claim["expected_e6"])
-        expense = self._expense_capacity(claim["expense_id"]) if claim["expense_id"] is not None else {
-            "eligible": False, "net_e6": 0, "transaction": None, "categories": [], "accounts": []}
-        expense_limit = min(claim["expected_e6"], int(expense.get("net_e6", 0)))
-        refunded_e6 = 0
-        if claim["paid_for_work"]:
-            refunded_e6 = int(self.db.scalar(
-                "SELECT COALESCE(SUM(work_e6),0) FROM work_claim_refund_lines WHERE claim_id=?", (claim["id"],)))
-            expense_limit = min(claim["expected_e6"], int(expense.get("expense_e6", 0)))
+        limit_key = "expense_e6" if claim["paid_for_work"] else "net_e6"
+        expense_limit = min(claim["expected_e6"], int(expense.get(limit_key, 0)))
         current_limit = max(0, expense_limit - refunded_e6)
-        links = self.db.all(
-            "SELECT rr.*,t.ref,t.date,t.description,t.counterparty,t.type,t.status "
-            "FROM reimbursement_receipts rr LEFT JOIN transactions t ON t.id=rr.receipt_id "
-            "WHERE rr.claim_id=? ORDER BY rr.id", (claim["id"],),
-        )
         receipt_rows = []
         received_e6 = 0
         issues = []
         for link in links:
             link = dict(link)
             link["amount"] = from_e6(link["amount_e6"])
-            capacity = self._receipt_capacity(link["receipt_id"]) if link["receipt_id"] is not None else {
-                "eligible": False, "amount_e6": 0, "transaction": None}
+            capacity = receipts.get(link["receipt_id"], {"eligible": False, "amount_e6": 0})
             valid_e6 = min(link["amount_e6"], int(capacity["amount_e6"])) if capacity["eligible"] else 0
             link["counted"] = from_e6(valid_e6)
             link["issue"] = None
@@ -221,30 +249,55 @@ class ReimbursementService:
                       "issues": issues})
         return claim
 
-    def list_claims(self) -> list[dict]:
+    def list_claims(self, *, transaction_id: int | None = None, payer_id: int | None = None) -> list[dict]:
+        filters, params = [], []
+        if transaction_id is not None:
+            filters.append("(rc.expense_id=? OR rc.id IN (SELECT claim_id FROM reimbursement_receipts WHERE receipt_id=?))")
+            params.extend([transaction_id, transaction_id])
+        if payer_id is not None:
+            filters.append("rc.payer_id=?")
+            params.append(payer_id)
+        where = "WHERE " + " AND ".join(filters) if filters else ""
         rows = self.db.all(
             "SELECT rc.*,cp.name AS payer_name FROM reimbursement_claims rc "
             "LEFT JOIN counterparties cp ON cp.id=rc.payer_id "
-            "ORDER BY CASE WHEN rc.due_date IS NULL THEN 1 ELSE 0 END,rc.due_date,rc.id DESC"
+            f"{where} ORDER BY CASE WHEN rc.due_date IS NULL THEN 1 ELSE 0 END,rc.due_date,rc.id DESC", params
         )
-        return [self._claim_summary(row) for row in rows]
+        return self._claim_summaries(rows)
 
-    def available_receipts(self) -> list[dict]:
-        used = {int(row["receipt_id"]) for row in self.db.all(
-            "SELECT receipt_id FROM reimbursement_receipts WHERE receipt_id IS NOT NULL "
-            "UNION SELECT refund_id FROM refund_links")}
-        interest = {int(row["transaction_id"]) for row in self.db.all(
-            "SELECT transaction_id FROM cd_interest_receipt_links WHERE transaction_id IS NOT NULL")}
+    def claim_entry_details(self) -> dict:
+        """Estimate dates and original payment fields for the reimbursement screen."""
+        return {row["claim_id"]: row for row in self.db.all(
+            "SELECT rc.id claim_id,d.estimate_date,COUNT(le.id) line_count,le.account_id,le.category_id,"
+            "a.active,a.account_type,a.currency,c.movement,c.is_system "
+            "FROM reimbursement_claims rc LEFT JOIN budget_estimate_dates d ON d.transaction_id=rc.expense_id "
+            "LEFT JOIN ledger_entries le ON le.transaction_id=rc.expense_id "
+            "LEFT JOIN accounts a ON a.id=le.account_id LEFT JOIN categories c ON c.id=le.category_id "
+            "GROUP BY rc.id")}
+
+    def available_receipts(self, transaction_id: int | None = None) -> list[dict]:
+        # Push a detail page's ID into each index lookup, including external receipt uses.
+        selects = []
+        params = []
+        for table, column in (("reimbursement_receipts", "receipt_id"), ("refund_links", "refund_id"),
+                              ("cd_interest_receipt_links", "transaction_id")):
+            condition = "IS NOT NULL" if transaction_id is None else "=?"
+            selects.append(f"SELECT {column} FROM {table} WHERE {column} {condition}")
+            if transaction_id is not None:
+                params.append(transaction_id)
+        used = {row[0] for row in self.db.all(" UNION ALL ".join(selects), params)}
         receipts = []
-        for transaction_id, info in self._receipt_capacities().items():
-            if transaction_id in used or transaction_id in interest:
+        ids = None if transaction_id is None else [transaction_id]
+        for transaction_id, info in self._receipt_capacities(ids).items():
+            if transaction_id in used:
                 continue
             if info["eligible"]:
                 info["amount"] = from_e6(info["amount_e6"])
                 receipts.append(info)
         return receipts
 
-    def suggested_pairs(self, as_of: date | None = None, *, claims: list[dict] | None = None) -> list[dict]:
+    def suggested_pairs(self, as_of: date | None = None, *, claims: list[dict] | None = None,
+                        expenses: list[dict] | None = None, receipts: list[dict] | None = None) -> list[dict]:
         """Reviewable same-category pairs, never automatic settlements or ledger changes.
 
         An unclaimed expense needs an exact repayment. An explicit claim may accept
@@ -253,6 +306,10 @@ class ReimbursementService:
         """
         on = as_of or today()
         claims = self.list_claims() if claims is None else claims
+        expenses = self.eligible_expenses() if expenses is None else expenses
+        receipts = self.available_receipts() if receipts is None else receipts
+        if not receipts or not (claims or expenses):
+            return []
         # Only one owned cash line: split categories/ownership need manual review.
         facts = {int(row["transaction_id"]): dict(row) for row in self.db.all(
             "SELECT le.transaction_id,le.category_id,c.name category_name,"
@@ -266,18 +323,20 @@ class ReimbursementService:
             "UNION SELECT transaction_id FROM loan_extra_payments WHERE transaction_id IS NOT NULL")}
         by_category: dict[int, list[dict]] = {}
         by_amount: dict[tuple[int, int], list[dict]] = {}
-        for receipt in self.available_receipts():
+        for receipt in receipts:
             tid = receipt["transaction_id"]
             fact = facts.get(tid)
             if fact and tid not in settled and receipt["transaction"]["date"] <= on.isoformat():
                 by_category.setdefault(fact["category_id"], []).append(receipt)
                 by_amount.setdefault((fact["category_id"], receipt["amount_e6"]), []).append(receipt)
-        expenses = [{"expense_id": info["transaction_id"], "expense": info["transaction"],
-                     "outstanding": info["max_amount"], "id": None, "payer_id": None, "issues": []}
-                    for info in self.eligible_expenses()]
-        expenses.extend(claim for claim in claims if claim["outstanding"] > 0 and not claim["issues"])
+        candidates_for_repayment = [
+            {"expense_id": info["transaction_id"], "expense": info["transaction"],
+             "outstanding": info["max_amount"], "id": None, "payer_id": None, "issues": []}
+            for info in expenses
+        ]
+        candidates_for_repayment.extend(claim for claim in claims if claim["outstanding"] > 0 and not claim["issues"])
         pairs = []
-        for claim in expenses:
+        for claim in candidates_for_repayment:
             tid = claim["expense_id"]
             fact = facts.get(tid)
             if not fact or not claim["expense"]:
@@ -359,7 +418,7 @@ class ReimbursementService:
             "SELECT rc.*,cp.name AS payer_name FROM reimbursement_claims rc "
             "LEFT JOIN counterparties cp ON cp.id=rc.payer_id WHERE rc.id=?", (cur.lastrowid,),
         )
-        return self._claim_summary(row)
+        return self._claim_summaries([row])[0]
 
     def create_work_claim(self, transaction_id: int, expected=None, payer_id: int | None = None):
         """Use the posted base-currency expense for the default, including foreign account payments."""
@@ -385,7 +444,7 @@ class ReimbursementService:
             row = self.db.one("SELECT * FROM reimbursement_claims WHERE id=? AND paid_for_work=1", (claim_id,))
             if not row:
                 raise NotFoundError("Work claim not found.")
-            claim = self._claim_summary(row)
+            claim = self._claim_summaries([row])[0]
             if claim["issues"] or day > today() or day.isoformat() < max(
                     [claim["expense"]["date"]] + [r["date"] for r in claim["receipts"]]):
                 raise ValidationError("Check the expense and its receipts before closing this claim.")
@@ -498,7 +557,7 @@ class ReimbursementService:
                     raise ValidationError("Choose a posted owned cash inflow receipt.", "receipt_id")
                 if self.db.scalar("SELECT 1 FROM reimbursement_receipts WHERE receipt_id=?", (transaction_id,)):
                     raise ConflictError("This receipt is already linked to a reimbursement claim.", "receipt_id")
-                summary = self._claim_summary(claim)
+                summary = self._claim_summaries([claim])[0]
                 if value_e6 > to_e6(summary["outstanding"]):
                     raise ValidationError("Receipt amount cannot exceed the claim’s current outstanding amount.", "amount")
                 if value_e6 > int(receipt["amount_e6"]):

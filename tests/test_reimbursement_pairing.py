@@ -386,3 +386,31 @@ def test_sample_uber_and_employer_repayment_are_found_without_a_prebuilt_claim(
     assert [
         tuple(row) for row in c.db.all("SELECT * FROM ledger_entries ORDER BY id")
     ] == before
+
+
+def test_claim_list_batches_receipts_and_scopes_detail_lookups(c, payments):
+    account, category, _ = payments
+    service = c.reimbursements
+    payer = c.counterparties.ensure_person("Employer")
+    claim_ids = []
+    receipt_ids = []
+    for _ in range(12):
+        purchase = c.transactions.record_outflow("2026-09-08", account.id, "12", category.id)
+        incoming = receipt(c, payments, "5")
+        claim = service.create_work_claim(purchase.id, "12", payer)
+        service.link_receipt(claim["id"], incoming.id, "5")
+        claim_ids.append(claim["id"])
+        receipt_ids.append(incoming.id)
+
+    statements = []
+    c.db.conn.set_trace_callback(statements.append)
+    try:
+        claims = service.list_claims(payer_id=payer)
+    finally:
+        c.db.conn.set_trace_callback(None)
+    assert len(statements) <= 11
+    assert [claim["id"] for claim in claims] == claim_ids[::-1]
+    assert all(claim["outstanding"] == 7 and claim["received"] == 5 for claim in claims)
+    assert service.list_claims(transaction_id=receipt_ids[0]) == [claims[-1]]
+    assert service.list_claims(transaction_id=payments[2].id) == []
+    assert service.available_receipts(receipt_ids[0]) == []

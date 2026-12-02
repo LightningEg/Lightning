@@ -16,7 +16,9 @@ router = APIRouter(prefix="/reimbursements")
 def _context(request: Request, error: str = "", values: dict | None = None):
     c = container(request)
     claims = c.reimbursements.list_claims()
-    pairs = c.reimbursements.suggested_pairs(claims=claims)
+    expenses = c.reimbursements.eligible_expenses()
+    receipts = c.reimbursements.available_receipts()
+    pairs = c.reimbursements.suggested_pairs(claims=claims, expenses=expenses, receipts=receipts)
     category_names = {category_id: c.categories.display_name(category_id)
                       for category_id in {pair["category_id"] for pair in pairs}}
     for pair in pairs:
@@ -24,13 +26,15 @@ def _context(request: Request, error: str = "", values: dict | None = None):
         pair["review_url"] = "/reimbursements?" + urlencode({
             "expense_id": pair["expense_id"], "expected": pair["amount"],
             "payer_id": pair["payer_id"] or ""}) + "#new-claim-title"
+    details = c.reimbursements.claim_entry_details() if claims else {}
     for claim in claims:
+        entry = details.get(claim["id"])
         if claim["expense"]:
-            claim["automatic_date"] = c.budgets.estimate_date(claim["expense_id"]) or claim["expense"]["date"]
-        claim["record_receipt_url"] = _receipt_entry(c, claim)
+            claim["automatic_date"] = (entry["estimate_date"] if entry else None) or claim["expense"]["date"]
+        claim["record_receipt_url"] = _receipt_entry(c, claim, entry)
     return {"claims": claims, "pairs": pairs,
-            "expenses": c.reimbursements.eligible_expenses(),
-            "receipts": c.reimbursements.available_receipts(),
+            "expenses": expenses,
+            "receipts": receipts,
             "counterparties": c.counterparties.list_active(),
             "base": c.base_currency, "error": error,
             "pick_receipt": str(request.query_params.get("receipt_id", "")),
@@ -38,24 +42,18 @@ def _context(request: Request, error: str = "", values: dict | None = None):
                                  "payer_id": str(request.query_params.get("payer_id", "")), "due_date": ""}}
 
 
-def _receipt_entry(c, claim):
+def _receipt_entry(c, claim, entry):
     """Reuse Money in with the original expense category; the person records actual cash once."""
-    if not claim["expense_id"] or claim["issues"] or claim["outstanding"] <= 0:
+    if not entry or claim["issues"] or claim["outstanding"] <= 0 or entry["line_count"] != 1:
         return ""
-    txn = c.transactions.get(claim["expense_id"])
-    if len(txn.lines) != 1:
+    if (not entry["active"] or entry["account_type"] not in ("BANK", "CASH", "BROKERAGE")
+            or entry["movement"] != "OUTFLOW" or entry["is_system"]):
         return ""
-    line = txn.lines[0]
-    account = c.accounts.get(line.account_id)
-    category = c.categories.get(line.category_id) if line.category_id else None
-    if (not account.active or account.account_type.value not in ("BANK", "CASH", "BROKERAGE")
-            or category is None or category.movement.value != "OUTFLOW" or category.is_system):
-        return ""
-    values = {"kind": "in", "category_id": category.id,
-              "amount": str(claim["outstanding"]) if account.currency == c.base_currency else "",
+    values = {"kind": "in", "category_id": entry["category_id"],
+              "amount": str(claim["outstanding"]) if entry["currency"] == c.base_currency else "",
               "counterparty": claim["payer_name"] or "",
               "return_to": f"/reimbursements#claim-{claim['id']}"}
-    return f"/accounts/{account.id}/transaction/new?" + urlencode(values)
+    return f"/accounts/{entry['account_id']}/transaction/new?" + urlencode(values)
 
 
 @router.get("")

@@ -42,6 +42,7 @@
 <section class="phone-section" aria-label="{{ 'Expense claims'|tr(locale) }}">
   <h2>{{ 'Expense claims'|tr(locale) }}</h2>
   {% if not claims %}<p class="empty">{{ 'No reimbursement claims yet.'|tr(locale) }}</p>{% else %}
+    {% set receipt_options %}{% for receipt in receipts %}{% set txn = receipt.transaction %}<option value="{{ txn.id }}">{{ txn.date }} · {{ txn.counterparty or txn.description or txn.ref }} · {{ receipt.amount|money }} {{ base }}</option>{% endfor %}{% endset %}
   {% for claim in claims %}<article class="card phone-card" id="claim-{{ claim.id }}">
     <h3 class="phone-card-title">{% if claim.expense %}<a href="/transactions/{{ claim.expense.id }}">{{ claim.expense.counterparty or claim.expense.description or claim.expense.ref }}</a>{% else %}{{ 'Expense unavailable'|tr(locale) }}{% endif %}</h3>
     {% if claim.expense %}<p class="phone-note">{{ claim.expense.ref }} · {{ claim.expense.date }}</p>{% endif %}
@@ -61,7 +62,7 @@
           <button class="btn small">{{ 'Save'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
         </form></details>{% endif %}<form method="post" action="/reimbursements/{{ claim.id }}/receipts/{{ receipt.id }}/unlink"><button class="btn small">{{ 'Unlink'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form></div>{% else %}<p class="phone-note">{{ 'No receipts linked'|tr(locale) }}</p>{% endfor %}
     {% if receipts and claim.outstanding > 0 and not claim.issues %}<form method="post" action="/reimbursements/{{ claim.id }}/receipts" class="phone-form">
-      <div class="field"><label for="receipt-{{ claim.id }}">{{ 'Link a receipt'|tr(locale) }}</label><select id="receipt-{{ claim.id }}" name="receipt_id" data-own-picker required><option value="">{{ 'Choose an owned inflow'|tr(locale) }}</option>{% for receipt in receipts %}{% set txn = receipt.transaction %}<option value="{{ txn.id }}">{{ txn.date }} · {{ txn.counterparty or txn.description or txn.ref }} · {{ receipt.amount|money }} {{ base }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="receipt-{{ claim.id }}">{{ 'Link a receipt'|tr(locale) }}</label><select id="receipt-{{ claim.id }}" name="receipt_id" data-own-picker required><option value="">{{ 'Choose an owned inflow'|tr(locale) }}</option>{{ receipt_options }}</select></div>
       <div class="field"><label for="receipt-amount-{{ claim.id }}">{{ 'Receipt amount'|tr(locale) }} ({{ base }})</label><input id="receipt-amount-{{ claim.id }}" type="text" name="amount" inputmode="decimal" value="{{ claim.outstanding|money(False, 2) }}" required enterkeyhint="done"></div>
       {% if not claim.paid_for_work %}{{ dates.options(none, claim.automatic_date) }}{% endif %}
           <button class="btn primary">{{ 'Link receipt'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">

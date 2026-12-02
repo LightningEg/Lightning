@@ -128,10 +128,8 @@ class LinkedSections:
                 or not self.db.has_table("reimbursement_claims"):
             return offer
         if txn.type.value == "OUT":
-            found = next((e for e in service.eligible_expenses() if e["transaction_id"] == txn.id), None)
-            if found and found.get("suggested"):
-                offer["create"] = found["max_amount"]
-        elif any(r["transaction_id"] == txn.id for r in service.available_receipts()):
+            offer["create"] = service.suggested_expense_amount(txn.id)
+        elif service.available_receipts(txn.id):
             offer["match"] = sum(1 for claim in service.list_claims() if claim["outstanding"] > 0 and not claim["issues"])
         return offer
 
@@ -140,14 +138,8 @@ class LinkedSections:
         service = getattr(self.c, "reimbursements", None)
         if service is None or not self.db.has_table("reimbursement_claims"):
             return []
-        found = self.db.all(
-            "SELECT id FROM reimbursement_claims WHERE expense_id=? UNION "
-            "SELECT claim_id FROM reimbursement_receipts WHERE receipt_id=?", (transaction_id, transaction_id))
-        if not found:
-            return []
-        wanted = {int(row["id"]) for row in found}
         return [claim | {"role": "expense" if claim["expense_id"] == transaction_id else "receipt"}
-                for claim in service.list_claims() if claim["id"] in wanted]
+                for claim in service.list_claims(transaction_id=transaction_id)]
 
     def _rule_for(self, txn, counterparty: dict | None) -> dict | None:
         """The rule that files this transaction in its category today, when one does. Which rule set a past
@@ -200,7 +192,7 @@ class LinkedSections:
         reserves = [row for row in c.reserves.list_active() if row.get("counterparty_id") == party["id"]]
         claims = []
         if getattr(c, "reimbursements", None) is not None and self.db.has_table("reimbursement_claims"):
-            claims = [claim for claim in c.reimbursements.list_claims() if claim.get("payer_id") == party["id"]]
+            claims = c.reimbursements.list_claims(payer_id=party["id"])
         held = [row for row in c.money_from_others.by_owner(fmt_date(day)) if row["owner"] == party["name"]]
         rules = []
         for rule in c.rules.list():

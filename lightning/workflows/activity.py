@@ -101,7 +101,7 @@ class ActivityReview:
         reserve_links = self.c.reserves.links_for_transaction(transaction_id)
         claim = None
         if include_choices and getattr(self.c, "reimbursements", None) and self.db.has_table("reimbursement_claims"):
-            claim = next((row for row in self.c.reimbursements.list_claims()
+            claim = next((row for row in self.c.reimbursements.list_claims(transaction_id=transaction_id)
                           if row.get("expense_id") == transaction_id), None)
         elif self.db.has_table("reimbursement_claims"):
             claim = self.db.one("SELECT id FROM reimbursement_claims WHERE expense_id=?", (transaction_id,))
