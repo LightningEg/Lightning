@@ -65,6 +65,11 @@ def test_voice_phrases():
     assert.equal(lightningVoiceParse('fuel 10 and groceries 20',byName).multipleAmounts,true);
     assert.equal(lightningVoiceParse('fuel 20 each',context).amountQuestion,'total');
     assert.equal(lightningVoiceParse('fuel 20 USD',context).amountQuestion,'currency');
+    for (const phrase of ['fuel 20 British pounds', 'fuel twenty pounds sterling', 'بنزين ٢٠ جنيه إسترليني']) {
+      const result = lightningVoiceParse(phrase, context);
+      assert.equal(result.amount, '');
+      assert.equal(result.amountQuestion, 'currency');
+    }
     assert.equal(lightningVoiceParse('fuel 20 or 30',context).amountQuestion,'multiple');
     const local = {...context, categories:[...context.categories,{value:'3',label:'بنزين'}]};
     assert.equal(lightningVoiceParse('١٥٠ بنزين',local).category,'3');

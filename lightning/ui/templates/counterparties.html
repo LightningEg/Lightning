@@ -4,6 +4,7 @@
 {% block title %}Payees{% endblock %}
 {% block heading %}{% from "partials/macros.html" import page_title %}{{ page_title('Payees'|tr(locale), page_status.count(total_parties, '1 saved name.', '{n} saved names.', 'No saved names yet.')) }}{% endblock %}
 {% block content %}
+{% import "partials/payee_directory.html" as directory with context %}
 
 {% if error %}<p class="flash error" role="alert">{{ error|tr(locale) }}</p>{% endif %}
 <details class="card" {{ 'open' if error or review_required }}>
@@ -16,7 +17,7 @@
     </label>
     <label>{{ 'Suggested category'|tr(locale) }} <span class="muted small">{{ "(optional)"|tr(locale) }}</span>
       <select name="default_category_id" data-own-picker><option value="">{{ "No default"|tr(locale) }}</option>
-        {% from "partials/macros.html" import category_options %}{{ category_options(category_groups(categories), entered_category_id) }}
+        {{ directory.options(entered_category_id) }}
       </select>
     </label>
     <button class="btn primary">{{ "Add payee"|tr(locale) }}</button>
@@ -69,7 +70,7 @@
       {% if not party.active %}<span class="small muted">{{ "Archived"|tr(locale) }}</span>{% endif %}
       </div>
     <div class="cp-field"><span class="muted small">{{ 'Suggested category'|tr(locale) }}</span><select form="{{ edit_form }}" name="default_category_id" aria-label="Suggested category" data-submit-on-change data-own-picker>
-      <option value="">{{ ('Learned: ' ~ learned_label.split(' › ')[-1]) if learned_label else 'No default' }}</option>{% from "partials/macros.html" import category_options %}{{ category_options(category_groups(categories), party.default_category_id or '') }}
+      <option value="">{{ ('Learned: ' ~ learned_label.split(' › ')[-1]) if learned_label else 'No default' }}</option>{{ directory.options(party.default_category_id or '') }}
     </select>{% if learned_label and not party.default_category_id %}<small class="muted learned-note">{{ learned.count }} of the last {{ learned.total }}</small>{% endif %}</div>
     <div class="counterparty-actions">
       {% if party.active and (merge_choices|default([]))|length > 1 %}<form method="post" action="/counterparties" class="counterparty-merge" data-confirm-delete="{{ 'Merge {name} into the name you picked? Everything that uses {name} (transactions, rules, plans) moves to it, and {name} becomes one of its aliases. This cannot be split again.'|tr(locale, name=party.name) }}">
@@ -85,7 +86,8 @@
       <form method="post" action="/counterparties" data-counterparty-delete data-confirm-delete><input type="hidden" name="counterparty_id" value="{{ party.id }}"><button class="cat-icon is-danger" name="counterparty_action" value="delete" title="Delete" aria-label="Delete {{ party.name }}"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
     </div></div></details>{% endfor %}
   </div>
-  {% else %}<p class="muted">{{ "No saved payees yet."|tr(locale) }}</p>{% endif %}
+  {{ directory.navigation() }}
+{% else %}<p class="muted">{{ "No saved payees yet."|tr(locale) }}</p>{% endif %}
 </section>
 {% if review_required %}
 <div class="review-backdrop">

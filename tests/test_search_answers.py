@@ -88,3 +88,47 @@ def test_a_tag_answers_the_money_out_of_its_transactions(sample):
     assert all(row.id in ids for row in got["rows"])
     assert got["href"].startswith("/transactions?tag=eid&date_from=2026-01-01")
     assert answer(c, "eid 2026", SAMPLE_TODAY)["name"] == "Eidiya"
+
+
+@pytest.mark.parametrize("phone", [False, True])
+def test_search_page_ranks_names_and_reads_the_payment_window_once(sample, monkeypatch, phone):
+    from lightning.ui import search_index
+    from lightning.ui.phone.router import mount_phone
+
+    app = create_app(sample)
+    if phone:
+        mount_phone(app)
+
+    async def layout(scope, receive, send):
+        scope.setdefault("state", {})["phone"] = phone
+        await app(scope, receive, send)
+
+    calls = []
+    for owner, name in [(search_index, "matches"), (sample.transactions, "newest_search_ids"),
+                        (sample.reporting, "rows_for_transactions"), (search_index, "answer")]:
+        original = getattr(owner, name)
+
+        def counted(*args, _name=name, _original=original, **kwargs):
+            calls.append(_name)
+            return _original(*args, **kwargs)
+
+        monkeypatch.setattr(owner, name, counted)
+    response = TestClient(layout).get("/search", params={"q": "food", "fragment": "1"})
+    assert response.status_code == 200
+    assert sorted(calls) == ["answer", "matches", "newest_search_ids", "rows_for_transactions"]
+
+
+def test_search_window_keeps_register_order_and_both_sides_of_transfers(sample):
+    c = sample
+    ordered = c.reporting.newest_first(c.transactions.search_ids(""))
+    assert len(ordered) > 20
+    ids, total = c.transactions.newest_search_ids("", 8)
+    assert ids == ordered[:8] and total == len(ordered)
+    assert c.transactions.newest_search_ids("no-such-name-397", 8) == ([], 0)
+    transfer = c.db.scalar("SELECT id FROM transactions WHERE type='TRF' AND status='POSTED' LIMIT 1")
+    sparse = [ordered[0], transfer, ordered[-1], transfer]
+    days = c.reporting.q.transaction_days(sparse)
+    baseline = c.reporting.q.statement_lines(None, min(days.values()), max(days.values()))
+    expected = [r for r in reversed(c.reporting._rows(baseline, None)) if r.txn_id in sparse]
+    assert c.reporting.rows_for_transactions(sparse) == expected
+    assert len([r for r in expected if r.txn_id == transfer]) == 2

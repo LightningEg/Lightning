@@ -99,29 +99,33 @@ class ImportProposals:
         except (ValueError, TypeError):
             return {}
 
-    def preview(self, batch_id: int):
+    def preview(self, batch):
         self._accounts_seen = {}
         self._remembered = {}
         try:
-            return self._preview(batch_id)
+            return self._preview(batch)
         finally:
             self._accounts_seen = None
             self._seen = None
 
-    def _preview(self, batch_id: int):
-        batch = self.db.one("SELECT * FROM bank_import_batches WHERE id=?", (batch_id,))
-        self._remembered = self._remembered_names(batch["account_id"]) if batch else {}
-        if not batch:
-            raise NotFoundError("Import batch not found.")
+    def _preview(self, batch):
+        batch_id = batch["id"]
+        self._remembered = self._remembered_names(batch["account_id"])
         rows = self.db.all("SELECT * FROM bank_import_rows WHERE batch_id=? ORDER BY row_number", (batch_id,))
         result = []
         amount_dates = {}
         dates = set()
         unreferenced_dates = set()
-        for source_row in rows:
-            staged = json.loads(source_row["raw_json"])["parsed"]
+        records = [(row, json.loads(row["raw_json"])) for row in rows]
+        wanted_links = set()
+        for source_row, record in records:
+            staged = record["parsed"]
             if not staged.get("_errors"):
                 dates.add(staged["Date"])
+                if source_row["status"] == "REVIEW" and staged["Date"].strip():
+                    amount_e6 = int(Decimal(staged["Amount"]) * 1_000_000)
+                    if -(2 ** 63) <= amount_e6 < 2 ** 63:  # only SQLite integer totals can match
+                        wanted_links.add((staged["Date"], amount_e6))
                 if not source_row["bank_reference"]:
                     unreferenced_dates.add(staged["Date"])
             if not staged.get("_errors") and not staged.get("_skip_reason"):
@@ -142,12 +146,16 @@ class ImportProposals:
                 continue
         voided_amounts = self._voided_amounts(batch["account_id"], batch_id, unreferenced_dates)
         active_accounts = self._active()
-        pairs = self._paired_rows(rows)
+        pairs = self._paired_rows(records)
+        exact_links = self._exact_links(batch["account_id"], batch_id, wanted_links)
+        open_purchases = functools.cache(ForeignAmounts(self.db).open_on_day)
+        suggestions = functools.cache(self.counterparties.suggestions)
+        resolve = functools.cache(self.counterparties.resolve)
+        sms_match = functools.cache(self.counterparties.sms_match)
         seen_refs = set()
         # A full-history query: run it at most once per preview, not once per row (7O).
         usual = functools.cache(self.transactions.usual_categories)
-        for row in rows:
-            record = json.loads(row["raw_json"])
+        for row, record in records:
             parsed = record["parsed"]
             raw = record.get("raw") if isinstance(record.get("raw"), dict) else {}
             parsed["_message"] = str(raw.get("Message", ""))[:1000]  # a bank SMS row keeps its message (IV-3AU)
@@ -170,9 +178,9 @@ class ImportProposals:
                 seen_refs.add(row["bank_reference"])
             sms_ambiguous = False
             if batch["file_name"].startswith("SMS ") and raw.get("Message"):
-                cp, sms_ambiguous = self.counterparties.sms_match(parsed["Counterparty"])
+                cp, sms_ambiguous = sms_match(parsed["Counterparty"])
             else:
-                cp = self.counterparties.resolve(parsed["Counterparty"])
+                cp = resolve(parsed["Counterparty"])
             parsed["_sms_category_key"] = ""
             remembered_category = None
             if (batch["file_name"].startswith("SMS ") and raw.get("SMS kind") == "purchase"
@@ -193,7 +201,7 @@ class ImportProposals:
                     except (ValueError, TypeError, NotFoundError):
                         pass
             parsed["_counterparty_id"] = cp["id"] if cp else None
-            parsed["_suggestions"] = [] if cp else self.counterparties.suggestions(parsed["Counterparty"])
+            parsed["_suggestions"] = [] if cp else list(suggestions(parsed["Counterparty"]))
             parsed["_reference_duplicate"] = ref_duplicate
             parsed["_repeat_import"] = repeat_import
             parsed["_pending_elsewhere"] = pending_elsewhere.get((parsed.get("Date"), parsed.get("Amount")), "")
@@ -202,7 +210,7 @@ class ImportProposals:
             parsed["_voided_earlier"] = not ref_duplicate and self._voided_earlier(
                 batch["account_id"], batch_id, row["bank_reference"], parsed, voided_amounts)
             parsed["_link_candidates"] = ([] if ref_duplicate or repeat_import or row["status"] != "REVIEW"
-                                          else self._link_candidates(batch["account_id"], parsed, batch["id"]))
+                                          else self._link_candidates(batch["account_id"], parsed, batch_id, exact_links, open_purchases))
             self._split_path(parsed)
             if row["id"] in pairs and not parsed.get("_skip_reason"):
                 parsed["_skip_reason"] = (f"Pairs with line {pairs[row['id']]}: the same movement written twice (opposite "
@@ -290,45 +298,61 @@ class ImportProposals:
             suggest_categories(result, self.categories, self.rules, self._account(batch["account_id"]))
         return batch, result
 
-    def _link_candidates(self, account_id: int, parsed: dict, batch_id: int | None = None) -> list[dict]:
-        """Posted transactions this source row may already stand for: the same signed amount on
-        this account within LINK_WINDOW_DAYS. Existing source rows from other batches are evidence,
-        not a reason to hide the transaction. A transaction can be linked at most once per batch.
-        Amount and date only suggest a match; the user confirms it in the review."""
+    def _exact_links(self, account_id: int, batch_id: int, wanted: set) -> dict:
+        """Aggregate the account's posted cash legs once per batch of date/amount pairs.
+        Nearest date and then transaction id is the review's existing order for ties."""
+        found = {}
+        keys = sorted(wanted)
+        chunk_size = 400  # two bindings per key, below SQLite's 999-variable limit
+        for start in range(0, len(keys), chunk_size):
+            chunk = keys[start:start + chunk_size]
+            values = ",".join("(?,?)" for _ in chunk)
+            params = [value for pair in chunk for value in pair]
+            rows = self.db.all(
+                f"WITH wanted(day,amount) AS (VALUES {values}), totals AS ("
+                "SELECT t.id,t.date,t.type,t.counterparty,t.notes,SUM(l.amount_e6) AS amount "
+                "FROM transactions t JOIN ledger_entries l ON l.transaction_id=t.id "
+                "WHERE l.account_id=? AND t.status='POSTED' AND (t.type<>'CNV' OR l.owner_id IS NULL) "
+                "AND l.asset_id IN (SELECT id FROM financial_assets WHERE is_cash=1) "
+                "AND julianday(t.date) BETWEEN julianday(?)-? AND julianday(?)+? GROUP BY t.id) "
+                "SELECT w.day, t.*, "
+                "(SELECT COUNT(*) FROM bank_import_rows r WHERE r.transaction_id=t.id AND r.account_id=? "
+                "AND r.status IN ('POSTED','LINKED')) AS source_count, "
+                "(SELECT GROUP_CONCAT(DISTINCT b.file_name) FROM bank_import_rows r "
+                "JOIN bank_import_batches b ON b.id=r.batch_id WHERE r.transaction_id=t.id AND r.account_id=? "
+                "AND r.status IN ('POSTED','LINKED')) AS source_files "
+                "FROM wanted w JOIN totals t ON w.amount=t.amount "
+                "AND abs(julianday(t.date)-julianday(w.day))<=? "
+                "WHERE NOT EXISTS (SELECT 1 FROM bank_import_rows r WHERE r.transaction_id=t.id "
+                "AND r.account_id=? AND r.batch_id=? AND r.status IN ('POSTED','LINKED')) "
+                "ORDER BY w.day,w.amount,abs(julianday(t.date)-julianday(w.day)),t.id",
+                (*params, account_id, chunk[0][0], LINK_WINDOW_DAYS,
+                 chunk[-1][0], LINK_WINDOW_DAYS, account_id, account_id, LINK_WINDOW_DAYS, account_id, batch_id))
+            for row in rows:
+                found.setdefault((row["day"], row["amount"]), []).append(row)
+        return found
+
+    def _link_candidates(self, account_id, parsed, batch_id, exact_links, open_purchases):
         if parsed.get("_errors"):
             return []
-        amount_e6 = int(Decimal(parsed["Amount"]) * 1_000_000)
-        rows = self.db.all(
-            "SELECT t.id,t.date,t.type,t.counterparty,t.notes, "
-            "(SELECT COUNT(*) FROM bank_import_rows r WHERE r.transaction_id=t.id AND r.account_id=? "
-            "AND r.status IN ('POSTED','LINKED')) AS source_count, "
-            "(SELECT GROUP_CONCAT(DISTINCT b.file_name) FROM bank_import_rows r "
-            "JOIN bank_import_batches b ON b.id=r.batch_id WHERE r.transaction_id=t.id AND r.account_id=? "
-            "AND r.status IN ('POSTED','LINKED')) AS source_files FROM transactions t "
-            "JOIN ledger_entries l ON l.transaction_id=t.id AND l.account_id=? AND (t.type<>'CNV' OR l.owner_id IS NULL) AND l.asset_id IN (SELECT id FROM financial_assets WHERE is_cash=1) "
-            "WHERE t.status='POSTED' AND julianday(t.date) BETWEEN julianday(?)-? AND julianday(?)+? "
-            "AND (? IS NULL OR NOT EXISTS (SELECT 1 FROM bank_import_rows r "
-            "WHERE r.transaction_id=t.id AND r.account_id=? AND r.batch_id=? "
-            "AND r.status IN ('POSTED','LINKED'))) "
-            "GROUP BY t.id HAVING SUM(l.amount_e6)=? "
-            "ORDER BY abs(julianday(t.date)-julianday(?)), t.id",
-            (account_id, account_id, account_id, parsed["Date"], LINK_WINDOW_DAYS, parsed["Date"],
-             LINK_WINDOW_DAYS, batch_id, account_id, batch_id, amount_e6, parsed["Date"]))
+        amount = Decimal(parsed["Amount"])
+        rows = exact_links.get((parsed["Date"], int(amount * 1_000_000)), ())
         found = [{"id": r["id"], "date": r["date"], "type": r["type"],
                   "counterparty": r["counterparty"] or "", "notes": r["notes"] or "",
                   "amount": parsed["Amount"], "source_count": r["source_count"],
                   "conversion": self._conversion_legs(r["id"]) if r["type"] == "CNV" else "",
                   "source_files": r["source_files"] or "",
                   "from_sms": any(name.startswith("SMS ") for name in (r["source_files"] or "").split(","))} for r in rows]
-        if not parsed.get("_foreign"):
-            found += self._settles(account_id, parsed, batch_id, {r["id"] for r in found})
+        if not parsed.get("_foreign") and amount < 0:
+            purchases = open_purchases(account_id, parsed["Date"])
+            found += self._settles(account_id, parsed, batch_id, {r["id"] for r in found}, purchases)
         return found
 
-    def _settles(self, account_id: int, parsed: dict, batch_id: int | None, known: set[int]) -> list[dict]:
+    def _settles(self, account_id: int, parsed: dict, batch_id: int | None, known: set[int], purchases) -> list[dict]:
         """NF-7AK3: a pound debit that may be the bank's charge for a purchase made in another currency. Offered as
         that entry; linking it sets the entry to this amount (`ImportPoster._link_import_row`), so it stays one."""
         found = []
-        for item in ForeignAmounts(self.db).open_near(account_id, parsed["Date"], Decimal(parsed["Amount"])):
+        for item in ForeignAmounts.match_amount(purchases, Decimal(parsed["Amount"])):
             if item["id"] in known or (batch_id is not None and self.db.scalar(
                     "SELECT 1 FROM bank_import_rows WHERE transaction_id=? AND batch_id=? AND status IN ('POSTED','LINKED')",
                     (item["id"], batch_id))):
@@ -460,8 +484,8 @@ class ImportProposals:
         first, so the movement is posted once. Returns {row id: line of its partner}."""
         seen: dict[tuple, tuple[int, int]] = {}
         out: dict[int, int] = {}
-        for source in rows:
-            parsed = json.loads(source["raw_json"])["parsed"]
+        for source, record in rows:
+            parsed = record["parsed"]
             if parsed.get("_errors") or parsed.get("_skip_reason"):
                 continue
             words = re.findall(r"[^\W\d_]+", (parsed.get("Notes") or "").split("|")[0].casefold())

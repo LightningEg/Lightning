@@ -11,15 +11,19 @@ Choosing a result is the user's click; the matcher changes nothing.
 """
 from __future__ import annotations
 
+import heapq
 import re
 from urllib.parse import quote, urlencode
 
+from lightning.core.dates import today
 from lightning.core.errors import LightningError
 from lightning.core.matching import NUMERIC as _LOOKS_NUMERIC, fold_search_text as _fold_search_text, match_score as _score
 from lightning.core.money import ascii_digits
 from lightning.core.refs import parse_ref
 from lightning.core.plural import counted
 from lightning.transactions.tags import normalize as normal_tag
+
+from lightning.workflows.answers import answer
 
 from .web import _money
 
@@ -101,7 +105,8 @@ def fmt_amount(amount: str) -> str:
     return _money(amount, places=2).removesuffix(".00")
 
 
-def matches(c, query: str, privacy: bool = False, per_group: int = 6, payments: int = 5) -> list[dict]:
+def matches(c, query: str, privacy: bool = False, per_group: int = 6, payments: int = 5,
+            *, payment_rows=None) -> list[dict]:
     """Ranked results grouped by type: {label, href, kind, context}; an action may carry "action"."""
     query = " ".join(str(query or "").split())
     needle = _fold_search_text(query)
@@ -140,14 +145,22 @@ def matches(c, query: str, privacy: bool = False, per_group: int = 6, payments: 
                         or len(needle) > 2 else 0), f"{verb} · {account.label}", f"/accounts/{account.id}/{path}", "Action")
     aliases = c.counterparties.aliases_by_counterparty()
     people = {p["id"] for p in c.counterparties.list_people()}
+    # Rank the names first. Only the winners need a URL and result metadata.
+    parties = {"Person": [], "Counterparty": []}
     for party in c.counterparties.list_active():
-        names = [party["name"], *(row["alias"] for row in aliases.get(party["id"], []))]
         kind = "Person" if party["id"] in people else "Counterparty"
         canonical = _score(needle, party["name"], fuzzy, kind)
-        alias = max((_score(needle, name, fuzzy, kind) * 0.98 for name in names[1:]), default=0)  # not money: search scores
+        alias = max((_score(needle, row["alias"], fuzzy, kind) * 0.98  # not money: alias search score
+                     for row in aliases.get(party["id"], ())), default=0)
         score = max(canonical, alias)
-        reason = "confirmed alias" if alias > canonical else "exact" if canonical == 1 else "prefix" if canonical >= 0.9 else "contains" if canonical >= 0.8 else "typo"
-        add(score, party["name"], "/transactions?" + urlencode({"q": party["name"]}), kind, "Its transactions", entity_id=party["id"], match_reason=reason)
+        if score:
+            parties[kind].append((score, party, canonical, alias))
+    for kind, candidates in parties.items():
+        best = heapq.nsmallest(per_group, candidates, key=lambda item: (-item[0], item[1]["name"].casefold()))
+        for score, party, canonical, alias in best:
+            reason = "confirmed alias" if alias > canonical else "exact" if canonical == 1 else "prefix" if canonical >= 0.9 else "contains" if canonical >= 0.8 else "typo"
+            add(score, party["name"], "/transactions?" + urlencode({"q": party["name"]}), kind,
+                "Its transactions", entity_id=party["id"], match_reason=reason)
     for reserve in c.reserves.list_active():
         add(_score(needle, reserve["name"], fuzzy, "Reserve"), reserve["name"],
             f"/plan/reserves#reserve-{reserve['id']}", "Reserve")
@@ -168,9 +181,11 @@ def matches(c, query: str, privacy: bool = False, per_group: int = 6, payments: 
     results: list[dict] = [e for e in (entry(c, query),) if e]  # a typed entry comes first (3G7)
     paid: list[dict] = []
     if payments and len(needle) >= 2 and not needle.startswith("#"):  # the first matching payments, newest first, above the other groups (IV-12W)
-        ordered = c.reporting.newest_first(c.transactions.search_ids(ascii_digits(query)))
+        if payment_rows is None:
+            ids, _ = c.transactions.newest_search_ids(ascii_digits(query), payments * 2)  # not money: candidate count
+            payment_rows = c.reporting.rows_for_transactions(ids)
         shown: set[int] = set()
-        for row in c.reporting.rows_for_transactions(ordered[:payments * 2]):  # not money
+        for row in payment_rows:
             if row.type == "VAL" or row.txn_id in shown or len(shown) >= payments:
                 continue
             shown.add(row.txn_id)
@@ -185,3 +200,19 @@ def matches(c, query: str, privacy: bool = False, per_group: int = 6, payments: 
     results.append({"label": f"Find transactions with “{query}”", "href": "/transactions?" + urlencode({"q": query}),
                     "kind": "Search", "context": "Search every account's register", "entity_id": "history", "rank": 0, "match_reason": "literal history query"})
     return results
+
+
+def page_results(c, query: str, privacy: bool) -> dict:
+    """Share the ranked results, payment preview and full match count across layouts."""
+    query = " ".join(str(query or "").split())
+    payment_limit = 8
+    preview_limit = 5
+    ids, total = [], 0
+    if query:
+        ids, total = c.transactions.newest_search_ids(ascii_digits(query), max(payment_limit, 2 * preview_limit))  # not money: candidate count
+    rows = c.reporting.rows_for_transactions(ids)
+    visible_ids = set(ids[:payment_limit])
+    return {"query": query, "answer": answer(c, query, today()) if query else None,
+            "payments": [row for row in rows if row.txn_id in visible_ids and row.type != "VAL"],
+            "payments_total": total, "see_all": "/transactions?" + urlencode({"q": query}),
+            "results": matches(c, query, privacy=privacy, payments=preview_limit, payment_rows=rows)}

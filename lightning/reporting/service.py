@@ -965,14 +965,8 @@ class ReportingService:
         return self.q.newest_first(txn_ids)
 
     def rows_for_transactions(self, txn_ids: list[int]) -> list[StatementRow]:
-        """The register rows of some transactions (a search's few newest hits), newest first, reading only the days
-        they span, not every day there is."""
-        days = self.q.transaction_days(txn_ids)
-        if not days:
-            return []
-        wanted = set(days)
-        rows = self._rows(self.q.statement_lines(None, min(days.values()), max(days.values())), None)
-        return list(reversed([row for row in rows if row.txn_id in wanted]))
+        """The selected transactions' register rows, newest first, including both sides of a transfer."""
+        return list(reversed(self._rows(self.q.transaction_statement_lines(txn_ids), None)))
 
     def register(self, account_id: int | None, date_from: date | str, date_to: date | str,
                  txn_ids: set[int] | None = None) -> list[StatementRow]:

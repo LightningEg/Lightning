@@ -73,15 +73,19 @@ def _enable_dictation_stub(page):
 def test_mohab_dictates_cash_then_confirms_the_amount(phone, c):
     page, host = phone
     before = c.db.scalar("SELECT COUNT(*) FROM transactions")
+    scripts = []
+    page.on("request", lambda request: scripts.append(request.url.split("?")[0].rsplit("/", 1)[-1]))
     page.goto(host.origin + "/home")
     page.locator("a.phone-add").tap()
     page.wait_for_selector("#popup-amount")
+    assert not {"voice-sheet.js", "voice-expense.js"}.intersection(scripts)
     _enable_dictation_stub(page)
     category_id = page.locator("[data-category-chips] [data-category]:visible").first.get_attribute("data-category")
     category = page.locator(f'#popup-category option[value="{category_id}"]').text_content().strip()
     page.evaluate("label => window.testPhrase = label + ' yesterday'", category)
     page.locator("[data-voice-mic]").tap()
     assert page.locator("[data-voice-status]").inner_text() == "How much did you spend?"
+    assert scripts.count("voice-sheet.js") == scripts.count("voice-expense.js") == 1
     day = page.locator("#popup-date").input_value()
     chosen = page.locator("#popup-category").input_value()
     assert chosen
@@ -104,9 +108,9 @@ def test_mohab_dictates_cash_then_confirms_the_amount(phone, c):
 def test_category_choices_survive_an_amount_follow_up(phone):
     page, host = phone
     page.goto(host.origin + "/home")
+    _enable_dictation_stub(page)
     page.locator("a.phone-add").tap()
     page.wait_for_selector("#popup-amount")
-    _enable_dictation_stub(page)
     names = page.locator("[data-category-chips] [data-category]:visible").all_text_contents()
     first, second = [name.strip() for name in names[:2]]
     page.evaluate("text => window.testPhrase = text", f"{first} or {second} yesterday")
@@ -119,3 +123,31 @@ def test_category_choices_survive_an_amount_follow_up(phone):
     page.locator("[data-voice-choices]").get_by_role("button", name=second, exact=True).tap()
     assert page.locator("#popup-category option:checked").text_content().strip() == second
     assert page.locator("#popup-amount").input_value() == "80"
+
+
+def test_typing_an_amount_preserves_category_options_until_kind_changes(phone):
+    page, host = phone
+    page.goto(host.origin + "/home")
+    page.locator("a.phone-add").tap()
+    form = page.locator("dialog[open] [data-transaction-form] form").first
+    category = form.locator('[name="category_id"]')
+    amount = form.locator('[name="amount"]')
+    category.evaluate("""el => {
+        window.optionWrites = 0;
+        new MutationObserver(records => window.optionWrites += records.length)
+            .observe(el, {subtree: true, attributeFilter: ['hidden']});
+    }""")
+    amount.press_sequentially("120")
+    assert page.evaluate("window.optionWrites") == 0
+
+    form.locator('[name="kind"][value="in"]').evaluate("radio => radio.click()")
+    category.evaluate("""el => {
+        el.value = [...el.options].find(o => o.dataset.movement === 'INFLOW').value;
+        el.dispatchEvent(new Event('change', {bubbles:true}));
+    }""")
+    assert form.locator('[name="estimate_date"]').is_disabled()
+    form.locator('[name="kind"][value="out"]').evaluate("radio => radio.click()")
+    assert category.input_value() == ""
+    assert form.locator('[name="estimate_date"]').is_enabled()
+    form.locator('[name="kind"][value="transfer"]').evaluate("radio => radio.click()")
+    assert category.is_disabled() and form.locator('[name="to_account_id"]').is_enabled()

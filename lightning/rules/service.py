@@ -83,14 +83,17 @@ class RuleService:
         """{name: (category_id, depends_on_more)} for many counterparties, reading the rules once (backend roadmap
         B4): the same answers as `category_for_name` and `depends_on_more_than_name` name by name."""
         rules = self.repo.rules()
-        name_only = [r for r in rules if all(c.field == "counterparty" for c in r.conditions)]
-        mixed = [(r, [c for c in r.conditions if c.field == "counterparty"]) for r in rules]
-        mixed = [(r, named) for r, named in mixed if named and len(named) < len(r.conditions)]
+        name_only = engine.rank(r for r in rules if r.category_id and
+                                all(c.field == "counterparty" for c in r.conditions))
+        mixed = [c for r in rules if any(c.field != "counterparty" for c in r.conditions)
+                 for c in r.conditions if c.field == "counterparty"]
+        if not name_only and not mixed:
+            return dict.fromkeys(names, (None, False))
         found = {}
         for name in names:
             txn = {"counterparty": [name]}
-            found[name] = (engine.run(name_only, txn).category_id,
-                           any(any(engine.holds(c, txn) for c in named) for _, named in mixed))
+            category = next((r.category_id for r in name_only if engine.matches(r, txn)), None)
+            found[name] = (category, any(engine.holds(c, txn) for c in mixed))
         return found
 
     def depends_on_more_than_name(self, name: str) -> bool:

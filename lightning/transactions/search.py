@@ -6,29 +6,33 @@ revision, submission or save ownership belongs to this module.
 from datetime import timedelta
 
 from lightning.categories.domain import Movement
+from lightning.core.memo import request_cached
 from lightning.core.dates import fmt_date, parse_date, today
 
 from .domain import TxnFilter
 from .tags import normalize as normal_tag, tags_in
 
 
-def tagged_notes(repo) -> list:
-    return repo.db.all("SELECT id, notes FROM transactions WHERE status='POSTED' AND instr(notes, '#') > 0")
+@request_cached
+def _tag_index(repo) -> dict[str, list[int]]:
+    """Index posted notes once when a page needs both tag counts and matching transactions."""
+    index = {}
+    for row in repo.db.all("SELECT id, notes FROM transactions WHERE status='POSTED' AND instr(notes, '#') > 0"):
+        for tag in tags_in(row["notes"]):
+            index.setdefault(tag, []).append(row["id"])
+    return index
 
 
 def tag_transaction_ids(repo, tag: str) -> set[int]:
     """Posted transactions whose notes carry the tag (#eid matches #Eid, never #eid2026)."""
     tag = normal_tag(tag)
-    return {int(row["id"]) for row in tagged_notes(repo) if tag and tag in tags_in(row["notes"])}
+    return set(_tag_index(repo).get(tag, ())) if tag else set()
 
 
 def tags(repo) -> list[tuple[str, int]]:
     """Every tag in use, with how many posted transactions carry it, most used first."""
-    counts: dict[str, int] = {}
-    for row in tagged_notes(repo):
-        for tag in tags_in(row["notes"]):
-            counts[tag] = counts.get(tag, 0) + 1
-    return sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
+    counts = ((tag, len(ids)) for tag, ids in _tag_index(repo).items())
+    return sorted(counts, key=lambda item: (-item[1], item[0]))
 
 
 def search_ids(repo, text: str, *, category_labels: dict[int, str] | None = None) -> set[int]:

@@ -119,3 +119,53 @@ def test_a_known_name_remembers_the_account_it_was_last_used_with(c, setup):
     c.transactions.record_outflow("2026-09-01", accounts["cib"].id, "10", food, counterparty="Koshary")
     c.transactions.record_outflow("2026-09-02", accounts["wallet"].id, "10", food, counterparty="Koshary")
     assert c.transactions.last_accounts()["Koshary"] == accounts["wallet"].id
+
+
+@pytest.mark.parametrize("phone", [False, True])
+def test_directory_pages_keep_filter_order_and_off_page_merge_targets(c, phone):
+    import re
+    from html import unescape
+    from fastapi.testclient import TestClient
+    from lightning.ui.phone.router import mount_phone
+    from lightning.ui.web import create_app
+
+    ids = [c.counterparties.create(f"Test & Shop {n:02d}") for n in range(65)]
+    c.counterparties.create("Unrelated")
+    app = create_app(c)
+    if phone:
+        mount_phone(app)
+
+    async def layout(scope, receive, send):
+        scope.setdefault("state", {})["phone"] = phone
+        await app(scope, receive, send)
+
+    client = TestClient(layout)
+    first = client.get("/counterparties", params={"q": "Test & Shop"}).text
+    next_url = unescape(re.search(r'rel="next" href="([^"]+)"', first)[1])
+    assert "q=Test+%26+Shop" in next_url
+    second = client.get(next_url).text
+    shown = lambda html: [int(i) for i in re.findall(r'href="/counterparties/(\d+)"', html)]
+    assert shown(first) == ids[:50]
+    assert shown(second) == ids[50:]
+    assert 'rel="prev"' in second and 'rel="next"' not in second
+    assert f'data-pick="counterparty:{ids[-1]}"' in first
+
+
+def test_review_scores_suggestions_once_and_does_not_settle_payments(c, monkeypatch):
+    from fastapi.testclient import TestClient
+    from lightning.ui.web import create_app
+
+    for name in ("Market", "Bakery", "Coffee"):
+        c.counterparties.create(name)
+    called = []
+    original = c.counterparties.suggestions
+
+    def suggestions(name):
+        called.append(name)
+        return original(name)
+
+    monkeypatch.setattr(c.counterparties, "suggestions", suggestions)
+    monkeypatch.setattr(c.planning, "match_payments", lambda *args: pytest.fail("Review should only read"))
+    response = TestClient(create_app(c)).post("/counterparties", data={"name": "Markett"})
+    assert response.status_code == 200 and "Use Market" in response.text
+    assert called == ["Markett"] and c.counterparties.resolve("Markett") is None

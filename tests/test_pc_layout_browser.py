@@ -89,3 +89,46 @@ def test_no_chart_draws_two_end_labels_on_each_other(pc_page):
         checked += page.locator(".chart-end, .pace-end").count()
         assert page.evaluate(OVERLAPS) == [], href
     assert checked  # there were labels to check
+
+
+def test_command_bar_moves_highlight_without_replacing_result_links(pc_page):
+    page, origin = pc_page
+    page.goto(origin + "/accounts")
+    page.keyboard.press("Control+k")
+    field = page.locator(".command-input")
+    option = page.locator(".command-option").first
+    option.wait_for()
+    assert option.get_attribute("href") == "/"
+    option.evaluate("el => window.firstCommandOption = el")
+    field.press("ArrowDown")
+    assert option.evaluate("el => el === window.firstCommandOption && el.getAttribute('aria-selected') === 'false'")
+    field.press("ArrowUp")
+    assert option.get_attribute("aria-selected") == "true"
+    field.press("Enter")
+    page.wait_for_url(origin + "/")
+
+
+def test_closing_command_bar_cancels_enter_while_search_is_pending(pc_page):
+    page, origin = pc_page
+    page.goto(origin + "/accounts")
+    # Hold the response after Enter so Escape definitely wins, even on a fast machine.
+    page.evaluate("""() => {
+        const fetch = window.fetch;
+        window.fetch = (url, options) => String(url).includes('format=json&q=late')
+            ? new Promise(resolve => {
+                window.finishSearch = () => resolve(new Response(JSON.stringify({
+                    results: [{label:'Budget', kind:'Page', href:'/budget'}]
+                })));
+                window.searchSignal = options.signal;
+            }) : fetch(url, options);
+    }""")
+    page.keyboard.press("Control+k")
+    field = page.locator(".command-input")
+    field.fill("late")
+    field.press("Enter")
+    page.wait_for_function("() => !!window.finishSearch")
+    field.press("Escape")
+    page.wait_for_function("() => window.searchSignal.aborted")
+    page.evaluate("async () => { window.finishSearch(); await new Promise(resolve => setTimeout(resolve, 0)); }")
+    assert page.url == origin + "/accounts"
+    assert not page.locator("#command-bar").is_visible()

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from urllib.parse import urlencode
+
 from fastapi import APIRouter, Request
 
 from lightning.core.dates import fmt_date, today
@@ -14,24 +16,41 @@ from .register import resent_guard
 router = APIRouter(prefix="/counterparties")
 
 
+DIRECTORY_PAGE_SIZE = 50
+
+
+def _directory_page(request, parties, query=""):
+    try:
+        page = int(request.query_params.get("page", "1"))
+    except ValueError:
+        page = 1
+    last = max(1, (len(parties) + DIRECTORY_PAGE_SIZE - 1) // DIRECTORY_PAGE_SIZE)  # not money: page count
+    page = min(max(1, page), last)
+    start = (page - 1) * DIRECTORY_PAGE_SIZE  # not money: page offset
+    def link(number):
+        return "/counterparties?" + urlencode({"q": query, "page": number})
+    return {"parties": parties[start:start + DIRECTORY_PAGE_SIZE],  # not money: page slice
+            "previous_page": link(page - 1) if page > 1 else "",  # not money: page number
+            "next_page": link(page + 1) if page < last else ""}  # not money: page number
+
+
 @router.get("")
 async def list_counterparties(request: Request):
     c = container(request)
     query = " ".join(request.query_params.get("q", "").split())
     all_parties = c.counterparties.list_all()
     known = c.counterparties.aliases_by_counterparty()
-    aliases = {party["id"]: known.get(party["id"], []) for party in all_parties}
     suggestions = c.counterparties.suggestions(query, limit=10) if query else []
     suggested_names = {name.casefold() for name, _ in suggestions}
     parties = [party for party in all_parties if not query or
                query.casefold() in party["name"].casefold() or
-               any(query.casefold() in item["alias"].casefold() for item in aliases[party["id"]]) or
+               any(query.casefold() in item["alias"].casefold() for item in known.get(party["id"], ())) or
                party["name"].casefold() in suggested_names]
     categories = c.categories.pickable()
-    return render(request, "counterparties.html", parties=parties, categories=categories, query=query,
+    return render(request, "counterparties.html", **_directory_page(request, parties, query), categories=categories, query=query,
                   total_parties=len(all_parties), search_suggestions=suggestions,
                   category_labels={item.id: c.categories.display_name(item.id) for item in categories},
-                  aliases_by_id={party["id"]: aliases[party["id"]] for party in parties},
+                  aliases_by_id=known,
                   alias_limit=MAX_ALIASES_PER_COUNTERPARTY, usual=c.transactions.usual_categories(),
                   merge_choices=[party for party in all_parties if party["active"]],
                   cleanup_prompt=counterparty_cleanup_prompt(all_parties, known) if sum(1 for p in all_parties if p["active"]) > 1 else "")  # not money: counts
@@ -47,13 +66,30 @@ async def create_counterparty(request: Request):
     counterparty_id = str(form.get("counterparty_id", "")).strip()
     alias_id = str(form.get("alias_id", "")).strip()
     alias = str(form.get("alias", "")).strip()
-    categories = c.categories.pickable()
-    parties = c.counterparties.list_all()
-    category_labels = {item.id: c.categories.display_name(item.id) for item in categories}
+    def show_form(*, error=None):
+        parties = c.counterparties.list_all()
+        categories = c.categories.pickable()
+        context = dict(_directory_page(request, parties), total_parties=len(parties), categories=categories,
+                       category_labels={item.id: c.categories.display_name(item.id) for item in categories},
+                       aliases_by_id=c.counterparties.aliases_by_counterparty(), alias_limit=MAX_ALIASES_PER_COUNTERPARTY,
+                       entered_name=name, entered_category_id=raw_category_id)
+        if error is not None:
+            return render(request, "counterparties.html", status_code=400, error=error, **context)
+        resolved = c.counterparties.resolve(name)
+        if resolved:
+            matches = [{"id": resolved["id"], "name": resolved["name"]}]
+        else:
+            suggested = {candidate for candidate, _ in c.counterparties.suggestions(name)}
+            matches = [{"id": row["id"], "name": row["name"]} for row in parties if row["name"] in suggested]
+        return render(request, "counterparties.html", similar_counterparties=matches, exact_existing=bool(resolved),
+                      review_required=True, **context)
+
     try:
         category_id = int(raw_category_id) if raw_category_id else None
-        if category_id is not None and category_id not in {item.id for item in categories}:
+        if category_id is not None and category_id not in {item.id for item in c.categories.pickable()}:
             raise ValidationError("Choose one of the suggested categories.")
+        if not action:
+            return show_form()
         with settled_save(request, container(request)):
             if action == "rename":
                 selected = c.counterparties.get(int(counterparty_id))
@@ -112,30 +148,9 @@ async def create_counterparty(request: Request):
                 if category_id is not None:
                     c.counterparties.set_default_category(selected_id, category_id)
             else:
-                matches = []
-                resolved = c.counterparties.resolve(name)
-                if resolved:
-                    matches.append({"id": resolved["id"], "name": resolved["name"]})
-                else:
-                    matches.extend({"id": int(row["id"]), "name": row["name"]}
-                                   for row in parties if row["name"] in
-                                   {candidate for candidate, _ in c.counterparties.suggestions(name)})
-                known = c.counterparties.aliases_by_counterparty()
-                return render(request, "counterparties.html", parties=parties, categories=categories,
-                              category_labels=category_labels, entered_name=name,
-                              entered_category_id=raw_category_id, similar_counterparties=matches,
-                              aliases_by_id={party["id"]: known.get(party["id"], []) for party in parties},
-                              alias_limit=MAX_ALIASES_PER_COUNTERPARTY,
-                              exact_existing=bool(resolved), review_required=True)
+                return show_form()
     except (ValueError, LightningError) as exc:
-        parties = c.counterparties.list_all()
-        known = c.counterparties.aliases_by_counterparty()
-        return render(request, "counterparties.html", status_code=400, parties=parties, categories=categories,
-                      category_labels=category_labels,
-                      aliases_by_id={party["id"]: known.get(party["id"], []) for party in parties},
-                      alias_limit=MAX_ALIASES_PER_COUNTERPARTY,
-                      error=str(exc) if isinstance(exc, ValueError) else exc.message,
-                      entered_name=name, entered_category_id=raw_category_id)
+        return show_form(error=str(exc) if isinstance(exc, ValueError) else exc.message)
     return redirect("/counterparties", f"Saved {name}.")
 
 

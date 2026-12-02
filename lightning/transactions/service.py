@@ -454,6 +454,10 @@ class TransactionService:
         """Transaction ids matching a search (posted ones)."""
         return search.search_ids(self.repo, text, category_labels=category_labels)
 
+    def newest_search_ids(self, text: str, limit: int) -> tuple[list[int], int]:
+        """A bounded page of matching IDs, with the full count for the search page's See all link."""
+        return self.repo.newest_search_ids(text, limit)
+
     # A counterparty's usual category is a habit, not one odd filing (as in Actual Budget): the same
     # category in at least 3 of its last 5 transactions, or in every one while it has 2 to 4. Only the
     # 180 days before its newest transaction count, so an old habit fades.
@@ -486,7 +490,8 @@ class TransactionService:
         for row in self.repo.payee_entries_since(since):  # newest first
             count[row["counterparty"]] = count.get(row["counterparty"], 0) + 1
             newest.setdefault(row["counterparty"], row)
-        order = sorted(count, key=lambda name: (-count[name], list(newest).index(name)))
+        # Rows arrive newest first. A stable sort keeps that order when frequencies tie.
+        order = sorted(count, key=count.get, reverse=True)
         return [{"name": name, "kind": "in" if newest[name]["effect"] == "INFLOW" else "out",
                  "account_id": int(newest[name]["account_id"]), "category_id": int(newest[name]["category_id"])}
                 for name in order[:limit]]

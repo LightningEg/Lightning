@@ -25,6 +25,22 @@
     if (form && event.target.matches("select") && event.target.value) form.requestSubmit();
   });
 
+  // Only an eligible Add sheet in an on-device speech WebView needs the dictation code.
+  const voiceAssets = document.currentScript.dataset;
+  let voiceModules;
+  const initVoice = (box) => {
+    if (!box || !window.lightningVoiceAvailable || box.dataset.voiceReady) return;
+    box.dataset.voiceReady = "1";
+    voiceModules ||= Promise.all([import(voiceAssets.voiceParser), import(voiceAssets.voiceSheet)]);
+    voiceModules.then(() => {
+      if (box.isConnected) window.lightningInitVoice(box.closest("form"));
+    }).catch(() => {
+      voiceModules = null;
+      delete box.dataset.voiceReady;
+    });
+  };
+  window.addEventListener("voiceavailable", () => document.querySelectorAll("[data-voice-entry]").forEach(initVoice));
+
   /* The Add sheet. */
   const initEntry = (root) => {
     root.querySelectorAll(".phone-entry.is-new").forEach((sheet) => {
@@ -35,7 +51,7 @@
       const select = form.querySelector('select[name="category_id"]');
       const chips = sheet.querySelector("[data-category-chips]");
       const kindNow = () => (form.querySelector('[name="kind"]:checked') || {}).value || "out";
-      window.lightningInitVoice(form);
+      initVoice(form.querySelector("[data-voice-entry]"));
       let openOther = false;
       const sync = () => {
         const kind = kindNow();
@@ -178,7 +194,14 @@
   if (document.readyState !== "loading") toast();
 
   /* Search as you type: the field asks for the results alone, after a short pause, and the page keeps its own place. */
+  let liveForm, stopLive;
+  const leaveSearch = () => {
+    stopLive?.();
+    liveForm = stopLive = null;
+  };
+  window.addEventListener("pagehide", () => stopLive?.());
   const live = (root) => {
+    if (liveForm && !liveForm.isConnected) leaveSearch();
     root.querySelectorAll("form[data-live-search]").forEach((form) => {
       if (form.dataset.liveReady) return;
       form.dataset.liveReady = "1";
@@ -210,7 +233,8 @@
       };
       field.addEventListener("input", () => { forget(); clearTimeout(timer); timer = setTimeout(ask, 140); });
       form.addEventListener("submit", (event) => { event.preventDefault(); clearTimeout(timer); ask(); });
-      window.addEventListener("pagehide", () => { clearTimeout(timer); forget(); });
+      liveForm = form;
+      stopLive = () => { clearTimeout(timer); forget(); };
     });
   };
   document.addEventListener("DOMContentLoaded", () => live(document));

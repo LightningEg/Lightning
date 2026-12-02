@@ -66,12 +66,18 @@ document.addEventListener("submit", (event) => {
 }, true);
 
 // Match server-rendered numbers regardless of the device's regional settings.
+const amountFormatters = new Map();
 window.lightningNumber = (value, {min = 0, max = 2, signed = false} = {}) => {
-  const text = new Intl.NumberFormat("en-US", {
-    minimumFractionDigits: min, maximumFractionDigits: max,
-    signDisplay: signed ? "exceptZero" : "auto",
-  }).format(value);
-  return text.replace(/^-/, "−");
+  const signDisplay = signed ? "exceptZero" : "auto";
+  const key = `${min}:${max}:${signDisplay}`;
+  let formatter = amountFormatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat("en-US", {
+      minimumFractionDigits: min, maximumFractionDigits: max, signDisplay,
+    });
+    amountFormatters.set(key, formatter);
+  }
+  return formatter.format(value).replace(/^-/, "−");
 };
 
 // Give every server-rendered or dynamically-inserted message the same
@@ -388,9 +394,6 @@ if (popupFlashRoot) {
 // A pick list is position:fixed, so it must not sit inside a card that carries a transform, filter or contain (a theme's
 // card lift, a popup's rise): there "fixed" means "relative to the card" and the list lands far from its field. It lives
 // at the top of the page instead, or inside the open window when the field is in one (a modal window hides the page).
-// A pick list redraws on every keystroke; page-wide scans that look for new forms and fields have nothing to find there,
-// and on a long import (tens of thousands of nodes) each scan cost milliseconds per key.
-const pickListOnly = (records) => records.every((record) => record.target.closest?.(".counterparty-results, .category-results, .pick-list"));
 const pickerHome = (input) => input.closest("#app-popup-content") || input.closest("dialog") || document.body;
 const pinFixed = (list, left, top) => { list.style.left = `${left}px`; list.style.top = `${top}px`; };
 // The server uses the same Python matcher as Search and History. Only enabled options from
@@ -930,15 +933,28 @@ const DATE_ERROR = "Use yyyy-mm-dd, like 2026-01-31.";
 const CALENDAR_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
 const CALENDAR_LOCALE = document.documentElement.lang || "en";
 const WEEK_START = Number(document.documentElement.dataset.weekStart);
-const MONTH_NAMES = Array.from({length: 12}, (_, month) => new Intl.DateTimeFormat(CALENDAR_LOCALE, {month: "long"}).format(new Date(2024, month, 1)));
-const WEEKDAY_NAMES = Array.from({length: 7}, (_, day) => new Intl.DateTimeFormat(CALENDAR_LOCALE, {weekday: "short"}).format(new Date(2024, 0, 7 + WEEK_START + day)));
+let calendarLabels;
+const getCalendarLabels = () => {
+  if (!calendarLabels) {
+    const longMonth = new Intl.DateTimeFormat(CALENDAR_LOCALE, {month: "long"});
+    const shortMonth = new Intl.DateTimeFormat(CALENDAR_LOCALE, {month: "short"});
+    const weekday = new Intl.DateTimeFormat(CALENDAR_LOCALE, {weekday: "short"});
+    const months = Array.from({length: 12}, (_, m) => new Date(2024, m, 1));
+    calendarLabels = {
+      monthNames: months.map(date => longMonth.format(date)),
+      monthShort: months.map(date => shortMonth.format(date)),
+      weekdayNames: Array.from({length: 7}, (_, d) => weekday.format(new Date(2024, 0, 7 + WEEK_START + d))),
+    };
+  }
+  return calendarLabels;
+};
 const isoOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const MONTH_SHORT = Array.from({length: 12}, (_, month) => new Intl.DateTimeFormat(CALENDAR_LOCALE, {month: "short"}).format(new Date(2024, month, 1)));
 let openCal = null;
 const closeCalendar = () => { if (!openCal) return; openCal.panel.remove(); openCal.button?.setAttribute("aria-expanded", "false"); openCal = null; };
 const openCalendar = (text, button) => {
   if (openCal && openCal.text === text) { closeCalendar(); return; }
   closeCalendar();
+  const {monthNames, monthShort, weekdayNames} = getCalendarLabels();
   const picked = isoDate(text.value) || "";
   const today = isoOf(new Date());
   const start = picked || today;
@@ -961,9 +977,9 @@ const openCalendar = (text, button) => {
     panel.innerHTML = `<div class="date-popup-head"><button type="button" data-year-step="-1" aria-label="${t("Previous year")}">‹</button>
       <button type="button" class="date-popup-title" data-level="years" aria-label="${t("Choose a year")}">${year}</button>
       <button type="button" data-year-step="1" aria-label="${t("Next year")}">›</button></div>
-      <div class="date-popup-cells" role="grid">${MONTH_SHORT.map((name, m) => {
+      <div class="date-popup-cells" role="grid">${monthShort.map((name, m) => {
         const cls = ["date-popup-cell", year === nowYear && m === nowMonth ? "is-today" : "", year === pickedYear && m === pickedMonth ? "is-picked" : ""].join(" ");
-        return `<button type="button" class="${cls}" data-month="${m}" tabindex="${m === monthFocus ? 0 : -1}" aria-label="${MONTH_NAMES[m]} ${year}"${year === pickedYear && m === pickedMonth ? ' aria-pressed="true"' : ""}>${name}</button>`;
+        return `<button type="button" class="${cls}" data-month="${m}" tabindex="${m === monthFocus ? 0 : -1}" aria-label="${monthNames[m]} ${year}"${year === pickedYear && m === pickedMonth ? ' aria-pressed="true"' : ""}>${name}</button>`;
       }).join("")}</div>${foot()}`;
   };
   const drawYears = () => {
@@ -985,8 +1001,8 @@ const openCalendar = (text, button) => {
     for (let i = 0; i < 42; i += 1) cells.push(new Date(year, month, 1 - lead + i));
     const rows = cells[35].getMonth() !== month ? 5 : 6;
     panel.innerHTML = `<div class="date-popup-head"><button type="button" data-step="-1" aria-label="${t("Previous month")}">‹</button>
-      <button type="button" class="date-popup-title" data-level="months" aria-label="${t("Choose a month")}">${MONTH_NAMES[month]} ${year}</button><button type="button" data-step="1" aria-label="${t("Next month")}">›</button></div>
-      <div class="date-popup-grid" role="grid">${WEEKDAY_NAMES.map((d) => `<span class="date-popup-dow">${d}</span>`).join("")}
+      <button type="button" class="date-popup-title" data-level="months" aria-label="${t("Choose a month")}">${monthNames[month]} ${year}</button><button type="button" data-step="1" aria-label="${t("Next month")}">›</button></div>
+      <div class="date-popup-grid" role="grid">${weekdayNames.map((d) => `<span class="date-popup-dow">${d}</span>`).join("")}
       ${cells.slice(0, rows * 7).map((d) => {
         const iso = isoOf(d);
         const cls = ["date-popup-day", d.getMonth() !== month ? "is-other" : "", iso === today ? "is-today" : "", iso === picked ? "is-picked" : ""].join(" ");
@@ -2573,43 +2589,54 @@ initCurrencySearch();
       work.addEventListener("change", showExpected);
       showExpected();
     }
-    const update = () => {
-      const kind = kinds.find((input) => input.checked)?.value || "out";
+    const estimateDate = form.querySelector('[name="estimate_date"]');
+    const updateKind = (kind) => {
       form.querySelectorAll(".transfer-only").forEach((field) => field.hidden = kind !== "transfer");
       form.querySelectorAll(".money-only").forEach((field) => field.hidden = kind === "transfer");
       form.querySelectorAll(".out-only").forEach((field) => field.hidden = kind !== "out");
       if (category) {
-        let cleared = false;
-        [...category.options].forEach((option) => {
-          option.hidden = kind === "out" && option.value !== "" && option.dataset.movement !== "OUTFLOW";  // in: income, or a refund
-          if (option.hidden && option.selected) { category.value = ""; cleared = true; }
-        });
+        for (const option of category.options) {
+          option.hidden = kind === "out" && option.value !== "" && option.dataset.movement !== "OUTFLOW";
+        }
         category.disabled = kind === "transfer";
-        // The own-picker shows the message on its visible field; a plain select carries `required` itself.
         if (category.setPickerRequired) category.setPickerRequired(kind !== "transfer");
         else category.required = kind !== "transfer";
-        if (cleared) category.dispatchEvent(new Event("change", { bubbles: true }));  // the picker's text follows
-      }
-      const estimateDate = form.querySelector('[name="estimate_date"]');
-      if (estimateDate) {
-        const income = kind === "in" && category?.selectedOptions?.[0]?.dataset.movement === "INFLOW";
-        estimateDate.disabled = kind === "transfer" || income;
-        const section = estimateDate.closest(".money-only");
-        if (section) section.hidden = estimateDate.disabled;
       }
       if (destination) {
         if (destination.setPickerRequired) destination.setPickerRequired(kind === "transfer");
         else destination.required = kind === "transfer";
       }
+    };
+    let previousKind;
+    const update = (event) => {
+      const kind = kinds.find((input) => input.checked)?.value || "out";
+      const changedKind = previousKind !== kind;
+      if (changedKind) {
+        previousKind = kind;
+        updateKind(kind);
+      }
+      if (changedKind || event?.target === category) {
+        if (category?.selectedOptions[0]?.hidden) {
+          category.value = "";
+          category.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        if (estimateDate) {
+          const income = kind === "in" && category?.selectedOptions?.[0]?.dataset.movement === "INFLOW";
+          estimateDate.disabled = kind === "transfer" || income;
+          const section = estimateDate.closest(".money-only");
+          if (section) section.hidden = estimateDate.disabled;
+        }
+      }
+      if (!note || (!changedKind && ![amount, owner, destination].includes(event?.target))) return;
       const value = Number((amount.value || "").replaceAll(",", ""));
       const shown = Number.isFinite(value) && value > 0 ? window.lightningNumber(value) : "…";
       const account = root.dataset.accountName, currency = root.dataset.currency;
       if (kind === "transfer") {
         const to = destination.selectedOptions[0]?.textContent || "the selected account";
-        if (note) note.textContent = t("Cash in {account} decreases by {amount} {currency}; cash in {target} increases by the same amount.", {account, amount: shown, currency, target: to});
+        note.textContent = t("Cash in {account} decreases by {amount} {currency}; cash in {target} increases by the same amount.", {account, amount: shown, currency, target: to});
       } else {
         const own = owner.selectedOptions[0]?.textContent || "you";
-        if (note) note.textContent = t("Cash in {account} {direction} by {amount} {currency}; balance owned by {owner}.", {account, direction: t(kind === "out" ? "decreases" : "increases"), amount: shown, currency, owner: own});
+        note.textContent = t("Cash in {account} {direction} by {amount} {currency}; balance owned by {owner}.", {account, direction: t(kind === "out" ? "decreases" : "increases"), amount: shown, currency, owner: own});
       }
     };
     form.addEventListener("input", update); form.addEventListener("change", update); update();
@@ -2977,43 +3004,56 @@ initMonthPickers();
   window.addEventListener("resize", close);
 })();
 
+// Set up controls in newly inserted rows and popups. A field's pieces can also arrive in separate updates.
+const watchFields = (selector, setup) => {
+  document.querySelectorAll(selector).forEach(setup);
+  new MutationObserver(records => {
+    const fields = new Set();
+    for (const record of records) {
+      if (record.target.closest?.(".counterparty-results, .category-results, .pick-list")) continue;
+      const parent = record.target.closest?.(selector);
+      if (parent) fields.add(parent);
+      for (const node of record.addedNodes) {
+        if (!(node instanceof Element)) continue;
+        if (node.matches(selector)) fields.add(node);
+        if (node.firstElementChild) node.querySelectorAll(selector).forEach(field => fields.add(field));
+      }
+    }
+    for (const field of fields) if (field.isConnected) setup(field);
+  }).observe(document.body, {childList: true, subtree: true});
+};
+
 // Target allocation: each Required % saves on Enter or when you leave it, then the table is redrawn
 // in place, so the page never reloads or jumps.
-(() => {
-  const bind = (root) => {
-    root.querySelectorAll("[data-target-save]").forEach((form) => {
-      if (form.dataset.bound) return;
-      form.dataset.bound = "1";
-      const input = form.elements.target_weight;
-      let before = input.value;
-      const save = async () => {
-        const value = input.value.trim().replace("%", "");
-        if (value === before.trim().replace("%", "") || (form.elements.bucket.value || "") === "") return;  // empty clears the target
-        const box = form.closest(".targets"), state = box?.querySelector(".save-state");
-        const data = new URLSearchParams(new FormData(form)); data.set("target_weight", value);
-        if (state) state.textContent = t("Saving…");
-        const response = await fetch(form.action, { method: "POST", body: data, headers: { "X-Requested-With": "fetch" } });
-        if (!response.ok) { if (state) state.textContent = await response.text(); return; }
-        before = input.value;
-        const focusBucket = form.elements.bucket.value;
-        const fresh = await (await fetch(box.dataset.targetsSrc)).text();
-        const holder = document.createElement("div"); holder.innerHTML = fresh;
-        const next = holder.querySelector(".targets");
-        box.replaceWith(next); bind(next);
-        next.querySelector(".save-state").textContent = t("Saved");
-        const rows = [...next.querySelectorAll('[data-target-save] input[name="bucket"]')];
-        const at = rows.findIndex((b) => b.value === focusBucket);
-        rows[at + 1]?.closest("form").elements.target_weight.focus();
-      };
-      input.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); save(); } });
-      input.addEventListener("blur", () => { if (!form.classList.contains("target-add")) save(); });
-      form.elements.bucket.addEventListener?.("change", () => input.focus());
-      form.addEventListener("submit", (event) => { event.preventDefault(); save(); });
-    });
+watchFields("[data-target-save]", (form) => {
+  const input = form.elements.target_weight;
+  if (form.dataset.bound || !input || !form.elements.bucket) return;
+  form.dataset.bound = "1";
+  let before = input.value;
+  const save = async () => {
+    const value = input.value.trim().replace("%", "");
+    if (value === before.trim().replace("%", "") || (form.elements.bucket.value || "") === "") return;  // empty clears the target
+    const box = form.closest(".targets"), state = box?.querySelector(".save-state");
+    const data = new URLSearchParams(new FormData(form)); data.set("target_weight", value);
+    if (state) state.textContent = t("Saving…");
+    const response = await fetch(form.action, { method: "POST", body: data, headers: { "X-Requested-With": "fetch" } });
+    if (!response.ok) { if (state) state.textContent = await response.text(); return; }
+    before = input.value;
+    const focusBucket = form.elements.bucket.value;
+    const fresh = await (await fetch(box.dataset.targetsSrc)).text();
+    const holder = document.createElement("div"); holder.innerHTML = fresh;
+    const next = holder.querySelector(".targets");
+    box.replaceWith(next);
+    next.querySelector(".save-state").textContent = t("Saved");
+    const rows = [...next.querySelectorAll('[data-target-save] input[name="bucket"]')];
+    const at = rows.findIndex((b) => b.value === focusBucket);
+    rows[at + 1]?.closest("form").elements.target_weight.focus();
   };
-  bind(document);
-  new MutationObserver((records) => { if (!pickListOnly(records)) bind(document); }).observe(document.body, { childList: true, subtree: true });
-})();
+  input.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); save(); } });
+  input.addEventListener("blur", () => { if (!form.classList.contains("target-add")) save(); });
+  form.elements.bucket.addEventListener?.("change", () => input.focus());
+  form.addEventListener("submit", (event) => { event.preventDefault(); save(); });
+});
 
 // No browser history under fields: suggestions come only from the app's own lists (counterparties,
 // categories, accounts). Applies to every form, including ones loaded into a popup later.
@@ -3055,7 +3095,7 @@ document.addEventListener("click", (event) => {
    click saves the field the way Enter does. */
 (() => {
   const chevron = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-  const enhance = (root = document) => root.querySelectorAll(".row-field-unit, .sc-unit").forEach((box) => {
+  watchFields(".row-field-unit, .sc-unit", (box) => {
     const unit = box.querySelector("i"), input = box.querySelector("input");
     if (!input || !unit || unit.textContent.trim() !== "%" || box.dataset.stepper) return;
     box.dataset.stepper = "1";
@@ -3079,8 +3119,6 @@ document.addEventListener("click", (event) => {
       timer = setTimeout(() => input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })), 700);
     });
   });
-  enhance();
-  new MutationObserver((records) => { if (!pickListOnly(records)) enhance(); }).observe(document.body, { childList: true, subtree: true });
 })();
 
 /* Our dropdown list. The select box itself stays (its style, form value and change events); clicking
@@ -3269,9 +3307,19 @@ window.lightningPrivacy = (() => {
   const field = bar.querySelector(".command-input"), list = bar.querySelector(".command-results");
   const groups = { Transaction: "Transaction", Page: "Pages", Action: "Actions", Account: "Accounts",
     Person: "People", Reserve: "Reserves", Counterparty: "Payees", Category: "Categories", Investment: "Investments", Tag: "Tags", Search: "Transactions" };
-  let results = [], active = 0, asked = "", waiting = null, timer = null;
+  let results = [], options = [], active = 0, renderedQuery = null;
+  let waiting = null, controller = null, timer = null;
+  const highlight = (index) => {
+    options[active]?.classList.remove("is-active");
+    options[active]?.setAttribute("aria-selected", "false");
+    active = index;
+    options[active]?.classList.add("is-active");
+    options[active]?.setAttribute("aria-selected", "true");
+    field.setAttribute("aria-activedescendant", options[active]?.id || "");
+  };
   const paint = () => {
-    list.replaceChildren();
+    const fragment = document.createDocumentFragment();
+    options = [];
     let kind = "";
     results.forEach((row, index) => {
       if (row.kind !== kind) {
@@ -3279,13 +3327,14 @@ window.lightningPrivacy = (() => {
         const head = document.createElement("div");
         head.className = "pick-group";
         head.textContent = t(groups[kind] || kind);
-        list.append(head);
+        fragment.append(head);
       }
       const option = document.createElement("a");
-      option.className = `pick-option command-option${index === active ? " is-active" : ""}`;
+      option.className = "pick-option command-option";
       option.href = row.href;
       option.id = `command-option-${index}`;
       option.setAttribute("role", "option");
+      option.setAttribute("aria-selected", "false");
       const name = document.createElement("span");
       name.textContent = row.label;
       option.append(name);
@@ -3295,19 +3344,36 @@ window.lightningPrivacy = (() => {
         context.textContent = row.context;
         option.append(context);
       }
-      option.addEventListener("mousemove", () => { if (active !== index) { active = index; paint(); } });
-      option.addEventListener("click", (event) => { event.preventDefault(); go(row); });
-      list.append(option);
+      option.addEventListener("mousemove", () => { if (active !== index) highlight(index); });
+      option.addEventListener("click", (event) => {
+        event.preventDefault();
+        if (renderedQuery === field.value) go(row);
+      });
+      options.push(option);
+      fragment.append(option);
     });
-    field.setAttribute("aria-activedescendant", results.length ? `command-option-${active}` : "");
+    list.replaceChildren(fragment);
+    highlight(0);
+  };
+  const cancel = () => {
+    clearTimeout(timer);
+    controller?.abort();
+    controller = null;
+    waiting = null;
   };
   const ask = () => {
+    cancel();
     const query = field.value;
-    asked = query;
-    waiting = fetch(`/search?format=json&q=${encodeURIComponent(query)}`)
-      .then((response) => response.json())
-      .then((data) => { if (asked === query) { results = data.results || []; active = 0; paint(); } })
-      .catch(() => {});
+    const request = controller = new AbortController();
+    waiting = fetch(`/search?format=json&q=${encodeURIComponent(query)}`, { signal: request.signal })
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => {
+        if (!data || request.signal.aborted || !bar.open || field.value !== query) return false;
+        results = data.results || [];
+        renderedQuery = query;
+        paint();
+        return true;
+      }).catch(() => false);
     return waiting;
   };
   const go = (row) => {
@@ -3324,6 +3390,7 @@ window.lightningPrivacy = (() => {
   const open = () => {
     if (bar.open) return;
     field.value = "";
+    renderedQuery = null;
     results = [];
     paint();
     bar.showModal();
@@ -3338,7 +3405,7 @@ window.lightningPrivacy = (() => {
   });
   document.querySelectorAll("[data-command-open]").forEach((link) =>
     link.addEventListener("click", (event) => { event.preventDefault(); open(); }));
-  field.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(ask, 120); });
+  field.addEventListener("input", () => { cancel(); timer = setTimeout(ask, 120); });
   field.addEventListener("keydown", async (event) => {
     if (event.key === "Escape") {
       event.preventDefault();
@@ -3346,16 +3413,15 @@ window.lightningPrivacy = (() => {
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       if (!results.length) return;
-      active = (active + (event.key === "ArrowDown" ? 1 : -1) + results.length) % results.length;
-      paint();
-      list.querySelector(".is-active")?.scrollIntoView({ block: "nearest" });
+      highlight((active + (event.key === "ArrowDown" ? 1 : -1) + results.length) % results.length);
+      options[active]?.scrollIntoView({ block: "nearest" });
     } else if (event.key === "Enter") {
       event.preventDefault();
-      if (asked !== field.value) { clearTimeout(timer); ask(); }  // typed faster than the search answered
-      await waiting;
-      go(results[active]);
+      const request = waiting || ask();
+      if (await request && request === waiting && bar.open && renderedQuery === field.value) go(results[active]);
     }
   });
+  bar.addEventListener("close", () => { if (!bar.open) cancel(); });
   bar.addEventListener("click", (event) => { if (event.target === bar) bar.close(); });
 })();
 
@@ -3570,11 +3636,13 @@ document.addEventListener('change', (event) => {
   const turned = () => { if (viewport.width !== width) { width = viewport.width; tallest = 0; } };  // turning the phone starts again
   const sync = () => {
     turned();
-    if (!typing()) tallest = Math.max(tallest, viewport.height);
+    tallest = Math.max(tallest, viewport.height);
     root.classList.toggle("keyboard-open", typing() && tallest - viewport.height > 120);
   };
   viewport.addEventListener("resize", sync);
-  document.addEventListener("focusin", () => { turned(); tallest = Math.max(tallest, viewport.height); sync(); });
+  // Autofocus can run before this listener is installed. Capture the full height before the keyboard opens.
+  window.addEventListener("load", sync, { once: true });
+  document.addEventListener("focusin", sync);
   document.addEventListener("focusout", () => setTimeout(sync, 0));
   // After the first paint: measuring the viewport while the page is still loading forces an early layout (IT-3AO3).
   requestAnimationFrame(() => setTimeout(sync, 0));

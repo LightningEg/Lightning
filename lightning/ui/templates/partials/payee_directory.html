@@ -1,0 +1,16 @@
+{% from "partials/macros.html" import category_options %}
+{% set groups = category_groups(categories) %}
+{% set rendered = {} %}
+{% macro options(selected) -%}
+  {%- if selected not in rendered -%}
+    {%- set _ = rendered.update({selected: category_options(groups, selected)}) -%}
+  {%- endif -%}
+  {{- rendered[selected] -}}
+{%- endmacro %}
+
+{% macro navigation() %}
+{% if previous_page or next_page %}<nav class="register-pagination" aria-label="{{ 'Payees'|tr(locale) }}">
+  {% if previous_page %}<a class="btn small" rel="prev" href="{{ previous_page }}">{{ 'Previous'|tr(locale) }}</a>{% endif %}
+  {% if next_page %}<a class="btn small" rel="next" href="{{ next_page }}">{{ 'Next'|tr(locale) }}</a>{% endif %}
+</nav>{% endif %}
+{% endmacro %}

@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'lightning/ui/static/phone-capture.js'), 'utf8');
-const begin = source.indexOf('  const live = (root) => {');
+const begin = source.indexOf('  let liveForm, stopLive;');
 const end = source.indexOf('  document.addEventListener("DOMContentLoaded", () => live(document));', begin);
 assert(begin >= 0 && end > begin);
 let completeOld;

@@ -270,18 +270,21 @@ class CounterpartyService:
                         pass   # already the target's, or past the alias limit: the target still holds the history
         return {"moved": moved, "archived": archived, "source": source["name"], "target": target["name"]}
 
+    @request_cached
+    def _suggestion_spellings(self):
+        return self.db.all(
+            "SELECT name, normalized_name AS normalized FROM counterparties WHERE active=1 "
+            "UNION SELECT c.name, a.normalized_alias FROM counterparty_aliases a "
+            "JOIN counterparties c ON c.id=a.counterparty_id WHERE c.active=1"
+        )
+
     def suggestions(self, value: str, limit: int = 3) -> list[tuple[str, float]]:
         """Rank likely matches for a human to confirm; suggestions are never auto-merged."""
         key = normalize(value)
         if len(key) < 3 or self.resolve(value):
             return []
-        rows = self.db.all(
-            "SELECT name, normalized_name AS normalized FROM counterparties WHERE active=1 "
-            "UNION SELECT c.name, a.normalized_alias FROM counterparty_aliases a "
-            "JOIN counterparties c ON c.id=a.counterparty_id WHERE c.active=1"
-        )
         best: dict[str, float] = {}
-        for row in rows:
+        for row in self._suggestion_spellings():
             ratio = match_score(key, row["normalized"], kind="Counterparty")
             if ratio > 0:
                 best[row["name"]] = max(best.get(row["name"], 0), ratio)

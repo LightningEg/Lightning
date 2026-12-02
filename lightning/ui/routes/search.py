@@ -6,14 +6,11 @@ import json
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
-from lightning.core.dates import today
 from lightning.core.matching import rank_choices
-from lightning.workflows.answers import answer
 
-from ..phone.presenters.search import phone_results
 
 from ..i18n import translate
-from ..search_index import ACTIONS, GROUPS, PAGES, _fold_search_text, _score, entry, fmt_amount, matches  # noqa: F401  (tests and callers read them here)
+from ..search_index import ACTIONS, GROUPS, PAGES, _fold_search_text, _score, entry, fmt_amount, matches, page_results  # noqa: F401  (tests and callers read them here)
 from ..web import container, privacy_on, render
 
 router = APIRouter()
@@ -23,19 +20,14 @@ router = APIRouter()
 async def search(request: Request):
     c = container(request)
     query = " ".join(str(request.query_params.get("q", "")).split())
-    results = matches(c, query, privacy=privacy_on(request))
     if request.query_params.get("format") == "json":
+        results = matches(c, query, privacy=privacy_on(request))
         if c.settings.get("locale") == "ar":
             # Page, action and account-type words are the app's own; a name someone typed has no entry and stays.
             results = [{**row, "label": translate(row["label"], "ar") if row["kind"] in ("Page", "Action", "Search", "Category") else row["label"],
                         "context": translate(row.get("context", ""), "ar")} for row in results]
         return JSONResponse({"query": query, "results": results})
-    found = answer(c, query, today()) if query else None
-    # NF-7AQ1: the PC lists the matching payments first, as the phone does: one search, both devices.
-    money = phone_results(c, query, privacy=privacy_on(request)) if query else {}
-    return render(request, "search.html", query=query, results=results if query else [], answer=found,
-                  payments=money.get("payments", []), payments_total=money.get("payments_total", 0),
-                  see_all=money.get("see_all", ""))
+    return render(request, "search.html", **page_results(c, query, privacy_on(request)))
 
 
 @router.post("/search/picker")

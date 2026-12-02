@@ -5,6 +5,9 @@
     python tools/perf_check.py --slow 150   # flag pages slower than 150 ms (default 150) or over 400 queries
     python tools/perf_check.py --phone      # the phone app's pages (phone frame, folds load when opened)
 
+    python tools/perf_check.py --search-payees 5000   # the search page and live results with a large directory
+    python tools/perf_check.py --statement-rows 2500  # just the import summary, rows and next page; add --phone for mobile
+
 Builds a temporary database (never real data), asks each page twice (the first call is cold, the second is what a
 person feels), and prints one line per page: warm milliseconds, queries, and the query asked most often. Exit status 1
 when a page is over a limit. Pure Python; no browser.
@@ -34,7 +37,15 @@ def main() -> int:
     parser.add_argument("--slow", type=int, default=150, help="milliseconds a warm page may take")
     parser.add_argument("--queries", type=int, default=400, help="queries a page may ask")
     parser.add_argument("--phone", action="store_true", help="render the pages as the phone app does")
+    workload = parser.add_mutually_exclusive_group()
+    workload.add_argument("--search-payees", type=int, help="measure search with this many additional synthetic payees")
+    workload.add_argument("--statement-rows", type=int, help="measure the review of a synthetic statement of this size")
     args = parser.parse_args()
+    if args.statement_rows is not None and args.statement_rows < 1:
+        parser.error("--statement-rows must be positive")
+
+    if args.search_payees is not None and args.search_payees < 1:
+        parser.error("--search-payees must be positive")
 
     from fastapi.testclient import TestClient
 
@@ -75,6 +86,23 @@ def main() -> int:
                 "ORDER BY (SELECT COUNT(*) FROM bank_import_rows r WHERE r.batch_id=b.id) DESC, b.id LIMIT 1")
             if biggest:
                 pages.append(f"/accounts/{biggest['account_id']}/import/{biggest['id']}")
+        if args.statement_rows is not None:
+            account = next(a for a in container.accounts.list(active_only=True) if a.account_type.value == "BANK")
+            lines = ["Date,Amount,Counterparty,Notes"] + [
+                f"2026-09-{i % 28 + 1:02d},-{i + 10},Merchant {i % 50},reference {i}"
+                for i in range(args.statement_rows)]
+            batch, _ = container.bank_imports.stage(account.id, "benchmark.csv", "\n".join(lines).encode())
+            path = f"/accounts/{account.id}/import/{batch}"
+            pages = [path, path + "?rows=all"]
+        if args.search_payees:
+            from lightning.counterparties import normalize
+            with container.db.transaction():
+                names = (f"Sample Store {i}" for i in range(args.search_payees))
+                container.db.conn.executemany(
+                    "INSERT INTO counterparties(name, normalized_name, created_at, updated_at) "
+                    "VALUES (?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)", ((name, normalize(name)) for name in names))
+            pages = ["/search?q=store", "/search?q=food", "/search?q=150", "/search?q=احمد",
+                     "/search?q=store&" + ("fragment=1" if args.phone else "format=json")]
         client = TestClient(app, base_url="http://127.0.0.1")
         worst = 0
         print(f"{'page':26}{'warm ms':>8}{'queries':>9}  most repeated query")
@@ -84,6 +112,10 @@ def main() -> int:
             start = time.perf_counter()
             reply = client.get(page)
             ms = (time.perf_counter() - start) * 1000
+            if args.statement_rows and page.endswith("?rows=all"):
+                more = re.search(r'data-more-url="([^"]+)" data-next="(\d+)"', reply.text)
+                if more:
+                    pages.append(f"{more[1]}?start={more[2]}")
             total = sum(counts.values())
             top = counts.most_common(1)
             flag = "  <-- slow" if ms > args.slow or total > args.queries else ""

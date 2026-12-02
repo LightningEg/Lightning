@@ -8,8 +8,9 @@ import sqlite3
 from lightning.core.balances import running_balances
 from lightning.core.dates import now_iso
 from lightning.core.ledger import Effect, PostingLine
+from lightning.core.memo import request_cached
 from lightning.core.money import ascii_digits, from_e6, to_e6
-from lightning.core.matching import fold_search_text, match_score, NUMERIC
+from lightning.core.matching import fold_search_text, folded_match_score, NUMERIC
 from lightning.core.refs import DocType, parse_ref
 from lightning.database.connection import Database
 
@@ -217,6 +218,13 @@ class TransactionRepository:
         )
         return [int(row["id"]) for row in rows]
 
+    def newest_search_ids(self, text: str, limit: int) -> tuple[list[int], int]:
+        clause, params = self._where(TxnFilter(search=text))
+        rows = self.db.all(
+            f"SELECT t.id, COUNT(*) OVER () AS total FROM transactions t WHERE {clause}"
+            " ORDER BY t.date DESC, t.id DESC LIMIT ?", (*params, limit))
+        return [row["id"] for row in rows], rows[0]["total"] if rows else 0
+
     def _where(self, f: TxnFilter) -> tuple[str, list]:
         where, params = ["1=1"], []
         if not f.include_void:
@@ -258,15 +266,18 @@ class TransactionRepository:
             return [], []
         clauses, params = [], []
         sources = (
-            ("Counterparty", "SELECT id,name label,'' code FROM counterparties UNION ALL "
-             "SELECT counterparty_id,alias,'' FROM counterparty_aliases", "t.counterparty_id"),
+            ("Counterparty", "SELECT c.id,c.name label,'' code FROM counterparties c"
+             " WHERE EXISTS (SELECT 1 FROM transactions t WHERE t.counterparty_id=c.id) UNION ALL"
+             " SELECT a.counterparty_id,a.alias,'' FROM counterparty_aliases a"
+             " WHERE EXISTS (SELECT 1 FROM transactions t WHERE t.counterparty_id=a.counterparty_id)",
+             "t.counterparty_id"),
             ("Account", "SELECT id,name label,code FROM accounts", "account_id"),
             ("Category", "SELECT id,name label,code FROM categories", "category_id"),
         )
         for kind, sql, column in sources:
             matches = {row["id"] for row in self.db.all(sql)
-                       if max(match_score(term, row["label"], kind=kind),
-                              match_score(term, row["code"], fuzzy=False)) > 0}
+                       if folded_match_score(folded, fold_search_text(row["label"]), True, kind) or
+                       (row["code"] and folded_match_score(folded, fold_search_text(row["code"]), False, kind))}
             if kind == "Category" and folded:
                 matches.update(key for key, label in category_labels.items() if folded in label)
             ids = sorted(matches)
@@ -316,6 +327,7 @@ class TransactionRepository:
             " WHERE t.status = 'POSTED' AND t.type = ? AND t.date >= ? AND le.category_id IS NOT NULL"
             " GROUP BY le.category_id ORDER BY n DESC, le.category_id LIMIT ?", (kind, since, limit))]
 
+    @request_cached
     def recent_categories(self, window: int) -> list:
         """Each counterparty's last ``window`` categorised transactions, newest first, under its saved
         name (so aliases count together); one row per transaction and category."""

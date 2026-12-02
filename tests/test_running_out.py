@@ -32,9 +32,18 @@ def _plan(c, setup, food_spent="1500"):
     return food, transport
 
 
-def test_ahead_of_pace_names_the_day_and_a_category_to_move_from(c, setup):
+def test_ahead_of_pace_names_the_day_and_a_category_to_move_from(c, setup, monkeypatch):
     food, transport = _plan(c, setup)
+    history_reads = []
+    read_history = c.reporting.money_out_by_category_by_day
+
+    def counted(start, end):
+        history_reads.append((start, end))
+        return read_history(start, end)
+
+    monkeypatch.setattr(c.reporting, "money_out_by_category_by_day", counted)
     [row] = c.budgets.running_out(MONTH, DAY, schedule=c.schedules.view())
+    assert history_reads == [(date(2026, 9, 1), date(2026, 11, 30))]
     assert (row["category_id"], row["day"], row["limit"]) == (food, 20, Decimal("3000"))
     assert row["amount"] == Decimal("1650") and row["can_move"] and row["from_id"] == transport
     # No earlier months: the straight line, so "may" (NF-12AL2).

@@ -527,14 +527,15 @@ class ReviewInbox:
                           "href": f"/budget/raise?month={month}", "popup": True, "action": "Choose", "priority": 2,
                           "glance": glance("Your income", "Choose", offer["raise"], "more a month")})
         # A category's own plan below what is already scheduled in it: the bill will overrun the plan.
+        below = set()
         for row in c.budgets.below_scheduled(month, schedule=c.schedules.view()):
+            below.add(row["category_id"])
             found.append({"label": f"{row['name']} is planned below its bills",
                           "detail": f"Planned {fmt(row['planned'], 0)} {c.base_currency}; bills and loan payments "
                                     f"scheduled this month come to {fmt(row['scheduled'], 0)}.",
                           "href": f"/budget?month={month}&open_group=all#limit-{row['category_id']}",
                           "action": "Change the plan", "priority": 2,  # where its limit is typed (IV-3AL2)
                           "glance": glance(row["name"], "Adjust", row["scheduled"] - row["planned"], "below its bills")})
-        below = {row["category_id"] for row in c.budgets.below_scheduled(month, schedule=c.schedules.view())}  # already named: plan below its bills
         addressed = set(below)
         for row in (row for row in c.budgets.over_twice(month, schedule=c.schedules.view()) if row["category_id"] not in below):
             addressed.add(row["category_id"])
