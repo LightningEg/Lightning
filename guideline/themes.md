@@ -24,7 +24,7 @@ Owner, 2026-10-25: five palettes and two textured themes on sale while each is p
 
 **Archived:** Ocean, Tokyo, Dracula, Rose, Synthwave, Phosphor, Amber, Solarized and Moss. They are not sold and not shown, but a member who owns one keeps it, sees it and can wear it. Their seeds stay in `js/forgeeks.js` marked `archived:true` and their tokens stay in `css/forgeeks.css`. To bring one back, take it through section 5 like a new theme, then set `active = true` in a migration and drop `archived:true`.
 
-**Ready to sell (owner, 2026-10-26).** One theme is one purchase on every surface, so the app's paid themes take the website's ids: **Nile** (palette), **Cotton** (textured) and **Papyrus** (animated: a lapis lacquer hero with a travelling gold-foil edge in the app, a slow gold thread along the header on the sites). The animated tier is on sale at 1,000 coins with Papyrus and **Dendera** (temple pigments on aged papyrus, a lotus-bud frieze, the zodiac ring and the winged sun disc; one slow pigment thread along the header). Dendera is the first theme with two app modes: `dendera` (day) and `dendera-night`, one purchase, worn with Dendera's one licence. In the app a paid theme is tried by anyone and kept with a licence unlocked by the website's one-time code (`lightning/ui/entitlements.py`); each stays off in the store until the app release that carries it ships. Royal Obsidian & Gold stays a test preview: it has no website version yet.
+**Ready to sell (owner, 2026-10-26).** One theme is one purchase on every surface, so the app's paid themes take the website's ids: **Nile** (palette), **Cotton** (textured) and **Papyrus** (animated: a lapis lacquer hero and a soft glow drifting behind the page in the app, a slow gold thread along the header on the sites). The animated tier is on sale at 1,000 coins with Papyrus and **Dendera** (temple pigments on aged papyrus, a lotus-bud frieze, the zodiac ring and the winged sun disc; in the app a soft glow drifting behind the page, on the sites one slow pigment thread along the header). Dendera is the first theme with two app modes: `dendera` (day) and `dendera-night`, one purchase, worn with Dendera's one licence. In the app a paid theme is tried by anyone and kept with a licence unlocked by the website's one-time code (`lightning/ui/entitlements.py`); each stays off in the store until the app release that carries it ships. Royal Obsidian & Gold stays a test preview: it has no website version yet.
 
 ## 2. The seed
 
@@ -92,7 +92,7 @@ To change how one part looks in every theme (say, buttons), change that part's r
 **The phone's signature (Part C; owner, 2026-11-09).** The phone has no hero card and flat rows, so a paid theme shows there on the surfaces the phone does have, drawn by the app's CSS from the same manifest:
 
 - **Hero band.** A full-width band behind the lead figure (Safe to spend), edge to edge, wears the hero's finish, grain and artwork, with the hero edge as a hairline above and below. Only a hero with a finish or artwork draws one, so palette themes keep the plain ground. The band never moves.
-- **Header thread.** A theme's one continuous motion runs along the phone header's seam. A theme whose motion is the PC hero's edge glint (Papyrus) carries it on the phone as the gold thread along the header instead.
+- **Ambient glow (owner, 2026-11-29).** In the app an animated theme's one continuous motion is a soft accent glow drifting behind the page (70 s, 6%, compositor-only, still under reduced motion); the header thread and the hero edge glint stay in the kit, and no theme wears them in the app. No app theme wears grain: surfaces are the theme's clean colours.
 - **Tab bar.** The active tab takes the theme's active mark and style.
 - **Add.** The Add disc takes the action colour, unless that colour reads as rose or red (money going badly, A03): then it is Ink. Cotton's Add is Ink.
 
@@ -154,7 +154,7 @@ Every look climbs the same three steps, and each step keeps everything below it.
 |---|---|---|---|---|
 | **Palette** (recolour) | Every colour on every screen: page, header, menu, cards, buttons, tabs, fields, charts, dialogs; a light and a dark side on the main site | 300 | 60 | Paper, Frost, Meadow, Nile, Garnet |
 | **Textured** (recolour + texture) | Plus the material: a texture behind every page, grain and a lit edge on cards, depth, a watermark, finishes on buttons, tabs and fields | 600 | 120 | Cotton |
-| **Animated** (all three) | Plus one slow signature motion (Papyrus: gold-foil light travelling the lead card's edge in the app, a gold thread along the site's header) and motions that answer you: a light following the pointer on cards, a sheen on buttons, dialogs rising in, one light sweep when you put it on | 1,000 | 200 | Papyrus, Dendera |
+| **Animated** (all three) | Plus one slow signature motion (in the app: a soft glow drifting behind the page; on the site: Papyrus's gold thread along the header) and motions that answer you: a light following the pointer on cards, a sheen on buttons, dialogs rising in, one light sweep when you put it on | 1,000 | 200 | Papyrus, Dendera |
 
 **Banners**: the strip on your profile, leaderboard row and account.
 

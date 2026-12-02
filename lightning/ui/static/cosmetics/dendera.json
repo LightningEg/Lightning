@@ -36,14 +36,14 @@
       "textureStrength": "subtle",
       "artwork": "zodiac-ring",
       "vignette": "soft",
-      "ambient": "none",
+      "ambient": "glow-drift",
       "equip": "unveil"
     },
     "header": {
       "surface": "background",
       "seam": "border",
       "finish": "lotus-frieze",
-      "thread": "pigment-thread"
+      "thread": "none"
     },
     "navigation": {
       "surface": "surface",
@@ -55,7 +55,7 @@
       "surface": "surface",
       "edge": "hero",
       "finish": "lacquer",
-      "grain": "paper",
+      "grain": "none",
       "edgeStyle": "foil",
       "depth": "high",
       "artwork": "winged-disc",
@@ -65,7 +65,7 @@
       "surface": "surface",
       "border": "border",
       "finish": "satin",
-      "grain": "paper",
+      "grain": "none",
       "edgeLight": "soft",
       "depth": "mid",
       "hover": "light"
@@ -107,7 +107,7 @@
       "surface": "surface",
       "backdrop": "text",
       "finish": "lacquer",
-      "grain": "paper",
+      "grain": "none",
       "depth": "high",
       "shade": "dim",
       "enter": "rise"

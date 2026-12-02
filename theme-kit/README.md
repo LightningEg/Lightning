@@ -77,7 +77,7 @@ Every element, where it appears, and what each layer may be. `slots.json` is the
 | edgeStyle | `hairline` · `foil` | the hero's border as a plain line or a gold foil ring |
 | activeStyle | `bar` · `cartouche` · `glow` | how the current page is marked |
 | well · shade · vignette | `flat` · `inset` · `deep` · `dim` · `blur` · `none` · `soft` | field depth · what sits behind a dialog · darker page edges |
-| ambient | `none` · `glow-drift` (48 s) | continuous |
+| ambient | `none` · `glow-drift` (70 s, soft) | continuous |
 | thread · sheen | `none` · `security-thread` (12 s) · `pigment-thread` (14 s, 2 px) · `edge-glint` (16 s) | continuous: a glint along the header seam; a 2 px band in accent, hero, focus and warning with a gold glow under it and gold leaf catching the light along it, always in view; a glint round the hero's foil edge |
 | hover · press · enter · equip | `lift`, `light` · `sheen` · `rise` · `unveil` | answer the user: card lifts or a pointer light; foil sheen on hover/press; dialogs rise in; one light sweep when the theme is put on |
 
