@@ -2,7 +2,7 @@
 {% set sources = liquidity_context.within_days + liquidity_context.locked + liquidity_context.unknown %}
 {% set all_sources = phone_mode() and request.query_params.get('liquidity_view') == 'all' %}
 <details id="emergency-liquidity" class="muted small emergency-liquidity-context"{{ ' open' if all_sources }}>
-  <summary><b>{{ 'Could also use'|tr(locale) }}</b> · {{ 'Free cash'|tr(locale) }} {{ liquidity_context.free_cash|amount_role('total') if liquidity_context.free_cash is not none else 'Unavailable'|tr(locale) }}{% if more %} · {{ '{n} more sources'|tr(locale, n=more) }}{% endif %}</summary>
+  <summary><b>{{ 'Could also use'|tr(locale) }}</b><span class="elc-sep"> · </span><span class="elc-rest">{{ 'Free cash'|tr(locale) }} {{ liquidity_context.free_cash|amount_role('total') if liquidity_context.free_cash is not none else 'Unavailable'|tr(locale) }}{% if more %} · {{ '{n} more sources'|tr(locale, n=more) }}{% endif %}</span></summary>
   <ul>
     <li>{{ 'Free cash'|tr(locale) }} <b>{{ liquidity_context.free_cash|amount_role('total') if liquidity_context.free_cash is not none else 'Unavailable'|tr(locale) }} {{ base if liquidity_context.free_cash is not none }}</b></li>
     {% if phone_mode() %}

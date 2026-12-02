@@ -1,6 +1,7 @@
 {# Devices on a phone, inside the phone frame (guideline Part C): one card per step, forms in soft wells, the
    main action full width. Same routes and fields as the Devices mode of profiles.html. #}
 {% extends "base.html" %}
+{% from "phone/partials/tip.html" import tip with context %}
 {% block title %}{{ 'Devices'|tr(locale) }}{% endblock %}
 {% block phone_back %}<a class="phone-back" href="/profiles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Profile'|tr(locale) }}</span></a>{% endblock %}
 {% block heading %}<h1>{{ 'Devices'|tr(locale) }}</h1><p>{{ 'Your PCs borrow your records from this phone'|tr(locale) }}</p>{% endblock %}
@@ -37,7 +38,7 @@
 {% else %}
 <section class="card phone-card" aria-labelledby="new-pair-heading">
   <h2 id="new-pair-heading" class="phone-card-title">{{ 'Pair a PC'|tr(locale) }}</h2>
-  <p class="phone-note">{{ 'The PC finds this phone on the same Wi-Fi; you type two digits. It can then borrow your records, edit them and hand them back. One device edits at a time.'|tr(locale) }}</p>
+  <p class="phone-note">{{ 'The PC finds this phone on the same Wi-Fi; you type two digits.'|tr(locale) }} {{ tip('It can then borrow your records, edit them and hand them back. One device edits at a time.'|tr(locale)) }}</p>
   <form method="post" action="/profiles/devices/pair" class="phone-form">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <div class="field"><label for="phone-name">{{ 'This phone’s name'|tr(locale) }}</label><input id="phone-name" name="phone_name" type="text" required maxlength="60" value="{{ phone_name or 'My phone' }}" autocomplete="off" enterkeyhint="done"></div>

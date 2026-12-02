@@ -1,5 +1,6 @@
 {# Fill this month's budget on the phone (3AY15): choose a source, then one row per category with its proposed limit. #}
 {% extends "base.html" %}
+{% from "phone/partials/tip.html" import tip with context %}
 {% block title %}{{ "Fill this month’s budget"|tr(locale) }}{% endblock %}
 {% block phone_back %}<a class="phone-back" href="/budget?month={{ month }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Budget'|tr(locale) }}</span></a>{% endblock %}
 {% block heading %}<h1>{{ "Fill this month’s budget"|tr(locale) }}</h1><p class="phone-note">{{ 'Review base limits for {month}. Nothing is saved until you apply selected rows.'|tr(locale, month=month|month(locale)) }}</p>{% endblock %}
@@ -17,7 +18,9 @@
   <button class="btn phone-save" type="submit">{{ "Show proposal"|tr(locale) }}</button>
 </form>
 {% if proposal %}
-  {% if check and check.spending_room is not none and source != 'goal' %}<p class="phone-note">{{ fig.spending_room.label }} {{ check.spending_room|money(False, 0) }} {{ base }}, to leave {{ check.to_save|money(False, 0) }} to save. Rows that would go past it start unticked{% if room_left is not none %}; {{ [room_left, 0]|max|money(False, 0) }} {{ base }} of room is left after the ticked rows{% endif %}.</p>{% endif %}
+  {% if check and check.spending_room is not none and source != 'goal' %}{# The room as two wells (C06.2), the rule behind it in a "?" (owner, 2026-12-02). #}
+  <div class="phone-wells"><div class="phone-well"><span>{{ fig.spending_room.label }}</span><b class="num">{{ check.spending_room|money(False, 0) }}</b></div>{% if room_left is not none %}<div class="phone-well"><span>{{ 'Room left'|tr(locale) }}</span><b class="num">{{ [room_left, 0]|max|money(False, 0) }}</b></div>{% endif %}</div>
+  <p class="phone-note">{{ 'Leaves {amount} to save.'|tr(locale, amount=check.to_save|money(False, 0) ~ ' ' ~ base) }} {{ tip('Rows that would go past the most you can plan start unticked.'|tr(locale)) }}</p>{% endif %}
   {% if proposal.rows %}
     {% if source == 'goal' %}
       <section class="phone-section" aria-labelledby="fill-goals">
@@ -27,7 +30,7 @@
         <a class="btn phone-save" href="/plan/reserves">{{ "Open Reserves"|tr(locale) }}</a>
       </section>
     {% else %}
-      <p class="phone-note">{{ "Proposals use base limits only. Spending and carryover are not copied. Selecting a row replaces that category’s limit for {month} only."|tr(locale, month=month|month(locale)) }}</p>
+      <p class="phone-note">{{ "Selecting a row replaces that category’s limit for {month} only."|tr(locale, month=month|month(locale)) }} {{ tip("Proposals use base limits only. Spending and carryover are not copied."|tr(locale)) }}</p>
       <form method="post" action="/budget/fill?month={{ month }}" class="phone-form">
         <input type="hidden" name="source" value="{{ source }}">
         <div class="phone-rows">{% for row in proposal.rows %}

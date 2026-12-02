@@ -2426,7 +2426,8 @@ const initCurrencySearch = (root = document) => root.querySelectorAll("[data-cur
     const query = search.value.trim().toLocaleLowerCase();
     let shown = 0;
     list?.querySelectorAll("[data-currency-row]").forEach((row) => {
-      const matches = !query || (row.dataset.search || "").includes(query);
+      // A currency you have not added shows only once you search for it (phone, owner 2026-12-02).
+      const matches = query ? (row.dataset.search || "").includes(query) : !("currencyMore" in row.dataset);
       row.hidden = !matches;
       if (matches) shown += 1;
     });

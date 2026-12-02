@@ -1,6 +1,7 @@
 {# Investment prices on the phone (3AY16): prices still needed first, Update prices, then each investment as a row
    with its last price and a field for a new one. Spreadsheet, shared files and market.zip sit in sheets. #}
 {% extends "base.html" %}
+{% from "phone/partials/tip.html" import tip with context %}
 {% from "phone/partials/sheet.html" import sheet with context %}
 {% block title %}Investment prices{% endblock %}
 {% block phone_back %}<a class="phone-back" href="/investments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Investments'|tr(locale) }}</span></a>{% endblock %}
@@ -36,7 +37,7 @@
   </div>
 </section>
 <form method="post" class="phone-form phone-section" autocomplete="off">
-  <p class="phone-note">{{ 'Quantities and total values cover all accounts, including units held for others. Use the currency shown beside each investment.'|tr(locale) }}</p>
+  <p class="phone-note">{{ 'Use the currency shown beside each investment.'|tr(locale) }} {{ tip('Quantities and total values cover all accounts, including units held for others.'|tr(locale)) }}</p>
   <label for="date">{{ 'As of'|tr(locale) }}</label><input type="text" id="date" name="date" value="{{ day }}" placeholder="yyyy-mm-dd" inputmode="numeric" autocomplete="off" data-smart-date required>
   {% if rows %}<div class="phone-rows">{% for r in rows %}
     <div class="phone-row" id="asset-{{ r.asset.id }}"><span><a class="phone-row-name" href="/investments/assets/{{ r.asset.id }}/edit">{{ r.asset.name }}</a><small>{% if r.held %}<span>{{ r.held.quantity|units_of(r.asset.unit) }}</span> · {% endif %}{% if r.price is not none %}<bdi class="fig">{{ r.price|units }}{% if r.asset.currency != base %} {{ r.asset.currency }}{% endif %}</bdi> · {{ r.price_date }}{% else %}{{ 'none'|tr(locale) }}{% endif %}</small></span>
