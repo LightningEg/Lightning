@@ -55,7 +55,7 @@
       "surface": "surface",
       "edge": "accent",
       "finish": "satin",
-      "grain": "paper",
+      "grain": "none",
       "edgeStyle": "hairline",
       "depth": "mid",
       "artwork": "guilloche-rosette",
@@ -65,7 +65,7 @@
       "surface": "surface",
       "border": "border",
       "finish": "satin",
-      "grain": "paper",
+      "grain": "none",
       "edgeLight": "bright",
       "depth": "low",
       "hover": "lift"
@@ -107,7 +107,7 @@
       "surface": "surface",
       "backdrop": "text",
       "finish": "satin",
-      "grain": "paper",
+      "grain": "none",
       "depth": "high",
       "shade": "blur",
       "enter": "rise"

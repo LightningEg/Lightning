@@ -28,6 +28,8 @@ html[data-m-cards-finish] {
   --m-foil: linear-gradient(120deg, color-mix(in srgb, var(--accent) 72%, #FFFFFF) 0%, var(--accent) 30%,
     color-mix(in srgb, var(--accent) 78%, #000000) 55%, color-mix(in srgb, var(--accent) 82%, #FFFFFF) 80%, var(--accent) 100%);
   /* every element's layers default to nothing; recipes below fill them */
+  /* grain textures: drawn by tools/build_themes.py for a theme that asks; none of today's themes do (owner, 2026-11-29) */
+  --m-grain-film: var(--m-none); --m-grain-paper: var(--m-none); --m-grain-fibre: var(--m-none);
   --m-card-finish: var(--m-none); --m-card-grain: var(--m-none); --m-card-edge: var(--m-edge-none); --m-card-depth: var(--m-depth-none);
   --m-hero-finish: var(--m-none); --m-hero-grain: var(--m-none); --m-hero-depth: var(--m-depth-none); --m-hero-art: var(--m-none);
   --m-over-finish: var(--m-none); --m-over-grain: var(--m-none); --m-over-depth: var(--m-depth-none);
@@ -65,11 +67,11 @@ html[data-m-ground-artwork="star-ceiling"]:not([data-m-ground-artwork="none"]) b
   mask-image: linear-gradient(to bottom, transparent 0, transparent 150px, #000 260px, transparent);
 }
 
-/* Ambient glow-drift: one wide accent glow crossing the ground in 48 s. Compositor-only (transform). */
+/* Ambient glow-drift: one wide, soft accent glow crossing the ground in 70 s (owner, 2026-11-29: softer and slower). Compositor-only (transform). */
 html[data-m-ground-ambient="glow-drift"]::before {
   content: ""; position: fixed; z-index: -1; pointer-events: none; top: -30vh; left: -30vw; width: 90vw; height: 90vh;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 9%, transparent), transparent);
-  animation: m-drift 48s ease-in-out infinite alternate;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 6%, transparent), transparent);
+  animation: m-drift 70s ease-in-out infinite alternate; will-change: transform;
 }
 @keyframes m-drift { from { transform: translate(0, 0); } to { transform: translate(60vw, 40vh); } }
 
