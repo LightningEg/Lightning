@@ -24,7 +24,8 @@ def adjusted_payments(payments, terms, extras):
     for extra in extras:
         if extra["due_date"]:
             payments = [replace(p, status=PaymentStatus.PAID,
-                                paid_amount=(p.paid_amount or ZERO) + from_e6(extra["principal_e6"]))
+                                paid_amount=(p.paid_amount or ZERO) + from_e6(extra["principal_e6"]),
+                                paid_base=p.paid_base + from_e6(extra["principal_e6"]))
                         if p.due_date == extra["due_date"] else p for p in payments]
             continue
         left = from_e6(extra["principal_e6"])

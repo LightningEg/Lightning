@@ -243,7 +243,7 @@ def _plan_bills(c, everyday) -> list[dict]:
     for p in everyday.payments:
         late = p.days_late(day) if p.outstanding else 0
         rows.append({"name": p.item.name, "due": p.due_date, "kind": KIND_LABELS.get(p.item.kind, ""),
-                     "amount": c.planning.amount_in_base(p, p.still_owed if p.outstanding else p.amount, day),
+                     "amount": c.planning.amount_in_base(p, p.still_owed, day) if p.outstanding else p.paid_base,
                      "state": "paid" if p.status == PaymentStatus.PAID else "late" if late else "due", "late": late,
                      "pay": f"/plan/items/{p.item.id}/pay?due={p.due_date}&back=%2Fbudget" if p.outstanding else ""})
     rows.sort(key=lambda r: ({"late": 0, "due": 1, "paid": 2}[r["state"]], r["due"]))

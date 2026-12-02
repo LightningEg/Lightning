@@ -55,7 +55,7 @@ class RecurringTotals:
 
     def due_total(self, planning, day: date) -> Decimal:
         """What the due bills, subscriptions and loan payments come to, in base currency."""
-        return sum((planning.amount_in_base(e.item, p.amount, day)
+        return sum((planning.amount_in_base(e.item, p.still_owed, day)
                     for e in self.entries if not e.item.is_income for p in e.due), ZERO)
 
 
@@ -82,8 +82,7 @@ def bills_by_category(planning, payments: Iterable[Payment], month: str, day: da
         if p.due_date[:7] != month:
             continue
         scheduled, paid = out.get(p.item.category_id, (ZERO, ZERO))
-        out[p.item.category_id] = (scheduled + planning.amount_in_base(p, p.amount, day),
-                                   paid + planning.amount_in_base(p, p.amount - p.still_owed, day))
+        out[p.item.category_id] = (scheduled + planning.payment_value(p, day), paid + p.paid_base)
     return out
 
 

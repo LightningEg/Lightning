@@ -287,7 +287,7 @@ ARABIC_UI = {
     'This is not available on a synchronized profile yet.': 'ده لسه مش متاح على ملف متزامن.',
     'This option is not available on a synchronized profile yet.': 'الاختيار ده لسه مش متاح على ملف متزامن.',
     'The home could not apply this action.': 'الجهاز الأساسي معرفش ينفّذ الإجراء ده.',
-    'No {currency} exchange rate to {base} is available on {date}. Add a rate before using this scheduled amount.': 'مفيش سعر صرف من {currency} لـ {base} متاح يوم {date}. ضيف سعر صرف قبل استخدام المبلغ المخطط ده.',
+    'No {currency} exchange rate to {base} is available on {date}. Add a rate to value {amount} {currency} for {name}.': 'مفيش سعر صرف من {currency} لـ {base} متاح يوم {date}. ضيف سعر صرف لحساب قيمة {amount} {currency} لبند {name}.',
 
     'Outstanding reimbursement': 'التعويض اللي لسه مستنيه',
     'Manual': 'يدوي',

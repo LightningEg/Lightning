@@ -909,7 +909,7 @@ async def catch_up(request: Request):
                "not_yet": [r for r in rows if r["payment"].outstanding]}
     for r in summary["paid"]:
         p = r["payment"]
-        r["paid"] = c.planning.amount_in_base(p, p.paid_amount if p.paid_amount is not None else p.amount, day)
+        r["paid"] = p.paid_base
     summary["paid_total"] = total(r["paid"] for r in summary["paid"])
     return render(request, "planning/catch_up.html", step=None, summary=summary, total=len(rows), here=here)
 

@@ -5,7 +5,6 @@ from __future__ import annotations
 from decimal import Decimal
 
 from lightning.core.dates import month_of, parse_date, today
-from lightning.core.errors import ValidationError
 from lightning.core.figures import label
 from lightning.core.money import ZERO, fmt
 from lightning.planning.domain import KIND_LABELS
@@ -30,10 +29,7 @@ def _phone_cash(c, f, next_payments, late, position, day) -> dict:
     as_of = day.isoformat()
 
     def base(p) -> Decimal:
-        try:
-            return c.planning.amount_in_base(p, p.still_owed, day)
-        except ValidationError:  # no rate yet: show the amount as scheduled rather than hide the row
-            return p.still_owed
+        return c.planning.amount_in_base(p, p.still_owed, day)
 
     def when(date_text: str) -> dict:
         days = (parse_date(date_text) - day).days  # not money
