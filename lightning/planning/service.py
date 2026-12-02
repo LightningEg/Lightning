@@ -59,13 +59,10 @@ class PlanningService:
 
     def flows(self, payments, day: date | str) -> tuple[Decimal, Decimal]:
         """(money coming in, money going out) of these payments, in profile currency at the rate known on ``day``,
-        each at what is still owed; a payment with no rate yet counts as scheduled."""
+        each at what is still owed. A missing quote raises the usual actionable validation error."""
         coming = going = Decimal(0)
         for p in payments:
-            try:
-                value = self.amount_in_base(p, p.still_owed, day)
-            except ValidationError:
-                value = p.still_owed
+            value = self.amount_in_base(p, p.still_owed, day)
             if p.item.is_income:
                 coming += value
             else:
@@ -75,6 +72,8 @@ class PlanningService:
     def amount_in_base(self, payment_or_item: Payment | PlannedItem, amount: Decimal,
                        day: date | str) -> Decimal:
         """Value a native scheduled amount in profile currency at the rate known on ``day``."""
+        if amount == ZERO:
+            return ZERO
         item = payment_or_item.item if isinstance(payment_or_item, Payment) else payment_or_item
         base_currency = self.transactions.base_currency
         currency = (self.accounts.get(item.account_id).currency if item.account_id is not None
@@ -88,9 +87,13 @@ class PlanningService:
         if rate is None:
             raise ValidationError(
                 f"No {currency} exchange rate to {base_currency} is available on {on}. "
-                "Add a rate before using this scheduled amount."
+                f"Add a rate to value {amount:f} {currency} for {item.name}."
             )
         return (to_decimal(amount) * rate.rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+    def payment_value(self, payment: Payment, day: date | str) -> Decimal:
+        """Posted cost of the settled portion plus the as-of estimate for the outstanding balance."""
+        return payment.paid_base + self.amount_in_base(payment, payment.still_owed, day)
 
     def still_owed_in_base(self, payments, day: date | str) -> Decimal:
         """What is still owed on these payments, in the profile currency: the one total behind Bills due, Due
@@ -291,7 +294,9 @@ class PlanningService:
             else:
                 status = PaymentStatus.DUE if due <= fmt_date(day) else PaymentStatus.UPCOMING
             paid = from_e6(row["amount_e6"]) if row and status == PaymentStatus.PAID and row["amount_e6"] else None
-            out.append(Payment(original, due, number, status, row["transaction_id"] if row else None, paid))
+            paid_base = from_e6(row["paid_base_e6"]) if row else ZERO
+            out.append(Payment(original, due, number, status, row["transaction_id"] if row else None,
+                               paid, paid_base=paid_base))
         if terms or extras:
             from .loan_actions import adjusted_payments
             out = adjusted_payments(out, terms, extras)
@@ -819,12 +824,12 @@ class PlanningService:
                 if payment.due_date < fmt_date(first) or payment.status == PaymentStatus.SKIPPED:
                     continue
                 row = out.setdefault(item.category_id, {"amount": ZERO, "paid": ZERO, "items": []})
-                value = self.amount_in_base(payment, payment.amount, payment.due_date)
+                value = self.payment_value(payment, min(today(), last))
                 reserve = (funded.get((item.id, payment.transaction_id), ZERO) if payment.transaction_id
                            else cover.get((item.id, payment.due_date), ZERO))
                 row["amount"] += max(value - reserve, ZERO)
                 if payment.transaction_id:  # already in the month's spending (NF-12AL2 paces the rest)
-                    row["paid"] += max(value - reserve, ZERO)
+                    row["paid"] += max(payment.paid_base - reserve, ZERO)
                 row["items"].append(item.name)
         return out
 
@@ -841,8 +846,8 @@ class PlanningService:
         for p in payments:
             if p.due_date[:7] != month:
                 continue
-            planned += self.amount_in_base(p, p.amount, day)
-            paid += self.amount_in_base(p, p.amount - p.still_owed, day)
+            planned += self.payment_value(p, day)
+            paid += p.paid_base
             count += 1
         return planned, paid, count
 

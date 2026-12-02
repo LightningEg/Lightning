@@ -80,8 +80,9 @@ def _state(status: PaymentStatus, outstanding: bool, due: str, today: str) -> st
 
 def _payment_entry(planning, p: Payment, day: date) -> CalendarEntry:
     text = fmt_date(day)
-    amount = planning.amount_in_base(p, p.amount, day)
-    left = planning.amount_in_base(p, p.still_owed, day) if p.outstanding else ZERO
+    amount = (planning.amount_in_base(p, p.amount, day) if p.status == PaymentStatus.SKIPPED
+              else planning.payment_value(p, day))
+    left = amount - p.paid_base if p.outstanding else ZERO
     of = p.item.payment_count if p.item.kind == PlanKind.LOAN else None
     return CalendarEntry(p.due_date, GROUP_OF[p.item.kind], p.item.name, amount, left,
                          _state(p.status, p.outstanding, p.due_date, text), p.item.is_income,

@@ -66,6 +66,7 @@ def test_missing_scheduled_fx_gives_a_recoverable_setup_page(c, monkeypatch):
     client = TestClient(create_app(c))
     reply = client.get('/plan')
     assert reply.status_code == 422 and 'Add a rate' in reply.text
+    assert 'USD for Cloud service' in reply.text
     assert client.get('/settings?section=currencies&tab=rates').status_code == 200
 
 
@@ -116,3 +117,62 @@ def test_invalid_matching_limits_are_refused_without_creating_a_plan(c, setup, f
     })
     assert response.status_code == 400
     assert c.planning.items() == []
+
+
+def test_paid_and_open_foreign_bills_use_different_rates(c, monkeypatch):
+    from lightning.planning.calendar import month_calendar
+    from lightning.planning.totals import bills_by_category
+
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-15")
+    account, category, item = _foreign_plan(c)
+    c.fx.save("USD", "2026-10-06", "52")
+    # A late settlement for a different amount from the original 10 USD estimate.
+    c.planning.record_payment(item.id, "2026-10-05", "2026-10-06", "9", account.id)
+    c.planning.create(kind="BILL", name="Next bill", amount="20", frequency="ONCE",
+                      start_date="2026-10-18", account_id=account.id, category_id=category.id)
+    day = date(2026, 10, 15)
+    for rate in (65, 45):
+        c.fx.save("USD", day.isoformat(), rate)
+        payments = c.planning.all_payments("2026-10-31", day)
+        left = 20 * rate
+        assert c.reporting.cash_flow("2026-10-01", day).outflows == 468
+        calendar = month_calendar(c.planning, c.gameya, "2026-10", day)
+        assert (calendar.already_paid, calendar.left_to_pay) == (468, left)
+        fill = c.planning.budget_fill_schedule("2026-10")[category.id]
+        assert (fill["amount"], fill["paid"]) == (468 + left, 468)
+        assert bills_by_category(c.planning, payments, "2026-10", day)[category.id] == (468 + left, 468)
+        assert c.planning.month_fixed_costs(payments, "2026-10", day) == (468 + left, 468, 2)
+    before_payment = month_calendar(c.planning, c.gameya, "2026-10", date(2026, 10, 5))
+    assert (before_payment.already_paid, before_payment.left_to_pay) == (0, 1500)
+    c.db.execute("DELETE FROM fx_rates WHERE base='USD'")
+    assert c.planning.payment_value(payments[0], day) == 468
+    with pytest.raises(ValidationError, match="No USD exchange rate"):
+        c.planning.flows(payments, day)
+
+
+def test_salary_budget_and_spendable_cash_after_an_fx_move(c, monkeypatch):
+    from lightning.planning.calendar import month_calendar
+
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-15")
+    c.currencies.register("USD")
+    c.fx.save("USD", "2026-10-01", "50")
+    usd = c.account_flows.open_account("Salary account", "BANK", "2026-10-01", "0", currency="USD")
+    egp = c.account_flows.open_account("Local account", "BANK", "2026-10-01", "2000")
+    c.accounts.set_spendable(usd.id, True)
+    salary = c.categories.get_by_code("EXP.WORK.SALARY").id
+    food = c.categories.get_by_code("EXP.PERSONAL.FOOD").id
+    item = c.planning.create(kind="INCOME", name="Salary", amount="200", frequency="MONTHLY",
+                             start_date="2026-10-01", account_id=usd.id, category_id=salary)
+    c.planning.record_payment(item, "2026-10-01", "2026-10-01", "200", usd.id)
+    c.transactions.record_outflow("2026-10-02", usd.id, "80", food)
+    c.transactions.record_outflow("2026-10-02", egp.id, "300", food)
+    c.budgets.set_budget(food, "2026-10", "6000", schedule=c.schedules.view())
+    day = date(2026, 10, 15)
+    for rate in (52, 45):
+        c.fx.save("USD", day.isoformat(), rate)
+        view = c.budgets.month_view("2026-10", schedule=c.schedules.view())
+        line = next(line for section in view.sections for line in section.lines if line.category_id == food)
+        assert (line.actual, line.remaining) == (4300, 1700)
+        assert month_calendar(c.planning, c.gameya, "2026-10", day).money_in == 10000
+        assert c.planning.income_a_month() == 200 * rate
+        assert c.position.at(day).spendable_cash == 1700 + 120 * rate

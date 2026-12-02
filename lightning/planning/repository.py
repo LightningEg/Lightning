@@ -86,7 +86,14 @@ class PlanningRepository:
 
         Read once per request: the Overview's twelve month-end positions each ask for every item's payments."""
         rows = self.db.all(
-            "SELECT p.planned_item_id,p.due_date,p.status,p.transaction_id,p.amount_e6,t.date AS transaction_date FROM planned_payments p "
+            "SELECT p.planned_item_id,p.due_date,p.status,p.transaction_id,p.amount_e6,t.date AS transaction_date, "
+            "(SELECT COALESCE(SUM(ABS(l.amount_base_e6)),0) FROM ledger_entries l "
+            "JOIN financial_assets a ON a.id=l.asset_id AND a.is_cash=1 "
+            "WHERE l.transaction_id=t.id AND l.owner_id IS NULL AND ("
+            "(t.type='IN' AND l.effect='INFLOW' AND l.quantity_e6>0) OR "
+            "(t.type IN ('OUT','ADJ') AND l.effect='OUTFLOW' AND l.quantity_e6<0) OR "
+            "(t.type='TRF' AND l.effect='INTERNAL' AND l.quantity_e6<0))) AS paid_base_e6 "
+            "FROM planned_payments p "
             "LEFT JOIN transactions t ON t.id=p.transaction_id "
             "WHERE p.status='SKIPPED' OR t.status='POSTED'")
         return {(row["planned_item_id"], row["due_date"]): dict(row) for row in rows}

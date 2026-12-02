@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal as D
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 from lightning.budgeting.period import (category_pace, month_factor, over_matters, plan_used, spent_percent)
 from lightning.planning.domain import PlanKind
@@ -31,7 +32,7 @@ def test_plan_totals():
     bill = SimpleNamespace(kind=PlanKind.BILL, is_income=False)
     sub = SimpleNamespace(kind=PlanKind.SUBSCRIPTION, is_income=False)
     pay = SimpleNamespace(kind=PlanKind.BILL, is_income=True)  # income: only is_income counts
-    due = SimpleNamespace(amount=D(50))
+    due = SimpleNamespace(amount=D(80), still_owed=D(50))
     totals = RecurringTotals([RecurringEntry(bill, D(1200), [due, due]), RecurringEntry(sub, D(120)),
                               RecurringEntry(pay, D(24000), [due])])
     planning = SimpleNamespace(amount_in_base=lambda item, amount, day: amount * 2)
@@ -45,10 +46,11 @@ def test_plan_totals():
     effect = budget_effect({"name": "Food", "left": D(100)}, "2026-01", D(150))
     assert effect["left_after"] == D(-50) and effect["over"]
     assert share_of_free_cash(D(250), D(1000)) == D(25)
+    planning.payment_value = Mock(return_value=D(185))
     item = SimpleNamespace(category_id=7)
-    payments = [SimpleNamespace(due_date="2026-01-05", item=item, amount=D(100), still_owed=D(40)),
-                SimpleNamespace(due_date="2026-02-05", item=item, amount=D(100), still_owed=D(0))]
-    assert bills_by_category(planning, payments, "2026-01", date(2026, 1, 9)) == {7: (D(200), D(120))}
+    payments = [SimpleNamespace(due_date="2026-01-05", item=item, amount=D(100), still_owed=D(40), paid_base=D(105)),
+                SimpleNamespace(due_date="2026-02-05", item=item, amount=D(100), still_owed=D(0), paid_base=D(150))]
+    assert bills_by_category(planning, payments, "2026-01", date(2026, 1, 9)) == {7: (D(185), D(105))}
 
 
 def test_reserves_owner():

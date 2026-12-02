@@ -101,6 +101,7 @@ class Payment:
     transaction_id: int | None = None
     paid_amount: Decimal | None = None  # what was actually paid, when it was recorded or linked
     amount_override: Decimal | None = None
+    paid_base: Decimal = Decimal(0)  # posted value in the profile currency
 
     @property
     def amount(self) -> Decimal:

@@ -373,6 +373,7 @@ def test_register_edit_preserves_bill_funding_attribution(c, setup):
     from lightning.ui.web import create_app
     bank, category, bill, _ = prepared(c, setup)
     txn = c.planning.record_payment(bill, '2026-12-20', '2026-12-20', '1000', bank)
+    assert c.budgets.plan_summary('2026-12', schedule=c.schedules.view())['planned'] == 200
     client = TestClient(create_app(c))
     reply = client.post(f'/accounts/{bank}/register/{txn}', data={
         'date': '2026-12-20', 'amount': '-900', 'category': c.categories.get(category).name,
@@ -380,7 +381,11 @@ def test_register_edit_preserves_bill_funding_attribution(c, setup):
     assert reply.status_code == 303
     new_id = c.db.scalar("SELECT MAX(id) FROM transactions WHERE status='POSTED' AND type='OUT'")
     assert c.reserves.bill_payment_funding()[(bill, new_id)] == 800
-    assert c.budgets.plan_summary('2026-12', schedule=c.schedules.view())['planned'] == 200
+    # The corrected 900 payment still uses 800 from the reserve, leaving 100 in this month's budget.
+    assert c.budgets.plan_summary('2026-12', schedule=c.schedules.view())['planned'] == 100
+    fill = c.planning.budget_fill_schedule('2026-12')[category]
+    assert (fill['amount'], fill['paid']) == (100, 100)
+    assert c.budgets.plan_funded_spending('2026-12-01', '2026-12-31')[category] == 100
 
 
 def test_activity_category_change_preserves_bill_funding_attribution(c, setup):
