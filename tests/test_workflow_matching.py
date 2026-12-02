@@ -215,3 +215,21 @@ def test_invalid_numeric_counts_and_accounts_raise_validation_errors(c, setup, f
               "category_id": str(cats["EXP.PERSONAL.FOOD"].id)}
     with pytest.raises(ValidationError, match=message):
         c.planning.create(**(values | {field: value}))
+
+
+def test_loan_tolerance_cannot_auto_settle_more_than_the_installment(c, setup):
+    accounts, cats = setup
+    account = accounts["cib"].id
+    loan = c.planning.create(kind="LOAN", name="Car loan", amount="100", frequency="MONTHLY",
+                             start_date="2026-10-05", payment_count="12", category_id=cats["EXP.PERSONAL.FOOD"].id,
+                             account_id=account, match_tolerance_pct=10)
+    day = date(2026, 10, 5)
+    payment = c.planning.payments(c.planning.get(loan), day, day)[0]
+    c.transactions.record_outflow(day.isoformat(), account, "105", payment.item.category_id,
+                                  allow_system_category=True)
+    assert not c.planning.candidates(payment, day) and not c.planning.plausible_candidates(payment, day)
+    assert c.planning.match_payments(day) == 0
+    c.transactions.record_outflow(day.isoformat(), account, "95", payment.item.category_id,
+                                  allow_system_category=True)
+    assert c.planning.match_payments(day) == 1
+    assert c.planning.payments(c.planning.get(loan), day, day)[0].still_owed == 5

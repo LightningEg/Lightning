@@ -192,3 +192,47 @@ def test_the_early_payment_entry_reads_in_arabic(c, setup, monkeypatch, client):
     start = page.index("وصل بدري")
     text = re.sub(r"<[^>]+>", " ", page[start - 200:start + 600])
     assert "Link it" not in text and "arrived early" not in text
+
+
+def test_shared_candidate_of_an_ambiguous_early_payment_stays_in_forecast(c, setup):
+    accounts, cats = setup
+    account, category = accounts["cib"].id, cats["EXP.WORK.SALARY"].id
+    employer = c.counterparties.ensure_person("Employer")
+    for name, tolerance in (("Base salary", 0), ("Allowance", 10)):
+        c.planning.create(kind="INCOME", name=name, amount="1000", frequency="MONTHLY", start_date="2026-11-01",
+                          account_id=account, category_id=category, counterparty_id=employer,
+                          match_tolerance_pct=tolerance)
+    for amount in ("1000", "1050"):
+        c.transactions.record_inflow("2026-10-21", account, amount, category, counterparty="Employer")
+    day = date(2026, 10, 22)
+    assert not c.planning.early_payments(day)
+    assert c.forecaster.forecast(day).months[1].income == 2000
+
+
+def test_strict_bill_review_excludes_cash_already_used_by_another_bill(c, setup):
+    item_id, paid = _vodafone(c, setup)
+    day = date(2026, 10, 20)
+    payment = _payment(c, item_id, "2026-10-09", day)
+    item = payment.item
+    other = c.planning.create(kind="BILL", name="Second line", amount="350", frequency="ONCE",
+                              start_date=payment.due_date, account_id=item.account_id,
+                              category_id=item.category_id, counterparty_id=item.counterparty_id)
+    c.planning.mark_paid(other, payment.due_date, paid.id)
+    assert c.planning.candidates(payment, day, any_account=True) == []
+    assert not c.planning.plausible_candidates(payment, day)
+
+
+def test_possible_bill_matches_rank_identity_then_amount_then_due_date(c, setup):
+    item_id, _, category = _landlord(c, setup, start="2026-10-03")
+    account = setup[0]["cib"].id
+    c.transactions.record_inflow("2026-09-01", account, "50000", setup[1]["EXP.WORK.SALARY"].id)
+
+    def pay(day, amount, payee):
+        return c.transactions.record_outflow(day, account, amount, category, counterparty=payee).id
+    weaker = pay("2026-10-03", "12000", "Different landlord")
+    farther = pay("2026-10-05", "9000", "Landlord")
+    closer = pay("2026-10-04", "9000", "Landlord")
+    best = pay("2026-10-04", "10000", "Landlord")
+    day = date(2026, 10, 10)
+    rows = c.planning.plausible_candidates(_payment(c, item_id, "2026-10-03", day), day)
+    assert [r["id"] for r in rows] == [best, closer, farther, weaker]

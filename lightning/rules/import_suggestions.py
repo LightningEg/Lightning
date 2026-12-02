@@ -2,11 +2,11 @@
 from __future__ import annotations
 
 import re
-import unicodedata
 from collections import defaultdict
 from decimal import Decimal
 
 from lightning.categories.domain import Movement
+from lightning.core.matching import fold_search_text
 from lightning.rules import engine
 
 
@@ -25,12 +25,12 @@ MERCHANTS = (
     ("TotalEnergies", "TRANSPORT", ("total energies", "محطة توتال")),
     ("Mobil Egypt", "TRANSPORT", ("mobil station", "محطة موبيل")),
 )
-KEYWORDS = {"pharmacy": "HEALTH", "صيدلية": "HEALTH"}
-_UNSAFE = re.compile(r"\b(?:otp|pin|code|password|transfer|instapay|p2p|تحويل|رمز|كود|حوالة)\b|one time")
+KEYWORDS = {"pharmacy": "HEALTH", fold_search_text("صيدلية"): "HEALTH"}
+_UNSAFE = re.compile(r"\b(?:otp|pin|code|password|transfer|instapay|p2p|تحويل|رمز|كود|حواله)\b|one time")
 
 
 def descriptor(name):
-    text = unicodedata.normalize("NFKC", str(name or "")).casefold()
+    text = fold_search_text(name)
     return " ".join(re.findall(r"[^\W_]+", text))
 
 

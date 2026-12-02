@@ -135,3 +135,12 @@ def test_large_first_statement_can_use_groups_across_pages(c, setup):
     assert c.bank_imports.summary(batch)["posted"] == 80
     _, reviewed = c.bank_imports.preview(batch)
     assert sum(row["_status"] == "REVIEW" for row in reviewed) == 240
+
+
+def test_folded_arabic_merchants_and_keywords_keep_transfer_and_otp_guards(c, setup):
+    _, _, rows = stage(c, setup, ["فُودافـون", "صَيْدَلِيَّة المدينة", "حَوَالَة صَيْدَلِيَّة",
+                                   "تحـويل صيدلية", "صيدلية CODE ١٢٣", "فودافونيات"])
+    assert [row["_category_suggestion"]["id"] for row in rows[:2]] == [
+        c.categories.get_by_code("EXP.PERSONAL." + code).id for code in ("UTILITIES", "HEALTH")]
+    assert all(not row.get("_category_suggestion") for row in rows[2:])
+    assert all(not row["_ready"] for row in rows)

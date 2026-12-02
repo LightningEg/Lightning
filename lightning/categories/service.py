@@ -17,6 +17,10 @@ from .domain import MAX_DEPTH, SYSTEM_CODE, Category, CategoryFamily, Direction,
 from .repository import CategoryRepository
 
 
+class AmbiguousCategory(ValidationError):
+    """More than one pickable category matches the entered label."""
+
+
 class CategoryService:
     def __init__(self, db: Database):
         self.db = db
@@ -92,16 +96,16 @@ class CategoryService:
         """What someone typed in the Category box -> the category. Accepts the full name
         ('Personal › Food & Groceries'), the plain name ('Food & Groceries') or the code; case does not matter."""
         match = self._text_match(text)
-        if isinstance(match, str):
-            raise ValidationError(match, "category")
+        if isinstance(match, ValidationError):
+            raise match
         return match
 
     @request_cached(deep=True)
-    def _text_match(self, text: str) -> Category | str:
+    def _text_match(self, text: str) -> Category | ValidationError:
         """Resolve repeated statement labels once per request, including ambiguous or unknown names."""
         wanted = " ".join((text or "").split()).casefold()
         if not wanted:
-            return "Choose a category — or pick one of your accounts for a transfer."
+            return ValidationError("Choose a category — or pick one of your accounts for a transfer.", "category")
         options = self.pickable()
         for key in (lambda c: self.display_name(c.id), lambda c: c.name, lambda c: c.code):
             matches = [c for c in options if key(c).casefold() == wanted]
@@ -109,14 +113,14 @@ class CategoryService:
                 return matches[0]
             if len(matches) > 1:
                 names = " or ".join(self.display_name(c.id) for c in matches)
-                return f"Which one — {names}?"
+                return AmbiguousCategory(f"Which one — {names}?", "category")
         partial = [c for c in options if wanted in self.display_name(c.id).casefold()]
         if len(partial) == 1:
             return partial[0]
         if partial:
             names = ", ".join(self.display_name(c.id) for c in partial[:4])
-            return f"'{text}' matches several categories: {names}. Pick one from the list."
-        return f"There is no category called '{text}'. Pick one from the list, or add it under Categories."
+            return AmbiguousCategory(f"'{text}' matches several categories: {names}. Pick one from the list.", "category")
+        return ValidationError(f"There is no category called '{text}'. Pick one from the list, or add it under Categories.", "category")
 
     def suggestions(self, text: str, parent_id: int | None = None, limit: int = 3) -> list[tuple[Category, float]]:
         """Suggest existing L2 categories so near-duplicates can be reviewed before creation."""

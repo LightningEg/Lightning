@@ -326,7 +326,6 @@ class PlanningService:
         if self.db.read_only:
             return 0  # a read-only copy shows payments as its home last settled them
         day = as_of or today()
-        linked = self.repo.linked_transaction_ids()
         possible: dict[tuple[int, str], tuple[PlannedItem, Payment, dict[int, dict]]] = {}
         transaction_to_payments: dict[int, set[tuple[int, str]]] = {}
         for item in self.items():
@@ -336,7 +335,7 @@ class PlanningService:
             for payment in self.payments(item, horizon, day):
                 if payment.status not in (PaymentStatus.DUE, PaymentStatus.UPCOMING):
                     continue
-                found = {c["id"]: c for c in self.candidates(payment, day) if c["id"] not in linked}
+                found = {c["id"]: c for c in self.candidates(payment, day)}
                 key = (item.id, payment.due_date)
                 possible[key] = (item, payment, found)
                 for txn_id in found:
@@ -348,9 +347,10 @@ class PlanningService:
             return 0
         count = 0
         with self.db.transaction():
+            linked = self.repo.linked_transaction_ids()
             for _, item, payment, candidate in settled:
                 if (self.repo.is_settled(item.id, payment.due_date) or
-                        candidate["id"] in self.repo.linked_transaction_ids()):
+                        candidate["id"] in linked):
                     continue  # a confirmation committed since the candidate read
                 self.repo.settle(item.id, payment.due_date, "PAID", candidate["id"], candidate["amount"])
                 self.reserves.fund_bill_payment(item.id, candidate["id"])
@@ -378,7 +378,8 @@ class PlanningService:
                                     fmt_date(min(due + timedelta(days=window), day)), currency,
                                     require_all_identity=not loose)
         tolerance = Decimal(item.match_tolerance_pct) / Decimal(100)
-        return [r for r in rows if abs(r["amount"] - expected) <= expected * tolerance]
+        return [r for r in rows if abs(r["amount"] - expected) <= expected * tolerance
+                and (item.kind != PlanKind.LOAN or r["amount"] <= expected)]
 
     def plausible_candidates(self, payment: Payment, as_of: date | None = None) -> list[dict]:
         """Read-only wider suggestions; a user must explicitly choose one to link it.
@@ -397,14 +398,20 @@ class PlanningService:
             fmt_date(due - timedelta(days=window)),
             fmt_date(min(due + timedelta(days=window), day)), currency)
         strict = {row["id"] for row in self.candidates(payment, day, any_account=True)}
-        linked = self.repo.linked_transaction_ids()
         previous = previous_due(item, payment.due_date)
         before = date.fromisoformat(previous) if previous else None
         tolerance = Decimal(max(item.match_tolerance_pct, 50)) / Decimal(100)
-        return [row for row in rows if row["id"] not in strict and row["id"] not in linked
+        matches = [row for row in rows if row["id"] not in strict
+                and (item.kind != PlanKind.LOAN or row["amount"] <= expected)
                 and not (before and abs((date.fromisoformat(row["date"]) - before).days)
                          < abs((date.fromisoformat(row["date"]) - due).days))
                 and abs(row["amount"] - expected) <= expected * tolerance]
+
+        # Stronger identity evidence first, then closeness to the expected amount and date.
+        return sorted(matches, key=lambda row: (
+            -(int(bool(item.counterparty_id and row["counterparty_id"] == item.counterparty_id))
+              + int(item.category_id in row["category_ids"])),
+            abs(row["amount"] - expected), abs((date.fromisoformat(row["date"]) - due).days), row["id"]))
 
     @request_cached
     def early_payments(self, as_of: date | None = None) -> list[dict]:
@@ -415,7 +422,7 @@ class PlanningService:
         last one). Only when it is the one candidate and no payment is already late. Nothing is linked: the
         forecast stops counting that payment a second time, and Needs you offers the link (7K)."""
         day = as_of or today()
-        linked = self.repo.linked_transaction_ids()
+        competing: dict[int, int] = {}
         found: list[dict] = []
         for item in self.items((PlanKind.INCOME, PlanKind.BILL, PlanKind.SUBSCRIPTION)):
             if not (item.counterparty_id and item.category_id) or item.frequency == Frequency.ONCE:
@@ -435,13 +442,12 @@ class PlanningService:
             tolerance = Decimal(item.match_tolerance_pct) / Decimal(100)
             rows = [r for r in self.repo.candidates(item.is_income, None, item.category_id, item.counterparty_id,
                                                     fmt_date(first), fmt_date(day), currency, require_all_identity=True)
-                    if r["id"] not in linked and abs(r["amount"] - payment.still_owed) <= payment.still_owed * tolerance]
+                    if abs(r["amount"] - payment.still_owed) <= payment.still_owed * tolerance]
+            for row in rows:
+                competing[row["id"]] = competing.get(row["id"], 0) + 1
             if len(rows) == 1:
                 found.append({"item": item, "payment": payment, "transaction": rows[0]})
-        taken: dict[int, int] = {}
-        for row in found:
-            taken[row["transaction"]["id"]] = taken.get(row["transaction"]["id"], 0) + 1
-        return sorted((r for r in found if taken[r["transaction"]["id"]] == 1),
+        return sorted((r for r in found if competing[r["transaction"]["id"]] == 1),
                       key=lambda r: (r["payment"].due_date, r["item"].name.casefold()))
 
     def linked_transaction_ids(self) -> set[int]:

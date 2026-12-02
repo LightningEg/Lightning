@@ -145,6 +145,8 @@ class PlanningRepository:
         """Posted, owned money-in or money-out transactions that could settle a payment."""
         effect = "INFLOW" if incoming else "OUTFLOW"
         where = ["t.status='POSTED'", "l.effect=?", "l.owner_id IS NULL", "t.date BETWEEN ? AND ?"]
+        where.extend(("NOT EXISTS (SELECT 1 FROM planned_payments p WHERE p.transaction_id=t.id)",
+                      "NOT EXISTS (SELECT 1 FROM loan_extra_payments x WHERE x.transaction_id=t.id)"))
         where.append("l.asset_id IN (SELECT id FROM financial_assets WHERE is_cash=1)")
         where.append("(t.type='IN' AND l.quantity_e6>0)" if incoming else
                      "((t.type='OUT' OR (t.type='ADJ' AND t.description LIKE 'Ownership: expense paid by %')) AND l.quantity_e6<0)")

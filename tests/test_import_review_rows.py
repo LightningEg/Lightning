@@ -445,3 +445,21 @@ def test_the_rest_under_an_amount_go_to_uncategorized_in_one_press(c, setup):
     assert [r["_status"] for r in after] == ["POSTED", "POSTED", "REVIEW"]
     assert c.db.scalar("SELECT COUNT(*) FROM transactions t JOIN ledger_entries l ON l.transaction_id=t.id JOIN "
                        "categories c ON c.id=l.category_id WHERE c.code='EXP.UNACCOUNTED' AND t.status='POSTED'") == 2
+
+
+def test_partial_category_with_multiple_matches_does_not_inherit_the_payee_default(c, setup):
+    accounts, cats = setup
+    c.counterparties.create("Metro pass", default_category_id=cats["EXP.PERSONAL.FOOD"].id)
+    _, rows = _stage(c, accounts["cib"].id,
+                     "Date,Amount,Counterparty,Category\n2026-09-09,-5,Metro pass,Transport\n", "partial.csv")
+    assert not rows[0]["_category_id"] and not rows[0]["_ready"]
+    assert "matches several categories" in rows[0]["_category_ambiguous"]
+
+
+def test_archived_payee_default_keeps_statement_row_in_review(c, setup):
+    accounts, cats = setup
+    category = cats["EXP.PERSONAL.FOOD"]
+    c.counterparties.create("Retired shop", default_category_id=category.id)
+    c.categories.update(category.id, category.name, active=False)
+    _, rows = _stage(c, accounts["cib"].id, "Date,Amount,Counterparty\n2026-09-09,-5,Retired shop\n")
+    assert not rows[0]["_category_id"] and not rows[0]["_ready"]

@@ -10,6 +10,7 @@ from decimal import Decimal
 
 from lightning.bank_import_rows import is_balance_row, is_internal, split_category_path
 from lightning.categories.domain import Movement
+from lightning.categories.service import AmbiguousCategory
 from lightning.core.errors import NotFoundError, ValidationError
 from lightning.database.settings import SettingsStore
 from lightning.foreign_amounts import ForeignAmounts
@@ -251,6 +252,10 @@ class ImportProposals:
             parsed["_transfer_target"] = target.name if target and is_transfer else None
             parsed["_transfer_account_id"] = str(target.id) if target and is_transfer else ""
             parsed["_needs_account"] = parsed["_internal"] and not parsed["_transfer_target"]
+            category = self.categories.get(parsed["_category_id"]) if parsed["_category_id"] else None
+            if category and not category.active:
+                parsed["_category_id"] = None
+                category = None
             # The file's own category name that matched none of yours: the review sets it once for all its rows.
             group = (parsed.get("Group") or "").strip()
             parsed["_file_label"] = ("" if parsed["_category_id"] or parsed["_internal"] or parsed["_balance_row"]
@@ -258,7 +263,6 @@ class ImportProposals:
                                      else f"{group} › {parsed['Category'].strip()}" if group else parsed["Category"].strip())
             if parsed["_transfer_target"]:
                 parsed["_suggestions"] = []
-            category = self.categories.get(parsed["_category_id"]) if parsed["_category_id"] else None
             parsed["_is_custody"] = bool(category and category.code == "EXP.SYSTEM.CUSTODY")
             # Keep the canonical owner ready in the form: the user may choose
             # the custody category during review rather than in the CSV.
@@ -515,9 +519,10 @@ class ImportProposals:
         try:
             self.categories.find_by_text(text)
             return
-        except ValidationError as exc:
-            if str(exc.message).startswith("Which one"):
-                return
+        except AmbiguousCategory:
+            return
+        except ValidationError:
+            pass
         parsed["Group"], parsed["Category"] = group, name
 
     def _file_split_parts(self, parsed):
@@ -528,6 +533,8 @@ class ImportProposals:
                 text = f"{part['group']} › {part['category']}" if part["group"] else part["category"]
                 try:
                     category = self.categories.find_by_text(text)
+                except AmbiguousCategory:
+                    return None
                 except ValidationError:
                     category = self.categories.find_by_text(part["category"])
             except ValidationError:
@@ -556,21 +563,17 @@ class ImportProposals:
                     return saved.id
             except Exception:  # a category deleted since: the name is asked again
                 pass
-        if parsed["Category"] and group:
-            # The file's own group says which of two same-named categories it means ("Work › Transportation").
+        labels = [parsed["Category"]] if parsed["Category"] else []
+        if labels and group:
+            labels.insert(0, f"{group} › {parsed['Category']}")
+        for text in labels:
             try:
-                return self.categories.find_by_text(f"{group} › {parsed['Category']}").id
+                return self.categories.find_by_text(text).id
+            except AmbiguousCategory as exc:
+                parsed["_category_ambiguous"] = exc.message
+                return None
             except ValidationError:
-                pass
-        if parsed["Category"]:
-            try:
-                return self.categories.find_by_text(parsed["Category"]).id
-            except ValidationError as exc:
-                if str(exc.message).startswith("Which one"):
-                    # "Transportation" under Personal and under Work: say so and leave it for the person, never let the
-                    # counterparty's history pick one of two same-named categories (owner, 2026-10-30: ids, not names).
-                    parsed["_category_ambiguous"] = exc.message
-                    return None
+                continue
         if counterparty and counterparty["default_category_id"]:
             return counterparty["default_category_id"]
         found = (usual or self.transactions.usual_categories)()

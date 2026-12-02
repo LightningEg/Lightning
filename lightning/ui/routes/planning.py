@@ -57,14 +57,14 @@ def _labels(c) -> dict:
     return {"accounts": accounts, "categories": categories, "bill_reserves": reserves}
 
 
-def _row(c, item, labels, as_of, linked):
+def _row(c, item, labels, as_of):
     horizon = as_of + timedelta(days=400)  # not money
     payments = c.planning.payments(item, item.end_date or fmt_date(horizon), as_of)
     upcoming = next((p for p in payments if p.outstanding), None)
     due = [p for p in payments if p.status == PaymentStatus.DUE]
     last = next((p for p in reversed(payments) if p.status == PaymentStatus.PAID), None)
-    review_next = bool(upcoming and upcoming.status == PaymentStatus.UPCOMING and any(
-        candidate["id"] not in linked for candidate in c.planning.plausible_candidates(upcoming, as_of)))
+    review_next = bool(upcoming and upcoming.status == PaymentStatus.UPCOMING and
+                       c.planning.plausible_candidates(upcoming, as_of))
     per_year = c.planning.amount_in_base(item, c.planning.recurring_amount_per_year(item, as_of), as_of)
     recent = fmt_date(as_of - timedelta(days=62))  # not money
     skipped = [p for p in payments if p.status == PaymentStatus.SKIPPED and p.due_date >= recent]
@@ -241,8 +241,7 @@ async def recurring_page(request: Request):
     day = today()
     c.planning.match_payments(day)
     labels = _labels(c)
-    linked = c.planning.linked_transaction_ids()
-    rows = [_row(c, item, labels, day, linked) for item in c.planning.items(RECURRING_KINDS)]
+    rows = [_row(c, item, labels, day) for item in c.planning.items(RECURRING_KINDS)]
     rows.sort(key=lambda row: (row["next"] is None,
                               row["next"].due_date if row["next"] else "",
                               row["item"].name.casefold()))
@@ -621,7 +620,7 @@ async def item_sheet(request: Request, item_id: int):
     day = today()
     item = c.planning.get(item_id)
     labels = _labels(c)
-    row = _row(c, item, labels, day, c.planning.linked_transaction_ids())
+    row = _row(c, item, labels, day)
     payments = c.planning.payments(item, fmt_date(day), day)
     paid = [p for p in reversed(payments) if p.status == PaymentStatus.PAID][:3]
     back = str(request.query_params.get("back", "/plan/recurring"))
@@ -796,12 +795,10 @@ async def pay_form(request: Request, item_id: int, error: str = ""):
         return redirect("/plan", "That payment is not on the schedule.")
     exact = c.planning.candidates(payment, any_account=True)  # a person reviews: any cash account counts
     others = c.planning.plausible_candidates(payment)
-    linked = c.planning.linked_transaction_ids()
     currency = c.accounts.get(item.account_id).currency if item.account_id else c.transactions.base_currency
-    exact_open = [r for r in exact if r["id"] not in linked]
     effects = _payment_effects(c, item, payment, min(payment.due_date, fmt_date(today()))) if payment.outstanding else None
-    return render(request, "planning/pay.html", item=item, payment=payment, effects=effects, has_match=bool(exact_open),
-                  exact=[r for r in exact if r["id"] not in linked], others=[r for r in others if r["id"] not in linked][:8],
+    return render(request, "planning/pay.html", item=item, payment=payment, effects=effects, has_match=bool(exact),
+                  exact=exact, others=others[:8],
                   categories=_category_options(c, Movement.INFLOW if item.is_income else Movement.OUTFLOW),
                   accounts=_paying_accounts(c), currency=currency, bill_reserve=c.reserves.bill_reserve(item.id),
                   back=str(request.query_params.get("back", "/plan")), today=fmt_date(today()), error=error)
