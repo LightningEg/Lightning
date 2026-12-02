@@ -8,8 +8,10 @@
   <header class="phone-section-head"><h2 id="own-licence-heading">Lightning <span dir="ltr">v{{ app_version }}</span></h2></header>
   <p class="phone-note" dir="ltr">Copyright 2026 elfekimuhammed. PolyForm Noncommercial License 1.0.0.</p>
 </section>
+{# The parts list is long reference text: one row with the count opens it (owner, 2026-12-02). #}
 <section class="phone-section" aria-labelledby="parts-heading">
-  <header class="phone-section-head"><h2 id="parts-heading">{{ 'Built with'|tr(locale) }}</h2></header>
+  <details class="licence-parts"><summary class="phone-row"><span id="parts-heading">{{ 'Built with'|tr(locale) }}</span><b class="num">{{ licence_rows|length }}</b></summary>
   <div class="phone-rows licence-rows">{% for p in licence_rows %}<div class="phone-row"><span dir="ltr">{{ p.name }}<small>{{ p.version }}</small></span><b dir="ltr">{{ p.licence }}</b></div>{% endfor %}</div>
+  </details>
 </section>
 {% endblock %}

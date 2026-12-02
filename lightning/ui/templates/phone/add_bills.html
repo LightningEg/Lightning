@@ -4,8 +4,9 @@
 {% block phone_back %}<a class="phone-back" href="{{ back }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Back'|tr(locale) }}</span></a>{% endblock %}
 {% block heading %}<h1>{{ 'Pay a bill'|tr(locale) }}</h1>{% endblock %}
 {% block content %}
-<div class="phone-rows">
-{% for r in rows %}<a class="phone-row" data-popup-open href="/plan/items/{{ r.payment.item.id }}/pay?due={{ r.due_date }}&amp;back={{ back|urlencode }}"><span>{{ r.payment.item.name }}<small>{{ r.due_date }}</small></span><b>{{ r.payment.amount|money }}</b></a>
+{# A list card as Bills draws it (C08.2): the bill mark, the name over its day, the amount, the way in. #}
+<section class="phone-section"><div class="phone-rows">
+{% for r in rows %}<a class="phone-row phone-acct-row" data-popup-open href="/plan/items/{{ r.payment.item.id }}/pay?due={{ r.due_date }}&amp;back={{ back|urlencode }}"><span class="phone-txn-av is-out" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg></span><span class="phone-acct-text"><b>{{ r.payment.item.name }}</b><small>{{ r.due_date|day(locale) }}</small></span><b><bdi class="fig">{{ r.payment.amount|money }}</bdi> {{ chevron() }}</b></a>
 {% else %}<p class="phone-note">{{ 'Nothing is due.'|tr(locale) }}</p>{% endfor %}
-</div>
+</div></section>
 {% endblock %}

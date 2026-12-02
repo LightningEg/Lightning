@@ -7,7 +7,8 @@
 {% block content %}
 {% set passed = checks|selectattr('status', 'equalto', 'PASS')|list %}{% set open_checks = checks|rejectattr('status', 'equalto', 'PASS')|list %}
 <form class="phone-as-of" method="get" action="/checks"><label class="phone-chip is-chosen">{{ 'As of'|tr(locale) }} {{ as_of }}<input type="date" data-native-date name="date" value="{{ as_of }}" aria-label="{{ 'As of'|tr(locale) }}"></label><noscript><button class="btn">{{ 'Show'|tr(locale) }}</button></noscript></form>
-<p class="phone-note" role="status"><b class="{{ 'pos' if not open_checks }}">{{ ('{n} check passed' if counts.PASS == 1 else '{n} checks passed')|tr(locale, n=counts.PASS) }}</b>{% if counts.ISSUE %} · <b class="neg">{{ '{n} needs attention'|tr(locale, n=counts.ISSUE) }}</b>{% endif %}{% if counts.INCOMPLETE %} · <span>{{ '{n} incomplete: a missing price or exchange rate prevents a full comparison'|tr(locale, n=counts.INCOMPLETE) }}</span>{% endif %}</p>
+{# The header already says how many pass (A05: one figure, one home); this line only adds what needs you. #}
+{% if counts.ISSUE or counts.INCOMPLETE %}<p class="phone-note" role="status"><b class="{{ 'pos' if not open_checks }}">{{ ('{n} check passed' if counts.PASS == 1 else '{n} checks passed')|tr(locale, n=counts.PASS) }}</b>{% if counts.ISSUE %} · <b class="neg">{{ '{n} needs attention'|tr(locale, n=counts.ISSUE) }}</b>{% endif %}{% if counts.INCOMPLETE %} · <span>{{ '{n} incomplete: a missing price or exchange rate prevents a full comparison'|tr(locale, n=counts.INCOMPLETE) }}</span>{% endif %}</p>{% endif %}
 <div class="phone-rows">
 {% for check in open_checks %}
   {% set row %}<span>{{ check.name }}<small>{{ check.status|lower|tr(locale) }}</small></span><b class="{{ check.difference|tone }}"><bdi class="fig">{{ check.difference|money(True) }}</bdi></b>{% endset %}

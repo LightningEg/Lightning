@@ -120,7 +120,7 @@
     <p class="small muted inline-save-status" data-popup-status aria-live="polite"></p>
     {% if fresh %}<p class="phone-note phone-sms-status" data-sms-paste-status role="status" aria-live="polite"></p>{% endif %}
     {% if fresh %}<div class="phone-shortcuts">{# quiet links on one line, the last thing in the form above the pinned Save; the dot between them shows in CSS only when both do #}
-      {% if bills_due %}<a class="phone-quiet phone-pay-bill" href="/add/bills?return_to={{ return_to|urlencode }}">{{ 'Pay a bill'|tr(locale) }}</a>{% endif %}
+      {% if bills_due %}<a class="phone-pill phone-pay-bill" href="/add/bills?return_to={{ return_to|urlencode }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg>{{ 'Pay a bill'|tr(locale) }}</a>{% endif %}
     </div>{% endif %}
     {% if fresh %}<div class="phone-keypad" data-keypad hidden role="group" aria-label="{{ 'Amount keypad'|tr(locale) }}">
       {% for key in ['1','2','3','4','5','6','7','8','9','.','0'] %}<button type="button" data-key="{{ key }}">{{ key }}</button>{% endfor %}<button type="button" data-key="back" aria-label="{{ 'Delete last digit'|tr(locale) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="M17 9.5l-5 5M12 9.5l5 5"/></svg></button>

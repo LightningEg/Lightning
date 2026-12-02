@@ -1,8 +1,9 @@
 {# Value updates on the phone (3AY16): one row per checkpoint with its return; export stays on the PC table. #}
 {% extends "base.html" %}
+{% from "phone/partials/tip.html" import tip with context %}
 {% block title %}Value updates{% endblock %}
 {% block phone_back %}<a class="phone-back" href="/investments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Investments'|tr(locale) }}</span></a>{% endblock %}
-{% block heading %}<h1>{{ "Value updates"|tr(locale) }}</h1><p class="phone-note">{{ "Monthly investment returns and sale-day adjustments. Each account checkpoint links to one combined entry in your transactions."|tr(locale) }}</p>{% endblock %}
+{% block heading %}<h1>{{ "Value updates"|tr(locale) }}</h1><p class="phone-note">{{ "Monthly investment returns and sale-day adjustments."|tr(locale) }} {{ tip("Each account checkpoint links to one combined entry in your transactions."|tr(locale)) }}</p>{% endblock %}
 {% block content %}
 {% if pending %}<a class="phone-row" href="/investments/prices"><span>{{ "Review missing prices"|tr(locale) }}</span><b>{{ pending|length }}</b></a>{% endif %}
 {% if rows %}<div class="phone-rows">{% for row in rows %}{% set href = '/transactions/' ~ row.journal_transaction_id ~ '/sheet' if row.ref else '' %}

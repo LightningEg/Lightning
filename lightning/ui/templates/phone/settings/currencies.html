@@ -1,5 +1,5 @@
 {# Currencies on the phone (3AY17): the profile currency, search, one row per currency with Add or Set active; the
-   rates tab lists rates and FX reevaluations as rows. #}
+   rates tab lists rates and FX reevaluations as rows. The world's other currencies show only as you search (owner, 2026-12-02). #}
 {% from "phone/partials/sheet.html" import sheet with context %}
 <div class="currency-settings">
   <p class="phone-note">{{ 'Manage the currencies available to this profile and its exchange rates.'|tr(locale) }}</p>
@@ -13,7 +13,7 @@
   {% set registered_codes = currencies|map(attribute='code')|list %}
   {% macro action(code, kind) %}<form method="post" action="/settings/currency"><input type="hidden" name="action" value="{{ kind }}">{% if kind == 'base' %}<input type="hidden" name="base_currency" value="{{ code }}">{% else %}<input type="hidden" name="code" value="{{ code }}">{% endif %}<input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><button class="btn small" type="submit">{{ ('Set active' if kind == 'base' else 'Add currency')|tr(locale) }}</button></form>{% endmacro %}
   <div class="phone-rows currency-list" data-currency-list>
-    {% for currency in currency_suggestions %}<div class="phone-row" data-currency-row data-search="{{ (currency.code ~ ' ' ~ currency.name)|lower }}"><span dir="ltr">{{ currency.code }}<small>{{ currency.name|tr(locale) }}</small></span>{% if currency.code == base %}<b>{{ 'Active'|tr(locale) }}</b>{% elif currency.code in registered_codes %}{{ action(currency.code, 'base') }}{% else %}{{ action(currency.code, 'register') }}{% endif %}</div>{% endfor %}
+    {% for currency in currency_suggestions %}<div class="phone-row" data-currency-row{% if currency.code not in registered_codes %} data-currency-more hidden{% endif %} data-search="{{ (currency.code ~ ' ' ~ currency.name)|lower }}"><span dir="ltr">{{ currency.code }}<small>{{ currency.name|tr(locale) }}</small></span>{% if currency.code == base %}<b>{{ 'Active'|tr(locale) }}</b>{% elif currency.code in registered_codes %}{{ action(currency.code, 'base') }}{% else %}{{ action(currency.code, 'register') }}{% endif %}</div>{% endfor %}
     {% for currency in currencies if currency.code not in currency_suggestion_codes %}<div class="phone-row" data-currency-row data-search="{{ (currency.code ~ ' ' ~ currency.name)|lower }}"><span dir="ltr">{{ currency.code }}<small>{{ currency.name }}</small></span>{% if currency.code == base %}<b>{{ 'Active'|tr(locale) }}</b>{% else %}{{ action(currency.code, 'base') }}{% endif %}</div>{% endfor %}
     <p class="phone-note" data-currency-empty hidden>{{ 'No currencies match your search.'|tr(locale) }}</p>
   </div>

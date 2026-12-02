@@ -5,7 +5,7 @@
 {% block content %}
 {% include "partials/work_claim_period.html" %}
 <section class="phone-hero has-seam" aria-labelledby="lead-heading"><div id="lead-heading" class="phone-hero-label" role="heading" aria-level="2">{{ lead.label }}</div>
-  <div class="phone-lead">{{ lead.value|money(lead.signed) if lead.value is not none else '—' }} <small>{{ base }}</small></div><p class="phone-hero-line">{% if lead.compare.figure %}<b>{{ lead.compare.figure }}</b> {% endif %}<span>{{ status|tr(locale) }}</span></p></section>
+  <div class="phone-lead">{{ lead.value|money(lead.signed) if lead.value is not none else '—' }} <small>{{ base }}</small></div><p class="phone-hero-line">{% if lead.compare.figure and not status %}<b>{{ lead.compare.figure }}</b> {% endif %}{# the sentence already says the difference #}<span>{{ status|tr(locale) }}</span></p></section>
 <nav class="phone-segment" aria-label="{{ 'Preset'|tr(locale) }}">{% for k, label in (('month','Month'),('quarter','Quarter'),('year','Year')) %}<a href="/spending/compare?preset={{ k }}&amp;by={{ by }}"{% if kind == k %} aria-current="true"{% endif %}><span>{{ label|tr(locale) }}</span></a>{% endfor %}</nav>
 <form class="phone-form compare-picker" method="get" action="/spending/compare">
   <label>{{ 'This period'|tr(locale) }}<input type="date" name="a_from" value="{{ fmt_date(a[0]) }}"></label><input type="date" name="a_to" value="{{ fmt_date(a[1]) }}" aria-label="{{ 'This period'|tr(locale) }}">

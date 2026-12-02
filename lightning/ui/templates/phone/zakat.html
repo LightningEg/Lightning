@@ -1,6 +1,7 @@
 {# Zakat on a phone (guideline Part C): what counts as rows (C07.2, C08), then Your zakat with the answer as the lead
    (C06.2). The same figures as the PC; the estimate is said once at the foot. #}
 {% extends "base.html" %}
+{% from "phone/partials/tip.html" import tip with context %}
 {% block title %}{{ 'Zakat'|tr(locale) }}{% endblock %}
 {% block heading %}<h1>{{ 'Zakat'|tr(locale) }}</h1><p>{{ 'As of {date}'|tr(locale, date=a.as_of) }}{% if a.zakat_day %} · {{ 'zakat day {date}'|tr(locale, date=a.zakat_day) }}{% endif %}</p>{% endblock %}
 {% block top_actions %}{% if payment_link %}<a class="btn" href="{{ payment_link }}" data-popup-open>{{ 'Record payment'|tr(locale) }}</a>{% endif %}{% endblock %}
@@ -9,9 +10,9 @@
 <section class="phone-section" aria-labelledby="zakat-day-head">
   <header class="phone-section-head"><h2 id="zakat-day-head">{{ 'Your zakat day'|tr(locale) }}</h2></header>
   <form class="card phone-card phone-form" method="post" action="/zakat/settings">
-    <p class="phone-note">{{ 'Pick the day each year that you count zakat from. The next ones follow the lunar year, 354 days apart.'|tr(locale) }}</p>
+    <p class="phone-note">{{ 'Pick the day each year that you count zakat from.'|tr(locale) }} {{ tip('The next ones follow the lunar year, 354 days apart.'|tr(locale)) }}</p>
     <input type="hidden" name="only_day" value="1"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
-    <div class="field"><label for="zakat-day">{{ 'Zakat day'|tr(locale) }}</label><input id="zakat-day" name="zakat_day" type="date" data-native-date required></div>
+    <div class="field"><label for="zakat-day">{{ 'Zakat day'|tr(locale) }}</label><input id="zakat-day" name="zakat_day" type="date" required></div>
     <button class="btn primary phone-save">{{ 'Save zakat day'|tr(locale) }}</button>
   </form>
 </section>
@@ -39,8 +40,8 @@
       {% if a.zakat_day %}<div class="phone-row"><span>{{ fig.zakat_paid.label }}<small>{{ a.previous_day }} {{ 'to'|tr(locale) }} {{ a.zakat_day }}</small></span><b>{{ a.paid|money }}</b></div>{% endif %}
     </div>
     {% if a.unavailable_reason %}<p class="phone-note">{{ a.unavailable_reason|tr(locale) }}</p>{% endif %}
-    {% if a.zakat_day %}<p class="phone-note">{{ 'Your zakat day is {date}. The next is 354 days later: it follows the lunar year, so it comes about 11 days earlier each year.'|tr(locale, date=a.zakat_day) }}</p>{% endif %}
+    {% if a.zakat_day %}<p class="phone-note">{{ 'The next is 354 days later.'|tr(locale) }} {{ tip('It follows the lunar year, so it comes about 11 days earlier each year.'|tr(locale)) }}</p>{% endif %}
   </article>
 </section>
-<p class="phone-note">{{ 'This is an estimate by the common rule: 2.5% of your zakatable wealth when it reaches the nisab on your zakat day; a scholar answers your own case. Lightning counts cash, deposits, gam\'eya, shares and funds, and gold. Other assets are not in it.'|tr(locale) }}</p>
+<p class="phone-note">{{ 'An estimate by the common rule.'|tr(locale) }} {{ tip('This is an estimate by the common rule: 2.5% of your zakatable wealth when it reaches the nisab on your zakat day; a scholar answers your own case. Lightning counts cash, deposits, gam\'eya, shares and funds, and gold. Other assets are not in it.'|tr(locale)) }}</p>
 {% endblock %}

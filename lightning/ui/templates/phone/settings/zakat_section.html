@@ -1,6 +1,6 @@
 {# Zakat settings on the phone (3AY17): the day, the typed nisab and the two counting choices. #}
 <form method="post" action="/zakat/settings" class="phone-form phone-fields zakat-settings"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
-  <label>{{ 'Zakat day'|tr(locale) }}<input id="zakat-day" name="zakat_day" type="date" data-native-date value="{{ zakat_settings.zakat_day or '' }}"></label>
+  <label>{{ 'Zakat day'|tr(locale) }}<input id="zakat-day" name="zakat_day" type="date" value="{{ zakat_settings.zakat_day or '' }}"></label>
   <p class="phone-note">{{ 'The next zakat day is 354 days after this one: it follows the lunar year.'|tr(locale) }}</p>
   <label>{{ 'Nisab you type'|tr(locale) }} ({{ base }})<input id="zakat-nisab" name="typed_nisab" inputmode="decimal" value="{{ zakat_settings.typed_nisab or '' }}" placeholder="{{ 'Used only when there is no gold price'|tr(locale) }}"></label>
   {% if zakat_settings.typed_nisab_date %}<p class="phone-note">{{ 'Typed on {date}'|tr(locale, date=zakat_settings.typed_nisab_date) }}</p>{% endif %}

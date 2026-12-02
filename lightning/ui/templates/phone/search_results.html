@@ -1,8 +1,15 @@
 {# The phone Search results (3AN6): payments first as the Transactions list draws them, then the names behind them, then
    pages and actions under their own heading. A fragment: the page includes it and the live search asks for it alone. #}
 {% from "phone/partials/txn.html" import txn_list with context %}
-{% include "partials/search_answer.html" %}
-{% if query and not payments and not money and not pages %}<p class="empty">{{ 'Nothing matches “{q}”.'|tr(locale, q=query) }}</p>{% elif not query %}<p class="phone-note">{{ 'Search a payee, a category or an amount. Pages and actions are below.'|tr(locale) }}</p>{% endif %}
+{# The answer is the page's Lead on the phone (C06.2): a hero card, its largest payments in one white well under it. #}
+{% if answer %}<section class="phone-hero search-answer-hero" role="region" aria-label="{{ 'Answer'|tr(locale) }}">
+  <p class="phone-hero-label">{{ answer.name }} · {{ answer.period }}</p>
+  <p class="phone-lead num">{{ answer.total|money(False, 0) }} <small>EGP</small></p>
+  <p class="phone-hero-line">{{ answer.before_label }} <b class="num">{{ answer.before|money(False, 0) }}</b> · {% if answer.count == 1 %}{{ '1 payment'|tr(locale) }}{% else %}{{ '{n} payments'|tr(locale, n=answer.count) }}{% endif %}</p>
+  {% if answer.rows %}<ul class="search-answer-rows">{% for row in answer.rows %}<li><span>{{ row.counterparty or row.description }}<small>{{ row.date }}</small></span><b class="num">{{ row.amount|abs|money(False, 0) }}</b></li>{% endfor %}</ul>{% endif %}
+  <a class="btn" href="{{ answer.href }}">{{ 'Open in Transactions'|tr(locale) }}</a>
+</section>{% endif %}
+{% if query and not payments and not money and not pages %}<p class="empty">{{ 'Nothing matches “{q}”.'|tr(locale, q=query) }}</p>{% endif %}{# empty search: the field's placeholder already says what to type #}
 {% if payments %}
 <section class="phone-section" aria-labelledby="search-payments">
   <header class="phone-section-head"><h2 id="search-payments">{{ 'Payments'|tr(locale) }}</h2>{% if payments_total > payments|length %}<a class="phone-quiet" href="{{ see_all }}">{{ 'See all {n}'|tr(locale, n=payments_total) }}</a>{% endif %}</header>

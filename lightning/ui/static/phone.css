@@ -657,9 +657,9 @@ html.phone .iso-date-control:not(#_) { grid-template-columns: minmax(0, 1fr) 48p
    with one calm sentence and the seam, worded tabs, and a tab bar of five words with Add in its middle. */
 .phone-appbar-title { font: 700 17px/1.15 var(--display); color: var(--c-ink); overflow-wrap: break-word; margin-left: 2px; }
 .phone-appbar-icons { margin-left: auto; }
-.phone-body:has(.phone-appbar-title) .phone-header h1 { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-.phone-body:has(.phone-appbar-title) .phone-header:not(:has(> :not(h1))) { margin: 0; }
-.phone-body:has(.phone-appbar-title) .phone-header:not(:has(> :not(h1)))::after { display: none; }
+.phone-body:has(.phone-appbar-title:not([data-section])) .phone-header h1 { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.phone-body:has(.phone-appbar-title:not([data-section])) .phone-header:not(:has(> :not(h1))) { margin: 0; }
+.phone-body:has(.phone-appbar-title:not([data-section])) .phone-header:not(:has(> :not(h1)))::after { display: none; }
 .main.phone-content { padding-bottom: calc(var(--c-tabbar) + env(safe-area-inset-bottom) + 40px); }
 
 /* The tab bar: Overview, Budget, Add, Transactions, More. Every slot carries its word; the chosen one is Ink with a
@@ -1426,7 +1426,8 @@ html.phone .phone-content .phone-hero .phone-hero-label { display: inline-flex; 
 html.phone .phone-content .phone-hero .phone-hero-label .chevron { width: 16px; height: 16px; }
 
 /* Activity and To review v2.0 (IV-11M7): a segmented track, a white search field, chips that wrap, a round-button
-   month stepper, In and Out wells, the review's progress and its card. */
+   month stepper, In and Out wells, the review's progress and its card. The search field stays white on the page wash:
+   an A16 exception the owner chose (2026-12-02), since a soft well there all but disappears. */
 html.phone .phone-content .phone-track { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 16px; background: var(--c-track); }
 html.phone .phone-content .phone-track .phone-chip { justify-content: center; min-height: 40px; border: 0; border-radius: 12px; background: none; color: var(--c-muted); font-weight: 600; box-shadow: none; }
 html.phone .phone-content .phone-track .phone-chip.is-chosen { background: var(--v2-card); color: var(--c-ink); font-weight: 700; box-shadow: 0 1px 3px rgba(10, 36, 66, .14); }
@@ -1748,3 +1749,62 @@ html.phone .phone-content .phone-segment > a > span { padding: 4px 8px; text-ali
 html.phone .plan-weekend:not(#_) { flex-wrap: wrap; max-width: 100%; }
 html.phone .plan-weekend .planner-mode-seg:not(#_) { display: flex; flex-wrap: wrap; max-width: 100%; }
 html.phone .plan-weekend .planner-mode-seg span:not(#_) { white-space: normal; }
+/* A form straight on the page sits on one card, as a sheet does (C09): its soft wells vanished on the page wash.
+   A card inside it loses its own surface (A16: never a card in a card). */
+html.phone .phone-content > .phone-form:not(.plan-delete):not(#_) { margin: 16px 0 0; padding: 16px; border-radius: 24px; background: var(--v2-card);
+  border: 1px solid var(--v2-edge); box-shadow: var(--v2-shadow); }
+html.phone .phone-content > .phone-form :is(.phone-section, .card, .phone-card):not(#_):not(.x_) { margin: 16px 0 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; overflow: visible; }
+html.phone .phone-content > .phone-form .phone-section > .phone-section-head:not(#_):not(.x_) { min-height: 0; margin: 0; padding: 0; background: none; }
+/* Search › the answer as the page's Lead (C06.2): the largest payments in one white well, then the way to Transactions. */
+html.phone .phone-content .search-answer-hero { margin: 16px 0 0; }
+html.phone .search-answer-hero .search-answer-rows:not(#_) { display: grid; gap: 0; margin: 14px 0 0; padding: 4px 14px; list-style: none; border-radius: 16px; background: var(--v2-hero-well); }
+html.phone .search-answer-hero .search-answer-rows li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; border-top: 1px solid var(--v2-edge); }
+html.phone .search-answer-hero .search-answer-rows li:first-child { border-top: 0; }
+html.phone .search-answer-hero .search-answer-rows span { display: flex; flex-direction: column; font-size: 14px; font-weight: 600; }
+html.phone .search-answer-hero .search-answer-rows small { font-size: 12.5px; font-weight: 500; color: var(--c-muted); }
+html.phone .search-answer-hero .btn { margin: 14px 0 0; }
+/* Chips straight on the page wash (Record a buy's kinds): white with an edge, as Add's chips, so they read as choices. */
+html.phone .phone-content > .phone-cat-chips .phone-chip:not(.is-chosen):not(#_) { border: 1px solid var(--v2-edge); background: var(--v2-card); }
+html.phone .phone-content > .phone-cat-chips { margin: 16px 0 0; }
+/* A row's name that opens its own page (Prices › a holding): the row's name, not an underlined sentence link (C08). */
+html.phone .phone-row .phone-row-name:not(#_) { color: var(--c-ink); font-weight: 600; text-decoration: none; }
+/* Holding › Count in free cash: the way to the investment's default is the card's last row, not a loose underlined link. */
+html.phone .phone-content :is(.holding-cash-default, .phone-link-row):not(#_) { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin: 8px 0 0;
+  border-top: 1px solid var(--v2-edge); color: var(--c-ink); font-weight: 600; text-decoration: none; }
+html.phone .phone-content :is(.holding-cash-default, .phone-link-row)::after { content: ""; width: 8px; height: 8px; border: solid var(--c-muted); border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+html[dir="rtl"].phone .phone-content :is(.holding-cash-default, .phone-link-row)::after { transform: rotate(135deg); }
+/* Rows straight on the page (Reports and reviews, Data checks, Held for others…) sit in one list card (C08.2). */
+html.phone .phone-content > .phone-rows:not(#_) { margin: 16px 0 0; padding: 0 16px; border-radius: 24px; background: var(--v2-card);
+  border: 1px solid var(--v2-edge); box-shadow: var(--v2-shadow); }
+html.phone .phone-content > .phone-rows > .phone-row:first-child { border-top: 0; }
+/* A tick box in a phone form sits beside its words, not stretched to a full-width well above them (C09). */
+html.phone .phone-form label:has(> input[type="checkbox"]):not(.switch):not(#_) { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+html.phone .phone-form label:not(.switch) > input[type="checkbox"]:not(#_) { flex: none; width: 20px; min-height: 20px; height: 20px; margin: 0; padding: 0; accent-color: var(--c-nile); }
+/* Add › More options shows one arrow, its own (the shared details arrow doubled it). */
+html.phone .phone-more > summary::after { display: none !important; }
+/* Add › Pay a bill is a pill with the bill mark, as Paste a bank SMS, not a lone word between the form and the keypad. */
+html.phone .phone-shortcuts .phone-pay-bill { gap: 8px; min-height: 44px; margin: 8px 0 0; text-decoration: none; }
+html.phone .phone-shortcuts .phone-pay-bill svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* Ticks and radios wear Nile Ink, not the browser's blue (A03: blue is information only). */
+html.phone :is(input[type="radio"], input[type="checkbox"]) { accent-color: var(--c-nile); }
+html.phone .phone-form .phone-row > input[type="radio"]:not(#_) { flex: none; width: 20px; min-height: 20px; height: 20px; margin: 0; padding: 0; }
+html.phone .search-answer-hero .phone-lead:not(#_) { text-align: start; }
+/* Target allocation (3AY16): each level's current share as a bar, its target a tick; holdings named quietly, not as underlined links. */
+html.phone .phone-targets .phone-row > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+html.phone .phone-targets .phone-target-name { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+html.phone .phone-targets .phone-row small a:not(#_) { color: var(--c-ink-2); text-decoration: none; }
+html.phone .phone-target-track { position: relative; display: block; margin: 6px 0 2px; overflow: visible; }
+html.phone .phone-target-track em { position: absolute; top: -3px; width: 2px; height: 14px; border-radius: 1px; background: var(--c-ink); }
+html.phone .phone-targets .row-field-unit { flex: none; width: 92px; }
+/* Licences: the parts list opens from one row; a long licence name wraps instead of being cut. */
+html.phone .licence-parts > summary.phone-row { min-height: 52px; border-top: 0; cursor: pointer; list-style: none; font-weight: 700; }
+html.phone .licence-parts > summary::-webkit-details-marker { display: none; }
+html.phone .licence-rows .phone-row > b:not(#_) { max-width: 55%; white-space: normal; text-align: end; overflow-wrap: anywhere; }
+/* Reserves › Could also use: the label over what it holds, one row that opens (no line starting with a dot). */
+html.phone .emergency-liquidity-context > summary:not(#_) { display: flex; flex-direction: column; gap: 2px; min-height: 48px; padding: 10px 0; border-top: 1px solid var(--v2-edge); }
+html.phone .emergency-liquidity-context > summary b { color: var(--c-ink); font-size: 14px; }
+html.phone .emergency-liquidity-context .elc-sep { display: none; }
+/* A "?" is a 44 px target (C05.1); the drawn circle stays 20 px and the extra space overlaps its neighbours, not the line. */
+html.phone .info-tip:not(#_):not(.x_) { width: 44px !important; height: 44px !important; min-height: 44px !important; margin: -12px -10px !important; border: 0; vertical-align: middle;
+  background: radial-gradient(circle, var(--v2-card) 0 9px, var(--v2-edge) 9.5px 10.5px, transparent 11px); color: var(--c-ink-2); font-size: 12px; font-weight: 800; }
+html.phone .licence-parts > summary.phone-row > b { margin-inline-start: auto; margin-inline-end: 8px; }

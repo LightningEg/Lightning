@@ -3,7 +3,7 @@
 {% from "phone/partials/sheet.html" import sheet with context %}
 <section class="phone-section health-settings" aria-labelledby="hs-limits"><header class="phone-section-head"><h2 id="hs-limits">{{ 'Financial health limits'|tr(locale) }}</h2></header>
   <div class="phone-rows">{% for limit in health_limits %}{% set good = ('Good minimum' if limit.direction == 'minimum' else 'Good maximum')|tr(locale) %}{% set alert = ('Needs you below' if limit.direction == 'minimum' else 'Needs you above')|tr(locale) %}
-    {% set row %}<span>{{ limit.label|tr(locale) }}<small>{{ ('Good is at least' if limit.direction == 'minimum' else 'Good is at most')|tr(locale) }} {% if limit.no_limit %}{{ 'No limit'|tr(locale) }}{% else %}{{ limit.value if limit.value is not none else '—' }} {{ limit.unit }}{% endif %}</small></span><b>{{ chevron() }}</b>{% endset %}
+    {% set row %}<span>{{ limit.label|tr(locale) }}<small>{% if limit.no_limit %}{{ 'No limit'|tr(locale) }}{% else %}{{ ('Good is at least' if limit.direction == 'minimum' else 'Good is at most')|tr(locale) }} {{ limit.value if limit.value is not none else '—' }} {{ limit.unit }}{% endif %}</small></span><b>{{ chevron() }}</b>{% endset %}
     {% call sheet(limit.label|tr(locale), row) %}
     <form class="phone-form phone-fields" method="post" action="/settings/financial-health-limit"><input type="hidden" name="key" value="{{ limit.key }}"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
       <label>{{ good }} ({{ limit.unit }})<input id="health-limit-{{ limit.key }}" name="value" type="number" min="0" step="0.1" value="{{ limit.value if limit.value is not none else '' }}" {{ 'readonly' if limit.good_locked }}></label>

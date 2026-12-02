@@ -74,11 +74,10 @@ def test_the_hero_is_due_before_payday_and_before_payday_lists_its_bills(c, week
     assert "Due before payday" in hero and f"{due:,.0f} <small>EGP</small>" in hero and "Covered." in hero
     assert "Coming in · 30 days" in hero and 'class="phone-timeline"' in hero
     line = _due(html)
-    assert "Due before payday" in line and f"{due:,.0f} EGP" in line and line in _coming(html)
-    assert "12,770" in line  # Landlord 12,000 + Streaming 120 + Internet's October 650
+    assert line in _coming(html) and f"{due:,.0f}" in _coming(html)   # 12,770: Landlord 12,000 + Streaming 120 + Internet's 650
+    # Owner, 2026-12-02: Before payday says only what the hero and its header do not: no figure, count or "All covered".
     text = _text(line)
-    assert "3 payments until 25 Oct." in text and "All covered by free cash." in text
-    assert "1 payment is already late." in text
+    assert text == "1 payment is already late.", text
     # The hero sits above the worded tabs, which sit right above Before payday.
     assert html.index('class="phone-hero phone-plan-hero"') < html.index('class="section-bar"') < html.index('class="phone-section is-rose phone-plan-coming"')
     assert html.count('class="phone-hero ') == 1
@@ -116,8 +115,9 @@ def test_short_free_cash_says_by_how_much(c, setup, monkeypatch):
           laptop=("Laptop", "BILL", "90000", "2026-10-12", {}))
     html = _phone(c).get("/plan").text
     free = c.forecaster.forecast(DAY).free_cash
-    assert f"Free cash is {90000 - free:,.0f} short of what is due." in _text(_due(html))
+    assert f"Free cash is {90000 - free:,.0f} short of what is due." in _text(_hero(html))
     assert "Short." in _hero(html)   # IV-11M6: the hero's verdict
+    assert 'id="plan-due"' not in html   # the short hero already lists every sentence (owner, 2026-12-02)
 
 
 def test_no_income_date_reads_the_next_three_months_and_nothing_planned_asks_for_bills(c, setup, monkeypatch):
@@ -127,7 +127,7 @@ def test_no_income_date_reads_the_next_three_months_and_nothing_planned_asks_for
     assert "Add your bills, subscriptions, income and loans on Recurring" in _coming(empty)
     _plan(c, rent=("Landlord", "BILL", "12000", "2026-10-10", {}))
     html = _phone(c).get("/plan").text
-    assert "payments in the next 3 months." in _text(_due(html)) or "1 payment in the next 3 months." in _text(_due(html))
+    assert "bill" in _coming(html).split("</header>")[0] and 'id="plan-due"' not in html   # the count is the header's (owner, 2026-12-02)
     assert 'class="phone-row phone-plan-row' in _coming(html) and "Payday" not in _coming(html)
 
 

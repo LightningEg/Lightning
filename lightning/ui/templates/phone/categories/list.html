@@ -3,7 +3,7 @@
 {% extends "base.html" %}
 {% from "phone/partials/sheet.html" import sheet with context %}
 {% block title %}Categories{% endblock %}
-{% block heading %}<h1>{{ 'Categories'|tr(locale) }}</h1><p class="phone-note">{{ 'Categories · why money moved'|tr(locale) }}</p>{% endblock %}
+{% block heading %}<h1>{{ 'Categories'|tr(locale) }}</h1>{% endblock %}
 {% block content %}
 {% set session = request.state.session_token|default('') %}
 {% macro fields(cat, level) %}

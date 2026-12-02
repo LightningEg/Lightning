@@ -32,9 +32,11 @@
 </section>{% endfor %}
 {% set sm = savings_summary %}{% set values = trends|map(attribute='savings_rate')|list %}
 <section class="phone-section" aria-labelledby="health-over-time-heading"><header class="phone-section-head"><h2 id="health-over-time-heading">{{ fig.savings_rate.label }} {{ 'over time'|tr(locale) }}</h2><span>{{ trends[0].month }} · {{ savings_month }}</span></header>
-  {% if sm %}<p><b>{{ '%.1f'|format(sm.last) }}%</b> <span class="phone-note">{{ 'in {month}'|tr(locale, month=sm.last_month) }} · {{ 'lowest {value}% in {month}'|tr(locale, value='%.1f'|format(sm.low), month=sm.low_month) }}</span></p>{% endif %}
+  {% if sm %}<p><b>{{ '%.1f'|format(sm.last) }}%</b> <span class="phone-note">{{ 'in {month}'|tr(locale, month=sm.last_month) }}{% if sm.low_month != sm.last_month %} · {{ 'lowest {value}% in {month}'|tr(locale, value='%.1f'|format(sm.low), month=sm.low_month) }}{% endif %}</span></p>{% endif %}
   {% if savings_spark.points and values|reject('none')|list|length >= 2 %}<div class="health-spark">{{ sparkline(savings_spark, 'in', fig.savings_rate.label ~ ' ' ~ 'over six completed months'|tr(locale)) }}</div>{% else %}<p class="phone-note">{{ 'Not enough completed months to draw a line yet.'|tr(locale) }}</p>{% endif %}
-  <div class="phone-rows">{% for month in trends|reverse %}<div class="phone-row"><span>{{ month.month }}</span><b>{% if month.gap %}{{ month.gap }}{% elif month.savings_rate is none %}{{ 'Unavailable'|tr(locale) }}{% else %}{{ '%.1f'|format(month.savings_rate) }}%{% endif %}</b></div>{% endfor %}</div>
+  {# Months before the first one with a rate say nothing ("Unavailable" four times); the list starts at the first known month. #}
+  {% set known = namespace(first=trends|length) %}{% for month in trends %}{% if known.first == trends|length and (month.gap or month.savings_rate is not none) %}{% set known.first = loop.index0 %}{% endif %}{% endfor %}
+  <div class="phone-rows">{% for month in trends[known.first:]|reverse %}<div class="phone-row"><span>{{ month.month }}</span><b>{% if month.gap %}{{ month.gap }}{% elif month.savings_rate is none %}{{ 'Unavailable'|tr(locale) }}{% else %}{{ '%.1f'|format(month.savings_rate) }}%{% endif %}</b></div>{% endfor %}</div>
 </section>
 <p class="phone-note health-limit-note">{{ 'Limits only compare figures you already have; they change no transactions, plans or reports. Change them behind the gear.'|tr(locale) }}</p>
 {% endblock %}
