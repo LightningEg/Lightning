@@ -449,6 +449,8 @@ input,select,textarea { min-height:40px; }
 .overview-disclosure summary,.overview-static-row { align-items:start; }
 .overview-disclosure summary b,.overview-static-row b { max-width:44%; overflow-wrap:anywhere; }
 }
+.register-pagination {display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:12px 0 20px}
+.register-pagination span {margin-right:auto}
 .import-map-form [data-amount-fields][hidden] {display:none!important}
 .import-map-form .field-pair { display:flex; flex-direction:column; gap:6px; min-width:0; }
 .import-map-form .check { display:flex; align-items:center; gap:8px; color:var(--ink-2); }
