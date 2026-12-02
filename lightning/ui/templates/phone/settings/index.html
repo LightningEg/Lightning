@@ -3,7 +3,9 @@
    (?section=budget, currencies, zakat, targets, financial-health) is its phone part; the rest is the shared page. #}
 {% extends "settings/index.html" %}
 {% block top_actions %}{% endblock %}
-{% block heading %}{% if section in ('', 'general') %}<h1 class="sr-only">{{ 'Settings'|tr(locale) }}</h1>{% else %}{{ super() }}{% endif %}{% endblock %}
+{# A section names itself in the app bar (the bar said only "Settings", over an empty header). #}
+{% block phone_title %}{{ (({'budget': 'Budget settings', 'currencies': 'Currencies', 'zakat': 'Zakat settings', 'financial-health': 'Financial health', 'targets': 'Target allocation'}).get(section) or 'Settings')|tr(locale) }}{% endblock %}
+{% block heading %}<h1{% if section in ('', 'general') %} class="sr-only"{% endif %}>{{ (({'budget': 'Budget settings', 'currencies': 'Currencies', 'zakat': 'Zakat settings', 'financial-health': 'Financial health', 'targets': 'Target allocation'}).get(section) or 'Settings')|tr(locale) }}</h1>{% endblock %}
 {# Sale factors and configured classes (section=valuations) keep the shared page; these two lists are the phone's. #}
 {% block factor_list %}
 <div class="phone-rows factor-phone-rows">{% for g in factor_groups %}{% for row in [g.root] + g.children %}
