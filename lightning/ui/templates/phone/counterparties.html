@@ -29,7 +29,7 @@
 </div>
 {% if parties %}
 {% if merge_choices|default([]) %}<datalist id="merge-parties">{% for other in merge_choices %}<option value="{{ other.name }}" data-pick="counterparty:{{ other.id }}">{% endfor %}</datalist>{% endif %}
-<section class="phone-section" aria-labelledby="cp-list"><header class="phone-section-head"><h2 id="cp-list">{{ "Find and correct names"|tr(locale) }}</h2><span>{{ parties|length }} / {{ total_parties }}</span></header>
+<section class="phone-section" aria-labelledby="cp-list"><header class="phone-section-head"><h2 id="cp-list">{{ "Find and correct names"|tr(locale) }}</h2>{% if parties|length < total_parties %}<span>{{ parties|length }} / {{ total_parties }}</span>{% endif %}</header>
 <div class="phone-rows">{% for party in parties %}{% set aliases = aliases_by_id.get(party.id, []) %}
   {% set learned = (usual or {}).get(party.name) %}{% set learned_label = category_labels.get(learned.category_id) if learned else none %}{% set own_label = category_labels.get(party.default_category_id) if party.default_category_id else none %}
   {% set row %}<span>{{ party.name }}<small>{% if party.kind == 'PERSON' %}{{ 'Person'|tr(locale) }} · {% elif party.kind == 'BUSINESS' %}{{ 'Business'|tr(locale) }} · {% endif %}{% if own_label %}{{ own_label.split(' › ')[-1]|tr(locale) }}{% elif learned_label %}{{ 'Learned'|tr(locale) }}: {{ learned_label.split(' › ')[-1]|tr(locale) }}{% else %}{{ 'No default'|tr(locale) }}{% endif %}{% if aliases %} · {{ aliases|length }} {{ 'Alias'|tr(locale) }}{% endif %}{% if not party.active %} · {{ 'Archived'|tr(locale) }}{% endif %}</small></span><b>{{ chevron() }}</b>{% endset %}

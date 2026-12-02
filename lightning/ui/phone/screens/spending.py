@@ -19,8 +19,11 @@ def _compare(label: str, now: Decimal, then: Decimal | None, first, last) -> dic
     if then is None:
         return {"label": label, "text": "nothing to compare yet", "tone": "flat"}
     diff = change(now, then)
-    pct = f" · {change_percent(now, then):.0f}%" if then else ""
-    return {"label": label, "text": f"{'+' if diff > 0 else '−' if diff < 0 else ''}{fmt(abs(diff), 0)}{pct}",
+    sign = "+" if diff > 0 else "−" if diff < 0 else ""
+    # The share in brackets with its own sign: "+5 · 0%" read as a decimal point (phone audit, 2026-12-02).
+    share = abs(change_percent(now, then)) if then else None
+    pct = f" ({sign if round(share) else ''}{share:.0f}%)" if share is not None else ""
+    return {"label": label, "text": f"{sign}{fmt(abs(diff), 0)}{pct}",
             "tone": "flat" if partial_months(first, last) else ("up" if diff > 0 else "down" if diff < 0 else "flat")}
 
 

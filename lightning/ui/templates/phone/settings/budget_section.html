@@ -8,8 +8,9 @@
     <label>{{ "Set by hand (optional)"|tr(locale) }}<input name="manual_income" inputmode="decimal" value="{{ manual_income }}" placeholder="{{ 'Use recorded income'|tr(locale) }}"></label>
     <input type="hidden" name="income_from_recurring_shown" value="1"><label class="import-check"><input type="checkbox" name="income_from_recurring" value="1" {{ 'checked' if income_from_recurring }}> <span>{{ "Plan with the income in"|tr(locale) }} <a href="/plan/recurring">{{ 'Recurring'|tr(locale) }}</a> {{ "instead of the average"|tr(locale) }}</span></label>
     {% if income_basis %}<p class="phone-note">{{ 'Planning on {amt} a month from {month}'|tr(locale, amt=income_basis[1]|money(False, 0), month=income_basis[0]|month(locale)) }} <button class="btn small" formaction="/budget/raise" name="choice" value="average">{{ 'Count the average again'|tr(locale) }}</button></p>{% endif %}
+    {% if income_categories %}{# no income category to tick: the label and an empty list said nothing #}
     <p class="phone-note">{{ "Recurring income counted in the average · the same as"|tr(locale) }} <a href="/categories">{{ 'Recurring'|tr(locale) }}</a> {{ "on Categories"|tr(locale) }}</p>
-    <div class="phone-rows">{% for category in income_categories %}<label class="phone-row"><span>{{ category.name|tr(locale) }}</span><input type="checkbox" name="income_category" value="{{ category.id }}" {{ 'checked' if category.id in selected_income }}></label>{% else %}<p class="phone-note">{{ "No income categories yet."|tr(locale) }}</p>{% endfor %}</div>
+    <div class="phone-rows">{% for category in income_categories %}<label class="phone-row"><span>{{ category.name|tr(locale) }}</span><input type="checkbox" name="income_category" value="{{ category.id }}" {{ 'checked' if category.id in selected_income }}></label>{% endfor %}</div>{% endif %}
   </section>
   <section class="phone-section">{% include 'phone/settings/_emergency_basis.html' %}</section>
   <section class="phone-section" aria-labelledby="bs-oneoff"><header class="phone-section-head"><h2 id="bs-oneoff">{{ "Categories outside the budget"|tr(locale) }}</h2></header>

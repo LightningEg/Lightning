@@ -67,14 +67,15 @@ def _phone_cash(c, f, next_payments, late, position, day) -> dict:
         {(payday_payment.item.id, payday_payment.due_date)} if payday_payment else set())
     rest = [row(p) for p in next_payments if p.due_date > as_of and (p.item.id, p.due_date) not in shown]
 
-    # The hero's sentences: how many, whether free cash covers them, whether any are late.
+    # The hero's sentences: how many, whether free cash covers them, whether any are late. `repeat` marks the ones
+    # Before payday's header and the hero's "Covered." already say (owner, 2026-12-02: only what is new there).
     count = len(f.payments_before_income)
     if until:
         lines = [sentence("Nothing is due before {date}.", date=until) if not count else
-                 sentence("1 payment until {date}." if count == 1 else "{n} payments until {date}.", n=count, date=until)]
+                 dict(sentence("1 payment until {date}." if count == 1 else "{n} payments until {date}.", n=count, date=until), repeat=True)]
     else:
         lines = [sentence("Nothing is due in the next 3 months.") if not count else
-                 sentence("1 payment in the next 3 months." if count == 1 else "{n} payments in the next 3 months.", n=count)]
+                 dict(sentence("1 payment in the next 3 months." if count == 1 else "{n} payments in the next 3 months.", n=count), repeat=True)]
     # Nothing before payday but bills just after it (Audit 10, F15): name the next one, so "0" does not read as
     # nothing to pay.
     following = min((p for p in next_payments if p.due_date > as_of and not p.item.is_income
@@ -88,7 +89,7 @@ def _phone_cash(c, f, next_payments, late, position, day) -> dict:
         elif from_free_cash < due:
             lines.append(sentence("Covered by free cash and money set aside for bills."))
         else:
-            lines.append(sentence("All covered by free cash."))
+            lines.append(dict(sentence("All covered by free cash."), repeat=True))
     if late:
         lines.append(sentence("1 payment is already late." if len(late) == 1 else "{n} payments are already late.", n=len(late)))
 

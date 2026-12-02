@@ -1426,7 +1426,8 @@ html.phone .phone-content .phone-hero .phone-hero-label { display: inline-flex; 
 html.phone .phone-content .phone-hero .phone-hero-label .chevron { width: 16px; height: 16px; }
 
 /* Activity and To review v2.0 (IV-11M7): a segmented track, a white search field, chips that wrap, a round-button
-   month stepper, In and Out wells, the review's progress and its card. */
+   month stepper, In and Out wells, the review's progress and its card. The search field stays white on the page wash:
+   an A16 exception the owner chose (2026-12-02), since a soft well there all but disappears. */
 html.phone .phone-content .phone-track { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 16px; background: var(--c-track); }
 html.phone .phone-content .phone-track .phone-chip { justify-content: center; min-height: 40px; border: 0; border-radius: 12px; background: none; color: var(--c-muted); font-weight: 600; box-shadow: none; }
 html.phone .phone-content .phone-track .phone-chip.is-chosen { background: var(--v2-card); color: var(--c-ink); font-weight: 700; box-shadow: 0 1px 3px rgba(10, 36, 66, .14); }

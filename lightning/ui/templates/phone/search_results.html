@@ -9,7 +9,7 @@
   {% if answer.rows %}<ul class="search-answer-rows">{% for row in answer.rows %}<li><span>{{ row.counterparty or row.description }}<small>{{ row.date }}</small></span><b class="num">{{ row.amount|abs|money(False, 0) }}</b></li>{% endfor %}</ul>{% endif %}
   <a class="btn" href="{{ answer.href }}">{{ 'Open in Transactions'|tr(locale) }}</a>
 </section>{% endif %}
-{% if query and not payments and not money and not pages %}<p class="empty">{{ 'Nothing matches “{q}”.'|tr(locale, q=query) }}</p>{% elif not query %}<p class="phone-note">{{ 'Search a payee, a category or an amount. Pages and actions are below.'|tr(locale) }}</p>{% endif %}
+{% if query and not payments and not money and not pages %}<p class="empty">{{ 'Nothing matches “{q}”.'|tr(locale, q=query) }}</p>{% endif %}{# empty search: the field's placeholder already says what to type #}
 {% if payments %}
 <section class="phone-section" aria-labelledby="search-payments">
   <header class="phone-section-head"><h2 id="search-payments">{{ 'Payments'|tr(locale) }}</h2>{% if payments_total > payments|length %}<a class="phone-quiet" href="{{ see_all }}">{{ 'See all {n}'|tr(locale, n=payments_total) }}</a>{% endif %}</header>

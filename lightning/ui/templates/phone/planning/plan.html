@@ -1,5 +1,5 @@
 {# Cash planning on a phone (phone overhaul 2026-10-22, "What leaves before payday, and am I covered?"): the Safe to spend
-   hero, as on the PC (IV-12P), the worded tabs, then Coming up: Due before payday with its coverage sentences and a
+   hero, as on the PC (IV-12P), the worded tabs, then Coming up: Before payday with only the sentences the hero does not say and a
    dated list of what leaves before payday,
    late ones first, ending with payday so the gap is plain; Free cash and Reserves as two tiles. Below, the figure's
    working (how Safe to spend is worked out), then the forecast, the months ahead and what is promised, each one row that opens
@@ -46,7 +46,8 @@
 
 {% if cash.now or cash.ahead %}<section class="phone-section is-rose phone-plan-coming" id="plan-next" aria-labelledby="coming-section">
   <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2"/></svg></span><span class="phone-head-text"><h2 id="coming-section">{{ 'Before payday'|tr(locale) }}</h2><small>{{ ('1 bill' if cash.bill_count == 1 else '{n} bills')|tr(locale, n=cash.bill_count) }} · {{ cash.due|money }}</small></span><a class="phone-quiet" href="/plan/upcoming">{{ 'Calendar'|tr(locale) }}{{ chevron() }}</a></header>
-  {% if cash.due or cash.lines %}<p class="phone-note" id="plan-due">{{ fig.payments_before_next_income.label }} <b>{{ cash.due|money }} {{ base }}</b>{% for s in cash.lines %} {{ s.text|tr(locale, **s['values'])|keep_dates }}{% endfor %}</p>{% endif %}
+  {# Owner, 2026-12-02: only what the hero and this header do not already say; a short hero lists every sentence. #}
+  {% set extra = cash.lines|rejectattr('repeat')|list if cash.covered else [] %}{% if extra %}<p class="phone-note" id="plan-due">{% for s in extra %}{{ ' ' if not loop.first }}{{ s.text|tr(locale, **s['values'])|keep_dates }}{% endfor %}</p>{% endif %}
   <div class="phone-rows">{% for r in cash.now %}{{ plan_row(r) }}{% endfor %}{% for r in cash.ahead %}{{ plan_row(r) }}{% endfor %}</div>
 </section>{% elif has_items and (cash.rest or cash.payday) %}{{ after_payday(True) }}
 {% elif has_items %}<section class="phone-section is-rose phone-plan-coming" id="plan-next" aria-labelledby="coming-section"><header class="phone-section-head"><span class="phone-head-text"><h2 id="coming-section">{{ 'Before payday'|tr(locale) }}</h2></span><a class="phone-quiet" href="/plan/upcoming">{{ 'Calendar'|tr(locale) }}{{ chevron() }}</a></header>
