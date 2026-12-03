@@ -39,6 +39,7 @@ Audits and reviews of a specific source snapshot. Active work lives in
 | r40 | [Next milestone: one money plan. Usability, readability and the links between features](7-planning-import-and-search/r40-one-money-plan/report.md) | 2026-11-27 | audit | none |
 | r41 | [The next big thing for Lightning: the payday plan that fills itself](7-planning-import-and-search/r41-the-next-big-thing/report.md) | 2026-11-27 | research | none |
 | r42 | [Update survival and mixed phone/PC versions](2-safe-for-real-money/r42-update-survival/report.md) | 2026-11-27 | audit | 2AI |
+| r43 | [Budget as a user lives it: need, understanding, clicks, then the look](12-desktop-ux/r43-budget-need-understand-clicks/report.md) | 2026-12-03 | audit | 12AN, 12AO, 12AP, 12AQ, 12AR |
 
 
 ## Create and maintain a report
