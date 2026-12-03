@@ -212,3 +212,61 @@ def test_entry_form_posts_each_event(inv):
     assert client.get(f"/investments/holding/{comi.id}?account={second.id}").status_code == 200
     assert client.get("/investments").status_code == 200
     assert client.get(f"/accounts/{thndr.id}").status_code == 200
+
+
+def test_old_fifo_move_keeps_purchase_dates_and_basis_through_later_sale(inv):
+    c, source, target, asset = inv
+    for account in (source, target):
+        c.accounts.set_cost_method(account.id, "fifo")
+    c.investments.buy("2026-09-10", source.id, asset.id, 100, 70)
+    c.investments.add_holding(target.id, asset.id, 10, 800, "2026-09-05")
+    txn = c.investments.move_units("2026-09-15", source.id, target.id, asset.id, 110)
+    assert sorted(line.amount for line in txn.lines) == [-5700, 5700]
+    # Simulate the older average-cost writer which moved 110 x 60.
+    with c.db.transaction():
+        c.db.execute("UPDATE ledger_entries SET amount_e6=sign(quantity_e6)*6600000000, "
+                     "amount_base_e6=sign(quantity_e6)*6600000000 WHERE transaction_id=?", (txn.id,))
+    c.investments.sell("2026-09-16", target.id, asset.id, 105, 90)
+    assert position(c, target, asset).realized == 105 * 90 - (100 * 50 + 5 * 80)
+    assert position(c, source, asset).cost_basis == 6300
+    assert position(c, target, asset).cost_basis == 5 * 80 + 10 * 70
+    assert report(c)["realized"] == position(c, target, asset).realized
+    c.assets.set_price(asset.id, "2026-09-30", 90)
+    assert c.reevaluations.process_date("2026-09-30", "MONTH_END")
+    assert c.db.scalar("SELECT e.return_base_e6 FROM reevaluation_entries e JOIN reevaluation_periods p "
+                       "ON p.id=e.period_id WHERE p.reason='MONTH_END' AND p.date='2026-09-30' AND e.account_id=?",
+                       (source.id,)) == (90*90 - 6300)*1_000_000
+
+
+def test_internal_move_and_withholding_do_not_inflate_return_denominator(inv):
+    c, source, target, asset = inv
+    c.assets.set_price(asset.id, "2026-10-01", 60)
+    c.investments.dividend("2026-10-01", source.id, asset.id, 100, tax=20)
+    before = c.investments.portfolio("2026-10-01").display_return.percent
+    assert before == (6000 - 5000 + 80) * D(100) / 5000
+    c.investments.move_units("2026-10-02", source.id, target.id, asset.id, 40)
+    after = c.investments.portfolio("2026-10-02")
+    assert after.display_return.percent == before
+    assert sum(h.owned_invested for h in after.positions if h.asset_id == asset.id) == 5000
+
+
+def test_usd_move_keeps_original_fx_and_leaves_custody_alone(c):
+    c.currencies.register("USD")
+    a, b = [c.account_flows.open_account(n, "BROKERAGE", START, 0) for n in ("Sending", "Receiving")]
+    c.accounts.set_cost_method(a.id, "fifo")
+    src, dst = [c.accounts.add_pocket(account.id, "USD") for account in (a, b)]
+    assert src.cost_method == "fifo"
+    s = c.assets.create_investment("Foreign stock", "STOCK", "ZZZ", mic="XNAS", currency="USD")
+    c.fx.save("USD", START, 50)
+    c.investments.add_holding(src.id, s.id, 10, 1000, START)
+    dad = c.counterparties.create("Dad")
+    c.transactions.record_inflow("2026-09-02", src.id, 200, c.categories.get_by_code("EXP.WORK.SALARY").id, owner_id=dad)
+    c.investments.buy("2026-09-02", src.id, s.id, 1, 200, owner_id=dad)
+    c.fx.save("USD", "2026-09-03", 60)
+    for units in (4, 6):
+        txn = c.investments.move_units("2026-09-03", src.id, dst.id, s.id, units)
+        assert [(line.amount, line.amount_base) for line in txn.lines] == [
+            (-units * 100, -units * 5000), (units * 100, units * 5000)]
+    assert position(c, src, s).owned_quantity == 0
+    assert (position(c, src, s).quantity, position(c, src, s).cost_basis) == (1, 10000)
+    assert (position(c, dst, s).quantity, position(c, dst, s).cost_basis) == (10, 50000)

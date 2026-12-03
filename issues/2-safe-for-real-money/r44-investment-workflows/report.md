@@ -7,6 +7,24 @@ Scope: Lightning's own books, including buy and sell, brokerage cash, currency p
 
 **The largest error reproduced was a broker transfer that changed the recorded cost of ten shares from EGP 50,000 to EGP 2,500,000.** The shares and cash were correct. A check limited to balances or units would pass. In contrast, ordinary purchases and sales agreed with independent cash, unit, cost and realized-gain calculations in all 24 fresh-ledger scenarios.
 
+## Repairs on draft PR 843
+
+The findings below record the original audit. The repaired workflows produced these results on disposable ledgers.
+
+| Scenario | Verified outcome |
+|---|---|
+| Move FIFO shares between brokers | The first ten shares carried their original 1,000 cost. The sending account retained 2,000. A later sale at the receiving broker used the transferred purchase date, including when the recorded transfer contained the older average cost. |
+| Move USD shares after FX changes | Ten shares costing USD 1,000 at EGP 50/USD retained EGP 50,000 of basis after two transfers at a market rate of 60. A relative’s one share and EGP 10,000 basis stayed at the original broker. |
+| Separate cost, income and return | On 5,000 invested, market value of 6,000 and a dividend of 100 less 20 tax yielded 21.6%. Moving 40 of the 100 shares between brokers preserved that percentage. |
+| Sell a position at month-end | The sale checkpoint recorded +100 on X and month-end recorded +200 on Y. Two brokers selling the same stock at different prices retained separate gains, with a third gain for an owner who kept their shares. Voiding a sale restored the month-end entry. |
+| Correct a certificate rate | Changing 10% to 20% changed both the displayed value and the saved September checkpoint from 3,679 to 3,708. |
+| Retry a broker import | Retrying a 500 trade with a USD 2 commission left ten shares and USD 8 from USD 10. Paired devices agreed after sync. Distinct brokers can import identical trades. |
+| Reconcile a statement | The bundled IBKR sample ended at USD 907.90 and EUR 98.75. A statement reporting USD 909.90 showed a USD 2 difference. A missing positions section is disclosed. A supplied, empty positions section identified both holdings left on the ledger. |
+| Reconcile withholding | A separate tax row stays visible. A uniquely matching imported dividend on the same date can absorb the withholding once. Conflicting amounts, ambiguous dividends and different dates require review. |
+| Edit an asset or pocket | A cross-currency venue edit is rejected. New pockets inherit the broker’s current cost method. Existing pockets keep independently selectable methods, including after adoption. The broker register exposes the control on desktop and phone. |
+
+The calculations replay identifiable historical share transfers from posted purchases, sales and ownership records. Historical postings remain available for inspection. A statement is needed to recover a missing commission or tax. Running the probes on a temporary ledger does not establish how many live profiles are affected.
+
 ## Findings and acceptance cases
 
 Each example below was run on a disposable database. The probe uses application services and the IBKR CSV reader; it reads the checkpoint tables to inspect what posted. No financial records from users were examined. [Reproduction script](probe.py)

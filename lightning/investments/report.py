@@ -6,7 +6,7 @@ from lightning.accounts.domain import INVESTMENT_ACCOUNT_TYPES, AccountType
 from lightning.core.memo import request_cached
 from lightning.core.money import ZERO, from_e6
 
-from .lots import LotLine, build_lots, lot_type
+from .lots import LotLine, build_lots, lot_type, replay_transfers
 
 
 def investment_period(db, accounts, assets, reporting, start: str, end: str):
@@ -240,9 +240,10 @@ def build_investment_report(db, accounts, assets, reporting, start: str, end: st
                 "holdings": [], "investment_cash": ZERO, "missing": [], "at_cost": [], "cost": ZERO,
                 "value": ZERO, "unrealized": ZERO, "cash_flow_base": ZERO}
     rows = db.all(
-        f"SELECT le.*,t.type,t.ref,t.status,t.description,c.code AS category_code, "
+        f"SELECT le.*,fa.is_cash,t.id AS txn_id,t.type,t.ref,t.status,t.description,c.code AS category_code, "
         f"da.asset_id AS dividend_asset_id "
         f"FROM ledger_entries le JOIN transactions t ON t.id=le.transaction_id "
+        f"JOIN financial_assets fa ON fa.id=le.asset_id "
         f"LEFT JOIN categories c ON c.id=le.category_id "
         f"LEFT JOIN investment_dividend_assets da ON da.transaction_id=t.id "
         f"WHERE t.status='POSTED' AND t.type<>'VAL' AND le.owner_id IS NULL AND le.date<=? "
@@ -251,6 +252,8 @@ def build_investment_report(db, accounts, assets, reporting, start: str, end: st
         f"JOIN financial_assets fa ON fa.id=x.asset_id WHERE fa.is_cash=0 "
         f"OR x.account_id IN ({','.join('?' for _ in portfolio_ids)})) "
         f"ORDER BY le.date,t.id,le.line_no", (end, *sorted(portfolio_ids)))
+    if any(r["type"] == "TRF" and (r["memo"] or "").startswith("Move ") for r in rows):
+        rows = replay_transfers(rows, {a.id: a.cost_method for a in account_rows})
     # Metadata is stable for this read-only report invocation. Loading it once
     # avoids one SELECT per historical ledger row while keeping all results
     # local to this report (no cross-request invalidation concerns).
@@ -285,8 +288,8 @@ def build_investment_report(db, accounts, assets, reporting, start: str, end: st
             continue
         # (A reinvested dividend's units line is a purchase like any other; its income is counted above.)
         kind = lot_type(row["type"], row["description"])
-        pool_lines[key].append(LotLine(row["date"], kind, row["effect"], q, amount))
-        pool_native[key].append(LotLine(row["date"], kind, row["effect"], q, from_e6(row["amount_e6"])))
+        pool_lines[key].append(LotLine(row["date"], kind, row["effect"], q, amount, dict(row).get("opened")))
+        pool_native[key].append(LotLine(row["date"], kind, row["effect"], q, from_e6(row["amount_e6"]), dict(row).get("opened")))
     books = {}
     for key, lines in pool_lines.items():
         method = account_by_id[key[1]].cost_method
@@ -400,10 +403,10 @@ def _realized_between(rows, start, end, methods=None, cash_assets=frozenset()):
             continue
         # Caller rows include cash; only sale/buy/opening investment lines have signed units and no cash asset.
         kind = lot_type(row["type"], row["description"])
-        if kind not in ("BUY", "SEL", "OPN", "DIV", "SPL"):
+        if kind not in ("BUY", "SEL", "OPN", "DIV", "SPL") and not (kind == "TRF" and row["asset_id"] not in cash_assets):
             continue
         pools[(row["owner_id"], row["account_id"], row["asset_id"])].append(LotLine(
-            row["date"], kind, row["effect"], from_e6(row["quantity_e6"]), from_e6(row["amount_base_e6"])))
+            row["date"], kind, row["effect"], from_e6(row["quantity_e6"]), from_e6(row["amount_base_e6"]), dict(row).get("opened")))
     realized = ZERO
     for (owner_id, account_id, asset_id), lines in pools.items():
         method = "average" if asset_id in cash_assets else (methods or {}).get(account_id, "average")

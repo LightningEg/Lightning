@@ -4,6 +4,7 @@ from decimal import Decimal as D
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from lightning.core.errors import ValidationError
 from lightning.bootstrap import build
 from lightning.database.currencies import CurrencyRegistry
 from lightning.investments.broker_import import BrokerImport, read_ibkr
@@ -26,6 +27,7 @@ def transfer(c):
     for day, price in [("02", "100"), ("03", "200")]:
         c.investments.buy("2026-09-" + day, a.id, s.id, "10", price)
     c.investments.move_units("2026-09-04", a.id, b.id, s.id, "10")
+    assert {p.account_label: p.cost_basis for p in c.investments.portfolio("2026-09-04").open} == {"A": 2000, "B": 1000}
     print("FIFO cost after move", [(p.account_label, p.cost_basis) for p in c.investments.portfolio("2026-09-04").open])
 
 
@@ -49,7 +51,8 @@ def statements(c):
            b"Trades,Data,Stocks,AAA,EGP,10,-1000,0,2026-09-02\n")
     statement = read_ibkr(raw)
     for a in (first, second):
-        print("broker import", a.name, [r.status for r in parser.post(a.id, statement).rows])
+        assert parser.post(a.id, statement).count("posted") == 1
+        assert parser.post(a.id, statement).count("imported") == 1
     empty = read_ibkr(b"Statement,Header,Field Name,Field Value\nStatement,Data,Period,September 30 2026\n")
     print("no statement positions, existing ledger holding", parser.check_positions(first.id, empty))
     withholding = read_ibkr(b"Withholding Tax,Header,Currency,Date,Description,Amount\n"
@@ -58,12 +61,14 @@ def statements(c):
     multi = read_ibkr(raw.replace(b"Comm in EGP", b"Comm in USD").replace(b"1000,0,2026-09-02", b"500,2,2026-09-05"))
     for attempt in (1, 2):
         if attempt == 2:
+            CurrencyRegistry(c.db).register("USD")
             c.fx.save("USD", "2026-09-05", "50")
-            pocket = c.accounts.pocket_for(first, "USD")
+            pocket = c.accounts.pocket_for(first, "USD", create=True)
             c.transactions.record_inflow("2026-09-05", pocket.id, "10", c.categories.get_by_code("EXP.WORK.SALARY").id)
         print("foreign commission attempt", attempt, [(r.status, r.message) for r in parser.post(first.id, multi).rows])
 
 
+    assert c.reporting.account_balance(pocket.id, "2026-09-05") == 8
     print("USD cash after retry, expected 8", c.reporting.account_balance(pocket.id, "2026-09-05"))
 
 
@@ -105,13 +110,18 @@ def currency_transfer(c):
     c.investments.add_holding(src.id, asset.id, "10", "1000", "2026-09-02")
     c.investments.move_units("2026-09-03", src.id, dst.id, asset.id, "10")
     h = c.investments.portfolio("2026-09-03", dst.id).open[0]
+    assert h.cost_basis == 50000 and src.cost_method == "fifo"
     print("USD 1000 opening cost moved at 50 EGP/USD, destination base cost", h.cost_basis)
 
 
 def change_listing(c):
     a = c.assets.create_investment("Shares", "STOCK", "AAA", mic="XCAI")
-    edited = c.assets.update_investment(a.id, a.name, mic="XNAS")
-    print("move listing from Cairo to Nasdaq", edited.mic, edited.currency, edited.market_key)
+    try:
+        c.assets.update_investment(a.id, a.name, mic="XNAS")
+    except ValidationError:
+        assert c.assets.get_asset(a.id).mic == "XCAI"
+    else:
+        raise AssertionError("accepted a cross-currency listing edit")
 
 
 def corrected_terms(c):
@@ -126,6 +136,7 @@ def corrected_terms(c):
                 payout_frequency="AT_MATURITY", compounding_frequency="MONTHLY", destination_account_id=bank.id)
         c.reevaluations.process_due()
         saved = c.db.scalar("SELECT value_base_e6 FROM reevaluation_entries WHERE asset_id=?", (cd.terms.asset_id,))
+        assert D(saved) / 1000000 == (3679 if rate == 10 else 3708)
         print("CD rate, holdings value, saved checkpoint", rate,
               c.investments.portfolio("2026-09-30", a.id).open[0].value, D(saved) / 1000000)
 

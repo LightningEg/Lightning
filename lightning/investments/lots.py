@@ -9,12 +9,14 @@ to the sale. A pool is one account, asset and owner, so call it once per owner.
 
 from __future__ import annotations
 
+from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
+from itertools import groupby
 from typing import Iterable, NamedTuple
 
-from lightning.core.money import ZERO
+from lightning.core.money import ZERO, from_e6, to_e6
 
 METHODS = ("average", "fifo")
 SPLIT_MARK = "Bonus or split"  # the description of the document that records one (an ADJ document, like Ownership entries)
@@ -40,6 +42,8 @@ class LotLine(NamedTuple):
     effect: str  # INTERNAL for a cost-only line such as a return of capital
     quantity: Decimal
     amount: Decimal  # cost added on a buy, minus what came back on a sale
+
+    opened: str | None = None
 
 
 def roi(gain: Decimal, cost: Decimal) -> Decimal | None:
@@ -133,11 +137,13 @@ def build_lots(lines: Iterable[LotLine], method: str = "average", owner_id: int 
     book = LotBook()
     lot: Lot | None = None
     for line in lines:
-        lot = lot or Lot(line.date, ZERO, ZERO, owner_id)
+        lot = lot or Lot(line.opened or line.date, ZERO, ZERO, owner_id)
         quantity, amount = line.quantity, line.amount
         if line.type == "SPL":  # more or fewer units for the same cost
             lot.quantity += quantity
         elif quantity > 0:
+            if line.opened:
+                lot.opened = min(lot.opened, line.opened)
             lot.quantity += quantity
             lot.cost += amount
             book.invested += amount
@@ -151,6 +157,8 @@ def build_lots(lines: Iterable[LotLine], method: str = "average", owner_id: int 
             removed = average * -quantity
             if line.type == "SEL":
                 book.disposals.append(Disposal(lot.opened, line.date, -quantity, removed, -amount, owner_id))
+            if line.type == "TRF":
+                book.invested -= removed
             lot.cost -= removed
             lot.quantity += quantity
         if lot.quantity == ZERO:
@@ -181,7 +189,9 @@ def _fifo(lines: Iterable[LotLine], owner_id: int | None) -> LotBook:
             else:
                 book.lots.append(Lot(line.date, quantity, ZERO, owner_id))
         elif quantity > 0:
-            book.lots.append(Lot(line.date, quantity, amount, owner_id))
+            book.lots.append(Lot(line.opened or line.date, quantity, amount, owner_id))
+            if line.opened:
+                book.lots.sort(key=lambda lot: lot.opened)
             book.invested += amount
         elif quantity == 0:
             if line.effect == "INTERNAL" and amount < 0 and book.lots:  # a return of capital
@@ -206,9 +216,52 @@ def _fifo(lines: Iterable[LotLine], owner_id: int | None) -> LotBook:
                 need -= units
             if need:  # more sold than held: the shortfall is a piece with no cost
                 taken.append((Lot(line.date, ZERO, ZERO, owner_id), need, ZERO))
+            if line.type == "TRF":
+                book.invested -= sum((cost for _, _, cost in taken), ZERO)
             if line.type == "SEL":
                 proceeds = allocate_value(-amount, [units for _, units, _ in taken])
                 for (lot, units, cost), got in zip(taken, proceeds):
                     book.disposals.append(Disposal(lot.opened, line.date, units, cost, got, owner_id))
             book.lots = [lot for lot in book.lots if lot.quantity != ZERO]
     return book
+
+
+def transfer_pieces(lines, method, units):
+    """Historical native and profile costs of the units leaving a pool."""
+    def book(column):
+        return build_lots([LotLine(r["date"], lot_type(r["type"], r["description"]), r["effect"],
+                                   from_e6(r["quantity_e6"]), from_e6(r[column]), r.get("opened"))
+                           for r in lines], method)
+    pieces = []
+    for native, base in zip(book("amount_e6").lots, book("amount_base_e6").lots):
+        take = min(units, base.quantity)
+        if take:
+            pieces.append((base.opened, take, (native.cost * take / native.quantity).quantize(PLACES),
+                           (base.cost * take / base.quantity).quantize(PLACES)))
+        units -= take
+        if not units:
+            break
+    return pieces
+
+
+def replay_transfers(rows, methods):
+    """Derive incoming lots from the sending pool, including legacy average-cost transfer postings."""
+    pools = defaultdict(list)
+    result = []
+    for _, group in groupby(rows, key=lambda r: r["txn_id"]):
+        event = [dict(r) for r in group]
+        if len(event) == 2 and event[0]["type"] == "TRF" and all(
+                (r["memo"] or "").startswith("Move ") and not r["is_cash"] for r in event):
+            src, dst = sorted(event, key=lambda r: r["quantity_e6"])
+            if src["quantity_e6"] < 0 and dst["quantity_e6"] == -src["quantity_e6"] and src["asset_id"] == dst["asset_id"]:
+                key = (src["account_id"], src["asset_id"], src["owner_id"])
+                pieces = transfer_pieces(pools[key], methods[src["account_id"]], from_e6(dst["quantity_e6"]))
+                if sum((to_e6(q) for _, q, _, _ in pieces), 0) == dst["quantity_e6"]:
+                    src["amount_e6"] = -sum(to_e6(n) for _, _, n, _ in pieces)
+                    src["amount_base_e6"] = -sum(to_e6(b) for _, _, _, b in pieces)
+                    event = [src] + [dict(dst, opened=d, quantity_e6=to_e6(q), amount_e6=to_e6(n),
+                                          amount_base_e6=to_e6(b)) for d, q, n, b in pieces]
+        for r in event:
+            pools[r["account_id"], r["asset_id"], r["owner_id"]].append(r)
+        result.extend(event)
+    return result

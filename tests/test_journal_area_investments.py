@@ -465,3 +465,27 @@ def test_holding_cash_share_and_reset_replay(devices):
         assert device.c.position.at("2026-09-11").counted_as_cash == 0
         assert device.c.position.at("2026-09-12").counted_as_cash == 1000
         assert device.c.position.at("2026-09-13").counted_as_cash == 600
+
+
+def test_broker_import_resumes_foreign_commission_and_syncs(devices):
+    from lightning.investments.broker_import import BrokerImport, read_ibkr
+    from lightning.sync.journal.proxy import JournalServices
+
+    hd, pc = devices
+    setup(hd, pc)
+    home = JournalServices(hd)
+    broker = account(hd, "Broker")
+    work = BrokerImport(home)
+    statement = read_ibkr(b"Trades,Header,Asset Category,Symbol,Currency,Quantity,Proceeds,Comm in USD,Date/Time\n"
+                          b"Trades,Data,Stocks,ALPH,EGP,10,-500,2,2026-09-05\n")
+    assert work.post(broker.id, statement).count("problem") == 1
+    pocket = home.accounts.add_pocket(broker.id, "USD")
+    home.fx.save("USD", "2026-09-05", "50")
+    home.transactions.record_conversion("2026-09-05", broker.id, pocket.id, "500", "10")
+    assert work.post(broker.id, statement).count("posted") == 1
+    assert work.post(broker.id, statement).count("imported") == 1
+    pc.sync_with(hd.home)
+    same(hd, pc)
+    for device in (hd, pc):
+        assert held(device).quantity == 10
+        assert device.c.reporting.account_balance(account(device, pocket.name).id, "2026-09-05") == 8

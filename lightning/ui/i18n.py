@@ -2474,6 +2474,8 @@ ARABIC_UI = {
     'Delete 1 transaction?': 'تحذف معاملة واحدة؟',
     'Delete {count} selected?': 'تحذف {count} المحدد؟',
     'You have {owned} {unit}(s); you cannot sell {quantity}.': 'أنت تملك {owned} {unit}، ومش ممكن تبيع {quantity}.',
+    'This account holds {quantity} {unit}(s) today.': 'الحساب فيه {quantity} {unit} اليوم.',
+    'This account holds {owned} {unit}(s) today, fewer than {quantity}.': 'الحساب فيه {owned} {unit} اليوم، أقل من {quantity}.',
     'You hold {quantity} {unit}(s) here.': 'أنت تملك هنا {quantity} {unit}.',
     'The total dividend uses this rate × shares held by the selected owner on the transaction date.': 'إجمالي التوزيعات بيتحسب بالسعر ده × الأسهم اللي يملكها الشخص المختار بتاريخ المعاملة.',
     'Enter the total dividend received. The selected owner must hold shares on the transaction date.': 'كتابة إجمالي التوزيعات المستلمة. لازم الشخص المختار يكون مالك الأسهم بتاريخ المعاملة.',

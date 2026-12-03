@@ -1,7 +1,7 @@
-<section class="card">
-  <h3>{{ 'Investment performance this period'|tr(locale) }}</h3>
-  <p>{{ period.start_text }} – {{ period.end_text }} · {{ 'Net gain or loss'|tr(locale) }} {{ investment_report.result|money(True) if investment_report.result is not none else '—' }} {{ base }}</p>
-  <p><span title="{{ 'Includes brokerage cash. External deposits and withdrawals are valued at the close of their recorded day.'|tr(locale) }}">{{ 'Time-weighted return'|tr(locale) }}</span> · {% if growth is not none %}{{ growth|signed_pct }}%{% else %}{{ 'Unavailable for these valuations and cash flows'|tr(locale) }}{% endif %}</p>
+<details class="card">
+  <summary>{{ 'Investment performance this period'|tr(locale) }}</summary>
+  <p>{{ period.start_text }} – {{ period.end_text }} · {{ fig.result.label|tr(locale) }} {{ investment_report.result|money(True) if investment_report.result is not none else '—' }} {{ base }}</p>
+  <p><span title="{{ 'Includes brokerage cash. External deposits and withdrawals are valued at the close of their recorded day.'|tr(locale) }}">{{ fig.period_growth.label|tr(locale) }}</span> · {% if growth is not none %}{{ growth|signed_pct }}%{% else %}{{ 'Unavailable for these valuations and cash flows'|tr(locale) }}{% endif %}</p>
   {% if period_benchmark %}<p>{% if period_benchmark.shortfall is defined %}{{ 'Benchmark withdrawal shortfall'|tr(locale) }} · {{ period_benchmark.day }} · {{ period_benchmark.shortfall|money }} {{ base }}{% else %}{{ 'Gain above or below the certificate benchmark'|tr(locale) }} · {{ period_benchmark.gap|money(True) }} {{ base }}{% endif %}</p>{% endif %}
   {% if contributors and investment_report.result is not none %}<details><summary>{{ 'Gain or loss by investment'|tr(locale) }}</summary>
     {% for r in contributors %}<p>{{ r.label }} · {{ r.result|money(True) }} {{ base }}</p>{% endfor %}
@@ -11,4 +11,4 @@
   {% if excluded %}<p>{{ 'Return covers holdings with known cost and value'|tr(locale) }}{% if coverage is not none %} · {{ '%.1f'|format(coverage) }}% {{ 'of known holdings value'|tr(locale) }}{% endif %}.</p>
   {% for r in excluded %}<p>{{ r.name if r.balance else r.h.short_name }} · {% if r.value is none %}{{ 'Missing value'|tr(locale) }}{% else %}{{ r.value|money }} {{ base }} · {{ ('Unknown purchase cost' if r.balance else 'Valued at purchase cost')|tr(locale) }}{% endif %}</p>{% endfor %}
   {% if missing_values %}<p>{{ 'Holdings value is a known subtotal'|tr(locale) }} · {{ missing_values }} {{ 'unpriced'|tr(locale) }}</p>{% endif %}{% endif %}
-</section>
+</details>

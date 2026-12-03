@@ -32,7 +32,7 @@
     <span class="stat-tile-head">{{ tone_icon('over' if result is not none and result < 0 else 'in') }}<span class="stat-tile-label">{{ fig.result.label }}</span><span class="stat-chip is-{{ 'up' if result and result > 0 else ('down' if result and result < 0 else 'flat') }}">{{ chip }}</span></span>
     <span class="stat-tile-value{{ ' is-negative' if result is not none and result < 0 }}">{% if result is none %}Unavailable{% else %}{{ hero_result|money(True) }}<small>{{ lens.code }}</small>{% endif %}</span>
     <span class="stat-tile-sub inv-notes">
-      <span>{% if growth is not none %}<b class="{{ growth|tone }}">{{ (growth)|signed_pct }}%</b>{% else %}<b>—</b>{% endif %}<em>{{ 'Time-weighted return'|tr(locale) }}</em></span>
+      <span>{% if growth is not none %}<b class="{{ growth|tone }}">{{ (growth)|signed_pct }}%</b>{% else %}<b>—</b>{% endif %}<em>{{ fig.period_growth.label|tr(locale) }}</em></span>
       <span>{% if since_return and since_return.percent is not none %}<b class="{{ since_return.percent|tone }}">{{ since_return.percent|signed_pct }}%{% if since_return.annualized %} {{ 'a year'|tr(locale) }}{% endif %}</b>{% else %}<b>—</b>{% endif %}<em>{{ ('XIRR' if since_return and since_return.annualized else 'Return')|tr(locale) }}{% if since_return and since_return.explanation %} · {{ since_return.explanation|tr(locale) }}{% elif since_return and since_return.days_held is not none %} · {{ (('Held {n} day' if since_return.days_held==1 else 'Held {n} days')|tr(locale, n=since_return.days_held)) }}{% endif %}</em></span>
     </span>
   </div>

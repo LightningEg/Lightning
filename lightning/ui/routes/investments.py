@@ -126,25 +126,27 @@ async def portfolio(request: Request):
     if value is not None and (extras["holding_groups"] or period_activity):
         compare = (kpis.compare(label("result"), fmt(result, 0, True), "good" if result >= 0 else "bad") if result is not None
                    else kpis.compare("A dated price is missing, so the result is unavailable"))
+        locale = c.settings.get("locale")
         ret = p.display_return if not p.has_other_owners else None
         spark, change = extras["value_spark"], extras["hero_change"]
-        six = (translate("Holdings value change {amount}", ui_locale(), amount=fmt(change, 0, True))
+        six = (translate("Holdings value change {amount}", locale, amount=fmt(change, 0, True))
                + f" · {spark['since']} – {day}"
                if change is not None else "")
         if six and spark.get("added"):
-            six = six + f", excluding {fmt(owned.in_lens(spark['added'], extras['lens']['divisor']), 0)} you already owned"
+            six += ", " + translate("excluding {amount} you already owned", locale,
+                                    amount=fmt(owned.in_lens(spark["added"], extras["lens"]["divisor"]), 0))
         since = ""
         if ret and ret.percent is not None:
-            since = (translate("Annualized return {n}% per year", ui_locale(), n=signed_pct(ret.percent)) if ret.annualized
-                     else f"Return since purchase {signed_pct(ret.percent)}%")
+            since = (translate("Annualized return {n}% per year", locale, n=signed_pct(ret.percent)) if ret.annualized
+                     else translate("Return since purchase {n}%", locale, n=signed_pct(ret.percent)))
         # BT-12AC: the Lead and its parts come from one function over the same holdings, so they add up;
         # what has no cost or market price (a share of a flat) is its own part, not dropped.
         parts = extras["lead_parts"].scaled(extras["lens"]["divisor"])
         value = parts.value
         part_line = " · ".join(text for text in (
-            f"Cost {fmt(parts.cost, 0)}" if parts.cost else "",
-            f"Unrealized gain {fmt(parts.unrealized, 0, True)}" if parts.cost else "",
-            f"Valued by you {fmt(parts.valued_by_you, 0)}" if parts.valued_by_you else "") if text)
+            translate(label("cost"), locale) + " " + fmt(parts.cost, 0) if parts.cost else "",
+            translate(label("unrealized_gain"), locale) + " " + fmt(parts.unrealized, 0, True) if parts.cost else "",
+            translate(label("valued_by_you"), locale) + " " + fmt(parts.valued_by_you, 0) if parts.valued_by_you else "") if text)
         lead = kpis.card(label("portfolio_value"), value, compare, tone="hold", key="value", chip_=kpis.chip(chip_text),
                          visual=kpis.segments([("Cost", parts.cost, "neutral"), ("Unrealized gain", parts.unrealized, "in"),
                                                ("Valued by you", parts.valued_by_you, "hold")]),
