@@ -18,6 +18,7 @@
 {% set expected_html %}{{ expected_block(expected, base) }}{{ no_job_block(no_job, base) }}{% endset %}
 {% if lead %}{% call lead_card(lead, base, main_extra=expected_html) %}<div class="lead-side-head" id="plan-build"><div><h3>{{ 'How safe to spend is worked out'|tr(locale) }}</h3></div></div>
     {{ linked_breakdown(p.build) }}
+    {% include "partials/cash_budget_window.html" %}
     {# Feedback ticket 102: when only what is left in the budget pushes safe to spend below zero, the way out is the budget. #}
     {% set budget_part = f.safe_to_spend_parts|selectattr(0, 'equalto', fig.left_in_plan_after_bills.label)|map(attribute=1)|first|default(0) %}
     {% if f.safe_to_spend < 0 and budget_part < 0 and f.safe_to_spend - budget_part >= 0 %}<p class="notice">{{ "What is still planned to spend in your budget is more than your cash allows."|tr(locale) }} <a class="btn small" href="/budget">{{ 'Adjust your budget'|tr(locale) }}</a></p>
@@ -33,7 +34,7 @@
   {% if afford_account %}{% set aa = afford_account.answer %}<div class="afford-answer" role="status" id="afford-account">
     {% include "partials/afford_account.html" %}
     <p><b>{{ ('Fits your plan' if afford.verdict == 'yes' else 'Your plan')|tr(locale) }}:</b> {{ afford.headline|tr(locale) }} <small class="muted">{{ 'Counts bills, budget and goals before the next income.'|tr(locale) }}</small></p>
-    <p><a class="btn small" href="{{ afford_account.record_url }}">{{ 'Record this purchase'|tr(locale) }}</a> {% if afford_plan_url %}<a class="btn small" data-popup-open href="{{ afford_plan_url }}">{{ 'Plan this purchase'|tr(locale) }}</a> {% endif %}<small class="muted">{{ 'Nothing is recorded until you save it.'|tr(locale) }}</small></p></div>
+    <p>{% if afford_account.record_url %}<a class="btn small" href="{{ afford_account.record_url }}">{{ 'Record this purchase'|tr(locale) }}</a>{% endif %} {% if afford_plan_url %}<a class="btn small" data-popup-open href="{{ afford_plan_url }}">{{ 'Plan this purchase'|tr(locale) }}</a> {% endif %}<small class="muted">{{ 'Nothing is recorded until you save it.'|tr(locale) }}</small></p></div>
   {% endif %}
   {% if afford and not afford_account %}<p class="afford-answer is-{{ 'plan' if afford.verdict == 'after_income' else afford.verdict }}" role="status">{{ afford.headline|tr(locale) }}{% if afford_plan_url %} <a class="btn small" data-popup-open href="{{ afford_plan_url }}">{{ 'Plan this purchase'|tr(locale) }}</a>{% endif %}</p>{% elif afford_error %}<p class="afford-answer is-no" role="status">{{ afford_error|tr(locale) }}</p>{% endif %}
 </form></section>
@@ -43,6 +44,7 @@
 <section class="card wide-card"><div class="overview-split">
   <section><div class="overview-block-head"><div><h3>{{ "From free cash to safe to spend"|tr(locale) }}</h3></div></div>
     {{ linked_breakdown(p.build) }}
+    {% include "partials/cash_budget_window.html" %}
     {# Feedback ticket 102: when only what is left in the budget pushes safe to spend below zero, the way out is the budget. #}
     {% set budget_part = f.safe_to_spend_parts|selectattr(0, 'equalto', fig.left_in_plan_after_bills.label)|map(attribute=1)|first|default(0) %}
     {% if f.safe_to_spend < 0 and budget_part < 0 and f.safe_to_spend - budget_part >= 0 %}<p class="notice">{{ "What is still planned to spend in your budget is more than your cash allows."|tr(locale) }} <a class="btn small" href="/budget">{{ 'Adjust your budget'|tr(locale) }}</a></p>

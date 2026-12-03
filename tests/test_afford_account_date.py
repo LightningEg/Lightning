@@ -37,7 +37,9 @@ def test_the_page_names_the_account_the_date_and_the_basis(c, setup, monkeypatch
     page = TestClient(create_app(c)).get(f"/plan?afford=2000&afford_account={cib.id}&afford_date=2026-11-12")
     assert "Fits your plan" in page.text and cib.name in page.text and "2026-11-12" in page.text
     assert "Basis: posted cash plus bills" in page.text and "Nothing is recorded until you save it" in page.text
-    assert f"/accounts/{cib.id}/transaction/new?" in page.text
+    assert "Record this purchase" not in page.text and "Plan this purchase" in page.text
+    today = TestClient(create_app(c)).get(f"/plan?afford=2000&afford_account={cib.id}")
+    assert f"/accounts/{cib.id}/transaction/new?" in today.text
     short = TestClient(create_app(c)).get("/plan", params={"afford": "999999", "afford_account": cib.id})
     assert "Fits your plan" not in short.text and "short of free cash" in short.text
     assert c.db.scalar("SELECT count(*) FROM transactions") == count        # asking records nothing
@@ -61,3 +63,15 @@ def test_purchase_explains_existing_and_total_plan_shortfalls_in_both_languages(
         positive = can_afford(D(1200), D(1000), D(4000), until)
         assert positive.headline.startswith("After this purchase, your plan is short by EGP 200")
         assert "خطتك هينقصها" in translate(positive.headline, "ar")
+
+
+def test_small_cash_shortfall_stays_visible_in_the_purchase_answer():
+    from lightning.planning.afford import can_afford
+    answer = can_afford(D("1000.25"), D(1000), D(1000), None)
+    assert "0.25 short of free cash" in answer.headline
+
+
+def test_an_unavailable_selected_account_requires_a_new_choice(c, setup):
+    page = TestClient(create_app(c)).get("/plan?afford=100&afford_account=999999")
+    assert "Choose an available payment account." in page.text
+    assert "Plan this purchase" not in page.text

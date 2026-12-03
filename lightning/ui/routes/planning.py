@@ -170,7 +170,9 @@ async def plan_page(request: Request):
     empty_profile = (not has_accounts and not has_items
                      and not c.accounts.list(active_only=False) and not c.reserves.list_active())
     return render(request, "planning/plan.html", has_accounts=has_accounts, empty_profile=empty_profile,
-              afford_account=afford_account,
+                  whole_month_budget=(forecast.next_income_date and forecast.next_income_date[:7] == month_of(day)
+                                      and forecast.months[0].budget_spending > ZERO),
+                  afford_account=afford_account,
                   afford_accounts=[a for a in _paying_accounts(c) if a.currency == c.base_currency],
                   afford_date=str(request.query_params.get("afford_date", "")),
                   afford_account_id=str(request.query_params.get("afford_account", "")), tabs=TABS, plan_tab="plan", forecast=forecast, owe=owe, has_income=has_income,
@@ -733,6 +735,8 @@ def _afford_answer(c, request, raw: str, forecast, day):
     raw_account = str(request.query_params.get("afford_account", ""))
     accounts = [a for a in _paying_accounts(c) if a.currency == c.base_currency]
     account = next((a for a in accounts if raw_account.isdigit() and a.id == int(raw_account)), None)
+    if raw_account and account is None:
+        return None, "Choose an available payment account.", ""
     payer = account or (accounts[0] if accounts else None)
     if payer is not None and forecast.next_income_date and fmt_date(on) > forecast.next_income_date:
         later = after_payday(c.forecaster, amount, on, payer.id, day, forecast_end(day))
@@ -762,9 +766,11 @@ def _afford_account_answer(c, request, afford, day):
     payments, events = c.forecaster.scheduled_inputs(day, end)
     projection = dated_cash_forecast(c.reporting, payments, events, day, end)
     answer = account_check(projection.account_series, account.id, fmt_date(on), afford.amount, account.name)
-    return {"answer": answer, "account": account, "record_url": "/accounts/%d/transaction/new?%s" % (
-        account.id, urlencode({"kind": "out", "amount": str(afford.amount), "date": fmt_date(on),
-                               "return_to": "/plan"}))}
+    record_url = None
+    if on == day:
+        fields = {"kind": "out", "amount": f"{afford.amount:f}", "date": fmt_date(on), "return_to": "/plan"}
+        record_url = f"/accounts/{account.id}/transaction/new?{urlencode(fields)}"
+    return {"answer": answer, "account": account, "record_url": record_url}
 
 
 def _payment_effects(c, item, payment, paid_on) -> dict | None:

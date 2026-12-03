@@ -13,6 +13,10 @@ from decimal import Decimal
 ZERO = Decimal(0)
 
 
+def _amount(value: Decimal) -> str:
+    return f"{value:,.2f}".removesuffix(".00")
+
+
 @dataclass(frozen=True)
 class Affordability:
     amount: Decimal
@@ -30,24 +34,24 @@ def can_afford(amount: Decimal, safe_to_spend: Decimal, free_cash: Decimal, unti
         raise ValueError("Type an amount above zero.")
     left = safe_to_spend - amount
     if left >= ZERO:
-        return Affordability(amount, "yes", left, ZERO, f"Yes. You keep {left:,.0f} safe to spend today.")
+        return Affordability(amount, "yes", left, ZERO, f"Yes. You keep {_amount(left)} safe to spend today.")
     if expected_by_payday is not None and expected_by_payday - amount >= ZERO:
         arriving = ZERO
         for income in sorted(incomes, key=lambda i: i.date):
             arriving += income.amount
             if safe_to_spend + arriving >= amount:
                 return Affordability(amount, "after_income", left, ZERO,
-                                     f"Fits only after {currency} {arriving:,.0f} arrives on {income.date}.")
+                                     f"Fits only after {currency} {_amount(arriving)} arrives on {income.date}.")
     when = f" until {until}" if until else ""
     if free_cash - amount >= ZERO:
         if safe_to_spend < ZERO:
-            headline = (f"Your plan is already short by {currency} {-safe_to_spend:,.0f}. "
-                        f"After this purchase, the total gap is {currency} {-left:,.0f}{when}.")
+            headline = (f"Your plan is already short by {currency} {_amount(-safe_to_spend)}. "
+                        f"After this purchase, the total gap is {currency} {_amount(-left)}{when}.")
         else:
-            headline = f"After this purchase, your plan is short by {currency} {-left:,.0f}{when}."
+            headline = f"After this purchase, your plan is short by {currency} {_amount(-left)}{when}."
         return Affordability(amount, "plan", left, ZERO, headline)
     return Affordability(amount, "no", left, amount - free_cash,
-                         f"No. You are {amount - free_cash:,.0f} short of free cash.")
+                         f"No. You are {_amount(amount - free_cash)} short of free cash.")
 
 
 def after_payday(forecaster, amount: Decimal, on, account_id: int, day, end) -> Affordability | None:
@@ -64,8 +68,8 @@ def after_payday(forecaster, amount: Decimal, on, account_id: int, day, end) -> 
     month = calendar.month_name[int(low[0][5:7])]
     if low[1] >= ZERO:
         return Affordability(amount, "yes", low[1], ZERO,
-                             f"Yes. Your lowest point ahead would be {low[1]:,.0f} in {month}.")
-    return Affordability(amount, "no", low[1], -low[1], f"No. You would be {-low[1]:,.0f} short in {month}.")
+                             f"Yes. Your lowest point ahead would be {_amount(low[1])} in {month}.")
+    return Affordability(amount, "no", low[1], -low[1], f"No. You would be {_amount(-low[1])} short in {month}.")
 
 
 def plan_purchase_url(amount: Decimal, on: str, account_id: int | None) -> str:
