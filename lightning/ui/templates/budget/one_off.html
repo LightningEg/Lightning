@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ 'It was a one-off'|tr(locale) }}{% endblock %}
+{% block heading %}<h1>{{ 'It was a one-off'|tr(locale) }}</h1><p>{{ purchase.amount|whole }} {{ base }} · {{ purchase.category }}{% if purchase.name %} · {{ purchase.name }}{% endif %} · {{ purchase.date|day(locale) }}</p>{% endblock %}
+{% block content %}
+<section class="card stack one-off">
+  {% for r in reserves %}
+  <form method="post" action="/transactions/{{ purchase.transaction_id }}/reserve?back={{ back|urlencode }}" class="one-off-choice">
+    <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
+    <input type="hidden" name="action" value="link"><input type="hidden" name="reserve_id" value="{{ r.id }}">
+    <input type="hidden" name="amount" value="{{ purchase.amount }}">
+    <div><b>{{ 'Pay it from {name}'|tr(locale, name=r.name) }}</b>
+      <p class="muted">{{ '{amt} set aside there. This month’s plan stops counting it.'|tr(locale, amt=r.effective_allocated|whole) }}</p></div>
+    <button class="btn{{ ' primary' if loop.first }}">{{ 'Use this reserve'|tr(locale) }}</button>
+  </form>
+  {% endfor %}
+  <form method="post" action="/budget/outside-plan" class="one-off-choice">
+    <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
+    <input type="hidden" name="transaction_id" value="{{ purchase.transaction_id }}">
+    <input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="outside" value="1">
+    <div><b>{{ 'Keep it outside this month’s plan'|tr(locale) }}</b>
+      <p class="muted">{{ 'Your limits and averages stop counting it. It still counts in Spending and cash flow.'|tr(locale) }}</p></div>
+    <button class="btn{{ ' primary' if not reserves }}">{{ 'Keep it outside'|tr(locale) }}</button>
+  </form>
+  <a class="btn quiet" href="{{ back }}">{{ 'It belongs in the plan'|tr(locale) }}</a>
+</section>
+{% endblock %}

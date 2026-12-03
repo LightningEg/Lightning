@@ -205,9 +205,11 @@ def _page(request: Request, month: str, values: dict | None = None, error: str =
         needs.append(income_change_row(raise_offer, month))
     status = page_status.budget(everyday, has_plan, period.key, period_actual, period_budgeted)
     # IV-12AQ (r43 F1): from the salary's day until this month's payday plan is confirmed or skipped, Budget offers it.
-    from ..answers import budget_step
+    from ..answers import afford_on_budget, budget_step, unspent_goes
     payday = budget_step(c) if period.key == "month" and month == month_of(today()) else None
-    return render(request, "budget.html", payday=payday, work_claims=c.reimbursements.work_period(period.start, period.end), notes=notes, meter_active=meter_active, meter_rest=meter_rest, kpi_cards=kpi_cards, pace=pace, plan_bills=plan_bills, everyday=everyday,
+    current = period.key == "month" and month == month_of(today()) and has_plan
+    return render(request, "budget.html", payday=payday, unspent=unspent_goes(view) if current else None,
+                  **(afford_on_budget(c, request) if current else {}), work_claims=c.reimbursements.work_period(period.start, period.end), notes=notes, meter_active=meter_active, meter_rest=meter_rest, kpi_cards=kpi_cards, pace=pace, plan_bills=plan_bills, everyday=everyday,
                   lead=lead, pace_card=pace_card, needs=needs, status=status,
                   raise_in_card=bool(needs and needs[-1]["href"].startswith("/budget/raise")) or any(k["key"] == "saves" for k in kpi_cards) or income_in_changes,
                   changes=changes,
@@ -969,3 +971,41 @@ async def move_room(request: Request):
     if only_this_month:
         return redirect(f"/budget?month={month}", f"Moved plan from {names[1]} to {names[0]} for {month} only.")
     return redirect(f"/budget?month={month}", f"Moved plan from {names[1]} to {names[0]} from {month} on.")
+
+
+@router.get("/one-off")
+async def one_off_sheet(request: Request):
+    """It was a one-off (NF-12AR1, owner 2026-12-03): the purchase and its two choices, a reserve that can pay it or
+    keeping it outside this month's plan and the averages. Nothing changes until one is chosen."""
+    c = container(request)
+    month = str(request.query_params.get("month", month_of(today())))
+    try:
+        parse_month(month)
+        txn = c.transactions.get(int(str(request.query_params.get("transaction_id", ""))))
+    except (LightningError, ValueError):
+        return redirect(f"/budget?month={month}", "That purchase no longer exists.")
+    row = next((r for r in c.budgets.large_purchases(month, today()) if r["transaction_id"] == txn.id), None)
+    if row is None:
+        return redirect(f"/budget?month={month}", "That purchase is already handled.")
+    reserves = [r for r in c.reserves.list_active() if not r.get("planned_item_id") and r["effective_allocated"] >= row["amount"]]
+    return render(request, "budget/one_off.html", month=month, purchase=row, reserves=reserves,
+                  back=f"/budget?month={month}")
+
+
+@router.post("/outside-plan")
+async def keep_outside_plan(request: Request):
+    """NF-12AR1: keep one purchase outside its month's plan and the averages (``outside=1``), or count it again."""
+    c = container(request)
+    form = await request.form()
+    month = str(form.get("month", month_of(today())))
+    outside = str(form.get("outside", "1")) == "1"
+    try:
+        parse_month(month)
+        with settled_save(request, c):
+            c.budgets.set_outside_plan(int(str(form.get("transaction_id", ""))), outside)
+    except ValueError:
+        return redirect(f"/budget?month={month}", "Choose a purchase.")
+    except LightningError as exc:
+        return redirect(f"/budget?month={month}", exc.message)
+    return redirect(f"/budget?month={month}", "Kept outside this month’s plan and your averages. It still counts in "
+                    "Spending and cash flow." if outside else "Counted in this month’s plan again.")

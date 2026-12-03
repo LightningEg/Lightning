@@ -7,6 +7,7 @@ model: opus
 status: new
 created: 2026-12-03
 by: Claude
+github: 839
 ---
 
 ## Report

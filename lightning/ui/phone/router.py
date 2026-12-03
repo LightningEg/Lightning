@@ -102,8 +102,12 @@ def phone_router() -> APIRouter:
             return render_phone(request, "phone/budget_next.html",
                                 preview=c.budgets.preview(asked["month"], schedule=c.schedules.view()))
         from lightning.ui.kpis import PAIR_TIP
-        return render_phone(request, "phone/budget_flexible.html", pair_tip=PAIR_TIP,
-                            screen=screen.build(c, today(), request.query_params.get("month", "")))
+        from lightning.ui.answers import afford_on_budget, unspent_goes
+        built = screen.build(c, today(), request.query_params.get("month", ""))
+        current = built.state == "current"   # NF-12AR2/3: the two answers under the hero, this month only
+        unspent = unspent_goes(c.budgets.month_view(built.month, schedule=c.schedules.view())) if current else None
+        return render_phone(request, "phone/budget_flexible.html", pair_tip=PAIR_TIP, screen=built, unspent=unspent,
+                            **(afford_on_budget(c, request) if current else {}))
 
     @router.get("/budget/plan")
     async def budget_plan(request: Request):
