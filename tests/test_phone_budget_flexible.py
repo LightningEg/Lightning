@@ -242,3 +242,18 @@ def test_only_refunds_or_fully_refunded_days_have_no_biggest_spending_day(c, set
     c.transactions.record_refund("2026-11-02", bank, "25", food)
     c.transactions.record_refund("2026-11-03", bank, "10", food)
     assert c.reporting.spending_pattern(["2026-11"], date(2026, 11, 30))["biggest"] is None
+
+
+def test_the_personal_card_rows_add_up_to_its_header(mohab):
+    """BV-12AP (r43 U2): the card lists each category's everyday part, so its rows add up to Everyday plan and
+    Everyday spending, the figures its header names; a category that is all bills is left to Fixed bills and savings."""
+    day = date(2026, 10, 12)
+    s = screen.build(mohab, day, "2026-10")
+    rows = list(s.attention) + list(s.categories)
+    e = mohab.forecaster.everyday("2026-10", day)
+    assert sum(r.limit for r in rows) == e.everyday_plan and sum(r.spent for r in rows) == e.everyday_spent
+    assert "Housing & rent" not in {r.name for r in rows}
+    app = create_app(mohab)
+    mount_phone(app)
+    page = TestClient(app).get("/budget/flexible").text
+    assert " left</bdi>" in page   # each amount says left or over, as on the PC
