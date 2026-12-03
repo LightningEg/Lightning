@@ -41,4 +41,4 @@ def test_total_gain_after_partial_sale_uses_original_investment(c, setup):
     c.account_flows.open_account('Share of flat', 'OTHER_ASSET', '2026-09-01', '1000')
     page = TestClient(create_app(c)).get('/investments?month=2026-09').text
     total = page.split('<tbody class="holding-total">', 1)[1].split('</tbody>', 1)[0]
-    assert '+200' in total and '+2.9%' in total
+    assert '+200' in total and '+20.0%' in total

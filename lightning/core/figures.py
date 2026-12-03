@@ -240,8 +240,7 @@ _TABLE = [
     ("fall_from_high", "Fall from its high", "How far a holding's month-end price sits below the highest month-end "
      "price before it, in percent."),
     ("average_cost", "Average cost", "What you paid for each unit you still hold, fees included.", "Cost ÷ Units"),
-    ("period_growth", "Time-weighted return", "Portfolio performance including brokerage cash, with external flows at each day’s close.",
-     "Compound each interval’s return between dated external cash flows."),
+    ("period_growth", "Time-weighted return", "Portfolio performance including brokerage cash. Compound the interval returns between external flows at each day’s close."),
     # ------------------------------------------------------------ foreign money (a period)
     ("average_rate", "Average rate", "What each unit of a foreign currency you still hold cost you, in the profile "
      "currency: conversions count at the rate you got, money in at the day’s rate, and money out takes units at this rate."),

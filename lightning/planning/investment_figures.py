@@ -100,9 +100,11 @@ def investment_breakdown(owned_rows: list[OwnedRow], position: Position, report:
         g["value"] += yours or ZERO
         g["cost"] += capital
         result = h.owned_result(units, yours, capital)
-        g["gain"] += result["gain"] or ZERO
+        if h.price_source == "COST":
+            result.update(gain=None, gain_pct=None)
         if result["gain"] is None:
             result["invested"] = ZERO
+        g["gain"] += result["gain"] or ZERO
         g["invested"] += result["invested"]
         g["rows"].append({"h": h, "kind": name, "units": units, "average_cost": capital / units if units else None, "cost": capital,
                           "price": h.price, "value": yours, **result,

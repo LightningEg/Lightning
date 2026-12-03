@@ -364,6 +364,7 @@ def build_investment_report(db, accounts, assets, reporting, start: str, end: st
         total_cost += valuation.value
         holdings.append({"account": account.label, "asset": account.name, "units": quantity, "cost": valuation.value,
                          "value": valuation.value, "realized": ZERO, "unrealized": ZERO,
+                          "currency": asset_by_id[cash_asset_id].currency,
                          "price_date": end, "price_source": "BALANCE"})
     cash = ZERO
     cash_unavailable = False

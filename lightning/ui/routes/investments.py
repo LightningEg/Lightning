@@ -130,13 +130,14 @@ async def portfolio(request: Request):
                    else kpis.compare("A dated price is missing, so the result is unavailable"))
         ret = p.display_return if not p.has_other_owners else None
         spark, change = extras["value_spark"], extras["hero_change"]
-        six = (f"Holdings value change {fmt(change, 0, True)} · {spark['since']} – {day}"
+        six = (translate("Holdings value change {amount}", ui_locale(), amount=fmt(change, 0, True))
+               + f" · {spark['since']} – {day}"
                if change is not None else "")
         if six and spark.get("added"):
             six += f", excluding {fmt(spark['added'] / extras['lens']['divisor'], 0)} you already owned"
         since = ""
         if ret and ret.percent is not None:
-            since = (f"Annualized return {signed_pct(ret.percent)}% per year" if ret.annualized
+            since = (translate("Annualized return {n}% per year", ui_locale(), n=signed_pct(ret.percent)) if ret.annualized
                      else f"Return since purchase {signed_pct(ret.percent)}%")
         # BT-12AC: the Lead and its parts come from one function over the same holdings, so they add up;
         # what has no cost or market price (a share of a flat) is its own part, not dropped.
@@ -238,7 +239,7 @@ def _page_extras(c, period, p, prior, owned_rows, prior_custody, before_day, rep
     breakdown = c.position.investment_breakdown(day, owned_rows, report)
     holding_groups, horizons = breakdown.groups, breakdown.horizons
     rows = [r for group in holding_groups for r in group["rows"]]
-    excluded = [r for r in rows if r["value"] is None or (r.get("balance") and not r["priced"])]
+    excluded = [r for r in rows if r.get("gain") is None or (r.get("balance") and not r["priced"])]
     missing_values = sum(r["value"] is None for r in excluded)
     excluded_value = sum((r["value"] or ZERO for r in excluded), ZERO)
     holdings_total = breakdown.total

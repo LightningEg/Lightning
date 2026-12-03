@@ -17,6 +17,9 @@ from lightning.core.figures import FIGURES
 from lightning.ui.i18n_system import FULL_MONTHS, MONTHS, SERVER_ONLY, SYSTEM_TEXT, WEEKDAYS
 
 ARABIC_UI = {
+    'Holdings value change {amount}': 'تغيّر قيمة الاستثمارات {amount}',
+    'Annualized return {n}% per year': 'العائد السنوي {n}% في السنة',
+    'Includes brokerage cash. External deposits and withdrawals are valued at the close of their recorded day.': 'يشمل رصيد الوساطة النقدي. الإيداعات والسحوبات الخارجية بتتحسب في نهاية يوم تسجيلها.',
     'Time-weighted return': 'العائد المرجّح بالوقت',
     'Investment performance this period': 'أداء الاستثمار خلال الفترة',
     'Unavailable for these valuations and cash flows': 'العائد مش متاح بالتقييمات والحركات دي',
@@ -29,6 +32,7 @@ ARABIC_UI = {
     'Total since purchase': 'الإجمالي من وقت الشراء',
     'Return covers holdings with known cost and value': 'العائد يشمل الاستثمارات اللي تكلفتها وقيمتها معروفة',
     'of known holdings value': 'من قيمة الاستثمارات المعروفة',
+    'Valued at purchase cost': 'القيمة محسوبة بتكلفة الشراء',
     'Unknown purchase cost': 'تكلفة الشراء مش معروفة',
     'Missing value': 'القيمة مش معروفة',
     'Holdings value is a known subtotal': 'القيمة المعروضة تشمل الاستثمارات المعروفة قيمتها بس',
