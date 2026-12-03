@@ -3801,3 +3801,15 @@ html:not(.phone) .main .field:has(> #rate_kind) { grid-column:span 2; }
 .main .key-note .kn-action:not(#_) { flex:none; width:auto; justify-self:start; align-self:center; }
 /* IV-12AO: Spent of plan's Edit plan sits beside its heading */
 .main #budget-meters .section-head > div:first-child { display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; }
+/* IV-12AQ: Budget's payday step, the salary first, then what Confirm gives a job, one primary button */
+.main .budget-payday-head { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
+.main .budget-payday-head h2 small { font-size:13px; font-weight:400; margin-inline-start:6px; }
+.main .budget-payday-amount { font-size:28px; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums; }
+.main .budget-payday-amount small { font-size:12px; font-weight:500; color:var(--muted); }
+.main .budget-payday .budget-payday-total { border-top:1px solid var(--line); font-weight:700; color:var(--ink); }
+.main .budget-payday-compare { margin:10px 0 4px; }
+.main .budget-payday-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.main .budget-payday-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:32px; align-items:start; }
+.main .budget-payday-head { justify-content:flex-start; flex-direction:column; align-items:flex-start; gap:4px; }
+.main .budget-payday-amount { font-size:36px; }
+@media (max-width: 900px) { .main .budget-payday-grid { grid-template-columns:1fr; gap:12px; } }

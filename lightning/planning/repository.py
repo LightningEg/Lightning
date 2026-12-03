@@ -123,6 +123,7 @@ class PlanningRepository:
     def unsettle(self, item_id: int, due_date: str) -> None:
         self.db.execute("DELETE FROM planned_payments WHERE planned_item_id=? AND due_date=?", (item_id, due_date))
 
+    @request_cached(deep=True)  # a page asks up to seven times (IV-12AQ); deep: callers add to their copy
     def linked_transaction_ids(self) -> set[int]:
         return {int(r["transaction_id"]) for r in self.db.all(
             "SELECT transaction_id FROM planned_payments WHERE transaction_id IS NOT NULL "

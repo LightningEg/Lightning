@@ -9,10 +9,10 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from lightning.workflows.review import ReviewInbox
+from lightning.ui.answers import budget_step
 from lightning.budgeting.domain import spent_outside
 from lightning.core.dates import month_of, parse_month
 from lightning.planning.domain import plan_parts
-from lightning.planning.salary_day import payday_to_plan
 from lightning.ui.charts import ranked_donut
 from lightning.ui.budget_exclusions import exclusion_context
 
@@ -54,7 +54,7 @@ class BudgetScreen:
     month_bar: dict | None = None     # IV-11D2: the everyday plan as one bar: spent, left, over (amounts add to the plan)
     spend: dict | None = None         # IV-11D5: where the month went: a donut of four categories then Other, and its rows
     working: object = None            # NF-12AB4: the hero's working, for its sheet
-    payday: dict | None = None        # 3AY9: {amount, date} from the salary's day until this month's plan is saved
+    payday: dict | None = None        # IV-12AQ: the payday step (ui.answers.budget_step) until this month is planned
     everyday_plan: Decimal = ZERO     # IV-11M5: the hero's Planned and Spent wells
     everyday_spent: Decimal = ZERO
     days_left: int = 0
@@ -126,7 +126,7 @@ def build(c, day: date, month: str = "") -> BudgetScreen:
                         raise_offer,
                         month_bar(e.everyday_plan, e.everyday_spent), spend_donut(rows, e.everyday_spent),
                         working=e.everyday_left_working,
-                        payday=payday_to_plan(c.db, c.settings, day) if state == "current" else None,
+                        payday=budget_step(c, day) if state == "current" else None,
                         everyday_plan=e.everyday_plan, everyday_spent=e.everyday_spent, days_left=e.days_left,
                         trend=spending_trend(c, shown, day), work=work_claims(c),
                         exclusions=exclusion_context(c)["estimate_exclusions"], work_period=work_period,
