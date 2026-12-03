@@ -100,7 +100,7 @@ def test_the_afford_date_counts_without_an_account_and_a_past_date_is_refused(mo
     assert "Pick today or a later date." in past and "Plan this purchase" not in past
     beyond = _text(_get(c, "/plan", phone, afford="99000000", afford_date="2027-02-01").text)
     assert "That date is beyond the cash forecast." in beyond and "Plan this purchase" not in beyond
-    assert "Can I afford this?" in after and "Plan this purchase" in after
+    assert "Would an extra purchase fit?" in after and "Plan this purchase" in after
 
 
 def test_plan_this_purchase_opens_the_one_off_form_and_lands_in_the_forecast(mohab_now):

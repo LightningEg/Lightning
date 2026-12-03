@@ -141,18 +141,20 @@ def test_dismissing_an_income_change_hides_every_budget_offer_until_it_changes(c
     assert offer_control in reader.get(budget).text
 
 
-def test_phone_budget_keeps_the_gap_visible_until_the_plan_fits(c, setup):
+@pytest.mark.parametrize("phone", [False, True])
+@pytest.mark.parametrize(("limit", "gap"), [("16000", "1,600"), ("14400.25", "0.25")])
+def test_budget_keeps_the_gap_visible_until_the_plan_fits(c, setup, phone, limit, gap):
     from tests.test_budget_exclusions_ui import client_for
 
-    salary = _history(c, setup, plan="16000")
+    salary = _history(c, setup, plan=limit)
     c.planning.create(kind="INCOME", name="Reduced salary", amount="18000", frequency="MONTHLY",
                       start_date="2026-12-25", category_id=salary)
-    client = client_for(c, True, "en")
+    client = client_for(c, phone, "en")
     budget = f"/budget?month={MONTH}"
     before = client.get(budget).text
     assert "1 change to look at" in before and "Your plan continues" not in before
     client.post("/budget/raise", data={"month": MONTH, "choice": "plan"})
     after = client.get(budget).text
-    assert "1,600 EGP above what you can plan" in after and "Your plan continues" not in after
+    assert f"{gap} EGP above what you can plan" in after and "Your plan continues" not in after
     c.budgets.set_budget(setup[1]["EXP.PERSONAL.FOOD"].id, MONTH, "14400", schedule=c.schedules.view())
     assert "Your plan continues" in client.get(budget).text

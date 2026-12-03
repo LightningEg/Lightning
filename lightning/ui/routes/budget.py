@@ -10,7 +10,7 @@ from fastapi import APIRouter, Request, Response
 from lightning.core.dates import fmt_date, month_of, parse_month, today
 from lightning.core.errors import LightningError, ValidationError
 from lightning.categories.domain import Movement, Scope
-from lightning.core.money import ZERO, fmt, to_decimal
+from lightning.core.money import ZERO, fmt, fmt_amount, to_decimal
 from lightning.core.plural import counted
 
 from lightning.budgeting.domain import INCOME_FROM_RECURRING
@@ -98,7 +98,7 @@ def _page(request: Request, month: str, values: dict | None = None, error: str =
     ceiling_warning = ("" if period_income <= ZERO or check is not None else
                        "Planned amounts exceed average monthly income" if period_base > period_income else
                        f"This plan saves less than your {period_check.target_percent.normalize():f}% savings target: "
-                       f"plan {fmt(period_check.over_by, 0)} less" if period_check.over_by else "")
+                       f"plan {fmt_amount(period_check.over_by)} less" if period_check.over_by else "")
     period_left = figures.period_left
     # Feedback ticket 93: the System group counts as Personal spending, so its section read "Personal" under
     # "System Categories". Say what is in it instead.

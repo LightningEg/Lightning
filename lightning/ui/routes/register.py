@@ -26,7 +26,7 @@ from lightning.categories.domain import Movement
 from lightning.assets.catalog import instruments as catalog_instruments
 from lightning.core.dates import fmt_date, parse_date, parse_month, today
 from lightning.core.errors import ConflictError, LightningError, ValidationError
-from lightning.core.money import ZERO, fmt, to_decimal
+from lightning.core.money import ZERO, fmt, fmt_amount, to_decimal
 from lightning.market.iso import venue_name
 from lightning.core.refs import DocType
 from lightning.ui import visuals
@@ -199,11 +199,19 @@ def _budget_feedback_text(c, txn) -> str:
         if shown.remaining is None:
             state = "no covering limit"
         elif shown.remaining < 0:
-            state = f"{fmt(-shown.remaining, 0)} over this month"
+            state = f"{fmt_amount(-shown.remaining)} over this month"
         else:
-            state = f"{fmt(shown.remaining, 0)} left this month"
+            state = f"{fmt_amount(shown.remaining)} left this month"
         impacts.append(f"{label}: {state}")
-    return "; ".join(impacts[:2]) + "." if impacts else ""
+    feedback = "; ".join(impacts[:2]) + "." if impacts else ""
+    # An expense without a category limit can still use part of the overall monthly plan.
+    if view.available and any(by_id[cid].remaining is None and not by_id[cid].covered
+                              for cid in seen - c.budgets.one_off_ids()):
+        left = c.budgets.plan_summary(month, schedule=c.schedules.view())["left"]
+        phrase = ("Monthly plan: {amt} left across all categories." if left >= ZERO
+                  else "Monthly plan: {amt} over across all categories.")
+        feedback += " " + translate(phrase, c.settings.get("locale") or "en", amt=fmt_amount(abs(left)))
+    return feedback
 
 
 def _catalog_key(item, duplicated):
