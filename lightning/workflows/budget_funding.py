@@ -22,12 +22,6 @@ def _allocate(amount, weights):
     return out
 
 
-def funded_outside(adjustment) -> object:
-    """What an adjustment takes off monthly-plan spending: loan principal, a reserve, and (NF-12AR1) a purchase kept
-    outside the plan."""
-    return adjustment['principal'] + adjustment['reserve'] + adjustment.get('outside', ZERO)
-
-
 class BudgetFunding:
     def __init__(self, db):
         self.db = db

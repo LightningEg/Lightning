@@ -8,7 +8,7 @@ from datetime import date, timedelta
 from decimal import ROUND_DOWN, ROUND_UP, Decimal
 from typing import Protocol
 
-from lightning.workflows.budget_funding import funded_outside
+from lightning.budgeting.domain import funded_outside
 from lightning.core.dates import add_months, fmt_date, month_of, parse_date, parse_month, today
 from lightning.core.errors import ValidationError
 from lightning.core.figures import label

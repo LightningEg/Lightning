@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
-from lightning.workflows.budget_funding import funded_outside
+from lightning.budgeting.domain import funded_outside
 import math
 from datetime import date, timedelta
 import json
