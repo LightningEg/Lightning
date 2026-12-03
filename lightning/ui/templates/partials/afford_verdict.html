@@ -1,0 +1,25 @@
+{% if afford_account and afford_account.answer.enough == false and afford.verdict == 'yes' %}
+  {{ 'The purchase fits the household plan. The selected account runs short.'|tr(locale) }}
+{% elif tradeoff and afford.verdict == 'plan' and forecast.safe_to_spend >= 0 and tradeoff.planned_left is not none %}
+  {{ 'As an extra purchase, this exceeds your plan by {amount}.'|tr(locale, amount=tradeoff.gap|amount_role('row') ~ ' ' ~ base) }}
+{% else %}{% if tradeoff and tradeoff.planned_left is not none %}{{ 'For an extra purchase'|tr(locale) }} · {% endif %}{{ afford.headline|tr(locale) }}{% endif %}
+{% if tradeoff %}
+  {% set gap = tradeoff.gap|amount_role('row') ~ ' ' ~ base %}
+  {% if tradeoff.scheduled_gap %}
+    {{ 'Even using all planned spending and savings, scheduled payments would still need {amount}.'|tr(locale, amount=tradeoff.scheduled_gap|amount_role('row') ~ ' ' ~ base) }}
+  {% else %}
+    {% if tradeoff.planned_left is not none %}
+      {{ 'If this purchase is already budgeted, it uses the spending allowance and leaves {amount} in this month’s spending budget.'|tr(locale, amount=tradeoff.planned_left|amount_role('row') ~ ' ' ~ base) }}
+      <a href="/budget">{{ 'Check category limits'|tr(locale) }}</a>
+    {% endif %}
+    {% if afford.verdict == 'plan' and tradeoff.spending >= tradeoff.gap %}
+      {{ 'You could close the gap by spending {amount} less elsewhere in the plan.'|tr(locale, amount=gap) }}
+      {% if tradeoff.planned_left is none %}<a href="/budget">{{ 'Review budget'|tr(locale) }}</a>{% endif %}
+    {% endif %}
+    {% if afford.verdict == 'plan' and tradeoff.savings >= tradeoff.gap %}
+      {{ 'Keeping planned spending and bills would mean saving {amount} less toward your savings target.'|tr(locale, amount=gap) }}
+    {% elif tradeoff.planned_left is none and tradeoff.spending < tradeoff.gap %}
+      {{ 'Keeping scheduled payments covered would require adjusting planned spending or savings by {amount} in total.'|tr(locale, amount=gap) }}
+    {% endif %}
+  {% endif %}
+{% endif %}
