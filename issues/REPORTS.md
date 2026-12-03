@@ -41,6 +41,7 @@ Audits and reviews of a specific source snapshot. Active work lives in
 | r42 | [Update survival and mixed phone/PC versions](2-safe-for-real-money/r42-update-survival/report.md) | 2026-11-27 | audit | 2AI |
 | r43 | [Budget as a user lives it: need, understanding, clicks, then the look](12-desktop-ux/r43-budget-need-understand-clicks/report.md) | 2026-12-03 | audit | none |
 | r44 | [Does the period report explain the change in net worth?](2-safe-for-real-money/r44-net-worth-change/report.md) | 2026-12-03 | audit | none |
+| r45 | [Does free cash reconcile when a bill uses reserved money?](2-safe-for-real-money/r45-free-cash/report.md) | 2026-12-03 | audit | none |
 
 
 ## Create and maintain a report
