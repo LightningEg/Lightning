@@ -382,6 +382,13 @@ def net_worth_bridge(change: Decimal | None, net_flow: Decimal, report: dict) ->
             "change": change}
 
 
+def whole_bridge_parts(bridge: dict) -> dict:
+    """Whole-unit display rows that reconcile to the displayed change. The source bridge keeps its precision."""
+    keys = ("net_flow", "market_moves", "other_changes")
+    amounts = round_to_total([bridge[key] for key in keys], bridge["change"])
+    return dict(zip(keys, amounts))
+
+
 class PositionService:
     def __init__(self, reporting, assets, investments, money_from_others, reserves, planning, deposits=None):
         self.reporting = reporting
