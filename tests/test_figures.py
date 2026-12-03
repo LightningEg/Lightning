@@ -47,7 +47,7 @@ def test_derived_figures_are_formulas_of_base_figures(c, setup):
     assert p.net_worth == p.what_you_own - p.what_you_owe
     assert p.portfolio_value == p.holdings_value   # owner decision 2026-10-04: brokerage cash is not portfolio
     assert p.holdings_value >= p.deposits and p.holdings_after_sale >= p.deposits_after_sale
-    assert p.if_you_sold_today == p.free_cash + p.kept_apart + p.holdings_after_sale
+    assert p.if_you_sold_today == p.free_cash + p.kept_apart + p.holdings_after_sale_beyond_cash
     assert p.in_your_accounts == p.what_you_own + p.held_for_others - p.gameya_still_to_pay
 
 
@@ -80,10 +80,15 @@ def test_formulas_only_use_names_from_the_table():
         rest = figure.formula
         for name in labels:
             rest = rest.replace(name, "")
-        rest = re.sub(r"\b(last month|at the end|at the start|the day before the start|of each class|its sale factor|"
+        rest = re.sub(r"\b(last month|at the end|at the start|the day before the start|of each class|of each holding|its sale factor|"
                       r"sale factor|other than loan payments|before next income|this month|Payments|Units)\b", "", rest)
         leftover = re.sub(r"[\s+−÷×Σ()]", "", rest)
         assert not leftover, f"{figure.key}: {figure.formula!r} uses a name that is not in the table ({leftover})"
+
+
+def test_sale_estimate_formula_names_its_three_service_inputs():
+    inputs = ("free_cash", "kept_apart", "holdings_after_sale_beyond_cash")
+    assert FIGURES["if_you_sold_today"].formula == " + ".join(FIGURES[key].label for key in inputs)
 
 
 def test_glossary_section_is_generated_from_the_registry_and_every_function_exists():

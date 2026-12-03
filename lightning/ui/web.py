@@ -34,6 +34,7 @@ from lightning.core.errors import NotFoundError, ValidationError
 from lightning.core.figures import FIGURES
 from lightning.core.memo import request_cache
 from lightning.core.money import ZERO, fmt, quantize, signed_pct as _signed_pct, to_decimal
+from lightning.planning.position import whole_bridge_parts
 from lightning.workflows import live_prices
 from lightning.transactions.figures import day_nets, group_value_updates
 from lightning.ui import charts, sections
@@ -134,6 +135,7 @@ def _tr_filter(text, locale="en", values=None, **kwargs):
     return translate(text, locale, **merged)
 
 
+templates.env.filters["whole_bridge_parts"] = whole_bridge_parts
 templates.env.filters["money"] = _money
 templates.env.filters["counted"] = counted
 templates.env.filters["amount_role"] = _amount_role

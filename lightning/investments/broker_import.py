@@ -27,6 +27,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import io
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
@@ -77,10 +78,12 @@ class Event:
     to_currency: str = ""     # a conversion's other currency
     text: str = ""
     reference: str = ""
+    legacy_reference: str = ""
 
     @property
     def note(self) -> str:
-        return f"{MARK} {self.reference}"
+        note = f"{MARK} {self.reference}"
+        return f"{note} [row {self.legacy_reference}]" if self.legacy_reference else note
 
 
 @dataclass
@@ -97,6 +100,9 @@ class Statement:
     instruments: dict[str, Instrument] = field(default_factory=dict)
     positions: dict[tuple[str, str], Decimal] = field(default_factory=dict)   # (symbol, currency) -> units
     period_end: str = ""
+    positions_present: bool = False
+    positions_partial: bool = False
+    cash: dict[str, Decimal] = field(default_factory=dict)
 
 
 def _reference(*parts) -> str:
@@ -113,11 +119,16 @@ def read_ibkr(data: bytes) -> Statement:
     statement = Statement()
     taxes: dict[tuple[str, str, str], Decimal] = {}
     seen = False
+    lots = set()
     for line in csv.reader(io.StringIO(text)):
         if len(line) < 3:
             continue
         section, kind, values = line[0].strip(), line[1].strip(), line[2:]
         if kind == "Header":
+            if section == "Open Positions":
+                statement.positions_present = True
+                if not {"Asset Category", "Currency", "Symbol", "Quantity"}.issubset(v.strip() for v in values):
+                    statement.positions_partial = True
             headers[section] = [v.strip() for v in values]
             continue
         if kind != "Data" or section not in headers:
@@ -136,6 +147,10 @@ def read_ibkr(data: bytes) -> Statement:
                 statement.instruments[symbol] = Instrument(
                     symbol, row.get("Description") or symbol, EXCHANGES.get((row.get("Listing Exch") or "").upper(), ""),
                     row.get("Asset Category") == "Stocks" and (row.get("Type") or "").upper() == "ETF")
+        elif section == "Cash Report" and row.get("Currency Summary") == "Ending Cash":
+            currency = row.get("Currency", "")
+            if len(currency) == 3 and row.get("Total"):
+                statement.cash[currency] = _number(row["Total"])
         elif section == "Trades":
             _trade(statement, row)
         elif section in ("Dividends", "Withholding Tax", "Interest", "Fees", "Deposits & Withdrawals"):
@@ -158,18 +173,44 @@ def read_ibkr(data: bytes) -> Statement:
                 kind_ = "deposit" if amount > 0 else "withdrawal"
             statement.events.append(Event(kind_, day, currency, abs(amount), symbol=symbol, text=description,
                                           reference=_reference(section, day, currency, description, amount)))
-        elif section == "Open Positions" and row.get("DataDiscriminator") in ("Summary", ""):
+        elif section == "Open Positions" and row.get("DataDiscriminator", "") in ("Summary", ""):
             if row.get("Asset Category") in ("Stocks", "Funds") and row.get("Symbol"):
                 key = (row["Symbol"], row.get("Currency", ""))
-                statement.positions[key] = statement.positions.get(key, ZERO) + _number(row.get("Quantity"))
+                if row.get("Quantity") and row.get("Currency"):
+                    statement.positions[key] = statement.positions.get(key, ZERO) + _number(row["Quantity"])
+                else:
+                    statement.positions_partial = True
+            elif row.get("Symbol"):
+                statement.positions_partial = True
+        elif section == "Open Positions" and row.get("Symbol"):
+            if row.get("DataDiscriminator") == "Lot":
+                lots.add((row["Symbol"], row.get("Currency", "")))
+            else:
+                statement.positions_partial = True
+    if lots.difference(statement.positions):
+        statement.positions_partial = True
     if not seen:
         raise ValidationError("This is not an Interactive Brokers activity statement: it has no Header and Data lines.",
                               "file")
+    dividends = Counter((e.date, e.symbol, e.currency) for e in statement.events if e.kind == "dividend")
+    repeats = Counter()
     for event in statement.events:
-        if event.kind == "dividend":
+        # The earliest importer used the row hash alone. Keep it for the first fill, and count
+        # identical fills in a statement when IBKR did not supply an execution ID.
+        fallback = event.legacy_reference or event.reference
+        repeats[fallback] += 1
+        if repeats[fallback] > 1:
+            occurrence = _reference(fallback, repeats[fallback])
+            if event.legacy_reference:
+                event.legacy_reference = occurrence
+            else:
+                event.reference = occurrence
+        if event.kind == "dividend" and dividends[event.date, event.symbol, event.currency] == 1:
             event.tax = taxes.pop((event.date, event.symbol, event.currency), ZERO)
+    for (day, symbol, currency), amount in taxes.items():
+        statement.events.append(Event("withholding", day, currency, amount, symbol=symbol))
     statement.events.sort(key=lambda e: (e.date, ["deposit", "convert", "buy", "sell", "dividend", "interest", "fee",
-                                                  "withdrawal"].index(e.kind)))
+                                                  "withdrawal", "withholding"].index(e.kind)))
     return statement
 
 
@@ -183,14 +224,20 @@ def _trade(statement: Statement, row: dict) -> None:
     fee_currency = fee_column.rsplit(" ", 1)[-1] if fee_column.startswith("Comm in ") else currency
     day = _day(row.get("Date/Time"))
     reference = _reference("Trades", category, symbol, row.get("Date/Time"), quantity, proceeds)
+    legacy_reference = reference
+    execution = row.get("Exec ID") or row.get("Trade ID") or row.get("Transaction ID")
+    if execution:
+        reference = _reference("Trades", category, execution)
     if category == "Forex":
         bought, _, paid_in = symbol.partition(".")
         statement.events.append(Event("convert", day, paid_in or currency, -proceeds, quantity=quantity, fee=fee,
-                                      fee_currency=fee_currency, to_currency=bought, text=symbol, reference=reference))
+                                      fee_currency=fee_currency, to_currency=bought, text=symbol, reference=reference,
+                                      legacy_reference=legacy_reference if execution else ""))
     elif category in ("Stocks", "Funds") and quantity:
         kind = "buy" if quantity > 0 else "sell"
         statement.events.append(Event(kind, day, currency, abs(proceeds), symbol=symbol, quantity=abs(quantity), fee=fee,
-                                      fee_currency=fee_currency, reference=reference))
+                                      fee_currency=fee_currency, reference=reference,
+                                      legacy_reference=legacy_reference if execution else ""))
 
 
 @dataclass
@@ -222,9 +269,23 @@ class BrokerImport:
             raise ValidationError("Import a broker statement into a brokerage account.", "account")
         return self.c.accounts.broker_of(account)
 
-    def _imported(self, event: Event) -> bool:
-        return self.c.db.scalar("SELECT 1 FROM transactions WHERE status<>'VOID' AND notes LIKE ? LIMIT 1",
-                                (f"%{event.note}%",)) is not None
+    def _legs(self, broker, event):
+        """A foreign commission is a separate expense, including on older partial imports."""
+        reference = f"{MARK} {event.reference}"
+        legacy = f"{MARK} {event.legacy_reference}" if event.legacy_reference else reference
+        # A later export can omit execution IDs. Keep the fallback on the main and fee
+        # postings, but never merge two different known execution IDs.
+        pattern = reference + " [row %]" if event.legacy_reference else f"{MARK} % [row {event.reference}]"
+        rows = self.c.db.all(
+            "SELECT DISTINCT t.type FROM transactions t JOIN ledger_entries le ON le.transaction_id=t.id "
+            "JOIN accounts a ON a.id=le.account_id WHERE t.status<>'VOID' AND (t.notes IN (?,?) OR t.notes LIKE ?) "
+            "AND (a.id=? OR a.parent_id=?)", (reference, legacy, pattern, broker.id, broker.id))
+        types = {row["type"] for row in rows}
+        paying = event.to_currency if event.kind == "convert" and event.quantity < 0 else event.currency
+        separate_fee = event.kind in ("buy", "sell", "convert") and event.fee and event.fee_currency not in ("", paying)
+        if separate_fee:
+            return bool(types - {"OUT"}), "OUT" in types
+        return bool(types), True
 
     def _asset(self, statement: Statement, symbol: str, currency: str, create: bool):
         info = statement.instruments.get(symbol) or Instrument(symbol, symbol, "", False)
@@ -239,20 +300,47 @@ class BrokerImport:
         return self.c.assets.create_investment(info.name, "FUND.EQUITY" if info.fund else "STOCK", ticker,
                                                mic=info.mic, currency=currency)
 
+    def _withholding(self, broker, statement, event):
+        """Only an unambiguous imported gross dividend can absorb a later statement's tax."""
+        asset = self._asset(statement, event.symbol, event.currency, False)
+        pocket = self.c.accounts.pocket_for(broker, event.currency)
+        if asset and pocket:
+            rows = self.c.db.all(
+                "SELECT DISTINCT t.id,t.notes FROM transactions t JOIN investment_dividend_assets x ON x.transaction_id=t.id "
+                "JOIN ledger_entries le ON le.transaction_id=t.id WHERE t.type='DIV' AND t.status='POSTED' "
+                "AND t.date=? AND x.asset_id=? AND le.account_id=? AND t.notes LIKE 'IBKR %'",
+                (event.date, asset.id, pocket.id))
+            if event.kind == "dividend":
+                rows = [r for r in rows if r["notes"] == event.note]
+            if len(rows) == 1:
+                txn_id = rows[0]["id"]
+                values = self.c.investments.values_of(txn_id)
+                tax = event.amount if event.kind == "withholding" else event.tax
+                if tax == values["tax"]:
+                    return "imported", txn_id, values
+                if values["tax"] == ZERO and ZERO < tax <= values["amount"]:
+                    return "new", txn_id, dict(values, tax=tax)
+        return "problem", None, {}
+
     def preview(self, account_id: int, statement: Statement) -> Preview:
-        self._broker(account_id)
+        broker = self._broker(account_id)
         rows, new = [], []
         for event in statement.events:
             if event.kind in ("deposit", "withdrawal"):
                 rows.append(Row(event, "listed", "Record it from your bank's side, as a transfer to this broker."))
-            elif self._imported(event):
+            elif event.kind == "withholding" or (event.kind == "dividend" and event.tax and all(self._legs(broker, event))):
+                status, _, _ = self._withholding(broker, statement, event)
+                rows.append(Row(event, status, "Check this withholding against the adjoining statement. Import this file again after recording the matching dividend."
+                                if status == "problem" else ""))
+            elif all(self._legs(broker, event)):
                 rows.append(Row(event, "imported"))
             else:
                 if event.symbol and self._asset(statement, event.symbol, event.currency, False) is None \
                         and event.symbol not in new:
                     new.append(event.symbol)
                 rows.append(Row(event, "new"))
-        currencies = sorted({e.currency for e in statement.events} | {e.to_currency for e in statement.events if e.to_currency})
+        currencies = sorted({currency for e in statement.events for currency in (e.currency, e.to_currency, e.fee_currency)
+                             if currency})
         return Preview(rows, currencies, new)
 
     def post(self, account_id: int, statement: Statement) -> Preview:
@@ -268,8 +356,20 @@ class BrokerImport:
                 done.append(row)
                 continue
             try:
-                self._post(broker, statement, row.event)
-                done.append(Row(row.event, "posted"))
+                with self.c.db.transaction():
+                    main, fee = self._legs(broker, row.event)
+                    if row.event.kind == "withholding" or (row.event.kind == "dividend" and row.event.tax and main):
+                        status, txn_id, values = self._withholding(broker, statement, row.event)
+                        if status == "new":
+                            self.c.investments.set_dividend_tax(txn_id, values["tax"])
+                        done.append(Row(row.event, "posted" if status == "new" else status))
+                        continue
+                    if not main:
+                        self._post(broker, statement, row.event)
+                    if not fee:
+                        e = row.event
+                        self.c.investments.broker_fee(e.date, self._pocket(broker, e.fee_currency).id, e.fee, notes=e.note)
+                done.append(Row(row.event, "imported" if main and fee else "posted"))
             except LightningError as exc:
                 done.append(Row(row.event, "problem", exc.message))
         return Preview(done, [], [])
@@ -289,8 +389,6 @@ class BrokerImport:
             fee_here = e.fee if e.fee and e.fee_currency == src.currency else None
             self.c.transactions.record_conversion(e.date, src.id, dst.id, sent, received, fee=fee_here,
                                                   description=f"Converted {e.text}", notes=note)
-            if e.fee and fee_here is None:
-                inv.broker_fee(e.date, self._pocket(broker, e.fee_currency).id, e.fee, notes=note)
             return
         pocket = self._pocket(broker, e.currency)
         if e.kind in ("buy", "sell"):
@@ -302,8 +400,6 @@ class BrokerImport:
             else:
                 inv.sell_total(e.date, pocket.id, asset.id, e.quantity, e.amount - fee_here, fees=fee_here,
                                fees_included=True, notes=note)
-            if e.fee and not fee_here:
-                inv.broker_fee(e.date, self._pocket(broker, e.fee_currency).id, e.fee, notes=note)
         elif e.kind == "dividend":
             asset = self._asset(statement, e.symbol, e.currency, False)
             if asset is None:
@@ -318,12 +414,38 @@ class BrokerImport:
         """Each open position against the units the ledger holds in that currency's pocket on the statement's last
         day: [{symbol, currency, statement, ledger, matches}]."""
         broker = self._broker(account_id)
-        day = statement.period_end or max((e.date for e in statement.events), default="")
+        day = statement.period_end
         out = []
+        if not statement.positions_present or not day:
+            return out
+        checked = set()
         for (symbol, currency), units in sorted(statement.positions.items()):
             pocket = self.c.accounts.pocket_for(broker, currency)
             asset = self._asset(statement, symbol, currency, False)
             held = self.c.investments.holding(pocket.id, asset.id, day) if pocket and asset else ZERO
-            out.append({"symbol": symbol, "currency": currency, "statement": units, "ledger": held,
-                        "matches": held == units})
+            if pocket and asset:
+                checked.add((pocket.id, asset.id))
+            out.append(dict(symbol=symbol, currency=currency, statement=units, ledger=held, matches=held == units))
+        if statement.positions_partial:
+            return out
+        for pocket in [broker, *self.c.accounts.pockets(broker.id)]:
+            for holding in self.c.investments.portfolio(day, pocket.id).open:
+                if (pocket.id, holding.asset_id) not in checked:
+                    out.append(dict(symbol=holding.asset_code, currency=pocket.currency, statement=ZERO,
+                                    ledger=holding.quantity, matches=False))
         return out
+
+    def check_cash(self, account_id, statement):
+        broker = self._broker(account_id)
+        if not statement.period_end:
+            return []
+        balances = dict(statement.cash)
+        if balances:
+            for pocket in [broker, *self.c.accounts.pockets(broker.id)]:
+                balances.setdefault(pocket.currency, ZERO)
+        rows = []
+        for currency, amount in sorted(balances.items()):
+            pocket = self.c.accounts.pocket_for(broker, currency)
+            ledger = self.c.reporting.account_balance(pocket.id, statement.period_end) if pocket else ZERO
+            rows.append(dict(currency=currency, ledger=ledger, statement=amount, matches=ledger == amount))
+        return rows

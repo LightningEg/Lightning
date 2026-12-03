@@ -67,3 +67,39 @@ def test_recurring_item_form_is_compact_and_hides_unused_schedule_fields(client)
     once = client.get("/plan/items/new?kind=BILL&frequency=ONCE").text
     assert once.count("data-repeat-only hidden") == 2  # Every and Ends only show for a repeating schedule
     assert "data-repeat-only hidden" not in html
+
+
+def test_foreign_sale_preview_uses_selected_pocket_and_refreshes_with_price(c, thndr):
+    from lightning.runtime.http import Host
+    from tests.browser_support import require_chromium
+    playwright = pytest.importorskip("playwright.sync_api")
+    executable = require_chromium()
+    pocket = c.accounts.add_pocket(thndr.id, "USD")
+    c.accounts.set_cost_method(pocket.id, "fifo")
+    c.fx.save("USD", "2026-12-30", "50")
+    stock = c.assets.create_investment("Preview stock", "STOCK", "VIEW", mic="XNAS", currency="USD")
+    c.investments.add_holding(pocket.id, stock.id, 10, 100, "2026-12-30")
+    host = Host(lambda _: create_app(c)).start()
+    try:
+        with playwright.sync_playwright() as p, p.chromium.launch(executable_path=executable) as browser:
+            page = browser.new_page()
+            page.goto(host.origin + f"/accounts/{thndr.id}")
+            page.locator('[data-trade-action="sell"]').click()
+            search = page.locator("#trade-instrument-search")
+            search.fill("Preview stock")
+            search.press("Enter")
+            page.locator("#investment-units").fill("5")
+            page.locator("#investment-fees").fill("2")
+            page.locator("#investment-unit-price").fill("12")
+            hint = page.locator("#trade-position-hint").inner_text()
+            assert "10 share" in hint and "oldest purchase" in hint
+            assert "58.00 USD" in page.locator("#investment-pay-line").inner_text()
+            page.locator("#investment-unit-price").fill("14")
+            assert "68.00 USD" in page.locator("#investment-pay-line").inner_text()
+            page.locator("#investment-units").fill("11")
+            submit = page.locator(".investment-entry-submit")
+            assert submit.is_disabled()
+            page.locator("#investment-date").fill("2026-12-30")
+            assert submit.is_enabled()
+    finally:
+        host.stop()

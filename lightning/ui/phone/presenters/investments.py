@@ -72,9 +72,8 @@ def _phone_verdict(result, growth, period, current: bool, locale: str) -> dict |
 SIX_MONTHS = 6
 
 
-def _six_months(c, divisor: Decimal) -> dict:
+def _six_months(c, divisor: Decimal, now: date) -> dict:
     """Portfolio value at the end of each of the last six months (today for this one): the mockup's Six months line."""
-    now = today()
     keys, days = [], []
     for back in range(SIX_MONTHS - 1, -1, -1):  # not money: months back
         index = now.year * 12 + now.month - 1 - back  # not money: a month index
@@ -86,7 +85,7 @@ def _six_months(c, divisor: Decimal) -> dict:
     values = [c.position.portfolio_value_in(day, divisor) for day in days]
     series = [{"name": label("portfolio_value"), "tone": "hold", "area": True, "values": values}]
     line = charts.trend(keys, series)
-    return {**line, "first": values[0], "last": values[-1]}
+    return {**line, "first": values[0], "last": values[-1], "start_date": days[0], "end_date": days[-1]}
 
 
 def _phone_value_line(c, period, divisor: Decimal) -> tuple[Decimal, dict]:
@@ -109,7 +108,7 @@ def _phone_parts(c, request: Request, period, extras: dict, current: bool) -> di
     rows = [r for g in extras["holding_groups"] for r in g["rows"]]
     rows.sort(key=lambda r: (r["value"] is None, -(r["value"] or ZERO), (r["h"].asset_name if r["h"] else r["name"]).casefold()))
     expanded = request.query_params.get("holdings") == "all" and len(rows) > PHONE_HOLDINGS_SHOWN
-    return {"value": value, "chart": chart, "expanded": expanded, "count": len(rows), "six": _six_months(c, extras["lens"]["divisor"]),
+    return {"value": value, "chart": chart, "expanded": expanded, "count": len(rows), "six": _six_months(c, extras["lens"]["divisor"], period.end),
             "verdict": _phone_verdict(extras["hero_result"], extras["growth"], period, current,
                                       "ar" if c.settings.get("locale") == "ar" else "en"),
             "line": _phone_hero_line(extras["hero_result"], extras["growth"], period, current,

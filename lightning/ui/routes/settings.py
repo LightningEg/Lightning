@@ -78,8 +78,7 @@ async def glossary_page(request: Request):
     """The words Lightning uses, in plain language (Settings › Glossary): each term, what it means, where it is read."""
     from lightning.ui.glossary import glossary_terms
     from lightning.ui.i18n import translate
-    from lightning.ui.web import ui_locale
-    locale = ui_locale()
+    locale = container(request).settings.get("locale")
     rows = []
     for term in glossary_terms():
         if locale == "ar":
