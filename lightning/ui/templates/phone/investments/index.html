@@ -11,7 +11,7 @@
 {# IV-11M8 (mockup v2.0): the hero holds Portfolio value, the verdict and the allocation bar with its legend; the tab strip is gone
    (Prices from Holdings, the planner is best on a PC). #}
 {% block section_tabs %}{% endblock %}
-{% block heading %}<h1>{{ 'Investments'|tr(locale) }}</h1>{% if accounts and invest_phone and (owned_rows or period_activity) %}{% set ph = invest_phone %}
+{% block heading %}<h1>{{ 'Investments'|tr(locale) }}</h1>{% if accounts and invest_phone and (holding_groups or period_activity) %}{% set ph = invest_phone %}
 <section class="phone-hero has-seam" aria-labelledby="lead-heading">
   <div id="lead-heading" class="phone-hero-label" role="heading" aria-level="2">{{ fig.portfolio_value.label }}{% if period.end_text != today %} <span>{{ "As of {date}"|tr(locale, date=period.end_text) }}</span>{% endif %}</div>
   <div class="phone-lead">{{ ph.value|money }} <small>{{ lens.code }}</small></div>
@@ -45,13 +45,14 @@
 {% if period_error %}<p class="flash error">{{ period_error }}</p>{% endif %}
 {% if not accounts %}
 <section class="card phone-card"><p class="phone-note">{{ "Investments live in a brokerage account or a physical asset account."|tr(locale) }}</p><a class="btn primary phone-save" href="/accounts/new?type=BROKERAGE">{{ "Add a brokerage account"|tr(locale) }}</a></section>
-{% elif not owned_rows and not period_activity %}
+{% elif not holding_groups and not period_activity %}
 {{ period_control("/investments", period.key, period.start_text[:7], this_month, period.start_text, period.end_text) }}
 <section class="card phone-card"><h2 class="phone-card-title">{{ 'No holdings yet'|tr(locale) }}</h2><p class="phone-note">{% if investment_report.investment_cash %}{{ investment_report.investment_cash|money }} {{ base }} of brokerage cash is ready. {% endif %}Record a holding to see its value, result and allocation.</p><div class="phone-rows">{% include "phone/investments/_add_sheet.html" %}</div><a class="phone-quiet" href="/accounts">{{ 'Open accounts'|tr(locale) }}</a></section>
 {% else %}
 {% set ph = invest_phone %}
+{% include "investments/_performance.html" %}
 {% if not ph.six.too_short %}<section class="phone-section phone-six" aria-labelledby="six-heading">
-  <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M22 7l-8.5 8.5-5-5L2 17M16 7h6v6"/></svg></span><span class="phone-head-text"><h2 id="six-heading">{{ 'Six months'|tr(locale) }}</h2><small>{{ 'From {a} to {b}'|tr(locale, a=ph.six.first|money, b=ph.six.last|money) }}</small></span></header>
+  <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M22 7l-8.5 8.5-5-5L2 17M16 7h6v6"/></svg></span><span class="phone-head-text"><h2 id="six-heading">{{ 'Six months'|tr(locale) }}</h2><small>{{ 'From {a} to {b}'|tr(locale, a=ph.six.first|money, b=ph.six.last|money) }} · {{ ph.six.start_date }} – {{ ph.six.end_date }}</small></span></header>
   {{ trend(ph.six, 'Portfolio value over time'|tr(locale), '', 150) }}
 </section>
 {% endif %}

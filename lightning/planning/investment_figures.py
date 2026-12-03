@@ -101,6 +101,8 @@ def investment_breakdown(owned_rows: list[OwnedRow], position: Position, report:
         g["cost"] += capital
         result = h.owned_result(units, yours, capital)
         g["gain"] += result["gain"] or ZERO
+        if result["gain"] is None:
+            result["invested"] = ZERO
         g["invested"] += result["invested"]
         g["rows"].append({"h": h, "kind": name, "units": units, "average_cost": capital / units if units else None, "cost": capital,
                           "price": h.price, "value": yours, **result,
@@ -116,12 +118,13 @@ def investment_breakdown(owned_rows: list[OwnedRow], position: Position, report:
         paid = item.cost if item.cost is not None else item.value
         gain = item.value - paid
         g["value"] += item.value
-        g["cost"] += paid
+        g["cost"] += item.cost or ZERO
         g["gain"] += gain
-        g["invested"] += paid  # balance-only holdings still belong in the combined return's base
+        invested = item.cost or ZERO
+        g["invested"] += invested
         g["rows"].append({"h": None, "kind": name, "balance": True, "name": item.account, "account_id": item.account_id,
                           "asset_id": item.asset_id,
-                          "value": item.value, "cost": paid, "gain": gain,
+                          "invested": invested, "value": item.value, "cost": item.cost, "gain": gain,
                           "gain_pct": gain / paid * 100 if item.cost is not None and paid else None,
                           "priced": item.cost is not None,
                           "weight": item.value / holdings_total * 100 if holdings_total else ZERO})

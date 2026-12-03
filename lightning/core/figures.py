@@ -240,8 +240,8 @@ _TABLE = [
     ("fall_from_high", "Fall from its high", "How far a holding's month-end price sits below the highest month-end "
      "price before it, in percent."),
     ("average_cost", "Average cost", "What you paid for each unit you still hold, fees included.", "Cost ÷ Units"),
-    ("period_growth", "Growth", "Net gain or loss as a share of what the portfolio started the period with, plus money added.",
-     "Net gain or loss ÷ (Portfolio value at the start + Money added)"),
+    ("period_growth", "Time-weighted return", "Portfolio performance including brokerage cash, with external flows at each day’s close.",
+     "Compound each interval’s return between dated external cash flows."),
     # ------------------------------------------------------------ foreign money (a period)
     ("average_rate", "Average rate", "What each unit of a foreign currency you still hold cost you, in the profile "
      "currency: conversions count at the rate you got, money in at the day’s rate, and money out takes units at this rate."),
@@ -390,7 +390,7 @@ _SOURCES = {
     "result": (LEDGER, f"{INV}.investment_period"),
     "new_money_in": (LEDGER, f"{INV}.build_investment_report"),
     "average_cost": (LEDGER, "lightning.investments.domain.Position.average_cost"),
-    "period_growth": (LEDGER, f"{INV}.period_growth"),
+    "period_growth": (LEDGER, f"{INV}.period_performance"),
     "average_rate": (LEDGER, "lightning.reporting.fx_positions.Position.average_rate"),
     "unrealized_fx_gain": (LEDGER, "lightning.reporting.fx_positions.Position.unrealized"),
     "realized_fx_gain": (LEDGER, "lightning.reporting.fx_positions.Position.realized"),

@@ -36,7 +36,7 @@ def _check(context):
     lead, parts = context["lead"], context["lead_parts"]
     assert parts.cost + parts.unrealized + parts.valued_by_you == parts.value == lead["value"]
     table_cost, table_value = _table_totals(context)
-    assert parts.cost + parts.valued_by_you == table_cost        # the table's All holdings Cost
+    assert parts.cost == table_cost        # the table's All holdings Cost
     assert parts.value == table_value
     shown = sum((p["value"] for p in (lead["visual"] or {}).get("parts", [])), D(0))
     if parts.unrealized >= 0 and lead["visual"]:

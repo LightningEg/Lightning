@@ -17,6 +17,22 @@ from lightning.core.figures import FIGURES
 from lightning.ui.i18n_system import FULL_MONTHS, MONTHS, SERVER_ONLY, SYSTEM_TEXT, WEEKDAYS
 
 ARABIC_UI = {
+    'Time-weighted return': 'العائد المرجّح بالوقت',
+    'Investment performance this period': 'أداء الاستثمار خلال الفترة',
+    'Unavailable for these valuations and cash flows': 'العائد مش متاح بالتقييمات والحركات دي',
+    'Benchmark withdrawal shortfall': 'عجز السحب من الاستثمار المرجعي',
+    'percentage points per year': 'نقطة مئوية في السنة',
+    'Gain above or below the certificate benchmark': 'فرق الربح عن عائد الشهادة المرجعية',
+    'Gain or loss by investment': 'المكسب أو الخسارة لكل استثمار',
+    'Other portfolio gains and costs': 'مكاسب وتكاليف تانية للمحفظة',
+    'Cumulative return on current holdings': 'العائد التراكمي على الاستثمارات الحالية',
+    'Total since purchase': 'الإجمالي من وقت الشراء',
+    'Return covers holdings with known cost and value': 'العائد يشمل الاستثمارات اللي تكلفتها وقيمتها معروفة',
+    'of known holdings value': 'من قيمة الاستثمارات المعروفة',
+    'Unknown purchase cost': 'تكلفة الشراء مش معروفة',
+    'Missing value': 'القيمة مش معروفة',
+    'Holdings value is a known subtotal': 'القيمة المعروضة تشمل الاستثمارات المعروفة قيمتها بس',
+    'unpriced': 'من غير سعر',
     'Choose a limit to reduce this month': 'اختار الحد اللي هتقلله الشهر ده',
     'Carryover follows the balance left at month end.': 'الترحيل بيتحسب على الرصيد المتبقي في آخر الشهر.',
     'Still over plan': 'لسه فوق الخطة',

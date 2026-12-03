@@ -31,6 +31,12 @@ class Benchmark:
     latest_since: date           # the date that rate was typed for
 
 
+@dataclass(frozen=True)
+class BenchmarkShortfall:
+    day: date
+    shortfall: Decimal
+
+
 def parse_history(raw: str | None) -> list[tuple[date, Decimal]]:
     """The stored history, oldest first. A damaged or empty value is an empty history, never an error."""
     try:
@@ -82,7 +88,7 @@ def _grow(balance: Decimal, rate: Decimal, days: int) -> Decimal:
 
 
 def benchmark(flows: list[tuple[str, Decimal]], value: Decimal | None, on: str,
-              history: list[tuple[date, Decimal]]) -> Benchmark | None:
+              history: list[tuple[date, Decimal]]) -> Benchmark | BenchmarkShortfall | None:
     """Compare a holding's dated flows (money in negative, money out positive, as XIRR reads them) with the history.
 
     None when there is nothing to compare: no flows, no value today, or a flow older than the first typed rate (the
@@ -100,6 +106,9 @@ def benchmark(flows: list[tuple[str, Decimal]], value: Decimal | None, on: str,
     balance, here = ZERO, stops[0]
     for stop in stops:
         balance = _grow(balance, rate_on(history, here)[1], (stop - here).days) + by_day.get(stop, ZERO)
+        if balance < 0 and balance.quantize(Decimal("0.01")) < 0:
+            return BenchmarkShortfall(stop, -balance)
+        balance = max(balance, ZERO)
         here = stop
     balance = _grow(balance, rate_on(history, here)[1], (end - here).days)
     since, latest = rate_on(history, end)

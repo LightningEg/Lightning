@@ -125,6 +125,59 @@ def period_growth(result: Decimal | None, opening_value: Decimal | None, money_a
     return result / base * 100 if base > ZERO else None
 
 
+def period_performance(c, report, before: str, end: str):
+    """Link close-to-close portfolio returns. Flows dated on a day settle at its close.
+
+    The boundary includes brokerage cash and distributions paid out to a bank.
+    Require dated marks for traded assets and FX, including at each external flow.
+    """
+    from .benchmark import SETTING_KEY, benchmark, parse_history
+
+    def mark(snapshot, day):
+        if snapshot["missing"] or snapshot["at_cost"] or snapshot["value"] is None:
+            return None
+        currencies = set(snapshot.get("investment_cash_by_currency", {}))
+        for h in snapshot["holdings"]:
+            if not h.get("certificate") and h["price_source"] != "BALANCE" and h["price_date"] != day:
+                return None
+            currencies.add(h.get("currency", c.base_currency))
+        for currency in currencies - {c.base_currency}:
+            rate = c.reporting.valuer.fx(currency, day)
+            if rate is None or rate.date != day:
+                return None
+        return snapshot["value"] + snapshot["investment_cash"]
+
+    flows = defaultdict(Decimal, report.get("dated_flows", {}))
+    for paid in c.reporting.certificate_interest(end):
+        if paid["date"] > before:
+            flows[paid["date"]] -= paid["amount"]
+    previous = mark(report["opening"], before)
+    final = mark(report, end)
+    if (previous is None or final is None or report.get("opening_adjustments")
+            or report["recon_difference"] is None or abs(report["recon_difference"]) > Decimal("0.01")):
+        return None, None
+    investor_flows = [(before, -previous)] if previous else []
+    investor_flows.extend((day, -amount) for day, amount in flows.items() if amount)
+    comparison = benchmark(investor_flows, final, end, parse_history(c.settings.get(SETTING_KEY)))
+    factor = Decimal(1)
+    invested = False
+    for day in sorted({end} | {d for d, amount in flows.items() if amount}):
+        value = final if day == end else mark(build_investment_report(
+            c.db, c.accounts, c.assets, c.reporting, day, day), day)
+        if value is None:
+            return None, comparison
+        before_flow = value - flows[day]
+        if before_flow < ZERO or previous < ZERO:
+            return None, comparison
+        if previous:
+            factor *= before_flow / previous
+            invested = True
+        elif before_flow:
+            return None, comparison
+        previous = value
+    return ((factor - 1) * 100 if invested else None), comparison
+
+
 def investing_rate(money_added: Decimal, net_flow: Decimal) -> Decimal | None:
     """Investing rate = Money added ÷ Net flow, as a percentage: the share of what you kept that you invested
     (owner, feedback ticket 89, 2026-10-14). None when nothing was kept. Money added beyond what was kept came
@@ -250,10 +303,12 @@ def build_investment_report(db, accounts, assets, reporting, start: str, end: st
             continue
         acc = row["account_id"]
         if acc in portfolio_ids:
-            movements[row["transaction_id"]] += from_e6(row["amount_base_e6"])
+            movements[(row["date"], row["transaction_id"])] += from_e6(row["amount_base_e6"])
     # Normalize transaction deltas: positive means cash/value entered the portfolio.
     new_money = withdrawn = ZERO
-    for delta in movements.values():
+    dated_flows = defaultdict(Decimal)
+    for (day, _), delta in movements.items():
+        dated_flows[day] += delta
         if delta > ZERO:
             new_money += delta
         elif delta < ZERO:
@@ -327,7 +382,7 @@ def build_investment_report(db, accounts, assets, reporting, start: str, end: st
                            "WHERE t.status='POSTED' AND t.type='DIV' AND le.owner_id IS NULL AND da.asset_id IS NULL "
                            "AND le.date BETWEEN ? AND ?", (start,end)) or 0
     # Brokerage cash is reported on its own (investment_cash); it is cash you own, not a holding.
-    return {"new_money": new_money, "withdrawn": withdrawn, "net_money": new_money-withdrawn,
+    return {"dated_flows": dict(dated_flows), "new_money": new_money, "withdrawn": withdrawn, "net_money": new_money-withdrawn,
             "dividends": dividends, "tax": tax, "fees": fees, "realized": period_realized, "holdings": holdings,
             "investment_cash": None if cash_unavailable else cash, "cost": total_cost,
             "investment_cash_by_currency": cash_by_currency, "cash_flow_base": cash_flow_base,
@@ -393,7 +448,7 @@ def results_by_asset(investments, money_from_others, reporting, opening_day: str
             # belong to the period result, less any gain it carried in.
             realized = (holding.owned_realized or ZERO) - ((previous.owned_realized or ZERO) if previous else ZERO)
             dividends = holding.owned_net_dividends - (previous.owned_net_dividends if previous else ZERO)
-            if not realized and not dividends:
+            if not realized and not dividends and old_value == old_cost:
                 continue
             result = realized + dividends - ((old_value - old_cost) if previous else ZERO)
             class_results[holding.asset_class.split(" › ")[-1]] += result

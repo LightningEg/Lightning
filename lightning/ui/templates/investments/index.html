@@ -12,7 +12,7 @@
 
 {% if not accounts %}<div class="card empty">{{ "Investments live in a brokerage account or a physical asset account."|tr(locale) }}<a href="/accounts/new?type=BROKERAGE">{{ "Add a brokerage account"|tr(locale) }}</a></div>
 {% else %}
-{% if not owned_rows and not period_activity %}<section class="card empty"><h2>{{ 'No holdings yet'|tr(locale) }}</h2><p>{% if investment_report.investment_cash %}{{ investment_report.investment_cash|money }} {{ base if base is defined else '' }} of brokerage cash is ready in your investment accounts. {% endif %}Record a holding to see portfolio value, performance, and allocation.</p><p class="muted small">{{ "Holdings are recorded from their account."|tr(locale) }}<a href="/accounts">{{ 'Open accounts'|tr(locale) }}</a></p></section>
+{% if not holding_groups and not period_activity %}<section class="card empty"><h2>{{ 'No holdings yet'|tr(locale) }}</h2><p>{% if investment_report.investment_cash %}{{ investment_report.investment_cash|money }} {{ base if base is defined else '' }} of brokerage cash is ready in your investment accounts. {% endif %}Record a holding to see portfolio value, performance, and allocation.</p><p class="muted small">{{ "Holdings are recorded from their account."|tr(locale) }}<a href="/accounts">{{ 'Open accounts'|tr(locale) }}</a></p></section>
 {% else %}
 {% set result = investment_report.result %}
 {% from "partials/charts.html" import lead_card %}
@@ -32,7 +32,7 @@
     <span class="stat-tile-head">{{ tone_icon('over' if result is not none and result < 0 else 'in') }}<span class="stat-tile-label">{{ fig.result.label }}</span><span class="stat-chip is-{{ 'up' if result and result > 0 else ('down' if result and result < 0 else 'flat') }}">{{ chip }}</span></span>
     <span class="stat-tile-value{{ ' is-negative' if result is not none and result < 0 }}">{% if result is none %}Unavailable{% else %}{{ hero_result|money(True) }}<small>{{ lens.code }}</small>{% endif %}</span>
     <span class="stat-tile-sub inv-notes">
-      <span>{% if growth is not none %}<b class="{{ growth|tone }}">{{ (growth)|signed_pct }}%</b>{% else %}<b>—</b>{% endif %}<em>{{ fig.period_growth.label }}</em></span>
+      <span>{% if growth is not none %}<b class="{{ growth|tone }}">{{ (growth)|signed_pct }}%</b>{% else %}<b>—</b>{% endif %}<em>{{ 'Time-weighted return'|tr(locale) }}</em></span>
       <span>{% if since_return and since_return.percent is not none %}<b class="{{ since_return.percent|tone }}">{{ since_return.percent|signed_pct }}%{% if since_return.annualized %} {{ 'a year'|tr(locale) }}{% endif %}</b>{% else %}<b>—</b>{% endif %}<em>{{ ('XIRR' if since_return and since_return.annualized else 'Return')|tr(locale) }}{% if since_return and since_return.explanation %} · {{ since_return.explanation|tr(locale) }}{% elif since_return and since_return.days_held is not none %} · {{ (('Held {n} day' if since_return.days_held==1 else 'Held {n} days')|tr(locale, n=since_return.days_held)) }}{% endif %}</em></span>
     </span>
   </div>
@@ -40,7 +40,7 @@
     <span class="stat-tile-head">{{ tone_icon('hold') }}<span class="stat-tile-label">{{ fig.portfolio_value.label }}</span><span class="stat-chip">{{ "Last 6 months"|tr(locale) }}</span></span>
     {% if value_spark.spark.points %}<span class="stat-tile-visual" aria-hidden="true"><svg class="stat-tile-spark tone-hold" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="{{ value_spark.spark.area }}"/><polyline points="{{ value_spark.spark.points }}" vector-effect="non-scaling-stroke"/></svg><span class="stat-tile-dot tone-hold" style="left:{{ '%.2f'|format(value_spark.spark.last[0]) }}%;top:{{ '%.2f'|format(value_spark.spark.last[1]) }}%"></span></span>{% endif %}
     <span class="stat-tile-value">{% if value_spark.latest is not none %}{{ hero_value|money }}<small>{{ lens.code }}</small>{% else %}Unavailable{% endif %}</span>
-    <span class="stat-tile-sub">{% if value_spark.change is not none %}<b class="{{ value_spark.change|tone }}">{{ hero_change|money(True) }}</b> since six months ago{% if value_spark.added %}, excluding {{ value_spark.added|money }} you already owned{% endif %} · today{% else %}Holdings · today{% endif %}</span>
+    <span class="stat-tile-sub">{% if value_spark.change is not none %}<b class="{{ value_spark.change|tone }}">{{ hero_change|money(True) }}</b> · {{ value_spark.since }} – {{ period.end_text }}{% if value_spark.added %}, excluding {{ value_spark.added|money }} you already owned{% endif %}{% else %}Holdings · {{ period.end_text }}{% endif %}</span>
   </a>
 </section>
 <section class="card wide-card inv-alloc" aria-label="Allocation">
@@ -62,6 +62,7 @@
   {% if fx_gain %}<p class="muted small">{{ "Of your total gain {gain}, {fx} came from exchange rates"|tr(locale, gain=total_gain|money(True), fx=fx_gain|money(True)) }}</p>{% endif %}
   {% else %}<p class="chart-empty">{{ "No holdings to show."|tr(locale) }}</p>{% endif %}
 </section>{% endif %}
+{% include "investments/_performance.html" %}
 {% include "investments/_explain.html" %}
 {% if investment_report.missing %}<p class="notice">Price quality: {% for issue in investment_report.missing %}{{ issue.asset }} — {{ issue.reason|tr(locale) }}{% if not loop.last %}; {% endif %}{% endfor %}</p>{% endif %}
 {% if investment_report.unrealized_change is none %}<p class="notice">{{ "A dated market price is missing at a period boundary, so the result is unavailable."|tr(locale) }}</p>{% endif %}
@@ -75,19 +76,19 @@
 {# Price per unit: a foreign holding in its own currency, anything else in the profile currency. #}
 {% macro unit_price(value, currency) %}{% if value is not none %}{{ value|money(False, 2) }}{% if currency %} <small>{{ currency }}</small>{% endif %}{% else %}—{% endif %}{% endmacro %}
 <div class="table-wrap"><table id="holdings-table" class="holdings-grouped holdings-wide"><thead><tr><th>{{ 'Investment'|tr(locale) }}</th><th class="num" title="{{ fig.average_cost.label }}">{{ "Avg cost"|tr(locale) }}</th><th class="num">{{ "Price now"|tr(locale) }}</th><th class="num">{{ fig.cost.label }}</th><th class="num">{{ "Value"|tr(locale) }}</th><th class="num">{{ "Total gain"|tr(locale) }}</th><th class="num">{{ "Total return"|tr(locale) }}</th></tr></thead>
-{% set tot_cost = holding_groups|sum(attribute='cost') %}{% set tot_value = holding_groups|sum(attribute='value') %}{% set tot_gain = holding_groups|sum(attribute='gain') %}{% set tot_invested = holding_groups|sum(attribute='invested') %}<tbody class="holding-total"><tr><th>{{ "All holdings"|tr(locale) }}</th><td class="num"></td><td class="num"></td><td class="num">{{ tot_cost|money }}</td><td class="num">{{ tot_value|money }}</td><td class="num gain"><span class="{{ tot_gain|tone }}">{{ tot_gain|money(True) }}</span></td><td class="num">{{ pct(tot_gain / tot_invested * 100 if tot_invested else none) }}</td></tr></tbody>
+{% set tot_cost = holding_groups|sum(attribute='cost') %}{% set tot_value = holding_groups|sum(attribute='value') %}{% set tot_gain = holding_groups|sum(attribute='gain') %}<tbody class="holding-total"><tr><th>{{ "All holdings"|tr(locale) }}</th><td class="num"></td><td class="num"></td><td class="num">{{ tot_cost|money }}</td><td class="num">{{ tot_value|money }}</td><td class="num gain"><span class="{{ tot_gain|tone }}">{{ tot_gain|money(True) }}</span></td><td class="num">{{ pct(measured_return) }}</td></tr></tbody>
 {% for g in holding_groups %}<tbody class="holding-group"><tr class="holding-class"><th>{{ g.name }}</th><td class="num"></td><td class="num"></td><td class="num">{{ g.cost|money }}</td><td class="num">{{ g.value|money }}</td><td class="num gain"><span class="{{ g.gain|tone }}">{{ g.gain|money(True) }}</span></td><td class="num">{{ pct(g.gain_pct) }}</td></tr>
 {% for r in g.rows %}{% if r.balance %}<tr data-search="{{ (r.name ~ ' ' ~ g.name)|lower }}" data-horizon="Unassigned">
   <td><a class="holding-link" href="/accounts/{{ r.account_id }}">{{ r.name }}</a></td>
   <td class="num">—</td><td class="num">—</td>
-  <td class="num">{{ r.cost|money }}</td>
+  <td class="num">{{ r.cost|money if r.cost is not none else '—' }}</td>
   <td class="num"><b>{{ r.value|money }}</b></td>
   {% if r.priced %}<td class="num gain"><span class="{{ r.gain|tone }}">{{ r.gain|money(True) }}</span></td><td class="num">{{ pct(r.gain_pct) }}</td>{% else %}<td class="num gain">—</td><td class="num">—</td>{% endif %}
 </tr>{% else %}{% set h = r.h %}<tr data-search="{{ (h.asset_name ~ ' ' ~ h.asset_code ~ ' ' ~ g.name ~ ' ' ~ h.account_label)|lower }}" data-horizon="{{ r.horizon }}">
   <td><a class="holding-link" href="/investments/holding/{{ h.asset_id }}?account={{ h.account_id }}&date={{ period.end_text }}&start={{ period.start_text }}" title="{{ h.asset_name }}">{{ h.short_name }}</a></td>
   <td class="num">{{ unit_price(r.average_cost_native if r.currency else r.average_cost, r.currency) }}</td>
   <td class="num">{{ unit_price(r.price, r.currency) }}</td>
-  <td class="num">{{ r.cost|money }}</td>
+  <td class="num">{{ r.cost|money if r.cost is not none else '—' }}</td>
   <td class="num"><b>{{ r.value|money if r.value is not none else 'Unavailable' }}</b></td>
   <td class="num gain">{% if r.gain is not none %}<span class="{{ r.gain|tone }}">{{ r.gain|money(True) }}</span>{% else %}—{% endif %}</td>
   <td class="num">{{ pct(r.gain_pct) }}</td>
