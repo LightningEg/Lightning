@@ -207,7 +207,9 @@ def _page(request: Request, month: str, values: dict | None = None, error: str =
     # IV-12AQ (r43 F1): from the salary's day until this month's payday plan is confirmed or skipped, Budget offers it.
     from ..answers import budget_step
     payday = budget_step(c) if period.key == "month" and month == month_of(today()) else None
-    return render(request, "budget.html", payday=payday, work_claims=c.reimbursements.work_period(period.start, period.end), notes=notes, meter_active=meter_active, meter_rest=meter_rest, kpi_cards=kpi_cards, pace=pace, plan_bills=plan_bills, everyday=everyday,
+    current = period.key == "month" and month == month_of(today()) and has_plan
+    return render(request, "budget.html", payday=payday, unspent=unspent_goes(view) if current else None,
+                  **(afford_on_budget(c, request) if current else {}), work_claims=c.reimbursements.work_period(period.start, period.end), notes=notes, meter_active=meter_active, meter_rest=meter_rest, kpi_cards=kpi_cards, pace=pace, plan_bills=plan_bills, everyday=everyday,
                   lead=lead, pace_card=pace_card, needs=needs, status=status,
                   raise_in_card=bool(needs and needs[-1]["href"].startswith("/budget/raise")) or any(k["key"] == "saves" for k in kpi_cards) or income_in_changes,
                   changes=changes,
@@ -969,3 +971,26 @@ async def move_room(request: Request):
     if only_this_month:
         return redirect(f"/budget?month={month}", f"Moved plan from {names[1]} to {names[0]} for {month} only.")
     return redirect(f"/budget?month={month}", f"Moved plan from {names[1]} to {names[0]} from {month} on.")
+
+
+def unspent_goes(view) -> dict | None:
+    """NF-12AR2 (r43 F3): what happens to this month's unused room at month end, from each planned category's
+    Carryover setting: none carries, all carry, or some do. Counts, not money; the template words it."""
+    own = [line for section in view.sections for line in section.lines if line.direct is not None]
+    if not own:
+        return None
+    carrying = sum(1 for line in own if line.carryover_enabled)
+    kind = "none" if not carrying else "all" if carrying == len(own) else "some"
+    return {"kind": kind, "n": carrying, "of": len(own)}
+
+
+def afford_on_budget(c, request) -> dict:
+    """NF-12AR3 (r43 F4): Can I afford this? answered on Budget, today and from any account, the same answer as Cash
+    planning's check (planning._afford_answer); its date and account choices stay on Cash planning."""
+    from .planning import _afford_answer
+    raw = str(request.query_params.get("afford", "")).strip()
+    if not raw:
+        return {"afford_amount": ""}
+    forecast = c.forecaster.forecast()
+    afford, error, plan_url = _afford_answer(c, request, raw, forecast, today())
+    return {"afford_amount": raw, "afford": afford, "afford_error": error, "afford_plan_url": plan_url}

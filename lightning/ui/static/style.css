@@ -3813,3 +3813,11 @@ html:not(.phone) .main .field:has(> #rate_kind) { grid-column:span 2; }
 .main .budget-payday-head { justify-content:flex-start; flex-direction:column; align-items:flex-start; gap:4px; }
 .main .budget-payday-amount { font-size:36px; }
 @media (max-width: 900px) { .main .budget-payday-grid { grid-template-columns:1fr; gap:12px; } }
+/* NF-12AR2/3: where unused room goes and Can I afford this?, under Budget's Lead */
+.main .budget-answers { margin-top:14px; display:grid; gap:10px; }
+.main .budget-unspent { margin:0; }
+.main .budget-afford { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.main .budget-afford label { font-weight:600; color:var(--ink); margin-inline-end:4px; }
+.main .budget-afford .money-input { width:140px; }
+.main .budget-answers .afford-answer { margin:0; }
+.main .budget-afford-more { display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px; margin-inline-start:6px; font-weight:400; }

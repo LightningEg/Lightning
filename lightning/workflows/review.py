@@ -502,6 +502,12 @@ class ReviewInbox:
                          "detail": f"{fmt(line.planned_actual, places)} spent of {fmt(line.available, places)}",
                          "href": move["href"] if move else f"/budget/category/{cid}/sheet?month={month}",
                          "popup": True, "action": f"Move {move['amount_text']} from {move['name']}" if move else "See it",
+                         # NF-12AR4 (r43): the named suggestion confirms in one tap, this month only (the same check
+                         # as the cover sheet's choice); Other source opens the sheet with every option. Kept out of
+                         # "post", which is part of the row's identity, so a dismissed row stays dismissed.
+                         **({"confirm": {"href": "/budget/move", "label": f"Move {move['amount_text']} from {move['name']}",
+                                      "fields": {"month": month, "to": cid, "cover_choice": f"{move['id']}/{move['amount']}"}},
+                             "other": {"href": move["href"], "label": "Other source"}} if move else {}),
                          "source_version": f"{month}:{cid}:{gap}", "priority": 2,
                          "glance": glance(line.name, "See it", gap, "over plan")})
         return rows

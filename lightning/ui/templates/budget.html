@@ -6,7 +6,7 @@
 {% block heading %}{% from "partials/macros.html" import page_title %}{{ page_title('Budget'|tr(locale), status, period.start_text ~ ' to ' ~ period.end_text, 'so far' if everyday and everyday.current else '') }}{% endblock %}
 {% block content %}
 {% include "partials/work_claim_period.html" %}
-{% from "partials/charts.html" import key_notes, meter, bullet_row, kpi_row, pace_chart, lead_card %}{% from "partials/macros.html" import needs_rows %}{% from 'partials/budget_exclusion_scope.html' import scope with context %}{% from 'partials/budget_payday.html' import budget_payday with context %}
+{% from "partials/charts.html" import key_notes, meter, bullet_row, kpi_row, pace_chart, lead_card %}{% from "partials/macros.html" import needs_rows %}{% from 'partials/budget_exclusion_scope.html' import scope with context %}{% from 'partials/budget_payday.html' import budget_payday with context %}{% from 'partials/budget_answers.html' import budget_answers with context %}
 {% set editing = period.key == 'month' and (request.query_params.get('open_group') or request.method == 'POST') %}
 {# IV-12Q5: Not yet given a job is a row under the Lead's answer, not a bare row between cards #}
 {# r38: the working is rows that add up, behind the row (as What you own opens on its parts), not a formula on one line #}
@@ -16,7 +16,8 @@
   <div class="overview-static-row"><span>{{ 'Goals'|tr(locale) }}</span><b>{{ "−" if check.goals else "" }}{{ check.goals|money(False, 0) }}</b></div>
   <div class="overview-static-row"><span>{{ fig.emergency_top_up.label }}</span><b>{{ "−" if check.emergency else "" }}{{ check.emergency|money(False, 0) }}</b></div>
 </div></details></div>{% endif %}{% endset %}{% set hero_rows = [] %}
-{% if lead %}{% call lead_card(lead, base, rows=hero_rows, main_extra=job, here='/budget') %}{% if pace %}<div class="lead-side-head" id="budget-pace"><div><h3>{{ 'Is everyday spending on pace?'|tr(locale) }}</h3></div></div>
+{% set answers %}{% if unspent is not none %}{{ budget_answers(unspent, afford, afford_amount, afford_error, afford_plan_url, month) }}{% endif %}{% endset %}
+{% if lead %}{% call lead_card(lead, base, rows=hero_rows, main_extra=job ~ answers, here='/budget') %}{% if pace %}<div class="lead-side-head" id="budget-pace"><div><h3>{{ 'Is everyday spending on pace?'|tr(locale) }}</h3></div></div>
     {{ pace_chart(pace, base, previous_month) }}{% endif %}{% endcall %}
 {% if payday %}{{ budget_payday(payday, base) }}{% endif %}
 {% include 'partials/budget_changes.html' %}

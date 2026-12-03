@@ -3565,6 +3565,13 @@ ARABIC_UI = {
     'Pause cash funding': 'أوقف تخصيص النقدية مؤقتًا',
     'Cash funding preference saved.': 'اتحفظ تفضيل تخصيص النقدية.',
     'Cash assigned. No money moved between accounts.': 'اتخصصت النقدية. مفيش فلوس اتنقلت بين الحسابات.',
+    # NF-12AR2-4: Budget's answers and one-tap cover
+    'Room you don’t use this month stays in your accounts; next month starts from its plan.': 'الفلوس اللي مش هتصرفها الشهر ده بتفضل في حساباتك، والشهر الجاي بيبدأ من خطته.',
+    'Room you don’t use carries into next month’s limits, and so does overspending.': 'الفلوس اللي مش هتصرفها بتترحّل لحدود الشهر الجاي، وكمان الصرف الزيادة.',
+    '{n} of {x} categories carry unused room into next month; the rest stays in your accounts.': '{n} من {x} فئات بترحّل الفلوس اللي ما اتصرفتش للشهر الجاي، والباقي بيفضل في حساباتك.',
+    'Change it': 'غيّره',
+    'Another date or account': 'تاريخ أو حساب تاني',
+    'Other source': 'مصدر تاني',
     # IV-12AQ: Budget's payday step
     'This month’s plan': 'خطة الشهر ده',
     '{amt} of your salary stays free.': '{amt} من راتبك يفضل حر.',

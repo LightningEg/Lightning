@@ -19,11 +19,4 @@ Everything is a suggestion the person confirms (owner, 2026-11-09).
 ## 12AR1 It was a one-off · M · #829
 An overspend row offers *It was a one-off*: pay it from a reserve, or keep that purchase out of this month's limit and the averages (as the averages' outlier prompt does). Done when a 25,000 fridge in Shopping can be marked one-off from Budget in two taps and Budget's figures move by exactly that amount.
 
-## 12AR2 Say where unspent money goes · S · #830
-One line under Budget's hero says what happens at month end, from the Carryover setting, with a link to change it. Done when the line follows the setting on PC and phone.
-
-## 12AR3 Can I afford this? from Budget · S · #831
-Budget links to the purchase check, prefilled for the month; the answer leads with one verdict in whole EGP. Done when the check opens from Budget on PC and phone.
-
-## 12AR4 Cover an overspend in one tap · S · #832
-The suggestion's named button confirms; *Other source* opens the list. Done when one tap covers Eating out from Entertainment and the cover keeps its preview.
+Done: 12AR2 (where unspent money goes), 12AR3 (Can I afford this? on Budget), 12AR4 (one-tap cover), owner sign-off 2026-12-03; tests/test_budget_answers.py.

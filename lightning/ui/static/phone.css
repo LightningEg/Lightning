@@ -1827,3 +1827,12 @@ html.phone .licence-parts > summary.phone-row > b { margin-inline-start: auto; m
 .budget-payday-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .budget-payday-actions .phone-save { flex: 1 1 100%; }
 .budget-payday-actions .btn:not(.primary) { flex: 1 1 0; }
+/* NF-12AR2/3: under Budget's hero (partials/budget_answers.html) */
+html.phone .phone-content .budget-answers { display: grid; gap: 10px; margin: 12px 0 0; }
+.budget-answers .budget-unspent { margin: 0; }
+.budget-answers .budget-afford { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+.budget-answers .budget-afford label { grid-column: 1 / -1; font-weight: 600; color: var(--c-ink); }
+.budget-answers .afford-answer { margin: 0; }
+.budget-answers .budget-afford-more { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; font-weight: 400; }
+html.phone .phone-content .budget-answers { padding: 0 4px; }
+.budget-answers .budget-afford .money-input { width: 100%; min-width: 0; }
