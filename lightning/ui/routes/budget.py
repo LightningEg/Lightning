@@ -205,7 +205,7 @@ def _page(request: Request, month: str, values: dict | None = None, error: str =
         needs.append(income_change_row(raise_offer, month))
     status = page_status.budget(everyday, has_plan, period.key, period_actual, period_budgeted)
     # IV-12AQ (r43 F1): from the salary's day until this month's payday plan is confirmed or skipped, Budget offers it.
-    from .payday import budget_step
+    from ..answers import budget_step
     payday = budget_step(c) if period.key == "month" and month == month_of(today()) else None
     return render(request, "budget.html", payday=payday, work_claims=c.reimbursements.work_period(period.start, period.end), notes=notes, meter_active=meter_active, meter_rest=meter_rest, kpi_cards=kpi_cards, pace=pace, plan_bills=plan_bills, everyday=everyday,
                   lead=lead, pace_card=pace_card, needs=needs, status=status,

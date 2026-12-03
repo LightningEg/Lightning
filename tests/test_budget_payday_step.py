@@ -61,7 +61,7 @@ def test_budget_confirms_the_salary_s_plan_in_one_step(mohab, phone):
 
 
 def test_the_step_adds_up_and_compares_the_plan_with_the_salary(mohab):
-    from lightning.ui.routes.payday import budget_step
+    from lightning.ui.answers import budget_step
     p = budget_step(mohab, date(2026, 10, 5))
     assert p["salary"] == 50000 and p["bills"] + p["to_plan"] + p["reserves"] == p["assigned"]
     assert p["free"] == p["salary"] - p["assigned"]

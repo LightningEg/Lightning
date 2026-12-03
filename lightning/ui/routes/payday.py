@@ -3,7 +3,7 @@ from fastapi import APIRouter, Request
 from lightning.core.errors import LightningError
 from lightning.core.dates import today
 from lightning.planning.funding import payday_relations
-from lightning.planning.salary_day import payday_step, payday_to_plan, review_identity, salary_review, suggested_amounts
+from lightning.planning.salary_day import review_identity, salary_review, suggested_amounts
 from .. import kpis, status
 from ..expected import expected_by_payday
 from ..web import container, redirect, render, settled_save
@@ -51,14 +51,6 @@ async def apply(request: Request):
     except LightningError as exc:
         return _page(request, c, status_code=400, error=exc.message)
     return redirect("/payday", "Cash assigned. No money moved between accounts.")
-
-
-def budget_step(c, on=None) -> dict | None:
-    """Budget's payday step (IV-12AQ) while the salary that arrived this month has no saved plan, else None."""
-    day = on or today()
-    salary = payday_to_plan(c.db, c.settings, day)
-    step = payday_step(salary, c.funding.preview(day)) if salary else None
-    return step and {**step, "enabled": c.funding.enabled}
 
 
 def _back(form) -> str:

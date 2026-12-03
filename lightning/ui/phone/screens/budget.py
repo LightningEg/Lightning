@@ -9,7 +9,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from lightning.workflows.review import ReviewInbox
-from lightning.ui.routes.payday import budget_step
+from lightning.ui.answers import budget_step
 from lightning.budgeting.domain import spent_outside
 from lightning.core.dates import month_of, parse_month
 from lightning.planning.domain import plan_parts
@@ -54,7 +54,7 @@ class BudgetScreen:
     month_bar: dict | None = None     # IV-11D2: the everyday plan as one bar: spent, left, over (amounts add to the plan)
     spend: dict | None = None         # IV-11D5: where the month went: a donut of four categories then Other, and its rows
     working: object = None            # NF-12AB4: the hero's working, for its sheet
-    payday: dict | None = None        # IV-12AQ: the payday step (routes.payday.budget_step) until this month is planned
+    payday: dict | None = None        # IV-12AQ: the payday step (ui.answers.budget_step) until this month is planned
     everyday_plan: Decimal = ZERO     # IV-11M5: the hero's Planned and Spent wells
     everyday_spent: Decimal = ZERO
     days_left: int = 0
