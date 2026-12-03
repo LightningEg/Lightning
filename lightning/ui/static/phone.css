@@ -262,6 +262,14 @@ html.phone .main :is(input, select, textarea):not([type=hidden], [type=checkbox]
 .phone-lead { margin: 10px 0 8px; font: 800 40px/1.1 var(--display, inherit); color: var(--c-ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .phone-lead small { font-size: 15px; font-weight: 600; color: var(--c-muted); }
 .phone-lead.is-negative { color: var(--rose); }
+/* IV-12AN (owner, 2026-12-03): two lead figures of equal size on a plan page */
+.phone-lead-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+html.phone .phone-content .phone-hero .phone-lead-pair .phone-lead { font-size: 30px; overflow-wrap: normal; }
+.phone-lead-pair .phone-lead small { font-size: 12px; }
+.phone-lead-pair .info-tip { vertical-align: middle; }
+.phone-working-total { font-weight: 700; color: var(--c-ink); }
+.phone-working .phone-working-total > span { display: block; }
+.phone-working .phone-working-total > span::before { content: "= "; }
 .phone-rows { display: flex; flex-direction: column; margin: 4px 0 0; }
 .phone-rows.is-inner { margin: 0 0 0 12px; }
 .phone-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; padding: 6px 0;

@@ -87,7 +87,8 @@ def test_budget_asks_ai_from_the_header_and_keeps_the_unassigned_row_in_the_lead
     assert "data-ai-copy" not in page and 'class="ai-line"' not in page
     lead = page[page.index('class="card lead-card lead-hero"'):]
     lead = lead[:lead.index("</section>")]
-    assert "Not yet given a job" in lead and 'id="budget-unassigned"' not in page
+    # IV-12AN: below zero the row is named Planned above income and shows a positive figure.
+    assert ("Not yet given a job" in lead or "Planned above income" in lead) and 'id="budget-unassigned"' not in page
 
 
 def test_budget_settings_offers_spending_categories_only_and_keeps_hidden_choices(client):
@@ -150,3 +151,23 @@ def test_income_receipt_offers_optional_payday(c, setup, monkeypatch, phone, act
         assert 'marked paid.' in page and 'href="/plan"' in page
         assert '<script>alert(1)</script>' not in page
         assert not c.funding.enabled
+
+
+def test_budget_leads_with_two_figures_one_tip_and_a_popup_working(client):
+    """IV-12AN (owner, 2026-12-03): Left in plan and Left for everyday lead side by side; one "?" explains both; the
+    calculation opens in a pop-up from one How it adds up button instead of being printed on the card; a plan above
+    income reads Planned above income with a positive figure, never a negative Not yet given a job."""
+    c, http = client
+    page = http.get("/budget?month=2026-10").text
+    lead = page[page.index('class="card lead-card lead-hero"'):]
+    lead = lead[:lead.index("</section>")]
+    e = c.forecaster.everyday("2026-10")
+    assert lead.count('data-fig="left_in_plan"') == 1 and lead.count('data-fig="everyday_left"') == 1
+    assert lead.count('class="info-tip"') == 1 and "Left for everyday is what stays" in lead
+    assert 'popovertarget="working-pair"' in lead and 'id="working-pair" popover' in lead
+    pop = lead[lead.index('id="working-pair"'):]
+    assert "bills still to pay =" in pop and 'class="lead-line"' not in lead   # the equation lives in the pop-up only
+    assert f"{e.left:,.0f}" in lead and f"{e.everyday_left:,.0f}" in lead
+    if "Planned above income" in lead:
+        row = lead[lead.index("Planned above income"):]
+        assert re.search(r"<b class=\"neg\">\d[\d,]* ", row) and "−" not in row[:200]

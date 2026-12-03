@@ -209,6 +209,10 @@ _TABLE = [
     ("not_yet_given_a_job", "Not yet given a job", "Income no plan, goal or emergency top-up has claimed this "
      "month; Fill this month and the goals can give it one.",
      "Average monthly income − Planned − Saving for goals − Emergency fund top-up"),
+    ("planned_above_income", "Planned above income", "Not yet given a job when it is below zero: the plan, goals and "
+     "emergency top-up claim more than average monthly income, by this much (IV-12AN, owner 2026-12-03). One row in "
+     "Budget's lead is its home; other screens link to it.",
+     "Planned + Saving for goals + Emergency fund top-up − Average monthly income"),
     ("planned_savings_rate", "Planned savings rate", "The share of average monthly income this month's plan "
      "leaves unspent. Financial health compares it with your Savings rate limit; the budget and Needs you warn "
      "when it falls short.", "Plan leaves to save ÷ Average monthly income"),
@@ -372,6 +376,7 @@ _SOURCES = {
     "everyday_left": (BOTH, "lightning.planning.domain.EverydayBudget.everyday_left"),
     "plan_leaves_to_save": (PLAN, "lightning.planning.health.PlanCheck.plan_saves"),
     "not_yet_given_a_job": (PLAN, "lightning.planning.health.PlanCheck.unassigned"),
+    "planned_above_income": (PLAN, "lightning.planning.health.PlanCheck.unassigned"),
     "planned_savings_rate": (PLAN, "lightning.planning.health.PlanCheck.planned_savings_rate"),
     "savings_target": (PLAN, "lightning.planning.health.PlanCheck.savings_target"),
     "spending_room": (PLAN, "lightning.planning.health.PlanCheck.spending_room"),

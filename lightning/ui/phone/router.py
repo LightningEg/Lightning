@@ -101,7 +101,8 @@ def phone_router() -> APIRouter:
         if asked.get("month") == neighbours(month_of(today()))[1]:  # NF-12AL4: next month, read only
             return render_phone(request, "phone/budget_next.html",
                                 preview=c.budgets.preview(asked["month"], schedule=c.schedules.view()))
-        return render_phone(request, "phone/budget_flexible.html",
+        from lightning.ui.kpis import PAIR_TIP
+        return render_phone(request, "phone/budget_flexible.html", pair_tip=PAIR_TIP,
                             screen=screen.build(c, today(), request.query_params.get("month", "")))
 
     @router.get("/budget/plan")

@@ -63,6 +63,8 @@ class BudgetScreen:
     exclusions: tuple = ()
     work_period: tuple[dict, ...] = ()
     changes: list | None = None       # NF-12AL3: what changed this month (current month with a plan only)
+    plan_left: Decimal | None = None  # IV-12AN: Left in plan, shown beside Left for everyday at equal size
+    bills_to_pay: Decimal = ZERO      # IV-12AN: the equation between the two
 
 
 def _shift(month: str, step: int) -> str:
@@ -125,7 +127,8 @@ def build(c, day: date, month: str = "") -> BudgetScreen:
                         trend=spending_trend(c, shown, day), work=work_claims(c),
                         exclusions=exclusion_context(c)["estimate_exclusions"], work_period=work_period,
                         changes=[item for item in changes if not item["href"].startswith("/budget/raise")]
-                        if changes is not None else None)
+                        if changes is not None else None,
+                        plan_left=e.left, bills_to_pay=e.bills_to_pay)
 
 
 def work_claims(c) -> tuple:
