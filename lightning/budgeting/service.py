@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import replace
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 import math
@@ -12,7 +13,7 @@ from lightning.categories.domain import Category, CategoryFamily, Movement, Scop
 from lightning.categories.service import CategoryService
 from lightning.core.dates import estimate_date_override, month_of, now_iso, parse_month
 from lightning.core.errors import NotFoundError, ValidationError
-from lightning.core.memo import request_cached
+from lightning.core.memo import in_request, request_cached
 from lightning.core.money import ZERO, check_places, fmt, fmt as _fmt, from_e6, quantize, to_decimal
 from lightning.database.connection import Database
 from lightning.database.settings import raw_setting
@@ -129,9 +130,9 @@ class BudgetService:
         start = parse_month(month)[0]
         earlier = month_of(start - timedelta(days=1))
         months = (month_of(parse_month(earlier)[0] - timedelta(days=1)), earlier)
-        views = [{line.category_id: line for section in self.month_view(key, schedule=schedule).sections for line in section.lines}
+        views = [{line.category_id: line for section in self._month_view(key, schedule=schedule).sections for line in section.lines}
                  for key in months]
-        now = {line.category_id: line for section in self.month_view(month, schedule=schedule).sections for line in section.lines}
+        now = {line.category_id: line for section in self._month_view(month, schedule=schedule).sections for line in section.lines}
 
         def own(line) -> bool:  # a rule you set, not a line planned from loans or bills
             return line is not None and line.depth >= 2 and line.direct is not None and line.remaining is not None
@@ -591,8 +592,13 @@ class BudgetService:
         planned = view.budget
         return income, planned, (income - planned if income is not None else None)
 
-    @request_cached(deep=True)
     def month_view(self, month: str, *, schedule: ScheduleView) -> BudgetMonth:
+        view = self._month_view(month, schedule=schedule)
+        return deepcopy(view) if in_request() else view
+
+    @request_cached
+    def _month_view(self, month: str, *, schedule: ScheduleView) -> BudgetMonth:
+        """Internal calculations read the shared view. Public callers get their own mutable lines."""
         first, last = parse_month(month)
         direct = self.amounts_for(month, schedule=schedule)
         from_loans = self.loan_lines(month, schedule=schedule)
@@ -686,7 +692,7 @@ class BudgetService:
         """What is left of the plan for a category this month (the phone's transaction sheet, 3AD2): the limit that
         covers it (its own, else the nearest group above that has one), what is spent against it and what is left,
         negative when over. None when no limit covers the category."""
-        view = self.month_view(month, schedule=schedule)
+        view = self._month_view(month, schedule=schedule)
         by_id = {line.category_id: line for section in view.sections for line in section.lines}
         one_offs = self.one_off_ids()
         node = category_id
@@ -1311,7 +1317,7 @@ class BudgetService:
 
     def tracked_ids(self, month: str, *, schedule: ScheduleView) -> set[int]:
         """Categories you track in a month: those with a rule of their own, and those you chose to track."""
-        view = self.month_view(month, schedule=schedule)
+        view = self._month_view(month, schedule=schedule)
         tracked = {line.category_id for section in view.sections for line in section.lines
                    if line.direct is not None or line.average_months or line.income_percent is not None}
         return tracked | (self._id_list("budget_tracked_categories") or set())
@@ -1320,7 +1326,7 @@ class BudgetService:
         """Each budget line's estimate basis (its subcategories included) averaged over the three and the six
         completed months before `month` (see _tree_average), how many of them had spending, and whether the profile
         covers the whole window (full3, full6: the Budget page's label)."""
-        view = self.month_view(month, schedule=schedule)
+        view = self._month_view(month, schedule=schedule)
         _, children = self._outflow_children()
         six = self._completed_months(month, 6)
         full3, full6 = self._full_window(month, 3), self._full_window(month, 6)
@@ -1341,7 +1347,7 @@ class BudgetService:
         income = self.budgeting_income(month, schedule=schedule)
         if not income:
             return []
-        view = self.month_view(month, schedule=schedule)
+        view = self._month_view(month, schedule=schedule)
         tracked, exclusions = self.tracked_ids(month, schedule=schedule), self.one_off_ids(with_children=False)
         by_id, _ = self._outflow_children()
         try:
@@ -1383,7 +1389,7 @@ class BudgetService:
                    estimate_month: str | None = None) -> list[dict]:
         """Every untracked category background_estimates considers, with `estimate` None when it had no
         spending in the three completed months. `tracked` replaces the month's own tracked categories."""
-        view = self.month_view(month, schedule=schedule)
+        view = self._month_view(month, schedule=schedule)
         tracked = self.tracked_ids(month, schedule=schedule) if tracked is None else tracked
         exclusions = self.one_off_ids(with_children=False)
         by_id, children = self._outflow_children()
@@ -1411,7 +1417,7 @@ class BudgetService:
     def plan_summary(self, month: str, *, schedule: ScheduleView, estimate_month: str | None = None) -> dict:
         """The month's plan as every screen shows it: Planned (limits plus background estimates),
         Spent (owned spending funded by the monthly plan, one-off categories left out) and Left in plan."""
-        view = self.month_view(month, schedule=schedule)
+        view = self._month_view(month, schedule=schedule)
         estimates = self.background_estimates(month, schedule=schedule, estimate_month=estimate_month)
         planned = view.available + sum((e["estimate"] for e in estimates), ZERO)
         first, last = parse_month(month)

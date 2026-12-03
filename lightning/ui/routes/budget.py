@@ -258,7 +258,7 @@ async def update_tracking(request: Request):
     with settled_save(request, container(request)):
         _save_category_setting(c, "budget_tracked_categories", set(selected))
     if request.headers.get("X-Requested-With") == "fetch":
-        return Response("Saved", status_code=204)
+        return Response(status_code=204)
     return redirect("/budget", "Tracked categories updated.")
 
 
@@ -506,7 +506,7 @@ async def inline_limit(request: Request, category_id: int):
             if getattr(c, "is_journal", False):
                 c.journal_workflows.save_category_rule(category_id=category_id, month=month, mode="fixed",
                     value=str(form.get("amount", "")), fingerprint=c.journal_workflows.bulk_budget_fingerprint([category_id]))
-                return Response("Saved", status_code=204) if request.headers.get("X-Requested-With") == "fetch" else redirect(
+                return Response(status_code=204) if request.headers.get("X-Requested-With") == "fetch" else redirect(
                     f"/budget?month={month}", "Limit saved.")
             c.budgets.set_budget(category_id, month, str(form.get("amount", "")), schedule=c.schedules.view())
         current = _category_setting_ids(c, "budget_tracked_categories")
@@ -519,7 +519,7 @@ async def inline_limit(request: Request, category_id: int):
             return Response(message, status_code=400, media_type="text/plain")
         return redirect(f"/budget?month={month}", message)
     if request.headers.get("X-Requested-With") == "fetch":
-        return Response("Saved", status_code=204)
+        return Response(status_code=204)
     return redirect(f"/budget?month={month}", "Limit saved.")
 
 
@@ -665,7 +665,7 @@ async def save_ceiling(request: Request):
             return Response(exc.message, status_code=400, media_type="text/plain")
         return redirect("/budget", exc.message)
     if request.headers.get("X-Requested-With") == "fetch":
-        return Response("Saved", status_code=204)
+        return Response(status_code=204)
     return redirect("/budget", "Overall ceiling saved.")
 
 
@@ -831,7 +831,7 @@ async def update_global_carryover(request: Request):
             return Response(exc.message, status_code=400, media_type="text/plain")
         return redirect(f"/budget?month={month}", exc.message)
     if request.headers.get("X-Requested-With") == "fetch":
-        return Response("Saved", status_code=204)
+        return Response(status_code=204)
     return redirect(f"/budget?month={month}", "Carryover setting updated.")
 
 

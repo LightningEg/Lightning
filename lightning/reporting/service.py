@@ -786,9 +786,10 @@ class ReportingService:
                 continue
             parts = cat.code.split(".")
             code = ".".join(parts[: depth + 1])
-            label_cat = self.categories.get_by_code(code)
-            group = groups.setdefault(code, Group(code, self.categories.display_name(label_cat.id), ZERO))
-            group.value += money_out
+            if code not in groups:
+                category_id = self.categories.get_by_code(code).id
+                groups[code] = Group(code, self.categories.display_name(category_id), ZERO)
+            groups[code].value += money_out
         return sorted((g for g in groups.values() if g.value != ZERO), key=lambda g: g.value, reverse=True)
 
     def spending_lines(self, date_from, date_to) -> list[dict]:

@@ -846,7 +846,7 @@ async def prices(request: Request, error: str = ""):
         day = fmt_date(parse_date(raw_day)) if raw_day else fmt_date(today())
     except LightningError as exc:
         day, error = fmt_date(today()), exc.message
-    portfolio = c.investments.portfolio(day)
+    portfolio = c.investments.portfolio(day, include_returns=False)
     held = investment_prices.holding_totals(portfolio)
     rows = []
     for asset in c.assets.investments(active_only=True):

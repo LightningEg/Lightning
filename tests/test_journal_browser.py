@@ -128,6 +128,39 @@ def test_capture_pending_balance_and_touch_layout(journal_server, width, phone):
         browser.close()
 
 
+@pytest.mark.parametrize("width,phone", [(1366, False), (390, True)])
+def test_save_an_entry_while_sync_is_in_flight(journal_server, width, phone):
+    url, token, executable, _ = journal_server
+    with sync_playwright() as p:
+        browser = p.chromium.launch(executable_path=executable)
+        context = browser.new_context(viewport={"width": width, "height": 800},
+                                      user_agent="Android Mobile" if phone else None)
+        context.add_cookies([dict(name="journal_session", value=token, url=url, httpOnly=True, sameSite="Strict")])
+        page = context.new_page()
+        for amount in ("-10.00", "-3.00"):
+            page.goto(url + "/add")
+            page.get_by_label("Account", exact=True).first.fill("Bank")
+            page.get_by_label("Date", exact=True).fill("2026-09-01")
+            page.get_by_label("Amount", exact=True).fill(amount)
+            category = page.locator("#categories option").evaluate_all("opts => opts.find(o => o.value.startsWith('Food')).value")
+            page.get_by_label("Category", exact=True).first.fill(category)
+            if amount == "-10.00":
+                page.get_by_role("button", name="Save", exact=True).click()
+                page.get_by_text("Saved on this device · Pending", exact=True).wait_for()
+            else:
+                responses = page.evaluate("""async token => {
+                    const form = document.querySelector('#amount').form;
+                    const sync = fetch('/sync', {method: 'POST', body: new URLSearchParams({__session: token})});
+                    const save = fetch(form.action, {method: 'POST', body: new URLSearchParams(new FormData(form))});
+                    return Promise.all([sync, save].map(async request => (await request).ok));
+                }""", token)
+                assert responses == [True, True]
+        page.goto(url + "/balances")
+        page.get_by_role("button", name="Sync now", exact=True).click()
+        page.get_by_text("987 EGP", exact=True).wait_for()
+        browser.close()
+
+
 @pytest.mark.parametrize("width,phone", [(1366,False),(360,True),(320,True)])
 def test_named_device_numeric_pairing_layout(journal_server,width,phone):
     url,token,executable,state = journal_server

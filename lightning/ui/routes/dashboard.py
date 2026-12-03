@@ -153,9 +153,6 @@ async def dashboard(request: Request):
     status = page_status.overview(cash_flow.inflows, cash_flow.outflows, cash_flow.net, cash_flow.savings_rate,
                                   cash_flow.rate_says_nothing, period.key, current, bool(accounts))
     dates_note = ("so far" if current and period.key in ("month", "ytd") else "year to date" if period.key == "ytd" else "")
-    # Match the register's default: system value updates are not money moving.
-    start, end = "1900-01-01", "9999-12-31"
-    recent_rows, total_rows, _ = c.reporting.register_page(None, start, end, 1, 10)
     # 3G5: what changed since the last visit, from a cookie holding when this Overview was last opened
     seen = request.cookies.get(SEEN_COOKIE, "")
     since = None
@@ -171,7 +168,7 @@ async def dashboard(request: Request):
     response = render(
         request,
         "dashboard/index.html", since=since, week=week,
-        stats=stats, recent_rows=recent_rows,
+        stats=stats,
         flow_columns=visuals.cash_flow_columns(c, first, as_of, cash_flow),
         money_in_rows=visuals.money_in_groups(c, first, as_of),
         money_out_rows=visuals.money_out_groups(c, first, as_of),

@@ -30,6 +30,24 @@ def pos(c, account_id, asset_id, as_of="2026-12-31"):
     return next(p for p in c.investments.portfolio(as_of, account_id).positions if p.asset_id == asset_id)
 
 
+def test_portfolio_cache_separates_returns_and_refreshes_after_a_new_price(inv):
+    from lightning.core.memo import request_cache
+
+    c, accounts, _, stock, _ = inv
+    day = "2026-09-25"
+    c.investments.buy_total("2026-09-10", accounts["thndr"].id, stock.id, "10", "1000")
+    c.assets.set_price(stock.id, day, "110")
+    with request_cache(c.db):
+        quotes_view = c.investments.portfolio(day, include_returns=False)
+        assert quotes_view.xirr is None and quotes_view.open[0].value == D("1100")
+        detailed = c.investments.portfolio(day)
+        assert detailed.xirr is not None and detailed.open[0].xirr is not None
+        detailed.positions.clear()
+        assert c.investments.portfolio(day).open[0].value == D("1100")
+        c.assets.set_price(stock.id, day, "120")
+        assert c.investments.portfolio(day).open[0].value == D("1200")
+
+
 class TestAssets:
     def test_codes_and_defaults(self, c):
         comi = c.assets.create_investment("Commercial International Bank", "STOCK", "comi")

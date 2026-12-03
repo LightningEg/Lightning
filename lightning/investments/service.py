@@ -19,6 +19,7 @@ from lightning.categories.service import CategoryService
 from lightning.core.dates import fmt_date, parse_date, today
 from lightning.core.errors import ConflictError, ValidationError
 from lightning.core.ledger import Effect, PostingLine
+from lightning.core.memo import request_cached
 from lightning.core.money import ZERO, check_places, from_e6, to_decimal
 from lightning.core.refs import DocType
 from lightning.database.connection import Database
@@ -37,6 +38,13 @@ INTEREST_CATEGORY = "EXP.INVEST.INTEREST"
 TAX_CATEGORY = events.TAX_CATEGORY
 FEE_CATEGORY = "EXP.INVEST.FEES"  # a broker's own charge: custody, data, inactivity
 CENT = Decimal("0.01")
+
+
+def _portfolio_return(flows, day, valued, include_returns):
+    if not include_returns:
+        return None, None
+    result = solve_xirr(flows, day)
+    return result.rate, display_return(flows, day, result, valued)
 
 
 def _money(value: Decimal) -> Decimal:
@@ -545,9 +553,13 @@ class InvestmentService:
     # ======================================================================
     # Positions
     # ======================================================================
-    def portfolio(self, as_of=None, account_id: int | None = None) -> Portfolio:
+    def portfolio(self, as_of=None, account_id: int | None = None, *, include_returns: bool = True) -> Portfolio:
         """Every holding (open and closed) with cost basis, value and gains, as of a date (default today)."""
         day = fmt_date(as_of) if as_of and not isinstance(as_of, str) else (as_of or fmt_date(today()))
+        return self._portfolio(day, account_id, include_returns)
+
+    @request_cached(deep=True)
+    def _portfolio(self, day: str, account_id: int | None, include_returns: bool) -> Portfolio:
         state: dict[tuple[int, int], dict[int | None, list[LotLine]]] = {}
         dividends: dict[tuple[int, str], Decimal] = {}
         taxes: dict[tuple[int, str], Decimal] = {}
@@ -611,8 +623,8 @@ class InvestmentService:
             holding_cashflows = holding_flows.get((acc_id, asset_id), [])
             if s["qty"] and valuation and valuation.value is not None:
                 holding_cashflows = [*holding_cashflows, (day, valuation.value)]
-            annual_result = solve_xirr(holding_cashflows, day)
-            annual_rate = annual_result.rate
+            annual_rate, shown_return = _portfolio_return(
+                holding_cashflows, day, not s["qty"] or bool(valuation and valuation.value is not None), include_returns)
             positions.append(Position(
                 account_id=acc_id, account_label=account.label, asset_id=asset_id, asset_code=asset.code,
                 asset_name=asset.name, asset_class=self.assets.display_name(asset.asset_class_id),
@@ -626,8 +638,7 @@ class InvestmentService:
                 value=valuation.value if valuation and valuation.value is not None else (
                     None if s["qty"] else ZERO),  # full precision, like net worth; screens round
                 xirr=annual_rate,
-                display_return=display_return(holding_cashflows, day, annual_result,
-                                              not s["qty"] or bool(valuation and valuation.value is not None)),
+                display_return=shown_return,
                 invested=sum((-amount for _, amount in holding_flows.get((acc_id, asset_id), []) if amount < ZERO), ZERO),
                 owned_quantity=own.quantity, owned_cost_basis=_money(own.cost),
                 owned_realized=_money(own.realized), owned_invested=own.invested,
@@ -651,11 +662,9 @@ class InvestmentService:
         positions.sort(key=lambda p: (-(p.value or ZERO), p.asset_name))
         cashflows.extend((day, position.value)
                          for position in positions if position.is_open and position.value is not None)
-        annual_result = solve_xirr(cashflows, day)
-        annual_rate = annual_result.rate
-        return Portfolio(day, positions, annual_rate,
-                         display_return(cashflows, day, annual_result,
-                                        all(p.value is not None for p in positions)))
+        annual_rate, shown_return = _portfolio_return(cashflows, day, all(p.value is not None for p in positions),
+                                                     include_returns)
+        return Portfolio(day, positions, annual_rate, shown_return)
 
     def holding(self, account_id: int, asset_id: int, as_of=None) -> Decimal:
         for p in self.portfolio(as_of, account_id).positions:
