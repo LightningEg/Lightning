@@ -467,7 +467,7 @@ class ReportQueries:
     def certificate_lines(self, as_of: str) -> list[dict]:
         """Owned non-cash lines in certificate (DEPOSIT) accounts with the bank's name, oldest first."""
         return [dict(r) for r in self.db.all(
-            f"SELECT le.date, le.account_id, le.asset_id, le.amount_base_e6, a.institution FROM ledger_entries le {POSTED} "
+            f"SELECT le.date, le.account_id, le.asset_id, le.quantity_e6, le.amount_base_e6, a.institution FROM ledger_entries le {POSTED} "
             "JOIN accounts a ON a.id=le.account_id JOIN financial_assets fa ON fa.id=le.asset_id "
             "WHERE a.account_type='DEPOSIT' AND fa.is_cash=0 AND le.owner_id IS NULL AND le.date <= ? "
             "ORDER BY le.date, t.id, le.line_no", (as_of,))]

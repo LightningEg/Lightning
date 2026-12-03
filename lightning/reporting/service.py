@@ -20,7 +20,7 @@ from lightning.categories.service import CategoryService
 from lightning.core.dates import fmt_date, parse_date, parse_month, previous_day
 from lightning.core.matching import fold_search_text
 from lightning.core.memo import request_cached
-from lightning.core.money import ZERO, fmt, from_e6
+from lightning.core.money import ZERO, fmt, from_e6, round_to_total
 from lightning.money_from_others import MoneyFromOthersService
 from lightning.core.refs import DOC_LABELS, DocType
 from lightning.database.connection import Database
@@ -1065,22 +1065,39 @@ class ReportingService:
         or cash account whose payer is a CD portfolio's bank (its Institution, any case) belongs to the
         certificates held there that day, split by what they cost. [{date, account_id, asset_id, amount}]"""
         day = self._day(as_of)
-        lines = self.q.certificate_lines(day)
+        lines = iter(self.q.certificate_lines(day))
+        line = next(lines, None)
+        pools = {}
         out = []
         for row in self.q.interest_from_banks(day):
+            while line is not None and line["date"] <= row["date"]:
+                institution = line["institution"].strip().casefold()
+                holdings = pools.setdefault(institution, {})
+                key = (line["account_id"], line["asset_id"])
+                units, cost = holdings.get(key, (0, ZERO))
+                change = line["quantity_e6"]
+                if change > 0:
+                    holdings[key] = units + change, cost + from_e6(line["amount_base_e6"])
+                elif change < 0 and units + change > 0:
+                    holdings[key] = units + change, cost * (units + change) / units
+                elif change < 0:
+                    holdings.pop(key, None)
+                line = next(lines, None)
+
             payer = row["payer"].strip().casefold()
-            held: dict[tuple[int, int], int] = {}
-            for line in lines:
-                if line["date"] > row["date"]:
-                    break
-                if line["institution"].strip().casefold() == payer and payer:
-                    key = (line["account_id"], line["asset_id"])
-                    held[key] = held.get(key, 0) + line["amount_base_e6"]
-            held = {key: cost for key, cost in held.items() if cost > 0}
-            total, amount = sum(held.values()), from_e6(row["amount_base_e6"])
-            for (account_id, asset_id), cost in held.items():
+            if not payer:
+                continue
+            held = [(key, cost) for key, (_, cost) in pools.get(payer, {}).items() if cost > 0]
+            if not held:
+                continue
+            total = sum((cost for _, cost in held), ZERO)
+            amount = from_e6(row["amount_base_e6"])
+            # Preserve fractions of a base-currency cent on converted receipts.
+            places = max(2, -amount.as_tuple().exponent)
+            shares = round_to_total([amount * cost / total for _, cost in held], amount, places)
+            for ((account_id, asset_id), _), share in zip(held, shares):
                 out.append({"date": row["date"], "account_id": account_id, "asset_id": asset_id,
-                            "amount": (amount * cost / total).quantize(Decimal("0.01"))})
+                            "amount": share})
         return out
 
     def value_of(self, asset_id: int, quantity: Decimal, as_of: date | str):

@@ -305,7 +305,8 @@ class InvestmentService:
         if spec is None:
             raise ValidationError("That investment action is not available.", "event")
         if spec.income_category:
-            return self._record_income(event, date, account_id, asset_id, owner_id, notes, typed)
+            with self.db.transaction():
+                return self._record_income(event, date, account_id, asset_id, owner_id, notes, typed)
         if spec.units == events.Sign.NEW_BALANCE:
             return self._record_split(event, date, account_id, asset_id, owner_id, notes, typed)
         return self._trade(event, date, account_id, asset_id, cash_account_id, notes, owner_id, typed)
@@ -495,10 +496,11 @@ class InvestmentService:
                                                     amount=values["amount"], tax=tax, **extra)
             if owner_id:
                 lines = [replace(line, owner_id=int(owner_id)) for line in lines]
-            updated = self.transactions.repost(txn_id, date, lines, "", counterparty, notes)
-            self.db.execute("INSERT INTO investment_dividend_assets(transaction_id,asset_id) VALUES(?,?) "
-                            "ON CONFLICT(transaction_id) DO UPDATE SET asset_id=excluded.asset_id",
-                            (txn_id, values["asset_id"]))
+            with self.db.transaction():
+                updated = self.transactions.repost(txn_id, date, lines, "", counterparty, notes)
+                self.db.execute("INSERT INTO investment_dividend_assets(transaction_id,asset_id) VALUES(?,?) "
+                                "ON CONFLICT(transaction_id) DO UPDATE SET asset_id=excluded.asset_id",
+                                (txn_id, values["asset_id"]))
             return updated
         if kind == DocType.OPN and self._is_holding_opening(current):
             account = self._holding_account(values["account_id"])

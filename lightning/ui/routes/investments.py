@@ -349,8 +349,7 @@ async def _render_planner(request: Request, raw_amount: str="10000"):
     mode=c.settings.get("investment_planner_mode")
     if mode not in PLANNER_MODES: mode="prorata"
     day=fmt_date(today()); portfolio=c.investments.portfolio(day)
-    custody={(x["account_id"],x["asset_id"]):Decimal(str(x["units"]))
-             for x in c.money_from_others.investment_positions(day)}
+    custody = c.money_from_others.investment_units_by_holding(day)
     metadata = c.assets.all_investment_preferences()
     values, total = owned.owned_by_bucket(portfolio, custody, metadata)
     targets = c.investments.target_weights()
