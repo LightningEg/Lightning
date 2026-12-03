@@ -58,3 +58,19 @@ def test_unlock_checks_the_source_once_and_the_copy_once(tmp_path, monkeypatch):
     session.close()
     assert len(_backups(session, path)) == 1
     assert len(copies) == 1  # the copy; the source was checked by the unlock itself just before
+
+
+def test_daily_check_requires_a_completed_regular_backup_for_this_profile(tmp_path, monkeypatch):
+    monkeypatch.setattr(backup_module, "_today", lambda: "2026-10-21")
+    database = "home.db"
+    completed = tmp_path / "home_backup_2026-10-21_001_1234abcd.db"
+    for name in ("other_backup_2026-10-21_001_1234abcd.db",
+                 "home_upgrade_2026-10-21_001_1234abcd.db",
+                 "home_backup_2026-10-20_001_1234abcd.db",
+                 "home_backup_2026-10-21_001_1234abcd.partial"):
+        (tmp_path / name).touch()
+    completed.mkdir()
+    assert not backup_module.backed_up_today(tmp_path, database)
+    completed.rmdir()
+    completed.touch()
+    assert backup_module.backed_up_today(tmp_path, database)

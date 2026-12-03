@@ -155,6 +155,7 @@ class ImportProposals:
         seen_refs = set()
         # A full-history query: run it at most once per preview, not once per row (7O).
         usual = functools.cache(self.transactions.usual_categories)
+        category_lookup = functools.cache(self.categories.find_by_text)
         for row, record in records:
             parsed = record["parsed"]
             raw = record.get("raw") if isinstance(record.get("raw"), dict) else {}
@@ -218,7 +219,7 @@ class ImportProposals:
             parsed["_internal"] = is_internal(parsed["Category"])
             parsed["_balance_row"] = bool(parsed.get("_skip_reason")) or is_balance_row(parsed["Category"], parsed["Counterparty"])
             outcome = self._rules_outcome(batch["account_id"], parsed, cp)
-            parsed["_category_id"] = None if parsed["_internal"] else self._category_for(parsed, cp, outcome, usual)
+            parsed["_category_id"] = None if parsed["_internal"] else self._category_for(parsed, cp, outcome, usual, category_lookup)
             if remembered_category and not parsed["_rule_id"]:
                 parsed["_category_id"] = remembered_category.id
             if parsed.get("_file_split") and not parsed["_internal"]:
@@ -535,7 +536,7 @@ class ImportProposals:
             parts.append((category.id, Decimal(part["amount"])))
         return parts or None
 
-    def _category_for(self, parsed, counterparty, outcome=None, usual=None):
+    def _category_for(self, parsed, counterparty, outcome=None, usual=None, category_lookup=None):
         """`usual` returns `transactions.usual_categories()`; a preview passes one that computes it once."""
         if outcome and outcome.category_id:
             category = self.categories.get(outcome.category_id)
@@ -547,6 +548,7 @@ class ImportProposals:
                         {"category": self.categories.get(category_id).name, "amount": format(value, "f")}
                         for category_id, value in self.rules.split_for(outcome.rule_id, parsed["Amount"]) or []]
                 return category.id
+        category_lookup = category_lookup or self.categories.find_by_text
         group = (parsed.get("Group") or "").strip()
         label = (f"{group} › {parsed['Category'].strip()}" if group else (parsed["Category"] or "").strip()).casefold()
         if label and label in self._remembered:
@@ -559,12 +561,12 @@ class ImportProposals:
         if parsed["Category"] and group:
             # The file's own group says which of two same-named categories it means ("Work › Transportation").
             try:
-                return self.categories.find_by_text(f"{group} › {parsed['Category']}").id
+                return category_lookup(f"{group} › {parsed['Category']}").id
             except ValidationError:
                 pass
         if parsed["Category"]:
             try:
-                return self.categories.find_by_text(parsed["Category"]).id
+                return category_lookup(parsed["Category"]).id
             except ValidationError as exc:
                 if str(exc.message).startswith("Which one"):
                     # "Transportation" under Personal and under Work: say so and leave it for the person, never let the

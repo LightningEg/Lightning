@@ -8,7 +8,7 @@ from decimal import Decimal
 
 from lightning.core.dates import fmt_date, month_of, parse_month, today
 from lightning.core.errors import ValidationError
-from lightning.core.money import ZERO, check_places, fmt, to_decimal
+from lightning.core.money import ZERO, check_places, fmt, fmt_amount, to_decimal
 from lightning.core.memo import request_cached
 from lightning.database.settings import SettingsStore
 
@@ -378,7 +378,7 @@ class HealthService:
                     "give a goal a later date or a smaller target.")
         text = f"Most you can plan this month is now {fmt(room, 0)}"
         if check.planned is not None:
-            text += f"; this month's plan is {fmt(check.over_by, 0)} over it" if check.over_by else "; this month's plan fits"
+            text += f"; this month's plan is {fmt_amount(check.over_by)} over it" if check.over_by else "; this month's plan fits"
         fixed = self.bills_a_month(parse_month(month)[0]) + self.loans_a_month(parse_month(month)[0])
         if fixed > room:
             text += f". Bills and loan payments alone come to {fmt(fixed, 0)} a month, more than that"

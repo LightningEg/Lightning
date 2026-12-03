@@ -93,7 +93,7 @@ class SessionGate:
         devices, session = getattr(self, "devices", None), self.session
         if session.journal is not None:
             runtime = session.journal
-            pending = len(runtime.store.pending())
+            pending = runtime.store.pending_count()
             return (f"{pending} edits waiting for the home" if pending else "Synchronized profile", "", {})
         if devices is None or session.paths is None:
             return "", "", {}
