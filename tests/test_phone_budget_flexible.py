@@ -50,7 +50,9 @@ def test_everyday_allowance_has_its_own_name_while_home_keeps_the_whole_plan(moh
     assert 'Left in plan' not in home_page.text   # Home names neither: its ladder ends on Safe to spend (owner, 2026-11-25)
     assert f'>{FIGURES["everyday_left"].label} <span aria-hidden="true">' in budget_page.text  # NF-12AB4: the hero opens its working
     assert f'>{_money(e.everyday_left, places=0)} <small>' in budget_page.text
-    assert 'Left in plan' not in budget_page.text
+    # IV-12AN (owner, 2026-12-03): Budget leads with both figures at equal size, joined by the printed equation.
+    assert budget_page.text.count('data-fig="left_in_plan"') == 1 and budget_page.text.count('data-fig="everyday_left"') == 1
+    assert f'{_money(e.left, places=0)} − {_money(e.bills_to_pay, places=0)} bills still to pay = {_money(e.everyday_left, places=0)}' in budget_page.text
     assert client.post("/settings/locale", data={"locale": "ar"}, follow_redirects=False).status_code == 303
     assert 'المتبقي للصرف اليومي' in client.get("/budget/flexible").text
     assert 'المتبقي للصرف اليومي' not in client.get("/home").text   # owner, 2026-11-25: Home's ladder leaves Left for everyday to Budget

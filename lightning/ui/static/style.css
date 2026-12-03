@@ -3168,6 +3168,24 @@ a.period-button { display:inline-flex; align-items:center; justify-content:cente
 .main .lead-label { margin:0; font:700 var(--fs-card)/1.3 var(--display)!important; color:var(--ink); }
 .main .lead-figure { margin:14px 0 8px; font:800 52px/1.05 var(--display); letter-spacing:-.035em; color:var(--ink); font-variant-numeric:tabular-nums; white-space:nowrap; }
 .main .lead-figure small { margin-inline-start:8px; font:600 var(--fs-2)/1 var(--body); letter-spacing:0; color:var(--muted); }
+/* IV-12AN (owner, 2026-12-03): a plan page may lead with two figures of equal size, joined by a printed equation */
+.main .lead-pair { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:24px; }
+.main .lead-pair-head { justify-content:flex-end; }
+.main .lead-pair .lead-label .info-tip { vertical-align:middle; margin-inline-start:4px; }
+.main .lead-pair-pop { margin-top:14px; }
+
+/* owner, 2026-12-03: the calculation pops up above the page (top layer), closing on Escape or a click outside */
+.main .working-panel.working-pop { width:min(420px, calc(100vw - 32px)); margin:auto; padding:20px 22px; border:1px solid var(--border); border-radius:20px; background:var(--surface); box-shadow:var(--shadow-2); color:var(--ink); }
+.main .working-panel.working-pop::backdrop { background:rgba(11,34,57,.18); }
+.main .working-panel.working-pop .working-title { margin:0 0 8px; font:700 var(--fs-2)/1.4 var(--display, var(--body)); color:var(--ink); }
+.main .working-panel.working-pop table { width:100%; border-collapse:collapse; font:500 var(--fs-2)/1.6 var(--body); }
+.main .working-panel.working-pop td.num { text-align:end; font-variant-numeric:tabular-nums; }
+.main .working-panel.working-pop .working-total td { border-top:1px solid var(--line); font-weight:700; }
+.main .working-panel.working-pop .working-eq-line { margin:10px 0 0; color:var(--ink-2); font:500 var(--fs-meta)/1.5 var(--body); }
+.main .working-panel.working-pop .quiet-link { display:inline-block; margin-top:10px; }
+.main .lead-pair .lead-figure { font-size:clamp(34px, 3.4vw, 52px); }
+.main .working-total td { border-top:1px solid var(--line); font-weight:700; color:var(--ink); }
+.working-total td:first-child::before { content: "= "; }
 .main .lead-main .lead-compare { margin:0 0 14px; }
 .main .lead-visual { --tone:var(--meadow); margin:0 0 10px; }
 .main .lead-line { margin:0; font:500 var(--fs-2)/1.45 var(--body); color:var(--ink-2); }

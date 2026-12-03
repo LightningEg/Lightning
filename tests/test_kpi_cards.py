@@ -87,8 +87,9 @@ def test_the_budget_opens_with_cards_that_compare(mohab, monkeypatch):
     e = c.forecaster.everyday("2026-10", date(2026, 10, 19))
     left, everyday = _lead(html), cards[0]
     assert html.index("lead-hero") < html.index('class="kpi-row')  # the answer first (A09)
-    assert left.strip().startswith("Left in plan 13 days left") and f"{e.everyday_left:,.0f} for everyday, about {e.per_day:,.0f} a day" in left
-    assert f"Spent {e.spent:,.0f} of {e.planned:,.0f} planned" in left
+    # IV-12AN (owner, 2026-12-03): the chip, then Left in plan and Left for everyday side by side at equal size
+    assert left.strip().startswith("13 days left Left in plan") and f"Left for everyday {e.everyday_left:,.0f} EGP about {e.per_day:,.0f} a day for 13 days" in left
+    assert f"of {e.planned:,.0f} planned" in left and f"{e.left:,.0f} − {e.bills_to_pay:,.0f} bills still to pay = {e.everyday_left:,.0f}" in left  # the equation, in the pop-up
     assert "Everyday spending by day 19" in everyday and "the plan’s pace" in everyday
     assert "Is everyday spending on pace?" in _text(html) and "Bills still to pay this month" in _text(html)
     assert 'class="waffle' not in html and 'class="key-notes' not in html   # the waffle and the strip left Budget
