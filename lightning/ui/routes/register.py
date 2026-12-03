@@ -206,11 +206,12 @@ def _budget_feedback_text(c, txn) -> str:
     feedback = "; ".join(impacts[:2]) + "." if impacts else ""
     # An expense without a category limit can still use part of the overall monthly plan.
     if view.available and any(by_id[cid].remaining is None and not by_id[cid].covered
-                              for cid in seen - c.budgets.one_off_ids()):
+                              for cid in seen.difference(c.budgets.one_off_ids())):
         left = c.budgets.plan_summary(month, schedule=c.schedules.view())["left"]
         phrase = ("Monthly plan: {amt} left across all categories." if left >= ZERO
                   else "Monthly plan: {amt} over across all categories.")
-        feedback += " " + translate(phrase, c.settings.get("locale") or "en", amt=fmt_amount(abs(left)))
+        balance = translate(phrase, c.settings.get("locale") or "en", amt=fmt_amount(abs(left)))
+        return f"{feedback} {balance}"
     return feedback
 
 

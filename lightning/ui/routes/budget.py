@@ -961,10 +961,11 @@ async def move_room(request: Request):
         return redirect(f"/budget?month={month}", exc.message)
     names = c.categories.get(to_id).name, c.categories.get(from_id).name
     if only_this_month:
-        target = f"/budget?month={month}"
-        if cover is not None:
-            changes = ReviewInbox(c).changes(today())
+        anchor = ""
+        day = today()
+        if cover is not None and month == month_of(day):
+            changes = ReviewInbox(c).changes(day)
             remains = any(item.get("overspend_id") == to_id for item in changes)
-            target += f"#overspend-{to_id}" if remains else "#changes"
-        return redirect(target, f"Moved plan from {names[1]} to {names[0]} for {month} only.")
+            anchor = f"#overspend-{to_id}" if remains else "#changes"
+        return redirect(f"/budget?month={month}{anchor}", f"Moved plan from {names[1]} to {names[0]} for {month} only.")
     return redirect(f"/budget?month={month}", f"Moved plan from {names[1]} to {names[0]} from {month} on.")
