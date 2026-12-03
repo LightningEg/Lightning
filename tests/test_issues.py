@@ -207,3 +207,9 @@ def test_a_parked_item_leaves_the_tables_and_the_caps_only_warn(tmp_path):  # ow
     assert not any("9Z" in line for line in said), "a parked item is nobody's work: no split or claim warning"
     module.MAX_OPEN = 3
     assert any("4 items are open" in line and "INBOX.md" in line for line in module.warnings(milestones, now))
+
+
+def test_the_next_code_skips_done_codes_written_with_their_tag():
+    """done: lists codes as IV-11M as well as 11M; the next code comes after both (11M was handed out again)."""
+    module = _tool()
+    assert module.next_code({"n": 11, "items": [], "done": ["IV-11P", "11L"]}) == "11Q"

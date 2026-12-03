@@ -118,3 +118,17 @@ def test_the_closed_app_reminder_job_reads_only_the_schedule_file():
     assert 'ClosedReminderJobService.schedule(this)' in MAIN and 'ClosedReminderJobService.cancel(this)' in MAIN
     android_py = (JAVA.parents[3] / 'python' / 'lightning_android.py').read_text()
     assert 'LIGHTNING_REMINDER_SCHEDULE' in android_py and 'reminder-schedule.json' in android_py
+
+
+def test_the_status_and_navigation_bars_wear_the_page_colours():
+    """BV-11Q: from target 35 the app is drawn behind the bars; their strips take the app bar's and tab bar's colours,
+    and the icons are dark on a light strip and light on a dark one, so the clock and battery stay readable."""
+    bars = (JAVA / 'SystemBars.java').read_text()
+    assert "meta[name=theme-color]" in bars and '.phone-tabbar' in bars
+    assert 'APPEARANCE_LIGHT_STATUS_BARS' in bars and 'APPEARANCE_LIGHT_NAVIGATION_BARS' in bars
+    assert 'SYSTEM_UI_FLAG_LIGHT_STATUS_BAR' in bars  # API 24-29
+    assert 'setStatusBarColor' in bars and 'SDK_INT < 35' in bars
+    assert 'fitSystemBars(frame, systemBars)' in MAIN and 'frame.setBackground(systemBars.background())' in MAIN
+    finished = MAIN[MAIN.index('public void onPageFinished'):]
+    assert finished.index('readBarColours(view)') < finished.index('hideTrouble')
+    assert 'evaluateJavascript(SystemBars.READ' in MAIN

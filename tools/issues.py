@@ -254,7 +254,7 @@ def next_code(milestone: dict, milestones: list[dict] | None = None, reserved: l
     with that number anywhere (codes are opaque and stay with their item when it moves between folders)."""
     n = str(milestone["n"])
     pool = milestones or [milestone]
-    every = [c for m in pool for c in [i["code"] for i in m["items"]] + m["done"]]
+    every = [re.sub(r"^[A-Z]{2}-", "", c) for m in pool for c in [i["code"] for i in m["items"]] + m["done"]]
     for r in reserved:  # a reserved code or range counts as used, so the next one comes after it
         every += [c for c in r.split("-") if re.fullmatch(rf"{n}[A-Z]+", c)]
     used = [number(c[len(n):]) for c in every if re.fullmatch(rf"{n}[A-Z]+", c)]

@@ -6,7 +6,7 @@
   {% include "partials/theme_head.html" %}
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  {# 3BG4: the browser build's status bar; theme-runtime.js (syncStatusBar) re-tints this tag to the worn theme's app bar. #}
+  {# 3BG4: the status bar; theme-runtime.js (syncStatusBar) re-tints this tag to the worn theme's app bar, and the Android app paints its status bar from it (SystemBars, BV-11Q). #}
   <meta name="theme-color" content="#EAF3EE">
   {% if request.state.secure_profiles|default(false) %}<meta name="lightning-session" content="{{ request.state.session_token|default('') }}">{% endif %}
   <title>{% block title %}Lightning{% endblock %} · Lightning</title>
