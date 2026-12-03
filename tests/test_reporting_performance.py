@@ -418,3 +418,35 @@ def test_activity_list_reads_its_rows_together_and_renders_the_same_page(c, monk
     for phone in (False, True):
         assert new[phone][0] == old[phone][0]
     assert new[False][1] < 400 and new[False][1] < old[False][1] / 3, (new[False][1], old[False][1])
+
+
+def test_register_search_pages_preserve_each_visible_side_and_all_matching_ids(c, setup, monkeypatch):
+    from lightning.database.currencies import CurrencyRegistry
+
+    accounts, _ = setup
+    bank = accounts["cib"].id
+    CurrencyRegistry(c.db).register("USD")
+    dollars = c.account_flows.open_account("Dollars", "BANK", "2026-09-01", "0", currency="USD",
+                                          opening_balance_date="2026-09-01")
+    conversion = c.transactions.record_conversion("2026-09-02", bank, dollars.id, "50", "1")
+    _add_synthetic_transfers(c, accounts, 5)
+    period = ("2026-09-01", "2026-09-30")
+    hits = {row.txn_id for row in c.reporting.register(None, *period) if row.type == "TRF"} | {conversion.id}
+    references = {account: c.reporting.register(account, *period, hits) for account in (None, bank, dollars.id)}
+    assert sum(row.txn_id == conversion.id for row in references[None]) == 2
+
+    build_rows = c.reporting._rows
+
+    def build_one_page(lines, opening):
+        assert len(lines) <= 1
+        return build_rows(lines, opening)
+
+    monkeypatch.setattr(c.reporting, "_rows", build_one_page)
+    for account, expected in references.items():
+        for page in range(1, len(expected) + 2):
+            rows, total, current, ids = c.reporting.register_search_page(account, *period, hits, page, 1, False)
+            assert total == len(expected)
+            assert current == min(page, total)
+            assert rows == expected[current - 1:current]
+            assert ids == list(dict.fromkeys(row.txn_id for row in expected))
+    assert c.reporting.register_search_page(None, *period, set(), 80, 50, True) == ([], 0, 1, [])

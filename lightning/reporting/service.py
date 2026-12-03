@@ -984,6 +984,13 @@ class ReportingService:
             rows = [r for r in rows if r.txn_id in txn_ids]
         return list(reversed(rows))
 
+    def register_search_page(self, account_id: int | None, date_from: date | str, date_to: date | str,
+                             txn_ids: set[int], page: int, page_size: int, show_val: bool
+                             ) -> tuple[list[StatementRow], int, int, list[int]]:
+        lines, total, page, ids = self.q.matched_statement_page(
+            account_id, self._day(date_from), self._day(date_to), txn_ids, page, page_size, show_val)
+        return self._rows(lines, None), total, page, ids
+
     def register_value_updates(self, account_id: int | None, date_from: date | str, date_to: date | str) -> int:
         """How many rows of the register are system value updates (revaluations)."""
         return self.q.statement_value_updates(account_id, self._day(date_from), self._day(date_to))

@@ -792,29 +792,32 @@ initAccountForm();
 (() => {
   const jump = document.getElementById("page-jump");
   if (!jump) return;
-  const atEnd = () => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 32;
   let hideTimer = 0;
   const wake = () => {
-    jump.classList.add("is-visible");
+    if (!jump.classList.contains("is-visible")) jump.classList.add("is-visible");
     window.clearTimeout(hideTimer);
     hideTimer = window.setTimeout(() => { if (!jump.matches(":focus-visible, :hover")) jump.classList.remove("is-visible"); }, 1500);
   };
-  const update = () => {
-    const canMove = document.documentElement.scrollHeight > window.innerHeight + 180;
-    const nearTop = window.scrollY < 180;
-    const hidden = !canMove || (nearTop && atEnd());
-    if (jump.hidden !== hidden) jump.hidden = hidden;
-    const toTop = !nearTop;
-    const target = toTop ? "top" : "end";
-    if (jump.dataset.target === target && jump.title) return;
-    jump.dataset.target = target;
+  // Observe the 180px boundary and document size. Reading scrollHeight on every
+  // wheel event forces Chromium to resolve the register's styles mid-scroll.
+  const boundary = document.createElement("span");
+  boundary.setAttribute("aria-hidden", "true");
+  boundary.className = "page-jump-boundary";
+  document.body.prepend(boundary);
+  const direction = (toTop) => {
+    jump.dataset.target = toTop ? "top" : "end";
     const label = t(toTop ? "Go to top of page" : "Go to end of page");
     jump.setAttribute("aria-label", label); jump.title = label;
     jump.classList.toggle("is-top", toTop);
   };
+  const resize = () => {
+    jump.hidden = document.documentElement.scrollHeight <= window.innerHeight + 180;
+  };
+  new IntersectionObserver(([entry]) => direction(entry.boundingClientRect.bottom <= 0)).observe(boundary);
+  new ResizeObserver(resize).observe(document.body);
   jump.addEventListener("click", () => window.scrollTo({ top: jump.dataset.target === "top" ? 0 : document.documentElement.scrollHeight, behavior: "smooth" }));
-  window.addEventListener("scroll", () => { update(); wake(); }, { passive: true });
-  window.addEventListener("resize", update);
+  window.addEventListener("scroll", wake, { passive: true });
+  window.addEventListener("resize", resize);
   // The proximity handler: the pointer within 140px of the corner wakes it.
   document.addEventListener("pointermove", (event) => {
     if (event.pointerType === "touch") return;
@@ -823,7 +826,8 @@ initAccountForm();
     if (dx < 140 && window.innerHeight - event.clientY < 140) wake();
   }, { passive: true });
   jump.addEventListener("focus", wake);
-  update();
+  direction(window.scrollY >= 180);
+  resize();
 })();
 
 // The app's own question dialog, in place of the browser's confirm and alert boxes.

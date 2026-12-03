@@ -297,6 +297,31 @@ class ReportQueries:
         where, params = self._statement_filter(account_id, date_from, date_to, one_transfer_row)
         return self._grouped_statement_lines(where, params, limit, offset)
 
+    def matched_statement_page(self, account_id: int | None, start: str, end: str, txn_ids: set[int],
+                               page: int, page_size: int, show_val: bool) -> tuple[list[dict], int, int, list[int]]:
+        """Read ordered row keys for counts and selection, then hydrate only the visible rows."""
+        if not txn_ids:
+            return [], 0, 1, []
+        where, params = self._statement_filter(account_id, start, end, one_transfer_row=True)
+        if not show_val:
+            where += " AND t.type <> 'VAL'"
+        keys = self.db.all(
+            f"SELECT le.date,t.id,le.account_id FROM ledger_entries le {POSTED} WHERE {where}{self._STATEMENT_GROUP}",
+            tuple(params))
+        hits = [(r[0], r[1], r[2]) for r in reversed(keys) if r[1] in txn_ids]
+        total = len(hits)
+        page = min(max(page, 1), max(1, -(-total // page_size)))
+        offset = (page - 1) * page_size
+        visible = set(hits[offset:offset + page_size])
+        ids = list(dict.fromkeys(key[1] for key in hits))
+        if not visible:
+            return [], total, page, ids
+        visible_ids = sorted({key[1] for key in visible})
+        marks = ",".join("?" for _ in visible_ids)
+        lines = self._grouped_statement_lines(f"{where} AND t.id IN ({marks})", [*params, *visible_ids])
+        rows = [r for r in reversed(lines) if (r["date"], r["txn_id"], r["account_id"]) in visible]
+        return rows, total, page, ids
+
     def transaction_statement_lines(self, txn_ids: list[int]) -> list[dict]:
         """Only the cash rows for these IDs, in the same order as the register."""
         ids = sorted(set(txn_ids))

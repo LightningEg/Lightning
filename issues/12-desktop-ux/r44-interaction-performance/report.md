@@ -32,3 +32,16 @@ Headless Chromium ran the real local profile server on Linux in a 1366 × 800 PC
 ## Validation and limits
 
 The timings describe this machine and sample. The physical Android keyboard, native Android background eviction and Windows WebView2 frame pacing need device measurements. The local sync pair exercises persisted edits and ordering without a real wide-area connection. The cloud carrier's network latency is outside these timings.
+
+## Register follow-up, 2026-12-03
+
+Eight paired Chromium runs per layout compared the previous PR head (5bad6c33) to the follow-up. Each version used a fresh copy of the encrypted fixture described above. The comparison alternated order and brought each page to the foreground. Search measures the first keystroke through two animation frames after visible matching results, including typing, PC debounce and phone Enter. Immediately after search, a synthesized wheel or touch gesture scrolled the result list while the browser sampled animation frames.
+
+| Measurement | PC before → after | Phone before → after |
+| --- | ---: | ---: |
+| Median search time | 1,044 → 798 ms | 567 → 510 ms |
+| Median of each scroll's longest frame interval | 67 → 17 ms | 17 → 17 ms |
+| Longest frame interval across all eight scrolls | 133 → 17 ms | 17 → 33 ms |
+| Total frame intervals over 25 ms | 24 → 0 | 0 → 3 |
+
+Search now builds full display rows only for the visible matches. Counts, money totals and bulk selection still cover the matching period. The all-accounts phone screen also skips building the desktop entry pickers. On PC the page-jump button observes its position boundary and the document size. Tracing isolated another cost when scrolling immediately after a search: the outgoing register's full-page transition was still animating. Same-register filtering and paging now skip that transition. The earlier isolated 500 ms stall did not recur on either revision in this comparison. Physical Android and Windows WebView2 timings remain unmeasured.

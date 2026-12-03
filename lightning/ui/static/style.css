@@ -2755,6 +2755,7 @@ html[dir="rtl"] .code, html[dir="rtl"] code, html[dir="rtl"] [data-ref], html[di
 .main .topbar .btn.primary { background:var(--action); border-color:var(--action); color:var(--on-action); }
 
 /* A quiet right-side jump for long pages. */
+.page-jump-boundary { position:absolute; top:179px; inset-inline-start:0; width:1px; height:1px; pointer-events:none; }
 .page-jump { position:fixed; right:20px; bottom:20px; z-index:calc(var(--z-sticky) + 20); display:grid; place-items:center; width:44px; height:44px; padding:0; border:1px solid var(--line); border-radius:50%; background:var(--paper); color:var(--ink); box-shadow:var(--shadow-float); cursor:pointer; }
 .page-jump[hidden] { display:none; }
 .page-jump { opacity:0; pointer-events:none; transition:opacity .15s ease; }
