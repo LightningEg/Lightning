@@ -228,7 +228,9 @@ PAGE_READ_BUDGET = {
     # IV-12J3 (2026-11-14): one read of the certificates paid at maturity, whose value grows as they earn.
     # Owner, 2026-11-29: a cash or bank account shows its balance over time: its past month ends in one read, and
     # one for where its history starts (the chart's first month).
-    "/accounts/1": 154, "/transactions": 110, "/budget?period=month": 120,
+    # IV-12AQ (2026-12-03): on payday, until the month is planned, Budget leads with the payday step, whose cash-funding
+    # preview pays for its own reads (this test's day is payday): 90 to 150. Any other day it adds three reads.
+    "/accounts/1": 154, "/transactions": 110, "/budget?period=month": 165,
     "/budget?period=all": 160, "/plan": 260, "/investments": 175, "/birdview/expenses?period=all": 180,
 }
 
