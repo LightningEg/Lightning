@@ -1,6 +1,6 @@
 # Investment workflows from asset setup to month-end
 
-Code: r44
+Code: r48
 Date: 2026-12-03
 Reviewed commit: `60d0ce7f` on draft PR #843
 Scope: Lightning's own books, including buy and sell, brokerage cash, currency pockets, IBKR import, ownership, valuation, corrections and the figures shown to users.
@@ -74,7 +74,7 @@ Existing profiles deserve a separate repair decision. A forward-only transfer fi
 
 All 798 selected repository tests passed in two disjoint runs (692 and 106). The 24-case sweep and diagnostic probes above were additional. [Selected test files](test-files.txt)
 
-From the repository root with the project dependencies installed, run `PYTHONPATH=. python issues/2-safe-for-real-money/r44-investment-workflows/probe.py`. The independent trade sweep asserts the four accounting quantities. The diagnostic cases print the values observed, so a future fix can be checked against the expected values above. All examples use synthetic instruments and disposable SQLite databases.
+From the repository root with the project dependencies installed, run `PYTHONPATH=. python issues/2-safe-for-real-money/r48-investment-workflows/probe.py`. The independent trade sweep asserts the four accounting quantities. The diagnostic cases print the values observed, so a future fix can be checked against the expected values above. All examples use synthetic instruments and disposable SQLite databases.
 
 The audit covers application services, posted rows, selected HTTP flows and the bundled sample. Real broker statement variations, live provider accuracy, a physical phone, production data, and historical repair were outside this run. A passing test confirms its own scenario. The synthetic examples establish the existence and direction of the errors; they cannot establish how many real profiles contain one.
 

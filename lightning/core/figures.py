@@ -124,10 +124,14 @@ _TABLE = [
      "What your holdings, deposits included, might fetch if sold or cashed in today, after each class's sale "
      "factor. CDs before their earliest withdrawal count 0; early-redeemable CDs count their balance × the CD "
      "sale factor; matured CDs count their balance.",
-     "Σ Holdings value of each class × its sale factor"),
+     "Σ Holdings value of each holding × its sale factor"),
+    ("holdings_after_sale_beyond_cash", "Remaining holdings after sale (estimate)",
+     "Estimated proceeds from the portion of each owned holding outside Free cash, using its applicable sale factor.",
+     "Σ (Holdings value − Counted as cash) of each holding × its sale factor"),
     ("if_you_sold_today", "If you sold today (estimate)",
-     "Free cash plus what your holdings might fetch.",
-     "Free cash + Holdings after sale (estimate)"),
+     "Free cash already includes the share of investments you count as cash at full value. Add cash kept apart "
+     "and the estimated sale proceeds from the remaining holdings.",
+     "Free cash + Kept apart + Remaining holdings after sale (estimate)"),
     # ------------------------------------------------------------ zakat (an estimate by the common rule)
     ("shares_and_funds", "Shares and funds", "Your stocks and funds at their latest value, counted in full for zakat."),
     ("gold_held_as_savings", "Gold held as savings", "Your gold pieces and gold by the gram that you keep as savings, at "
@@ -335,6 +339,7 @@ _SOURCES = {
     "portfolio_value": (LEDGER, f"{P}.portfolio_value"),
     "valued_by_you": (LEDGER, "lightning.planning.investment_figures.LeadParts"),
     "holdings_after_sale": (BOTH, f"{P}.holdings_after_sale"),
+    "holdings_after_sale_beyond_cash": (BOTH, f"{P}.holdings_after_sale_beyond_cash"),
     "if_you_sold_today": (BOTH, f"{P}.if_you_sold_today"),
     "shares_and_funds": (LEDGER, "lightning.zakat.ZakatService.assess"),
     "gold_held_as_savings": (LEDGER, "lightning.zakat.ZakatService.assess"),
@@ -479,7 +484,7 @@ FIELDS = [
     ("Payments left / Number of payments", PLAN, "How many loan payments; counted from the first due date.", ""),
     ("Amount set aside", PLAN, "Cash assigned to a reserve. It stays in your account.", "Cash reserved, Cash assigned"),
     ("Target amount", PLAN, "What a reserve is saving towards.", ""),
-    ("Sale factor", PLAN, "The share of a class's value you expect if you sold today (95% when not set).",
+    ("Sale factor", PLAN, "The share of its value a holding could fetch today. Classes inherit a parent setting. Without a setting the default is 95%, or 0% for real estate. Certificate redemption terms and savings circles have their own rules.",
      "Liquidation factor"),
 ]
 

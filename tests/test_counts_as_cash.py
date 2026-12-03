@@ -257,3 +257,52 @@ def test_floor_requires_a_positive_owned_valuation_and_an_unlocked_holding():
     assert item.cash_value == Decimal("10.50")
     item._locked_until = "2027-01-01"
     assert item.cash_value == 0
+
+
+def test_sale_estimate_reconciles_with_partial_cash_and_brokerage_cash(c, monkeypatch):
+    from fastapi.testclient import TestClient
+    from lightning.ui.web import create_app
+    from tests.screens import visible_text
+
+    monkeypatch.setenv("LIGHTNING_TODAY", DAY)
+    _, broker, fund = _fund(c)
+    c.investments.set_liquidation_factor(fund.asset_class_id, "90")
+    assert c.position.at(DAY).if_you_sold_today == 70800  # full fund sold at 90%
+    c.assets.set_holding_cash_percent(broker.id, fund.id, DAY, "25")
+    position = c.position.at(DAY)
+    # Bank 50,000. Broker has 10,000 left after purchase. 100 owned units now worth 120 each.
+    assert (position.free_cash, position.kept_apart, position.counted_as_cash) == (53000, 10000, 3000)
+    assert (position.holdings_after_sale, position.holdings_after_sale_beyond_cash) == (10800, 8100)
+    assert position.if_you_sold_today == 71100
+    client = TestClient(create_app(c))
+    page = client.get("/")
+    assert page.status_code == 200
+    sale = visible_text(page.text.split('id="sold-heading"', 1)[1].split("</section>", 1)[0])
+    assert "71,100" in sale and "Free cash 53,000" in sale and "Kept apart 10,000" in sale
+    assert "Remaining holdings after sale (estimate) 8,100" in sale
+    assert "9,000 × 90%" in sale
+    c.assets.set_holding_cash_percent(broker.id, fund.id, DAY, "100")
+    fully_counted = c.position.at(DAY)
+    assert fully_counted.if_you_sold_today == 72000
+    assert fully_counted.holdings_after_sale == 10800 and fully_counted.holdings_after_sale_beyond_cash == 0
+
+
+
+def test_portfolio_sale_estimate_uses_selected_currency_on_phone(c, monkeypatch):
+    from test_phone_cash_planning import _phone
+    from tests.screens import visible_text
+    from lightning.database.currencies import CurrencyRegistry
+
+    monkeypatch.setenv("LIGHTNING_TODAY", DAY)
+    _, broker, fund = _fund(c)
+    c.investments.set_liquidation_factor(fund.asset_class_id, "90")
+    c.assets.set_holding_cash_percent(broker.id, fund.id, DAY, "25")
+    CurrencyRegistry(c.db).register("USD")
+    c.fx.save("USD", DAY, "50")
+    phone = _phone(c)
+    for query, sale, cash in (("", "10,800", "10,000"), ("?lens=usd", "216", "200")):
+        page = phone.get("/investments" + query)
+        assert page.status_code == 200
+        allocation = visible_text(page.text.split('id="alloc-heading"', 1)[1].split("</section>", 1)[0])
+        assert f"Holdings after sale (estimate) {sale}" in allocation
+        assert f"Brokerage cash {cash}" in allocation

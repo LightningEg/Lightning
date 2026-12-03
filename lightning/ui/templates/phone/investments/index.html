@@ -85,12 +85,12 @@
 <section class="phone-section" aria-labelledby="alloc-heading">
   <header class="phone-section-head"><h2 id="alloc-heading">{{ "Allocation"|tr(locale) }}</h2><span>{{ period.end_text }}</span></header>
   <article class="card phone-card" aria-label="{{ 'By asset class'|tr(locale) }}">
-    {{ donut(investment_donut, fig.holdings_value.label, base) }}
+    {{ donut(investment_donut, fig.holdings_value.label, lens.code) }}
   </article>
   <div class="phone-rows">
-    {% for item in pos.locked_holdings %}<div class="phone-row locked-row"><span>{{ "Locked certificate"|tr(locale) }} · {{ item.asset }} <small>{{ "not counted until {date}"|tr(locale, date=item.locked_until) }}</small></span><b class="muted">{{ item.value|money }}</b></div>{% endfor %}
-    <div class="phone-row"><span>{{ fig.brokerage_cash.label }}</span><b>{{ investment_report.investment_cash|money if investment_report.investment_cash is not none else 'Unavailable' }}</b></div>
-    <div class="phone-row"><span>{{ fig.holdings_after_sale.label }}</span><b>{{ pos.holdings_after_sale|money if pos.holdings_after_sale is not none else 'Unavailable' }}</b></div>
+    {% for item in allocation.locked %}<div class="phone-row locked-row"><span>{{ "Locked certificate"|tr(locale) }} · {{ item.asset }} <small>{{ "not counted until {date}"|tr(locale, date=item.locked_until) }}</small></span><b class="muted">{{ item.value|money }}</b></div>{% endfor %}
+    <div class="phone-row"><span>{{ fig.brokerage_cash.label }}</span><b>{{ allocation.cash|money if allocation.cash is not none else 'Unavailable' }}</b></div>
+    <div class="phone-row"><span>{{ fig.holdings_after_sale.label }}</span><b>{{ allocation.after_sale|money if investment_report.value is not none else 'Unavailable' }}</b></div>
   </div>
   {# Biggest holdings left: the holdings rows above are its one home (guideline 3.33, A09.2). #}
 </section>

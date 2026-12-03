@@ -1273,6 +1273,7 @@ ROUTES = {
     "Choose a month that has started.": "لازم اختيار شهر بدأ فعلًا.",
     "The end month must be the same as or after the start month.": "شهر النهاية لازم يكون نفس شهر البداية أو بعده.",
     "Choose both months for a custom report.": "لازم اختيار الشهرين للتقرير المخصص.",
+    "Invalid date range. Showing this month.": "الفترة مش صحيحة. المعروض هو الشهر ده.",
     "Choose valid months for a custom report.": "لازم اختيار شهور صحيحة للتقرير المخصص.",
     "Choose a valid cash account.": "لازم اختيار حساب نقدية صحيح.",
     "Choose an account.": "لازم اختيار حساب.",

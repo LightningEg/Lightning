@@ -198,8 +198,10 @@
    service that owns the figure (lightning/core/working.py); nothing is added up here. #}
 {# `here`: the page it is drawn on, so a figure on its own home page has no link back to itself; a caller block adds
    what changed it since the comparison (Overview's Net worth). #}
-{% macro working_panel(w, id, base, here='', pop=False) %}
-<div class="working-panel{{ ' working-pop' if pop }}" id="{{ id }}" {{ 'popover' if pop else 'hidden' }}><p class="working-title">{{ 'How it adds up'|tr(locale) }}</p>
+{# IV-12AS (owner, 2026-12-03, A08.1): every figure's working opens in a pop-up above the page; the figure (or Budget's
+   How it adds up button) opens it with popovertarget, Escape or a click outside closes it. #}
+{% macro working_panel(w, id, base, here='') %}
+<div class="working-panel working-pop" id="{{ id }}" popover><p class="working-title">{{ 'How it adds up'|tr(locale) }}</p>
   <table><tbody>{% for r in w.shown %}<tr><td>{% if r.href %}<a href="{{ r.href }}">{{ r.name|tr(locale) }}</a>{% else %}{{ r.name|tr(locale) }}{% endif %}</td><td class="num">{{ r.amount|money(not loop.first, 0) }}</td></tr>{% endfor %}{% if w.total is not none and w.ratio_of is none and w.figure in fig %}<tr class="working-total"><td>{{ fig[w.figure].label|tr(locale) }}</td><td class="num">{{ w.total|money(False, 0) }}</td></tr>{% endif %}</tbody></table>
   {% if caller %}{{ caller() }}{% endif %}
   {% if w.home and w.home != here %}<a class="quiet-link" href="{{ w.home }}">{{ 'Open its page'|tr(locale) }}</a>{% endif %}
@@ -210,7 +212,7 @@
 <article class="kpi-card tone-{{ k.tone }}{{ ' is-needs' if k.needs }}">
   {% if k.href %}<a class="kc-open" href="{{ k.href }}" aria-label="{{ k.label }}"></a>{% endif %}
   <span class="kc-head"><span class="kc-label">{{ k.label }}</span>{% if k.chip %}<span class="kc-chip is-{{ k.chip.tone }}">{% if k.chip.arrow %}<svg viewBox="0 0 24 24" aria-hidden="true">{% if k.chip.arrow == 'up' %}<path d="M12 19V5M5 12l7-7 7 7"/>{% else %}<path d="M12 5v14M5 12l7 7 7-7"/>{% endif %}</svg>{% endif %}{{ k.chip.text }}</span>{% endif %}</span>
-<span class="kc-figure{{ ' is-empty' if k.value is none }}"{% if k.fig %} data-fig="{{ k.fig }}"{% endif %}>{% if k.working %}<button type="button" class="fig-open" aria-expanded="false" aria-controls="working-{{ k.key }}" title="{{ 'How it adds up'|tr(locale) }}">{% endif %}{% if k.value is none %}—{% elif k.kind == 'rate' %}{{ rate(k.value) }}<small>%</small>{% elif k.kind == 'count' %}{{ k.value }}{% elif k.kind == 'months' %}{{ rate(k.value) }}<small>{{ 'months'|tr(locale) }}</small>{% else %}{{ k.value|money(k.signed, 0) }}<small>{{ base }}</small>{% endif %}{% if k.working %}</button>{% endif %}</span>
+<span class="kc-figure{{ ' is-empty' if k.value is none }}"{% if k.fig %} data-fig="{{ k.fig }}"{% endif %}>{% if k.working %}<button type="button" class="fig-open" popovertarget="working-{{ k.key }}" aria-controls="working-{{ k.key }}" title="{{ 'How it adds up'|tr(locale) }}">{% endif %}{% if k.value is none %}—{% elif k.kind == 'rate' %}{{ rate(k.value) }}<small>%</small>{% elif k.kind == 'count' %}{{ k.value }}{% elif k.kind == 'months' %}{{ rate(k.value) }}<small>{{ 'months'|tr(locale) }}</small>{% else %}{{ k.value|money(k.signed, 0) }}<small>{{ base }}</small>{% endif %}{% if k.working %}</button>{% endif %}</span>
   <span class="kc-compare">{% if k.compare.figure %}<b class="is-{{ k.compare.tone }}">{{ k.compare.figure }}</b> {% endif %}{{ k.compare.text }}</span>
   <span class="kc-visual">{{ kpi_visual(k.visual) }}</span>
   {% if k.working %}{{ working_panel(k.working, 'working-' ~ k.key, base) }}{% endif %}
@@ -320,12 +322,12 @@
       <p class="lead-compare">{% if p.compare.figure %}<b class="is-{{ p.compare.tone }}">{{ p.compare.figure }}</b> {% endif %}{{ p.compare.text }}</p></div>{% endfor %}</div>
     {% else %}
     <div class="lead-head"><h2 class="lead-label">{{ k.label }}</h2>{% if k.chip %}<span class="kc-chip is-{{ k.chip.tone }}">{{ k.chip.text }}</span>{% endif %}</div>
-    <div class="lead-figure{{ ' is-negative' if k.value is not none and k.value < 0 }}"{% if k.fig %} data-fig="{{ k.fig }}"{% endif %}>{% if k.working %}<button type="button" class="fig-open" aria-expanded="false" aria-controls="working-{{ k.key }}" title="{{ 'How it adds up'|tr(locale) }}">{% endif %}{% if k.value is none %}—{% elif k.kind == 'rate' %}{{ rate(k.value) }}<small>%</small>{% elif k.kind == 'count' %}{{ k.value }}{% elif k.kind == 'months' %}{{ rate(k.value) }}<small>{{ 'months'|tr(locale) }}</small>{% else %}{{ k.value|money(k.signed, 0) }}<small>{{ base }}</small>{% endif %}{% if k.working %}</button>{% endif %}</div>{% if k.working %}{{ working_panel(k.working, 'working-' ~ k.key, base, here) }}{% endif %}
+    <div class="lead-figure{{ ' is-negative' if k.value is not none and k.value < 0 }}"{% if k.fig %} data-fig="{{ k.fig }}"{% endif %}>{% if k.working %}<button type="button" class="fig-open" popovertarget="working-{{ k.key }}" aria-controls="working-{{ k.key }}" title="{{ 'How it adds up'|tr(locale) }}">{% endif %}{% if k.value is none %}—{% elif k.kind == 'rate' %}{{ rate(k.value) }}<small>%</small>{% elif k.kind == 'count' %}{{ k.value }}{% elif k.kind == 'months' %}{{ rate(k.value) }}<small>{{ 'months'|tr(locale) }}</small>{% else %}{{ k.value|money(k.signed, 0) }}<small>{{ base }}</small>{% endif %}{% if k.working %}</button>{% endif %}</div>{% if k.working %}{{ working_panel(k.working, 'working-' ~ k.key, base, here) }}{% endif %}
     <p class="lead-compare">{% if k.compare.figure %}<b class="is-{{ k.compare.tone }}">{{ k.compare.figure }}</b> {% endif %}{{ k.compare.text }}</p>
     {% endif %}
     {% if k.visual %}<div class="lead-visual kc-visual tone-{{ k.tone }}">{{ kpi_visual(k.visual) }}</div>{% endif %}
     {% if k.pair and k.pair.working %}{# owner, 2026-12-03: the calculation pops up from one button, not printed on the card #}<div class="lead-pair-pop"><button type="button" class="btn small lead-calc" popovertarget="working-pair">{{ 'How it adds up'|tr(locale) }}</button>
-      {% call working_panel(k.pair.working, 'working-pair', base, here, pop=True) %}{% if k.line.text %}<p class="working-eq-line">{{ k.line.text }}</p>{% endif %}{% endcall %}</div>
+      {% call working_panel(k.pair.working, 'working-pair', base, here) %}{% if k.line.text %}<p class="working-eq-line">{{ k.line.text }}</p>{% endif %}{% endcall %}</div>
     {% elif k.line.text or k.line.action %}<p class="lead-line">{% if k.line.text %}<span>{{ k.line.text }}</span>{% endif %}{% if k.line.action %} <a href="{{ k.line.href }}"{% if k.line.popup %} data-popup-open{% endif %}>{{ k.line.action }}</a>{% endif %}</p>{% endif %}
     {{ main_extra }}
     {% if rows %}{# 3AM3 (I1): the figures that complete the answer sit under it, not crammed beside the chart #}<div class="overview-inline-list">{% for r in rows %}{% if r.href %}<a class="overview-static-row" href="{{ r.href }}">{% else %}<div class="overview-static-row">{% endif %}<span>{{ r.label }}{% if r.note %} <small>{{ r.note }}</small>{% endif %}</span><b{% if r.muted %} class="muted"{% endif %}>{{ r.value }}</b>{% if r.href %}</a>{% else %}</div>{% endif %}{% endfor %}</div>{% endif %}
