@@ -114,6 +114,9 @@ def columns(values: list[Decimal], running: bool = False) -> dict | None:
 
 
 # ── Budget ─────────────────────────────────────────────────────────────────────────────────────────────────
+PAIR_TIP = ("Left in plan is what this month's plan still allows, bills included. Left for everyday is what stays once this month's unpaid bills are paid: your money for day-to-day spending.")  # IV-12AN: the "?" beside the two lead figures (owner, 2026-12-03)
+
+
 def budget_month(e, *, over: list[dict], check, raise_offer: dict | None, move: dict | None, month: str, funded_elsewhere: bool = False) -> list[dict]:
     """A month's four cards: Left in plan, Everyday spending, Over plan (only when something is) and what the
     plan leaves to save. ``e`` is the forecaster's EverydayBudget; ``over`` the categories over plan, largest
@@ -129,10 +132,23 @@ def budget_month(e, *, over: list[dict], check, raise_offer: dict | None, move: 
     spent_label = "From monthly plan" if funded_elsewhere else "Spent"
     left_visual = (segments([(spent_label, e.spent, "out"), ("Bills to pay", e.bills_to_pay, "neutral"), ("Everyday", e.everyday_left, "in")])
                    if e.current else segments([(spent_label, min(e.spent, e.planned), "out"), ("Left", max(e.left, ZERO), "in")]))
-    cards = [card(figure_label("left_in_plan"), e.left, left_compare, tone="in" if e.left >= 0 else "over", key="left", working=e.left_working,
-                  chip_=chip(counted(e.days_left, "day left", "days left") if e.current and e.days_left else month),
-                  visual=left_visual or meter(e.spent, e.planned),
-                  line_=line(f"{spent_label} {fmt(e.spent, 0)} of {fmt(e.planned, 0)} planned"), href="#budget-meters")]
+    pair = None
+    if e.current and e.days_left and e.left >= 0:
+        # IV-12AN (owner, 2026-12-03): Left in plan and Left for everyday lead side by side at equal size, joined by
+        # the printed equation; the figures come from EverydayBudget, nothing is added up here.
+        left_compare = compare(f"of {fmt(e.planned, 0)} planned")
+        pair = {"key": "everyday-left", "fig": "everyday_left", "label": figure_label("everyday_left"),
+                "value": e.everyday_left, "working": e.everyday_left_working, "tip": PAIR_TIP, "kind": "money", "signed": False, "tone": "in",
+                "compare": (compare(f"about {fmt(e.per_day, 0)} a day for {counted(e.days_left, 'day', 'days')}")
+                            if e.everyday_left > 0 else compare("bills take the rest"))}
+        left_line = line(f"{fmt(e.left, 0)} − {fmt(e.bills_to_pay, 0)} bills still to pay = {fmt(e.everyday_left, 0)}")
+    else:
+        left_line = line(f"{spent_label} {fmt(e.spent, 0)} of {fmt(e.planned, 0)} planned")
+    lead = card(figure_label("left_in_plan"), e.left, left_compare, tone="in" if e.left >= 0 else "over", key="left", working=e.left_working,
+                chip_=chip(counted(e.days_left, "day left", "days left") if e.current and e.days_left else month),
+                visual=left_visual or meter(e.spent, e.planned), line_=left_line, href="#budget-meters")
+    lead["pair"] = pair
+    cards = [lead]
 
     if e.current and e.day:
         gap = e.pace_gap

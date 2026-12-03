@@ -9,10 +9,10 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from lightning.workflows.review import ReviewInbox
+from lightning.ui.answers import budget_step
 from lightning.budgeting.domain import spent_outside
 from lightning.core.dates import month_of, parse_month
 from lightning.planning.domain import plan_parts
-from lightning.planning.salary_day import payday_to_plan
 from lightning.ui.charts import ranked_donut
 from lightning.ui.budget_exclusions import exclusion_context
 
@@ -54,7 +54,7 @@ class BudgetScreen:
     month_bar: dict | None = None     # IV-11D2: the everyday plan as one bar: spent, left, over (amounts add to the plan)
     spend: dict | None = None         # IV-11D5: where the month went: a donut of four categories then Other, and its rows
     working: object = None            # NF-12AB4: the hero's working, for its sheet
-    payday: dict | None = None        # 3AY9: {amount, date} from the salary's day until this month's plan is saved
+    payday: dict | None = None        # IV-12AQ: the payday step (ui.answers.budget_step) until this month is planned
     everyday_plan: Decimal = ZERO     # IV-11M5: the hero's Planned and Spent wells
     everyday_spent: Decimal = ZERO
     days_left: int = 0
@@ -64,6 +64,8 @@ class BudgetScreen:
     work_period: tuple[dict, ...] = ()
     plan_gap: Decimal = ZERO
     changes: list | None = None       # NF-12AL3: what changed this month (current month with a plan only)
+    plan_left: Decimal | None = None  # IV-12AN: Left in plan, shown beside Left for everyday at equal size
+    bills_to_pay: Decimal = ZERO      # IV-12AN: the equation between the two
 
 
 def _shift(month: str, step: int) -> str:
@@ -91,6 +93,9 @@ def build(c, day: date, month: str = "") -> BudgetScreen:
     pace_pct = Decimal(e.day) / e.days_in_month * 100 if state == "current" and e.days_in_month else None  # not money
     rows = []
     view = c.budgets.month_view(shown, schedule=schedule)
+    # BV-12AP: the Personal card lists each category's everyday part (bills sit in Fixed bills and savings), so its
+    # rows add up to its header, Everyday spending of Everyday plan
+    everyday_part = c.forecaster.everyday_by_category(shown, day)
     seen = set()
     for section in view.sections:
         for line in section.lines:
@@ -98,11 +103,12 @@ def build(c, day: date, month: str = "") -> BudgetScreen:
                     or line.category_id in seen or line.available is None):
                 continue
             seen.add(line.category_id)
-            limit, spent = line.available, line.planned_actual
-            if not limit and not spent:
-                continue
-            share = float(min(max(spent / limit * 100, ZERO), Decimal(100))) if limit > 0 else (100.0 if line.over else 0.0)  # not money
-            gap = line.remaining
+            part = everyday_part.get(line.category_id)
+            if part is None or (part.plan <= 0 and not part.spent):
+                continue                                    # all bills: Fixed bills and savings lists it
+            limit, spent = part.plan, part.spent
+            share = float(min(max(spent / limit * 100, ZERO), Decimal(100))) if limit > 0 else (100.0 if spent > 0 else 0.0)  # not money
+            gap = part.left
             ahead = limit > 0 and gap > 0 and pace_pct is not None and spent / limit * 100 >= pace_pct + AHEAD_POINTS  # not money
             kind = "over" if gap < 0 else ("ahead" if ahead else ("done" if limit > 0 and gap == 0 else "ok"))
             rows.append(CategoryRow(line.category_id, line.name, limit, spent, gap, share,
@@ -121,13 +127,14 @@ def build(c, day: date, month: str = "") -> BudgetScreen:
                         raise_offer,
                         month_bar(e.everyday_plan, e.everyday_spent), spend_donut(rows, e.everyday_spent),
                         working=e.everyday_left_working,
-                        payday=payday_to_plan(c.db, c.settings, day) if state == "current" else None,
+                        payday=budget_step(c, day) if state == "current" else None,
                         everyday_plan=e.everyday_plan, everyday_spent=e.everyday_spent, days_left=e.days_left,
                         trend=spending_trend(c, shown, day), work=work_claims(c),
                         exclusions=exclusion_context(c)["estimate_exclusions"], work_period=work_period,
                         plan_gap=c.health.plan_check(shown).over_by if state == "current" else ZERO,
                         changes=[item for item in changes if not item["href"].startswith("/budget/raise")]
-                        if changes is not None else None)
+                        if changes is not None else None,
+                        plan_left=e.left, bills_to_pay=e.bills_to_pay)
 
 
 def work_claims(c) -> tuple:
@@ -180,8 +187,9 @@ def month_bar(plan: Decimal, spent: Decimal) -> dict | None:
 
 
 def spend_donut(rows: list[CategoryRow], spent: Decimal) -> dict | None:
-    """IV-11D5, BV-12O: where the month went. Fixed costs paid are already inside their categories (rent in Housing), so
-    the slices are the categories alone and any spending they leave out joins Other: the total is the plan's Spent."""
+    """IV-11D5, BV-12O: where the month went. Since BV-12AP the rows are each category's everyday part (bills sit in
+    Fixed bills and savings), so the slices add up to Everyday spending, which the view names; any spending they leave
+    out joins Other."""
     slices = [{"label": r.name, "value": r.spent, "category_id": r.category_id} for r in rows]
     rest = spent_outside(spent, [r.spent for r in rows])
     if rest > 0:

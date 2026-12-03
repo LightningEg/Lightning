@@ -203,7 +203,7 @@ class LocalChannel:
             return result
         peer_updated = False
         if history == -1:
-            if value["capabilities"]["ledger_schema"] == 95:
+            if value["capabilities"]["ledger_schema"] >= 95:  # 95 or later carries the 87-95 columns
                 cursor = home.store.db.execute("""INSERT OR IGNORE INTO journal_local(name,value)
                     SELECT 'peer95:' || device || '/' || incarnation, '1' FROM journal_origins
                     WHERE device=? AND revoked=0""", (sender,))
@@ -293,7 +293,7 @@ class LocalChannel:
             if type(result) is not dict or {"capabilities", "reject", "held", "states", "commits", "cursor"} - set(result):
                 raise JournalError("Invalid sync round reply")
             peer = result["capabilities"]
-            if (remote_caps is None and result["reject"] and local["ledger_schema"] == 95
+            if (remote_caps is None and result["reject"] and local["ledger_schema"] >= 95
                     and isinstance(peer, dict) and peer.get("ledger_schema") == 87
                     and local["app"].startswith("2.3.") and store.adapter is not None
                     and store.db.scalar("SELECT value FROM journal_local WHERE name='upgraded_replica_87'") == "1"):

@@ -94,7 +94,7 @@ def upgrade_profile(paths, key: bytes) -> dict | None:
         if state is None and not inspection.pending:
             return None
         start = state["from_schema"] if state else inspection.current_version
-        replica_upgrade = config.get("role") == "replica" and start == 87 and inspection.latest_version == 95
+        replica_upgrade = config.get("role") == "replica" and start == 87 and inspection.latest_version >= 95
         if config.get("role") != "home" and not replica_upgrade:
             raise JournalError("Only the journal home can migrate the ledger schema")
         if state is None:
@@ -123,7 +123,7 @@ def upgrade_profile(paths, key: bytes) -> dict | None:
         from .effects import Replicator
         rows = Replicator(db, config["profile"])
         with db.transaction():
-            if state["from_schema"] == 87 and remaining.current_version == 95:
+            if state["from_schema"] == 87 and remaining.current_version >= 95:
                 _upgrade_87_hashes(rows)
                 if config["role"] == "home":
                     db.execute("CREATE TABLE IF NOT EXISTS journal_wire_history(id INTEGER PRIMARY KEY, last_87 INTEGER NOT NULL)")

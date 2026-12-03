@@ -46,7 +46,7 @@
   document.addEventListener("focusout", (event) => { if (current === buttonAt(event)) close(); });
   document.addEventListener("click", (event) => {
     const button = buttonAt(event);
-    if (button) show(button);
+    if (button) { event.preventDefault(); show(button); }  // inside a sheet's summary the "?" explains; it must not open the sheet
     else if (!tip.contains(event.target)) close();
   });
   document.addEventListener("keydown", (event) => { if (event.key === "Escape") close(); });

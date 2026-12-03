@@ -8,13 +8,14 @@ from datetime import date, timedelta
 from decimal import ROUND_DOWN, ROUND_UP, Decimal
 from typing import Protocol
 
+from lightning.budgeting.domain import funded_outside
 from lightning.core.dates import add_months, fmt_date, month_of, parse_date, parse_month, today
 from lightning.core.errors import ValidationError
 from lightning.core.figures import label
 from lightning.core.money import ZERO, from_e6, to_decimal
 from lightning.deposits.domain import DepositEvent
 
-from .domain import CashForecast, EverydayBudget, ExpectedIncome, ForecastMonth, Payment, PaymentStatus, PlanKind
+from .domain import CashForecast, EverydayBudget, EverydayCategory, ExpectedIncome, ForecastMonth, Payment, PaymentStatus, PlanKind
 from .dated_cash import dated_cash_forecast
 from .schedule_view import reserve_goal_needs
 
@@ -239,8 +240,47 @@ class CashForecaster:
         average = [sum((c[i] for c in padded), ZERO) / len(padded) for i in range(length)]
         return shape, average
 
+    def everyday_by_category(self, month: str, as_of: date | None = None) -> dict[int, EverydayCategory]:
+        """BV-12AP: each budgeted category's everyday part (its own and its subcategories'): the plan less the bills and
+        loan payments scheduled in it, and the spending so far less bill payments (as Everyday spending counts it)."""
+        day = as_of or today()
+        first, last = parse_month(month)
+        schedule = self.schedules.view()
+        rolled_plan: dict[int, Decimal] = {}
+        rolled_spent: dict[int, Decimal] = {}
+
+        def roll(into: dict[int, Decimal], cid: int, amount: Decimal) -> None:
+            while cid is not None:
+                into[cid] = into.get(cid, ZERO) + amount
+                cid = self.categories.get(cid).parent_id
+
+        for cid, amount in self.budgets.scheduled_payments(month, schedule=schedule).items():
+            roll(rolled_plan, cid, amount)
+        if first <= day:
+            for _, cid, amount in self._everyday_lines(first, min(day, last)):
+                roll(rolled_spent, cid, amount)
+        out = {}
+        for section in self.budgets.month_view(month, schedule=schedule).sections:
+            for line in section.lines:
+                if line.depth > 1 and line.available is not None:
+                    out[line.category_id] = EverydayCategory(line.category_id, line.available - rolled_plan.get(line.category_id, ZERO),
+                                                             rolled_spent.get(line.category_id, ZERO))
+        return out
+
     def _everyday_by_day(self, start: date, end: date) -> list[Decimal]:
-        """Everyday spending added up day by day from ``start`` to ``end``: the budget's spending (one-off and
+        """Everyday spending added up day by day from ``start`` to ``end`` (``_everyday_lines``)."""
+        daily: dict[str, Decimal] = {}
+        for when, _, amount in self._everyday_lines(start, end):
+            daily[when] = daily.get(when, ZERO) + amount
+        out, total, cursor = [], ZERO, start
+        while cursor <= end:
+            total += daily.get(fmt_date(cursor), ZERO)
+            out.append(total)
+            cursor += timedelta(days=1)
+        return out
+
+    def _everyday_lines(self, start: date, end: date):
+        """Everyday spending from ``start`` to ``end`` as (date, category, amount): the budget's spending (one-off and
         investment categories left out) less bill and loan payments. A payment is a bill's when it is marked paid
         against one, or when it pays a bill's payee in that bill's category (a bill paid before it was scheduled,
         or never marked paid)."""
@@ -248,7 +288,6 @@ class CashForecaster:
         payees = {(item.counterparty_id, item.category_id) for item in self.planning.items()
                   if not item.is_income and item.counterparty_id and item.category_id}
         left_out = self.budgets.one_off_ids() | self.budgets._investment_ids()
-        daily: dict[str, Decimal] = {}
         adjustments = self.budgets.funding.adjustments(start, end)
         deducted = set()
         for line in self.reporting.spending_lines(start, end):
@@ -257,16 +296,10 @@ class CashForecaster:
                 continue
             key = (line["transaction_id"], line["category_id"])
             adjustment = adjustments.get(key) if line["value"] and key not in deducted else None  # a refund's is negative (NF-12AK4)
-            amount = line["value"] - (adjustment["principal"] + adjustment["reserve"] if adjustment else ZERO)
+            amount = line["value"] - (funded_outside(adjustment) if adjustment else ZERO)
             if adjustment:
                 deducted.add(key)
-            daily[line["date"]] = daily.get(line["date"], ZERO) + amount
-        out, total, cursor = [], ZERO, start
-        while cursor <= end:
-            total += daily.get(fmt_date(cursor), ZERO)
-            out.append(total)
-            cursor += timedelta(days=1)
-        return out
+            yield line["date"], line["category_id"], amount
 
     # -------------------------------------------------------------- forecast
     def forecast(self, as_of: date | None = None, months: int = HORIZON_MONTHS, *,

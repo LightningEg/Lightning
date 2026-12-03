@@ -50,7 +50,9 @@ def test_everyday_allowance_has_its_own_name_while_home_keeps_the_whole_plan(moh
     assert 'Left in plan' not in home_page.text   # Home names neither: its ladder ends on Safe to spend (owner, 2026-11-25)
     assert f'>{FIGURES["everyday_left"].label} <span aria-hidden="true">' in budget_page.text  # NF-12AB4: the hero opens its working
     assert f'>{_money(e.everyday_left, places=0)} <small>' in budget_page.text
-    assert 'Left in plan' not in budget_page.text
+    # IV-12AN (owner, 2026-12-03): Budget leads with both figures at equal size, joined by the printed equation.
+    assert budget_page.text.count('data-fig="left_in_plan"') == 1 and budget_page.text.count('data-fig="everyday_left"') == 1
+    assert f'{_money(e.left, places=0)} − {_money(e.bills_to_pay, places=0)} bills still to pay = {_money(e.everyday_left, places=0)}' in budget_page.text
     assert client.post("/settings/locale", data={"locale": "ar"}, follow_redirects=False).status_code == 303
     assert 'المتبقي للصرف اليومي' in client.get("/budget/flexible").text
     assert 'المتبقي للصرف اليومي' not in client.get("/home").text   # owner, 2026-11-25: Home's ladder leaves Left for everyday to Budget
@@ -240,3 +242,18 @@ def test_only_refunds_or_fully_refunded_days_have_no_biggest_spending_day(c, set
     c.transactions.record_refund("2026-11-02", bank, "25", food)
     c.transactions.record_refund("2026-11-03", bank, "10", food)
     assert c.reporting.spending_pattern(["2026-11"], date(2026, 11, 30))["biggest"] is None
+
+
+def test_the_personal_card_rows_add_up_to_its_header(mohab):
+    """BV-12AP (r43 U2): the card lists each category's everyday part, so its rows add up to Everyday plan and
+    Everyday spending, the figures its header names; a category that is all bills is left to Fixed bills and savings."""
+    day = date(2026, 10, 12)
+    s = screen.build(mohab, day, "2026-10")
+    rows = list(s.attention) + list(s.categories)
+    e = mohab.forecaster.everyday("2026-10", day)
+    assert sum(r.limit for r in rows) == e.everyday_plan and sum(r.spent for r in rows) == e.everyday_spent
+    assert "Housing & rent" not in {r.name for r in rows}
+    app = create_app(mohab)
+    mount_phone(app)
+    page = TestClient(app).get("/budget/flexible").text
+    assert " left</bdi>" in page   # each amount says left or over, as on the PC
