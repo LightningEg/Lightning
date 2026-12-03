@@ -134,11 +134,11 @@ def period_performance(c, report, before: str, end: str):
     from .benchmark import SETTING_KEY, benchmark, parse_history
 
     def mark(snapshot, day):
-        if snapshot["missing"] or snapshot["at_cost"] or snapshot["value"] is None:
+        if snapshot["missing"] or snapshot["value"] is None:
             return None
         currencies = set(snapshot.get("investment_cash_by_currency", {}))
         for h in snapshot["holdings"]:
-            if not h.get("certificate") and h["price_source"] != "BALANCE" and h["price_date"] != day:
+            if not h.get("certificate") and (h["price_source"] == "COST" or h["price_date"] != day):
                 return None
             currencies.add(h.get("currency", c.base_currency))
         for currency in currencies - {c.base_currency}:
@@ -409,6 +409,14 @@ def _realized_between(rows, start, end, methods=None, cash_assets=frozenset()):
         method = "average" if asset_id in cash_assets else (methods or {}).get(account_id, "average")
         realized += sum((piece.gain for piece in build_lots(lines, method, owner_id).disposals if piece.sold >= start), ZERO)
     return realized
+
+
+def contribution_breakdown(asset_results, result):
+    """Rank dated gains and preserve any unattributed part of the ledger result."""
+    contributors = sorted((r for r in asset_results.values() if r["result"]), key=lambda r: -abs(r["result"]))
+    remainder = (result - sum((r["result"] for r in contributors), ZERO)
+                 if result is not None else None)
+    return contributors, remainder
 
 
 def results_by_asset(investments, money_from_others, reporting, opening_day: str, current_day: str):

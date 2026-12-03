@@ -27,6 +27,16 @@ class InvestmentBreakdown:
     total: Decimal
     lead: "LeadParts | None" = None
 
+    def return_coverage(self):
+        excluded = [r for g in self.groups for r in g["rows"]
+                    if r["gain"] is None or (r.get("balance") and not r["priced"])]
+        excluded_value = sum((r["value"] or ZERO for r in excluded), ZERO)
+        cost = sum((g["invested"] for g in self.groups), ZERO)
+        gain = sum((g["gain"] for g in self.groups), ZERO)
+        return {"excluded": excluded, "missing_values": sum(r["value"] is None for r in excluded),
+                "coverage": (self.total - excluded_value) * 100 / self.total if self.total else None,
+                "measured_return": gain * 100 / cost if cost else None}
+
 
 @dataclass(frozen=True)
 class LeadParts:
@@ -93,6 +103,7 @@ def investment_breakdown(owned_rows: list[OwnedRow], position: Position, report:
     # Price and average cost of a foreign holding are shown in its own currency (audit 2026-10-15).
     native = {(r["account_id"], r["asset_id"]): (r["currency"], r["cost_native"]) for r in report.get("holdings", [])
               if "account_id" in r and r.get("currency") and r["currency"] != base_currency}
+    certificates = {(r["account_id"], r["asset_id"]) for r in report.get("holdings", []) if r.get("certificate")}
     groups: dict[str, dict] = {}
     for h, yours, bucket, horizon, capital, unrealized, units in owned_rows:
         name = h.asset_class.split(" › ")[-1]
@@ -100,7 +111,7 @@ def investment_breakdown(owned_rows: list[OwnedRow], position: Position, report:
         g["value"] += yours or ZERO
         g["cost"] += capital
         result = h.owned_result(units, yours, capital)
-        if h.price_source == "COST":
+        if h.price_source == "COST" and (h.account_id, h.asset_id) not in certificates:
             result.update(gain=None, gain_pct=None)
         if result["gain"] is None:
             result["invested"] = ZERO

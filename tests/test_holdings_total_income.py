@@ -36,8 +36,7 @@ def test_total_gain_after_partial_sale_uses_original_investment(c, setup):
     assert result == {'gain': D('200'), 'invested': D('1000'), 'gain_pct': D('20')}
     assert h.display_return.percent == D('20')
 
-    # Balance-only holdings also belong in the total's denominator: the 5,000 legacy CD
-    # and this 1,000 flat, plus the share's original 1,000 purchase, make 7,000.
+    # Only the original 1,000 purchase has a measurable return.
     c.account_flows.open_account('Share of flat', 'OTHER_ASSET', '2026-09-01', '1000')
     page = TestClient(create_app(c)).get('/investments?month=2026-09').text
     total = page.split('<tbody class="holding-total">', 1)[1].split('</tbody>', 1)[0]

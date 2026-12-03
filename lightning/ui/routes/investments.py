@@ -26,7 +26,7 @@ from ...assets.catalog import instruments
 from ..periods import parse_period
 from ...investments.report import (PLANNER_MODES, explain_period, build_investment_report, investment_period, reconcile_portfolio,
                                     saved_and_invested,
-                                    period_performance, results_by_asset, suggest_contributions, suggest_by_current_mix,
+                                    contribution_breakdown, period_performance, results_by_asset, suggest_contributions, suggest_by_current_mix,
                                     normalized_target_weights)
 from .. import charts, kpis, status as page_status
 from lightning.core.figures import label
@@ -110,9 +110,7 @@ async def portfolio(request: Request):
     owned_rows, prior_custody = own.owned_rows, own.prior_custody
     position = c.position.at(period.end)
     class_results, asset_results = results_by_asset(c.investments, c.money_from_others, c.reporting, before_day, day)
-    contributors = sorted((r for r in asset_results.values() if r["result"]), key=lambda r: -abs(r["result"]))
-    remainder = (investment_report["result"] - sum((r["result"] for r in contributors), ZERO)
-                 if investment_report["result"] is not None else None)
+    contributors, remainder = contribution_breakdown(asset_results, investment_report["result"])
     notes = [n for n in (keynotes.best_class([{"label": k, "result": v} for k, v in class_results.items()]),
                          keynotes.at_cost(investment_report.get("at_cost", []))) if n]
     extras = _page_extras(c, period, p, prior, owned_rows, prior_custody, before_day, investment_report)
@@ -134,7 +132,7 @@ async def portfolio(request: Request):
                + f" · {spark['since']} – {day}"
                if change is not None else "")
         if six and spark.get("added"):
-            six += f", excluding {fmt(spark['added'] / extras['lens']['divisor'], 0)} you already owned"
+            six = six + f", excluding {fmt(owned.in_lens(spark['added'], extras['lens']['divisor']), 0)} you already owned"
         since = ""
         if ret and ret.percent is not None:
             since = (translate("Annualized return {n}% per year", ui_locale(), n=signed_pct(ret.percent)) if ret.annualized
@@ -154,7 +152,7 @@ async def portfolio(request: Request):
                          working=Working("portfolio_value", parts.value, tuple(WorkingRow(name, amount, href) for name, amount, href in (
                              (label("cost"), parts.cost, ""), (label("unrealized_gain"), parts.unrealized, ""),
                              (label("valued_by_you"), parts.valued_by_you, "/settings?section=assets-valuations")) if amount)),
-                         line_=kpis.line(part_line + (" · " if part_line and (six or since) else "") + " · ".join(filter(None, (six, since)))))  # not money: words; the return since purchase is also the table's All holdings row
+                         line_=kpis.line(" · ".join(filter(None, (part_line, six, since)))))
     status = page_status.investments(investment_report.get("result"), bool(owned_rows), period.key, current)
     divisor = extras["lens"]["divisor"]   # the USD lens shows the allocation card and brokerage cash in dollars too
     lensed = lambda amount: owned.in_lens(amount, divisor)  # noqa: E731
@@ -238,17 +236,9 @@ def _page_extras(c, period, p, prior, owned_rows, prior_custody, before_day, rep
     spark = _portfolio_value_spark(c, period.end)
     breakdown = c.position.investment_breakdown(day, owned_rows, report)
     holding_groups, horizons = breakdown.groups, breakdown.horizons
-    rows = [r for group in holding_groups for r in group["rows"]]
-    excluded = [r for r in rows if r.get("gain") is None or (r.get("balance") and not r["priced"])]
-    missing_values = sum(r["value"] is None for r in excluded)
-    excluded_value = sum((r["value"] or ZERO for r in excluded), ZERO)
     holdings_total = breakdown.total
     growth, benchmark = (period_performance(c, report, before_day, day)
                          if report["value"] == holdings_total else (None, None))
-    measured_cost = sum(g["invested"] for g in holding_groups)
-    measured_gain = sum(g["gain"] for g in holding_groups)
-    measured_return = measured_gain * 100 / measured_cost if measured_cost else None
-    coverage = (100 * (holdings_total - excluded_value) / holdings_total if holdings_total else None)
     biggest = charts.bars_with_other([{"label": r["name"], "value": r["value"], "note": f"{r['weight']:.1f}% · {g['name']}",
                             "href": f"/accounts/{r['account_id']}"} if r["h"] is None else
                            {"label": r["h"].asset_name, "value": r["value"], "note": f"{r['weight']:.1f}% · {r['h'].asset_class.split(' › ')[-1]}",
@@ -274,8 +264,7 @@ def _page_extras(c, period, p, prior, owned_rows, prior_custody, before_day, rep
             "growth": growth, "period_benchmark": benchmark, "value_spark": spark, "holding_groups": holding_groups, "biggest": biggest,
             # An Account column only when holdings sit in more than one account.
             "holding_accounts": len({h.account_id for h, *_ in owned_rows}),
-            "holdings_total": holdings_total, "excluded": excluded, "missing_values": missing_values,
-            "coverage": coverage, "measured_return": measured_return, "ytd_dividends": dividends, "ytd_year": now.year,
+            "holdings_total": holdings_total, **breakdown.return_coverage(), "ytd_dividends": dividends, "ytd_year": now.year,
             "horizons": horizons, "lead_parts": breakdown.lead,
             "flows": charts.diverging(flow_rows)}
 
@@ -481,7 +470,7 @@ async def holding_detail(request: Request, asset_id: int):
     return render(request,"investments/holding.html",cash_item=cash_item, cash_editable=day == fmt_date(today()),
                   cash_preview=_cash_preview_text(c, cash_item) if cash_item else None,rate_history=rate_history,bench=bench,h=h,asset=asset,bucket=bucket,horizon=horizon,day=day,stale_price=stale_price,
                   journey=journey, purchases=purchases, sales=sales, gain_pct=gain_pct, total_return=total_return, breakdown=breakdown,
-                  xirr_pct=h.xirr_pct,
+                  xirr_pct=h.xirr_pct if h.display_return and h.display_return.annualized else None,
                   display_return=h.display_return, cumulative_return=h.owned_result(h.quantity, h.value, h.cost_basis)["gain_pct"],
                   start=start,period_realized=h.realized_since(previous),
                   period_dividends=h.dividends_since(previous),
