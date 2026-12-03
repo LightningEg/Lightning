@@ -781,6 +781,7 @@ TEMPLATES = {
     "Statement": "كشف الحساب",
     "Matches": "مطابق",
     "Withholding tax": "الضريبة المستقطعة",
+    "Choose a dividend.": "اختر توزيع أرباح.",
     "Check balances": "مطابقة الأرصدة",
     "This listing uses another currency. Create a separate financial asset.": "يستخدم هذا الإدراج عملة أخرى. أنشئ أصلاً مالياً منفصلاً.",
     "Positions unavailable for reconciliation": "المراكز غير متاحة للمطابقة",

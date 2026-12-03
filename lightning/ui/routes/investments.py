@@ -133,8 +133,8 @@ async def portfolio(request: Request):
                + f" · {spark['since']} – {day}"
                if change is not None else "")
         if six and spark.get("added"):
-            six += ", " + translate("excluding {amount} you already owned", locale,
-                                    amount=fmt(owned.in_lens(spark["added"], extras["lens"]["divisor"]), 0))
+            opening = fmt(owned.in_lens(spark["added"], extras["lens"]["divisor"]), 0)
+            six = ", ".join((six, translate("excluding {amount} you already owned", locale, amount=opening)))
         since = ""
         if ret and ret.percent is not None:
             since = (translate("Annualized return {n}% per year", locale, n=signed_pct(ret.percent)) if ret.annualized
@@ -144,9 +144,9 @@ async def portfolio(request: Request):
         parts = extras["lead_parts"].scaled(extras["lens"]["divisor"])
         value = parts.value
         part_line = " · ".join(text for text in (
-            translate(label("cost"), locale) + " " + fmt(parts.cost, 0) if parts.cost else "",
-            translate(label("unrealized_gain"), locale) + " " + fmt(parts.unrealized, 0, True) if parts.cost else "",
-            translate(label("valued_by_you"), locale) + " " + fmt(parts.valued_by_you, 0) if parts.valued_by_you else "") if text)
+            " ".join((translate(label("cost"), locale), fmt(parts.cost, 0))) if parts.cost else "",
+            " ".join((translate(label("unrealized_gain"), locale), fmt(parts.unrealized, 0, True))) if parts.cost else "",
+            " ".join((translate(label("valued_by_you"), locale), fmt(parts.valued_by_you, 0))) if parts.valued_by_you else "") if text)
         lead = kpis.card(label("portfolio_value"), value, compare, tone="hold", key="value", chip_=kpis.chip(chip_text),
                          visual=kpis.segments([("Cost", parts.cost, "neutral"), ("Unrealized gain", parts.unrealized, "in"),
                                                ("Valued by you", parts.valued_by_you, "hold")]),
