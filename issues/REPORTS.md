@@ -46,6 +46,7 @@ Audits and reviews of a specific source snapshot. Active work lives in
 | r47 | [Can a historical report be reproduced after the ledger changes?](2-safe-for-real-money/r47-period-report/report.md) | 2026-12-03 | audit | none |
 | r48 | [Investment workflows from asset setup to month-end](2-safe-for-real-money/r48-investment-workflows/report.md) | 2026-12-03 | audit | none |
 | r49 | [Interaction performance on phone and PC](12-desktop-ux/r49-interaction-performance/report.md) | 2026-12-03 | audit | none |
+| r50 | [Money on the phone: a light journey (taps, words, charts, flows)](11-phone-ux/r50-money-tab-light-journey/report.md) | 2026-12-03 | audit | none |
 
 
 ## Create and maintain a report
