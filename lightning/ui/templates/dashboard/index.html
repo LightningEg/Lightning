@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "partials/bill_state.html" import bill_state with context %}
 {% block title %}Overview{% endblock %}
 {% block heading %}{% from "partials/macros.html" import page_title %}{{ page_title('Overview'|tr(locale), status, date_from ~ ' to ' ~ date_to, dates_note) }}{% endblock %}
 {% block period %}{% from "partials/macros.html" import period_control with context %}{{ period_control("/", period.key, month, this_month, request.query_params.get("date_from", "") if period_error and period.key == "custom" else period.start_text, request.query_params.get("date_to", "") if period_error and period.key == "custom" else period.end_text) }}{% endblock %}
@@ -16,14 +17,14 @@
       <div class="overview-split">
         <section>
           <div class="overview-block-head"><div><h3 id="owned-heading">{{ fig[lead].label }}</h3><p>{{ "Excludes money held for others"|tr(locale) }}</p></div></div>
-          {# NF-12AB3 (A08.1): the headline is the control; it opens How it adds up under it, with what changed it #}
-          <div class="overview-headline" data-fig="{{ lead }}"><button type="button" class="fig-open" aria-expanded="false" aria-controls="working-net-worth" title="{{ 'How it adds up'|tr(locale) }}">{{ (pos.net_worth if owes else pos.what_you_own)|money }} <small>{{ base }}</small></button>{% if pos.unvalued %}<span>{{ "Known subtotal"|tr(locale) }}</span>{% endif %}</div>
-          {% call working_panel(pos.net_worth_working, 'working-net-worth', base, here='/') %}{% if bridge %}{# OV-3: why it changed, worked out in planning/position.py net_worth_bridge #}<table class="working-change"><tbody>
-            <tr><td>{{ fig.net_flow.label }}</td><td class="num">{{ bridge.net_flow|money(true, 0) }}</td></tr>
-            <tr><td>{{ fig.market_moves.label }}</td><td class="num">{{ bridge.market_moves|money(true, 0) }}</td></tr>
-            <tr><td>{{ fig.other_changes.label }}</td><td class="num">{{ bridge.other_changes|money(true, 0) }}</td></tr>
-            <tr><th>{{ fig['change_in_net_worth' if owes else 'change_in_what_you_own'].label }}</th><th class="num">{{ bridge.change|money(true, 0) }}</th></tr></tbody></table>{% endif %}{% endcall %}
-          {% if lead_change %}<p class="lead-compare"><b class="is-{{ lead_change.tone }}">{{ lead_change.figure }}</b> {{ lead_change.text|tr(locale) }}</p>{% endif %}
+          {# NF-12AB3, IV-12AS (A08.1): the headline is the control; it opens How it adds up in a pop-up, with what changed it #}
+          <div class="overview-headline" data-fig="{{ lead }}"><button type="button" class="fig-open" popovertarget="working-net-worth" aria-controls="working-net-worth" title="{{ 'How it adds up'|tr(locale) }}">{{ (pos.net_worth if owes else pos.what_you_own)|money }} <small>{{ base }}</small></button>{% if pos.unvalued %}<span>{{ "Known subtotal"|tr(locale) }}</span>{% endif %}</div>
+          {% call working_panel(pos.net_worth_working, 'working-net-worth', base, here='/') %}{% if bridge %}{% set parts = bridge|whole_bridge_parts %}{# OV-3: why it changed, worked out in planning/position.py net_worth_bridge #}<table class="working-change"><tbody>
+            <tr><td>{{ fig.net_flow.label }}</td><td class="num">{{ parts.net_flow|money(true, 0) }}</td></tr>
+            <tr><td>{{ fig.market_moves.label }}</td><td class="num">{{ parts.market_moves|money(true, 0) }}</td></tr>
+            <tr><td>{{ fig.other_changes.label }}</td><td class="num">{{ parts.other_changes|money(true, 0) }}</td></tr>
+            <tr><th>{{ fig.change_in_net_worth.label }}</th><th class="num">{{ bridge.change|money(true, 0) }}</th></tr></tbody></table>{% endif %}{% endcall %}
+          {% if lead_change %}<p class="lead-compare">{% if not owes %}{{ fig.change_in_net_worth.label }} {% endif %}<b class="is-{{ lead_change.tone }}">{{ lead_change.figure }}</b> {{ lead_change.text|tr(locale) }}</p>{% endif %}
           {% if worth_units %}{# OV-8: the lead in dollars and 21K gold, at the stored dated prices; one line (3AM3) #}<p class="lead-line">{% for u in worth_units %}<span title="{{ 'at {price} on {date}'|tr(locale, price=u.price|money, date=u.date) }}">{{ ('In ' ~ u.unit)|tr(locale) }} <b>{{ u.value|money }}</b></span>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
           {% if pos.unvalued %}<p class="notice">{{ pos.unvalued|length|counted('asset valuation', 'asset valuations') }} are missing from this total.</p>{% endif %}
           <div class="overview-inline-list" aria-label="{{ fig.what_you_own.label }}">
@@ -55,8 +56,8 @@
     <header class="overview-section-head"><h2 id="week-heading">{{ 'Next 7 days'|tr(locale) }}</h2><span>{# r40: a week that runs into next month can hold more than this month has left ("12,000 to pay, of 0 left this month"); then it says only what the week asks. #}{% if week.left_to_pay and week.month.left_to_pay >= week.left_to_pay %}{{ '{amt} to pay, of {amt2} left this month'|tr(locale, amt=week.left_to_pay|money(False, 0), amt2=week.month.left_to_pay|money(False, 0)) }}{% elif week.left_to_pay %}{{ '{amt} to pay this week'|tr(locale, amt=week.left_to_pay|money(False, 0)) }}{% else %}{{ 'Nothing to pay this week'|tr(locale) }}{% endif %} · <a href="/plan/upcoming">{{ 'Upcoming'|tr(locale) }}</a></span></header>
     {% if week.empty %}<p class="muted">{% if week.next_after %}{{ 'Next: {name}, {amt} on {date}.'|tr(locale, name=week.next_after.name, amt=week.next_after.amount|money(False, 0), date=week.next_after.date|day) }}{% else %}{{ 'Nothing else is due this month.'|tr(locale) }}{% endif %}</p>
     {% else %}{# r38 (owner, 2026-11-22): a list by name, not seven boxes; a payment still to make has Pay #}{% set week_rows = [] %}{% for d in week.days %}{% for e in d.entries %}{% set _ = week_rows.append((d, e)) %}{% endfor %}{% endfor %}<div class="overview-inline-list week-list">{% for d, e in week_rows[:3] %}{# A16: a short list, the rest on Upcoming (the answer stays within 2.5 screens, IV-12Z) #}{% set open = e.item_id and not e.incoming and e.state not in ('paid', 'skipped') %}
-      {% if e.item_id %}<a class="overview-static-row week-row" data-popup-open href="/plan/items/{{ e.item_id }}/pay?due={{ e.date }}&amp;back=/">{% elif e.circle_id %}<a class="overview-static-row week-row" href="/gameya/{{ e.circle_id }}">{% else %}<a class="overview-static-row week-row" href="/plan/upcoming?month={{ d.date[:7] }}&amp;day={{ d.date }}">{% endif %}
-      <span>{{ e.name }} <small>{{ d.date|day }} · {{ ({'paid': 'Paid', 'skipped': 'Skipped', 'late': 'Late', 'today': 'Due today', 'upcoming': ('Expected' if e.incoming else 'To pay')}[e.state])|tr(locale) }}{% if d.payday and e.incoming %} · {{ 'Payday'|tr(locale) }}{% endif %}</small></span>
+      {% if e.item_id %}<a class="overview-static-row week-row{{ ' is-paid' if e.state == 'paid' }}" data-popup-open href="/plan/items/{{ e.item_id }}/pay?due={{ e.date }}&amp;back=/">{% elif e.circle_id %}<a class="overview-static-row week-row{{ ' is-paid' if e.state == 'paid' }}" href="/gameya/{{ e.circle_id }}">{% else %}<a class="overview-static-row week-row{{ ' is-paid' if e.state == 'paid' }}" href="/plan/upcoming?month={{ d.date[:7] }}&amp;day={{ d.date }}">{% endif %}
+      <span>{{ e.name }} <small>{% if e.state == 'paid' or (e.state == 'upcoming' and not e.incoming) %}{{ bill_state(e) }}{% else %}{{ d.date|day }} · {{ bill_state(e) }}{% endif %}{% if d.payday and e.incoming %} · {{ 'Payday'|tr(locale) }}{% endif %}</small></span>
       <b>{{ ('+' if e.incoming else '') ~ (e.amount|money(False, 0)) }}</b>{% if open %}<b class="needs-act">{{ 'Pay'|tr(locale) }}</b>{% endif %}</a>{% endfor %}
 </div>{% if week_rows|length > 3 %}<p class="week-more muted small"><a href="/plan/upcoming">{{ '+{n} more'|tr(locale, n=week_rows|length - 3) }}</a></p>{% endif %}{% endif %}
   </section>{% endif %}
@@ -95,21 +96,33 @@
     <article class="overview-block wide-card overview-owned-card">
       <div class="overview-split">
         <section aria-labelledby="sold-heading"><div class="overview-block-head"><div><h3 id="sold-heading">{{ fig.if_you_sold_today.label }}</h3></div><a class="quiet-link" href="/settings?section=assets-valuations">{{ 'Sale factors'|tr(locale) }}</a></div>
-          <div class="overview-headline">{% if pos.sale_parts %}{{ pos.sale_parts.total|money }} <small>{{ base }}</small>{% else %}Unavailable{% endif %}</div>
+          {% set sale = pos.sale_parts %}
+          <div class="overview-headline">{% if sale %}{{ sale.total|money }} <small>{{ base }}</small>{% else %}Unavailable{% endif %}</div>
           {% for item in pos.locked_holdings %}<div class="overview-static-row locked-row"><span>{{ "Locked certificate"|tr(locale) }} · {{ item.asset }} <small>{{ "not counted until {date}"|tr(locale, date=item.locked_until) }}</small></span><b class="muted">{{ item.value|money }}</b></div>{% endfor %}
           {% for item in pos.counted_as_cash_items %}<div class="overview-static-row locked-row"><span>{{ item.asset }} <small>{{ "counted in free cash"|tr(locale) }}</small></span><b class="muted">{{ item.cash_value|money }}</b></div>{% endfor %}
           <div class="overview-inline-list">
-            <div class="overview-static-row"><span>{{ fig.free_cash.label }}</span><b>{{ (pos.sale_parts.free_cash if pos.sale_parts else pos.free_cash)|money if pos.free_cash is not none else 'Unavailable' }}</b></div>
-            {% if pos.kept_apart %}<div class="overview-static-row"><span>{{ fig.kept_apart.label }}</span><b>{{ (pos.sale_parts.kept_apart if pos.sale_parts else pos.kept_apart)|money }}</b></div>{% endif %}
-            <details class="overview-disclosure"><summary><span>{{ fig.holdings_after_sale.label }}</span><b>{{ (pos.sale_parts.holdings_after_sale if pos.sale_parts else pos.holdings_after_sale_beyond_cash)|money }}</b></summary><div class="overview-disclosure-body">
-            {% for cls in pos.classes if cls.value %}<a class="overview-static-row" data-popup-open href="/birdview/class/{{ cls.id }}?as_of={{ as_of }}"><span>{{ cls.name }} <small>{{ cls.value|money }}{% if cls.locked_until %} · locked until {{ cls.locked_until }}{% else %} × {{ '%g'|format(cls.factor) }}%{% endif %}{% if cls.counted_as_cash %} · {{ "{amt} in free cash"|tr(locale, amt=cls.counted_as_cash|money) }}{% endif %}</small></span><b>{{ (pos.sale_parts.classes[cls.id] if pos.sale_parts else cls.after_sale_beyond_cash)|money }}</b></a>{% endfor %}
+            <div class="overview-static-row"><span>{{ fig.free_cash.label }}</span><b>{{ (sale.free_cash if sale else pos.free_cash)|money if pos.free_cash is not none else 'Unavailable' }}</b></div>
+            {% if pos.kept_apart %}<div class="overview-static-row"><span>{{ fig.kept_apart.label }}</span><b>{{ (sale.kept_apart if sale else pos.kept_apart)|money }}</b></div>{% endif %}
+            <details class="overview-disclosure"><summary><span>{{ fig.holdings_after_sale_beyond_cash.label }}</span><b>{{ (sale.holdings_after_sale if sale else pos.holdings_after_sale_beyond_cash)|money }}</b></summary><div class="overview-disclosure-body">
+            {% for cls in pos.classes if cls.value %}
+              {% set remaining = cls.remaining_value %}{% set factor = cls.remaining_sale_factor %}
+              <a class="overview-static-row" data-popup-open href="/birdview/class/{{ cls.id }}?as_of={{ as_of }}">
+                <span>{{ cls.name }} <small>{{ remaining|money }}
+                  {% if cls.locked_until %} · locked until {{ cls.locked_until }}
+                  {% elif factor is none %} · {{ "Sale factors vary by holding"|tr(locale) }}
+                  {% elif remaining %} × {{ '%g'|format(factor) }}%{% endif %}
+                  {% if cls.counted_as_cash %} · {{ "{amt} in free cash"|tr(locale, amt=cls.counted_as_cash|money) }}{% endif %}
+                </small></span>
+                <b>{{ (sale.classes[cls.id] if sale else cls.after_sale_beyond_cash)|money }}</b>
+              </a>
+            {% endfor %}
             </div></details>
           </div>
-          {% if pos.if_you_sold_today is none %}<p class="muted small">{{ pos.unavailable_reason }}</p>{% endif %}
+          {% if sale is none %}<p class="muted small">{{ pos.unavailable_reason }}</p>{% endif %}
         </section>
         <section aria-labelledby="flow-heading">
           <div class="overview-block-head"><div><h3 id="flow-heading">{{ fig.net_flow.label }}</h3></div><a class="quiet-link" href="/transactions?date_from={{ date_from }}&amp;date_to={{ date_to }}">{{ 'Transactions'|tr(locale) }}</a></div>
-          <div class="overview-headline overview-flow-net{{ ' is-negative' if cash_flow.net < 0 }}"><button type="button" class="fig-open" aria-expanded="false" aria-controls="working-net-flow" title="{{ 'How it adds up'|tr(locale) }}">{{ cash_flow.net|money(True) }} <small>{{ base }}</small></button></div>
+          <div class="overview-headline overview-flow-net{{ ' is-negative' if cash_flow.net < 0 }}"><button type="button" class="fig-open" popovertarget="working-net-flow" aria-controls="working-net-flow" title="{{ 'How it adds up'|tr(locale) }}">{{ cash_flow.net|money(True) }} <small>{{ base }}</small></button></div>
           {{ working_panel(net_flow_working, 'working-net-flow', base, here='/') }}
           {# Feedback ticket 99: money in against money out as two bars, so the gap reads without arithmetic. #}
           {% set flow_max = [cash_flow.inflows, cash_flow.outflows]|max %}{% if flow_max > 0 and not cash_flow.savings_picture_note %}<div class="net-flow-bars" role="img" aria-label="{{ fig.money_in.label }} {{ cash_flow.inflows|money }}, {{ fig.money_out.label }} {{ cash_flow.outflows|money }}">

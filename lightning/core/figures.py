@@ -124,10 +124,14 @@ _TABLE = [
      "What your holdings, deposits included, might fetch if sold or cashed in today, after each class's sale "
      "factor. CDs before their earliest withdrawal count 0; early-redeemable CDs count their balance × the CD "
      "sale factor; matured CDs count their balance.",
-     "Σ Holdings value of each class × its sale factor"),
+     "Σ Holdings value of each holding × its sale factor"),
+    ("holdings_after_sale_beyond_cash", "Remaining holdings after sale (estimate)",
+     "Estimated proceeds from the portion of each owned holding outside Free cash, using its applicable sale factor.",
+     "Σ (Holdings value − Counted as cash) of each holding × its sale factor"),
     ("if_you_sold_today", "If you sold today (estimate)",
-     "Free cash plus what your holdings might fetch.",
-     "Free cash + Holdings after sale (estimate)"),
+     "Free cash already includes the share of investments you count as cash at full value. Add cash kept apart "
+     "and the estimated sale proceeds from the remaining holdings.",
+     "Free cash + Kept apart + Remaining holdings after sale (estimate)"),
     # ------------------------------------------------------------ zakat (an estimate by the common rule)
     ("shares_and_funds", "Shares and funds", "Your stocks and funds at their latest value, counted in full for zakat."),
     ("gold_held_as_savings", "Gold held as savings", "Your gold pieces and gold by the gram that you keep as savings, at "
@@ -209,6 +213,10 @@ _TABLE = [
     ("not_yet_given_a_job", "Not yet given a job", "Income no plan, goal or emergency top-up has claimed this "
      "month; Fill this month and the goals can give it one.",
      "Average monthly income − Planned − Saving for goals − Emergency fund top-up"),
+    ("planned_above_income", "Planned above income", "Not yet given a job when it is below zero: the plan, goals and "
+     "emergency top-up claim more than average monthly income, by this much (IV-12AN, owner 2026-12-03). One row in "
+     "Budget's lead is its home; other screens link to it.",
+     "Planned + Saving for goals + Emergency fund top-up − Average monthly income"),
     ("planned_savings_rate", "Planned savings rate", "The share of average monthly income this month's plan "
      "leaves unspent. Financial health compares it with your Savings rate limit; the budget and Needs you warn "
      "when it falls short.", "Plan leaves to save ÷ Average monthly income"),
@@ -236,8 +244,7 @@ _TABLE = [
     ("fall_from_high", "Fall from its high", "How far a holding's month-end price sits below the highest month-end "
      "price before it, in percent."),
     ("average_cost", "Average cost", "What you paid for each unit you still hold, fees included.", "Cost ÷ Units"),
-    ("period_growth", "Growth", "Net gain or loss as a share of what the portfolio started the period with, plus money added.",
-     "Net gain or loss ÷ (Portfolio value at the start + Money added)"),
+    ("period_growth", "Time-weighted return", "Portfolio performance including brokerage cash. Compound the interval returns between external flows at each day’s close."),
     # ------------------------------------------------------------ foreign money (a period)
     ("average_rate", "Average rate", "What each unit of a foreign currency you still hold cost you, in the profile "
      "currency: conversions count at the rate you got, money in at the day’s rate, and money out takes units at this rate."),
@@ -332,6 +339,7 @@ _SOURCES = {
     "portfolio_value": (LEDGER, f"{P}.portfolio_value"),
     "valued_by_you": (LEDGER, "lightning.planning.investment_figures.LeadParts"),
     "holdings_after_sale": (BOTH, f"{P}.holdings_after_sale"),
+    "holdings_after_sale_beyond_cash": (BOTH, f"{P}.holdings_after_sale_beyond_cash"),
     "if_you_sold_today": (BOTH, f"{P}.if_you_sold_today"),
     "shares_and_funds": (LEDGER, "lightning.zakat.ZakatService.assess"),
     "gold_held_as_savings": (LEDGER, "lightning.zakat.ZakatService.assess"),
@@ -372,6 +380,7 @@ _SOURCES = {
     "everyday_left": (BOTH, "lightning.planning.domain.EverydayBudget.everyday_left"),
     "plan_leaves_to_save": (PLAN, "lightning.planning.health.PlanCheck.plan_saves"),
     "not_yet_given_a_job": (PLAN, "lightning.planning.health.PlanCheck.unassigned"),
+    "planned_above_income": (PLAN, "lightning.planning.health.PlanCheck.unassigned"),
     "planned_savings_rate": (PLAN, "lightning.planning.health.PlanCheck.planned_savings_rate"),
     "savings_target": (PLAN, "lightning.planning.health.PlanCheck.savings_target"),
     "spending_room": (PLAN, "lightning.planning.health.PlanCheck.spending_room"),
@@ -385,7 +394,7 @@ _SOURCES = {
     "result": (LEDGER, f"{INV}.investment_period"),
     "new_money_in": (LEDGER, f"{INV}.build_investment_report"),
     "average_cost": (LEDGER, "lightning.investments.domain.Position.average_cost"),
-    "period_growth": (LEDGER, f"{INV}.period_growth"),
+    "period_growth": (LEDGER, f"{INV}.period_performance"),
     "average_rate": (LEDGER, "lightning.reporting.fx_positions.Position.average_rate"),
     "unrealized_fx_gain": (LEDGER, "lightning.reporting.fx_positions.Position.unrealized"),
     "realized_fx_gain": (LEDGER, "lightning.reporting.fx_positions.Position.realized"),
@@ -475,7 +484,7 @@ FIELDS = [
     ("Payments left / Number of payments", PLAN, "How many loan payments; counted from the first due date.", ""),
     ("Amount set aside", PLAN, "Cash assigned to a reserve. It stays in your account.", "Cash reserved, Cash assigned"),
     ("Target amount", PLAN, "What a reserve is saving towards.", ""),
-    ("Sale factor", PLAN, "The share of a class's value you expect if you sold today (95% when not set).",
+    ("Sale factor", PLAN, "The share of its value a holding could fetch today. Classes inherit a parent setting. Without a setting the default is 95%, or 0% for real estate. Certificate redemption terms and savings circles have their own rules.",
      "Liquidation factor"),
 ]
 

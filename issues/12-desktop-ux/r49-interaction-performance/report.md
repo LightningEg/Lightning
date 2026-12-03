@@ -2,7 +2,7 @@
 
 Date: 2026-12-03 · Author/reviewer: Codex
 Repository: app · Reviewed commit: e07f83af
-Code: r44
+Code: r49
 
 ## Scope and method
 

@@ -195,7 +195,8 @@ def test_budget_page(c, b):
     assert r.status_code == 400 and "not a valid number" in r.text
     # Audit 12 (B2): the page reads; Edit plan (open_group) turns the inputs on.
     read, edit = client.get("/budget?month=2026-09").text, client.get("/budget?month=2026-09&open_group=all").text
-    assert 'value="6,000.00"' not in read and "budget-read-row" in read and ">6,000<" in read
+    # IV-12AO (owner, 2026-12-03): Spending by group opens with Edit plan; the page reads the plan in Spent of plan
+    assert 'value="6,000.00"' not in read and "budget-read-row" not in read and "of 6,000<" in read
     assert 'value="6,000.00"' in edit
 
 
@@ -224,8 +225,8 @@ def test_a_budget_row_left_reads_as_the_rounded_figures_beside_it(c, b, monkeypa
     c.budgets.set_budget(ids["EXP.PERSONAL.FOOD"], "2026-09", "671", schedule=c.schedules.view())
     c.transactions.record_outflow("2026-09-10", accounts["cib"].id, "633.50", ids["EXP.PERSONAL.FOOD"])
     page = TestClient(create_app(c)).get("/budget?period=month&month=2026-09").text
-    assert "+37" in page.replace("&#43;", "+") or ">37<" in page  # 671 − 634, not 37.50 rounded up to 38
-    assert "+38" not in page.replace("&#43;", "+")
+    assert ">37 left<" in page  # 671 − 634, not 37.50 rounded up to 38 (Spent of plan's row, IV-12AO)
+    assert ">38 left<" not in page
 
 
 def test_carryover_after_one_month_pause_uses_only_the_paused_month(b):

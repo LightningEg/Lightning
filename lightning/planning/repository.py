@@ -120,9 +120,21 @@ class PlanningRepository:
         self.db.execute("UPDATE planned_payments SET amount_e6=? WHERE planned_item_id=? AND due_date=?",
                         (to_e6(amount), item_id, due_date))
 
+    def reopen(self, item_id: int, due_date: str) -> None:
+        self.db.execute(
+            "INSERT OR IGNORE INTO reopened_payment_matches(planned_item_id,due_date,transaction_id) "
+            "SELECT planned_item_id,due_date,transaction_id FROM planned_payments "
+            "WHERE planned_item_id=? AND due_date=? AND status='PAID'", (item_id, due_date))
+        self.unsettle(item_id, due_date)
+
+    def reopened_matches(self) -> set[tuple[int, str, int]]:
+        return {tuple(row) for row in self.db.all(
+            "SELECT planned_item_id,due_date,transaction_id FROM reopened_payment_matches")}
+
     def unsettle(self, item_id: int, due_date: str) -> None:
         self.db.execute("DELETE FROM planned_payments WHERE planned_item_id=? AND due_date=?", (item_id, due_date))
 
+    @request_cached(deep=True)  # a page asks up to seven times (IV-12AQ); deep: callers add to their copy
     def linked_transaction_ids(self) -> set[int]:
         return {int(r["transaction_id"]) for r in self.db.all(
             "SELECT transaction_id FROM planned_payments WHERE transaction_id IS NOT NULL "

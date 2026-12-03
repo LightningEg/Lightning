@@ -1,7 +1,7 @@
 {
- "fingerprint": "957dd85abcd0c4e9",
+ "fingerprint": "fcd9ae8beae73c75",
  "lines": [
-  "schema: 95",
+  "schema: 97",
   "before net worth: 246031.960000",
   "before unvalued: 0",
   "before account CIB Payroll: 78359.460000",
@@ -41,6 +41,7 @@
   "rows budget_carryover_resets: 0",
   "rows budget_estimate_dates: 0",
   "rows budget_estimate_exclusions: 0",
+  "rows budget_outside_plan: 0",
   "rows budgets: 10",
   "rows cash_funding: 0",
   "rows cash_reserves: 1",
@@ -91,13 +92,14 @@
   "rows registered_currencies: 1",
   "rows reimbursement_claims: 0",
   "rows reimbursement_receipts: 0",
+  "rows reopened_payment_matches: 0",
   "rows reserve_allocation_history: 1",
   "rows reserve_transaction_links: 0",
   "rows rule_actions: 0",
   "rows rule_conditions: 0",
   "rows rules: 0",
   "rows saved_views: 0",
-  "rows schema_migrations: 95",
+  "rows schema_migrations: 97",
   "rows settings: 2",
   "rows transactions: 75",
   "rows zakat_settings: 1"

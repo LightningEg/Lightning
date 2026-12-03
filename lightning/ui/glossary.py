@@ -28,8 +28,8 @@ def _name(key: str) -> str:
 # (figure key or None, English name, Arabic name, meaning, Arabic meaning, where, Arabic where)
 _ROWS = (
     ("free_cash", None, "النقدية المتاحة",
-     "Cash you can spend without touching your reserves and without leaving a bill unpaid.",
-     "الفلوس اللي تقدر تصرفها من غير ما تلمس احتياطيك ومن غير ما تسيب فاتورة من غير دفع.",
+     "Cash available after reserves and bills due, including the share of investments you count as cash. You need to redeem that share to spend it.",
+     "الفلوس المتاحة بعد الاحتياطي والفواتير المستحقة، ومعاها الجزء اللي بتحسبه نقدية من استثماراتك. عشان تصرف الجزء ده لازم تسيّله الأول.",
      "Overview, Cash planning", "النظرة العامة، تخطيط النقدية"),
     ("safe_to_spend", None, "المتاح للصرف النهارده",
      "Free cash after everything already promised until your next pay: bills, what is left of your budget, goals and "
@@ -99,11 +99,21 @@ _ROWS = (
      "Bills, subscriptions and loan payments that are not due yet but fall before your next income.",
      "فواتير واشتراكات وأقساط لسه ميعادها ما جاش بس هتيجي قبل الدخل الجاي.",
      "Cash planning", "تخطيط النقدية"),
+    ("holdings_after_sale", None, "قيمة الاستثمارات بعد البيع (تقديري)",
+     "What all your holdings could fetch using their sale factors. A locked certificate contributes zero until "
+     "its early withdrawal date.",
+     "كل استثماراتك ممكن تجيب كام بعد تطبيق معاملات البيع. الشهادة المربوطة بتتحسب بصفر لحد أول يوم تقدر تفكّها فيه.",
+     "Investments", "الاستثمارات"),
+    ("holdings_after_sale_beyond_cash", None, "قيمة الاستثمارات الباقية بعد البيع (تقديري)",
+     "What you could get by selling the portion of each holding outside free cash, after its sale factor.",
+     "اللي ممكن تجيبه لو بعت الجزء من كل استثمار اللي برّه النقدية المتاحة، بعد تطبيق معامل البيع.",
+     "Overview", "النظرة العامة"),
     ("if_you_sold_today", None, "لو بعت النهارده",
-     "An estimate of your free cash plus what your investments might fetch if you sold them now, after the sale factors "
-     "you set.",
-     "تقدير للنقدية المتاحة زائد اللي استثماراتك ممكن تجيبه لو بعتها دلوقتي، بعد معاملات البيع اللي حطيتها.",
-     "Overview, Investments", "النظرة العامة، الاستثمارات"),
+     "Start with free cash and add cash kept apart. For each investment, apply its sale factor only to the portion "
+     "outside free cash. The portion already counted as cash is included at full value.",
+     "ابدأ بالنقدية المتاحة وزوّد عليها النقدية اللي حاططها على جنب. لكل استثمار، طبّق معامل البيع على الجزء اللي "
+     "برّه النقدية المتاحة بس. الجزء اللي حسبته نقدية داخل بقيمته كاملة.",
+     "Overview", "النظرة العامة"),
     ("held_for_others", None, "فلوس لغيرك",
      "Money and units in your accounts that belong to other people. They are never counted as yours.",
      "فلوس ووحدات في حساباتك بتاعة ناس تانية. عمرها ما بتتحسب بتاعتك.",

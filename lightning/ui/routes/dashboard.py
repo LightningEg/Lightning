@@ -81,11 +81,10 @@ async def dashboard(request: Request):
                       editing_currencies=request.query_params.get("currencies") == "edit",
                       sample_stories=sample_stories(WELCOME_SAMPLES))
     # Every position figure comes from one calculation; see lightning/planning/position.py.
-    period_position = c.position.at(as_of)
     # Your position follows the period too, as of its end (never past today): the cards then agree with the
     # Net worth chart beside them, which ends there (feedback ticket 80, 2026-10-14).
     position_day = min(as_of, today())
-    position = period_position if position_day == as_of else c.position.at(position_day)
+    position = c.position.at(position_day)
     cash_accounts = [
         {"id": account.id, "label": account.label,
          "value": c.reporting.owned_account_value(account.id, position_day),
@@ -101,7 +100,7 @@ async def dashboard(request: Request):
     attention = inbox.items(today())
     attention_groups = grouped(attention)
     setup = _setup_steps(c, accounts)
-    change, change_reason = c.position.change_in_what_you_own(first, as_of, since_first_record=period.key == "all")
+    change, _ = c.position.change_in_net_worth(first, as_of, since_first_record=period.key == "all")
     cash_flow = c.reporting.cash_flow(first, as_of)
     closing_report = investment_period(c.db, c.accounts, c.assets, c.reporting, fmt_date(first), fmt_date(as_of))
     opening_report = closing_report["opening"]
@@ -119,15 +118,11 @@ async def dashboard(request: Request):
         "holdings_count": sum(1 for row in closing_report["holdings"] if row["price_source"] != "CASH"),  # not money
     }
     networth_trend = visuals.net_worth_trend(c, as_of)
-    stats = _period_stats(c, period, first, as_of, period_position, cash_flow, change, change_reason,
-                          closing_report["net_money"], networth_trend, urlencode(request.query_params))
-    # Answer first (guideline 3.33, A09): the change in net worth is the Lead's comparison, not a card of its own;
-    # Safe to spend takes its place in the row while the position is today's.
-    change_tile = stats.pop(0)
+    stats = _period_stats(c, period, first, as_of, cash_flow, closing_report["net_money"], urlencode(request.query_params))
     current = as_of >= today()
-    lead_change = page_status.change(change_tile["value"], period.key, current)
+    lead_change = page_status.change(change, period.key, current)
     # Why it changed (OV-3) and the lead in dollars and 21K gold (OV-8): both worked out in planning/position.py.
-    bridge = net_worth_bridge(change_tile["value"], cash_flow.net, closing_report)
+    bridge = net_worth_bridge(change, cash_flow.net, closing_report)
     lead_amount = position.net_worth if position.what_you_owe > 0 else position.what_you_own
     worth_units = c.position.in_other_units(lead_amount, position_day, c.zakat.gold_price_24k(fmt_date(position_day)))
     if position_is_today := position_day == today():
@@ -299,26 +294,12 @@ def _setup_steps(c, accounts) -> list[dict] | None:
     return None if all(step["done"] for step in steps) else steps
 
 
-def _period_stats(c, period, first, as_of, position, cash_flow, change, change_reason, money_added,
-                  networth_trend, period_query) -> list[dict]:
-    """The Overview's four stat cards: change in net worth, savings rate, investing rate and left in plan.
-
-    Every number is a figure from lightning.core.figures; the cards only choose words and tones."""
+def _period_stats(c, period, first, as_of, cash_flow, money_added, period_query) -> list[dict]:
+    """The Overview's savings rate, investing rate and remaining plan cards."""
     sign = lambda v: "up" if v is not None and v > 0 else "down" if v is not None and v < 0 else "flat"
     period_name = {"month": month_of(first), "ytd": "Year to date", "all": "All time"}.get(
         period.key, f"{fmt_date(first)} to {fmt_date(as_of)}")
-    owes = position.what_you_owe > 0
-    if owes:
-        nw_change, nw_reason = c.position.change_in_net_worth(first, as_of, since_first_record=period.key == "all")
-    else:
-        nw_change, nw_reason = change, change_reason
-    lead = "net_worth" if owes else "what_you_own"
-    stats = [{
-        "key": "change", "surface": "hold", "label": label("change_in_net_worth" if owes else "change_in_what_you_own"),
-        "value": nw_change, "kind": "money", "badge": {"tone": "flat" if as_of.day < calendar.monthrange(as_of.year, as_of.month)[1] else sign(nw_change), "text": period_name + (" so far" if as_of.day < calendar.monthrange(as_of.year, as_of.month)[1] else "")},  # not money
-        "sub": nw_reason if nw_change is None else f"{label(lead)} {fmt(position.net_worth if owes else position.what_you_own, 0)}",
-        "spark": visuals.trend_spark(networth_trend), "spark_tone": "hold", "href": "#owned-heading",
-    }]
+    stats = []
     rate = cash_flow.savings_rate
     # Honest numbers: when money out is more than twice money in, a rate like −1,375% says nothing.
     # Show the gap in words instead (guideline A01); Financial health does the same.

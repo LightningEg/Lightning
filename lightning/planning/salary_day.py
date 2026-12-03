@@ -52,3 +52,22 @@ def review_identity(item):
     """The inbox identity also used when an accepted payday allocation handles its reminder."""
     facts = {key: item.get(key) for key in ("label", "detail", "href", "priority", "post", "source_version")}
     return hashlib.sha256(json.dumps(facts, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def payday_step(salary: dict, preview: dict) -> dict | None:
+    """Budget's payday step (IV-12AQ, r43 F1): the salary that arrived against what this month's proposal gives a job
+    from it. The proposal's own parts (bills kept, the plan, emergency and goals) are the funding preview's; ``free``
+    is the salary less them, negative when the plan also takes cash you already had. None without current rates."""
+    pr = preview["proposal"]
+    if preview["ready"] is None or pr["available_before"] is None:
+        return None
+    amount = salary["amount"]
+    return {"salary": amount, "date": salary["date"], "bills": pr["bills"], "to_plan": pr["to_plan"],
+            "reserves": pr["reserves"], "assigned": pr["assigned"], "free": amount - pr["assigned"],
+            "token": preview["token"]}
+
+
+def suggested_amounts(preview: dict) -> tuple[dict, dict]:
+    """The proposal as suggested, in the form Confirm posts: category and reserve id to its amount."""
+    return ({str(row["id"]): str(row["suggested"]) for row in preview["rows"]},
+            {str(row["id"]): str(row["suggested"]) for row in preview["reserves"]})

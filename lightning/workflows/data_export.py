@@ -11,7 +11,7 @@ from lightning.reporting.xlsx import MAX_ROWS, tabular_workbook_bytes
 TABLES = ("profile_identity", "accounts", "asset_classes", "financial_assets", "holding_cash_shares", "investment_cash_defaults", "categories", "counterparties",
           "counterparty_aliases", "institutions", "transactions", "ledger_entries", "foreign_amounts", "registered_currencies", "currency_suggestions",
           "fx_rates", "price_history", "budgets", "budget_carryover", "budget_carryover_resets", "cash_reserves",
-          "reserve_allocation_history", "reserve_transaction_links", "planned_items", "planned_payments",
+          "reserve_allocation_history", "reserve_transaction_links", "planned_items", "planned_payments", "reopened_payment_matches",
           "loan_extra_payments", "installment_purchases", "cd_terms", "cd_certificates", "cd_rate_changes", "cd_redemptions",
           "gameya_terms", "owed_to_you_accounts", "money_from_others", "investment_custody_events", "investment_dividend_assets",
           "investment_liquidation_factors", "investment_targets", "physical_items", "physical_item_valuations",
@@ -19,7 +19,7 @@ TABLES = ("profile_identity", "accounts", "asset_classes", "financial_assets", "
           "bank_import_batches", "bank_import_rows", "bank_import_column_maps", "reevaluation_periods",
           "reevaluation_entries", "reevaluation_account_posts", "reevaluation_suppressed_accounts", "zakat_settings",
           "reconciled_through", "saved_views", "reimbursement_claims", "reimbursement_receipts", "refund_links",
-          "budget_estimate_dates", "budget_estimate_exclusions", "cd_interest_receipt_events", "cd_interest_receipt_links", "cash_funding", "audit_log")
+          "budget_estimate_dates", "budget_estimate_exclusions", "budget_outside_plan", "cd_interest_receipt_events", "cd_interest_receipt_links", "cash_funding", "audit_log")
 
 
 def _safe_text(value):

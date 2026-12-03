@@ -925,7 +925,7 @@ async def add_pocket(request: Request, account_id: int):
 
 
 BROKER_KINDS = {"buy": "Bought", "sell": "Sold", "convert": "Converted", "dividend": "Dividend", "interest": "Interest",
-                "fee": "Fee", "deposit": "Money in", "withdrawal": "Money out"}
+                "withholding": "Withholding tax", "fee": "Fee", "deposit": "Money in", "withdrawal": "Money out"}
 BROKER_STATUS = {"new": "To record", "imported": "Already imported", "listed": "Not recorded here",
                  "posted": "Recorded", "problem": "Not recorded"}
 
@@ -970,7 +970,9 @@ async def broker_import(request: Request, account_id: int):
         return _broker_import_page(request, account_id, error=getattr(exc, "message", "That file could not be read."),
                                    status_code=400)
     return _broker_import_page(request, account_id, result=done, posted=True, positions=positions,
-                               period_end=statement.period_end)
+                               period_end=statement.period_end, positions_present=statement.positions_present,
+                               positions_partial=statement.positions_partial,
+                               cash=work.check_cash(account_id, statement))
 
 
 @router.post("/{account_id:int}/make-pocket")

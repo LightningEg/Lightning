@@ -1,3 +1,4 @@
+{% from "partials/bill_state.html" import bill_state with context %}
 {# NF-7AR: the month calendar and the chosen day; Upcoming's page and Plan's page both include it. cal_path is the page it links back to. #}
 {% from "partials/charts.html" import lead_card %}
 {% set keep = '&show=' ~ show if show != 'all' else '' %}
@@ -42,8 +43,8 @@
 <section class="card upcoming-day" aria-labelledby="upcoming-day">
   <header class="overview-section-head"><h2 id="upcoming-day">{{ chosen|day }}</h2></header>
   {% if shown %}<div class="compact-list">{% for e in shown %}
-    {% if e.item_id %}<a class="compact-row" data-popup-open href="/plan/items/{{ e.item_id }}/pay?due={{ e.date }}&amp;back={{ day_back|urlencode }}">{% else %}<a class="compact-row" href="/gameya/{{ e.circle_id }}">{% endif %}
-      <span>{{ e.name }}<small>{{ groups[e.group]|tr(locale) }}{% if e.number %} · {{ '{n} of {m}'|tr(locale, n=e.number, m=e.of) }}{% endif %} · {{ ('Payout' if e.group == 'gameya' and e.incoming else {'paid': 'Paid', 'skipped': 'Skipped', 'late': 'Late', 'today': 'Due today', 'upcoming': ('Expected' if e.incoming else 'To pay')}[e.state])|tr(locale) }}</small></span>
+    {% if e.item_id %}<a class="compact-row{{ ' is-paid' if e.state == 'paid' }}" data-popup-open href="/plan/items/{{ e.item_id }}/pay?due={{ e.date }}&amp;back={{ day_back|urlencode }}">{% else %}<a class="compact-row{{ ' is-paid' if e.state == 'paid' }}" href="/gameya/{{ e.circle_id }}">{% endif %}
+      <span>{{ e.name }}<small>{{ groups[e.group]|tr(locale) }}{% if e.number %} · {{ '{n} of {m}'|tr(locale, n=e.number, m=e.of) }}{% endif %} · {{ bill_state(e, dated=false) }}</small></span>
       <b class="{{ 'is-in' if e.incoming else ('is-late' if e.state == 'late' else '') }}">{{ ('+' if e.incoming else '') }}{{ e.amount|money(False, 0) }}</b>
     </a>{% endfor %}</div>
   {% else %}<p class="muted">{{ 'Nothing due on this day. Pick a day with a mark to see what it takes.'|tr(locale) }}</p>{% endif %}

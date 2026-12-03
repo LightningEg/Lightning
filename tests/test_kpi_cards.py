@@ -78,18 +78,17 @@ def test_budgets_everyday_money_is_cash_plannings_budget_until_payday(mohab, mon
     assert e.last_month_by_day[-1] < c.budgets.plan_summary("2026-09", schedule=c.schedules.view())["spent"] - D("12000")
 
 
-def test_the_budget_opens_with_cards_that_compare(mohab, monkeypatch):
+def test_the_budget_opens_with_its_lead_and_no_card_row(mohab, monkeypatch):
+    """IV-12AN and IV-12AO (owner, 2026-12-03): Budget leads with Left in plan and Left for everyday side by side; the
+    Everyday spending and Plan leaves to save cards are hidden (the pace chart and Limits answer them)."""
     monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-19")
     c, client = mohab
     html = client.get("/budget").text
-    cards = _cards(html)
-    assert 2 <= len(cards) <= 4
     e = c.forecaster.everyday("2026-10", date(2026, 10, 19))
-    left, everyday = _lead(html), cards[0]
-    assert html.index("lead-hero") < html.index('class="kpi-row')  # the answer first (A09)
-    assert left.strip().startswith("Left in plan 13 days left") and f"{e.everyday_left:,.0f} for everyday, about {e.per_day:,.0f} a day" in left
-    assert f"Spent {e.spent:,.0f} of {e.planned:,.0f} planned" in left
-    assert "Everyday spending by day 19" in everyday and "the plan’s pace" in everyday
+    left = _lead(html)
+    assert 'class="kpi-row' not in html and "Plan leaves to save" not in _text(html)
+    assert left.strip().startswith("13 days left Left in plan") and f"Left for everyday {e.everyday_left:,.0f} EGP about {e.per_day:,.0f} a day for 13 days" in left
+    assert f"of {e.planned:,.0f} planned" in left and f"{e.left:,.0f} − {e.bills_to_pay:,.0f} bills still to pay = {e.everyday_left:,.0f}" in left  # the equation, in the pop-up
     assert "Is everyday spending on pace?" in _text(html) and "Bills still to pay this month" in _text(html)
     assert 'class="waffle' not in html and 'class="key-notes' not in html   # the waffle and the strip left Budget
 

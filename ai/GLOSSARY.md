@@ -95,6 +95,7 @@ Layer: **Ledger** (real money moved), **Plan** (what-if, moves nothing) or **Rep
 | **Effective date for spending estimates** | Plan | The calendar date used to assign an eligible amount to a spending-estimate period. See the [attribution rules](ARCHITECTURE.md#effective-date-for-spending-estimates-nf-12ak). |
 | **Observed-month average** | Plan | 3m/6m average of the estimate basis (`BudgetService.estimate_spending`: linked money back counted in its expense's month, no month below zero). Once the profile covers the whole window every month counts, so a quiet month is zero; while it is newer, only months with spending count (owner 2026-11-13, NF-12AK1). |
 | **Left out of estimates** | Plan | One expense the person chose to leave out of budget averages and Fill, with the refunds and claim receipts linked to it (`budget_estimate_exclusions`, NF-12AK2). Optional, never automatic; Cash flow and Spent still count it. The switch reads *Leave out of estimates*; Arabic: استبعده من التقديرات. Not **Outside the budget**, which leaves out a whole category. |
+| **Kept outside the plan** | Plan | One expense the person called a one-off and kept outside its month's plan: Budget's limits, pace and everyday figures stop counting it, as they stop counting what a reserve pays, and it is also **Left out of estimates** (`budget_outside_plan`, NF-12AR1, owner 2026-12-03). Spending, cash flow and balances still count it, and money back for it stays outside too. Offered on Budget as *It was a one-off*; Arabic: كانت مرة واحدة. Not **Outside the budget**, which leaves out a whole category. |
 | **Expected back** | Plan | What personal claims on a category's purchases still expect to receive; with *Paid*, *Returned* and *Yours* on the Budget category sheet (`BudgetService.recoveries`). Work claims are not in it (Paid for work). |
 | **What changed** | Plan | The card leading Budget: changes in income, bills and spending to accept or dismiss; "Your plan continues" when there are none (`ReviewInbox.changes`). |
 | **Outside the budget** | Plan | A category (its subcategories with it) left out of the budget, its averages and the forecast; its spending still counts in Cash flow and Spending (Settings › Budget, or Budget's Not tracked list). Was "One-off" until owner 2026-11-14. Arabic: بره الميزانية. Not a limit for this month only, which Budget tags **This month only**. |
@@ -195,7 +196,7 @@ Every figure a screen shows is listed here once. **From** says which layer its i
 | **Typical move** | How much a holding's month-end price usually moves in a month: the spread (standard deviation) of its monthly price changes, once there are three. | Read directly from the ledger | `investments.journey.holding_history` |
 | **Fall from its high** | How far a holding's month-end price sits below the highest month-end price before it, in percent. | Read directly from the ledger | `investments.journey.holding_history` |
 | **Average cost** | What you paid for each unit you still hold, fees included. | Cost ÷ Units | `investments.domain.Position.average_cost` |
-| **Growth** | Net gain or loss as a share of what the portfolio started the period with, plus money added. | Net gain or loss ÷ (Portfolio value at the start + Money added) | `investments.report.period_growth` |
+| **Time-weighted return** | Portfolio performance including brokerage cash. Compound the interval returns between external flows at each day’s close. | Read directly from the ledger | `investments.report.period_performance` |
 | **Average rate** | What each unit of a foreign currency you still hold cost you, in the profile currency: conversions count at the rate you got, money in at the day’s rate, and money out takes units at this rate. | Read directly from the ledger | `reporting.fx_positions.Position.average_rate` |
 | **Unrealized FX gain** | Today’s value of the foreign money you hold minus what it cost: the exchange-rate gain or loss not yet locked in. | Read directly from the ledger | `reporting.fx_positions.Position.unrealized` |
 | **Realized FX gain** | For foreign money that left in the period (spent or converted), what it fetched minus what it cost at the average rate. | Read directly from the ledger | `reporting.fx_positions.Position.realized` |
@@ -220,6 +221,7 @@ Every figure a screen shows is listed here once. **From** says which layer its i
 | **Everyday plan** | Planned less the bills and loan payments scheduled in planned categories: the plan's money for everyday spending. Planned always names the whole plan, bills included (IT-7BB). | Planned − Bills inside the plan | `planning.domain.EverydayBudget.everyday_plan` |
 | **Plan leaves to save** | What this month's plan leaves of average monthly income. | Average monthly income − Planned | `planning.health.PlanCheck.plan_saves` |
 | **Not yet given a job** | Income no plan, goal or emergency top-up has claimed this month; Fill this month and the goals can give it one. | Average monthly income − Planned − Saving for goals − Emergency fund top-up | `planning.health.PlanCheck.unassigned` |
+| **Planned above income** | Not yet given a job when it is below zero: the plan, goals and emergency top-up claim more than average monthly income, by this much (IV-12AN, owner 2026-12-03). One row in Budget's lead is its home; other screens link to it. | Planned + Saving for goals + Emergency fund top-up − Average monthly income | `planning.health.PlanCheck.unassigned` |
 | **Planned savings rate** | The share of average monthly income this month's plan leaves unspent. Financial health compares it with your Savings rate limit; the budget and Needs you warn when it falls short. | Plan leaves to save ÷ Average monthly income | `planning.health.PlanCheck.planned_savings_rate` |
 | **Savings target** | What your Savings rate limit (Financial health) asks you to keep each month: Average monthly income times that limit. | Read directly from the plan | `planning.health.PlanCheck.savings_target` |
 | **Emergency fund top-up** | What the emergency fund lacks to reach six months, spread over two years (owner request 2026-10-05). Nothing once the fund is full. This month's is fixed on the 1st, less what you moved in since, never below zero; money taken out shows from next month (owner, 2026-11-14). | Read directly from the plan | `budgeting.domain.EmergencyFund.top_up` |
@@ -249,8 +251,9 @@ Every figure a screen shows is listed here once. **From** says which layer its i
 | **Loan payments to income** | The share of your income that goes to loan payments, counting only loans with payments still to make. | Loan payments a month ÷ Average monthly income | `planning.health.Ratio.percent` |
 | **Fixed costs to income** | The share of your income already promised to bills, subscriptions and loan payments. | (Bills and subscriptions a month + Loan payments a month) ÷ Average monthly income | `planning.health.Ratio.percent` |
 | **Free cash** | Money available after reserves and bills due. Includes cash in spendable accounts and the share of investments you have chosen to redeem if needed. | Cash you own − Kept apart + Counted as cash − Reserves − Bills due + Bill cash already set aside | `planning.position.Position.free_cash` |
-| **Holdings after sale (estimate)** | What your holdings, deposits included, might fetch if sold or cashed in today, after each class's sale factor. CDs before their earliest withdrawal count 0; early-redeemable CDs count their balance × the CD sale factor; matured CDs count their balance. | Σ Holdings value of each class × its sale factor | `planning.position.Position.holdings_after_sale` |
-| **If you sold today (estimate)** | Free cash plus what your holdings might fetch. | Free cash + Holdings after sale (estimate) | `planning.position.Position.if_you_sold_today` |
+| **Holdings after sale (estimate)** | What your holdings, deposits included, might fetch if sold or cashed in today, after each class's sale factor. CDs before their earliest withdrawal count 0; early-redeemable CDs count their balance × the CD sale factor; matured CDs count their balance. | Σ Holdings value of each holding × its sale factor | `planning.position.Position.holdings_after_sale` |
+| **Remaining holdings after sale (estimate)** | Estimated proceeds from the portion of each owned holding outside Free cash, using its applicable sale factor. | Σ (Holdings value − Counted as cash) of each holding × its sale factor | `planning.position.Position.holdings_after_sale_beyond_cash` |
+| **If you sold today (estimate)** | Free cash already includes the share of investments you count as cash at full value. Add cash kept apart and the estimated sale proceeds from the remaining holdings. | Free cash + Kept apart + Remaining holdings after sale (estimate) | `planning.position.Position.if_you_sold_today` |
 | **Zakatable wealth** | What zakat is worked out on: what you hold, less the debts due now. | Cash you own + Deposits + Gam'eya paid in + Shares and funds + Gold held as savings + Gold you wear − Debts due now − Gam'eya instalments due now | `zakat.Assessment.zakatable_wealth` |
 | **Zakat due** | An estimate by the common rule, for a scholar to confirm: the zakat rate of Zakatable wealth when it is at or above the Nisab, else nothing. | Zakatable wealth × Zakat rate | `zakat.Assessment.zakat_due` |
 | **Still to pay** | What is left of Zakat due after what you paid this zakat year; never below zero. | Zakat due − Paid this zakat year | `zakat.Assessment.still_to_pay` |
@@ -292,7 +295,7 @@ Forms that record values use the same field names everywhere.
 | **Payments left / Number of payments** | Plan | How many loan payments; counted from the first due date. | — |
 | **Amount set aside** | Plan | Cash assigned to a reserve. It stays in your account. | Cash reserved, Cash assigned |
 | **Target amount** | Plan | What a reserve is saving towards. | — |
-| **Sale factor** | Plan | The share of a class's value you expect if you sold today (95% when not set). | Liquidation factor |
+| **Sale factor** | Plan | The share of its value a holding could fetch today. Classes inherit a parent setting. Without a setting the default is 95%, or 0% for real estate. Certificate redemption terms and savings circles have their own rules. | Liquidation factor |
 
 ### Retired names
 
@@ -529,6 +532,7 @@ Asset class and exposure are separate. **Risk level** (Low, Medium or High risk)
 | Free cash | النقدية المتاحة |
 | Portfolio value | قيمة المحفظة |
 | Holdings after sale (estimate) | قيمة الاستثمارات بعد البيع (تقديري) |
+| Remaining holdings after sale (estimate) | قيمة الاستثمارات الباقية بعد البيع (تقديري) |
 | If you sold today (estimate) | لو بعت النهارده (تقديري) |
 | Zakat | الزكاة |
 | Zakat day | يوم الزكاة |

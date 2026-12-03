@@ -78,6 +78,15 @@ def test_create_and_pay_a_bill_links_a_transaction_exactly(devices):
     assert status(hd, reopen)["status"] == "accepted" and not hd.c.planning.is_installment_purchase(item.id)
     same(hd, pc)
 
+    reopen_paid = pc.command("plans.reopen", item_id=record, due_date="2026-09-05")
+    pc.sync_with(hd.home)
+    assert status(hd, reopen_paid)["status"] == "accepted"
+    receipt = uid(pc, "transactions", payment.transaction_id)
+    for device in (pc, hd):
+        reopened = device.c.planning.repo.reopened_matches()
+        assert (plan(device, "Rent").id, "2026-09-05", device.adapter.local("transactions", receipt)) in reopened
+    same(hd, pc)
+
 
 def test_payee_plan_and_payment_chain_in_one_sync_without_conflict(devices):
     hd, pc = devices

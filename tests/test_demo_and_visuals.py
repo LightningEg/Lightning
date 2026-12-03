@@ -178,8 +178,9 @@ def test_every_tab_of_the_demo_opens_with_its_key_notes(demo):
             cards = 2 if c.forecaster.forecast().lowest_repeats_safe_to_spend else 3  # IT-7BB: no second Safe to spend
             assert "lead-hero" in page.text and page.text.count('<article class="kpi-card') == cards, url
             assert "chart-waterfall" in page.text and "section-tabs" in page.text, url
-        elif url == "/budget":  # left in plan, everyday spending against pace, and what needs you (3.32)
-            assert 2 <= page.text.count('<article class="kpi-card') <= 4 and 'class="key-note' not in page.text, url
+        elif url == "/budget":  # IV-12AO (owner, 2026-12-03): the Lead and the pace chart, no card row repeating them
+            assert "lead-hero" in page.text and page.text.count('<article class="kpi-card') == 0, url
+            assert 'class="key-note' not in page.text, url
         elif url == "/plan/recurring":  # its Fixed costs card says the share of income, once (UX plan 10)
             assert page.text.count("Fixed costs to income") == 1 and 'class="key-note' not in page.text, url  # a line in Every month, not a lone card (P3)
         elif url == "/investments":  # Portfolio value leads with the period's result and the allocation (3.33)

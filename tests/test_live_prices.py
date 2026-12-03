@@ -405,3 +405,12 @@ def test_a_gulf_and_a_london_holding_are_priced_from_their_own_boards(c, setup):
     assert c.reporting.value_of(vod.id, D(1), "2026-12-31").price == D("0.72")      # 72 pence
     assert c.reporting.value_of(vod.id, D(1), "2026-11-30").price == D("0.69")
     assert not report.other_currency
+
+
+def test_matching_a_fund_name_requires_the_held_currency():
+    from lightning.workflows.live_prices import Plan, Want, link_funds
+    from types import SimpleNamespace
+    work = Plan("2026-09-30", unlinked=[Want(1, "Example", "", "eg-funds", currency="EGP")])
+    listed = SimpleNamespace(key="EG:FUND:11", name="Example", currency="USD")
+    assert link_funds(work, [listed]) == []
+    assert not work.linked and work.other_currency == ["Example"]

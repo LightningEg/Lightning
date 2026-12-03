@@ -54,6 +54,8 @@ def test_cd_early_redemption_uses_lockup_and_maturity_dates(c, setup, as_of, exp
     assert c.reporting.account_balance(accounts["cd"].id, as_of) == before
     assert position.deposits == Decimal("5000")
     assert position.deposits_after_sale == expected_sale
+    cd = next(cls for cls in position.classes if cls.id == cd_class.id)
+    assert cd.remaining_value * cd.remaining_sale_factor / 100 == expected_sale
     assert position.what_you_own == c.reporting.net_worth(as_of).total
 
 
@@ -84,7 +86,12 @@ def test_legacy_cd_without_terms_keeps_class_factor(c, setup):
     assert position.deposits_after_sale == Decimal("3250")
 
 
-def test_multiple_cds_apply_their_own_lockup_and_maturity(c, setup):
+def test_multiple_cds_apply_their_own_lockup_and_maturity(c, setup, monkeypatch):
+    from fastapi.testclient import TestClient
+    from lightning.ui.web import create_app
+    from tests.screens import visible_text
+
+    monkeypatch.setenv("LIGHTNING_TODAY", "2027-04-01")
     accounts, _ = setup
     cd_class = c.assets.get_class_by_code("DEPOSIT.CD")
     second = c.account_flows.open_account("Second CD", "BANK", "2026-09-01", "2000")
@@ -101,3 +108,9 @@ def test_multiple_cds_apply_their_own_lockup_and_maturity(c, setup):
 
     assert position.deposits == Decimal("7000")
     assert position.deposits_after_sale == Decimal("6300")
+    cd = next(cls for cls in position.classes if cls.id == cd_class.id)
+    assert cd.remaining_value == 7000 and cd.remaining_sale_factor is None
+    response = TestClient(create_app(c)).get("/")
+    assert response.status_code == 200
+    sale = visible_text(response.text.split('id="sold-heading"', 1)[1].split("</section>", 1)[0])
+    assert "7,000 · Sale factors vary by holding 6,300" in sale

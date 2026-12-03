@@ -39,8 +39,13 @@ Audits and reviews of a specific source snapshot. Active work lives in
 | r40 | [Next milestone: one money plan. Usability, readability and the links between features](7-planning-import-and-search/r40-one-money-plan/report.md) | 2026-11-27 | audit | none |
 | r41 | [The next big thing for Lightning: the payday plan that fills itself](7-planning-import-and-search/r41-the-next-big-thing/report.md) | 2026-11-27 | research | none |
 | r42 | [Update survival and mixed phone/PC versions](2-safe-for-real-money/r42-update-survival/report.md) | 2026-11-27 | audit | 2AI |
-| r43 | [Budget as a user lives it: need, understanding, clicks, then the look](12-desktop-ux/r43-budget-need-understand-clicks/report.md) | 2026-12-03 | audit | 12AN, 12AO, 12AP, 12AQ, 12AR |
-| r44 | [Interaction performance on phone and PC](12-desktop-ux/r44-interaction-performance/report.md) | 2026-12-03 | audit | none |
+| r43 | [Budget as a user lives it: need, understanding, clicks, then the look](12-desktop-ux/r43-budget-need-understand-clicks/report.md) | 2026-12-03 | audit | none |
+| r44 | [Does the period report explain the change in net worth?](2-safe-for-real-money/r44-net-worth-change/report.md) | 2026-12-03 | audit | none |
+| r45 | [Does free cash reconcile when a bill uses reserved money?](2-safe-for-real-money/r45-free-cash/report.md) | 2026-12-03 | audit | none |
+| r46 | [Can the published sale estimate be reproduced?](2-safe-for-real-money/r46-sale-estimate/report.md) | 2026-12-03 | audit | none |
+| r47 | [Can a historical report be reproduced after the ledger changes?](2-safe-for-real-money/r47-period-report/report.md) | 2026-12-03 | audit | none |
+| r48 | [Investment workflows from asset setup to month-end](2-safe-for-real-money/r48-investment-workflows/report.md) | 2026-12-03 | audit | none |
+| r49 | [Interaction performance on phone and PC](12-desktop-ux/r49-interaction-performance/report.md) | 2026-12-03 | audit | none |
 
 
 ## Create and maintain a report

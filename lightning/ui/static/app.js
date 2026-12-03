@@ -1978,26 +1978,28 @@ const initTradeCatalogue = () => {
       }
     }
     let exceeds = false;
+    positionHint.textContent = "";
     if (selected && (actionKind === "sell" || actionKind === "move") && qty !== null) {
       const owned = Number(selected.holding || 0);
-      exceeds = Math.abs(qty) > owned;
+      exceeds = form.elements.date.value === form.dataset.holdingsDate && Math.abs(qty) > owned;
       positionHint.textContent = exceeds
-        ? t("You have {owned} {unit}(s); you cannot sell {quantity}.", {owned: formatted(owned, selected.decimals), unit: selected.unit, quantity: formatted(Math.abs(qty), selected.decimals)})
-        : t("You hold {quantity} {unit}(s) here.", {quantity: formatted(owned, selected.decimals), unit: selected.unit});
-    } else if (selected && selected.note) {
-      positionHint.textContent = "";
+        ? t("This account holds {owned} {unit}(s) today, fewer than {quantity}.", {owned: formatted(owned, selected.decimals), unit: selected.unit, quantity: formatted(Math.abs(qty), selected.decimals)})
+        : t("This account holds {quantity} {unit}(s) today.", {quantity: formatted(owned, selected.decimals), unit: selected.unit});
+    }
+    if (selected?.cost_method && actionKind === "sell") {
+      positionHint.textContent += " " + (selected.cost_method === "fifo" ? form.dataset.fifoLabel : form.dataset.averageLabel);
     }
     if (selected && selected.note) positionHint.textContent += ` ${t(selected.note)}`;
     // The live "You pay …" line (display only; the posted amounts are recomputed in Python).
     if (payLine) {
-      const cur = form.dataset.currency || "";
+      const cur = selected?.currency || form.dataset.currency || "";
       const money = (value) => window.lightningNumber(value, {min: 2, max: 2});
       let text = "";
       if (isDividend) {
         if (cashTotal !== null && dividendBasis?.value !== "per_share") text = t("You receive {cash} {currency}", {cash: money(cashTotal), currency: cur});
-      } else if (isTrade && qty !== null && Math.abs(qty) > 0 && cashTotal !== null) {
+      } else if (isTrade && qty !== null && Math.abs(qty) > 0 && number(total) !== null) {
         const buying = qty > 0;
-        const gross = cashTotal + (included ? (buying ? -fee : fee) : 0);
+        const gross = number(total) + (included ? (buying ? -fee : fee) : 0);
         const cash = buying ? gross + fee : gross - fee;
         text = t(buying ? "You pay {cash} {currency} · {gross} for {units} units at {price} + {fees} fees"
                         : "You receive {cash} {currency} · {gross} for {units} units at {price} − {fees} fees",
@@ -2070,6 +2072,7 @@ const initTradeCatalogue = () => {
   });
   search.addEventListener("focus", renderResults);
   units.addEventListener("input", sync);
+  form.elements.date.addEventListener("input", sync);
   action?.addEventListener("change", sync);
   form.querySelectorAll("[data-trade-action]").forEach((button) => {
     button.addEventListener("click", () => {

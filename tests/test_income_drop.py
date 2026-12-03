@@ -51,7 +51,8 @@ def test_a_salary_that_falls_from_a_date_is_offered_from_that_date(c, setup):
     popup = visible_text(browser.get(f"/budget/raise?month={MONTH}").text)
     assert "Your income falls to 18,000 from 25 Dec" in popup and "Plan on it from then" in popup
     assert "your plan is 1,600 over it" in popup and "Save the difference" not in popup
-    assert "Income down 12,000" in visible_text(browser.get(f"/budget?month={MONTH}").text)
+    # IV-12AO: with Plan leaves to save hidden, Budget offers the drop as its Needs you row
+    assert "Your income falls to 18,000 from 25 Dec" in visible_text(browser.get(f"/budget?month={MONTH}").text)
 
 
 def test_the_drop_reads_in_arabic_on_the_pc_and_the_phone(c, setup):

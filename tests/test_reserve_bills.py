@@ -410,3 +410,106 @@ def test_bill_preview_matches_budget_left_after_posting(c, setup, monkeypatch):
     c.planning.record_payment(bill, payment.due_date, "2026-12-20", "1000", bank)
     actual = c.budgets.plan_left(category, "2026-12", schedule=schedule)
     assert preview["budget"]["left_after"] == actual["left"] == 1300
+
+
+@pytest.mark.parametrize("allocated,uncovered", [(0, 1000), (800, 200), (1000, 0)])
+def test_upcoming_bill_uses_the_same_reserve_through_payday(c, setup, monkeypatch, allocated, uncovered):
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-12-14")
+    bank, _, bill, reserve = prepared(c, setup)
+    c.reserves.allocate(reserve, str(allocated))
+    c.planning.create(kind="INCOME", name="Salary", amount="5000", frequency="MONTHLY",
+                      start_date="2026-12-25", account_id=bank, category_id=setup[1]["EXP.WORK.SALARY"].id)
+    before = c.funding.preview()
+    assert before["proposal"]["bills"] == uncovered
+    from fastapi.testclient import TestClient
+    from lightning.ui.web import create_app
+    from test_phone_cash_planning import _phone
+    from tests.screens import visible_text
+    for client in (TestClient(create_app(c)), _phone(c)):
+        page = client.get("/payday")
+        assert page.status_code == 200
+        assert f"Bills protected {uncovered:,} EGP" in visible_text(page.text)
+    assert before["ready"] == 50200  # 50,000 bank + 1,200 wallet less the full bill
+    c.planning.record_payment(bill, "2026-12-20", "2026-12-14", "1000", bank)
+    after = c.funding.preview()
+    assert after["proposal"]["bills"] == 0 and after["ready"] == 50200
+
+
+def test_due_bill_free_cash_through_unlink_payment_void_and_restore(c, monkeypatch):
+    day = "2026-12-20"
+    monkeypatch.setenv("LIGHTNING_TODAY", day)
+    bank = c.account_flows.open_account("Bank", "BANK", day, "10000")
+    food = c.categories.get_by_code("EXP.PERSONAL.FOOD").id
+    bill = c.planning.create(kind="BILL", name="Cover", amount="1000", frequency="ONCE",
+                             start_date=day, account_id=bank.id, category_id=food)
+    reserve = c.reserves.create("Cover fund", "1000")["id"]
+    c.reserves.allocate(reserve, "800")
+
+    def check(balance, saved, due, covered, free):
+        position = c.position.at(day)
+        assert (c.reporting.account_balance(bank.id, day), position.reserves, position.bills_due,
+                position.bill_reserve_coverage, position.free_cash) == (balance, saved, due, covered, free)
+        assert sum(row.amount for row in position.free_cash_working.rows) == free
+
+    check(10000, 800, 1000, 0, 8200)
+    c.reserves.set_planned_item(reserve, bill)
+    check(10000, 800, 1000, 800, 9000)
+    c.reserves.set_planned_item(reserve, None)
+    check(10000, 800, 1000, 0, 8200)
+    c.reserves.set_planned_item(reserve, bill)
+    txn = c.planning.record_payment(bill, day, day, "1000", bank.id)
+    check(9000, 0, 0, 0, 9000)
+    c.transactions.void(txn, "Correction")
+    check(10000, 800, 1000, 800, 9000)
+    c.transactions.restore(txn)
+    check(9000, 0, 0, 0, 9000)
+    c.reserves.unlink_expense(reserve, txn)
+    check(9000, 800, 0, 0, 8200)
+
+
+def test_marking_bill_unpaid_survives_refresh_and_allows_explicit_relink(c, setup):
+    day = "2026-12-20"
+    bank, _, bill, _ = prepared(c, setup)
+    txn = c.planning.record_payment(bill, day, day, "1000", bank)
+    c.planning.reopen(bill, day)
+    c.planning.reopen(bill, day)
+    assert c.position.at().bills_due == 1000
+    assert c.position.at().free_cash == 49200  # receipt is still posted, its 800 reserve draw still used
+    c.planning.mark_paid(bill, day, txn)
+    assert (bill, day, txn) not in c.planning.repo.reopened_matches()
+    assert c.position.at().bills_due == 0
+    assert c.position.at().free_cash == 50200
+
+
+def test_bill_settled_below_estimate_uses_only_the_actual_payment(c, setup):
+    bank, _, bill, reserve = prepared(c, setup)
+    day = "2026-12-20"
+    txn = c.planning.record_payment(bill, day, day, "600", bank)
+    pos = c.position.at()
+    assert (pos.spendable_cash, pos.bills_due, pos.reserves, pos.free_cash) == (50600, 0, 200, 50400)
+    assert c.reserves.bill_payment_funding()[(bill, txn)] == 600
+    assert c.reserves.get(reserve)["effective_allocated"] == 200
+
+
+def test_duplicate_merge_preserves_the_rejected_bill_match(c, setup):
+    bank, category, bill, _ = prepared(c, setup)
+    day = "2026-12-20"
+    first = c.transactions.record_outflow(day, bank, "1000", category)
+    second = c.planning.record_payment(bill, day, day, "1000", bank)
+    c.planning.reopen(bill, day)
+    preview = c.transactions.merge_preview(first.id, second)
+    c.transactions.merge(first.id, second, preview.fingerprint)
+    assert c.planning.match_payments() == 0
+    assert c.position.at().bills_due == 1000
+
+
+def test_reopening_excludes_only_that_receipt_from_automatic_matching(c, setup):
+    bank, category, bill, _ = prepared(c, setup)
+    day = "2026-12-20"
+    original = c.planning.record_payment(bill, day, day, "1000", bank)
+    c.planning.reopen(bill, day)
+    replacement = c.transactions.record_outflow(day, bank, "1000", category)
+    assert c.planning.match_payments() == 1
+    occurrence, = c.planning.payments(c.planning.get(bill), day)
+    assert occurrence.transaction_id == replacement.id
+    assert c.transactions.get(original).is_void is False

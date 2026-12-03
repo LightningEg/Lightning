@@ -232,6 +232,14 @@ def _trade_choices(c, account, positions) -> list[dict]:
         return []
     assets = c.assets.investments(active_only=True)
     held = {position.asset_id: position.quantity for position in positions}
+    methods = {}
+    if account.account_type == AccountType.BROKERAGE:
+        broker = c.accounts.broker_of(account)
+        pockets = c.accounts.pockets(broker.id)
+        methods = {a.currency: a.cost_method for a in [broker, *pockets]}
+        if pockets:
+            pocket_ids = {a.id for a in [broker, *pockets]}
+            held = {h.asset_id: h.quantity for h in c.reporting.holdings(today())[0] if h.account.id in pocket_ids}
     choices, included_ids = [], set()
     accounts_in = {a.currency for a in c.accounts.list(active_only=True)}
 
@@ -291,6 +299,9 @@ def _trade_choices(c, account, positions) -> list[dict]:
                         "holding": str(held.get(asset.id, ZERO)), "unit": asset.unit,
                         "decimals": asset.quantity_decimals, "exchange": venue_name(asset.mic) if asset.mic else "",
                         "currency": asset.currency, "note": currency_note(asset.currency)})
+    if methods:
+        for item in choices:
+            item["cost_method"] = methods.get(item["currency"], broker.cost_method)
     return sorted(choices, key=lambda item: (item["name"].casefold(), item["ticker"].casefold()))
 
 

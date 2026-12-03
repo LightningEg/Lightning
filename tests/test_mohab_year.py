@@ -432,21 +432,20 @@ def _first_evening(o: Mohab) -> None:
 
 
 def _confirm_payday_proposal(o: Mohab) -> None:
-    """NF-3AZ1: the posted salary offers one payday proposal from Needs you; only Confirm assigns cash."""
-    o.c.settings.set("cash_funding_enabled", "1")
-    screen = o.ask("payday_proposal", "My salary just landed. Does Lightning offer one plan for it?", "Salary received",
-                   start="/needs-you")
-    for line in ("Your payday proposal", "Bills protected", "To your plan", "Emergency and goals",
-                 "Left unassigned", "after you confirm", "expected salary is not counted"):
-        assert screen.shows(line), f"The payday proposal lacks {line!r}"
+    """IV-12AQ (r43 F1; NF-3AZ1): the posted salary offers one payday step on Budget; only Confirm assigns cash, and
+    that one Confirm turns cash funding on (he never chose a setting first)."""
+    screen = o.ask("payday_proposal", "My salary just landed. Does Lightning offer one plan for it?", "Budget")
+    for line in ("Salary arrived", "Bills protected", "To your plan", "Emergency and goals", "This month’s plan",
+                 "Confirming turns on cash funding", "Confirm this month’s plan"):
+        assert screen.shows(line), f"Budget's payday step lacks {line!r}"
     pr = o.c.funding.preview()["proposal"]   # BT-12AD: four disjoint lines that add up to the cash they share out
     assert pr["bills"] + pr["to_plan"] + pr["reserves"] + pr["unassigned"] == pr["available_before"]
     assert o.c.db.scalar("SELECT count(*) FROM cash_funding") == 0   # looking assigns nothing
     if getattr(o.c, "is_journal", False):   # a journal profile confirms through its own commands: test_salary_day_portability
-        o.c.settings.set("cash_funding_enabled", "0")
         return
-    o.b.submit({}, button="Confirm cash assignments")
-    assert o.c.db.scalar("SELECT count(*) FROM cash_funding") > 0
+    o.b.submit({}, button="Confirm this month’s plan")                # one step
+    assert o.c.db.scalar("SELECT count(*) FROM cash_funding") > 0 and o.c.funding.enabled
+    assert not o.b.go("Budget").shows("Salary arrived")               # planned: the step is gone
     assert not o.b.go("Needs you").shows("Salary received")           # confirming reviews it
     # He changes his mind: the one action is undone from the page's history, and the rest of the year is as before.
     o.b.open("/payday")
@@ -1306,7 +1305,7 @@ def test_what_is_left_to_pay_this_month_and_on_which_days(mohab):
     assert route(mohab, "upcoming") == ["/", "/plan", "/plan/upcoming"]
     assert upcoming.figure("Left to pay in October") == D("1130")    # WE Internet 650 + North Cairo Electricity 480
     assert upcoming.shows("1,130 left to pay in October, on 2 days.", "14,500 paid of 15,630 due in October",
-                          "Payday 1 Nov", "20 Oct WE Internet Bills · To pay 650")
+                          "Payday 1 Nov", "20 Oct WE Internet Bills · Due 650")
 
 
 def test_the_emergency_fund_in_months(mohab):
@@ -1517,7 +1516,7 @@ def test_other_investments_are_in_the_investment_analysis(mohab):
     assert route(mohab, "flat") == ["/", "/investments"]
     assert mohab.answers["flat"].shows("Other Investments", "400,000")
     # Recording the flat is not growth: the investments line and the net worth chart both say so.
-    assert re.search(r"since six months ago, excluding 400,000 you already owned", mohab.answers["flat"].screen.text)
+    assert re.search(r"Holdings value change .*?excluding 400,000 you already owned", mohab.answers["flat"].screen.text)
     assert mohab.answers["flat_jump"].shows("2027-09 includes 400,000 of opening balances: yours before, so not a change.")
 
 
