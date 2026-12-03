@@ -1839,3 +1839,6 @@ html.phone .phone-content .budget-answers { padding: 0 4px; }
 
 /* NF-12AR1: It was a one-off; the way back sits apart from the choices. */
 html.phone .phone-content > .btn.quiet{margin-top:16px}
+
+/* Guideline A11 (owner, 2026-12-03): a paid bill's row is Muted, name and amount; one still to pay stays Ink. */
+html.phone .phone-row.is-paid, html.phone .phone-row.is-paid b { color:var(--muted); }

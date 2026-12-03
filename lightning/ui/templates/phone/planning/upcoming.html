@@ -2,6 +2,7 @@
    two-row strip, then the chosen day's payments as rows that open the pay sheet. The phone is always today: no month
    stepper and no chips (C04.2). Same figures as the PC, from lightning/planning/calendar.py. #}
 {% extends "base.html" %}
+{% from "partials/bill_state.html" import bill_state with context %}
 {% from "phone/partials/hero.html" import hero with context %}
 {% block title %}Upcoming · Cash planning{% endblock %}
 {% block heading %}<h1>{{ 'Cash planning'|tr(locale) }}</h1>
@@ -20,8 +21,8 @@
 <section class="phone-section" aria-labelledby="upcoming-day">
   <header class="phone-section-head"><h2 id="upcoming-day">{{ chosen|day }}</h2>{% for d in strip if d.chosen and (d.payday or d.short) %}<span class="{{ 'pos' if d.payday else 'is-short' }}">{{ ('Payday' if d.payday else 'Cash runs short')|tr(locale) }}</span>{% endfor %}</header>
   {% if shown %}<div class="phone-rows">{% for e in shown %}
-    {% if e.item_id %}<a class="phone-row" data-popup-open href="/plan/items/{{ e.item_id }}/pay?due={{ e.date }}&amp;back={{ day_back|urlencode }}">{% else %}<a class="phone-row" href="/gameya/{{ e.circle_id }}">{% endif %}
-      <span>{{ e.name }}<small>{{ groups[e.group]|tr(locale) }}{% if e.number %} · {{ '{n} of {m}'|tr(locale, n=e.number, m=e.of) }}{% endif %} · {{ ('Payout' if e.group == 'gameya' and e.incoming else {'paid': 'Paid', 'skipped': 'Skipped', 'late': 'Late', 'today': 'Due today', 'upcoming': ('Expected' if e.incoming else 'To pay')}[e.state])|tr(locale) }}</small></span>
+    {% if e.item_id %}<a class="phone-row{{ ' is-paid' if e.state == 'paid' }}" data-popup-open href="/plan/items/{{ e.item_id }}/pay?due={{ e.date }}&amp;back={{ day_back|urlencode }}">{% else %}<a class="phone-row{{ ' is-paid' if e.state == 'paid' }}" href="/gameya/{{ e.circle_id }}">{% endif %}
+      <span>{{ e.name }}<small>{{ groups[e.group]|tr(locale) }}{% if e.number %} · {{ '{n} of {m}'|tr(locale, n=e.number, m=e.of) }}{% endif %} · {{ bill_state(e, dated=false) }}</small></span>
       <b class="{{ 'pos' if e.incoming else ('is-late' if e.state == 'late' else '') }}">{{ '+' if e.incoming else '−' }}{{ e.amount|money(False, 0) }}</b>
     </a>{% endfor %}</div>
   {% else %}<p class="phone-note">{{ 'Nothing due on this day. Pick a day with a mark to see what it takes.'|tr(locale) }}</p>{% endif %}

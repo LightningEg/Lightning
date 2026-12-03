@@ -35,6 +35,7 @@ class CalendarEntry:
     of: int | None = None
     item_id: int | None = None     # a planned item: its pay sheet
     circle_id: int | None = None   # a gam'eya circle: its page
+    paid_on: str | None = None     # a paid payment: the date of its transaction, else its due date (guideline A11, owner 2026-12-03)
 
 
 @dataclass(frozen=True)
@@ -78,7 +79,7 @@ def _state(status: PaymentStatus, outstanding: bool, due: str, today: str) -> st
     return "late" if due < today else "today" if due == today else "upcoming"
 
 
-def _payment_entry(planning, p: Payment, day: date) -> CalendarEntry:
+def _payment_entry(planning, p: Payment, day: date, paid_dates: dict[int, str] | None = None) -> CalendarEntry:
     text = fmt_date(day)
     amount = (planning.amount_in_base(p, p.amount, day) if p.status == PaymentStatus.SKIPPED
               else planning.payment_value(p, day))
@@ -86,7 +87,8 @@ def _payment_entry(planning, p: Payment, day: date) -> CalendarEntry:
     of = p.item.payment_count if p.item.kind == PlanKind.LOAN else None
     return CalendarEntry(p.due_date, GROUP_OF[p.item.kind], p.item.name, amount, left,
                          _state(p.status, p.outstanding, p.due_date, text), p.item.is_income,
-                         p.number if of else None, of, item_id=p.item.id)
+                         p.number if of else None, of, item_id=p.item.id,
+                         paid_on=((paid_dates or {}).get(p.transaction_id) or p.due_date) if p.status == PaymentStatus.PAID else None)
 
 
 def _circle_entries(gameya, db, base: str, first: date, last: date, day: date) -> list[CalendarEntry]:
@@ -128,7 +130,11 @@ def _circle_entries(gameya, db, base: str, first: date, last: date, day: date) -
 def _month_entries(planning, gameya, month: str, day: date) -> list[CalendarEntry]:
     first, last = parse_month(month)
     start = fmt_date(first)
-    entries = [_payment_entry(planning, p, day) for p in planning.all_payments(last, day) if p.due_date >= start]
+    payments = [p for p in planning.all_payments(last, day) if p.due_date >= start]
+    linked = sorted({p.transaction_id for p in payments if p.transaction_id and p.status == PaymentStatus.PAID})
+    paid_dates = {int(r["id"]): r["date"] for r in planning.db.all(  # one read for the month's paid dates
+        f"SELECT id,date FROM transactions WHERE id IN ({','.join('?' * len(linked))})", tuple(linked))} if linked else {}
+    entries = [_payment_entry(planning, p, day, paid_dates) for p in payments]
     entries += _circle_entries(gameya, planning.db, planning.transactions.base_currency, first, last, day)
     return entries
 
