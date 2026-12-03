@@ -20,7 +20,7 @@
 {% if lead %}{% call lead_card(lead, base, rows=hero_rows, main_extra=job ~ answers, here='/budget') %}{% if pace %}<div class="lead-side-head" id="budget-pace"><div><h3>{{ 'Is everyday spending on pace?'|tr(locale) }}</h3></div></div>
     {{ pace_chart(pace, base, previous_month) }}{% endif %}{% endcall %}
 {% if payday %}{{ budget_payday(payday, base) }}{% endif %}
-{% include 'partials/budget_changes.html' %}
+{% with plan_gap=check.over_by if check and changes is not none else 0 %}{% include 'partials/budget_changes.html' %}{% endwith %}
 {{ needs_rows(needs) }}
 {{ kpi_row(kpi_cards, base, 'Budget at a glance') }}
 {% else %}{% if payday %}{{ budget_payday(payday, base) }}{% endif %}{% if kpi_cards %}{{ kpi_row(kpi_cards, base, 'Budget at a glance') }}{% else %}{{ key_notes(notes) }}{% endif %}{% endif %}

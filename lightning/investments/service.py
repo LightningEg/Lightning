@@ -19,6 +19,7 @@ from lightning.categories.service import CategoryService
 from lightning.core.dates import fmt_date, parse_date, today
 from lightning.core.errors import ConflictError, ValidationError
 from lightning.core.ledger import Effect, PostingLine
+from lightning.core.memo import request_cached
 from lightning.core.money import ZERO, check_places, from_e6, to_decimal
 from lightning.core.refs import DocType
 from lightning.database.connection import Database
@@ -28,7 +29,7 @@ from lightning.transactions.service import TransactionService
 
 from . import events
 from .domain import Portfolio, Position, default_sale_factor
-from .lots import SPLIT_MARK, LotLine, build_lots, lot_type
+from .lots import SPLIT_MARK, LotLine, build_lots, lot_type, replay_transfers, transfer_pieces
 from .xirr import solve_xirr
 from .returns import display_return
 
@@ -37,6 +38,13 @@ INTEREST_CATEGORY = "EXP.INVEST.INTEREST"
 TAX_CATEGORY = events.TAX_CATEGORY
 FEE_CATEGORY = "EXP.INVEST.FEES"  # a broker's own charge: custody, data, inactivity
 CENT = Decimal("0.01")
+
+
+def _portfolio_return(flows, day, valued, include_returns):
+    if not include_returns:
+        return None, None
+    result = solve_xirr(flows, day)
+    return result.rate, display_return(flows, day, result, valued)
 
 
 def _money(value: Decimal) -> Decimal:
@@ -281,6 +289,14 @@ class InvestmentService:
         return self.record("dividend", date, account_id, asset_id, amount=amount, tax=tax, notes=notes,
                            owner_id=owner_id)
 
+    def set_dividend_tax(self, txn_id: int, tax) -> Transaction:
+        """Attach a confirmed withholding amount to its original dividend."""
+        values = self.values_of(txn_id)
+        if values["kind"] != "dividend":
+            raise ValidationError("Choose a dividend.", "tax")
+        return self.update(txn_id, account_id=values["account_id"], asset_id=values["asset_id"],
+                           owner_id=values["owner_id"], amount=values["amount"], tax=tax)
+
     def return_of_capital(self, date: str, account_id: int, asset_id: int, amount,
                           cash_account_id: int | None = None, notes: str = "",
                           owner_id: int | None = None) -> Transaction:
@@ -297,7 +313,8 @@ class InvestmentService:
         if spec is None:
             raise ValidationError("That investment action is not available.", "event")
         if spec.income_category:
-            return self._record_income(event, date, account_id, asset_id, owner_id, notes, typed)
+            with self.db.transaction():
+                return self._record_income(event, date, account_id, asset_id, owner_id, notes, typed)
         if spec.units == events.Sign.NEW_BALANCE:
             return self._record_split(event, date, account_id, asset_id, owner_id, notes, typed)
         return self._trade(event, date, account_id, asset_id, cash_account_id, notes, owner_id, typed)
@@ -375,7 +392,7 @@ class InvestmentService:
 
     def move_units(self, date: str, from_account_id: int, to_account_id: int, asset_id: int, quantity,
                    notes: str = "") -> Transaction:
-        """Move shares from one broker to another: no cash, no gain. The units keep their average cost,
+        """Move shares from one broker to another: no cash, no gain. The units keep their source lot costs,
         so the destination holds them at the cost the source held them at.
 
         Only your own units move (units held for someone else stay put); physical items and
@@ -392,24 +409,23 @@ class InvestmentService:
         self._validate_asset_account(target, asset)
         units = self._units(asset, quantity)
         day = parse_date(date).isoformat()
-        held = self.holding_for_owner(source.id, asset.id, day)
-        if units > held:
-            raise ValidationError(f"{source.label} holds {_num(held)} {asset.unit}(s) of {asset.name}; "
-                                  f"you cannot move {_num(units)}.", "units")
-        position = next((p for p in self.portfolio(day, source.id).positions
-                         if p.asset_id == asset.id and p.owned_quantity), None)
-        if position is None or position.owned_quantity <= ZERO:
-            raise ValidationError(f"{source.label} holds no {asset.name} of yours to move.", "units")
-        cost = position.owned_cost_basis if units == position.owned_quantity else _money(
-            position.owned_cost_basis * units / position.owned_quantity)
-        per_unit = (cost / units).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP)
-        memo = f"Move {_num(units)} × {asset.code} to {target.label}"
-        back = f"Move {_num(units)} × {asset.code} from {source.label}"
-        lines = [PostingLine.units(source.id, asset.id, -units, -cost, Effect.INTERNAL, per_unit, memo,
-                                   fx_rate=self._rate(source, date)),
-                 PostingLine.units(target.id, asset.id, units, cost, Effect.INTERNAL, per_unit, back,
-                                   fx_rate=self._rate(target, date))]
-        return self.transactions.post(DocType.TRF, date, lines, f"Move {asset.name}", asset.name, notes)
+        with self.db.transaction():
+            held = self.holding_for_owner(source.id, asset.id, day)
+            if units > held:
+                raise ValidationError(f"{source.label} holds {_num(held)} {asset.unit}(s) of {asset.name}; "
+                                      f"you cannot move {_num(units)}.", "units")
+            history = [r for r in self.position_lines(day, source.id) if r["asset_id"] == asset.id and r["owner_id"] is None]
+            pieces = transfer_pieces(history, source.cost_method, units)
+            cost = sum((n for _, _, n, _ in pieces), ZERO)
+            base_cost = sum((b for _, _, _, b in pieces), ZERO)
+            per_unit = (cost / units).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP)
+            rate = base_cost / cost if cost else self._rate(source, date)
+            memo = f"Move {_num(units)} × {asset.code} to {target.label}"
+            back = f"Move {_num(units)} × {asset.code} from {source.label}"
+            lines = [replace(PostingLine.units(account.id, asset.id, sign * units, sign * cost, Effect.INTERNAL,
+                                               per_unit, note, fx_rate=rate), amount_base=sign * base_cost)
+                     for account, sign, note in ((source, -1, memo), (target, 1, back))]
+            return self.transactions.post(DocType.TRF, date, lines, f"Move {asset.name}", asset.name, notes)
 
     def _brokerage_cash_account(self, account_id, what: str) -> Account:
         account = self.accounts.require_usable(account_id)
@@ -488,10 +504,11 @@ class InvestmentService:
                                                     amount=values["amount"], tax=tax, **extra)
             if owner_id:
                 lines = [replace(line, owner_id=int(owner_id)) for line in lines]
-            updated = self.transactions.repost(txn_id, date, lines, "", counterparty, notes)
-            self.db.execute("INSERT INTO investment_dividend_assets(transaction_id,asset_id) VALUES(?,?) "
-                            "ON CONFLICT(transaction_id) DO UPDATE SET asset_id=excluded.asset_id",
-                            (txn_id, values["asset_id"]))
+            with self.db.transaction():
+                updated = self.transactions.repost(txn_id, date, lines, "", counterparty, notes)
+                self.db.execute("INSERT INTO investment_dividend_assets(transaction_id,asset_id) VALUES(?,?) "
+                                "ON CONFLICT(transaction_id) DO UPDATE SET asset_id=excluded.asset_id",
+                                (txn_id, values["asset_id"]))
             return updated
         if kind == DocType.OPN and self._is_holding_opening(current):
             account = self._holding_account(values["account_id"])
@@ -545,9 +562,22 @@ class InvestmentService:
     # ======================================================================
     # Positions
     # ======================================================================
-    def portfolio(self, as_of=None, account_id: int | None = None) -> Portfolio:
+    def position_lines(self, day, account_id=None):
+        rows = self.reporting.investment_lines(day, account_id)
+        if not any(r["type"] == "TRF" and not r["is_cash"] for r in rows):
+            return rows
+        if account_id is not None:
+            rows = self.reporting.investment_lines(day)
+        rows = replay_transfers(rows, {a.id: a.cost_method for a in self.accounts.list(active_only=False)})
+        return [r for r in rows if account_id is None or r["account_id"] == account_id]
+
+    def portfolio(self, as_of=None, account_id: int | None = None, *, include_returns: bool = True) -> Portfolio:
         """Every holding (open and closed) with cost basis, value and gains, as of a date (default today)."""
         day = fmt_date(as_of) if as_of and not isinstance(as_of, str) else (as_of or fmt_date(today()))
+        return self._portfolio(day, account_id, include_returns)
+
+    @request_cached(deep=True)
+    def _portfolio(self, day: str, account_id: int | None, include_returns: bool) -> Portfolio:
         state: dict[tuple[int, int], dict[int | None, list[LotLine]]] = {}
         dividends: dict[tuple[int, str], Decimal] = {}
         taxes: dict[tuple[int, str], Decimal] = {}
@@ -556,7 +586,8 @@ class InvestmentService:
         other_income: set[tuple[int, str]] = set()
         cashflows: list[tuple[str, Decimal]] = []
         holding_flows: dict[tuple[int, int], list[tuple[str, Decimal]]] = {}
-        for line in self.reporting.investment_lines(day, account_id):
+        distributions = {}
+        for line in self.position_lines(day, account_id):
             if line["type"] == "DIV" and line["effect"] == "INTERNAL" and line["is_cash"]:
                 continue  # a reinvested dividend's spend: the units line below carries the purchase
             if line["type"] == "DIV" and line["effect"] != "INTERNAL":
@@ -575,20 +606,24 @@ class InvestmentService:
                     owned[key] = owned.get(key, ZERO) + abs(dividend)
                 else:
                     other_income.add(key)
-                cashflows.append((line["date"], dividend))
-                asset = self.assets.get_asset(asset_id)
-                holding_flows.setdefault((line["account_id"], asset.id), []).append((line["date"], dividend))
+                key = (line["txn_id"], line["date"], line["account_id"], asset_id)
+                distributions[key] = distributions.get(key, ZERO) + dividend
                 continue
             flow = -from_e6(line["amount_base_e6"])
             kind = lot_type(line["type"], line.get("description", ""))
             if kind != "SPL":  # a bonus or split moves no money: it is no flow for XIRR
-                cashflows.append((line["date"], flow))
+                moved_between_brokers = kind == "TRF" and (line["memo"] or "").startswith("Move ")
+                if account_id is not None or not moved_between_brokers:
+                    cashflows.append((line["date"], flow))
                 holding_flows.setdefault((line["account_id"], line["asset_id"]), []).append((line["date"], flow))
             # One pool per owner (None is you): a sale by one owner removes units at that owner's own
             # cost, never at a blend of everyone's purchase prices. The lots are built after the loop.
             pools = state.setdefault((line["account_id"], line["asset_id"]), {})
             pools.setdefault(line.get("owner_id"), []).append(LotLine(
-                line["date"], kind, line["effect"], from_e6(line["quantity_e6"]), from_e6(line["amount_base_e6"])))
+                line["date"], kind, line["effect"], from_e6(line["quantity_e6"]), from_e6(line["amount_base_e6"]), line.get("opened")))
+        for (_, date, acc_id, asset_id), amount in distributions.items():
+            cashflows.append((date, amount))
+            holding_flows.setdefault((acc_id, asset_id), []).append((date, amount))
         # A certificate's interest lands on the bank account; it is still the certificate's return.
         for paid in self.reporting.certificate_interest(day):
             if account_id is not None and paid["account_id"] != account_id:
@@ -611,8 +646,8 @@ class InvestmentService:
             holding_cashflows = holding_flows.get((acc_id, asset_id), [])
             if s["qty"] and valuation and valuation.value is not None:
                 holding_cashflows = [*holding_cashflows, (day, valuation.value)]
-            annual_result = solve_xirr(holding_cashflows, day)
-            annual_rate = annual_result.rate
+            annual_rate, shown_return = _portfolio_return(
+                holding_cashflows, day, not s["qty"] or bool(valuation and valuation.value is not None), include_returns)
             positions.append(Position(
                 account_id=acc_id, account_label=account.label, asset_id=asset_id, asset_code=asset.code,
                 asset_name=asset.name, asset_class=self.assets.display_name(asset.asset_class_id),
@@ -626,8 +661,7 @@ class InvestmentService:
                 value=valuation.value if valuation and valuation.value is not None else (
                     None if s["qty"] else ZERO),  # full precision, like net worth; screens round
                 xirr=annual_rate,
-                display_return=display_return(holding_cashflows, day, annual_result,
-                                              not s["qty"] or bool(valuation and valuation.value is not None)),
+                display_return=shown_return,
                 invested=sum((-amount for _, amount in holding_flows.get((acc_id, asset_id), []) if amount < ZERO), ZERO),
                 owned_quantity=own.quantity, owned_cost_basis=_money(own.cost),
                 owned_realized=_money(own.realized), owned_invested=own.invested,
@@ -651,11 +685,9 @@ class InvestmentService:
         positions.sort(key=lambda p: (-(p.value or ZERO), p.asset_name))
         cashflows.extend((day, position.value)
                          for position in positions if position.is_open and position.value is not None)
-        annual_result = solve_xirr(cashflows, day)
-        annual_rate = annual_result.rate
-        return Portfolio(day, positions, annual_rate,
-                         display_return(cashflows, day, annual_result,
-                                        all(p.value is not None for p in positions)))
+        annual_rate, shown_return = _portfolio_return(cashflows, day, all(p.value is not None for p in positions),
+                                                     include_returns)
+        return Portfolio(day, positions, annual_rate, shown_return)
 
     def holding(self, account_id: int, asset_id: int, as_of=None) -> Decimal:
         for p in self.portfolio(as_of, account_id).positions:

@@ -8,7 +8,7 @@
   <h2>{{ 'What should the plan count from {month}?'|tr(locale, month=offer.from_month|month(locale)) }}</h2>
   <div class="compact-list">
     <form method="post" action="/budget/raise" class="compact-row"><input type="hidden" name="month" value="{{ offer.month }}"><input type="hidden" name="choice" value="plan">
-      <span><b>{{ "Plan on it from then"|tr(locale) }}</b><small class="muted">{% if offer.over %}{{ '{label} becomes {amt}; your plan is {amt2} over it'|tr(locale, label=fig.spending_room.label, amt=offer.room|money(False, 0), amt2=offer.over|money(False, 0)) }}{% else %}{{ '{label} becomes {amt}; your plan still fits'|tr(locale, label=fig.spending_room.label, amt=offer.room|money(False, 0)) }}{% endif %}</small></span>
+      <span><b>{{ "Plan on it from then"|tr(locale) }}</b><small class="muted">{% if offer.over %}{{ '{label} becomes {amt}; your plan is {amt2} over it'|tr(locale, label=fig.spending_room.label, amt=offer.room|money(False, 0), amt2=offer.over|amount_role('row')) }}{% else %}{{ '{label} becomes {amt}; your plan still fits'|tr(locale, label=fig.spending_room.label, amt=offer.room|money(False, 0)) }}{% endif %}</small></span>
       <button class="btn small primary">{{ "Plan on it"|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
     <form method="post" action="/budget/raise" class="compact-row"><input type="hidden" name="month" value="{{ offer.month }}"><input type="hidden" name="choice" value="keep">
       <span><b>{{ "Keep the average"|tr(locale) }}</b><small class="muted">{{ "The plan waits until the lower income shows in completed months"|tr(locale) }}</small></span>

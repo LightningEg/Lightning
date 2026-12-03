@@ -249,3 +249,30 @@ def test_rebuilt_checkpoint_reuses_unchanged_revaluation_journals(c):
     assert c.reevaluations.process_date("2026-09-30", "MONTH_END")
     assert c.db.scalar("SELECT COUNT(*) FROM transactions WHERE type='VAL' AND status='VOID'") == 1
     assert c.db.scalar("SELECT amount_base_e6 FROM reevaluation_account_posts") == 200_000_000
+
+
+def test_month_end_sales_stay_scoped_to_each_broker_and_owner(c):
+    day = "2026-09-30"
+    asset = c.assets.create_investment("Same listing", "STOCK", "SAME")
+    a, b = [c.account_flows.open_account(name, "BROKERAGE", "2026-09-01", "0") for name in ("First", "Second")]
+    dad = c.counterparties.create("Dad")
+    for account in (a, b):
+        c.investments.add_holding(account.id, asset.id, 10, 1000, "2026-09-01")
+    c.transactions.record_inflow("2026-09-02", b.id, 1000, c.categories.get_by_code("EXP.WORK.SALARY").id, owner_id=dad)
+    c.investments.buy("2026-09-02", b.id, asset.id, 10, 100, owner_id=dad)
+    c.assets.set_price(asset.id, day, 120)
+    assert c.reevaluations.process_date(day, "MONTH_END")
+    c.investments.sell(day, a.id, asset.id, 1, 110)
+    sale = c.investments.sell(day, b.id, asset.id, 1, 115)
+    def returns():
+        return {(r[0], r[1], r[2]): r[3] // 1000000 for r in c.db.all(
+            "SELECT p.reason,e.account_id,e.owner_id,e.return_base_e6 FROM reevaluation_entries e "
+            "JOIN reevaluation_periods p ON p.id=e.period_id WHERE p.date=?", (day,))}
+    assert returns() == {("SALE", a.id, None): 100, ("SALE", b.id, None): 150, ("MONTH_END", b.id, dad): 200}
+    c.transactions.delete_many([sale.id])
+    c.reevaluations.process_due()
+    assert returns() == {("SALE", a.id, None): 100, ("MONTH_END", b.id, None): 200, ("MONTH_END", b.id, dad): 200}
+    c.assets.set_price(asset.id, "2026-10-31", 125)
+    c.reevaluations.process_date("2026-10-31", "MONTH_END")
+    assert c.db.scalar("SELECT sum(e.return_base_e6) FROM reevaluation_entries e JOIN reevaluation_periods p "
+                       "ON p.id=e.period_id WHERE p.date='2026-10-31'") == (9*15 + 20*5)*1000000

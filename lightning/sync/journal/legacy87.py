@@ -10,7 +10,7 @@ ADDED_COLUMNS = {
     "planned_items": {"interest_rate_e6": None, "rate_kind": None},
 }
 
-NEW_TABLES = {"cd_rate_changes", "holding_cash_shares", "investment_cash_defaults", "budget_estimate_dates"}
+NEW_TABLES = {"cd_rate_changes", "holding_cash_shares", "investment_cash_defaults", "budget_estimate_dates", "reopened_payment_matches"}
 
 
 def fingerprint(rows):

@@ -295,6 +295,9 @@ class AssetService:
             venue, country, clean_isin = asset.mic, asset.country, (isin or "").strip() or None
         else:
             venue, country, clean_isin = _venue(code_class, asset.mic or "" if mic is None else mic, isin)
+        from lightning.market.iso import venue_currency
+        if venue != asset.mic and venue_currency(venue) not in (None, asset.currency):
+            raise ValidationError("This listing uses another currency. Create a separate financial asset.", "mic")
         code = asset.code
         if ticker is not None and ticker.strip() and ticker.strip().upper() != asset.ticker:
             symbol = slug(ticker, 20) or ""

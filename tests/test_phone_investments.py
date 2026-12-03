@@ -49,7 +49,7 @@ def test_the_hero_leads_and_the_stepper_sits_under_it(phone):
     six, holdings, stepper = html.index('id="six-heading"'), html.index('id="holdings-heading"'), html.index('class="phone-period"')
     assert hero < buttons < six < holdings < stepper
     assert "Portfolio value" in html and re.search(r'class="phone-lead">[\d,]+ <small>EGP</small>', html)
-    assert re.search(r'class="phone-hero-line"><b class="is-(good|bad)">[+−][\d,]+ this month \([+−][\d.]+%\)\.</b> Prices as of', html)
+    assert re.search(r'class="phone-hero-line"><b class="is-(good|bad)">[+−][\d,]+ this month\.</b> Prices as of', html)
     assert 'class="phone-alloc-bar"' in html and 'class="phone-alloc-legend"' in html  # the allocation bar with its legend
     assert 'href="/investments/prices">Update prices<' in html and 'href="/investments/new?kind=buy">Record a buy<' in html
     assert "Rebalancing and the planner are best on your PC." in html
@@ -68,7 +68,7 @@ def test_six_months_is_one_line_card_with_the_first_and_last_value(phone):
 @pytest.mark.parametrize("period, when", [("ytd", "this year"), ("all", "since your first record")])
 def test_the_other_ranges_read_in_words(phone, period, when):
     html = phone.get("/investments", params={"period": period}).text
-    assert re.search(r'class="phone-hero-line"><b class="is-(good|bad)">[+−][\d,]+ ' + when + r' \(', html)  # IV-11M8 (mockup v2.0): a bold verdict
+    assert re.search(r'class="phone-hero-line"><b class="is-(good|bad)">[+−][\d,]+ ' + when + r'\.', html)  # IV-11M8 (mockup v2.0): a bold verdict
     # IV-11M8 (mockup v2.0): the period is chosen in the stepper's sheet now, not under the chart
     assert re.search(r'class="phone-row is-chosen"[^>]*name="period" value="' + period + '"', html)
 
@@ -76,7 +76,7 @@ def test_the_other_ranges_read_in_words(phone, period, when):
 def test_a_past_month_names_the_month_and_the_day_it_is_valued(phone):
     month, last_day = _months_ago(1)
     html = phone.get("/investments", params={"period": "month", "month": month}).text
-    assert re.search(r'class="phone-hero-line"><b class="is-(good|bad)">[+−][\d,]+ in (?:<span class="nowrap">)?' + said(month) + r'(?:</span>)? \(', html) and said(f"As of {last_day}") in html  # IV-11M8 (mockup v2.0)
+    assert re.search(r'class="phone-hero-line"><b class="is-(good|bad)">[+−][\d,]+ in (?:<span class="nowrap">)?' + said(month) + r'(?:</span>)?\.', html) and said(f"As of {last_day}") in html  # IV-11M8 (mockup v2.0)
 
 
 def test_holdings_are_flat_rows_with_see_all_past_five(phone, monkeypatch):

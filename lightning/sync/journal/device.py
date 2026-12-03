@@ -372,7 +372,7 @@ class JournalDevice:
         error = json.loads(saved) if saved else None
         if error:
             error["shown"] = self._shown(error["at"])
-        return dict(last=shown, pending=len(self.store.pending()), error=error)
+        return dict(last=shown, pending=self.store.pending_count(), error=error)
 
     def sync_with(self, home):
         """Local delta exchange; transport adapters deliver these same signed bytes."""

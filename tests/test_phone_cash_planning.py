@@ -239,3 +239,19 @@ def test_nothing_due_leads_with_all_covered_and_afford_opens_on_its_answer(c, se
     answered = phone.get("/plan?afford=100&afford_date=2026-10-20").text
     assert re.search(r'<details class="phone-sheet-row" open>\s*<summary[^>]*>.*?id="afford-h"', answered, re.S)
     assert 'role="status"' in answered.split('id="afford-h"', 1)[1]
+
+
+def test_overdue_payment_is_actionable_even_when_no_future_bill_is_due(c, setup, monkeypatch):
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-06")
+    c.planning.create(kind="BILL", name="Internet", frequency="ONCE", amount="120.25",
+                      start_date="2026-10-05", account_id=setup[0]["cib"].id)
+    hero = _hero(_phone(c).get("/plan").text)
+    assert "Payment overdue" in hero and "Internet · 120.25" in hero
+    assert "/pay?due=2026-10-05" in hero and "All covered" not in hero
+
+
+def test_plan_shortfall_links_to_budget_when_bills_are_covered(c, setup, monkeypatch):
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-06")
+    c.budgets.save_month("2026-10", {setup[1]["EXP.PERSONAL.FOOD"].id: "100000"}, schedule=c.schedules.view())
+    hero = _hero(_phone(c).get("/plan").text)
+    assert "Plan shortfall" in hero and 'href="/budget"' in hero and "All covered" not in hero
