@@ -3825,3 +3825,6 @@ html:not(.phone) .main .field:has(> #rate_kind) { grid-column:span 2; }
 .main .one-off-choice{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
 .main .one-off-choice p{margin:4px 0 0}
 .main .one-off .btn.quiet{align-self:flex-start}
+
+/* Guideline A11 (owner, 2026-12-03): a paid bill's row is Muted, name and amount; one still to pay stays Ink. */
+.main .compact-row.is-paid, .main .compact-row.is-paid b, .main .week-row.is-paid, .main .week-row.is-paid b { color:var(--muted); }

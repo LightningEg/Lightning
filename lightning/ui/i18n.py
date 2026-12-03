@@ -4102,6 +4102,8 @@ ARABIC_UI = {
     '{amt} left': 'فاضل {amt}',
     'Inside {name} · {amt} left': 'ضمن {name} · فاضل {amt}',
     '{kind} · due {date}': '{kind} · مستحق {date}',
+    'Paid {date}': 'اتدفع {date}',  # guideline A11 bill rows (owner, 2026-12-03)
+    'Due {date}': 'مستحق {date}',
     'Certificate interest · {date}': 'عائد شهادة · {date}',
     'Paid from this reserve': 'اتدفعت من المبلغ المحجوز ده',
     'Went back to this reserve': 'رجعت للمبلغ المحجوز ده',

@@ -1,0 +1,10 @@
+{# Guideline A11 (owner, 2026-12-03): a paid bill reads "Paid <date>" and its row is Muted; a bill still to pay reads
+   "Due <date>" in Ink. Today, late, skipped, money expected and a payout keep their words. `dated`: the list shows no
+   date of its own, so the state carries it. #}
+{% macro bill_state(e, dated=true) -%}
+{%- if e.group == 'gameya' and e.incoming -%}{{ 'Payout'|tr(locale) }}
+{%- elif e.state == 'paid' -%}{{ ('Paid {date}'|tr(locale, date=(e.paid_on or e.date)|day)) if dated or e.paid_on and e.paid_on != e.date else 'Paid'|tr(locale) }}
+{%- elif e.state == 'upcoming' and not e.incoming -%}{{ ('Due {date}'|tr(locale, date=e.date|day)) if dated else 'Due'|tr(locale) }}
+{%- else -%}{{ {'skipped': 'Skipped', 'late': 'Late', 'today': 'Due today', 'upcoming': 'Expected'}[e.state]|tr(locale) }}
+{%- endif -%}
+{%- endmacro %}
