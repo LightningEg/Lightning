@@ -94,3 +94,52 @@ def test_closing_a_broker_keeps_historical_reconciliation(c):
     c.transactions.record_transfer("2026-10-01", broker.id, bank.id, "1000")
     c.account_flows.deactivate(broker.id)
     assert historical_reconciliation() == before
+
+
+def test_distribution_fees_and_external_settlement_reconcile(c):
+    bank = c.account_flows.open_account("Bank", "BANK", "2026-09-01", "1000")
+    broker = c.account_flows.open_account("Broker", "BROKERAGE", "2026-09-01", "0")
+    asset = c.assets.create_investment("Fund", "STOCK", "CASHFLOW")
+    c.transactions.record_transfer("2026-09-01", bank.id, broker.id, "600")
+    c.investments.buy("2026-09-02", broker.id, asset.id, "10", "50", fees="5")
+    c.investments.dividend("2026-10-01", broker.id, asset.id, "30", tax="3")
+    c.investments.broker_fee("2026-10-02", broker.id, "7")
+    c.investments.return_of_capital("2026-10-03", broker.id, asset.id, "50", cash_account_id=bank.id)
+    c.assets.set_price(asset.id, "2026-10-03", "45")
+    c.investments.sell("2026-10-04", broker.id, asset.id, "10", "45", fees="5", cash_account_id=bank.id)
+    start, end = "2026-10-01", "2026-10-04"
+    r = period(c, start, end)
+    assert (r["dividends"], r["tax"], r["fees"], r["withdrawn"]) == (30, 3, 7, 495)
+    assert (r["realized"], r["result"], r["investment_cash"]) == (-10, 15, 115)
+    assert c.reporting.account_balance(bank.id, end) == 895
+    assert reconcile_portfolio(c.investments, c.accounts, c.reporting, r, start, end)["recon_difference"] == 0
+
+
+def test_dividend_cash_tax_and_asset_link_commit_together(c, monkeypatch):
+    import pytest
+
+    broker = c.account_flows.open_account("Broker", "BROKERAGE", "2026-09-01", "100")
+    asset = c.assets.create_investment("Share", "STOCK", "DIV")
+    c.investments.buy("2026-09-02", broker.id, asset.id, "1", "100")
+    day = "2026-09-03"
+    execute = c.db.execute
+
+    def fail_at_asset_link(sql, *args, **kwargs):
+        if sql.startswith("INSERT INTO investment_dividend_assets"):
+            raise RuntimeError("simulated interrupted save")
+        return execute(sql, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(c.db, "execute", fail_at_asset_link)
+        with pytest.raises(RuntimeError, match="interrupted save"):
+            c.investments.dividend(day, broker.id, asset.id, "30", tax="3")
+    assert c.reporting.account_balance(broker.id, day) == 0
+    txn = c.investments.dividend(day, broker.id, asset.id, "30", tax="3")
+    with monkeypatch.context() as patch:
+        patch.setattr(c.db, "execute", fail_at_asset_link)
+        with pytest.raises(RuntimeError, match="interrupted save"):
+            c.investments.set_dividend_tax(txn.id, "5")
+    assert c.reporting.account_balance(broker.id, day) == 27
+    c.investments.set_dividend_tax(txn.id, "5")
+    r = period(c, day, day)
+    assert (r["dividends"], r["tax"], r["investment_cash"], r["unresolved_dividends"]) == (30, 5, 25, 0)

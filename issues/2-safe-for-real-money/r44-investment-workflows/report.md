@@ -93,3 +93,11 @@ Reviewed PR #843 at `54e6ab17` with fresh test ledgers. The existing 24-case buy
 These checks use posted transactions and dated valuations in disposable profiles. They establish reproducible calculation behavior. Assessing an individual broker statement requires its trades, fees, taxes and settlement records.
 
 [Regression cases](../../../tests/test_investment_report_boundaries.py)
+
+## Distribution and settlement follow-up · 2026-12-03
+
+- A simulated failure saving the asset link after a 30 EGP dividend with 3 EGP tax left 27 EGP posted. The ledger lines, withholding and asset link now commit together for both a new dividend and a correction. The failed save leaves cash at zero. A successful retry pays 27, and changing the withholding to 5 leaves 25.
+- A 10 EGP bank interest receipt divided over three equal certificates previously produced three 3.33 EGP entries. The shares now total 10.00. Date-specific allocation uses the principal of units still held. A certificate bought for 1,000 and fully redeemed for 800 has zero units and receives none of the next payment. A 22 EGP receipt goes to the two remaining equal certificates at 11 each.
+- An independent settlement case funded a broker with 600 EGP, bought ten units for 500 plus a 5 fee, collected a 30 dividend less 3 withholding, and paid a 7 broker fee. A 50 capital return and a sale for 450 less 5 both settled to the external bank. October reconciled with 495 withdrawn, 115 brokerage cash, 895 bank cash, a realized loss of 10 and a period gain of 15 EGP.
+
+[Dividend and external settlement cases](../../../tests/test_investment_report_boundaries.py) · [Certificate interest allocation](../../../tests/test_deposit_certificates.py)
