@@ -138,6 +138,7 @@ def _page(request: Request, month: str, values: dict | None = None, error: str =
         for line in section.lines:
             if line.depth > 1 and line.available is not None and (line.available or line.planned_actual):
                 meter_lines.append({"label": line.name, "used": line.planned_actual, "total": line.available, "category_id": line.category_id,
+                                    "month_only": bool(line.one_off),  # IV-12AO: the read table that said so opens with Edit plan now
                                     "m": charts.meter(line.planned_actual, line.available),
                                     "b": charts.bullet(line.planned_actual, line.available),
                                     "href": f"/budget/category/{line.category_id}/sheet?month={month}"})  # the one category sheet (3G6)
@@ -189,7 +190,9 @@ def _page(request: Request, month: str, values: dict | None = None, error: str =
     if period.key == "month" and has_plan:
         by_key = {k["key"]: k for k in kpi_cards}
         lead, pace_card = by_key.get("left"), by_key.get("everyday")
-        kpi_cards = kpis.row([by_key.get("everyday"), by_key.get("saves")])
+        # IV-12AO (owner, 2026-12-03, hide not delete): Everyday spending repeats the pace chart and Plan leaves to save
+        # has its home in Limits, so the month's Budget shows no KPI row; the figures and their services stay.
+        kpi_cards = []
         rows = {r["category_id"]: r for r in meter_lines}
         for o in over:
             move = cover_from(c, month, o, everyday.room)
@@ -198,7 +201,7 @@ def _page(request: Request, month: str, values: dict | None = None, error: str =
                           "detail": f"{fmt(r['used'], 0)} spent of {fmt(r['total'], 0)}",
                           "href": move["href"] if move else r["href"], "popup": True,  # Move room or the category sheet (3G6)
                           "action": f"Move {move['amount_text']} from {move['name']}" if move else "See it"})
-    if lead is not None and raise_offer and not by_key.get("saves") and not income_in_changes:
+    if lead is not None and raise_offer and not income_in_changes:
         needs.append(income_change_row(raise_offer, month))
     status = page_status.budget(everyday, has_plan, period.key, period_actual, period_budgeted)
     return render(request, "budget.html", work_claims=c.reimbursements.work_period(period.start, period.end), notes=notes, meter_active=meter_active, meter_rest=meter_rest, kpi_cards=kpi_cards, pace=pace, plan_bills=plan_bills, everyday=everyday,

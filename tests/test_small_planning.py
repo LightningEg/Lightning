@@ -84,7 +84,10 @@ def test_one_budget_category_changes_without_resubmitting_the_grid(c, setup, pho
         if phone:
             assert f'action="/budget/rule/{food}"' in page
         else:
-            assert f'/budget/category/{food}/edit?month=2026-12' in page
+            # IV-12AO: Spent of plan's bar opens the category sheet, whose Edit limit changes this one category
+            assert f'/budget/category/{food}/sheet?month=2026-12' in page
+            sheet = client.get(f'/budget/category/{food}/sheet?month=2026-12').text
+            assert f'/budget/category/{food}/edit?month=2026-12' in sheet
             edit = client.get(f'/budget/category/{food}/edit?month=2026-12')
             assert edit.status_code == 200 and f'action="/budget/rule/{food}"' in edit.text
         untouched = c.db.all('SELECT * FROM budgets WHERE category_id=?',(software,))

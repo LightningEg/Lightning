@@ -81,7 +81,9 @@
 {% set listed = s.attention|list + s.categories|list %}
 <section class="phone-section is-rose" aria-labelledby="cats-heading">
   <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 12 3v9zM15 3.5A9 9 0 0 1 20.5 9H15z"/></svg></span><span class="phone-head-text"><h2 id="cats-heading">{{ 'Personal'|tr(locale) }}</h2><small>{{ '{spent} of {plan} spent'|tr(locale, spent=s.everyday_spent|money, plan=s.everyday_plan|money) }}</small></span></header>
-  <div class="phone-rows">{% for r in listed %}{{ cat_row(r) }}{% else %}<p class="phone-note">{{ 'No category has a limit yet.'|tr(locale) }}</p>{% endfor %}</div>
+  {# IV-12AO (owner, 2026-12-03): categories with nothing spent fold under "N untouched", as on the PC #}{% set untouched = listed|rejectattr('attention')|selectattr('spent', 'equalto', 0)|list %}
+  <div class="phone-rows">{% for r in listed if r not in untouched %}{{ cat_row(r) }}{% else %}{% if not untouched %}<p class="phone-note">{{ 'No category has a limit yet.'|tr(locale) }}</p>{% endif %}{% endfor %}</div>
+  {% if untouched %}<details class="phone-more phone-untouched"><summary>{{ '{n} untouched'|tr(locale, n=untouched|length) }}</summary><div class="phone-rows">{% for r in untouched %}{{ cat_row(r) }}{% endfor %}</div></details>{% endif %}
 </section>
 {% if s.work %}<section class="phone-section" aria-labelledby="work-heading">
   <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16M4 6h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2"/></svg></span><span class="phone-head-text"><h2 id="work-heading">{{ 'Work'|tr(locale) }}</h2><small>{{ 'Paid for others, to claim back'|tr(locale) }}</small></span></header>
