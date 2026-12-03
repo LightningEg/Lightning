@@ -115,7 +115,7 @@ def _phone_cash(c, f, next_payments, late, position, day) -> dict:
     return {"due": due, "due_now": due_now, "lines": lines, "now": now, "ahead": ahead, "payday": payday, "rest": rest[:PHONE_ROWS_SHOWN],
             "rest_more": max(len(rest) - PHONE_ROWS_SHOWN, 0), "tiles": tiles,  # not money
             # IT-7BB: "you keep" names Safe to spend, the figure Home and the hero above lead with, not Free cash.
-            "budget_can_cover_gap": f.safe_to_spend < ZERO <= f.safe_to_spend + f.taken_off(label("left_in_plan_after_bills")),
+            "budget_can_cover_gap": f.budget_can_cover_gap,
             "covered": covered, "keep": keep, "safe": f.safe_to_spend, "until": until or "",
             "coming_in": coming_in, "going_out": going_out, "timeline": timeline, "bill_count": len(bills)}
 

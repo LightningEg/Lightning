@@ -94,6 +94,8 @@ def test_budgeted_purchase_and_savings_alternative_use_the_forecast(c, monkeypat
     page = visible_text(client.get("/plan?afford=300").text)
     assert "extra purchase, this exceeds your plan by 300 EGP" in page
     assert "leaves 700 EGP in this month’s spending budget" in page
+    dated = visible_text(client.get("/plan", params={"afford": "300", "afford_date": "١٤/١٢/٢٠٢٦"}).text)
+    assert "leaves 700 EGP in this month’s spending budget" in dated
     assert "saving 300 EGP less" not in page  # only 200 is earmarked for savings
     smaller = visible_text(client.get("/plan?afford=150").text)
     assert "saving 150 EGP less toward your savings target" in smaller

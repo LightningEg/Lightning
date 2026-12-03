@@ -161,11 +161,11 @@ async def plan_page(request: Request):
     status = page_status.cash_plan(forecast.safe_to_spend, forecast.next_income_date, has_income)
     calendar_view = _upcoming_context(c, request, day, "/plan", follow_pay=True)
     calendar_view.pop("lead"), calendar_view.pop("answer")  # the Plan page has its own Lead and answer
-    afford, afford_error, afford_plan_url = None, "", ""
+    afford, afford_error, afford_plan_url, afford_on = None, "", "", None
     raw_afford = request.query_params.get("afford", "").strip()
     if raw_afford:
-        afford, afford_error, afford_plan_url = _afford_answer(c, request, raw_afford, forecast, day)
-    afford_account = _afford_account_answer(c, request, afford, day)
+        afford, afford_error, afford_plan_url, afford_on = _afford_answer(c, request, raw_afford, forecast, day)
+    afford_account = _afford_account_answer(c, request, afford, day, afford_on)
     has_accounts = bool(c.accounts.list())
     has_items = bool(c.planning.items())
     empty_profile = (not has_accounts and not has_items
@@ -173,7 +173,7 @@ async def plan_page(request: Request):
     return render(request, "planning/plan.html", has_accounts=has_accounts, empty_profile=empty_profile,
                   whole_month_budget=(forecast.next_income_date and forecast.next_income_date[:7] == month_of(day)
                                       and forecast.months[0].budget_spending > ZERO),
-                  tradeoff=plan_tradeoff(forecast, afford, request.query_params.get("afford_date") or fmt_date(day)) if afford else None,
+                  tradeoff=plan_tradeoff(forecast, afford, fmt_date(afford_on)) if afford_on is not None else None,
                   afford_account=afford_account,
                   afford_accounts=[a for a in _paying_accounts(c) if a.currency == c.base_currency],
                   afford_date=str(request.query_params.get("afford_date", "")),
@@ -717,53 +717,48 @@ async def delete_item(request: Request, item_id: int):
 def _afford_answer(c, request, raw: str, forecast, day):
     """Can I afford this? (BV-7AW, r37 W7) The date always counts: a past one is refused; up to the next payday the
     answer is Safe to spend's; after it, the plan's Lowest point ahead with the purchase paid that day. Returns
-    (answer, error, Plan this purchase link)."""
+    (answer, error, Plan this purchase link, validated purchase date)."""
     from lightning.planning.afford import after_payday, can_afford, plan_purchase_url
     try:
         amount = to_decimal(raw, "amount")
         afford = can_afford(amount, forecast.safe_to_spend, forecast.free_cash, forecast.next_income_date,
                             forecast.expected_by_payday, forecast.income_before_payday_items, c.base_currency)
     except (ArithmeticError, ValueError, ValidationError):
-        return None, "Type an amount above zero.", ""
+        return None, "Type an amount above zero.", "", None
     raw_date = str(request.query_params.get("afford_date", "")).strip()
     try:
         on = parse_date(raw_date) if raw_date else day
     except (ValueError, LightningError):
-        return None, "Type a date like 2026-12-10.", ""
+        return None, "Type a date like 2026-12-10.", "", None
     if on < day:
-        return None, "Pick today or a later date.", ""
+        return None, "Pick today or a later date.", "", None
     if on > forecast_end(day):
-        return None, "That date is beyond the cash forecast.", ""
+        return None, "That date is beyond the cash forecast.", "", None
     raw_account = str(request.query_params.get("afford_account", ""))
     accounts = [a for a in _paying_accounts(c) if a.currency == c.base_currency]
-    account = next((a for a in accounts if raw_account.isdigit() and a.id == int(raw_account)), None)
+    account = next((a for a in accounts if raw_account.isdecimal() and a.id == int(raw_account)), None)
     if raw_account and account is None:
-        return None, "Choose an available payment account.", ""
+        return None, "Choose an available payment account.", "", None
     payer = account or (accounts[0] if accounts else None)
     if payer is not None and forecast.next_income_date and fmt_date(on) > forecast.next_income_date:
         later = after_payday(c.forecaster, amount, on, payer.id, day, forecast_end(day))
         if later is None:
-            return None, "Add current exchange rates to work it out.", ""
+            return None, "Add current exchange rates to work it out.", "", None
         afford = later
-    return afford, "", plan_purchase_url(amount, fmt_date(on), account.id if account else None)
+    return afford, "", plan_purchase_url(amount, fmt_date(on), account.id if account else None), on
 
 
-def _afford_account_answer(c, request, afford, day):
+def _afford_account_answer(c, request, afford, day, on):
     """Can I afford this? on a chosen account and date: that account's day-end balance on that date, scheduled-only,
     beside the plan answer, with the assumptions and a link to record it only if the person confirms."""
     from lightning.planning.afford import account_check
     from lightning.planning.dated_cash import dated_cash_forecast
     raw = str(request.query_params.get("afford_account", ""))
-    if afford is None or not raw.isdigit():
+    if on is None or not raw.isdecimal():
         return None
     account = next((a for a in c.accounts.list(active_only=True) if a.id == int(raw)), None)
     if account is None or account.currency != c.base_currency:
         return None
-    try:
-        on = parse_date(str(request.query_params.get("afford_date", "")) or fmt_date(day))
-    except (ValueError, LightningError):
-        return None
-    on = max(on, day)
     end = max(on, day + timedelta(days=90))  # not money
     payments, events = c.forecaster.scheduled_inputs(day, end)
     projection = dated_cash_forecast(c.reporting, payments, events, day, end)
