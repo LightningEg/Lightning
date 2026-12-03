@@ -45,6 +45,7 @@ public final class MainActivity extends Activity {
     private WebView web;
     private final ExpenseSpeech speech = new ExpenseSpeech(this);
     private FrameLayout root;
+    private SystemBars systemBars;
     private View trouble;  // our own "starting again" screen, in place of Android's "Web page not available"
     private boolean failedNow;  // the page about to finish is the one that failed
     private Uri origin;
@@ -69,16 +70,33 @@ public final class MainActivity extends Activity {
     };
 
     static void fitSystemBars(View view) {
+        fitSystemBars(view, null);
+    }
+
+    /** Pads the view clear of the bars; with strips, tells them the bars' heights so they paint exactly there (BV-11Q). */
+    static void fitSystemBars(View view, SystemBars strips) {
         if (Build.VERSION.SDK_INT >= 30) {
             view.setOnApplyWindowInsetsListener((v, insets) -> {
                 Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime()
                         | WindowInsets.Type.displayCutout());
                 v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                if (strips != null) strips.insets(bars.top, bars.bottom);
                 return WindowInsets.CONSUMED;
             });
         } else {
             view.setFitsSystemWindows(true);
         }
+    }
+
+    /** The bars follow the page's colours (BV-11Q): read now, and again once theme-runtime.js has re-tinted the tag. */
+    private void readBarColours(WebView view) {
+        if (systemBars == null) return;
+        view.evaluateJavascript(SystemBars.READ, systemBars::fromPage);
+        view.postDelayed(() -> {
+            if (view.getUrl() != null && ours(Uri.parse(view.getUrl()))) {
+                view.evaluateJavascript(SystemBars.READ, systemBars::fromPage);
+            }
+        }, 300);
     }
 
     private boolean ours(Uri uri) {
@@ -135,8 +153,10 @@ public final class MainActivity extends Activity {
         addShortcuts();
         WebView.setWebContentsDebuggingEnabled(false);
         FrameLayout frame = new FrameLayout(this);
-        fitSystemBars(frame);
-        frame.setBackgroundColor(0xFFF5F8F7);  // the app's own background, so the start looks like the app
+        systemBars = new SystemBars(this);
+        fitSystemBars(frame, systemBars);
+        frame.setBackground(systemBars.background());  // the app's own background, so the start looks like the app
+        systemBars.apply(SystemBars.START, SystemBars.START);  // dark icons on the light start screen (BV-11Q)
         // The start screen: the lockup (guideline A02, one drawing) over a slim bar that moves while Python starts.
         float dp = getResources().getDisplayMetrics().density;
         LinearLayout splash = new LinearLayout(this);
@@ -227,6 +247,7 @@ public final class MainActivity extends Activity {
             public void onPageFinished(WebView view, String finishedUrl) {
                 if (ours(Uri.parse(finishedUrl))) {
                     checkReminders();
+                    readBarColours(view);
                     if (speech.available()) view.evaluateJavascript(
                             "window.lightningVoiceAvailable=true;window.dispatchEvent(new Event('voiceavailable'))", null);
                 }
