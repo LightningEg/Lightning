@@ -77,3 +77,19 @@ All 798 selected repository tests passed in two disjoint runs (692 and 106). The
 From the repository root with the project dependencies installed, run `PYTHONPATH=. python issues/2-safe-for-real-money/r44-investment-workflows/probe.py`. The independent trade sweep asserts the four accounting quantities. The diagnostic cases print the values observed, so a future fix can be checked against the expected values above. All examples use synthetic instruments and disposable SQLite databases.
 
 The audit covers application services, posted rows, selected HTTP flows and the bundled sample. Real broker statement variations, live provider accuracy, a physical phone, production data, and historical repair were outside this run. A passing test confirms its own scenario. The synthetic examples establish the existence and direction of the errors; they cannot establish how many real profiles contain one.
+
+## Follow-up · 2026-12-03
+
+Reviewed PR #843 at `54e6ab17` with fresh test ledgers. The existing 24-case buy/sell sweep agreed on units, brokerage cash, remaining basis and realized gains under FIFO and average cost. The transfer, checkpoint and import retry probes also reproduced their expected outcomes. Five additional scenarios exposed errors in the reports and planner.
+
+| Workflow | Ledger evidence | Corrected result |
+| --- | --- | --- |
+| Hold only a bank certificate | Purchase for 3,650 EGP on September 1 at 10% simple annual interest. At September 30, 29 days have accrued. Redeem October 1 for 3,680. | September reports value 3,679 and gain 29. October reports realized gain 30, period gain 1 and reconciliation difference zero. Previously the report returned zero when there was no brokerage, physical-asset or other-asset account. |
+| Share a holding with two people | At 12 EGP per unit, five personal units, three for Ali and two for Mona have a gross value of 120. | Both the position and contribution planner use 60 of personal holdings. The old lookup replaced the first person's units with the second person's units. |
+| Sell the last foreign shares | Ten USD 10 shares bought at 50 EGP/USD stood at USD 12 and 55 EGP/USD before sale. Sell at those same marks. | The sale realizes 1,600 EGP already present in the opening value. The explanation releases 1,100 of price gain and 500 of currency gain, yielding zero for the day. Previously it attributed all 1,600 to price. |
+| Reopen a period with a missing exchange rate | Spend all USD 100 of brokerage cash on ten shares. Let the exchange rate expire, then record a closing rate of 55 EGP/USD. | Zero cash stays known. The opening holdings value is unavailable, closing value is 5,500, and period return is unavailable. Its explanation names the missing opening quote. With only the closing rate missing, the opening valuation stays available. |
+| Deactivate an emptied broker | September starts with 1,000 EGP in an existing broker balance. Transfer it back to the bank and close the broker in October. | September still reconciles to zero. Previously deactivation erased its opening adjustment from the historical calculation and created a 1,000 EGP difference. |
+
+These checks use posted transactions and dated valuations in disposable profiles. They establish reproducible calculation behavior. Assessing an individual broker statement requires its trades, fees, taxes and settlement records.
+
+[Regression cases](../../../tests/test_investment_report_boundaries.py)
