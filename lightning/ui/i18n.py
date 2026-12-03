@@ -17,6 +17,7 @@ from lightning.core.figures import FIGURES
 from lightning.ui.i18n_system import FULL_MONTHS, MONTHS, SERVER_ONLY, SYSTEM_TEXT, WEEKDAYS
 
 ARABIC_UI = {
+    'Choose a valid date range.': 'اختار فترة تواريخ صحيحة.',
     'Choose a limit to reduce this month': 'اختار الحد اللي هتقلله الشهر ده',
     'Carryover follows the balance left at month end.': 'الترحيل بيتحسب على الرصيد المتبقي في آخر الشهر.',
     'Still over plan': 'لسه فوق الخطة',
@@ -1507,6 +1508,8 @@ ARABIC_UI = {
     'Free cash': 'النقدية المتاحة',
     'Portfolio value': 'قيمة المحفظة',
     'Holdings after sale (estimate)': 'قيمة الاستثمارات بعد البيع (تقديري)',
+    'Remaining holdings after sale (estimate)': 'قيمة الاستثمارات الباقية بعد البيع (تقديري)',
+    'Sale factors vary by holding': 'معامل البيع بيختلف حسب الاستثمار',
     'If you sold today (estimate)': 'لو بعت النهارده (تقديري)',
     'Money in': 'فلوس داخلة',
     'Money out': 'فلوس خارجة',

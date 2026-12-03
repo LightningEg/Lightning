@@ -51,12 +51,12 @@ class CashFundingService:
         start, _ = parse_month(month)
         spent = self.budgets.plan_funded_spending(start, day)
         due, missing = [], set()
-        bill_coverage = self.planning.bill_reserve_coverage(day, day)
         # Bills protected are the bills due before the next payday, as the page lists them and Safe to spend takes
         # them off (r37 W8, r40): counting only those due by today put the rent two days later under To your plan.
         payday = next_income_date(self.planning, day)
         through = parse_date(payday) - timedelta(days=1) if payday else day  # not money: the day before payday
-        for payment in self.planning.all_payments(max(through, day), day):
+        bill_coverage = self.planning.bill_reserve_coverage(day, through)
+        for payment in self.planning.all_payments(through, day):
             if not payment.outstanding or payment.item.is_income:
                 continue
             account = self.reporting.accounts.get(payment.item.account_id) if payment.item.account_id else None

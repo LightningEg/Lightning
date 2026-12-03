@@ -332,6 +332,7 @@ class PlanningService:
             return 0  # a read-only copy shows payments as its home last settled them
         day = as_of or today()
         linked = self.repo.linked_transaction_ids()
+        reopened = self.repo.reopened_matches()
         possible: dict[tuple[int, str], tuple[PlannedItem, Payment, dict[int, dict]]] = {}
         transaction_to_payments: dict[int, set[tuple[int, str]]] = {}
         for item in self.items():
@@ -341,7 +342,8 @@ class PlanningService:
             for payment in self.payments(item, horizon, day):
                 if payment.status not in (PaymentStatus.DUE, PaymentStatus.UPCOMING):
                     continue
-                found = {c["id"]: c for c in self.candidates(payment, day) if c["id"] not in linked}
+                found = {c["id"]: c for c in self.candidates(payment, day) if c["id"] not in linked
+                         and (item.id, payment.due_date, c["id"]) not in reopened}
                 key = (item.id, payment.due_date)
                 possible[key] = (item, payment, found)
                 for txn_id in found:
@@ -353,9 +355,11 @@ class PlanningService:
             return 0
         count = 0
         with self.db.transaction():
+            reopened = self.repo.reopened_matches()
             for _, item, payment, candidate in settled:
                 if (self.repo.is_settled(item.id, payment.due_date) or
-                        candidate["id"] in self.repo.linked_transaction_ids()):
+                        candidate["id"] in self.repo.linked_transaction_ids() or
+                        (item.id, payment.due_date, candidate["id"]) in reopened):
                     continue  # a confirmation committed since the candidate read
                 self.repo.settle(item.id, payment.due_date, "PAID", candidate["id"], candidate["amount"])
                 self.reserves.fund_bill_payment(item.id, candidate["id"])
@@ -466,6 +470,9 @@ class PlanningService:
         # The current occurrence and source link are read under the same writer lock as the save.
         with self.db.transaction():
             self._mark_paid(item_id, due_date, transaction_id)
+            self.db.execute("DELETE FROM reopened_payment_matches "
+                            "WHERE planned_item_id=? AND due_date=? AND transaction_id=?",
+                            (item_id, due_date, transaction_id))
 
     def _mark_paid(self, item_id: int, due_date: str, transaction_id: int) -> None:
         item = self.get(item_id)
@@ -621,7 +628,7 @@ class PlanningService:
     def reopen(self, item_id: int, due_date: str) -> None:
         self.get(item_id)
         with self.db.transaction():
-            self.repo.unsettle(item_id, due_date)
+            self.repo.reopen(item_id, due_date)
 
     def suggestions(self, as_of: date | None = None) -> list[dict]:
         """Payments that look monthly in the last six months and aren't planned yet.
