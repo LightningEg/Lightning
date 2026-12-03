@@ -205,7 +205,7 @@ def _page(request: Request, month: str, values: dict | None = None, error: str =
         needs.append(income_change_row(raise_offer, month))
     status = page_status.budget(everyday, has_plan, period.key, period_actual, period_budgeted)
     # IV-12AQ (r43 F1): from the salary's day until this month's payday plan is confirmed or skipped, Budget offers it.
-    from ..answers import budget_step
+    from ..answers import afford_on_budget, budget_step, unspent_goes
     payday = budget_step(c) if period.key == "month" and month == month_of(today()) else None
     current = period.key == "month" and month == month_of(today()) and has_plan
     return render(request, "budget.html", payday=payday, unspent=unspent_goes(view) if current else None,
@@ -971,29 +971,6 @@ async def move_room(request: Request):
     if only_this_month:
         return redirect(f"/budget?month={month}", f"Moved plan from {names[1]} to {names[0]} for {month} only.")
     return redirect(f"/budget?month={month}", f"Moved plan from {names[1]} to {names[0]} from {month} on.")
-
-
-def unspent_goes(view) -> dict | None:
-    """NF-12AR2 (r43 F3): what happens to this month's unused room at month end, from each planned category's
-    Carryover setting: none carries, all carry, or some do. Counts, not money; the template words it."""
-    own = [line for section in view.sections for line in section.lines if line.direct is not None]
-    if not own:
-        return None
-    carrying = sum(1 for line in own if line.carryover_enabled)  # not money: a count of categories
-    kind = "none" if not carrying else "all" if carrying == len(own) else "some"
-    return {"kind": kind, "n": carrying, "of": len(own)}
-
-
-def afford_on_budget(c, request) -> dict:
-    """NF-12AR3 (r43 F4): Can I afford this? answered on Budget, today and from any account, the same answer as Cash
-    planning's check (planning._afford_answer); its date and account choices stay on Cash planning."""
-    from .planning import _afford_answer
-    raw = str(request.query_params.get("afford", "")).strip()
-    if not raw:
-        return {"afford_amount": ""}
-    forecast = c.forecaster.forecast()
-    afford, error, plan_url = _afford_answer(c, request, raw, forecast, today())
-    return {"afford_amount": raw, "afford": afford, "afford_error": error, "afford_plan_url": plan_url}
 
 
 @router.get("/one-off")

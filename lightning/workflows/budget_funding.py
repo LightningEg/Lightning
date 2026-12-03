@@ -83,11 +83,13 @@ class BudgetFunding:
             reserve_parts = _allocate(reserve, remaining_weights)
             for cid in amounts:
                 # NF-12AR1: a purchase kept outside its month's plan funds the rest of each line outside it.
-                rest = amounts[cid] - principal_parts[cid] - reserve_parts[cid] if txn_id in outside else 0
-                result[(dates[txn_id], txn_id, cid)] = {'principal': from_e6(principal_parts[cid]),
-                                         'reserve': from_e6(reserve_parts[cid]), 'outside': from_e6(rest)}
+                parts = {'principal': from_e6(principal_parts[cid]), 'reserve': from_e6(reserve_parts[cid])}
+                if txn_id in outside:
+                    parts['outside'] = from_e6(amounts[cid] - principal_parts[cid] - reserve_parts[cid])
+                result[(dates[txn_id], txn_id, cid)] = parts
         result.update(self._refunds_to_reserves())
-        result.update(self._refunds_outside_plan())
+        if outside:  # every purchase kept outside is in `rows`, so none means no refund to read
+            result.update(self._refunds_outside_plan())
         return result
 
     def _refunds_outside_plan(self):
@@ -128,12 +130,12 @@ class BudgetFunding:
         for refund_id, lines in weights.items():
             amount = min(back[refund_id], sum(lines.values()))
             for cid, part in _allocate(amount, lines).items():
-                result[(dates[refund_id], refund_id, cid)] = {'principal': ZERO, 'reserve': -from_e6(part), 'outside': ZERO}
+                result[(dates[refund_id], refund_id, cid)] = {'principal': ZERO, 'reserve': -from_e6(part)}
         return result
 
     def by_category(self, start, end):
-        totals = defaultdict(lambda: {'principal': ZERO, 'reserve': ZERO, 'outside': ZERO})
+        totals = defaultdict(lambda: {'principal': ZERO, 'reserve': ZERO})
         for (_, cid), amounts in self.adjustments(start, end).items():
-            for key in ('principal', 'reserve', 'outside'):
-                totals[cid][key] += amounts.get(key, ZERO)
+            for key, value in amounts.items():  # 'outside' only where a purchase is kept outside (NF-12AR1)
+                totals[cid][key] = totals[cid].get(key, ZERO) + value
         return dict(totals)
