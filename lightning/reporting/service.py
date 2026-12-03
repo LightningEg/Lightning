@@ -20,7 +20,7 @@ from lightning.categories.service import CategoryService
 from lightning.core.dates import fmt_date, parse_date, parse_month, previous_day
 from lightning.core.matching import fold_search_text
 from lightning.core.memo import request_cached
-from lightning.core.money import ZERO, fmt, from_e6
+from lightning.core.money import ZERO, fmt, from_e6, round_to_total
 from lightning.money_from_others import MoneyFromOthersService
 from lightning.core.refs import DOC_LABELS, DocType
 from lightning.database.connection import Database
@@ -368,6 +368,37 @@ class ReportingService:
         people = [h.value or ZERO for h in holdings if h.account.account_type == AccountType.RECEIVABLE]
         return NetWorth(day, total, accounts_sorted, by_class, unvalued, gameya_owed,
                         sum((v for v in people if v > ZERO), ZERO), sum((-v for v in people if v < ZERO), ZERO))
+
+    @request_cached
+    def owned_valuation_gaps(self, day: str) -> tuple[str, ...]:
+        """Which missing valuations affect the owner's position after excluding custody?"""
+        if not self.net_worth(day).unvalued:
+            return ()
+        held = {}
+        for row in self.money_from_others.totals_by_account(day):
+            account = self.accounts.get(row["account_id"])
+            held[account.id, self.assets.cash_asset(account.currency).id] = from_e6(row["amount_e6"])
+        for row in self.money_from_others.investment_positions(day):
+            key = row["account_id"], row["asset_id"]
+            held[key] = held.get(key, ZERO) + row["units"]
+
+        gaps = []
+        for row in self.holdings(day)[0]:
+            custody = held.pop((row.account.id, row.asset_id), ZERO)
+            if row.value is not None:
+                continue
+            # An Other asset can have a dated estimate that replaces its ledger quantity.
+            if row.quantity == custody and not (
+                    row.account.account_type == AccountType.OTHER_ASSET and self.other_asset_values.latest(row.account.id, day)):
+                continue
+            reason = self.value_of(row.asset_id, row.quantity, day).reason
+            gaps.append(f"{row.account.label} — {reason}")
+        for (account_id, asset_id), custody in held.items():
+            if custody:
+                valuation = self.value_of(asset_id, -custody, day)
+                if valuation.value is None:
+                    gaps.append(f"{self.accounts.get(account_id).label} — {valuation.reason}")
+        return tuple(gaps)
 
     def owned_liquid_cash(self, as_of: date | str) -> Decimal:
         """Owned wallet, bank, and brokerage cash; excludes custody balances and locked assets."""
@@ -786,9 +817,10 @@ class ReportingService:
                 continue
             parts = cat.code.split(".")
             code = ".".join(parts[: depth + 1])
-            label_cat = self.categories.get_by_code(code)
-            group = groups.setdefault(code, Group(code, self.categories.display_name(label_cat.id), ZERO))
-            group.value += money_out
+            if code not in groups:
+                category_id = self.categories.get_by_code(code).id
+                groups[code] = Group(code, self.categories.display_name(category_id), ZERO)
+            groups[code].value += money_out
         return sorted((g for g in groups.values() if g.value != ZERO), key=lambda g: g.value, reverse=True)
 
     def spending_lines(self, date_from, date_to) -> list[dict]:
@@ -983,6 +1015,13 @@ class ReportingService:
             rows = [r for r in rows if r.txn_id in txn_ids]
         return list(reversed(rows))
 
+    def register_search_page(self, account_id: int | None, date_from: date | str, date_to: date | str,
+                             txn_ids: set[int], page: int, page_size: int, show_val: bool
+                             ) -> tuple[list[StatementRow], int, int, list[int]]:
+        lines, total, page, ids = self.q.matched_statement_page(
+            account_id, self._day(date_from), self._day(date_to), txn_ids, page, page_size, show_val)
+        return self._rows(lines, None), total, page, ids
+
     def register_value_updates(self, account_id: int | None, date_from: date | str, date_to: date | str) -> int:
         """How many rows of the register are system value updates (revaluations)."""
         return self.q.statement_value_updates(account_id, self._day(date_from), self._day(date_to))
@@ -1065,22 +1104,39 @@ class ReportingService:
         or cash account whose payer is a CD portfolio's bank (its Institution, any case) belongs to the
         certificates held there that day, split by what they cost. [{date, account_id, asset_id, amount}]"""
         day = self._day(as_of)
-        lines = self.q.certificate_lines(day)
+        lines = iter(self.q.certificate_lines(day))
+        line = next(lines, None)
+        pools = {}
         out = []
         for row in self.q.interest_from_banks(day):
+            while line is not None and line["date"] <= row["date"]:
+                institution = line["institution"].strip().casefold()
+                holdings = pools.setdefault(institution, {})
+                key = (line["account_id"], line["asset_id"])
+                units, cost = holdings.get(key, (0, ZERO))
+                change = line["quantity_e6"]
+                if change > 0:
+                    holdings[key] = units + change, cost + from_e6(line["amount_base_e6"])
+                elif change < 0 and units + change > 0:
+                    holdings[key] = units + change, cost * (units + change) / units
+                elif change < 0:
+                    holdings.pop(key, None)
+                line = next(lines, None)
+
             payer = row["payer"].strip().casefold()
-            held: dict[tuple[int, int], int] = {}
-            for line in lines:
-                if line["date"] > row["date"]:
-                    break
-                if line["institution"].strip().casefold() == payer and payer:
-                    key = (line["account_id"], line["asset_id"])
-                    held[key] = held.get(key, 0) + line["amount_base_e6"]
-            held = {key: cost for key, cost in held.items() if cost > 0}
-            total, amount = sum(held.values()), from_e6(row["amount_base_e6"])
-            for (account_id, asset_id), cost in held.items():
+            if not payer:
+                continue
+            held = [(key, cost) for key, (_, cost) in pools.get(payer, {}).items() if cost > 0]
+            if not held:
+                continue
+            total = sum((cost for _, cost in held), ZERO)
+            amount = from_e6(row["amount_base_e6"])
+            # Preserve fractions of a base-currency cent on converted receipts.
+            places = max(2, -amount.as_tuple().exponent)
+            shares = round_to_total([amount * cost / total for _, cost in held], amount, places)
+            for ((account_id, asset_id), _), share in zip(held, shares):
                 out.append({"date": row["date"], "account_id": account_id, "asset_id": asset_id,
-                            "amount": (amount * cost / total).quantize(Decimal("0.01"))})
+                            "amount": share})
         return out
 
     def value_of(self, asset_id: int, quantity: Decimal, as_of: date | str):

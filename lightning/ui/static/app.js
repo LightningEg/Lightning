@@ -468,6 +468,25 @@ const initAccountForm = (root = document) => {
     if (nameInput && suggestedName && nameInput.value === suggestedName) applyInstitution();
   });
 };
+// Only the open picker needs outside-click and positioning events. Row pickers come
+// and go as imports, sheets and phone pages load.
+let activeOwnPicker = null;
+const activatePicker = (picker) => {
+  if (activeOwnPicker !== picker) activeOwnPicker?.close();
+  activeOwnPicker = picker;
+};
+document.addEventListener("click", (event) => {
+  const picker = activeOwnPicker;
+  if (picker && !picker.wrapper.contains(event.target) && !picker.list.contains(event.target)) picker.close();
+});
+const positionActivePicker = () => {
+  if (!activeOwnPicker) return;
+  if (!activeOwnPicker.wrapper.isConnected) activeOwnPicker.close();
+  else activeOwnPicker.place?.();
+};
+document.addEventListener("scroll", positionActivePicker, true);
+window.addEventListener("resize", positionActivePicker);
+document.addEventListener("lightning:page", positionActivePicker);
 let ownPickerId = 0;
 const initOwnDataPickers = (root = document) => {
   const find = (selector) => [
@@ -511,7 +530,14 @@ const initOwnDataPickers = (root = document) => {
   let active = -1;
   let searchVersion = 0;
   const entries = () => Array.from(select.options).filter((option) => !option.disabled && !option.hidden && !(option.parentElement?.tagName === "OPTGROUP" && (option.parentElement.disabled || option.parentElement.hidden)) && option.value !== "");
-  const close = () => { ++searchVersion; list.hidden = true; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); active = -1; };
+  const close = () => {
+    if (activeOwnPicker === picker) activeOwnPicker = null;
+    ++searchVersion;
+    list.hidden = true;
+    input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
+    active = -1;
+  };
   const choose = (option) => {
     if (!option || select.disabled || !entries().includes(option)) return;
     select.value = option.value;
@@ -536,9 +562,9 @@ const initOwnDataPickers = (root = document) => {
     list.style.maxHeight = `${Math.max(48, height)}px`;
     pinFixed(list, Math.max(8, Math.min(rect.left, innerWidth - width - 8)), upward ? Math.max(8, rect.top - Math.min(list.scrollHeight, height) - 4) : rect.bottom + 4);
   };
-  document.addEventListener('scroll', () => { if (!list.hidden) place(); }, true);
-  window.addEventListener('resize', place);
+  const picker = {wrapper, list, close, place};
   const render = async (all = false) => {
+    activatePicker(picker);
     const version = ++searchVersion;
     const query = all ? "" : input.value.trim();
     const enabled = entries();
@@ -605,7 +631,6 @@ const initOwnDataPickers = (root = document) => {
   disabledObserver.observe(select, { attributes: true, attributeFilter: ["disabled"] });
   if (wasRequired) select.setPickerRequired(true);
   select.form?.addEventListener("reset", () => requestAnimationFrame(() => { input.value = shown(); close(); }));
-  document.addEventListener("click", (event) => { if (!wrapper.contains(event.target) && !list.contains(event.target)) close(); });
   });
 
 // Free-text fields backed by app-owned datalists use the same menu behavior;
@@ -628,7 +653,15 @@ find("input[data-own-suggestions][list]").forEach((input) => {
   input.setAttribute("aria-haspopup", "listbox"); input.setAttribute("aria-controls", list.id); input.setAttribute("aria-expanded", "false");
   let active = -1;
   let searchVersion = 0;
-  const close = () => { ++searchVersion; list.hidden = true; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); active = -1; };
+  const close = () => {
+    if (activeOwnPicker === picker) activeOwnPicker = null;
+    ++searchVersion;
+    list.hidden = true;
+    input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
+    active = -1;
+  };
+  const picker = {wrapper, list, close};
   // An option may carry a tile (data-mono / data-logo), a group heading (data-group) and search words
   // (data-label, data-search). data-allow-add on the input offers `+ Add "typed"` for a value not listed.
   const allowAdd = input.hasAttribute("data-allow-add");
@@ -666,10 +699,17 @@ find("input[data-own-suggestions][list]").forEach((input) => {
     wellTile.replaceWith(fresh); wellTile = fresh; wellTile.hidden = !typed;
   };
   const render = async () => {
+    activatePicker(picker);
     const version = ++searchVersion;
     const rect = input.getBoundingClientRect();
     const query = input.value.trim();
-    const candidates = [...suggested(), ...rowsOf()].filter((row, index, all) => row.value && all.findIndex((other) => (other.pick || other.value) === (row.pick || row.value)) === index);
+    const seen = new Set();
+    const candidates = [...suggested(), ...rowsOf()].filter((row) => {
+      const key = row.pick || row.value;
+      if (!row.value || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
     list.hidden = true;
     const ids = await rankPicker(query, candidates.map((row, index) => ({id: String(index), label: row.value, context: row.hay})), pickerKind(input.name));
     if (version !== searchVersion || document.activeElement !== input) return;
@@ -741,7 +781,6 @@ find("input[data-own-suggestions][list]").forEach((input) => {
       if (current.length) { event.preventDefault(); current[active >= 0 ? active : 0].click(); }
     } else if (event.key === "Escape") close();
   });
-  document.addEventListener("click", (event) => { if (!wrapper.contains(event.target) && !list.contains(event.target)) close(); });
   });
 };
 initOwnDataPickers();
@@ -753,26 +792,32 @@ initAccountForm();
 (() => {
   const jump = document.getElementById("page-jump");
   if (!jump) return;
-  const atEnd = () => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 32;
   let hideTimer = 0;
   const wake = () => {
-    jump.classList.add("is-visible");
+    if (!jump.classList.contains("is-visible")) jump.classList.add("is-visible");
     window.clearTimeout(hideTimer);
     hideTimer = window.setTimeout(() => { if (!jump.matches(":focus-visible, :hover")) jump.classList.remove("is-visible"); }, 1500);
   };
-  const update = () => {
-    const canMove = document.documentElement.scrollHeight > window.innerHeight + 180;
-    const nearTop = window.scrollY < 180;
-    jump.hidden = !canMove || (nearTop && atEnd());
-    const toTop = !nearTop;
+  // Observe the 180px boundary and document size. Reading scrollHeight on every
+  // wheel event forces Chromium to resolve the register's styles mid-scroll.
+  const boundary = document.createElement("span");
+  boundary.setAttribute("aria-hidden", "true");
+  boundary.className = "page-jump-boundary";
+  document.body.prepend(boundary);
+  const direction = (toTop) => {
     jump.dataset.target = toTop ? "top" : "end";
     const label = t(toTop ? "Go to top of page" : "Go to end of page");
     jump.setAttribute("aria-label", label); jump.title = label;
     jump.classList.toggle("is-top", toTop);
   };
+  const resize = () => {
+    jump.hidden = document.documentElement.scrollHeight <= window.innerHeight + 180;
+  };
+  new IntersectionObserver(([entry]) => direction(entry.boundingClientRect.bottom <= 0)).observe(boundary);
+  new ResizeObserver(resize).observe(document.body);
   jump.addEventListener("click", () => window.scrollTo({ top: jump.dataset.target === "top" ? 0 : document.documentElement.scrollHeight, behavior: "smooth" }));
-  window.addEventListener("scroll", () => { update(); wake(); }, { passive: true });
-  window.addEventListener("resize", update);
+  window.addEventListener("scroll", wake, { passive: true });
+  window.addEventListener("resize", resize);
   // The proximity handler: the pointer within 140px of the corner wakes it.
   document.addEventListener("pointermove", (event) => {
     if (event.pointerType === "touch") return;
@@ -781,7 +826,8 @@ initAccountForm();
     if (dx < 140 && window.innerHeight - event.clientY < 140) wake();
   }, { passive: true });
   jump.addEventListener("focus", wake);
-  update();
+  direction(window.scrollY >= 180);
+  resize();
 })();
 
 // The app's own question dialog, in place of the browser's confirm and alert boxes.
@@ -1932,26 +1978,28 @@ const initTradeCatalogue = () => {
       }
     }
     let exceeds = false;
+    positionHint.textContent = "";
     if (selected && (actionKind === "sell" || actionKind === "move") && qty !== null) {
       const owned = Number(selected.holding || 0);
-      exceeds = Math.abs(qty) > owned;
+      exceeds = form.elements.date.value === form.dataset.holdingsDate && Math.abs(qty) > owned;
       positionHint.textContent = exceeds
-        ? t("You have {owned} {unit}(s); you cannot sell {quantity}.", {owned: formatted(owned, selected.decimals), unit: selected.unit, quantity: formatted(Math.abs(qty), selected.decimals)})
-        : t("You hold {quantity} {unit}(s) here.", {quantity: formatted(owned, selected.decimals), unit: selected.unit});
-    } else if (selected && selected.note) {
-      positionHint.textContent = "";
+        ? t("This account holds {owned} {unit}(s) today, fewer than {quantity}.", {owned: formatted(owned, selected.decimals), unit: selected.unit, quantity: formatted(Math.abs(qty), selected.decimals)})
+        : t("This account holds {quantity} {unit}(s) today.", {quantity: formatted(owned, selected.decimals), unit: selected.unit});
+    }
+    if (selected?.cost_method && actionKind === "sell") {
+      positionHint.textContent += " " + (selected.cost_method === "fifo" ? form.dataset.fifoLabel : form.dataset.averageLabel);
     }
     if (selected && selected.note) positionHint.textContent += ` ${t(selected.note)}`;
     // The live "You pay …" line (display only; the posted amounts are recomputed in Python).
     if (payLine) {
-      const cur = form.dataset.currency || "";
+      const cur = selected?.currency || form.dataset.currency || "";
       const money = (value) => window.lightningNumber(value, {min: 2, max: 2});
       let text = "";
       if (isDividend) {
         if (cashTotal !== null && dividendBasis?.value !== "per_share") text = t("You receive {cash} {currency}", {cash: money(cashTotal), currency: cur});
-      } else if (isTrade && qty !== null && Math.abs(qty) > 0 && cashTotal !== null) {
+      } else if (isTrade && qty !== null && Math.abs(qty) > 0 && number(total) !== null) {
         const buying = qty > 0;
-        const gross = cashTotal + (included ? (buying ? -fee : fee) : 0);
+        const gross = number(total) + (included ? (buying ? -fee : fee) : 0);
         const cash = buying ? gross + fee : gross - fee;
         text = t(buying ? "You pay {cash} {currency} · {gross} for {units} units at {price} + {fees} fees"
                         : "You receive {cash} {currency} · {gross} for {units} units at {price} − {fees} fees",
@@ -2024,6 +2072,7 @@ const initTradeCatalogue = () => {
   });
   search.addEventListener("focus", renderResults);
   units.addEventListener("input", sync);
+  form.elements.date.addEventListener("input", sync);
   action?.addEventListener("change", sync);
   form.querySelectorAll("[data-trade-action]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -2739,14 +2788,17 @@ initCurrencySearch();
     const form = event.target;
     if (!(form instanceof HTMLFormElement) || form.target === "_blank" || form.method.toLowerCase() === "get") return;
     event.preventDefault();
+    if (form.dataset.popupSaving) return;
+    form.dataset.popupSaving = "1";
     const submit = event.submitter || form.querySelector("button[type=submit]:not([form]),button:not([type])") || form.querySelector("button[type=submit]");
     const again = !!(event.submitter && event.submitter.name === "again");  // Save and add another: the sheet comes back (NF-7AM)
     const status = content.querySelector("[data-popup-status]");
     if (status) status.textContent = t("Saving…");
+    const data = event.submitter ? new FormData(form, event.submitter) : new FormData(form);
     if (submit) submit.disabled = true;
     try {
       const response = await fetch(form.action || location.href, {
-        method: (form.method || "POST").toUpperCase(), body: again ? new FormData(form, event.submitter) : new FormData(form),
+        method: (form.method || "POST").toUpperCase(), body: data,
         headers: { "X-Lightning-Popup": "1" }, redirect: "follow"
       });
       const text = await response.text();
@@ -2792,6 +2844,7 @@ initCurrencySearch();
         } else reload();
       }
     } catch (error) {
+      delete form.dataset.popupSaving;
       if (status) status.textContent = t("Could not save. Check your connection and try again.");
       if (submit) submit.disabled = false;
     }

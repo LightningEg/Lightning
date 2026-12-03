@@ -455,12 +455,7 @@ class ProfileSession:
         from lightning.runtime.restore import EncryptedBackupRestorer
         EncryptedBackupRestorer._clear_unpublished(paths)
         EncryptedBackupRestorer._check_restore_control(paths, key)
-        self._verify(paths, key)
-        probe = Database(paths.db_path, key=key, read_only=True)
-        try:
-            is_journal = probe.has_table("journal_meta")
-        finally:
-            probe.close()
+        is_journal = self._verify(paths, key)
         restore_descriptor = paths.db_path.with_name(paths.db_path.name + ".journal-restore.json")
         if restore_descriptor.exists():
             restored = read_slot(restore_descriptor)
@@ -667,13 +662,15 @@ class ProfileSession:
         return EncryptedBackupRestorer(self).repair_interrupted_restore(selected, password)
 
     @staticmethod
-    def _verify(paths: ProfilePaths, key: bytes) -> None:
+    def _verify(paths: ProfilePaths, key: bytes) -> bool:
+        """Verify the profile and return whether it uses journal sync."""
         db = Database(paths.db_path, key=key, read_only=True)
         try:
             if not db.has_table("schema_migrations"):
                 raise ProfileError("The selected file is not a Lightning database.")
             inspect_schema(db)
             verify_connection(db.conn, encrypted=True)
+            return db.has_table("journal_meta")
         finally:
             db.close()
 

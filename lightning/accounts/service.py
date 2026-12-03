@@ -229,7 +229,7 @@ class AccountService:
             id=0, code=code, name=name, institution=broker.institution, account_type=AccountType.BROKERAGE,
             currency=currency, cash_class_id=self._cash_class_id(AccountType.BROKERAGE),
             opening_date=broker.opening_date, is_system=False, last4=None, active=True,
-            sort_order=self.repo.next_sort_order(), notes="", parent_id=broker.id,
+            sort_order=self.repo.next_sort_order(), notes="", parent_id=broker.id, cost_method=broker.cost_method,
         )
         with self.db.transaction():
             new_id = self.repo.insert(pocket)

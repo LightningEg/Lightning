@@ -28,3 +28,20 @@ def test_the_glossary_page_opens_from_settings(c):
     for words in ("Free cash", "Safe to spend", "Savings rate", "Needs you", "Where you see it"):
         assert words in page, words
     assert 'href="/settings/glossary"' in client.get("/settings").text
+
+
+def test_sale_formula_explains_both_holdings_amounts_on_desktop_and_phone(c):
+    from test_phone_cash_planning import _phone
+    from tests.screens import visible_text
+
+    for locale, description, remaining, gross in (
+        ("en", "add cash kept apart", "Remaining holdings after sale (estimate)", "Holdings after sale (estimate)"),
+        ("ar", "وزوّد عليها النقدية", "قيمة الاستثمارات الباقية بعد البيع", "قيمة الاستثمارات بعد البيع"),
+    ):
+        c.settings.set("locale", locale)
+        for client in (TestClient(create_app(c)), _phone(c)):
+            page = client.get("/settings/glossary")
+            assert page.status_code == 200
+            words = visible_text(page.text)
+            for term in (description, remaining, gross):
+                assert term in words, (locale, term)

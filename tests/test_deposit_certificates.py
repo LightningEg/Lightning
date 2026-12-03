@@ -307,3 +307,20 @@ def test_marked_certificate_does_not_count_as_cash_until_unlocked(c, setup):
     c.assets.set_counts_as_cash(locked.asset_id, True)
     assert c.position.at('2026-10-14').counted_as_cash == 0
     assert c.position.at('2026-11-01').counted_as_cash == Decimal('5100.27')  # with 61 days of interest earned
+
+
+def test_interest_allocations_preserve_receipt_and_exclude_closed_certificates(c, setup):
+    accounts, cats = setup
+    bank = accounts["cib"].id
+    first, _ = _buy(c, accounts, name="One", principal="1000")
+    _buy(c, accounts, name="Two", principal="1000")
+    _buy(c, accounts, name="Three", principal="1000")
+    interest = cats["EXP.INVEST.INTEREST"].id
+    c.transactions.record_inflow("2026-10-01", bank, "10", interest, counterparty="CIB")
+    rows = c.reporting.certificate_interest("2026-10-01")
+    assert sorted(r["amount"] for r in rows) == [Decimal("3.33"), Decimal("3.33"), Decimal("3.34")]
+    c.deposits.redeem(first.terms.id, "2026-11-01", "800", bank)
+    c.transactions.record_inflow("2026-11-02", bank, "22", interest, counterparty="CIB")
+    later = [r for r in c.reporting.certificate_interest("2026-11-02") if r["date"] == "2026-11-02"]
+    assert first.terms.asset_id not in {r["asset_id"] for r in later}
+    assert [r["amount"] for r in later] == [11, 11]

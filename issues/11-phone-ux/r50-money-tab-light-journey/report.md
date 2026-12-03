@@ -2,7 +2,7 @@
 
 Date: 2026-12-03 · Author/reviewer: Claude
 Repository: app · Reviewed commit: 3f237dde9cec4532d503b59c989a408174e37041
-Code: r44 · Pillar: everywhere · Status: audited; waiting for the owner's pick of P1–P5
+Code: r50 · Pillar: everywhere · Status: audited; waiting for the owner's pick of P1–P5
 
 First round of the owner's phone polish pass (owner decision "Phone polish pass", `ai/PROJECT_OVERVIEW.md`, 2026-12-03). Each phone tab is judged by what the user comes to do, how many taps that takes, which words and charts carry nothing, and how it looks. Up to five fixes, which the owner approves before any code. The status bar is fixed separately (BV-11Q).
 

@@ -40,6 +40,21 @@ def test_repeat_until_changed(b):
     assert line(c.budgets.month_view("2026-10", schedule=c.schedules.view()), "EXP.PERSONAL.FOOD").budget == Decimal("7000")
 
 
+def test_month_view_is_isolated_and_refreshes_after_a_limit_change(b):
+    from lightning.core.memo import request_cache
+
+    c, _, ids = b
+    month, code = "2026-07", "EXP.PERSONAL.FOOD"
+    with request_cache(c.db):
+        schedule = c.schedules.view()
+        c.budgets.set_budget(ids[code], month, "6000", schedule=schedule)
+        view = c.budgets.month_view(month, schedule=schedule)
+        line(view, code).budget = Decimal("1")
+        assert line(c.budgets.month_view(month, schedule=schedule), code).budget == Decimal("6000")
+        c.budgets.set_budget(ids[code], month, "7000", schedule=schedule)
+        assert line(c.budgets.month_view(month, schedule=schedule), code).budget == Decimal("7000")
+
+
 def test_this_month_only(b):
     c, _, ids = b
     c.budgets.set_budget(ids["EXP.PERSONAL.FOOD"], "2026-07", "6000", schedule=c.schedules.view())

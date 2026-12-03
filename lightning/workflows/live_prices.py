@@ -181,11 +181,15 @@ def link_funds(work: Plan, instruments) -> list[Want]:
         by_name.setdefault(fund_name(instrument.name), []).append(instrument.key)
     matched = []
     names = {instrument.key: instrument.name for instrument in instruments}
+    listed = {instrument.key: instrument for instrument in instruments}
     reviewed = fund_links()
     for want in work.unlinked:
         linked = f"EG:FUND:{reviewed[want.ticker.upper()]}" if want.ticker.upper() in reviewed else ""
         keys = [linked] if linked in names else by_name.get(fund_name(want.name), [])
         if len(keys) == 1 and want.asset_id not in work.linked:
+            if want.currency and listed[keys[0]].currency != want.currency:
+                work.other_currency.append(want.name)
+                continue
             want.key, work.linked[want.asset_id] = keys[0], keys[0]
             work.wants.append(want)
             matched.append(want)
@@ -254,7 +258,7 @@ def plan(c, on: date, now: datetime | None = None) -> Plan:
             continue
         found = instrument_key(asset)
         if found is None and asset.code.startswith("FND:"):
-            result.unlinked.append(Want(asset.id, asset.name, "", "eg-funds", month_ends, ticker=asset.ticker))
+            result.unlinked.append(Want(asset.id, asset.name, "", "eg-funds", month_ends, ticker=asset.ticker, currency=asset.currency))
             continue
         if found is None:
             if month_ends:
@@ -378,7 +382,11 @@ def gather(work: Plan, session=None, now: datetime | None = None, budget: float 
             listing = mubasher.fetch(session)
             navs = {q.key: q for q in listing.quotes}
             by_pack.setdefault("eg-funds", []).extend(link_funds(work, listing.instruments))
+            currencies = {i.key: i.currency for i in listing.instruments}
             for want in by_pack["eg-funds"]:
+                if want.key in currencies and want.currency and currencies[want.key] != want.currency:
+                    work.other_currency.append(want.name)
+                    continue
                 if want.key in navs:
                     keep(want, [navs[want.key]])
         except SourceError:
@@ -444,7 +452,7 @@ def save(c, work: Plan, found: dict, failed: list[str]) -> Report:
         if want.asset_id in work.linked:
             c.assets.link_market(want.asset_id, work.linked[want.asset_id])
             report.linked.append(want.name)
-        elif "Mubasher" not in failed:
+        elif "Mubasher" not in failed and want.name not in work.other_currency:
             report.unmatched.append(want.name)
             if work.closest.get(want.asset_id):
                 report.closest[want.name] = work.closest[want.asset_id]

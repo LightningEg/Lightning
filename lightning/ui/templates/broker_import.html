@@ -25,13 +25,19 @@
     <td>{{ statuses[r.status]|tr(locale) }}{% if r.message %} <small class="muted">{{ r.message|tr(locale) }}</small>{% endif %}</td></tr>{% endfor %}
   </tbody></table></div>
   {% if not posted %}<form method="post" action="/accounts/{{ account.id }}/broker-import"><input type="hidden" name="statement" value="{{ statement_b64 }}"><input type="hidden" name="confirm" value="1">
-    <div class="actions"><button class="btn primary"{% if not result.count('new') %} disabled{% endif %}>{{ 'Record it'|tr(locale) }}</button><a class="btn" href="/accounts/{{ account.id }}">{{ 'Cancel'|tr(locale) }}</a></div>
+    <div class="actions"><button class="btn primary">{{ ('Record it' if result.count('new') else 'Check balances')|tr(locale) }}</button><a class="btn" href="/accounts/{{ account.id }}">{{ 'Cancel'|tr(locale) }}</a></div>
     <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endif %}
 </section>
 {% if posted and positions %}<section class="card">
-  <div class="overview-block-head"><div><h2>{{ ('Positions match' if positions|selectattr('matches')|list|length == positions|length else 'Positions differ')|tr(locale) }}</h2><p>{{ 'Units in the statement’s open positions against this broker on {date}'|tr(locale, date=period_end) }}</p></div></div>
+  <div class="overview-block-head"><div><h2>{{ ('Reported positions checked' if positions_partial else 'Positions match' if positions|selectattr('matches')|list|length == positions|length else 'Positions differ')|tr(locale) }}</h2><p>{{ 'Units in the statement’s open positions against this broker on {date}'|tr(locale, date=period_end) }}</p></div></div>
   {% for p in positions %}<div class="overview-static-row"><span>{{ p.symbol }} <small>{{ p.currency }}</small></span><b>{{ p.ledger|units_of('share') }}{% if not p.matches %} <small>{{ 'statement {units}'|tr(locale, units=p.statement|units_of('share')) }}</small>{% endif %}</b></div>{% endfor %}
 </section>{% endif %}
+{% if posted %}
+{% if positions_partial %}<p>{{ 'Only supported stock and fund rows could be checked.'|tr(locale) }}</p>{% elif not positions %}<p>{{ ('No open positions on either side' if positions_present and period_end else 'Positions unavailable for reconciliation')|tr(locale) }}</p>{% endif %}
+{% if cash %}<section><h2>{{ 'Cash balances'|tr(locale) }}</h2>
+{% for r in cash %}<p>{{ r.currency }} · {{ 'Ledger'|tr(locale) }} {{ r.ledger|money(False, 2) }} · {{ 'Statement'|tr(locale) }} {{ r.statement|money(False, 2) }} · {{ ('Matches' if r.matches else 'Differs')|tr(locale) }}</p>{% endfor %}</section>
+{% else %}<p>{{ 'Native closing cash balances unavailable'|tr(locale) }}</p>{% endif %}
+{% endif %}
 {% if posted %}<div class="actions"><a class="btn primary" href="/accounts/{{ account.id }}">{{ 'Back to {name}'|tr(locale, name=account.name) }}</a></div>{% endif %}
 {% endif %}
 {% endblock %}

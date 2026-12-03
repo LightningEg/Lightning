@@ -470,8 +470,8 @@ def prepare_import(c, data):
         tables[name] = ([fields[h]['name'] for h in chosen], records)
     if problems:
         raise WorkbookProblems(problems)
-    # Workbooks exported before migration 0094 inherit the existing investment defaults.
-    for name in ("holding_cash_shares", "investment_cash_defaults"):
+    # Older workbooks predate investment cash rules and remembered payment matches.
+    for name in ("holding_cash_shares", "investment_cash_defaults", "reopened_payment_matches"):
         tables.setdefault(name, ([field["name"] for field in schema[name]], []))
     missing = set(schema) - set(tables)
     if missing:
