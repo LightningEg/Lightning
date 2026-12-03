@@ -3183,7 +3183,10 @@ a.period-button { display:inline-flex; align-items:center; justify-content:cente
 .main .working-panel.working-pop td.num { text-align:end; font-variant-numeric:tabular-nums; }
 .main .working-panel.working-pop .working-total td { border-top:1px solid var(--line); font-weight:700; }
 .main .working-panel.working-pop .working-eq-line { margin:10px 0 0; color:var(--ink-2); font:500 var(--fs-meta)/1.5 var(--body); }
-.main .working-panel.working-pop .quiet-link { display:inline-block; margin-top:10px; }
+.main .working-panel.working-pop .quiet-link { display:inline-block; margin-top:10px; text-decoration:underline; text-underline-offset:3px; }
+.main .working-panel.working-pop .working-change { margin-top:6px; }
+.main .working-panel.working-pop table th { padding:12px; text-align:start; font:700 14px/1.6 var(--body); color:var(--ink); text-transform:none; letter-spacing:0; border-top:1px solid var(--line); }
+.main .working-panel.working-pop table th.num { text-align:end; font-variant-numeric:tabular-nums; }
 .main .lead-pair .lead-figure { font-size:clamp(34px, 3.4vw, 52px); }
 .main .working-total td { border-top:1px solid var(--line); font-weight:700; color:var(--ink); }
 .working-total td:first-child::before { content: "= "; }
@@ -3544,16 +3547,12 @@ label > .field-note { color:var(--muted); font-size:var(--fs-meta, 12px); margin
 .search-answer-rows li { display:flex; justify-content:space-between; gap:12px; }
 .search-answer .btn { justify-self:start; }
 
-/* NF-12AB3 (A08.1): the headline figure is the control for its working, which opens under it in the same card. */
+/* NF-12AB3, IV-12AS (A08.1): the headline figure is the control for its working, which opens in a pop-up
+   (.working-pop, with Budget's lead above). */
 .main .fig-open { all:unset; cursor:pointer; border-radius:8px; }
 .main .fig-open:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
 
 .main .fig-open:hover .kc-figure, .main .fig-open:hover .lead-figure, .main .overview-headline > .fig-open:hover { text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:4px; }
-.main .working-panel { margin-top:8px; padding-top:8px; border-top:1px solid var(--line); }
-.main .working-panel .working-title { margin:0 0 4px; font:700 var(--fs-meta)/1.4 var(--body); color:var(--ink-2); }
-.main .working-panel table { width:100%; border-collapse:collapse; font:500 var(--fs-2)/1.5 var(--body); color:var(--ink); }
-.main .working-panel td { padding:2px 0; }
-.main .working-panel td.num { text-align:end; font-variant-numeric:tabular-nums; }
 /* Upcoming (NF-7AR): the month's payments on a calendar, weeks from Saturday (A12.1.12). A mark's colour is its
    meaning (A03): to pay is out (Soft rose, beside its name in the day list), late needs you (Strong rose), paid is
    reference, money in is Meadow. The chosen day and the selected chip are Nile; the first short day is Strong rose. */
