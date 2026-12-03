@@ -1507,6 +1507,8 @@ ARABIC_UI = {
     'Free cash': 'النقدية المتاحة',
     'Portfolio value': 'قيمة المحفظة',
     'Holdings after sale (estimate)': 'قيمة الاستثمارات بعد البيع (تقديري)',
+    'Remaining holdings after sale (estimate)': 'قيمة الاستثمارات الباقية بعد البيع (تقديري)',
+    'Sale factors vary by holding': 'معامل البيع بيختلف حسب الاستثمار',
     'If you sold today (estimate)': 'لو بعت النهارده (تقديري)',
     'Money in': 'فلوس داخلة',
     'Money out': 'فلوس خارجة',

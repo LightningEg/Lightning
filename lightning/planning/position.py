@@ -121,6 +121,17 @@ class ClassValue:
         return sum((item.cash_value for item in self.items), ZERO)
 
     @property
+    def remaining_value(self) -> Decimal:
+        return self.value - self.counted_as_cash
+
+    @property
+    def remaining_sale_factor(self) -> Decimal | None:
+        """One rate for the displayed remaining value, or None when redemption terms differ."""
+        factors = {getattr(item, "_realization_factor", self.factor) for item in self.items
+                   if item.value is not None and item.value != item.cash_value}
+        return next(iter(factors), self.factor) if len(factors) <= 1 else None
+
+    @property
     def after_sale_beyond_cash(self) -> Decimal:
         """What the holdings not counted as cash would fetch if sold: If you sold today's share of this class."""
         if not any(item.counts_as_cash for item in self.items):
@@ -323,7 +334,7 @@ class Position:
 
     @property
     def holdings_after_sale_beyond_cash(self) -> Decimal:
-        """Holdings after sale, less those counted as cash (already in Free cash): If you sold today's part."""
+        """Apply sale factors to the value remaining after each holding's cash share is removed."""
         return sum((c.after_sale_beyond_cash for c in self.classes), ZERO)
 
     @property
