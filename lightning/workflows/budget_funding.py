@@ -22,6 +22,12 @@ def _allocate(amount, weights):
     return out
 
 
+def funded_outside(adjustment) -> object:
+    """What an adjustment takes off monthly-plan spending: loan principal, a reserve, and (NF-12AR1) a purchase kept
+    outside the plan."""
+    return adjustment['principal'] + adjustment['reserve'] + adjustment.get('outside', ZERO)
+
+
 class BudgetFunding:
     def __init__(self, db):
         self.db = db
@@ -42,14 +48,16 @@ class BudgetFunding:
             "COALESCE((SELECT SUM(l.amount_e6) FROM reserve_transaction_links l "
             "WHERE l.transaction_id=t.id),0) AS reserve_e6, "
             "COALESCE((SELECT SUM(p.principal_e6) FROM loan_extra_payments p "
-            "WHERE p.transaction_id=t.id AND p.due_date IS NULL),0) AS principal_e6 "
+            "WHERE p.transaction_id=t.id AND p.due_date IS NULL),0) AS principal_e6, "
+            "EXISTS(SELECT 1 FROM budget_outside_plan o WHERE o.transaction_id=t.id) AS outside "
             "FROM transactions t JOIN ledger_entries le ON le.transaction_id=t.id "
             "JOIN categories c ON c.id=le.category_id WHERE t.status='POSTED' "
             "AND le.owner_id IS NULL AND le.effect IN ('INFLOW','OUTFLOW') "
             "AND le.amount_base_e6<0 AND c.code!='EXP.SYSTEM.CUSTODY' "
             "AND t.id IN (SELECT transaction_id FROM reserve_transaction_links "
-            "UNION SELECT transaction_id FROM loan_extra_payments WHERE due_date IS NULL)")
-        wanted, dates = {}, {}
+            "UNION SELECT transaction_id FROM loan_extra_payments WHERE due_date IS NULL "
+            "UNION SELECT transaction_id FROM budget_outside_plan)")
+        wanted, dates, outside = {}, {}, set()
         categories = defaultdict(lambda: defaultdict(int))
         for row in rows:
             _, spent = flow_of(row['effect'], from_e6(row['amount_base_e6']),
@@ -58,6 +66,8 @@ class BudgetFunding:
                 continue
             txn_id = row['id']
             wanted[txn_id] = (int(row['principal_e6']), int(row['reserve_e6']))
+            if row['outside']:
+                outside.add(txn_id)
             dates[txn_id] = row['date']
             categories[txn_id][row['category_id']] -= row['amount_base_e6']
         result = {}
@@ -72,10 +82,27 @@ class BudgetFunding:
             remaining_weights = {cid: amount - principal_parts[cid] for cid, amount in amounts.items()}
             reserve_parts = _allocate(reserve, remaining_weights)
             for cid in amounts:
+                # NF-12AR1: a purchase kept outside its month's plan funds the rest of each line outside it.
+                rest = amounts[cid] - principal_parts[cid] - reserve_parts[cid] if txn_id in outside else 0
                 result[(dates[txn_id], txn_id, cid)] = {'principal': from_e6(principal_parts[cid]),
-                                         'reserve': from_e6(reserve_parts[cid])}
+                                         'reserve': from_e6(reserve_parts[cid]), 'outside': from_e6(rest)}
         result.update(self._refunds_to_reserves())
+        result.update(self._refunds_outside_plan())
         return result
+
+    def _refunds_outside_plan(self):
+        """NF-12AR1: money back for a purchase kept outside the plan stays outside it too, so its month's plan
+        spending is not reduced twice: a negative outside adjustment over the refund's lines in the purchase's
+        categories."""
+        rows = self.db.all(
+            "SELECT t.id,t.date,le.category_id,SUM(le.amount_base_e6) total_e6 FROM transactions t "
+            "JOIN ledger_entries le ON le.transaction_id=t.id JOIN refund_links rl ON rl.refund_id=t.id "
+            "JOIN budget_outside_plan o ON o.transaction_id=rl.expense_id "
+            "WHERE t.status='POSTED' AND le.owner_id IS NULL AND le.effect IN ('INFLOW','OUTFLOW') "
+            "AND le.amount_base_e6>0 AND le.category_id IN (SELECT category_id FROM ledger_entries "
+            "WHERE transaction_id=rl.expense_id) GROUP BY t.id,le.category_id")
+        return {(row['date'], int(row['id']), int(row['category_id'])):
+                {'principal': ZERO, 'reserve': ZERO, 'outside': -from_e6(int(row['total_e6']))} for row in rows}
 
     def _refunds_to_reserves(self):
         """NF-12AK4 (owner, 2026-11-13): money back for a reserve-funded purchase returns to the reserve first, so the
@@ -101,12 +128,12 @@ class BudgetFunding:
         for refund_id, lines in weights.items():
             amount = min(back[refund_id], sum(lines.values()))
             for cid, part in _allocate(amount, lines).items():
-                result[(dates[refund_id], refund_id, cid)] = {'principal': ZERO, 'reserve': -from_e6(part)}
+                result[(dates[refund_id], refund_id, cid)] = {'principal': ZERO, 'reserve': -from_e6(part), 'outside': ZERO}
         return result
 
     def by_category(self, start, end):
-        totals = defaultdict(lambda: {'principal': ZERO, 'reserve': ZERO})
+        totals = defaultdict(lambda: {'principal': ZERO, 'reserve': ZERO, 'outside': ZERO})
         for (_, cid), amounts in self.adjustments(start, end).items():
-            for key in ('principal', 'reserve'):
-                totals[cid][key] += amounts[key]
+            for key in ('principal', 'reserve', 'outside'):
+                totals[cid][key] += amounts.get(key, ZERO)
         return dict(totals)

@@ -3821,3 +3821,8 @@ html:not(.phone) .main .field:has(> #rate_kind) { grid-column:span 2; }
 .main .budget-afford .money-input { width:140px; }
 .main .budget-answers .afford-answer { margin:0; }
 .main .budget-afford-more { display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px; margin-inline-start:6px; font-weight:400; }
+
+/* NF-12AR1: It was a one-off, each choice one row with its button (guideline A10 rows). */
+.main .one-off-choice{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.main .one-off-choice p{margin:4px 0 0}
+.main .one-off .btn.quiet{align-self:flex-start}

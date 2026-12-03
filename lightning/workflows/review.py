@@ -581,6 +581,15 @@ class ReviewInbox:
             item["glance"] = glance(row["name"], item["action"], row["amount"],
                                    "may run out around day {n}" if row["may"] else "runs out around day {n}", n=row["day"])
             found.append(item)
+        for row in c.budgets.large_purchases(month, on)[:UNUSUAL_SHOWN]:  # NF-12AR1: It was a one-off
+            found.append({"label": f"A {fmt(row['amount'], 0)} purchase in {row['category']}"
+                                   + (f" at {row['name']}" if row["name"] else ""),
+                          "detail": "Was it a one-off? Pay it from a reserve, or keep it outside this month’s plan "
+                                    "and your averages.",
+                          "href": f"/budget/one-off?transaction_id={row['transaction_id']}&month={month}",
+                          "popup": True, "action": "It was a one-off", "priority": 2,
+                          "source_version": f"one-off:{row['transaction_id']}",
+                          "glance": glance(row["category"], "It was a one-off", row["amount"], "this month")})
         for row in c.budgets.unusual_purchases(month)[:UNUSUAL_SHOWN]:  # NF-12AK5
             found.append({"label": f"{row['category']}'s average includes a {fmt(row['amount'], 0)} purchase on "
                                    f"{_day_name(row['date'], on)}",

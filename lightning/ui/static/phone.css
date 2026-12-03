@@ -1836,3 +1836,6 @@ html.phone .phone-content .budget-answers { display: grid; gap: 10px; margin: 12
 .budget-answers .budget-afford-more { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; font-weight: 400; }
 html.phone .phone-content .budget-answers { padding: 0 4px; }
 .budget-answers .budget-afford .money-input { width: 100%; min-width: 0; }
+
+/* NF-12AR1: It was a one-off; the way back sits apart from the choices. */
+html.phone .phone-content > .btn.quiet{margin-top:16px}

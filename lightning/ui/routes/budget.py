@@ -979,7 +979,7 @@ def unspent_goes(view) -> dict | None:
     own = [line for section in view.sections for line in section.lines if line.direct is not None]
     if not own:
         return None
-    carrying = sum(1 for line in own if line.carryover_enabled)
+    carrying = sum(1 for line in own if line.carryover_enabled)  # not money: a count of categories
     kind = "none" if not carrying else "all" if carrying == len(own) else "some"
     return {"kind": kind, "n": carrying, "of": len(own)}
 
@@ -994,3 +994,41 @@ def afford_on_budget(c, request) -> dict:
     forecast = c.forecaster.forecast()
     afford, error, plan_url = _afford_answer(c, request, raw, forecast, today())
     return {"afford_amount": raw, "afford": afford, "afford_error": error, "afford_plan_url": plan_url}
+
+
+@router.get("/one-off")
+async def one_off_sheet(request: Request):
+    """It was a one-off (NF-12AR1, owner 2026-12-03): the purchase and its two choices, a reserve that can pay it or
+    keeping it outside this month's plan and the averages. Nothing changes until one is chosen."""
+    c = container(request)
+    month = str(request.query_params.get("month", month_of(today())))
+    try:
+        parse_month(month)
+        txn = c.transactions.get(int(str(request.query_params.get("transaction_id", ""))))
+    except (LightningError, ValueError):
+        return redirect(f"/budget?month={month}", "That purchase no longer exists.")
+    row = next((r for r in c.budgets.large_purchases(month, today()) if r["transaction_id"] == txn.id), None)
+    if row is None:
+        return redirect(f"/budget?month={month}", "That purchase is already handled.")
+    reserves = [r for r in c.reserves.list_active() if not r.get("planned_item_id") and r["effective_allocated"] >= row["amount"]]
+    return render(request, "budget/one_off.html", month=month, purchase=row, reserves=reserves,
+                  back=f"/budget?month={month}")
+
+
+@router.post("/outside-plan")
+async def keep_outside_plan(request: Request):
+    """NF-12AR1: keep one purchase outside its month's plan and the averages (``outside=1``), or count it again."""
+    c = container(request)
+    form = await request.form()
+    month = str(form.get("month", month_of(today())))
+    outside = str(form.get("outside", "1")) == "1"
+    try:
+        parse_month(month)
+        with settled_save(request, c):
+            c.budgets.set_outside_plan(int(str(form.get("transaction_id", ""))), outside)
+    except ValueError:
+        return redirect(f"/budget?month={month}", "Choose a purchase.")
+    except LightningError as exc:
+        return redirect(f"/budget?month={month}", exc.message)
+    return redirect(f"/budget?month={month}", "Kept outside this month’s plan and your averages. It still counts in "
+                    "Spending and cash flow." if outside else "Counted in this month’s plan again.")

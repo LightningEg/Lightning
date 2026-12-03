@@ -19,4 +19,6 @@ Everything is a suggestion the person confirms (owner, 2026-11-09).
 ## 12AR1 It was a one-off · M · #829
 An overspend row offers *It was a one-off*: pay it from a reserve, or keep that purchase out of this month's limit and the averages (as the averages' outlier prompt does). Done when a 25,000 fridge in Shopping can be marked one-off from Budget in two taps and Budget's figures move by exactly that amount.
 
+Owner, 2026-12-03: *It was a one-off* offers two choices on the purchase: pay it from a reserve, or keep it outside this month's plan and the averages with a new per-purchase flag (migration 0096); it stays in Spending and cash flow.
+
 Done: 12AR2 (where unspent money goes), 12AR3 (Can I afford this? on Budget), 12AR4 (one-tap cover), owner sign-off 2026-12-03; tests/test_budget_answers.py.

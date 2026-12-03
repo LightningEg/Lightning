@@ -8,6 +8,7 @@ from datetime import date, timedelta
 from decimal import ROUND_DOWN, ROUND_UP, Decimal
 from typing import Protocol
 
+from lightning.workflows.budget_funding import funded_outside
 from lightning.core.dates import add_months, fmt_date, month_of, parse_date, parse_month, today
 from lightning.core.errors import ValidationError
 from lightning.core.figures import label
@@ -295,7 +296,7 @@ class CashForecaster:
                 continue
             key = (line["transaction_id"], line["category_id"])
             adjustment = adjustments.get(key) if line["value"] and key not in deducted else None  # a refund's is negative (NF-12AK4)
-            amount = line["value"] - (adjustment["principal"] + adjustment["reserve"] if adjustment else ZERO)
+            amount = line["value"] - (funded_outside(adjustment) if adjustment else ZERO)
             if adjustment:
                 deducted.add(key)
             yield line["date"], line["category_id"], amount

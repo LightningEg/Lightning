@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
+from lightning.workflows.budget_funding import funded_outside
 import math
 from datetime import date, timedelta
 import json
@@ -477,6 +478,32 @@ class BudgetService:
                 self.db.execute("DELETE FROM budget_estimate_exclusions WHERE transaction_id=?", (transaction_id,))
         return True
 
+    def outside_plan_ids(self) -> frozenset[int]:
+        """NF-12AR1: expenses kept outside their month's plan. This service is the only writer of
+        ``budget_outside_plan``; funding (workflows.budget_funding) takes them off monthly-plan spending."""
+        return frozenset(int(row["transaction_id"]) for row in self.db.all("SELECT transaction_id FROM budget_outside_plan"))
+
+    def set_outside_plan(self, transaction_id: int, outside: bool) -> bool:
+        """It was a one-off (NF-12AR1, owner 2026-12-03): keep one expense outside its month's plan and the averages,
+        or count it in both again. Spending and cash flow count it either way. Returns whether anything changed."""
+        transaction_id = int(transaction_id)
+        if not self.db.scalar("SELECT 1 FROM transactions WHERE id=?", (transaction_id,)):
+            raise NotFoundError("That transaction no longer exists.")
+        current = transaction_id in self.outside_plan_ids()
+        if bool(outside) == current:
+            return False
+        with self.db.transaction(undo_label="Keep outside the plan" if outside else "Count in the plan"):
+            if outside:
+                if not self.can_leave_out(transaction_id):
+                    raise ValidationError("Only an expense can be kept outside the plan.")
+                stamp = now_iso()
+                self.db.execute("INSERT INTO budget_outside_plan(transaction_id,created_at,updated_at) VALUES(?,?,?)",
+                                (transaction_id, stamp, stamp))
+            else:
+                self.db.execute("DELETE FROM budget_outside_plan WHERE transaction_id=?", (transaction_id,))
+            self.set_left_out(transaction_id, outside)
+        return True
+
     def budgeting_income(self, month: str, *, schedule: ScheduleView) -> Decimal | None:
         """Average monthly income for a month's budget (see income_average)."""
         return self.income_average(month, schedule=schedule).amount
@@ -943,6 +970,47 @@ class BudgetService:
                 found[cid] = row | {"window_total": total, "category": self.categories.get(cid).name}
         return sorted(found.values(), key=lambda row: -row["amount"])
 
+    def large_purchases(self, month: str, on) -> list[dict]:
+        """It was a one-off (NF-12AR1): this month's purchases, up to ``on``, that make up more than half of their
+        category's spending over the three completed months before plus this month, from UNUSUAL_PURCHASE_FLOOR up
+        (a 25,000 fridge beside a few hundred a month). A purchase already kept outside the plan or left out of
+        estimates, paid by a scheduled bill or funded from a reserve or a loan is never offered. Largest first, one
+        per category."""
+        first, last = parse_month(month)
+        last = min(last, on)
+        basis = self._completed_months(month, 3)
+        totals: dict[int, Decimal] = {}
+        for m in basis:
+            for cid, value in m.items():
+                totals[cid] = totals.get(cid, ZERO) + value
+        skip = set(self.left_out_ids()) | set(self.outside_plan_ids()) | {int(row["transaction_id"]) for row in self.db.all(
+            "SELECT transaction_id FROM planned_payments WHERE transaction_id IS NOT NULL "
+            "UNION SELECT transaction_id FROM reserve_transaction_links "
+            "UNION SELECT transaction_id FROM loan_extra_payments")}
+        investment = self._investment_ids()
+        purchases: dict[tuple[int, int], dict] = {}
+        now: dict[int, Decimal] = {}
+        for line in self.reporting.spending_lines(first, last):
+            txn, cid = line["transaction_id"], line["category_id"]
+            if cid in investment or line["value"] <= ZERO:
+                continue
+            now[cid] = now.get(cid, ZERO) + line["value"]
+            if txn in skip:
+                continue
+            row = purchases.setdefault((txn, cid), {"transaction_id": txn, "category_id": cid, "date": line["date"],
+                                                    "name": line["counterparty"] or line["description"] or "",
+                                                    "amount": ZERO})
+            row["amount"] += line["value"]
+        found: dict[int, dict] = {}
+        for row in purchases.values():
+            cid = row["category_id"]
+            total = totals.get(cid, ZERO) + now.get(cid, ZERO)
+            if row["amount"] < UNUSUAL_PURCHASE_FLOOR or row["amount"] * 2 <= total:
+                continue
+            if cid not in found or row["amount"] > found[cid]["amount"]:
+                found[cid] = row | {"category": self.categories.get(cid).name}
+        return sorted(found.values(), key=lambda row: -row["amount"])
+
     def tree_ids(self, category_id: int) -> set[int]:
         """A category and every category under it."""
         return {int(category_id)} | {c.id for c in self.categories.descendants(category_id)}
@@ -969,7 +1037,7 @@ class BudgetService:
         gross = self.owned_spending(start, end)
         for cid, adjustment in self.funding.by_category(start, end).items():
             if cid in gross:
-                gross[cid] -= adjustment["principal"] + adjustment["reserve"]
+                gross[cid] -= funded_outside(adjustment)
         return gross
 
     def _investment_ids(self) -> set[int]:
@@ -1115,7 +1183,7 @@ class BudgetService:
                 adjustment = funding.pop(key, None) if line["transaction_id"] is not None else None
                 if adjustment:
                     excluded_funding[cid] = excluded_funding.get(cid, ZERO) + min(
-                        max(line["amount"], ZERO), adjustment["principal"] + adjustment["reserve"])
+                        max(line["amount"], ZERO), funded_outside(adjustment))
         for cid, amount in taken.items():
             basis[cid] = basis.get(cid, ZERO) - amount + excluded_funding.get(cid, ZERO)
             moved.add(cid)

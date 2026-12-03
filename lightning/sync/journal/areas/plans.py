@@ -6,7 +6,8 @@ preview is refused. Automatic plan matching runs only through home automation.
 from .spec import AMOUNT, DATE, FLAG, INT, LONG, MONTH, RATE, TEXT, Command, choice, items, listof, optional, ref
 
 TABLES = ("planned_items", "planned_payments", "loan_extra_payments", "installment_purchases", "budgets",
-          "budget_carryover", "budget_carryover_resets", "cash_funding", "budget_estimate_dates", "budget_estimate_exclusions")
+          "budget_carryover", "budget_carryover_resets", "cash_funding", "budget_estimate_dates", "budget_estimate_exclusions",
+          "budget_outside_plan")
 
 PLAN = dict(kind=choice("BILL", "SUBSCRIPTION", "INCOME", "LOAN"), name=TEXT, amount=AMOUNT,
             frequency=choice("ONCE", "WEEKLY", "MONTHLY", "QUARTERLY", "YEARLY"), interval_count=INT, start_date=DATE,
@@ -104,6 +105,9 @@ COMMANDS = {
         dict(transaction_id=ref("transactions"), estimate_date=optional(DATE)), target=("budget_estimate_dates", ("transaction_id",))),
     "budgets.set_left_out": Command("budgets.set_left_out", dict(transaction_id=ref("transactions"), left_out=FLAG),
                                     target=("transactions", "transaction_id")),
+    # NF-12AR1: one expense kept outside its month's plan and the averages; its row is keyed by the transaction.
+    "budgets.set_outside_plan": Command("budgets.set_outside_plan", dict(transaction_id=ref("transactions"), outside=FLAG),
+                                        target=("transactions", "transaction_id")),
     "budgets.restore_rows": Command("budgets.restore_rows", dict(category_ids=listof(ref("categories")), rows=BUDGET_ROW)),
     "funding.apply": Command("funding.apply", dict(
         fingerprint=TEXT, amounts=items(category=ref("categories"), amount=TEXT),
