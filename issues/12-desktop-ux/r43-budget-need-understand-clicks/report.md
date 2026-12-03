@@ -154,3 +154,5 @@ after a full month closes (the month-end review).
 ## Dated follow-ups
 
 Append dated dispositions here; keep the findings above as written.
+
+- **2026-12-03, owner:** build all five, budget first, less important items parked. A = IV-12AN (#824): *Left in plan* and *Left for everyday* side by side at equal size. B = IV-12AO (#825), C = BV-12AP (#826), D = IV-12AQ (#827), E = NF-12AR (#828, steps #829-#832). The decimals point (U4) was raised on #822 and #823 for their author. Mockups: Budget on PC and phone.
