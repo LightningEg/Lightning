@@ -27,7 +27,10 @@ def test_prices_are_read_once_per_asset_and_answer_by_date(c, setup):
     try:
         with request_cache(c.db):
             cached = {day: q.latest_price(comi.id, day) for day in plain}
-            assert len(reads) == 1  # four dates, one read
+            edited = q.latest_price(comi.id, "2026-09-10")
+            edited["price_e6"] = 0
+            assert q.latest_price(comi.id, "2026-09-10")["price_e6"] == 90_000_000
+            assert len(reads) == 1  # repeated dates and caller edits keep using the same history
             c.assets.set_price(comi.id, "2026-09-20", "100")
             assert q.latest_price(comi.id, "2026-09-30")["price_e6"] == 100_000_000  # a write inside is seen
     finally:

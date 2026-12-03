@@ -55,6 +55,8 @@ COMMANDS = {
     "investments.add_holding": Command("investments.add_holding", dict(
         account_id=ref("accounts"), asset_id=ref("financial_assets"), quantity=RATE, total_cost=AMOUNT,
         date=optional(DATE), notes=LONG, owner_id=optional(ref("counterparties"))), creates="transactions"),
+    "investments.set_dividend_tax": Command("investments.set_dividend_tax", dict(txn_id=ref("transactions"), tax=AMOUNT),
+                                             target=TXN),
     "investments.update": Command("investments.update", EDIT, target=TXN),
     "investments.broker_fee": Command("investments.broker_fee", dict(
         date=DATE, account_id=ref("accounts"), amount=AMOUNT, notes=LONG), creates="transactions"),

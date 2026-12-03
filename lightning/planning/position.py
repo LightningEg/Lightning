@@ -121,6 +121,17 @@ class ClassValue:
         return sum((item.cash_value for item in self.items), ZERO)
 
     @property
+    def remaining_value(self) -> Decimal:
+        return self.value - self.counted_as_cash
+
+    @property
+    def remaining_sale_factor(self) -> Decimal | None:
+        """One rate for the displayed remaining value, or None when redemption terms differ."""
+        factors = {getattr(item, "_realization_factor", self.factor) for item in self.items
+                   if item.value is not None and item.value != item.cash_value}
+        return next(iter(factors), self.factor) if len(factors) <= 1 else None
+
+    @property
     def after_sale_beyond_cash(self) -> Decimal:
         """What the holdings not counted as cash would fetch if sold: If you sold today's share of this class."""
         if not any(item.counts_as_cash for item in self.items):
@@ -323,7 +334,7 @@ class Position:
 
     @property
     def holdings_after_sale_beyond_cash(self) -> Decimal:
-        """Holdings after sale, less those counted as cash (already in Free cash): If you sold today's part."""
+        """Apply sale factors to the value remaining after each holding's cash share is removed."""
         return sum((c.after_sale_beyond_cash for c in self.classes), ZERO)
 
     @property
@@ -382,6 +393,13 @@ def net_worth_bridge(change: Decimal | None, net_flow: Decimal, report: dict) ->
             "change": change}
 
 
+def whole_bridge_parts(bridge: dict) -> dict:
+    """Whole-unit display rows that reconcile to the displayed change. The source bridge keeps its precision."""
+    keys = ("net_flow", "market_moves", "other_changes")
+    amounts = round_to_total([bridge[key] for key in keys], bridge["change"])
+    return dict(zip(keys, amounts))
+
+
 class PositionService:
     def __init__(self, reporting, assets, investments, money_from_others, reserves, planning, deposits=None):
         self.reporting = reporting
@@ -401,8 +419,7 @@ class PositionService:
         """Owned units and value per holding (not cash), after money held for others."""
         day = fmt_date(as_of) if isinstance(as_of, date) else str(as_of)
         rows, unvalued = self.reporting.holdings(day)
-        custody = {(r["account_id"], r["asset_id"]): r["units"]
-                   for r in self.money_from_others.investment_positions(day)}
+        custody = self.money_from_others.investment_units_by_holding(day)
         rules = self.assets.holding_cash_rules(day)
         result = []
         for row in rows:
@@ -511,12 +528,12 @@ class PositionService:
         Returns (change, reason); change is None, with the reason, when a valuation is missing."""
         start_day, end_day = parse_date(start), parse_date(end)
         closing = self.reporting.net_worth(fmt_date(end_day))
-        if closing.unvalued:
+        if closing.unvalued and self.reporting.owned_valuation_gaps(closing.as_of):
             return None, "A required valuation is missing from the ending position."
         if since_first_record and not self.reporting.first_activity_date():
             return None, "No recorded position is available for comparison."
         opening = self.reporting.net_worth(fmt_date(start_day - timedelta(days=1)))
-        if opening.unvalued:
+        if opening.unvalued and self.reporting.owned_valuation_gaps(opening.as_of):
             return None, ("The first recorded position is missing a required valuation." if since_first_record
                           else "The position immediately before this period is missing a required valuation.")
         # Opening balances recorded inside the period were already yours: not a change.
@@ -534,7 +551,7 @@ class PositionService:
         start_day, end_day = parse_date(start), parse_date(end)
         closing = self.at(end_day)
         opening = self.at(start_day - timedelta(days=1))
-        if closing.unvalued or opening.unvalued:
+        if any(pos.unvalued and self.reporting.owned_valuation_gaps(pos.as_of) for pos in (closing, opening)):
             return None
         karat = Decimal(21) / Decimal(24)
         recorded = self.reporting.opening_balances_between(start_day, end_day)
@@ -549,12 +566,12 @@ class PositionService:
         valuation is missing at either end."""
         start_day, end_day = parse_date(start), parse_date(end)
         closing = self.at(end_day)
-        if closing.unvalued:
+        if closing.unvalued and self.reporting.owned_valuation_gaps(closing.as_of):
             return None, "A required valuation is missing from the ending position."
         if since_first_record and not self.reporting.first_activity_date():
             return None, "No recorded position is available for comparison."
         opening = self.at(start_day - timedelta(days=1))
-        if opening.unvalued:
+        if opening.unvalued and self.reporting.owned_valuation_gaps(opening.as_of):
             return None, ("The first recorded position is missing a required valuation." if since_first_record
                           else "The position immediately before this period is missing a required valuation.")
         return closing.net_worth - opening.net_worth - self.reporting.opening_balances_between(start_day, end_day), ""

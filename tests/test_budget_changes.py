@@ -135,7 +135,9 @@ def test_one_overspend_points_to_one_confirmed_budget_decision(c, setup, phone):
     assert not any(r.get("overspend_id") for r in inbox.changes(TODAY) + inbox.items(TODAY))
     assert limits() == (100, 15)
     inbox.decide(row["review_id"], "restore", TODAY)
-    client.post("/budget/move", data={"month": month, "to": food, "cover_choice": choice})
+    result = client.post("/budget/move", data={"month": month, "to": food, "cover_choice": choice},
+                         follow_redirects=False)
+    assert result.headers["location"].endswith(f"#overspend-{food}")
     assert limits() == (115, 0)
     remaining, = [r for r in inbox.changes(TODAY) if r.get("overspend_id")]
     assert remaining["glance"]["amount"] == 7 and "cover=1" not in remaining["href"]

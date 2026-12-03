@@ -196,7 +196,7 @@ Every figure a screen shows is listed here once. **From** says which layer its i
 | **Typical move** | How much a holding's month-end price usually moves in a month: the spread (standard deviation) of its monthly price changes, once there are three. | Read directly from the ledger | `investments.journey.holding_history` |
 | **Fall from its high** | How far a holding's month-end price sits below the highest month-end price before it, in percent. | Read directly from the ledger | `investments.journey.holding_history` |
 | **Average cost** | What you paid for each unit you still hold, fees included. | Cost ÷ Units | `investments.domain.Position.average_cost` |
-| **Growth** | Net gain or loss as a share of what the portfolio started the period with, plus money added. | Net gain or loss ÷ (Portfolio value at the start + Money added) | `investments.report.period_growth` |
+| **Time-weighted return** | Portfolio performance including brokerage cash. Compound the interval returns between external flows at each day’s close. | Read directly from the ledger | `investments.report.period_performance` |
 | **Average rate** | What each unit of a foreign currency you still hold cost you, in the profile currency: conversions count at the rate you got, money in at the day’s rate, and money out takes units at this rate. | Read directly from the ledger | `reporting.fx_positions.Position.average_rate` |
 | **Unrealized FX gain** | Today’s value of the foreign money you hold minus what it cost: the exchange-rate gain or loss not yet locked in. | Read directly from the ledger | `reporting.fx_positions.Position.unrealized` |
 | **Realized FX gain** | For foreign money that left in the period (spent or converted), what it fetched minus what it cost at the average rate. | Read directly from the ledger | `reporting.fx_positions.Position.realized` |
@@ -251,8 +251,9 @@ Every figure a screen shows is listed here once. **From** says which layer its i
 | **Loan payments to income** | The share of your income that goes to loan payments, counting only loans with payments still to make. | Loan payments a month ÷ Average monthly income | `planning.health.Ratio.percent` |
 | **Fixed costs to income** | The share of your income already promised to bills, subscriptions and loan payments. | (Bills and subscriptions a month + Loan payments a month) ÷ Average monthly income | `planning.health.Ratio.percent` |
 | **Free cash** | Money available after reserves and bills due. Includes cash in spendable accounts and the share of investments you have chosen to redeem if needed. | Cash you own − Kept apart + Counted as cash − Reserves − Bills due + Bill cash already set aside | `planning.position.Position.free_cash` |
-| **Holdings after sale (estimate)** | What your holdings, deposits included, might fetch if sold or cashed in today, after each class's sale factor. CDs before their earliest withdrawal count 0; early-redeemable CDs count their balance × the CD sale factor; matured CDs count their balance. | Σ Holdings value of each class × its sale factor | `planning.position.Position.holdings_after_sale` |
-| **If you sold today (estimate)** | Free cash plus what your holdings might fetch. | Free cash + Holdings after sale (estimate) | `planning.position.Position.if_you_sold_today` |
+| **Holdings after sale (estimate)** | What your holdings, deposits included, might fetch if sold or cashed in today, after each class's sale factor. CDs before their earliest withdrawal count 0; early-redeemable CDs count their balance × the CD sale factor; matured CDs count their balance. | Σ Holdings value of each holding × its sale factor | `planning.position.Position.holdings_after_sale` |
+| **Remaining holdings after sale (estimate)** | Estimated proceeds from the portion of each owned holding outside Free cash, using its applicable sale factor. | Σ (Holdings value − Counted as cash) of each holding × its sale factor | `planning.position.Position.holdings_after_sale_beyond_cash` |
+| **If you sold today (estimate)** | Free cash already includes the share of investments you count as cash at full value. Add cash kept apart and the estimated sale proceeds from the remaining holdings. | Free cash + Kept apart + Remaining holdings after sale (estimate) | `planning.position.Position.if_you_sold_today` |
 | **Zakatable wealth** | What zakat is worked out on: what you hold, less the debts due now. | Cash you own + Deposits + Gam'eya paid in + Shares and funds + Gold held as savings + Gold you wear − Debts due now − Gam'eya instalments due now | `zakat.Assessment.zakatable_wealth` |
 | **Zakat due** | An estimate by the common rule, for a scholar to confirm: the zakat rate of Zakatable wealth when it is at or above the Nisab, else nothing. | Zakatable wealth × Zakat rate | `zakat.Assessment.zakat_due` |
 | **Still to pay** | What is left of Zakat due after what you paid this zakat year; never below zero. | Zakat due − Paid this zakat year | `zakat.Assessment.still_to_pay` |
@@ -294,7 +295,7 @@ Forms that record values use the same field names everywhere.
 | **Payments left / Number of payments** | Plan | How many loan payments; counted from the first due date. | — |
 | **Amount set aside** | Plan | Cash assigned to a reserve. It stays in your account. | Cash reserved, Cash assigned |
 | **Target amount** | Plan | What a reserve is saving towards. | — |
-| **Sale factor** | Plan | The share of a class's value you expect if you sold today (95% when not set). | Liquidation factor |
+| **Sale factor** | Plan | The share of its value a holding could fetch today. Classes inherit a parent setting. Without a setting the default is 95%, or 0% for real estate. Certificate redemption terms and savings circles have their own rules. | Liquidation factor |
 
 ### Retired names
 
@@ -531,6 +532,7 @@ Asset class and exposure are separate. **Risk level** (Low, Medium or High risk)
 | Free cash | النقدية المتاحة |
 | Portfolio value | قيمة المحفظة |
 | Holdings after sale (estimate) | قيمة الاستثمارات بعد البيع (تقديري) |
+| Remaining holdings after sale (estimate) | قيمة الاستثمارات الباقية بعد البيع (تقديري) |
 | If you sold today (estimate) | لو بعت النهارده (تقديري) |
 | Zakat | الزكاة |
 | Zakat day | يوم الزكاة |

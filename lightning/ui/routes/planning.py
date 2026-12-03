@@ -9,13 +9,14 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Request
 
 from lightning.categories.domain import Direction, Movement
-from lightning.core.dates import WEEK_STARTS, fmt_date, month_of, parse_date, parse_month, today
+from lightning.core.dates import WEEK_STARTS, fmt_date, month_of, parse_month, today
 from lightning.core.errors import LightningError, ValidationError
 from lightning.core.figures import label
 from lightning.core.money import ZERO, fmt, to_decimal
 from lightning.core.plural import counted
 from lightning.planning.domain import (FREQUENCY_LABELS, KIND_LABELS, RECURRING_KINDS, WEEKEND_MOVE_LABELS, Frequency,
                                        PaymentStatus, PlanKind, WeekendMove)
+from lightning.planning.afford import plan_tradeoff
 from lightning.planning.bill_state import CATCH_UP_FROM, late_payments
 from lightning.planning.forecast import forecast_end
 from lightning.planning.schedule import describe
@@ -154,17 +155,20 @@ async def plan_page(request: Request):
     status = page_status.cash_plan(forecast.safe_to_spend, forecast.next_income_date, has_income)
     calendar_view = _upcoming_context(c, request, day, "/plan", follow_pay=True)
     calendar_view.pop("lead"), calendar_view.pop("answer")  # the Plan page has its own Lead and answer
-    afford, afford_error, afford_plan_url = None, "", ""
+    afford, afford_error, afford_plan_url, afford_on = None, "", "", None
     raw_afford = request.query_params.get("afford", "").strip()
     if raw_afford:
-        afford, afford_error, afford_plan_url = _afford_answer(c, request, raw_afford, forecast, day)
-    afford_account = _afford_account_answer(c, request, afford, day)
+        afford, afford_error, afford_plan_url, afford_on = _afford_answer(c, request, raw_afford, forecast, day)
+    afford_account = _afford_account_answer(c, request, afford, day, afford_on)
     has_accounts = bool(c.accounts.list())
     has_items = bool(c.planning.items())
     empty_profile = (not has_accounts and not has_items
                      and not c.accounts.list(active_only=False) and not c.reserves.list_active())
     return render(request, "planning/plan.html", has_accounts=has_accounts, empty_profile=empty_profile,
-              afford_account=afford_account,
+                  whole_month_budget=(forecast.next_income_date and forecast.next_income_date[:7] == month_of(day)
+                                      and forecast.months[0].budget_spending > ZERO),
+                  tradeoff=plan_tradeoff(forecast, afford, fmt_date(afford_on)) if afford_on is not None else None,
+                  afford_account=afford_account,
                   afford_accounts=[a for a in _paying_accounts(c) if a.currency == c.base_currency],
                   afford_date=str(request.query_params.get("afford_date", "")),
                   afford_account_id=str(request.query_params.get("afford_account", "")), tabs=TABS, plan_tab="plan", forecast=forecast, owe=owe, has_income=has_income,
@@ -704,29 +708,30 @@ async def delete_item(request: Request, item_id: int):
 
 
 # --------------------------------------------------------------- payments
-def _afford_account_answer(c, request, afford, day):
+def _afford_account_answer(c, request, afford, day, on):
     """Can I afford this? on a chosen account and date: that account's day-end balance on that date, scheduled-only,
     beside the plan answer, with the assumptions and a link to record it only if the person confirms."""
     from lightning.planning.afford import account_check
     from lightning.planning.dated_cash import dated_cash_forecast
     raw = str(request.query_params.get("afford_account", ""))
-    if afford is None or not raw.isdigit():
+    if on is None or not raw.isdecimal():
         return None
     account = next((a for a in c.accounts.list(active_only=True) if a.id == int(raw)), None)
     if account is None or account.currency != c.base_currency:
         return None
-    try:
-        on = parse_date(str(request.query_params.get("afford_date", "")) or fmt_date(day))
-    except (ValueError, LightningError):
-        return None
-    on = max(on, day)
     end = max(on, day + timedelta(days=90))  # not money
     payments, events = c.forecaster.scheduled_inputs(day, end)
     projection = dated_cash_forecast(c.reporting, payments, events, day, end)
     answer = account_check(projection.account_series, account.id, fmt_date(on), afford.amount, account.name)
-    return {"answer": answer, "account": account, "record_url": "/accounts/%d/transaction/new?%s" % (
-        account.id, urlencode({"kind": "out", "amount": str(afford.amount), "date": fmt_date(on),
-                               "return_to": "/plan"}))}
+    record_url = None
+    if on == day:
+        fields = {"kind": "out", "amount": f"{afford.amount:f}", "date": fmt_date(on), "return_to": "/plan"}
+        record_url = f"/accounts/{account.id}/transaction/new?{urlencode(fields)}"
+    # Day-end projections net all movements. List matching outgoing bills without
+    # attributing the whole deficit to whichever payment happens to sort first.
+    bills = [p for p in payments if answer.short_on and p.item.account_id == account.id and not p.item.is_income
+             and max(fmt_date(day), p.due_date) == answer.short_on]
+    return {"answer": answer, "account": account, "record_url": record_url, "bills": bills}
 
 
 def _payment_effects(c, item, payment, paid_on) -> dict | None:

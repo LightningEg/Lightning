@@ -48,9 +48,7 @@ def owned_portfolio(reporting, money_from_others, preferences: dict, p, prior, d
     """Split ``p`` (the portfolio on ``day``) and ``prior`` (on ``before_day``) into what is yours and what
     you hold for others, per holding and per class; ``preferences`` are the assets' allocation choices."""
     prior_by_key = {(x.account_id, x.asset_id): x for x in prior.positions}
-    custody = defaultdict(lambda: ZERO)
-    for row in money_from_others.investment_positions(day):
-        custody[(row["account_id"], row["asset_id"])] += row["units"]
+    custody = money_from_others.investment_units_by_holding(day)
     prior_custody = defaultdict(lambda: ZERO)
     prior_custody_value = ZERO
     for row in money_from_others.investment_positions(before_day):

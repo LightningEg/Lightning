@@ -11,7 +11,7 @@ from lightning.core.refs import DocType
 from .tags import tags_in
 
 
-ALLOWED_DEPENDENCIES = {"ledger_entries", "bank_import_rows", "planned_payments", "reserve_transaction_links"}
+ALLOWED_DEPENDENCIES = {"ledger_entries", "bank_import_rows", "planned_payments", "reopened_payment_matches", "reserve_transaction_links"}
 
 
 @dataclass(frozen=True)
@@ -163,6 +163,11 @@ class MergeService:
                 rows = self.db.all("SELECT * FROM reserve_transaction_links WHERE transaction_id IN (?,?) ORDER BY id",
                                    (keep_id, drop_id))
             snapshot[table] = [dict(row) for row in rows]
+        reopened = [dict(row) for row in self.db.all(
+            "SELECT * FROM reopened_payment_matches WHERE transaction_id IN (?,?) "
+            "ORDER BY planned_item_id,due_date,transaction_id", (keep_id, drop_id))]
+        if reopened:
+            snapshot["reopened_payment_matches"] = reopened
         snapshot["other_links"] = self._dependency_summary(drop_id)
         packed = json.dumps(snapshot, sort_keys=True, separators=(",", ":"), default=str)
         return hashlib.sha256(packed.encode("utf-8")).hexdigest()
@@ -203,4 +208,8 @@ class MergeService:
     def _move_supported_links(self, keep_id, drop_id):
         self.db.execute("UPDATE bank_import_rows SET transaction_id=? WHERE transaction_id=?", (keep_id, drop_id))
         self.db.execute("UPDATE planned_payments SET transaction_id=? WHERE transaction_id=?", (keep_id, drop_id))
+        self.db.execute("INSERT OR IGNORE INTO reopened_payment_matches(planned_item_id,due_date,transaction_id) "
+                        "SELECT planned_item_id,due_date,? FROM reopened_payment_matches WHERE transaction_id=?",
+                        (keep_id, drop_id))
+        self.db.execute("DELETE FROM reopened_payment_matches WHERE transaction_id=?", (drop_id,))
         self.db.execute("UPDATE reserve_transaction_links SET transaction_id=? WHERE transaction_id=?", (keep_id, drop_id))

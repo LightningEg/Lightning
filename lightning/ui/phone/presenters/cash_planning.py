@@ -46,6 +46,7 @@ def _phone_cash(c, f, next_payments, late, position, day) -> dict:
     # Late and due-today payments first (their money is already out of Free cash), then what is not due yet before
     # payday, then payday itself, so the gap between them is plain.
     now = [row(p) for p in next_payments if p.due_date <= as_of]
+    due_now = [r for r in now if not r["income"]]
     payday_ids = c.planning.payday_item_ids()
     payday_payment = next((p for p in f.upcoming if not f.next_income_estimated and p.due_date == until
                            and p.item.id in payday_ids), None)
@@ -66,7 +67,9 @@ def _phone_cash(c, f, next_payments, late, position, day) -> dict:
     # The hero's sentences: how many, whether free cash covers them, whether any are late. `repeat` marks the ones
     # Before payday's header and the hero's "Covered." already say (owner, 2026-12-02: only what is new there).
     count = len(f.payments_before_income)
-    if until:
+    if due_now and not count:
+        lines = []  # The list already shows what needs paying today.
+    elif until:
         lines = [sentence("Nothing is due before {date}.", date=until) if not count else
                  dict(sentence("1 payment until {date}." if count == 1 else "{n} payments until {date}.", n=count, date=until), repeat=True)]
     else:
@@ -109,9 +112,10 @@ def _phone_cash(c, f, next_payments, late, position, day) -> dict:
     bills = [r for r in [*now, *ahead] if not r["income"]]
     timeline = [{"at": float(min(max((parse_date(r["date"]) - day).days, 0), span) / span * 100), "late": bool(r["late"])}  # not money
                 for r in bills] if span else []
-    return {"due": due, "lines": lines, "now": now, "ahead": ahead, "payday": payday, "rest": rest[:PHONE_ROWS_SHOWN],
+    return {"due": due, "due_now": due_now, "lines": lines, "now": now, "ahead": ahead, "payday": payday, "rest": rest[:PHONE_ROWS_SHOWN],
             "rest_more": max(len(rest) - PHONE_ROWS_SHOWN, 0), "tiles": tiles,  # not money
             # IT-7BB: "you keep" names Safe to spend, the figure Home and the hero above lead with, not Free cash.
+            "budget_can_cover_gap": f.budget_can_cover_gap,
             "covered": covered, "keep": keep, "safe": f.safe_to_spend, "until": until or "",
             "coming_in": coming_in, "going_out": going_out, "timeline": timeline, "bill_count": len(bills)}
 

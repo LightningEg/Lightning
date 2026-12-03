@@ -426,6 +426,12 @@ class CashForecast:
         parts = dict(self.safe_to_spend_parts)
         return sum((-parts.get(name, ZERO) for name in labels), ZERO)
 
+    @property
+    def budget_can_cover_gap(self) -> bool:
+        """Whether adjusting the remaining spending budget can cover the cash shortfall."""
+        from lightning.core.figures import label
+        return ZERO < -self.safe_to_spend <= self.taken_off(label("left_in_plan_after_bills"))
+
     def free_cash_change(self, before: Decimal) -> Decimal:
         """Free cash today less what it was at an earlier date."""
         return self.free_cash - before

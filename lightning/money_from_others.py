@@ -209,6 +209,14 @@ class MoneyFromOthersService:
             "HAVING SUM(le.quantity_e6)<>0 ORDER BY owner,account_id,asset_id", (day,))
         return [dict(row) | {"units": from_e6(row["units_e6"])} for row in rows]
 
+    def investment_units_by_holding(self, as_of: str) -> dict[tuple[int, int], Decimal]:
+        """Combine every other owner's units in each account and asset."""
+        totals = {}
+        for row in self.investment_positions(as_of):
+            key = row["account_id"], row["asset_id"]
+            totals[key] = totals.get(key, ZERO) + row["units"]
+        return totals
+
     def investment_history(self, limit: int = 100) -> list[dict]:
         """Each posted trade's units held for someone, read from the ledger's owner (2G3)."""
         rows = self.db.all(

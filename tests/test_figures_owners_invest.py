@@ -34,6 +34,9 @@ class _Valuer:
 
 
 class _Others:
+    def investment_units_by_holding(self, day):
+        return {(1, 1): D(2)}
+
     def investment_positions(self, day):
         return [{"account_id": 1, "asset_id": 1, "units": D(2)}]
 

@@ -26,7 +26,7 @@ from lightning.categories.domain import Movement
 from lightning.assets.catalog import instruments as catalog_instruments
 from lightning.core.dates import fmt_date, parse_date, parse_month, today
 from lightning.core.errors import ConflictError, LightningError, ValidationError
-from lightning.core.money import ZERO, fmt, to_decimal
+from lightning.core.money import ZERO, fmt, fmt_amount, to_decimal
 from lightning.market.iso import venue_name
 from lightning.core.refs import DocType
 from lightning.ui import visuals
@@ -199,11 +199,20 @@ def _budget_feedback_text(c, txn) -> str:
         if shown.remaining is None:
             state = "no covering limit"
         elif shown.remaining < 0:
-            state = f"{fmt(-shown.remaining, 0)} over this month"
+            state = f"{fmt_amount(-shown.remaining)} over this month"
         else:
-            state = f"{fmt(shown.remaining, 0)} left this month"
+            state = f"{fmt_amount(shown.remaining)} left this month"
         impacts.append(f"{label}: {state}")
-    return "; ".join(impacts[:2]) + "." if impacts else ""
+    feedback = "; ".join(impacts[:2]) + "." if impacts else ""
+    # An expense without a category limit can still use part of the overall monthly plan.
+    if view.available and any(by_id[cid].remaining is None and not by_id[cid].covered
+                              for cid in seen.difference(c.budgets.one_off_ids())):
+        left = c.budgets.plan_summary(month, schedule=c.schedules.view())["left"]
+        phrase = ("Monthly plan: {amt} left across all categories." if left >= ZERO
+                  else "Monthly plan: {amt} over across all categories.")
+        balance = translate(phrase, c.settings.get("locale") or "en", amt=fmt_amount(abs(left)))
+        return f"{feedback} {balance}"
+    return feedback
 
 
 def _catalog_key(item, duplicated):
@@ -232,6 +241,14 @@ def _trade_choices(c, account, positions) -> list[dict]:
         return []
     assets = c.assets.investments(active_only=True)
     held = {position.asset_id: position.quantity for position in positions}
+    methods = {}
+    if account.account_type == AccountType.BROKERAGE:
+        broker = c.accounts.broker_of(account)
+        pockets = c.accounts.pockets(broker.id)
+        methods = {a.currency: a.cost_method for a in [broker, *pockets]}
+        if pockets:
+            pocket_ids = {a.id for a in [broker, *pockets]}
+            held = {h.asset_id: h.quantity for h in c.reporting.holdings(today())[0] if h.account.id in pocket_ids}
     choices, included_ids = [], set()
     accounts_in = {a.currency for a in c.accounts.list(active_only=True)}
 
@@ -291,6 +308,9 @@ def _trade_choices(c, account, positions) -> list[dict]:
                         "holding": str(held.get(asset.id, ZERO)), "unit": asset.unit,
                         "decimals": asset.quantity_decimals, "exchange": venue_name(asset.mic) if asset.mic else "",
                         "currency": asset.currency, "note": currency_note(asset.currency)})
+    if methods:
+        for item in choices:
+            item["cost_method"] = methods.get(item["currency"], broker.cost_method)
     return sorted(choices, key=lambda item: (item["name"].casefold(), item["ticker"].casefold()))
 
 
@@ -498,6 +518,12 @@ def page(request: Request, account_id: int | None, entry: dict | None = None, ed
         # read only the page shown; its running balance comes from SQL
         rows, total_rows, page_number = c.reporting.register_page(
             account_id, date_from, date_to, _int(qp.get("page")) or 1, page_size)
+    elif matched_ids is not None and not kind:
+        rows, total_rows, page_number, ids = c.reporting.register_search_page(
+            account_id, date_from, date_to, matched_ids, _int(qp.get("page")) or 1, page_size, show_val)
+        matched_flows = c.reporting.money_in_out(set(ids))
+        if page_size < total_rows <= 2000:
+            matching_ids = ids
     else:  # a search, category or kind filter, or value updates folded: filter in Python; balances stay per row
         all_rows = c.reporting.register(account_id, date_from, date_to, matched_ids)
         if val_count and not show_val:
@@ -566,8 +592,8 @@ def page(request: Request, account_id: int | None, entry: dict | None = None, ed
         request, "register.html", status_code=status_code,
         account=account,
         # NF-7AB2: a statement of this account half reviewed is continued from the account, not only from Import.
-        import_waiting=[w for w in c.bank_imports.waiting_all() if account and w["account_id"] == account.id
-                        and not str(w["file_name"]).startswith("SMS ")],
+        import_waiting=[w for w in c.bank_imports.waiting_all() if w["account_id"] == account.id
+                        and not str(w["file_name"]).startswith("SMS ")] if account else [],
         depends=c.linked.account(account.id) if account else None,
         account_spendable=account.counts_as_spendable(c.base_currency) if account else None,
         account_cost_method=account.cost_method if account else None,
@@ -594,7 +620,7 @@ def page(request: Request, account_id: int | None, entry: dict | None = None, ed
         investment_entry=investment_entry, investment_error_field=investment_error_field,
         cash_accounts=[a for a in c.accounts.list(active_only=True) if account and a.id != account.id]
                       if can_invest and account.account_type.value != "BROKERAGE" else [],
-        rows=rows, **_lists(request),
+        rows=rows, register_pickers=lambda: _lists(request),
         reserve_suggestions=reserve_suggestions,
         custody_owners=custody_owners,
         conversions=conversions,
@@ -613,7 +639,7 @@ def page(request: Request, account_id: int | None, entry: dict | None = None, ed
         selection_done_qs=urlencode({k: v for k, v in keep.items() if k != "select"}),
         page_number=page_number, total_pages=total_pages, total_rows=total_rows, page_base_qs=page_base_qs,
         page_size=page_size, page_sizes=page_sizes, page_size_keep=page_size_keep,
-        search_suggestions=c.counterparties.suggestions(q, limit=3) if q else [],
+        suggest_payees=lambda: c.counterparties.suggestions(q, limit=3) if q else [],
         post_url=(f"/accounts/{account_id}/register" if account_id else "/transactions/register"),
         show_account=account is None, error=error, error_field=error_field,
         counterparty_matches=_counterparty_matches(c, (entry or {}).get("counterparty", "")),

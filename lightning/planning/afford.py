@@ -13,6 +13,10 @@ from decimal import Decimal
 ZERO = Decimal(0)
 
 
+def _amount(value: Decimal) -> str:
+    return f"{value:,.2f}".removesuffix(".00")
+
+
 @dataclass(frozen=True)
 class Affordability:
     amount: Decimal
@@ -23,31 +27,65 @@ class Affordability:
 
 
 def can_afford(amount: Decimal, safe_to_spend: Decimal, free_cash: Decimal, until: str | None,
-               expected_by_payday: Decimal | None = None, incomes=(), currency: str = "EGP") -> Affordability:
+               expected_by_payday: Decimal | None = None, incomes=(), currency: str = "EGP", *,
+               whole_surplus: bool = False) -> Affordability:
     """``safe_to_spend`` is Safe to spend today. ``expected_by_payday`` and ``incomes`` (objects with ``date`` and
     ``amount``, the expected incomes before payday) let a purchase that fits only after income arrives say when."""
     if amount <= ZERO:
         raise ValueError("Type an amount above zero.")
     left = safe_to_spend - amount
     if left >= ZERO:
-        return Affordability(amount, "yes", left, ZERO, f"Yes. You keep {left:,.0f} safe to spend today.")
+        shown = f"{left:,.0f}" if whole_surplus else _amount(left)
+        return Affordability(amount, "yes", left, ZERO, f"Yes. You keep {shown} safe to spend today.")
     if expected_by_payday is not None and expected_by_payday - amount >= ZERO:
         arriving = ZERO
         for income in sorted(incomes, key=lambda i: i.date):
             arriving += income.amount
             if safe_to_spend + arriving >= amount:
                 return Affordability(amount, "after_income", left, ZERO,
-                                     f"Fits only after {currency} {arriving:,.0f} arrives on {income.date}.")
+                                     f"Fits only after {currency} {_amount(arriving)} arrives on {income.date}.")
     when = f" until {until}" if until else ""
     if free_cash - amount >= ZERO:
         if safe_to_spend < ZERO:
-            headline = (f"Your plan is already short by {currency} {-safe_to_spend:,.0f}. "
-                        f"After this purchase, the total gap is {currency} {-left:,.0f}{when}.")
+            headline = (f"Your plan is already short by {currency} {_amount(-safe_to_spend)}. "
+                        f"After this purchase, the total gap is {currency} {_amount(-left)}{when}.")
         else:
-            headline = f"After this purchase, your plan is short by {currency} {-left:,.0f}{when}."
+            headline = f"After this purchase, your plan is short by {currency} {_amount(-left)}{when}."
         return Affordability(amount, "plan", left, ZERO, headline)
     return Affordability(amount, "no", left, amount - free_cash,
-                         f"No. You are {amount - free_cash:,.0f} short of free cash.")
+                         f"No. You are {_amount(amount - free_cash)} short of free cash.")
+
+
+@dataclass(frozen=True)
+class PlanTradeoff:
+    gap: Decimal
+    spending: Decimal
+    savings: Decimal
+    scheduled_gap: Decimal
+    planned_left: Decimal | None
+
+
+def plan_tradeoff(forecast, answer: Affordability, on: str) -> PlanTradeoff | None:
+    """Alternatives for an extra purchase from cash held now. Each bucket is read from
+    the forecast for the same window. Named goals and emergency contributions stay protected
+    when showing how much of the ordinary savings target someone could give up."""
+    from lightning.core.figures import label
+
+    if forecast.next_income_date and on > forecast.next_income_date:
+        return None  # Later purchases use the separate month-end scenario.
+    current = forecast.months[0]
+    planned_left = None
+    if (current.month == on[:7] and answer.amount <= forecast.free_cash
+            and current.budget_spending >= answer.amount):
+        planned_left = current.budget_spending - answer.amount
+    if answer.verdict != "plan" and planned_left is None:
+        return None
+    gap = max(-answer.left, ZERO)
+    spending = forecast.taken_off(label("left_in_plan_after_bills"))
+    savings = forecast.taken_off(label("savings_target_rest"))
+    other_saving = forecast.taken_off(label("saving_for_goals"), label("emergency_top_up"))
+    scheduled_gap = max(gap - spending - savings - other_saving, ZERO)
+    return PlanTradeoff(gap, spending, savings, scheduled_gap, planned_left)
 
 
 def after_payday(forecaster, amount: Decimal, on, account_id: int, day, end) -> Affordability | None:
@@ -64,8 +102,8 @@ def after_payday(forecaster, amount: Decimal, on, account_id: int, day, end) -> 
     month = calendar.month_name[int(low[0][5:7])]
     if low[1] >= ZERO:
         return Affordability(amount, "yes", low[1], ZERO,
-                             f"Yes. Your lowest point ahead would be {low[1]:,.0f} in {month}.")
-    return Affordability(amount, "no", low[1], -low[1], f"No. You would be {-low[1]:,.0f} short in {month}.")
+                             f"Yes. Your lowest point ahead would be {_amount(low[1])} in {month}.")
+    return Affordability(amount, "no", low[1], -low[1], f"No. You would be {_amount(-low[1])} short in {month}.")
 
 
 def plan_purchase_url(amount: Decimal, on: str, account_id: int | None) -> str:

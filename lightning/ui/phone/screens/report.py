@@ -8,10 +8,10 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from lightning.core.dates import fmt_date, month_of
-from lightning.core.errors import LightningError
+from lightning.core.errors import LightningError, ValidationError
 from lightning.investments.report import investment_period
 from lightning.planning.position import net_worth_bridge
-from lightning.ui.periods import parse_period
+from lightning.ui.periods import Period, parse_period
 
 KEYS = ("month", "last", "ytd", "all", "custom")
 
@@ -33,11 +33,24 @@ class ReportScreen:
     since: str = ""                  # NF-7BF: the day before the period, what "richer" is measured against
     bridge: dict | None = None       # why net worth changed (planning.position.net_worth_bridge), as on the PC Overview
     gold_change: Decimal | None = None   # the change in net worth in grams of 21K gold; None when a gold price is missing
+    at_cost: tuple[str, ...] = ()
+    period_notice: str = ""
+    valuation_details: tuple[str, ...] = ()
 
 
 def _period(c, day: date, key: str, date_from: str = "", date_to: str = ""):
     first = c.reporting.first_activity_date()
     if key == "custom":   # 3AY10: the report takes your own dates, as the older Overview's Custom did
+        # Month-only links predate the phone's day picker.
+        if len(date_from) != 7 or len(date_to) != 7:
+            try:
+                start, end = date.fromisoformat(date_from), date.fromisoformat(date_to)
+                if (date_from != start.isoformat() or date_to != end.isoformat()
+                        or start.year < 1900 or end.year > 9998 or start > min(end, day)):
+                    raise ValueError
+            except ValueError:
+                raise ValidationError("Choose a valid date range.") from None
+            return Period("custom", "Custom", start, min(end, day))
         return parse_period({"period": "custom", "date_from": date_from, "date_to": date_to}, day, first)
     if key == "last":
         before = date(day.year - 1, 12, 1) if day.month == 1 else date(day.year, day.month - 1, 1)  # not money
@@ -47,9 +60,11 @@ def _period(c, day: date, key: str, date_from: str = "", date_to: str = ""):
 
 def build(c, day: date, key: str = "month", date_from: str = "", date_to: str = "") -> ReportScreen:
     key = key if key in KEYS else "month"
+    notice = ""
     try:
         period = _period(c, day, key, date_from, date_to)
     except LightningError:
+        notice = "Invalid date range. Showing this month."
         key = "month"
         period = _period(c, day, key)
     start, end = period.start, period.end
@@ -66,7 +81,14 @@ def build(c, day: date, key: str = "month", date_from: str = "", date_to: str = 
     bridge = net_worth_bridge(change, flow.net, investing)
     gold = (c.position.change_in_gold(start, end, c.zakat.gold_price_24k(fmt_date(before)), c.zakat.gold_price_24k(fmt_date(end)))
             if bridge else None)
-    return ReportScreen(key=key, label=label, start=fmt_date(start), end=fmt_date(end), change=change,
+    details = ()
+    if change is None:
+        details = tuple(dict.fromkeys((*c.reporting.owned_valuation_gaps(fmt_date(before)),
+                                      *c.reporting.owned_valuation_gaps(fmt_date(end)))))
+    at_cost = tuple(dict.fromkeys(row["asset"] for endpoint in (investing["opening"], investing)
+                                  for row in endpoint["at_cost"]))
+    return ReportScreen(at_cost=at_cost, period_notice=notice, valuation_details=details, key=key, label=label,
+                        start=fmt_date(start), end=fmt_date(end), change=change,
                         change_reason=reason, money_in=flow.inflows, money_out=flow.outflows, net=flow.net,
                         savings_rate=flow.savings_rate, investing_result=investing["result"],
                         keys=(("month", "This month"), ("last", "Last month"), ("ytd", "This year"), ("all", "All time")),

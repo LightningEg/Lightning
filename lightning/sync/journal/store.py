@@ -189,6 +189,9 @@ class JournalStore:
         fault("saved")
         return wire
 
+    def pending_count(self) -> int:
+        return self.db.scalar("SELECT COUNT(*) FROM journal_outbox WHERE decision IS NULL")
+
     def pending(self):
         return [bytes(row[0]) for row in self.db.all("SELECT wire FROM journal_outbox WHERE decision IS NULL ORDER BY seq")]
 

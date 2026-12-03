@@ -2,6 +2,7 @@
 price change, Fall from its high, Typical move). `lightning.ui.visuals` only draws these figures."""
 from __future__ import annotations
 
+from collections import defaultdict
 from datetime import date
 from decimal import Decimal
 
@@ -15,7 +16,7 @@ KINDS = {"BUY": "Bought", "SEL": "Sold", "DIV": "Dividend", "OPN": "Starting hol
 
 def holding_history(reporting, investments, account_id: int, asset_id: int, end: date, months: int = 24) -> dict:
     """Up to ``months`` month ends, from the holding's first trade to ``end``."""
-    lines = [l for l in reporting.investment_lines(fmt_date(end), account_id)
+    lines = [l for l in investments.position_lines(fmt_date(end), account_id)
              if l.get("asset_id") == asset_id or l.get("dividend_asset_id") == asset_id]
     trades = [l for l in lines if l.get("asset_id") == asset_id and l["type"] != "DIV"]
     if not trades:
@@ -68,9 +69,9 @@ def holding_history(reporting, investments, account_id: int, asset_id: int, end:
         typical = (sum(((m - mean) ** 2 for m in moves), ZERO) / len(moves)).sqrt()
     known_dd = [d for d in drawdown if d is not None]
     # The journey: every trade and payout, with units held after it.
-    # Cost is also kept in the holding's own currency (the account's), average-cost method, so a dollar holding's
+    # Cost is also kept in the holding's own currency (the account's), by owner and cost method, so a dollar holding's
     # dashed line is the dollars paid, not today's pound cost turned back into dollars (audit 2026-10-15).
-    held, trail, native_lines = ZERO, [], []
+    held, trail, native_pools = ZERO, [], defaultdict(list)
     for l in lines:
         reinvested = l["type"] == "DIV" and l.get("effect") == "INTERNAL"
         if reinvested and l.get("is_cash"):
@@ -82,12 +83,13 @@ def holding_history(reporting, investments, account_id: int, asset_id: int, end:
         amount_native = from_e6(l.get("amount_e6") or 0)
         split = lot_type(l["type"], l.get("description", "")) == "SPL"
         returned = not units and l["type"] == "SEL" and l.get("effect") == "INTERNAL" and amount < 0
+        native_lines = native_pools[l["owner_id"]]
         if split:  # more or fewer units for the same cost
             native_lines.append(LotLine(l["date"], "SPL", "INTERNAL", units, ZERO))
         elif returned:  # a return of capital: the cost falls (never below zero), the units stay
             native_lines.append(LotLine(l["date"], "SEL", "INTERNAL", ZERO, -abs(amount_native)))
         elif units > 0:
-            native_lines.append(LotLine(l["date"], l["type"], "EXTERNAL", units, abs(amount_native)))
+            native_lines.append(LotLine(l["date"], l["type"], "EXTERNAL", units, abs(amount_native), l.get("opened")))
         elif units < 0 and held:
             native_lines.append(LotLine(l["date"], l["type"], "EXTERNAL", units, -abs(amount_native)))
         held += units
@@ -102,7 +104,8 @@ def holding_history(reporting, investments, account_id: int, asset_id: int, end:
             trail.append({"date": paid["date"], "kind": "Interest paid", "units": ZERO, "amount": paid["amount"],
                           "price": None, "price_native": None, "held": held_then, "ref": None})
     trail.sort(key=lambda t: t["date"])   # stable: a payout follows a trade of the same day
-    native = build_lots(native_lines, investments.accounts.get(account_id).cost_method).cost
+    method = investments.accounts.get(account_id).cost_method
+    native = sum((build_lots(pool, method).cost for pool in native_pools.values()), ZERO)
     average = cost[-1] / (value[-1] / price[-1]) if cost[-1] and value[-1] and price[-1] else None
     average_native = native / held if held > 0 else None
     return {"labels": labels, "first": fmt_date(first), "months_held": len(keys), "price": price, "value": value,

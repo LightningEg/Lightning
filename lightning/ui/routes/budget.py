@@ -10,7 +10,7 @@ from fastapi import APIRouter, Request, Response
 from lightning.core.dates import fmt_date, month_of, parse_month, today
 from lightning.core.errors import LightningError, ValidationError
 from lightning.categories.domain import Movement, Scope
-from lightning.core.money import ZERO, fmt, to_decimal
+from lightning.core.money import ZERO, fmt, fmt_amount, to_decimal
 from lightning.core.plural import counted
 
 from lightning.budgeting.domain import INCOME_FROM_RECURRING
@@ -98,7 +98,7 @@ def _page(request: Request, month: str, values: dict | None = None, error: str =
     ceiling_warning = ("" if period_income <= ZERO or check is not None else
                        "Planned amounts exceed average monthly income" if period_base > period_income else
                        f"This plan saves less than your {period_check.target_percent.normalize():f}% savings target: "
-                       f"plan {fmt(period_check.over_by, 0)} less" if period_check.over_by else "")
+                       f"plan {fmt_amount(period_check.over_by)} less" if period_check.over_by else "")
     period_left = figures.period_left
     # Feedback ticket 93: the System group counts as Personal spending, so its section read "Personal" under
     # "System Categories". Say what is in it instead.
@@ -266,7 +266,7 @@ async def update_tracking(request: Request):
     with settled_save(request, container(request)):
         _save_category_setting(c, "budget_tracked_categories", set(selected))
     if request.headers.get("X-Requested-With") == "fetch":
-        return Response("Saved", status_code=204)
+        return Response(status_code=204)
     return redirect("/budget", "Tracked categories updated.")
 
 
@@ -514,7 +514,7 @@ async def inline_limit(request: Request, category_id: int):
             if getattr(c, "is_journal", False):
                 c.journal_workflows.save_category_rule(category_id=category_id, month=month, mode="fixed",
                     value=str(form.get("amount", "")), fingerprint=c.journal_workflows.bulk_budget_fingerprint([category_id]))
-                return Response("Saved", status_code=204) if request.headers.get("X-Requested-With") == "fetch" else redirect(
+                return Response(status_code=204) if request.headers.get("X-Requested-With") == "fetch" else redirect(
                     f"/budget?month={month}", "Limit saved.")
             c.budgets.set_budget(category_id, month, str(form.get("amount", "")), schedule=c.schedules.view())
         current = _category_setting_ids(c, "budget_tracked_categories")
@@ -527,7 +527,7 @@ async def inline_limit(request: Request, category_id: int):
             return Response(message, status_code=400, media_type="text/plain")
         return redirect(f"/budget?month={month}", message)
     if request.headers.get("X-Requested-With") == "fetch":
-        return Response("Saved", status_code=204)
+        return Response(status_code=204)
     return redirect(f"/budget?month={month}", "Limit saved.")
 
 
@@ -673,7 +673,7 @@ async def save_ceiling(request: Request):
             return Response(exc.message, status_code=400, media_type="text/plain")
         return redirect("/budget", exc.message)
     if request.headers.get("X-Requested-With") == "fetch":
-        return Response("Saved", status_code=204)
+        return Response(status_code=204)
     return redirect("/budget", "Overall ceiling saved.")
 
 
@@ -839,7 +839,7 @@ async def update_global_carryover(request: Request):
             return Response(exc.message, status_code=400, media_type="text/plain")
         return redirect(f"/budget?month={month}", exc.message)
     if request.headers.get("X-Requested-With") == "fetch":
-        return Response("Saved", status_code=204)
+        return Response(status_code=204)
     return redirect(f"/budget?month={month}", "Carryover setting updated.")
 
 
@@ -969,7 +969,13 @@ async def move_room(request: Request):
         return redirect(f"/budget?month={month}", exc.message)
     names = c.categories.get(to_id).name, c.categories.get(from_id).name
     if only_this_month:
-        return redirect(f"/budget?month={month}", f"Moved plan from {names[1]} to {names[0]} for {month} only.")
+        anchor = ""
+        day = today()
+        if cover is not None and month == month_of(day):
+            changes = ReviewInbox(c).changes(day)
+            remains = any(item.get("overspend_id") == to_id for item in changes)
+            anchor = f"#overspend-{to_id}" if remains else "#changes"
+        return redirect(f"/budget?month={month}{anchor}", f"Moved plan from {names[1]} to {names[0]} for {month} only.")
     return redirect(f"/budget?month={month}", f"Moved plan from {names[1]} to {names[0]} from {month} on.")
 
 
