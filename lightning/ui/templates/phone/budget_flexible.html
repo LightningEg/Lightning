@@ -5,16 +5,19 @@
 {% from "phone/partials/charts.html" import month_bar with context %}
 {% from "phone/partials/sheet.html" import sheet with context %}
 {% from "phone/partials/working.html" import working_rows with context %}
+{% from "phone/partials/tip.html" import tip with context %}
 {% from "partials/chevron.html" import chevron %}
 {% block title %}Budget{% endblock %}
 {% block heading %}<h1>{{ 'Budget'|tr(locale) }}</h1>{% endblock %}
-{% macro cat_row(r) %}<a class="phone-row phone-budget-cat is-{{ r.state }}" href="/budget/category/{{ r.category_id }}/sheet?month={{ screen.month }}"><span>{{ r.name }}<small>{{ '{spent} of {limit}'|tr(locale, spent=r.spent|money, limit=r.limit|money) }}</small>{% if r.month_only %}<small>{{ 'Limit for this month only'|tr(locale) }}</small>{% endif %}<span class="phone-bar-track" aria-hidden="true"><i style="width: {{ r.share }}%"></i></span></span><b class="{{ 'neg' if r.left < 0 }}">{% if r.state == 'done' %}<span class="phone-done" aria-label="{{ 'Nothing left'|tr(locale) }}">—</span>{% else %}<bdi class="fig">{{ r.left|money }}</bdi>{% endif %}</b></a>{% endmacro %}
+{% macro cat_row(r) %}<a class="phone-row phone-budget-cat is-{{ r.state }}" href="/budget/category/{{ r.category_id }}/sheet?month={{ screen.month }}"><span>{{ r.name }}<small>{{ '{spent} of {limit}'|tr(locale, spent=r.spent|money, limit=r.limit|money) }}</small>{% if r.month_only %}<small>{{ 'Limit for this month only'|tr(locale) }}</small>{% endif %}<span class="phone-bar-track" aria-hidden="true"><i style="width: {{ r.share }}%"></i></span></span><b class="{{ 'neg' if r.left < 0 }}">{% if r.state == 'done' %}<span class="phone-done" aria-label="{{ 'Nothing left'|tr(locale) }}">—</span>{% else %}{# BV-12AP: the word says which way, as on the PC #}<bdi class="fig">{{ ('{amt} over' if r.left < 0 else '{amt} left')|tr(locale, amt=(r.left|abs)|money) }}</bdi>{% endif %}</b></a>{% endmacro %}
 {% block content %}
 {% with work_claims=screen.work_period %}{% include "partials/work_claim_period.html" %}{% endwith %}
 {% set s = screen %}{% set view = request.query_params.get('view', '') %}
 {% if s.state == 'no_plan' %}<div class="phone-chips"><span class="phone-chip phone-month-chip"><a href="/budget?month={{ s.prev_month }}" aria-label="{{ 'Earlier month'|tr(locale) }}">{{ chevron(back=True) }}</a><span>{{ s.month }}</span>{% if s.next_month %}<a href="/budget?month={{ s.next_month }}" aria-label="{{ 'Later month'|tr(locale) }}">{{ chevron() }}</a>{% else %}<span class="phone-month-end" aria-hidden="true">&#160;</span>{% endif %}</span></div>{% endif %}
-{# 3AY9 (owner 2026-11-11): from the salary's day until this month's plan is saved, a strip at the top opens payday #}
-{% set payday_strip %}<a class="phone-row phone-payday-strip" href="/payday"><span>{{ "Plan this month’s {amt}"|tr(locale, amt=s.payday.amount|money) }}<small>{{ 'Salary arrived'|tr(locale) }} · {{ s.payday.date }}</small></span><b>{{ chevron() }}</b></a>{% endset %}
+{# IV-12AQ (r43 F1): from the salary's day until this month is planned or skipped, the payday step sits in Budget and
+   confirms in one tap (3AY9's strip opened the Plan tab's payday page) #}
+{% from 'partials/budget_payday.html' import budget_payday with context %}
+{% set payday_strip %}{% if s.payday %}{{ budget_payday(s.payday, base, phone=true) }}{% endif %}{% endset %}
 {# Owner, 2026-11-25: the answer first. With no plan yet the strip is the answer; otherwise it follows the hero. #}
 {% if s.payday and s.state == 'no_plan' %}{{ payday_strip }}{% endif %}
 {% if s.state == 'no_plan' %}
@@ -24,14 +27,21 @@
   <a class="btn primary" href="/budget/plan?month={{ s.month }}">{{ 'Make my plan'|tr(locale) }}</a>
 </section>
 {% else %}
-{% set lead %}<div class="phone-hero"><div class="phone-hero-top"><div><div id="lead-heading" class="phone-hero-label" role="heading" aria-level="2">{{ 'Over plan'|tr(locale) if s.left < 0 else fig.everyday_left.label }} <span aria-hidden="true">{{ chevron() }}</span></div>
+{% set lead %}{% if s.state == 'current' and s.plan_left is not none and s.plan_left >= 0 %}<div class="phone-hero">
+  {# IV-12AN (owner, 2026-12-03): Left in plan and Left for everyday at equal size, a "?" that explains them, one short
+     line under them; the calculation lives in the sheet the hero opens #}
+  <div class="phone-lead-pair"><div><div id="lead-heading" class="phone-hero-label" role="heading" aria-level="2">{{ fig.left_in_plan.label }} {{ tip(pair_tip|tr(locale)) }}</div><div class="phone-lead" data-fig="left_in_plan">{{ s.plan_left|money }} <small>{{ base }}</small></div></div>
+  <div><div class="phone-hero-label">{{ fig.everyday_left.label }} <span aria-hidden="true">{{ chevron() }}</span></div><div class="phone-lead" data-fig="everyday_left">{{ s.left|money }} <small>{{ base }}</small></div></div></div>
+  {% if s.pace_gap is not none %}<p class="phone-hero-line">{% if s.pace_gap <= 0 %}<b class="is-good">{{ '{amt} under pace.'|tr(locale, amt=(-s.pace_gap)|money) }}</b>{% else %}<b class="is-bad">{{ '{amt} over pace.'|tr(locale, amt=s.pace_gap|money) }}</b>{% endif %}</p>{% endif %}
+</div>{% else %}<div class="phone-hero"><div class="phone-hero-top"><div><div id="lead-heading" class="phone-hero-label" role="heading" aria-level="2">{{ 'Over plan'|tr(locale) if s.left < 0 else fig.everyday_left.label }} <span aria-hidden="true">{{ chevron() }}</span></div>
   <div class="phone-lead{{ ' is-negative' if s.left < 0 }}"{% if s.left >= 0 %} data-fig="everyday_left"{% endif %}>{{ (s.left|abs)|money }} <small>{{ base }}</small></div></div>
   {% if s.used_pct is not none %}<span class="phone-ring{{ ' is-bad' if s.left < 0 or (s.pace_gap is not none and s.pace_gap > 0) }}" role="img" aria-label="{{ '{pct}% spent'|tr(locale, pct=s.used_pct) }}"><svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="35"/><circle class="is-fill" cx="42" cy="42" r="35" pathLength="100" stroke-dasharray="{{ [s.used_pct, 100]|min }} 100"/></svg><span><b>{{ s.used_pct }}%</b><small>{{ 'spent'|tr(locale) }}</small></span></span>{% endif %}</div>
   {% if s.pace_gap is not none %}<p class="phone-hero-line">{% if s.pace_gap <= 0 %}<b class="is-good">{{ '{amt} under pace.'|tr(locale, amt=(-s.pace_gap)|money) }}</b>{% else %}<b class="is-bad">{{ '{amt} over pace.'|tr(locale, amt=s.pace_gap|money) }}</b>{% endif %}{% if s.per_day is not none and s.left > 0 %} {{ 'About {amt} a day for {n} days.'|tr(locale, amt=s.per_day|money, n=s.days_left) }}{% endif %}</p>
   {% elif s.state == 'past' and s.used_pct is not none %}<p class="phone-hero-line">{{ '{pct}% of the plan was spent.'|tr(locale, pct=s.used_pct) }}</p>{% endif %}
   <div class="phone-wells"><span class="phone-well"><span>{{ fig.everyday_plan.label }}</span><b class="fig">{{ s.everyday_plan|money }}</b></span><span class="phone-well"><span>{{ fig.spent.label }}</span><b class="fig">{{ s.everyday_spent|money }}</b></span></div>
-</div>{% endset %}
-{# NF-12AB4: the hero is the way into its working (C06.1) #}{% if s.working %}{% call sheet(fig.everyday_left.label, lead, 'phone-home-hero phone-hero-sheet', opened=request.query_params.get('breakdown') == '1') %}{{ working_rows(s.working) }}{% endcall %}{% else %}{{ lead }}{% endif %}
+</div>{% endif %}{% endset %}
+{# NF-12AB4: the hero is the way into its working (C06.1) #}{% if s.working %}{% call sheet(fig.everyday_left.label, lead, 'phone-home-hero phone-hero-sheet', opened=request.query_params.get('breakdown') == '1') %}{{ working_rows(s.working, '/budget') }}{% if s.state == 'current' and s.plan_left is not none and s.plan_left >= 0 %}<p class="phone-sheet-sub">{{ '{amt} − {amt_b} bills still to pay = {x}'|tr(locale, amt=s.plan_left|money, amt_b=s.bills_to_pay|money, x=s.left|money) }}</p>{% if s.per_day is not none and s.left > 0 %}<p class="phone-sheet-sub">{{ 'About {amt} a day for {n} days.'|tr(locale, amt=s.per_day|money, n=s.days_left) }}</p>{% endif %}{% endif %}{% endcall %}{% else %}{{ lead }}{% endif %}
+{% from 'partials/budget_answers.html' import budget_answers with context %}{% if unspent is not none %}{{ budget_answers(unspent, afford, afford_amount, afford_error, afford_plan_url, s.month, phone=true) }}{% endif %}
 {% if s.payday %}{{ payday_strip }}{% endif %}
 <div class="phone-chips phone-stepper"><span class="phone-chip phone-month-chip"><a href="/budget?month={{ s.prev_month }}{{ '&amp;view=spending' if view == 'spending' }}" aria-label="{{ 'Earlier month'|tr(locale) }}">{{ chevron(back=True) }}</a><span>{{ s.month|month(locale) }}</span>{% if s.next_month %}<a href="/budget?month={{ s.next_month }}{{ '&amp;view=spending' if view == 'spending' }}" aria-label="{{ 'Later month'|tr(locale) }}">{{ chevron() }}</a>{% else %}<span class="phone-month-end" aria-hidden="true">&#160;</span>{% endif %}</span></div>
 <nav class="phone-chips phone-track" aria-label="{{ 'Budget'|tr(locale) }}"><a class="phone-chip{{ ' is-chosen' if view != 'spending' }}" href="/budget?month={{ s.month }}"{% if view != 'spending' %} aria-current="page"{% endif %}>{{ 'Categories'|tr(locale) }}</a><a class="phone-chip{{ ' is-chosen' if view == 'spending' }}" href="/budget?month={{ s.month }}&amp;view=spending"{% if view == 'spending' %} aria-current="page"{% endif %}>{{ 'Spending'|tr(locale) }}</a><a class="phone-chip" href="/budget/plan?month={{ s.month }}">{{ 'Edit plan'|tr(locale) }}</a></nav>
@@ -74,7 +84,9 @@
 {% set listed = s.attention|list + s.categories|list %}
 <section class="phone-section is-rose" aria-labelledby="cats-heading">
   <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 12 3v9zM15 3.5A9 9 0 0 1 20.5 9H15z"/></svg></span><span class="phone-head-text"><h2 id="cats-heading">{{ 'Personal'|tr(locale) }}</h2><small>{{ '{spent} of {plan} spent'|tr(locale, spent=s.everyday_spent|money, plan=s.everyday_plan|money) }}</small></span></header>
-  <div class="phone-rows">{% for r in listed %}{{ cat_row(r) }}{% else %}<p class="phone-note">{{ 'No category has a limit yet.'|tr(locale) }}</p>{% endfor %}</div>
+  {# IV-12AO (owner, 2026-12-03): categories with nothing spent fold under "N untouched", as on the PC #}{% set untouched = listed|rejectattr('attention')|selectattr('spent', 'equalto', 0)|list %}
+  <div class="phone-rows">{% for r in listed if r not in untouched %}{{ cat_row(r) }}{% else %}{% if not untouched %}<p class="phone-note">{{ 'No category has a limit yet.'|tr(locale) }}</p>{% endif %}{% endfor %}</div>
+  {% if untouched %}<details class="phone-more phone-untouched"><summary>{{ '{n} untouched'|tr(locale, n=untouched|length) }}</summary><div class="phone-rows">{% for r in untouched %}{{ cat_row(r) }}{% endfor %}</div></details>{% endif %}
 </section>
 {% if s.work %}<section class="phone-section" aria-labelledby="work-heading">
   <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16M4 6h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2"/></svg></span><span class="phone-head-text"><h2 id="work-heading">{{ 'Work'|tr(locale) }}</h2><small>{{ 'Paid for others, to claim back'|tr(locale) }}</small></span></header>

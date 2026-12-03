@@ -9,7 +9,7 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Request
 
 from lightning.categories.domain import Direction, Movement
-from lightning.core.dates import WEEK_STARTS, fmt_date, month_of, parse_date, parse_month, today
+from lightning.core.dates import WEEK_STARTS, fmt_date, month_of, parse_month, today
 from lightning.core.errors import LightningError, ValidationError
 from lightning.core.figures import label
 from lightning.core.money import ZERO, fmt, to_decimal
@@ -25,6 +25,7 @@ from lightning.planning.totals import (LoanTotals, RecurringEntry, RecurringTota
                                        reserve_effect, total)
 
 from .. import charts, keynotes, kpis, visuals, status as page_status
+from ..answers import afford_answer as _afford_answer, paying_accounts as _paying_accounts
 from ..expected import expected_by_payday
 from ..no_job import no_job_yet
 from ..web import container, redirect, render, settled_save
@@ -101,13 +102,6 @@ def _save_rate(c, item_id: int, values: dict) -> None:
 def _back(form, default: str) -> str:
     back = str(form.get("back", ""))
     return back if back.startswith("/plan") else default
-
-
-def _paying_accounts(c):
-    """Accounts a bill is paid from or income is paid into: banks and wallets first, then brokerage."""
-    order = {"BANK": 0, "CASH": 1, "BROKERAGE": 2}
-    return sorted((a for a in c.accounts.list(active_only=True) if a.account_type.value in order),
-                  key=lambda a: order[a.account_type.value])
 
 
 # ------------------------------------------------------------------- tabs
@@ -714,40 +708,6 @@ async def delete_item(request: Request, item_id: int):
 
 
 # --------------------------------------------------------------- payments
-def _afford_answer(c, request, raw: str, forecast, day):
-    """Can I afford this? (BV-7AW, r37 W7) The date always counts: a past one is refused; up to the next payday the
-    answer is Safe to spend's; after it, the plan's Lowest point ahead with the purchase paid that day. Returns
-    (answer, error, Plan this purchase link, validated purchase date)."""
-    from lightning.planning.afford import after_payday, can_afford, plan_purchase_url
-    try:
-        amount = to_decimal(raw, "amount")
-        afford = can_afford(amount, forecast.safe_to_spend, forecast.free_cash, forecast.next_income_date,
-                            forecast.expected_by_payday, forecast.income_before_payday_items, c.base_currency)
-    except (ArithmeticError, ValueError, ValidationError):
-        return None, "Type an amount above zero.", "", None
-    raw_date = str(request.query_params.get("afford_date", "")).strip()
-    try:
-        on = parse_date(raw_date) if raw_date else day
-    except (ValueError, LightningError):
-        return None, "Type a date like 2026-12-10.", "", None
-    if on < day:
-        return None, "Pick today or a later date.", "", None
-    if on > forecast_end(day):
-        return None, "That date is beyond the cash forecast.", "", None
-    raw_account = str(request.query_params.get("afford_account", ""))
-    accounts = [a for a in _paying_accounts(c) if a.currency == c.base_currency]
-    account = next((a for a in accounts if raw_account.isdecimal() and a.id == int(raw_account)), None)
-    if raw_account and account is None:
-        return None, "Choose an available payment account.", "", None
-    payer = account or (accounts[0] if accounts else None)
-    if payer is not None and forecast.next_income_date and fmt_date(on) > forecast.next_income_date:
-        later = after_payday(c.forecaster, amount, on, payer.id, day, forecast_end(day))
-        if later is None:
-            return None, "Add current exchange rates to work it out.", "", None
-        afford = later
-    return afford, "", plan_purchase_url(amount, fmt_date(on), account.id if account else None), on
-
-
 def _afford_account_answer(c, request, afford, day, on):
     """Can I afford this? on a chosen account and date: that account's day-end balance on that date, scheduled-only,
     beside the plan answer, with the assumptions and a link to record it only if the person confirms."""

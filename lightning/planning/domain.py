@@ -186,6 +186,19 @@ class ForecastMonth:
 
 
 @dataclass(frozen=True)
+class EverydayCategory:
+    """BV-12AP: one category's everyday part this month: its plan less the bills and loan payments scheduled in it,
+    and its spending less those payments, so the phone's Personal rows add up to Everyday plan and spending."""
+    category_id: int
+    plan: Decimal
+    spent: Decimal
+
+    @property
+    def left(self) -> Decimal:
+        return self.plan - self.spent
+
+
+@dataclass(frozen=True)
 class EverydayBudget:
     """A month's plan split into the bills it holds and the everyday money around them (guideline 3.32 A08.3,
     owner 2026-10-19: Budget's day rate counts everyday money only). Plan only: it moves no money."""

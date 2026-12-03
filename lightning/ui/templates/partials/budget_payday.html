@@ -1,0 +1,24 @@
+{# IV-12AQ (r43 F1): Budget's payday step on PC and phone, from the salary's day until this month is planned or skipped.
+   It leads with the salary, lists what Confirm gives a job (the funding preview's own parts, added up by the service),
+   compares the plan with the salary, and has one primary button. Cash funding, if off, is turned on by that Confirm,
+   and the line above the button says so. Change amounts opens the full payday page. #}
+{% macro budget_payday(p, base, back='/budget', phone=false) %}
+<section class="card budget-payday{{ ' phone-card' if phone }}" id="budget-payday" aria-labelledby="budget-payday-h">
+  <div class="budget-payday-grid"><div class="budget-payday-main">
+  <div class="budget-payday-head"><h2 id="budget-payday-h">{{ 'Salary arrived'|tr(locale) }} <small class="muted">{{ p.date|day(locale) }}</small></h2><b class="budget-payday-amount">{{ p.salary|money(places=0) }} <small>{{ base }}</small></b></div>
+  {% set rows %}<div class="asset-rows">
+    <div class="compact-row"><span>{{ 'Bills protected'|tr(locale) }}</span><b>{{ p.bills|money(places=0) }}</b></div>
+    <div class="compact-row"><span>{{ 'To your plan'|tr(locale) }}</span><b>{{ p.to_plan|money(places=0) }}</b></div>
+    <div class="compact-row"><span>{{ 'Emergency and goals'|tr(locale) }}</span><b>{{ p.reserves|money(places=0) }}</b></div>
+    <div class="compact-row budget-payday-total"><span>{{ 'This month’s plan'|tr(locale) }}</span><b>{{ p.assigned|money(places=0) }}</b></div>
+  </div>{% endset %}{% if phone %}{{ rows }}{% endif %}
+  <p class="budget-payday-compare">{% if p.free >= 0 %}<b class="is-good">{{ '{amt} of your salary stays free.'|tr(locale, amt=p.free|money(places=0)) }}</b>{% else %}<b>{{ '{amt} more than your salary, from cash you already had.'|tr(locale, amt=(-p.free)|money(places=0)) }}</b>{% endif %}</p>
+  <form method="post" action="/payday/confirm" class="budget-payday-confirm"><input type="hidden" name="__session" value="{{ session_token }}"><input type="hidden" name="fingerprint" value="{{ p.token }}"><input type="hidden" name="back" value="{{ back }}">
+    <p class="muted small">{{ ('Nothing moves between accounts.' if p.enabled else 'Confirming turns on cash funding: it gives cash you already own a job and moves no money.')|tr(locale) }}</p>
+    <div class="budget-payday-actions"><button class="btn primary{{ ' phone-save' if phone }}" type="submit">{{ 'Confirm this month’s plan'|tr(locale) }}</button>
+    <a class="btn{{ ' small' if not phone }}" href="/payday">{{ 'Change amounts'|tr(locale) }}</a>
+    <button class="btn{{ ' small' if not phone }}" type="submit" formaction="/payday/not-now">{{ 'Not now'|tr(locale) }}</button></div>
+  </form>
+  </div>{% if not phone %}<div class="budget-payday-rows">{{ rows }}</div>{% endif %}</div>
+</section>
+{% endmacro %}

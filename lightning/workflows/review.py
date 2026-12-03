@@ -502,6 +502,12 @@ class ReviewInbox:
                          "detail": f"{fmt(line.planned_actual, places)} spent of {fmt(line.available, places)}",
                          "href": move["href"] if move else f"/budget/category/{cid}/sheet?month={month}",
                          "popup": True, "action": f"Move {move['amount_text']} from {move['name']}" if move else "See it",
+                         # NF-12AR4 (r43): the named suggestion confirms in one tap, this month only (the same check
+                         # as the cover sheet's choice); Other source opens the sheet with every option. Kept out of
+                         # "post", which is part of the row's identity, so a dismissed row stays dismissed.
+                         **({"confirm": {"href": "/budget/move", "label": f"Move {move['amount_text']} from {move['name']}",
+                                      "fields": {"month": month, "to": cid, "cover_choice": f"{move['id']}/{move['amount']}"}},
+                             "other": {"href": move["href"], "label": "Other source"}} if move else {}),
                          "source_version": f"{month}:{cid}:{gap}", "priority": 2,
                          "glance": glance(line.name, "See it", gap, "over plan")})
         return rows
@@ -575,6 +581,15 @@ class ReviewInbox:
             item["glance"] = glance(row["name"], item["action"], row["amount"],
                                    "may run out around day {n}" if row["may"] else "runs out around day {n}", n=row["day"])
             found.append(item)
+        for row in c.budgets.large_purchases(month, on)[:UNUSUAL_SHOWN]:  # NF-12AR1: It was a one-off
+            found.append({"label": f"A {fmt(row['amount'], 0)} purchase in {row['category']}"
+                                   + (f" at {row['name']}" if row["name"] else ""),
+                          "detail": "Was it a one-off? Pay it from a reserve, or keep it outside this month’s plan "
+                                    "and your averages.",
+                          "href": f"/budget/one-off?transaction_id={row['transaction_id']}&month={month}",
+                          "popup": True, "action": "It was a one-off", "priority": 2,
+                          "source_version": f"one-off:{row['transaction_id']}",
+                          "glance": glance(row["category"], "It was a one-off", row["amount"], "this month")})
         for row in c.budgets.unusual_purchases(month)[:UNUSUAL_SHOWN]:  # NF-12AK5
             found.append({"label": f"{row['category']}'s average includes a {fmt(row['amount'], 0)} purchase on "
                                    f"{_day_name(row['date'], on)}",

@@ -321,3 +321,9 @@ class ScheduleView(Protocol):
 
     def goal_needs(self, month: str) -> list[dict]:
         """What dated reserve goals still need saved each month, from the month on."""
+
+
+def funded_outside(adjustment) -> object:
+    """What an adjustment takes off monthly-plan spending: loan principal, a reserve, and (NF-12AR1) a purchase kept
+    outside the plan."""
+    return adjustment['principal'] + adjustment['reserve'] + adjustment.get('outside', ZERO)

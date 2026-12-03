@@ -27,14 +27,16 @@ class Affordability:
 
 
 def can_afford(amount: Decimal, safe_to_spend: Decimal, free_cash: Decimal, until: str | None,
-               expected_by_payday: Decimal | None = None, incomes=(), currency: str = "EGP") -> Affordability:
+               expected_by_payday: Decimal | None = None, incomes=(), currency: str = "EGP", *,
+               whole_surplus: bool = False) -> Affordability:
     """``safe_to_spend`` is Safe to spend today. ``expected_by_payday`` and ``incomes`` (objects with ``date`` and
     ``amount``, the expected incomes before payday) let a purchase that fits only after income arrives say when."""
     if amount <= ZERO:
         raise ValueError("Type an amount above zero.")
     left = safe_to_spend - amount
     if left >= ZERO:
-        return Affordability(amount, "yes", left, ZERO, f"Yes. You keep {_amount(left)} safe to spend today.")
+        shown = f"{left:,.0f}" if whole_surplus else _amount(left)
+        return Affordability(amount, "yes", left, ZERO, f"Yes. You keep {shown} safe to spend today.")
     if expected_by_payday is not None and expected_by_payday - amount >= ZERO:
         arriving = ZERO
         for income in sorted(incomes, key=lambda i: i.date):
