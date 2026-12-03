@@ -817,9 +817,10 @@ class ReportingService:
                 continue
             parts = cat.code.split(".")
             code = ".".join(parts[: depth + 1])
-            label_cat = self.categories.get_by_code(code)
-            group = groups.setdefault(code, Group(code, self.categories.display_name(label_cat.id), ZERO))
-            group.value += money_out
+            if code not in groups:
+                category_id = self.categories.get_by_code(code).id
+                groups[code] = Group(code, self.categories.display_name(category_id), ZERO)
+            groups[code].value += money_out
         return sorted((g for g in groups.values() if g.value != ZERO), key=lambda g: g.value, reverse=True)
 
     def spending_lines(self, date_from, date_to) -> list[dict]:
@@ -1013,6 +1014,13 @@ class ReportingService:
         if txn_ids is not None:
             rows = [r for r in rows if r.txn_id in txn_ids]
         return list(reversed(rows))
+
+    def register_search_page(self, account_id: int | None, date_from: date | str, date_to: date | str,
+                             txn_ids: set[int], page: int, page_size: int, show_val: bool
+                             ) -> tuple[list[StatementRow], int, int, list[int]]:
+        lines, total, page, ids = self.q.matched_statement_page(
+            account_id, self._day(date_from), self._day(date_to), txn_ids, page, page_size, show_val)
+        return self._rows(lines, None), total, page, ids
 
     def register_value_updates(self, account_id: int | None, date_from: date | str, date_to: date | str) -> int:
         """How many rows of the register are system value updates (revaluations)."""

@@ -21,7 +21,7 @@ def total_at_price(price, holding):
 
 def save_inputs(c, day: str, prices: dict, totals: dict) -> int:
     """Called inside the route's atomic save. Physical estimates use their own valuation source."""
-    held = holding_totals(c.investments.portfolio(day))
+    held = holding_totals(c.investments.portfolio(day, include_returns=False)) if totals else {}
     prices = dict(prices)
     item_values = {}
     for asset_id, raw in totals.items():

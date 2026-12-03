@@ -132,3 +132,15 @@ def test_closing_command_bar_cancels_enter_while_search_is_pending(pc_page):
     page.evaluate("async () => { window.finishSearch(); await new Promise(resolve => setTimeout(resolve, 0)); }")
     assert page.url == origin + "/accounts"
     assert not page.locator("#command-bar").is_visible()
+
+
+def test_register_page_jump_follows_scroll_and_returns_to_top(pc_page):
+    page, origin = pc_page
+    page.goto(origin + "/transactions?preset=all_time")
+    jump = page.locator("#page-jump")
+    page.locator("#page-jump[data-target=end]:not([hidden])").wait_for()
+    page.evaluate("window.scrollTo({top: 240, behavior: 'instant'})")
+    page.locator("#page-jump[data-target=top].is-visible").wait_for()
+    jump.click()
+    page.locator("#page-jump[data-target=end]").wait_for()
+    assert page.evaluate("scrollY") < 180

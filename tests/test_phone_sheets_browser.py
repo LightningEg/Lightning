@@ -138,6 +138,30 @@ def test_a_counterparty_with_a_learned_category_fills_it_in(phone_page):
     page.get_by_text("Corner Kiosk").first.wait_for()  # the saved row is on the page
 
 
+def test_second_submit_while_saving_posts_only_one_transaction(phone_page):
+    page, origin = phone_page
+    _open_entry_sheet(page, origin)
+    form = page.locator("dialog form:has(input[name=amount])")
+    form.locator("input[name=amount]").fill("12.34")
+    form.locator("input[name=counterparty]").fill("Double tap check")
+    form.locator("select[name=category_id]").evaluate("""select => {
+        select.value = [...select.options].find(o => o.dataset.movement === 'OUTFLOW' && !o.disabled).value;
+        select.dispatchEvent(new Event('change', {bubbles: true}));
+    }""")
+    action = form.evaluate("f => f.action")
+    posts = []
+    def count(request):
+        if request.method == "POST" and request.url == action:
+            posts.append(request.url)
+    page.on("request", count)
+    try:
+        form.evaluate("f => { f.requestSubmit(); f.requestSubmit(); }")
+        page.get_by_text("Double tap check", exact=True).first.wait_for()
+        assert len(posts) == 1
+    finally:
+        page.remove_listener("request", count)
+
+
 def test_the_keyboard_hides_the_tab_bar(phone_page):
     page, origin = phone_page
     page.goto(origin + "/search")

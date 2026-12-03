@@ -495,7 +495,7 @@ def _suggestion_groups(rows: list[dict]) -> list[dict]:
     return list(groups.values())
 
 
-REVIEW_PAGE_ROWS = 150  # IT-7AA8: rows drawn at first; "Show more rows" fetches the next ones into the same form
+REVIEW_PAGE_ROWS = 60  # IT-7AA8: rows drawn at first; "Show more rows" fetches the next ones into the same form
 
 
 def _review_pieces(groups: list[dict]) -> list[dict]:

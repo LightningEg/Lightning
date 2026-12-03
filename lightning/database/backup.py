@@ -47,7 +47,12 @@ def _today() -> str:
 
 def backed_up_today(folder: str | Path, database: str | Path) -> bool:
     """Whether this database already has a backup (not a pre-upgrade copy) dated today."""
-    return any(not entry.pre_upgrade and entry.date == _today() for entry in list_backups(folder, database))
+    if not Path(folder).is_dir():
+        return False
+    prefix = f"{Path(database).stem}_backup_{_today()}_"
+    pattern = re.compile(re.escape(prefix) + r"\d{3,}_[0-9a-f]{8}\.db")
+    with os.scandir(folder) as entries:
+        return any(pattern.fullmatch(entry.name) and entry.is_file(follow_symlinks=False) for entry in entries)
 
 
 def backup(db: Database, folder: str | Path, keep: int = 30, *,

@@ -6,7 +6,10 @@ Only POSTED transactions count. All sums are over exact integer (_e6) columns.
 
 from __future__ import annotations
 
-from lightning.core.memo import request_cached
+from bisect import bisect_right
+from operator import itemgetter
+
+from lightning.core.memo import in_request, request_cached
 from lightning.database.connection import Database
 
 from .price_sources import source_rank
@@ -20,6 +23,23 @@ def _category_basis(personal: bool):
         return ("LEFT JOIN work_claim_allocations w ON w.transaction_id=le.transaction_id AND w.line_no=le.line_no",
                 "le.amount_base_e6-COALESCE(w.amount_e6,0)")
     return "", "le.amount_base_e6"
+
+
+class _PriceHistory:
+    """Read-only rows, one preferred quote per day in chronological order."""
+
+    def __init__(self, rows):
+        preferred = {}
+        for row in rows:
+            day = row["date"]
+            current = preferred.get(day)
+            if current is None or source_rank(row["source"]) < source_rank(current["source"]):
+                preferred[day] = row
+        self.rows = tuple(preferred[day] for day in sorted(preferred))
+
+    def latest(self, day: str) -> dict | None:
+        end = bisect_right(self.rows, day, key=itemgetter("date"))
+        return dict(self.rows[end - 1]) if end else None
 
 
 class ReportQueries:
@@ -277,6 +297,31 @@ class ReportQueries:
         where, params = self._statement_filter(account_id, date_from, date_to, one_transfer_row)
         return self._grouped_statement_lines(where, params, limit, offset)
 
+    def matched_statement_page(self, account_id: int | None, start: str, end: str, txn_ids: set[int],
+                               page: int, page_size: int, show_val: bool) -> tuple[list[dict], int, int, list[int]]:
+        """Read ordered row keys for counts and selection, then hydrate only the visible rows."""
+        if not txn_ids:
+            return [], 0, 1, []
+        where, params = self._statement_filter(account_id, start, end, one_transfer_row=True)
+        if not show_val:
+            where += " AND t.type <> 'VAL'"
+        keys = self.db.all(
+            f"SELECT le.date,t.id,le.account_id FROM ledger_entries le {POSTED} WHERE {where}{self._STATEMENT_GROUP}",
+            tuple(params))
+        hits = [(r[0], r[1], r[2]) for r in reversed(keys) if r[1] in txn_ids]
+        total = len(hits)
+        page = min(max(page, 1), max(1, -(-total // page_size)))
+        offset = (page - 1) * page_size
+        visible = set(hits[offset:offset + page_size])
+        ids = list(dict.fromkeys(key[1] for key in hits))
+        if not visible:
+            return [], total, page, ids
+        visible_ids = sorted({key[1] for key in visible})
+        marks = ",".join("?" for _ in visible_ids)
+        lines = self._grouped_statement_lines(f"{where} AND t.id IN ({marks})", [*params, *visible_ids])
+        rows = [r for r in reversed(lines) if (r["date"], r["txn_id"], r["account_id"]) in visible]
+        return rows, total, page, ids
+
     def transaction_statement_lines(self, txn_ids: list[int]) -> list[dict]:
         """Only the cash rows for these IDs, in the same order as the register."""
         ids = sorted(set(txn_ids))
@@ -327,19 +372,20 @@ class ReportQueries:
         grouped, params = self._statement_groups(account_id, date_from, date_to)
         return int(self.db.scalar(f"SELECT COALESCE(SUM(q), 0) FROM ({grouped} LIMIT ?)", (*params, first)))
 
-    @request_cached(deep=True)
-    def _prices_of(self, asset_id: int) -> list[dict]:
-        """Every price of one asset, newest first; on one day the best source first (``price_sources.SOURCE_RANK``).
-        One read per asset per request: a page asks for the same asset at a dozen month ends."""
-        rows = [dict(row) for row in self.db.all(
-            "SELECT price_e6, currency, date, source FROM price_history WHERE asset_id = ?", (asset_id,))]
-        rows.sort(key=lambda row: source_rank(row["source"]))
-        rows.sort(key=lambda row: row["date"], reverse=True)  # stable: the best source stays first within a day
-        return rows
+    @request_cached
+    def _prices_of(self, asset_id: int) -> _PriceHistory:
+        rows = self.db.all("SELECT price_e6, currency, date, source FROM price_history WHERE asset_id = ?", (asset_id,))
+        return _PriceHistory(rows)
 
     def latest_price(self, asset_id: int, as_of: str) -> dict | None:
-        row = next((price for price in self._prices_of(asset_id) if price["date"] <= as_of), None)
-        return dict(row) if row else None
+        if in_request():
+            return self._prices_of(asset_id).latest(as_of)
+        # Without request memoization only the most recent eligible day is needed.
+        rows = self.db.all(
+            "SELECT price_e6, currency, date, source FROM price_history WHERE asset_id=? AND date=("
+            "SELECT MAX(date) FROM price_history WHERE asset_id=? AND date<=?)",
+            (asset_id, asset_id, as_of))
+        return dict(min(rows, key=lambda row: source_rank(row["source"]))) if rows else None
 
     @request_cached(deep=True)
     def _trade_prices_of(self, asset_id: int) -> list[dict]:
@@ -394,7 +440,6 @@ class ReportQueries:
         row = next((value for value in self._item_values_of(asset_id) if value["date"] <= as_of), None)
         return dict(row) if row else None
 
-    @request_cached
     @request_cached(deep=True)
     def gold_references(self) -> list[dict]:
         """The per-gram gold price references (18K, 21K, 24K), each with its purity: 21K first, then the purest."""
