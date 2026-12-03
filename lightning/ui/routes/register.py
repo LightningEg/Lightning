@@ -566,7 +566,6 @@ def page(request: Request, account_id: int | None, entry: dict | None = None, ed
     if page_number > 1:
         keep["page"] = page_number
     base_url = base_url_for(account_id)
-    phone = getattr(request.state, "phone", False)
     reserve_rows = [row.txn_id for row in rows if row.type == DocType.OUT]
     reserve_suggestions = c.reserves.suggested_reserves_for_transactions(reserve_rows)
     return render(
@@ -601,7 +600,7 @@ def page(request: Request, account_id: int | None, entry: dict | None = None, ed
         investment_entry=investment_entry, investment_error_field=investment_error_field,
         cash_accounts=[a for a in c.accounts.list(active_only=True) if account and a.id != account.id]
                       if can_invest and account.account_type.value != "BROKERAGE" else [],
-        rows=rows, **({} if phone and account is None else _lists(request)),
+        rows=rows, register_pickers=lambda: _lists(request),
         reserve_suggestions=reserve_suggestions,
         custody_owners=custody_owners,
         conversions=conversions,
@@ -620,7 +619,7 @@ def page(request: Request, account_id: int | None, entry: dict | None = None, ed
         selection_done_qs=urlencode({k: v for k, v in keep.items() if k != "select"}),
         page_number=page_number, total_pages=total_pages, total_rows=total_rows, page_base_qs=page_base_qs,
         page_size=page_size, page_sizes=page_sizes, page_size_keep=page_size_keep,
-        search_suggestions=c.counterparties.suggestions(q, limit=3) if q and not phone else [],
+        suggest_payees=lambda: c.counterparties.suggestions(q, limit=3) if q else [],
         post_url=(f"/accounts/{account_id}/register" if account_id else "/transactions/register"),
         show_account=account is None, error=error, error_field=error_field,
         counterparty_matches=_counterparty_matches(c, (entry or {}).get("counterparty", "")),

@@ -39,9 +39,9 @@ Eight paired Chromium runs per layout compared the previous PR head (5bad6c33) t
 
 | Measurement | PC before → after | Phone before → after |
 | --- | ---: | ---: |
-| Median search time | 1,044 → 798 ms | 567 → 510 ms |
-| Median of each scroll's longest frame interval | 67 → 17 ms | 17 → 17 ms |
-| Longest frame interval across all eight scrolls | 133 → 17 ms | 17 → 33 ms |
-| Total frame intervals over 25 ms | 24 → 0 | 0 → 3 |
+| Median search time | 940 → 801 ms | 608 → 486 ms |
+| Median of each scroll's longest frame interval | 75 → 17 ms | 17 → 17 ms |
+| Longest frame interval across all eight scrolls | 100 → 33 ms | 33 → 50 ms |
+| Total frame intervals over 25 ms | 29 → 1 | 6 → 5 |
 
 Search now builds full display rows only for the visible matches. Counts, money totals and bulk selection still cover the matching period. The all-accounts phone screen also skips building the desktop entry pickers. On PC the page-jump button observes its position boundary and the document size. Tracing isolated another cost when scrolling immediately after a search: the outgoing register's full-page transition was still animating. Same-register filtering and paging now skip that transition. The earlier isolated 500 ms stall did not recur on either revision in this comparison. Physical Android and Windows WebView2 timings remain unmeasured.
