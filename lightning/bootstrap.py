@@ -35,6 +35,7 @@ from lightning.database.settings import SettingsStore
 from lightning.people_money import PeopleMoneyService
 from lightning.deposits import DepositService, GameyaService
 from lightning.fx import CurrencyRates
+from lightning.investments.lots import replay_transfers
 from lightning.investments.service import InvestmentService
 from lightning.integrity import IntegrityService
 from lightning.money_from_others import MoneyFromOthersService
@@ -249,7 +250,7 @@ def build(db_path: str | Path | None = None, backup_on_start: bool = False, *,
     reporting = ReportingService(db, accounts, assets, categories, base, money_from_others)
     from lightning.workflows.budget_funding import BudgetFunding
     budgets = BudgetService(db, categories, reporting, funding=BudgetFunding(db))
-    reevaluations = ReevaluationService(db, accounts, transactions, reporting)
+    reevaluations = ReevaluationService(db, accounts, transactions, reporting, replay_transfers)
     planning = PlanningService(db, accounts, categories, counterparties, transactions, reserves)
     schedules = ScheduleSource(planning, reserves)
     investments = InvestmentService(db, accounts, assets, categories, transactions, reporting, reevaluations)

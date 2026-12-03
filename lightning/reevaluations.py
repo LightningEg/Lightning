@@ -23,8 +23,9 @@ from lightning.transactions.service import TransactionService
 
 class ReevaluationService:
     def __init__(self, db: Database, accounts: AccountService, transactions: TransactionService,
-                 reporting: ReportingService):
+                 reporting: ReportingService, replay_transfers):
         self.db, self.accounts, self.transactions, self.reporting = db, accounts, transactions, reporting
+        self.replay_transfers = replay_transfers
 
     def process_due(self, fetch_price=None) -> int:
         """Record every elapsed month-end in chronological order; incomplete periods await user prices."""
@@ -53,24 +54,23 @@ class ReevaluationService:
             "SELECT date,reason FROM reevaluation_periods"))
         completed = 0
         for day, reason in sorted(events, key=lambda item: (item[0], item[1] != "SALE")):
-            if reason == "MONTH_END" and self.db.scalar(
-                    "SELECT 1 FROM reevaluation_periods p WHERE date=? AND reason='SALE' AND status='POSTED' "
-                    "AND EXISTS (SELECT 1 FROM reevaluation_entries e WHERE e.period_id=p.id)", (day,)):
-                continue
             focus = forced = None
             if reason == "SALE":
-                sale_rows = self.db.all(
-                    "SELECT le.account_id,le.asset_id,le.owner_id,le.unit_price_e6 FROM ledger_entries le "
-                    "JOIN transactions t ON t.id=le.transaction_id JOIN financial_assets a ON a.id=le.asset_id "
-                    "WHERE t.status='POSTED' AND t.type='SEL' AND t.date=? AND a.is_cash=0 AND le.quantity_e6<0",
-                    (day,))
-                focus = {(r["account_id"], r["asset_id"], r["owner_id"]) for r in sale_rows}
-                forced = {(r["asset_id"], r["owner_id"]): from_e6(r["unit_price_e6"]) for r in sale_rows}
+                forced = self._sale_prices(day)
+                focus = set(forced)
             if self.process_date(day, reason, fetch_price=fetch_price, focus=focus, forced_prices=forced):
                 completed += 1
             else:
                 break
         return completed
+
+    def _sale_prices(self, day):
+        rows = self.db.all(
+            "SELECT le.account_id,le.asset_id,le.owner_id,le.unit_price_e6 FROM ledger_entries le "
+            "JOIN transactions t ON t.id=le.transaction_id JOIN financial_assets a ON a.id=le.asset_id "
+            "WHERE t.status='POSTED' AND t.type='SEL' AND t.date=? AND a.is_cash=0 AND le.quantity_e6<0 "
+            "ORDER BY t.id,le.line_no", (day,))
+        return {(r["account_id"], r["asset_id"], r["owner_id"]): from_e6(r["unit_price_e6"]) for r in rows}
 
     def process_sale(self, day: str, account_id: int, asset_id: int, price: Decimal,
                      owner_id: int | None = None) -> bool:
@@ -81,12 +81,15 @@ class ReevaluationService:
                                 "VALUES(?,'SALE','PENDING',?) ON CONFLICT(date,reason) DO NOTHING",
                                 (day, now_iso()))
             return False
-        return self.process_date(day, "SALE", fetch_price=None, focus={(account_id, asset_id, owner_id)},
-                                 forced_prices={(asset_id, owner_id): price})
+        prices = self._sale_prices(day)
+        complete = self.process_date(day, "SALE", focus=set(prices), forced_prices=prices)
+        if complete and self.db.scalar("SELECT 1 FROM reevaluation_periods WHERE date=? AND reason='MONTH_END'", (day,)):
+            self.process_date(day, "MONTH_END")
+        return complete
 
     def process_date(self, day: str | date, reason: str, fetch_price=None,
                      focus: set[tuple[int, int, int | None]] | None = None,
-                     forced_prices: dict[tuple[int, int | None], Decimal] | None = None) -> bool:
+                     forced_prices: dict[tuple[int, int, int | None], Decimal] | None = None) -> bool:
         day = fmt_date(parse_date(day))
         if reason not in {"MONTH_END", "SALE"}:
             raise ValidationError("Unknown value update checkpoint.")
@@ -127,17 +130,24 @@ class ReevaluationService:
                                "GROUP BY le.account_id,le.asset_id,le.owner_id HAVING SUM(le.quantity_e6)<>0",
                                (day, self.reporting.base_currency))
             positions = {(r["account_id"], r["asset_id"], r["owner_id"]): int(r["quantity_e6"]) for r in rows}
+            if reason == "MONTH_END":
+                sold = self.db.all("SELECT e.account_id,e.asset_id,e.owner_id FROM reevaluation_entries e "
+                                   "JOIN reevaluation_periods p ON p.id=e.period_id "
+                                   "WHERE p.date=? AND p.reason='SALE' AND p.status='POSTED'", (day,))
+                for r in sold:
+                    positions.pop((r["account_id"], r["asset_id"], r["owner_id"]), None)
             if focus is not None:
                 for key in focus:
                     positions.setdefault(key, 0)
                 positions = {k: v for k, v in positions.items() if k in focus}
+            transfer_deltas = self._transfer_deltas(day)
             incomplete = False
             account_returns: dict[tuple[int, int | None], Decimal] = {}
             certificate_returns: dict[tuple[int, int, int | None], Decimal] = {}
             for (account_id, asset_id, owner_id), units_e6 in sorted(
                     positions.items(), key=lambda item: (item[0][0], item[0][1], item[0][2] or 0)):
                 asset = self.reporting.assets.get_asset(asset_id)
-                forced = (forced_prices or {}).get((asset_id, owner_id))
+                forced = (forced_prices or {}).get((account_id, asset_id, owner_id))
                 found = (ONE, "FX") if asset.is_cash else (
                     (forced, "TRADE") if forced is not None else self._price(asset_id, day))
                 if found is None and fetch_price:
@@ -187,6 +197,8 @@ class ReevaluationService:
                     flow_sql += " AND le.date>=?"
                     params.append(flow_start)
                 flows = from_e6(self.db.scalar(flow_sql, tuple(params)) or 0)
+                flows += from_e6(sum(delta for when, delta in transfer_deltas.get((account_id, asset_id, owner_id), ())
+                                     if not flow_start or when >= flow_start))
                 prior_value = from_e6(prior["value_base_e6"]) if prior else ZERO
                 ret = (value - prior_value - flows).quantize(Decimal("0.01"))
                 self.db.execute(
@@ -272,6 +284,21 @@ class ReevaluationService:
             (a, b, o if o is not None else 0, to_e6(q), to_e6(m), to_e6(f), to_e6(base), memo)
             for a, b, o, q, m, f, base, memo in parts)))
 
+    def _transfer_deltas(self, day):
+        """Correct historical transfer flows in the valuation without rewriting the posted ledger."""
+        if not self.db.scalar("SELECT 1 FROM transactions WHERE type='TRF' AND status='POSTED' "
+                              "AND description LIKE 'Move %' AND date<=? LIMIT 1", (day,)):
+            return {}
+        rows = self.reporting.investment_lines(day)
+        methods = {a.id: a.cost_method for a in self.accounts.list(active_only=False)}
+        changes = {}
+        for lines, sign in ((rows, -1), (self.replay_transfers(rows, methods), 1)):
+            for r in lines:
+                if r["type"] == "TRF":
+                    key = r["account_id"], r["asset_id"], r["owner_id"]
+                    changes.setdefault(key, []).append((r["date"], sign * r["amount_base_e6"]))
+        return changes
+
     def _source_hash(self, day: str, reason: str, forced_prices: dict | None) -> str:
         """Fingerprint posted holdings activity and dated inputs for this checkpoint."""
         activity = [tuple(row) for row in self.db.all(
@@ -288,8 +315,12 @@ class ReevaluationService:
         fx = [tuple(row) for row in self.db.all(
             "SELECT date,base,quote,rate_e6,source FROM fx_rates WHERE date<=? ORDER BY date,base,quote,source",
             (day,))]
-        forced = sorted((str(asset_id), str(owner_id), str(price))
-                        for (asset_id, owner_id), price in (forced_prices or {}).items())
+        methods = [tuple(r) for r in self.db.all("SELECT id,cost_method FROM accounts WHERE account_type='BROKERAGE' ORDER BY id")]
+        forced = sorted((str(key), str(price)) for key, price in (forced_prices or {}).items())
+        terms = self.reporting.q.growing_certificates()
+        certificate_inputs = [(row, [(effective, rate) for effective, rate in self.reporting.q.certificate_rates(row["id"])
+                                     if effective.isoformat() <= day])
+                              for _, row in sorted(terms.items()) if row["start_date"] <= day]
         physical, manual = [], []
         if self.db.has_table("physical_items"):
             physical = [tuple(row) for row in self.db.all(
@@ -300,7 +331,7 @@ class ReevaluationService:
                 "WHERE date<=? ORDER BY asset_id,date,id", (day,))]
         # Revisit saved checkpoints when valuation rules change, even if their inputs did not.
         # Identical journals are reused; old quote-driven certificate gains are replaced.
-        payload = json.dumps([reason, activity, prices, fx, forced, physical, manual, "certificate-principal-v1"],
+        payload = json.dumps([reason, activity, prices, fx, forced, physical, manual, certificate_inputs, methods, "month-end-remainder-v2"],
                              separators=(",", ":"), default=str)
         return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 

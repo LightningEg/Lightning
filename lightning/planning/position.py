@@ -419,8 +419,7 @@ class PositionService:
         """Owned units and value per holding (not cash), after money held for others."""
         day = fmt_date(as_of) if isinstance(as_of, date) else str(as_of)
         rows, unvalued = self.reporting.holdings(day)
-        custody = {(r["account_id"], r["asset_id"]): r["units"]
-                   for r in self.money_from_others.investment_positions(day)}
+        custody = self.money_from_others.investment_units_by_holding(day)
         rules = self.assets.holding_cash_rules(day)
         result = []
         for row in rows:

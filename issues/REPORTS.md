@@ -44,6 +44,7 @@ Audits and reviews of a specific source snapshot. Active work lives in
 | r45 | [Does free cash reconcile when a bill uses reserved money?](2-safe-for-real-money/r45-free-cash/report.md) | 2026-12-03 | audit | none |
 | r46 | [Can the published sale estimate be reproduced?](2-safe-for-real-money/r46-sale-estimate/report.md) | 2026-12-03 | audit | none |
 | r47 | [Can a historical report be reproduced after the ledger changes?](2-safe-for-real-money/r47-period-report/report.md) | 2026-12-03 | audit | none |
+| r48 | [Investment workflows from asset setup to month-end](2-safe-for-real-money/r48-investment-workflows/report.md) | 2026-12-03 | audit | none |
 
 
 ## Create and maintain a report

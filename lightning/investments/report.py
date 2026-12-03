@@ -6,7 +6,7 @@ from lightning.accounts.domain import INVESTMENT_ACCOUNT_TYPES, AccountType
 from lightning.core.memo import request_cached
 from lightning.core.money import ZERO, from_e6
 
-from .lots import LotLine, build_lots, lot_type
+from .lots import LotLine, build_lots, lot_type, replay_transfers
 
 
 def investment_period(db, accounts, assets, reporting, start: str, end: str):
@@ -39,7 +39,7 @@ def explain_period(report: dict, start: str, end: str, stale_days: int = 45) -> 
     from datetime import date, timedelta
     opening = report.get("opening") or {}
     before = {(h.get("account_id"), h.get("asset_id"), h["account"]): h for h in opening.get("holdings", [])}
-    price_rows, fx_rows, gone = [], [], []
+    price_rows, fx_rows = [], []
     seen = set()
     for h in report["holdings"]:
         key = (h.get("account_id"), h.get("asset_id"), h["account"])
@@ -56,9 +56,13 @@ def explain_period(report: dict, start: str, end: str, stale_days: int = 45) -> 
         price_rows.append({"name": h["asset"], "amount": delta - fx_delta, "asset_id": h.get("asset_id"),
                            "account_id": h.get("account_id")})
     for key, h in before.items():
-        if key not in seen and h["unrealized"]:
-            gone.append({"name": h["asset"], "amount": -h["unrealized"], "asset_id": h.get("asset_id"), "account_id": h.get("account_id")})
-    price_rows = [r for r in price_rows + gone if r["amount"]]
+        if key in seen or h["unrealized"] is None:
+            continue
+        detail_row = {"name": h["asset"], "asset_id": h.get("asset_id"), "account_id": h.get("account_id")}
+        opening_fx = h.get("fx_part") or ZERO
+        fx_rows.append({**detail_row, "amount": -opening_fx})
+        price_rows.append({**detail_row, "amount": opening_fx - h["unrealized"]})
+    price_rows = [r for r in price_rows if r["amount"]]
     fx_rows = [r for r in fx_rows if r["amount"]]
     detail = f"/investments/report-detail?from={start}&to={end}&kind="
     income_rows = [{"name": "Dividends and interest", "amount": report["dividends"], "href": detail + "dividends"}]
@@ -79,7 +83,7 @@ def explain_period(report: dict, start: str, end: str, stale_days: int = 45) -> 
              and h.get("price_date") and h["price_date"] < limit]
     return {"parts": parts, "total": sum((p["amount"] for p in parts), ZERO) if known else None,
             "result": report.get("result"), "new_money": report["new_money"], "withdrawn": report["withdrawn"],
-            "missing": report.get("missing", []), "at_cost": report.get("at_cost", []), "stale": stale,
+            "missing": opening.get("missing", []) + report.get("missing", []), "at_cost": report.get("at_cost", []), "stale": stale,
             "money_href": detail + "flows", "start": start, "end": end}
 
 
@@ -94,20 +98,21 @@ def reconcile_portfolio(investments, accounts, reporting, report: dict, start: s
     rate is missing."""
     opening = report["opening"]
 
-    def known(key):
-        return opening[key] is not None and report[key] is not None
+    def portfolio_value(snapshot):
+        if snapshot["value"] is None or snapshot["investment_cash"] is None:
+            return None
+        return snapshot["value"] + snapshot["investment_cash"]
 
-    out = {"recon_opening": opening["investment_cash"] + opening["value"] if known("investment_cash") and known("value") else None,
-           "recon_closing": report["investment_cash"] + report["value"] if known("investment_cash") and known("value") else None}
-    invest_ids = [a.id for a in investments.investment_accounts()] + [
-        a.id for a in accounts.list(active_only=True) if a.account_type in (AccountType.DEPOSIT, AccountType.GAMEYA)]
+    out = {"recon_opening": portfolio_value(opening), "recon_closing": portfolio_value(report)}
+    portfolio_types = INVESTMENT_ACCOUNT_TYPES | {AccountType.DEPOSIT, AccountType.GAMEYA}
+    invest_ids = [a.id for a in accounts.list(active_only=False) if a.account_type in portfolio_types]
     out["opening_adjustments"] = investments.opening_adjustments(invest_ids, start, end)
     out["recon_result"] = report["result"]
     # A certificate's interest is its return (inside Result) but lands on the bank, outside the portfolio.
     paid_out = sum((paid["amount"] for paid in reporting.certificate_interest(end) if paid["date"] >= start), ZERO)
     out["recon_cash_revaluation"] = (
         report["investment_cash"] - opening["investment_cash"] - report["cash_flow_base"]
-        if known("investment_cash") else None)
+        if opening["investment_cash"] is not None and report["investment_cash"] is not None else None)
     out["recon_difference"] = (
         out["recon_closing"] - out["recon_opening"] - report["net_money"] - out["recon_result"]
         - out["opening_adjustments"] + paid_out - out["recon_cash_revaluation"]
@@ -123,6 +128,59 @@ def period_growth(result: Decimal | None, opening_value: Decimal | None, money_a
         return None
     base = opening_value + money_added
     return result / base * 100 if base > ZERO else None
+
+
+def period_performance(c, report, before: str, end: str):
+    """Link close-to-close portfolio returns. Flows dated on a day settle at its close.
+
+    The boundary includes brokerage cash and distributions paid out to a bank.
+    Require dated marks for traded assets and FX, including at each external flow.
+    """
+    from .benchmark import SETTING_KEY, benchmark, parse_history
+
+    def mark(snapshot, day):
+        if snapshot["missing"] or snapshot["value"] is None:
+            return None
+        currencies = set(snapshot.get("investment_cash_by_currency", {}))
+        for h in snapshot["holdings"]:
+            if not h.get("certificate") and (h["price_source"] == "COST" or h["price_date"] != day):
+                return None
+            currencies.add(h.get("currency", c.base_currency))
+        for currency in currencies - {c.base_currency}:
+            rate = c.reporting.valuer.fx(currency, day)
+            if rate is None or rate.date != day:
+                return None
+        return snapshot["value"] + snapshot["investment_cash"]
+
+    flows = defaultdict(Decimal, report.get("dated_flows", {}))
+    for paid in c.reporting.certificate_interest(end):
+        if paid["date"] > before:
+            flows[paid["date"]] -= paid["amount"]
+    previous = mark(report["opening"], before)
+    final = mark(report, end)
+    if (previous is None or final is None or report.get("opening_adjustments")
+            or report["recon_difference"] is None or abs(report["recon_difference"]) > Decimal("0.01")):
+        return None, None
+    investor_flows = [(before, -previous)] if previous else []
+    investor_flows.extend((day, -amount) for day, amount in flows.items() if amount)
+    comparison = benchmark(investor_flows, final, end, parse_history(c.settings.get(SETTING_KEY)))
+    factor = Decimal(1)
+    invested = False
+    for day in sorted({end} | {d for d, amount in flows.items() if amount}):
+        value = final if day == end else mark(build_investment_report(
+            c.db, c.accounts, c.assets, c.reporting, day, day), day)
+        if value is None:
+            return None, comparison
+        before_flow = value - flows[day]
+        if before_flow < ZERO or previous < ZERO:
+            return None, comparison
+        if previous:
+            factor *= before_flow / previous
+            invested = True
+        elif before_flow:
+            return None, comparison
+        previous = value
+    return ((factor - 1) * 100 if invested else None), comparison
 
 
 def investing_rate(money_added: Decimal, net_flow: Decimal) -> Decimal | None:
@@ -181,15 +239,16 @@ def build_investment_report(db, accounts, assets, reporting, start: str, end: st
     balance_ids = (investment_account_ids - brokerage_ids) | {
         a.id for a in account_rows if a.account_type in (AccountType.DEPOSIT, AccountType.GAMEYA)}
     portfolio_ids = investment_account_ids | balance_ids
-    if not investment_account_ids:
+    if not portfolio_ids:
         return {"new_money": ZERO, "withdrawn": ZERO, "net_money": ZERO,
                 "dividends": ZERO, "tax": ZERO, "fees": ZERO, "realized": ZERO, "unresolved_dividends": 0,
                 "holdings": [], "investment_cash": ZERO, "missing": [], "at_cost": [], "cost": ZERO,
                 "value": ZERO, "unrealized": ZERO, "cash_flow_base": ZERO}
     rows = db.all(
-        f"SELECT le.*,t.type,t.ref,t.status,t.description,c.code AS category_code, "
+        f"SELECT le.*,fa.is_cash,t.id AS txn_id,t.type,t.ref,t.status,t.description,c.code AS category_code, "
         f"da.asset_id AS dividend_asset_id "
         f"FROM ledger_entries le JOIN transactions t ON t.id=le.transaction_id "
+        f"JOIN financial_assets fa ON fa.id=le.asset_id "
         f"LEFT JOIN categories c ON c.id=le.category_id "
         f"LEFT JOIN investment_dividend_assets da ON da.transaction_id=t.id "
         f"WHERE t.status='POSTED' AND t.type<>'VAL' AND le.owner_id IS NULL AND le.date<=? "
@@ -198,6 +257,8 @@ def build_investment_report(db, accounts, assets, reporting, start: str, end: st
         f"JOIN financial_assets fa ON fa.id=x.asset_id WHERE fa.is_cash=0 "
         f"OR x.account_id IN ({','.join('?' for _ in portfolio_ids)})) "
         f"ORDER BY le.date,t.id,le.line_no", (end, *sorted(portfolio_ids)))
+    if any(r["type"] == "TRF" and (r["memo"] or "").startswith("Move ") for r in rows):
+        rows = replay_transfers(rows, {a.id: a.cost_method for a in account_rows})
     # Metadata is stable for this read-only report invocation. Loading it once
     # avoids one SELECT per historical ledger row while keeping all results
     # local to this report (no cross-request invalidation concerns).
@@ -232,8 +293,8 @@ def build_investment_report(db, accounts, assets, reporting, start: str, end: st
             continue
         # (A reinvested dividend's units line is a purchase like any other; its income is counted above.)
         kind = lot_type(row["type"], row["description"])
-        pool_lines[key].append(LotLine(row["date"], kind, row["effect"], q, amount))
-        pool_native[key].append(LotLine(row["date"], kind, row["effect"], q, from_e6(row["amount_e6"])))
+        pool_lines[key].append(LotLine(row["date"], kind, row["effect"], q, amount, dict(row).get("opened")))
+        pool_native[key].append(LotLine(row["date"], kind, row["effect"], q, from_e6(row["amount_e6"]), dict(row).get("opened")))
     books = {}
     for key, lines in pool_lines.items():
         method = account_by_id[key[1]].cost_method
@@ -250,10 +311,12 @@ def build_investment_report(db, accounts, assets, reporting, start: str, end: st
             continue
         acc = row["account_id"]
         if acc in portfolio_ids:
-            movements[row["transaction_id"]] += from_e6(row["amount_base_e6"])
+            movements[(row["date"], row["transaction_id"])] += from_e6(row["amount_base_e6"])
     # Normalize transaction deltas: positive means cash/value entered the portfolio.
     new_money = withdrawn = ZERO
-    for delta in movements.values():
+    dated_flows = defaultdict(Decimal)
+    for (day, _), delta in movements.items():
+        dated_flows[day] += delta
         if delta > ZERO:
             new_money += delta
         elif delta < ZERO:
@@ -309,11 +372,14 @@ def build_investment_report(db, accounts, assets, reporting, start: str, end: st
         total_cost += valuation.value
         holdings.append({"account": account.label, "asset": account.name, "units": quantity, "cost": valuation.value,
                          "value": valuation.value, "realized": ZERO, "unrealized": ZERO,
+                          "currency": asset_by_id[cash_asset_id].currency,
                          "price_date": end, "price_source": "BALANCE"})
     cash = ZERO
     cash_unavailable = False
     cash_by_currency: dict[str, Decimal] = {}
     for cash_asset_id, quantity in cash_quantities.items():
+        if quantity == ZERO:
+            continue
         valuation = reporting.value_of(cash_asset_id, quantity, end)
         asset = assets.get_asset(cash_asset_id)
         if valuation.value is None:
@@ -327,7 +393,7 @@ def build_investment_report(db, accounts, assets, reporting, start: str, end: st
                            "WHERE t.status='POSTED' AND t.type='DIV' AND le.owner_id IS NULL AND da.asset_id IS NULL "
                            "AND le.date BETWEEN ? AND ?", (start,end)) or 0
     # Brokerage cash is reported on its own (investment_cash); it is cash you own, not a holding.
-    return {"new_money": new_money, "withdrawn": withdrawn, "net_money": new_money-withdrawn,
+    return {"dated_flows": dict(dated_flows), "new_money": new_money, "withdrawn": withdrawn, "net_money": new_money-withdrawn,
             "dividends": dividends, "tax": tax, "fees": fees, "realized": period_realized, "holdings": holdings,
             "investment_cash": None if cash_unavailable else cash, "cost": total_cost,
             "investment_cash_by_currency": cash_by_currency, "cash_flow_base": cash_flow_base,
@@ -344,15 +410,23 @@ def _realized_between(rows, start, end, methods=None, cash_assets=frozenset()):
             continue
         # Caller rows include cash; only sale/buy/opening investment lines have signed units and no cash asset.
         kind = lot_type(row["type"], row["description"])
-        if kind not in ("BUY", "SEL", "OPN", "DIV", "SPL"):
+        if kind not in ("BUY", "SEL", "OPN", "DIV", "SPL") and not (kind == "TRF" and row["asset_id"] not in cash_assets):
             continue
         pools[(row["owner_id"], row["account_id"], row["asset_id"])].append(LotLine(
-            row["date"], kind, row["effect"], from_e6(row["quantity_e6"]), from_e6(row["amount_base_e6"])))
+            row["date"], kind, row["effect"], from_e6(row["quantity_e6"]), from_e6(row["amount_base_e6"]), dict(row).get("opened")))
     realized = ZERO
     for (owner_id, account_id, asset_id), lines in pools.items():
         method = "average" if asset_id in cash_assets else (methods or {}).get(account_id, "average")
         realized += sum((piece.gain for piece in build_lots(lines, method, owner_id).disposals if piece.sold >= start), ZERO)
     return realized
+
+
+def contribution_breakdown(asset_results, result):
+    """Rank dated gains and preserve any unattributed part of the ledger result."""
+    contributors = sorted((r for r in asset_results.values() if r["result"]), key=lambda r: -abs(r["result"]))
+    remainder = (result - sum((r["result"] for r in contributors), ZERO)
+                 if result is not None else None)
+    return contributors, remainder
 
 
 def results_by_asset(investments, money_from_others, reporting, opening_day: str, current_day: str):
@@ -368,9 +442,7 @@ def results_by_asset(investments, money_from_others, reporting, opening_day: str
     opening_by_key = {(h.account_id, h.asset_id): h for h in opening_portfolio.positions}
 
     def owned_values(portfolio, on_day):
-        custody_units = defaultdict(lambda: ZERO)
-        for row in money_from_others.investment_positions(on_day):
-            custody_units[(row["account_id"], row["asset_id"])] += row["units"]
+        custody_units = money_from_others.investment_units_by_holding(on_day)
         values = {}
         for holding in portfolio.open:
             key = (holding.account_id, holding.asset_id)
@@ -393,7 +465,7 @@ def results_by_asset(investments, money_from_others, reporting, opening_day: str
             # belong to the period result, less any gain it carried in.
             realized = (holding.owned_realized or ZERO) - ((previous.owned_realized or ZERO) if previous else ZERO)
             dividends = holding.owned_net_dividends - (previous.owned_net_dividends if previous else ZERO)
-            if not realized and not dividends:
+            if not realized and not dividends and old_value == old_cost:
                 continue
             result = realized + dividends - ((old_value - old_cost) if previous else ZERO)
             class_results[holding.asset_class.split(" › ")[-1]] += result
