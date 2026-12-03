@@ -62,6 +62,7 @@ class BudgetScreen:
     trend: dict | None = None         # IV-11M5 Spending: six months of spending, the usual month, daily average, biggest day
     exclusions: tuple = ()
     work_period: tuple[dict, ...] = ()
+    plan_gap: Decimal = ZERO
     changes: list | None = None       # NF-12AL3: what changed this month (current month with a plan only)
 
 
@@ -124,6 +125,7 @@ def build(c, day: date, month: str = "") -> BudgetScreen:
                         everyday_plan=e.everyday_plan, everyday_spent=e.everyday_spent, days_left=e.days_left,
                         trend=spending_trend(c, shown, day), work=work_claims(c),
                         exclusions=exclusion_context(c)["estimate_exclusions"], work_period=work_period,
+                        plan_gap=c.health.plan_check(shown).over_by if state == "current" else ZERO,
                         changes=[item for item in changes if not item["href"].startswith("/budget/raise")]
                         if changes is not None else None)
 

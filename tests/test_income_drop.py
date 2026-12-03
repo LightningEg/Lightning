@@ -127,14 +127,32 @@ def test_dismissing_an_income_change_hides_every_budget_offer_until_it_changes(c
                              start_date="2026-12-25", category_id=salary)
     budget = f"/budget?month={MONTH}"
     offer = f'/budget/raise?month={MONTH}'
+    offer_control = 'action="/budget/raise"' if phone else offer
     desktop = client_for(c, False, "en")
     reader = client_for(c, phone, "en")
-    assert offer in reader.get(budget).text
+    assert offer_control in reader.get(budget).text
     row = next(row for row in ReviewInbox(c).changes(today()) if row["href"] == offer)
     assert desktop.post("/needs-you/state", data={"identity": row["review_id"], "action": "reviewed",
                                                   "back": budget}).status_code == 200
     assert c.health.income_change_offer(MONTH)["recurring"] == Decimal("18000")
-    assert offer not in reader.get(budget).text
+    assert offer_control not in reader.get(budget).text
     assert _basis(c, MONTH) == Decimal("30000")
     c.planning.set_amount(item, "15000")
-    assert offer in reader.get(budget).text
+    assert offer_control in reader.get(budget).text
+
+
+def test_phone_budget_keeps_the_gap_visible_until_the_plan_fits(c, setup):
+    from tests.test_budget_exclusions_ui import client_for
+
+    salary = _history(c, setup, plan="16000")
+    c.planning.create(kind="INCOME", name="Reduced salary", amount="18000", frequency="MONTHLY",
+                      start_date="2026-12-25", category_id=salary)
+    client = client_for(c, True, "en")
+    budget = f"/budget?month={MONTH}"
+    before = client.get(budget).text
+    assert "1 change to look at" in before and "Your plan continues" not in before
+    client.post("/budget/raise", data={"month": MONTH, "choice": "plan"})
+    after = client.get(budget).text
+    assert "1,600 EGP above what you can plan" in after and "Your plan continues" not in after
+    c.budgets.set_budget(setup[1]["EXP.PERSONAL.FOOD"].id, MONTH, "14400", schedule=c.schedules.view())
+    assert "Your plan continues" in client.get(budget).text

@@ -2737,7 +2737,7 @@ initCurrencySearch();
   });
   content.addEventListener("submit", async (event) => {
     const form = event.target;
-    if (!(form instanceof HTMLFormElement) || form.target === "_blank" || form.method.toLowerCase() === "get") return;
+    if (!(form instanceof HTMLFormElement) || form.hasAttribute("data-native-submit") || form.target === "_blank" || form.method.toLowerCase() === "get") return;
     event.preventDefault();
     const submit = event.submitter || form.querySelector("button[type=submit]:not([form]),button:not([type])") || form.querySelector("button[type=submit]");
     const again = !!(event.submitter && event.submitter.name === "again");  // Save and add another: the sheet comes back (NF-7AM)

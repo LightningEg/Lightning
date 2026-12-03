@@ -449,6 +449,8 @@ ARABIC_UI = {
     '{name} is {amt} over its plan': '{name} زاد {amt} عن خطته',
     '{amt} spent of {x}': 'اتصرف {amt} من {x}',
     '{n} days late': 'متأخر {n} يوم',
+    'View {name}': 'عرض {name}',
+    'Your plan is {amt} above what you can plan this month.': 'خطة الشهر ده أعلى من المتاح للتخطيط بـ {amt}.',
     'See it': 'شوفه',
     'Recurring expects {amt} more than your average.': 'المتكرر متوقع {amt} زيادة عن متوسطك.',
     'bills and loan payments left out': 'من غير الفواتير وأقساط القروض',

@@ -63,14 +63,7 @@
 </div>
 {% endif %}
 {% else %}
-{% set changes = s.changes %}{% set month = s.month %}{% include 'partials/budget_changes.html' %}
-{% if s.raise_offer %}<section class="phone-section" aria-labelledby="raise-heading">
-  {% if s.raise_offer.kind == 'drop' %}<header class="phone-section-head"><h2 id="raise-heading">{{ 'Your income falls to {amt} from {day}'|tr(locale, amt=s.raise_offer.recurring|money(False, 0), day=s.raise_offer.from|day(locale)) }}</h2></header>
-  <p class="phone-note">{{ 'Plan on it from then, or keep the average of {x}.'|tr(locale, x=s.raise_offer.average|money(False, 0)) }}</p>
-  {% else %}<header class="phone-section-head"><h2 id="raise-heading">{{ 'Your income went up'|tr(locale) }}</h2></header>
-  <p class="phone-note">{{ 'Recurring expects {recurring}, {raise} more than your average.'|tr(locale, recurring=s.raise_offer.recurring|money(False, 0) ~ ' ' ~ base, raise=s.raise_offer.raise|money(False, 0)) }}</p>{% endif %}
-  <a class="btn primary" data-popup-open href="/budget/raise?month={{ s.raise_offer.month }}">{{ 'Choose'|tr(locale) }}</a>
-</section>{% endif %}
+{% set income_offer = s.raise_offer %}{% set plan_gap = s.plan_gap %}{% set changes = s.changes %}{% set month = s.month %}{% include 'partials/budget_changes.html' %}
 {% set listed = s.attention|list + s.categories|list %}
 <section class="phone-section is-rose" aria-labelledby="cats-heading">
   <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 12A9 9 0 1 1 12 3v9zM15 3.5A9 9 0 0 1 20.5 9H15z"/></svg></span><span class="phone-head-text"><h2 id="cats-heading">{{ 'Personal'|tr(locale) }}</h2><small>{{ '{spent} of {plan} spent'|tr(locale, spent=s.everyday_spent|money, plan=s.everyday_plan|money) }}</small></span></header>
