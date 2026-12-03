@@ -99,9 +99,11 @@ def test_tabs_links_and_the_month_stepper_swap_the_page_and_keep_working(phone):
 
     page.click(".phone-tabbar a[href='/money']")
     page.wait_for_function("() => location.pathname === '/money'")
-    page.locator("main a[href='/plan/loans']").first.click()
+    page.locator("main a[href='/plan/loans?return_to=/money']").first.click()
     page.wait_for_function("() => location.pathname === '/plan/loans'")
-    assert phone.same() and page.locator(".phone-tab.is-chosen").inner_text().strip() == "Plan"   # Loans belong to the Plan slot (IV-11M1)
+    assert phone.same() and page.locator(".phone-tab.is-chosen").inner_text().strip() == "Money"   # opened from Money, it stays in Money (IV-11R)
+    page.click(".phone-back")
+    page.wait_for_function("() => location.pathname === '/money'")
     assert phone.errors == []
 
 

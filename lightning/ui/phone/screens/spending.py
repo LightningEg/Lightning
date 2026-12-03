@@ -45,6 +45,8 @@ def build(request, c) -> dict:
                         total, usual_for(usual, months) if usual is not None else None, first, last),
                _compare(f"Against {prior_label}" if prior_label else "Against the period before", total, prior_total,
                         first, last)]
+    if compare[0]["text"] == compare[1]["text"]:  # IV-11R (r44 F8): the usual month is last month; say it once, by name
+        compare = compare[1:]
     query = (f"category_id={category_filter}&" if category_filter else "") + f"date_from={fmt_date(first)}&date_to={fmt_date(last)}"
     named = [r for r in analysis["rows"] if not r.get("others")]
     rest = named[PHONE_CATEGORIES:] + [r for r in analysis["rows"] if r.get("others")]  # not money: rows

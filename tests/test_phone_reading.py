@@ -79,10 +79,13 @@ def test_recurring_leads_with_the_list_and_links_the_fixed_costs_ratio_to_financ
     assert "<table" not in html and "plan-figure" not in html
 
 
-def test_reserves_names_financial_health_in_the_app_bar(phone):
-    html = phone.get("/plan/reserves").text
-    assert re.search(r'class="phone-appbar-title">Financial health<', html)
-    assert "Safety" not in re.search(r'(?s)<header class="phone-appbar">.*?</header>', html).group(0)
+def test_reserves_names_its_tab_or_itself_in_the_app_bar(phone):
+    """IV-11R (r44 F2): in the Plan slot the bar says Plan; opened from Money it says Goals and reserves, never
+    Financial health (another page's name) or Safety."""
+    for path, title in (("/plan/reserves", "Plan"), ("/plan/reserves?return_to=/money", "Goals and reserves")):
+        bar = re.search(r'(?s)<header class="phone-appbar">.*?</header>', phone.get(path).text).group(0)
+        assert f'class="phone-appbar-title" data-section>{title}<' in bar or f'class="phone-appbar-title">{title}<' in bar, path
+        assert "Safety" not in bar and "Financial health" not in bar, path
 
 
 def test_investments_draws_no_chart_card_until_it_has_two_months(phone, monkeypatch):

@@ -3,6 +3,21 @@ planning, Recurring, Reserves and Financial health. Keys are the exact English s
 `ARABIC_UI`. Voice: guideline/brand-voice.md (short, calm, concrete)."""
 
 PHONE_READING = {
+    # IV-11R (r44): Money's Reports and Plans cards, each place with its own figure; answers first on Zakat and Review
+    'Plans': 'الخطط',
+    'Money in this month: {amt}': 'دخل الشهر ده: {amt}',
+    'Money out this month': 'خرج الشهر ده',
+    'All clear': 'مفيش حاجة',
+    '1 to look at': 'حاجة واحدة تبص عليها',
+    '{n} to look at': '{n} حاجات تبص عليها',
+    'Set aside · {n} of {total} funded': 'محوّش · {n} من {total} مكتملين',
+    'Below the nisab': 'أقل من النصاب',
+    'Due on your zakat day': 'مستحقة يوم زكاتك',
+    'Done for this week': 'خلصت الأسبوع ده',
+    'Reminders': 'التذكيرات',
+    'A nudge when a bill is due or something needs you.': 'تنبيه لما فاتورة تستحق أو حاجة تحتاجك.',
+    'Last {n} months': 'آخر {n} شهور',
+    'If you sold today': 'لو بعت النهارده',
     # 3AN4: Needs you names the next bill
     '{name} {amt} today': '{name} {amt} النهارده',
     '{name} {amt} tomorrow': '{name} {amt} بكرة',

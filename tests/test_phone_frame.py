@@ -170,12 +170,10 @@ def test_one_navigation_the_app_bar_title_is_plain_text_and_every_old_menu_page_
         assert "phone-page-menu" not in html and "phone-page-grid" not in html and "⌄" not in html, path
     assert 'class="phone-appbar-title"' in phone.get("/").text
     tabs = ("/", "/budget", "/plan", "/money")   # IV-11M1: the Plan slot
-    reviews = phone.get("/money/reviews").text
-    for href in ("/investments", "/money/accounts", "/money/bills", "/settings", "/financial-health", "/plan/reserves",
-                 "/money/reviews", "/activity", "/activity?tab=review"):
-        assert f'href="{href}"' in money, href  # Money reaches every page More used to reach
-    for href in ("/money/report", "/plan", "/birdview/expenses", "/review"):
-        assert f'href="{href}"' in reviews, href  # the analysis, behind Money's one Reports and reviews row (IV-11H)
+    for href in ("/investments", "/money/accounts", "/money/bills", "/settings", "/financial-health",
+                 "/plan/reserves?return_to=/money", "/activity", "/activity?tab=review",
+                 "/money/report", "/birdview/expenses?return_to=/money", "/review"):
+        assert f'href="{href}"' in money, href  # Money reaches every page More used to reach; the analysis is its Reports card (IV-11R)
     for href in tabs:
         assert f'href="{href}"' in phone.get("/").text
     assert 'href="/profiles"' in phone.get("/settings").text  # Profile and lock, from Settings
@@ -397,7 +395,7 @@ def test_money_names_each_place_once_and_arabic_transfers_read_from_the_first_ac
     moving into CIB: each name is now isolated, so the line lays out right to left and the flipped arrow points onward."""
     import re
     money = phone.get("/money").text
-    for href in ("/investments", "/plan/reserves", "/financial-health", "/money/reviews"):
+    for href in ("/investments", "/plan/reserves?return_to=/money", "/financial-health", "/money/report"):
         assert money.count(f'href="{href}"') == 1, href   # IV-11M7: Investments is its card's Open link
     session = token(phone.get("/accounts/1/transaction/new").text, "__session")
     try:
@@ -472,3 +470,16 @@ def test_the_phone_investments_page_opens_the_add_investment_sheet(phone):
     for door in ("Stock or fund", "Certificate", "Gold", "Property", "Something else"):
         assert door in sheet
     assert 'href="/investments/certificate"' in sheet
+
+
+def test_a_page_money_opens_keeps_money_chosen_its_own_title_and_no_foreign_tabs(phone):
+    """IV-11R (r44 P2): Loans and Goals and reserves opened from Money come back to Money; the Plan slot's tabs and
+    title belong to the Plan tab only."""
+    client = phone
+    for path, title in (("/plan/loans", "Loans"), ("/plan/reserves", "Goals and reserves")):
+        html = client.get(f"{path}?return_to=/money").text
+        bar = html.split('<nav class="phone-tabbar"', 1)[1]
+        assert 'href="/money" aria-current="page"' in bar.replace('class="phone-tab is-chosen" ', ''), path
+        assert 'class="phone-back" href="/money"' in html and f'<span class="phone-appbar-title">{title}</span>' in html, path
+        assert "plan-tabs-bar" not in html, path
+    assert "Financial health" not in client.get("/plan/reserves").text.split("<main", 1)[0]   # its title was wrong

@@ -1,9 +1,9 @@
 """Money (IV-3AY10, guideline C11.5): "What do I have, what do I owe, what is coming?". Net worth always today, the
-balances themselves (four, then "See all") so any balance is one tap from any slot, Coming up (the next two bills,
-never a late one: late bills are Home's To do and the Bills page), then what you owe, investments, goals and health as
-one row each, each with its figure (IV-11H), and one row for reports and reviews. Under Net worth, its trend at each
-month end and what you own as one bar by asset class (IV-11D4, C07.3.1 and A04). Services calculate; this module only
-picks and orders."""
+balances themselves (four, the accounts you spend from first, then "All n") so a daily balance is one tap from any slot,
+then Activity, Investments, and two cards of places, each row with its own figure (IV-11R, r44): Reports (Report,
+Spending, Weekly review) and Plans (Bills, Loans, Goals and reserves, Financial health, Zakat). No page only lists
+links. Under Net worth, its trend at each month end and what you own as one bar by asset class (IV-11D4, C07.3.1 and
+A04). Services calculate; this module only picks and orders."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -23,6 +23,7 @@ BILLS_HORIZON_DAYS = 60   # BV-11L4: Coming up and Bills read the same window
 UPCOMING = (BillState.DUE_SOON, BillState.BEFORE_PAYDAY, BillState.LATER)
 TREND_MONTHS = 12
 INVEST_TYPES = ("DEPOSIT", "BROKERAGE", "PHYSICAL_ASSET", "OTHER_ASSET")
+SPEND_FROM = ("BANK", "CASH", "CASH_AT_HAND")   # IV-11R (r44 F4): the accounts touched every day lead Money's card
 # A04.1: what you own in a fixed order, four then Other; a fund joins its family (the bar has no room for shades).
 FAMILIES = (("cash", "Cash"), ("deposits", "Deposits"), ("gold", "Gold"), ("equity", "Stocks"), ("other", "Other"))
 FAMILY_OF_TONE = {"cash": "cash", "deposits": "deposits", "money-market": "deposits", "fixed-income": "deposits",
@@ -68,6 +69,15 @@ class MoneyScreen:
     review_total: int = 0              # IV-11M1: Activity is reached from Money; To review's count, Activity's own figure
     month_count: int = 0               # IV-11M7: transactions this month so far (All transactions' note)
     investments: tuple[AccountRow, ...] = ()   # IV-11M7: the investment accounts (certificates, brokers, gold), largest first
+    # IV-11R (r44 P1): each place Money opens carries its own figure, the one that place leads with
+    in_this_month: Decimal | None = None      # Report's Money in for this month (the change itself is the hero's line)
+    spent_this_month: Decimal | None = None   # Spending's Money out for this month so far
+    review_count: int = 0                     # the Weekly review's decisions
+    due_before_payday: Decimal | None = None  # Bills' lead; None when no payday is planned
+    loans_left: Decimal = ZERO                # Loans' lead: Loans still to pay
+    set_aside: Decimal = ZERO                 # Goals and reserves' lead: Set aside
+    zakat_due: Decimal | None = None          # Zakat's answer; None when it cannot be estimated
+    zakat_reaches: bool | None = None         # whether wealth reaches the nisab
 
 
 def _goals(c) -> tuple[int, int]:
@@ -128,10 +138,11 @@ def build(c, day: date) -> MoneyScreen:
     rows = _balances(c, day)
     bills = bill_state.unpaid_bills(c.planning, day, BILLS_HORIZON_DAYS)
     funded, goals = _goals(c)
+    spend_first = [r for r in rows if r.type in SPEND_FROM] + [r for r in rows if r.type not in SPEND_FROM]  # not money: rows
     return MoneyScreen(
         working=now.net_worth_working, own_working=now.what_you_own_working, owe_working=now.what_you_owe_working,
         net_worth=now.net_worth, what_you_own=now.what_you_own, what_you_owe=now.what_you_owe, since_start=since,
-        accounts=tuple(rows[:ACCOUNTS_SHOWN]), accounts_more=max(len(rows) - ACCOUNTS_SHOWN, 0),  # not money
+        accounts=tuple(spend_first[:ACCOUNTS_SHOWN]), accounts_more=max(len(rows) - ACCOUNTS_SHOWN, 0),  # not money
         accounts_total=c.reporting.balances_total([r.balance for r in rows]), held_for_others=now.held_for_others,
         coming_up=tuple(b for b in bills if b.state in UPCOMING)[:COMING_UP],
         late_count=sum(1 for b in bills if b.state in (BillState.LATE, BillState.LATE_STALE)),  # not money
@@ -141,7 +152,38 @@ def build(c, day: date) -> MoneyScreen:
         units=tuple(c.position.in_other_units(now.net_worth, day, c.zakat.gold_price_24k(fmt_date(day)))),
         review_total=_review_total(c, day),
         month_count=c.reporting.register_page(None, day.replace(day=1), day, 1, 1)[1],
-        investments=tuple(r for r in rows if r.type in INVEST_TYPES)[:3])
+        investments=tuple(r for r in rows if r.type in INVEST_TYPES)[:3], **_places(c, day))
+
+
+def _places(c, day: date) -> dict:
+    """The figure each of Money's places leads with (IV-11R, r44 P1), read from the service that page reads."""
+    from lightning.core.dates import month_of
+    from lightning.ui import spending_page
+    from lightning.workflows.review import ReviewInbox
+    out: dict = {"loans_left": c.planning.what_you_owe(day).loans_still_to_pay,
+                 "in_this_month": c.reporting.cash_flow(day.replace(day=1), day).inflows}
+    try:
+        out["spent_this_month"] = spending_page.facts(c, {"period": "month", "month": month_of(day)})["spending_total"]
+    except Exception:  # a period the spending page cannot read: the row keeps its name only
+        out["spent_this_month"] = None
+    try:
+        out["review_count"] = len(ReviewInbox(c).items(day))  # not money: a count of decisions
+    except ValueError:  # history the inbox cannot read yet: the row keeps its name only
+        out["review_count"] = 0
+    try:
+        forecast = c.forecaster.forecast(day)
+        out["due_before_payday"] = forecast.payments_before_income_total if forecast.next_income_date else None
+    except ValueError:  # free cash unknown for this day (reserve history incomplete): Bills keeps its name only
+        out["due_before_payday"] = None
+    reserves = c.reserves.list_active()
+    emergency = next((r for r in reserves if r["kind"] == "EMERGENCY"), None)
+    out["set_aside"] = c.reserves.totals([r for r in reserves if r["kind"] != "EMERGENCY"],
+                                         emergency["effective_allocated"] if emergency else ZERO)[2]
+    if c.zakat.enabled():
+        assessment = c.zakat.assess(day)
+        out["zakat_due"] = assessment.still_to_pay if assessment.still_to_pay is not None else assessment.zakat_due
+        out["zakat_reaches"] = assessment.reaches_nisab
+    return out
 
 
 def _review_total(c, day: date) -> int:

@@ -5,7 +5,7 @@
 {% extends "base.html" %}
 {% from "phone/partials/hero.html" import hero with context %}
 {% from "phone/partials/txn.html" import arrow with context %}
-{% from "partials/charts.html" import donut, trend %}
+{% from "partials/charts.html" import trend %}
 {% from "partials/macros.html" import period_control with context %}
 {% block title %}Investments{% endblock %}
 {# IV-11M8 (mockup v2.0): the hero holds Portfolio value, the verdict and the allocation bar with its legend; the tab strip is gone
@@ -51,7 +51,7 @@
 {% else %}
 {% set ph = invest_phone %}
 {% if not ph.six.too_short %}<section class="phone-section phone-six" aria-labelledby="six-heading">
-  <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M22 7l-8.5 8.5-5-5L2 17M16 7h6v6"/></svg></span><span class="phone-head-text"><h2 id="six-heading">{{ 'Six months'|tr(locale) }}</h2><small>{{ 'From {a} to {b}'|tr(locale, a=ph.six.first|money, b=ph.six.last|money) }} · {{ ph.six.start_date }} – {{ ph.six.end_date }}</small></span></header>
+  <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M22 7l-8.5 8.5-5-5L2 17M16 7h6v6"/></svg></span><span class="phone-head-text"><h2 id="six-heading">{{ ('Six months' if ph.six.months|default(6) >= 6 else 'Last {n} months')|tr(locale, n=ph.six.months) }}</h2><small>{{ 'From {a} to {b}'|tr(locale, a=ph.six.first|money, b=ph.six.last|money) }} · {{ ph.six.start_date }} – {{ ph.six.end_date }}</small></span></header>
   {{ trend(ph.six, 'Portfolio value over time'|tr(locale), '', 150) }}
 </section>
 {% endif %}
@@ -83,10 +83,8 @@
 
 
 <section class="phone-section" aria-labelledby="alloc-heading">
-  <header class="phone-section-head"><h2 id="alloc-heading">{{ "Allocation"|tr(locale) }}</h2><span>{{ period.end_text }}</span></header>
-  <article class="card phone-card" aria-label="{{ 'By asset class'|tr(locale) }}">
-    {{ donut(investment_donut, fig.holdings_value.label, lens.code) }}
-  </article>
+  <header class="phone-section-head"><h2 id="alloc-heading">{{ "If you sold today"|tr(locale) }}</h2><span>{{ period.end_text }}</span></header>
+  {# IV-11R (r44 F11): the split by class is the hero's bar; the donut drew the same three shares again. #}
   <div class="phone-rows">
     {% for item in allocation.locked %}<div class="phone-row locked-row"><span>{{ "Locked certificate"|tr(locale) }} · {{ item.asset }} <small>{{ "not counted until {date}"|tr(locale, date=item.locked_until) }}</small></span><b class="muted">{{ item.value|money }}</b></div>{% endfor %}
     <div class="phone-row"><span>{{ fig.brokerage_cash.label }}</span><b>{{ allocation.cash|money if allocation.cash is not none else 'Unavailable' }}</b></div>

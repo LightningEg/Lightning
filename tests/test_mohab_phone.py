@@ -32,20 +32,20 @@ DETOURS = {
     "Upcoming": ("Calendar",),
     "Limits": ("Money", "Financial health"),                       # Reserves joined the Plan slot; Financial health stays on Money (IV-11M6)                                     # Plan › Coming up's Before payday card: Calendar (IV-11M6)                             # Budget's track: Categories, Spending, Edit plan (IV-11M5)
     "Accounts": ("Money", "accounts"),                             # Money's Accounts card: All n accounts (IV-11H, IV-11M7)
-    "Cash planning": ("Money", "Reports and reviews", "Cash planning"),  # the analysis is one row on Money (IV-11H)
+    "Cash planning": ("Plan",),                                    # the Plan slot is Cash planning (IV-11M1); Money no longer repeats it (IV-11R)
     "Investments": ("Money", "Investments"),
     "Financial health": ("Money", "Financial health"),
     "Add transaction": ("Add",),
     "Settings": ("Money", "Settings"),                             # ⚙ in Money's app bar (C03.2, IV-11H)
     "Health": ("Money", "Financial health"),                       # the Overview opens on its answer, no tab row
-    "Spending": ("Money", "Reports and reviews", "Spending"),
-    "Safety": ("Money", "Reserves"),                               # the app bar's page menu is gone (3AN2): Reserves is a row on More
+    "Spending": ("Money", "Spending"),                             # Money's Reports card (IV-11R)
+    "Safety": ("Plan", "Reserves"),                                # the Plan slot's Reserves tab (IV-11M6); from Money it opens without the slot's tabs (IV-11R)
     "Currencies": ("Money", "Financial health", "Currencies"),                         # the app bar's gear is a tab's own settings only                                  # the tab bar's Add, its word under the disc
     "NBE 3-year certificate": ("/money/accounts", "NBE 3-year certificate"),  # the PC lists accounts in its sidebar
     "Gold at home": ("/money/accounts", "Gold at home"),
     "Family flat (my share)": ("/money/accounts", "Family flat (my share)"),
     "Import statement": ("Import a statement",),                        # behind the account's ⋯
-    "Loans still to pay": ("Money", "What you owe"),  # Money's What you owe row opens the loans page, which states what is still to pay (3AY10)
+    "Loans still to pay": ("Money", "Loans"),  # Money's Plans card: Loans, with the figure the loans page leads with (IV-11R)
     "Data checks": ("/settings", "Data checks"),                  # from a settings sheet: Settings, then the tab
     "Categories": ("/settings", "Categories"),
     "Rules": ("/settings", "Rules"),
@@ -197,7 +197,7 @@ class PhoneMohab(Mohab):
 
     def pay_from_overview(self, item):
         """Home's To do shows three rows; every bill is one tap away on Money's Bills page (3AY10)."""
-        self.b.open(self._pay_link(self.b.go("Money", "All bills"), item))
+        self.b.open(self._pay_link(self.b.go("Money", "Bills"), item))
         return self.b.submit({}, button="Record and mark")
 
     def _pay_link(self, screen, name):

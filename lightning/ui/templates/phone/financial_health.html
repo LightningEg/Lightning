@@ -5,10 +5,9 @@
 {% from 'partials/charts.html' import sparkline %}
 {% from "phone/partials/sheet.html" import sheet with context %}
 {% block title %}{{ 'Financial health'|tr(locale) }}{% endblock %}
-{% block heading %}<h1>{{ 'Limits'|tr(locale) }}</h1><p class="phone-note">{{ 'Balances as of {date} · savings rate from {month}'|tr(locale, date=as_of, month=savings_month) }}</p>{% endblock %}
+{% block heading %}<h1>{{ 'Limits'|tr(locale) }}</h1>{% endblock %}
 {% block content %}
 {% if error %}<div class="flash error" role="alert">{{ error|tr(locale) }}</div>{% endif %}
-<form class="phone-as-of" method="get" action="/financial-health"><label class="phone-chip is-chosen">{{ 'As of'|tr(locale) }} {{ as_of_iso }}<input type="date" data-native-date name="as_of" value="{{ as_of_iso }}" max="{{ today_iso }}" aria-label="{{ 'As of'|tr(locale) }}"></label><noscript><button class="btn">{{ 'Show'|tr(locale) }}</button></noscript></form>
 {% if lead %}<section class="phone-hero has-seam" aria-labelledby="lead-heading"><div id="lead-heading" class="phone-hero-label" role="heading" aria-level="2">{{ lead.label }}</div>
   <div class="phone-lead">{% if lead.value is none %}—{% elif lead.kind == 'count' %}{{ lead.value }}{% else %}{{ lead.value|money }}{% endif %}</div>
   <p class="phone-hero-line">{% if lead.compare.figure %}<b>{{ lead.compare.figure }}</b> {% endif %}<span>{{ lead.compare.text }}</span></p></section>{% endif %}
@@ -18,7 +17,7 @@
 {% macro limit(v, unit) %}{% if unit == '%' %}{{ '%.1f'|format(v) }}%{% else %}{{ '%.0f'|format(v) }} {{ 'months'|tr(locale) }}{% endif %}{% endmacro %}
 {% for group in groups %}<section class="phone-section" aria-labelledby="hg-{{ loop.index }}"><header class="phone-section-head"><h2 id="hg-{{ loop.index }}">{{ group.title|tr(locale) }}</h2></header>
   <div class="phone-rows">{% for row in group['items'] %}{% set item = row.item %}{% set label = labels.get(item.key, item.key)|tr(locale) %}
-    {% set r %}<span id="health-{{ item.key }}">{{ label }}<small>{% if item.band %}{{ {'good': 'Good', 'watch': 'Watch', 'alert': 'Needs you'}[item.band]|tr(locale) }}{% elif item.limit is none %}{{ 'No limit'|tr(locale) }}{% else %}{{ 'No comparison available'|tr(locale) }}{% endif %}{% if item.period %} · {{ item.period }}{% endif %}{% if item.key == 'emergency_fund' and cash_months is not none %} · {{ '{n} months in cash you own'|tr(locale, n='%.1f'|format(cash_months)) }}{% endif %}</small>{% if row.meter %}<span class="phone-bar-track health-meter-track" aria-hidden="true"><i class="tone-{{ row.meter.tone }}" style="width:{{ '%.1f'|format(row.meter.fill) }}%"></i></span>{% endif %}</span><b class="{{ 'neg' if item.band == 'alert' }}">{{ value(item) }}</b>{% endset %}
+    {% set r %}<span id="health-{{ item.key }}">{{ label }}<small>{% if item.band %}{{ {'good': 'Good', 'watch': 'Watch', 'alert': 'Needs you'}[item.band]|tr(locale) }}{% elif item.limit is none %}{{ 'No limit'|tr(locale) }}{% else %}{{ 'No comparison available'|tr(locale) }}{% endif %}{% if item.period and item.key != 'emergency_fund' %} · {{ item.period }}{% endif %}</small>{% if row.meter %}<span class="phone-bar-track health-meter-track" aria-hidden="true"><i class="tone-{{ row.meter.tone }}" style="width:{{ '%.1f'|format(row.meter.fill) }}%"></i></span>{% endif %}</span><b class="{{ 'neg' if item.band == 'alert' }}">{{ value(item) }}</b>{% endset %}
     {% call sheet(label, r, 'health-outside' if item.band == 'alert' else ('health-within' if item.band == 'good' else '')) %}
     {% if item.gap %}<p class="phone-note">{{ item.gap }}</p>{% endif %}
     <dl class="phone-facts">
@@ -33,10 +32,12 @@
 {% set sm = savings_summary %}{% set values = trends|map(attribute='savings_rate')|list %}
 <section class="phone-section" aria-labelledby="health-over-time-heading"><header class="phone-section-head"><h2 id="health-over-time-heading">{{ fig.savings_rate.label }} {{ 'over time'|tr(locale) }}</h2><span>{{ trends[0].month }} · {{ savings_month }}</span></header>
   {% if sm %}<p><b>{{ '%.1f'|format(sm.last) }}%</b> <span class="phone-note">{{ 'in {month}'|tr(locale, month=sm.last_month) }}{% if sm.low_month != sm.last_month %} · {{ 'lowest {value}% in {month}'|tr(locale, value='%.1f'|format(sm.low), month=sm.low_month) }}{% endif %}</span></p>{% endif %}
-  {% if savings_spark.points and values|reject('none')|list|length >= 2 %}<div class="health-spark">{{ sparkline(savings_spark, 'in', fig.savings_rate.label ~ ' ' ~ 'over six completed months'|tr(locale)) }}</div>{% else %}<p class="phone-note">{{ 'Not enough completed months to draw a line yet.'|tr(locale) }}</p>{% endif %}
+  {# IV-11R (r44 F9): a line of two points says nothing; it is drawn from three completed months, the rows say the rest. #}
+  {% if savings_spark.points and values|reject('none')|list|length >= 3 %}<div class="health-spark">{{ sparkline(savings_spark, 'in', fig.savings_rate.label ~ ' ' ~ 'over six completed months'|tr(locale)) }}</div>{% endif %}
   {# Months before the first one with a rate say nothing ("Unavailable" four times); the list starts at the first known month. #}
   {% set known = namespace(first=trends|length) %}{% for month in trends %}{% if known.first == trends|length and (month.gap or month.savings_rate is not none) %}{% set known.first = loop.index0 %}{% endif %}{% endfor %}
   <div class="phone-rows">{% for month in trends[known.first:]|reverse %}<div class="phone-row"><span>{{ month.month }}</span><b>{% if month.gap %}{{ month.gap }}{% elif month.savings_rate is none %}{{ 'Unavailable'|tr(locale) }}{% else %}{{ '%.1f'|format(month.savings_rate) }}%{% endif %}</b></div>{% endfor %}</div>
 </section>
-<p class="phone-note health-limit-note">{{ 'Limits only compare figures you already have; they change no transactions, plans or reports. Change them behind the gear.'|tr(locale) }}</p>
+{# IV-11R (r44): looking at another day is a quiet control at the end, not a lone chip above the answer. #}
+<form class="phone-as-of" method="get" action="/financial-health"><label class="phone-chip is-chosen">{{ 'As of'|tr(locale) }} {{ as_of_iso }}<input type="date" data-native-date name="as_of" value="{{ as_of_iso }}" max="{{ today_iso }}" aria-label="{{ 'As of'|tr(locale) }}"></label><noscript><button class="btn">{{ 'Show'|tr(locale) }}</button></noscript></form>
 {% endblock %}
