@@ -14,8 +14,10 @@
 {% with work_claims=screen.work_period %}{% include "partials/work_claim_period.html" %}{% endwith %}
 {% set s = screen %}{% set view = request.query_params.get('view', '') %}
 {% if s.state == 'no_plan' %}<div class="phone-chips"><span class="phone-chip phone-month-chip"><a href="/budget?month={{ s.prev_month }}" aria-label="{{ 'Earlier month'|tr(locale) }}">{{ chevron(back=True) }}</a><span>{{ s.month }}</span>{% if s.next_month %}<a href="/budget?month={{ s.next_month }}" aria-label="{{ 'Later month'|tr(locale) }}">{{ chevron() }}</a>{% else %}<span class="phone-month-end" aria-hidden="true">&#160;</span>{% endif %}</span></div>{% endif %}
-{# 3AY9 (owner 2026-11-11): from the salary's day until this month's plan is saved, a strip at the top opens payday #}
-{% set payday_strip %}<a class="phone-row phone-payday-strip" href="/payday"><span>{{ "Plan this month’s {amt}"|tr(locale, amt=s.payday.amount|money) }}<small>{{ 'Salary arrived'|tr(locale) }} · {{ s.payday.date }}</small></span><b>{{ chevron() }}</b></a>{% endset %}
+{# IV-12AQ (r43 F1): from the salary's day until this month is planned or skipped, the payday step sits in Budget and
+   confirms in one tap (3AY9's strip opened the Plan tab's payday page) #}
+{% from 'partials/budget_payday.html' import budget_payday with context %}
+{% set payday_strip %}{% if s.payday %}{{ budget_payday(s.payday, base, phone=true) }}{% endif %}{% endset %}
 {# Owner, 2026-11-25: the answer first. With no plan yet the strip is the answer; otherwise it follows the hero. #}
 {% if s.payday and s.state == 'no_plan' %}{{ payday_strip }}{% endif %}
 {% if s.state == 'no_plan' %}

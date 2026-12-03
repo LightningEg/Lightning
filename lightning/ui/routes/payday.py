@@ -1,7 +1,9 @@
 from fastapi import APIRouter, Request
 
 from lightning.core.errors import LightningError
+from lightning.core.dates import today
 from lightning.planning.funding import payday_relations
+from lightning.planning.salary_day import payday_step, payday_to_plan, review_identity, salary_review, suggested_amounts
 from .. import kpis, status
 from ..expected import expected_by_payday
 from ..web import container, redirect, render, settled_save
@@ -49,3 +51,50 @@ async def apply(request: Request):
     except LightningError as exc:
         return _page(request, c, status_code=400, error=exc.message)
     return redirect("/payday", "Cash assigned. No money moved between accounts.")
+
+
+def budget_step(c, on=None) -> dict | None:
+    """Budget's payday step (IV-12AQ) while the salary that arrived this month has no saved plan, else None."""
+    day = on or today()
+    salary = payday_to_plan(c.db, c.settings, day)
+    step = payday_step(salary, c.funding.preview(day)) if salary else None
+    return step and {**step, "enabled": c.funding.enabled}
+
+
+def _back(form) -> str:
+    back = str(form.get("back", "/budget"))
+    return back if back in ("/budget", "/plan") else "/budget"
+
+
+@router.post("/confirm")
+async def confirm(request: Request):
+    """IV-12AQ: Budget's one step. Confirm gives the proposal its jobs as suggested and, when cash funding is off,
+    turns it on in the same save; the message says so. No money moves between accounts."""
+    c = container(request)
+    form = await request.form()
+    turned_on = not c.funding.enabled
+    amounts, reserves = suggested_amounts(c.funding.preview())
+    try:
+        with settled_save(request, c):
+            if turned_on:
+                c.settings.set("cash_funding_enabled", "1")
+            c.funding.apply(str(form.get("fingerprint", "")), amounts, reserves)
+    except LightningError as exc:
+        return redirect(_back(form), exc.message)
+    message = "This month is planned. No money moved between accounts."
+    if turned_on:
+        message = "This month is planned and cash funding is on. No money moved between accounts."
+    return redirect(_back(form), message)
+
+
+@router.post("/not-now")
+async def not_now(request: Request):
+    """IV-12AQ: the payday step goes until next month's salary; the salary's reminder counts as reviewed."""
+    c = container(request)
+    form = await request.form()
+    salary = salary_review(c.db, today())
+    if salary:
+        from lightning.workflows.review import ReviewInbox
+        with settled_save(request, c):
+            ReviewInbox(c).decide(review_identity(salary), "reviewed", today())
+    return redirect(_back(form), "Payday plan skipped this month. Plan it any time from Cash planning.")

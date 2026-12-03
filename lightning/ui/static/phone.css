@@ -1815,3 +1815,15 @@ html.phone .emergency-liquidity-context .elc-sep { display: none; }
 html.phone .info-tip:not(#_):not(.x_) { width: 44px !important; height: 44px !important; min-height: 44px !important; margin: -12px -10px !important; border: 0; vertical-align: middle;
   background: radial-gradient(circle, var(--v2-card) 0 9px, var(--v2-edge) 9.5px 10.5px, transparent 11px); color: var(--c-ink-2); font-size: 12px; font-weight: 800; }
 html.phone .licence-parts > summary.phone-row > b { margin-inline-start: auto; margin-inline-end: 8px; }
+/* IV-12AQ: Budget's payday step on the phone (partials/budget_payday.html) */
+.budget-payday.phone-card { margin: 12px 0 0; }
+.budget-payday-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.budget-payday-head h2 { margin: 0; font-size: 16px; }
+.budget-payday-head h2 small { font-size: 12px; font-weight: 400; }
+.budget-payday-amount { font-size: 24px; font-weight: 700; color: var(--c-ink); white-space: nowrap; }
+.budget-payday-amount small { font-size: 12px; font-weight: 500; color: var(--c-muted); }
+.budget-payday .budget-payday-total { border-top: 1px solid var(--c-line); font-weight: 700; color: var(--c-ink); }
+.budget-payday-compare { margin: 8px 0 2px; }
+.budget-payday-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.budget-payday-actions .phone-save { flex: 1 1 100%; }
+.budget-payday-actions .btn:not(.primary) { flex: 1 1 0; }
