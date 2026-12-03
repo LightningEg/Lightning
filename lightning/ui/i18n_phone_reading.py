@@ -3,7 +3,7 @@ planning, Recurring, Reserves and Financial health. Keys are the exact English s
 `ARABIC_UI`. Voice: guideline/brand-voice.md (short, calm, concrete)."""
 
 PHONE_READING = {
-    # IV-11R (r44): Money's Reports and Plans cards, each place with its own figure; answers first on Zakat and Review
+    # IV-11R (r50): Money's Reports and Plans cards, each place with its own figure; answers first on Zakat and Review
     'Plans': 'الخطط',
     'Money in this month: {amt}': 'دخل الشهر ده: {amt}',
     'Money out this month': 'خرج الشهر ده',

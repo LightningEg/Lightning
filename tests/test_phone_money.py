@@ -27,7 +27,7 @@ def test_net_worth_is_the_positions_and_balances_are_four_then_more(mohab):
     now = mohab.position.at(day)
     assert s.net_worth == now.net_worth and s.what_you_owe == now.what_you_owe
     assert len(s.accounts) <= screen.ACCOUNTS_SHOWN
-    # IV-11R (r44 F4): the accounts you spend from lead, then the rest, each group largest first
+    # IV-11R (r50 F4): the accounts you spend from lead, then the rest, each group largest first
     daily = [a for a in s.accounts if a.type in screen.SPEND_FROM]
     assert s.accounts[:len(daily)] == tuple(daily)
     for group in (daily, [a for a in s.accounts if a.type not in screen.SPEND_FROM]):
@@ -169,7 +169,7 @@ def test_empty_money_has_one_first_step_instead_of_zero_figures(c, locale):
 
 
 def test_each_place_on_money_carries_the_figure_its_page_leads_with(mohab):
-    """IV-11R (r44 P1): Bills, Loans, Goals and reserves and Spending show their page's own lead, and what the ladder
+    """IV-11R (r50 P1): Bills, Loans, Goals and reserves and Spending show their page's own lead, and what the ladder
     or the Accounts card already says is not repeated as a row (one figure, one home)."""
     day = date(2026, 10, 4)
     s = screen.build(mohab, day)

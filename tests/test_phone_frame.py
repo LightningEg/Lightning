@@ -473,7 +473,7 @@ def test_the_phone_investments_page_opens_the_add_investment_sheet(phone):
 
 
 def test_a_page_money_opens_keeps_money_chosen_its_own_title_and_no_foreign_tabs(phone):
-    """IV-11R (r44 P2): Loans and Goals and reserves opened from Money come back to Money; the Plan slot's tabs and
+    """IV-11R (r50 P2): Loans and Goals and reserves opened from Money come back to Money; the Plan slot's tabs and
     title belong to the Plan tab only."""
     client = phone
     for path, title in (("/plan/loans", "Loans"), ("/plan/reserves", "Goals and reserves")):

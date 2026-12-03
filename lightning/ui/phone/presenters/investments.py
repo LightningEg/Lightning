@@ -83,7 +83,7 @@ def _six_months(c, divisor: Decimal, now: date) -> dict:
         keys.append(f"{year}-{month:02d}")
         days.append(min(last, now))
     values = [c.position.portfolio_value_in(day, divisor) for day in days]
-    # IV-11R (r44 F10): months before the first holding are not a fall to zero; the line starts where the holdings do.
+    # IV-11R (r50 F10): months before the first holding are not a fall to zero; the line starts where the holdings do.
     start = next((i for i, v in enumerate(values) if v), len(values) - 1)  # not money: an index
     keys, values = keys[start:], values[start:]
     series = [{"name": label("portfolio_value"), "tone": "hold", "area": True, "values": values}]

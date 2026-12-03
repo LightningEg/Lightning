@@ -54,7 +54,7 @@
 <nav class="phone-tabbar" aria-label="{{ 'Sections'|tr(locale) }}">
   {# Phone v2.0 (owner, 2026-11-14, IV-11M): Home, Budget, Add, Plan, Money. Plan is Cash planning; Activity, To review,
      Investments, Accounts, Financial health and Settings are reached from Money, which stays chosen there, and so does
-     any page Money opens with return_to=/money (IV-11R, r44 P2: Loans, Goals and reserves, Spending, Zakat). #}
+     any page Money opens with return_to=/money (IV-11R, r50 P2: Loans, Goals and reserves, Spending, Zakat). #}
   {% set skey = here.section.key if here.section else '' %}
   {% set chosen = 'add' if request.url.path == '/accounts/add-transaction' or request.url.path.endswith('/transaction/new') else 'money' if back == '/money' or request.url.path == '/review' or request.url.path.startswith('/money/') else 'budget' if back and back.startswith('/budget') else 'money' if request.url.path.startswith('/activity') or (here.tab and here.tab.key == 'transactions') else 'plan' if request.url.path == '/plan' or request.url.path.startswith('/plan/') or skey == 'plan' else 'home' if request.url.path in ('/', '/home') or skey == 'overview' else 'budget' if skey == 'budget' else 'money' if skey or request.url.path in ('/money', '/more', '/review') else '' %}
   {% macro slot(chosen, key, label, href, path) %}<a class="phone-tab{{ ' is-chosen' if chosen == key }}" href="{{ href }}"{% if chosen == key %} aria-current="page"{% endif %}><span class="phone-tab-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ path }}"/></svg></span><span class="phone-tab-name">{{ label|tr(locale) }}</span></a>{% endmacro %}

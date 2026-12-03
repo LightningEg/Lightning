@@ -105,3 +105,4 @@ F5 and F6 are wrong-figure findings and get items at once, by the repo's rule. T
 ## Dated follow-ups
 
 - 2026-12-03: filed; waiting for the owner's pick of P1–P5.
+- 2026-12-03: the owner picked all five, one pull request for the tab; built as IV-11R on `claude/phone-money-light-journey`, with the owner's later ask that tab tracks and row chips are never grey (guideline 3.48).

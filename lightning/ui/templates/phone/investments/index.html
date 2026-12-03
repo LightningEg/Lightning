@@ -84,7 +84,7 @@
 
 <section class="phone-section" aria-labelledby="alloc-heading">
   <header class="phone-section-head"><h2 id="alloc-heading">{{ "If you sold today"|tr(locale) }}</h2><span>{{ period.end_text }}</span></header>
-  {# IV-11R (r44 F11): the split by class is the hero's bar; the donut drew the same three shares again. #}
+  {# IV-11R (r50 F11): the split by class is the hero's bar; the donut drew the same three shares again. #}
   <div class="phone-rows">
     {% for item in allocation.locked %}<div class="phone-row locked-row"><span>{{ "Locked certificate"|tr(locale) }} · {{ item.asset }} <small>{{ "not counted until {date}"|tr(locale, date=item.locked_until) }}</small></span><b class="muted">{{ item.value|money }}</b></div>{% endfor %}
     <div class="phone-row"><span>{{ fig.brokerage_cash.label }}</span><b>{{ allocation.cash|money if allocation.cash is not none else 'Unavailable' }}</b></div>

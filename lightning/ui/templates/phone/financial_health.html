@@ -32,12 +32,12 @@
 {% set sm = savings_summary %}{% set values = trends|map(attribute='savings_rate')|list %}
 <section class="phone-section" aria-labelledby="health-over-time-heading"><header class="phone-section-head"><h2 id="health-over-time-heading">{{ fig.savings_rate.label }} {{ 'over time'|tr(locale) }}</h2><span>{{ trends[0].month }} · {{ savings_month }}</span></header>
   {% if sm %}<p><b>{{ '%.1f'|format(sm.last) }}%</b> <span class="phone-note">{{ 'in {month}'|tr(locale, month=sm.last_month) }}{% if sm.low_month != sm.last_month %} · {{ 'lowest {value}% in {month}'|tr(locale, value='%.1f'|format(sm.low), month=sm.low_month) }}{% endif %}</span></p>{% endif %}
-  {# IV-11R (r44 F9): a line of two points says nothing; it is drawn from three completed months, the rows say the rest. #}
+  {# IV-11R (r50 F9): a line of two points says nothing; it is drawn from three completed months, the rows say the rest. #}
   {% if savings_spark.points and values|reject('none')|list|length >= 3 %}<div class="health-spark">{{ sparkline(savings_spark, 'in', fig.savings_rate.label ~ ' ' ~ 'over six completed months'|tr(locale)) }}</div>{% endif %}
   {# Months before the first one with a rate say nothing ("Unavailable" four times); the list starts at the first known month. #}
   {% set known = namespace(first=trends|length) %}{% for month in trends %}{% if known.first == trends|length and (month.gap or month.savings_rate is not none) %}{% set known.first = loop.index0 %}{% endif %}{% endfor %}
   <div class="phone-rows">{% for month in trends[known.first:]|reverse %}<div class="phone-row"><span>{{ month.month }}</span><b>{% if month.gap %}{{ month.gap }}{% elif month.savings_rate is none %}{{ 'Unavailable'|tr(locale) }}{% else %}{{ '%.1f'|format(month.savings_rate) }}%{% endif %}</b></div>{% endfor %}</div>
 </section>
-{# IV-11R (r44): looking at another day is a quiet control at the end, not a lone chip above the answer. #}
+{# IV-11R (r50): looking at another day is a quiet control at the end, not a lone chip above the answer. #}
 <form class="phone-as-of" method="get" action="/financial-health"><label class="phone-chip is-chosen">{{ 'As of'|tr(locale) }} {{ as_of_iso }}<input type="date" data-native-date name="as_of" value="{{ as_of_iso }}" max="{{ today_iso }}" aria-label="{{ 'As of'|tr(locale) }}"></label><noscript><button class="btn">{{ 'Show'|tr(locale) }}</button></noscript></form>
 {% endblock %}

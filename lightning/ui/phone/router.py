@@ -167,7 +167,7 @@ def phone_router() -> APIRouter:
 
     @router.get("/money/reviews")
     async def money_reviews():
-        """Reports and reviews was a page of links (IV-11H); Money's Reports card holds them now (IV-11R, r44 P1)."""
+        """Reports and reviews was a page of links (IV-11H); Money's Reports card holds them now (IV-11R, r50 P1)."""
         return RedirectResponse("/money", status_code=307)
 
     @router.get("/money/accounts")

@@ -1,4 +1,4 @@
-{# Money (guideline C11 v2.0, IV-11M7; owner mockup 2026-11-14, ladder 2026-11-25; IV-11R, r44): What you own, What
+{# Money (guideline C11 v2.0, IV-11M7; owner mockup 2026-11-14, ladder 2026-11-25; IV-11R, r50): What you own, What
    you owe and Net worth as one ladder (each opens its sheet), then Accounts (the ones you spend from first), Activity,
    Investments, and two cards of places, Reports and Plans, each row with its mark and the figure its page leads with.
    No page only lists links (owner, 2026-12-03). Settings sit behind ⚙. #}
@@ -50,7 +50,7 @@
   {# One row (owner, 2026-11-25): the holdings themselves are already in Accounts above. #}
   <div class="phone-rows"><a class="phone-row phone-acct-row" href="/investments"><span class="phone-txn-av is-flat" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 17l6-6 4 4 6-7M14 8h6v6"/></svg></span><span class="phone-acct-text"><b>{{ 'Investments'|tr(locale) }}</b></span><b><bdi class="fig">{{ s.holdings_value|money }}</bdi> {{ chevron() }}</b></a></div>
 </section>
-{# IV-11R (r44 P1): the places, each with its mark and its own figure; a page opened from here comes back to Money. #}
+{# IV-11R (r50 P1): the places, each with its mark and its own figure; a page opened from here comes back to Money. #}
 {% macro place(href, label, note, icon, tone='is-flat', figure=none) -%}
 <a class="phone-row phone-acct-row" href="{{ href }}"><span class="phone-txn-av {{ tone }}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="{{ icon }}"/></svg></span><span class="phone-acct-text"><b>{{ label|tr(locale) }}</b>{% if note %}<small>{{ note }}</small>{% endif %}</span><b>{% if figure is not none %}<bdi class="fig">{{ figure|money }}</bdi> {% endif %}{{ chevron() }}</b></a>
 {%- endmacro %}

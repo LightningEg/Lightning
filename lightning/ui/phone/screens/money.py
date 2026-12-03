@@ -1,6 +1,6 @@
 """Money (IV-3AY10, guideline C11.5): "What do I have, what do I owe, what is coming?". Net worth always today, the
 balances themselves (four, the accounts you spend from first, then "All n") so a daily balance is one tap from any slot,
-then Activity, Investments, and two cards of places, each row with its own figure (IV-11R, r44): Reports (Report,
+then Activity, Investments, and two cards of places, each row with its own figure (IV-11R, r50): Reports (Report,
 Spending, Weekly review) and Plans (Bills, Loans, Goals and reserves, Financial health, Zakat). No page only lists
 links. Under Net worth, its trend at each month end and what you own as one bar by asset class (IV-11D4, C07.3.1 and
 A04). Services calculate; this module only picks and orders."""
@@ -23,7 +23,7 @@ BILLS_HORIZON_DAYS = 60   # BV-11L4: Coming up and Bills read the same window
 UPCOMING = (BillState.DUE_SOON, BillState.BEFORE_PAYDAY, BillState.LATER)
 TREND_MONTHS = 12
 INVEST_TYPES = ("DEPOSIT", "BROKERAGE", "PHYSICAL_ASSET", "OTHER_ASSET")
-SPEND_FROM = ("BANK", "CASH", "CASH_AT_HAND")   # IV-11R (r44 F4): the accounts touched every day lead Money's card
+SPEND_FROM = ("BANK", "CASH", "CASH_AT_HAND")   # IV-11R (r50 F4): the accounts touched every day lead Money's card
 # A04.1: what you own in a fixed order, four then Other; a fund joins its family (the bar has no room for shades).
 FAMILIES = (("cash", "Cash"), ("deposits", "Deposits"), ("gold", "Gold"), ("equity", "Stocks"), ("other", "Other"))
 FAMILY_OF_TONE = {"cash": "cash", "deposits": "deposits", "money-market": "deposits", "fixed-income": "deposits",
@@ -69,7 +69,7 @@ class MoneyScreen:
     review_total: int = 0              # IV-11M1: Activity is reached from Money; To review's count, Activity's own figure
     month_count: int = 0               # IV-11M7: transactions this month so far (All transactions' note)
     investments: tuple[AccountRow, ...] = ()   # IV-11M7: the investment accounts (certificates, brokers, gold), largest first
-    # IV-11R (r44 P1): each place Money opens carries its own figure, the one that place leads with
+    # IV-11R (r50 P1): each place Money opens carries its own figure, the one that place leads with
     in_this_month: Decimal | None = None      # Report's Money in for this month (the change itself is the hero's line)
     spent_this_month: Decimal | None = None   # Spending's Money out for this month so far
     review_count: int = 0                     # the Weekly review's decisions
@@ -156,7 +156,7 @@ def build(c, day: date) -> MoneyScreen:
 
 
 def _places(c, day: date) -> dict:
-    """The figure each of Money's places leads with (IV-11R, r44 P1), read from the service that page reads."""
+    """The figure each of Money's places leads with (IV-11R, r50 P1), read from the service that page reads."""
     from lightning.core.dates import month_of
     from lightning.ui import spending_page
     from lightning.workflows.review import ReviewInbox

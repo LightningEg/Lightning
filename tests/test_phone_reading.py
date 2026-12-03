@@ -80,7 +80,7 @@ def test_recurring_leads_with_the_list_and_links_the_fixed_costs_ratio_to_financ
 
 
 def test_reserves_names_its_tab_or_itself_in_the_app_bar(phone):
-    """IV-11R (r44 F2): in the Plan slot the bar says Plan; opened from Money it says Goals and reserves, never
+    """IV-11R (r50 F2): in the Plan slot the bar says Plan; opened from Money it says Goals and reserves, never
     Financial health (another page's name) or Safety."""
     for path, title in (("/plan/reserves", "Plan"), ("/plan/reserves?return_to=/money", "Goals and reserves")):
         bar = re.search(r'(?s)<header class="phone-appbar">.*?</header>', phone.get(path).text).group(0)

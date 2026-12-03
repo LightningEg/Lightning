@@ -4,7 +4,7 @@
 {% extends "base.html" %}
 {% from "phone/partials/tip.html" import tip with context %}
 {% block title %}{{ 'Zakat'|tr(locale) }}{% endblock %}
-{# IV-11R (r44 P5): the answer leads; the zakat day is set below the figures, not before them. #}
+{# IV-11R (r50 P5): the answer leads; the zakat day is set below the figures, not before them. #}
 {% block heading %}{% set owed = a.still_to_pay if a.zakat_day else a.zakat_due %}
 <section class="phone-hero" aria-labelledby="zakat-lead"><div id="zakat-lead" class="phone-hero-label" role="heading" aria-level="2">{{ (fig.zakat_still_to_pay.label if a.zakat_day else fig.zakat_due.label) }}</div>
   <div class="phone-lead">{% if owed is not none %}{{ owed|money }} <small>{{ base }}</small>{% else %}—{% endif %}</div>
