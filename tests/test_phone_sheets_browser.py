@@ -193,7 +193,7 @@ def test_the_raise_offer_is_a_page_card_that_stays(phone_page):
     top = page.locator(".phone-appbar").bounding_box()
     assert card.bounding_box()["y"] >= top["y"] + top["height"]  # below the top bar, never over it
     page.wait_for_timeout(5500)  # past the 5 second timer that removes plain messages
-    assert card.locator("a.btn.primary").is_visible()  # Choose: raise the plan or save the difference
+    assert card.locator("button.btn.primary").is_visible()  # Choose: raise the plan or save the difference
 
 
 def test_the_pc_popup_says_what_is_missing_and_fills_a_learned_category(pc_page):

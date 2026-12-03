@@ -10,7 +10,7 @@ from decimal import Decimal
 
 from lightning.budgeting.domain import left_per_day
 from lightning.core.figures import FIGURES
-from lightning.core.money import fmt
+from lightning.core.money import fmt, fmt_amount
 from lightning.planning.service import PlanningService
 from lightning.reporting.spending import change as spending_change, share_of
 
@@ -126,13 +126,13 @@ def plan_check(check) -> list[dict]:
         return []
     if check.short_for == "goals":
         return [note("attention", f"This plan leaves {fmt(check.plan_saves, 0)}; {check.needs_label} {fmt(check.needs, 0)}",
-                     f"Plan {fmt(check.over_by, 0)} less, or give a goal a later date." if check.goals else
-                     f"Plan {fmt(check.over_by, 0)} less to rebuild it within two years.", "/plan/reserves", "See reserves",
+                     f"Plan {fmt_amount(check.over_by)} less, or give a goal a later date." if check.goals else
+                     f"Plan {fmt_amount(check.over_by)} less to rebuild it within two years.", "/plan/reserves", "See reserves",
                      label="Short for your goals" if check.goals else "Short for your emergency fund",
-                     figure=fmt(check.over_by, 0))]
+                     figure=fmt_amount(check.over_by))]
     return [note("attention", f"This plan saves {_percent(check.planned_savings_rate)}; your target is "
                  f"{_percent(check.target_percent)}",
-                 f"Plan {fmt(check.over_by, 0)} less to keep {fmt(check.to_save, 0)} a month.",
+                 f"Plan {fmt_amount(check.over_by)} less to keep {fmt(check.to_save, 0)} a month.",
                  "/settings?section=financial-health", "Savings target",
                  label="Below your savings target", figure=_percent(check.planned_savings_rate))]
 

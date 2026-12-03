@@ -22,7 +22,7 @@ from decimal import Decimal
 from lightning.budgeting.domain import left_in_plan, over_plan_total, share_of_plan, used_of_plan
 from lightning.core.dates import month_of, parse_date, parse_month
 from lightning.core.figures import FIGURES, label as figure_label
-from lightning.core.money import ZERO, fmt, signed_pct
+from lightning.core.money import ZERO, fmt, fmt_amount, signed_pct
 from lightning.planning.domain import a_month, a_year
 from lightning.reporting.fx_positions import FxPositions
 from lightning.reporting.service import CashFlow
@@ -189,7 +189,7 @@ def budget_month(e, *, over: list[dict], check, raise_offer: dict | None, move: 
         elif raise_offer:
             tail = line(f"Income up {fmt(raise_offer['raise'], 0)}", "Raise the plan", f"/budget/raise?month={month}", popup=True)
         elif check.over_by:
-            tail = line(f"Plan {fmt(check.over_by, 0)} less to keep {fmt(check.to_save, 0)} a month")
+            tail = line(f"Plan {fmt_amount(check.over_by)} less to keep {fmt(check.to_save, 0)} a month")
         elif check.unassigned is not None and check.unassigned > 0:
             # IV-12P: the figure is the Not yet given a job row's own (in the Lead, IV-12Q5); the action opens Fill this
             # month, which opens on a source that has rows (IV-12Q3)

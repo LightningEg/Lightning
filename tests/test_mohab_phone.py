@@ -180,7 +180,7 @@ class PhoneMohab(Mohab):
             self.answers[key] = Answer(question, list(self.b.trail), screen)
             return screen
         screen = self.b.open("/budget")
-        for action in (a for a in actions if a != "Look at them"):  # NF-12AL3: the phone is already on Budget's card
+        for action in (a for a in actions if a not in {"Look at them", "Choose"}):
             screen = self.b.click(action)
         self.answers[key] = Answer(question, list(self.b.trail), screen)
         return screen
@@ -237,6 +237,8 @@ def mohab(tmp_path_factory):
 def test_the_whole_year_is_lived_on_the_phone_with_only_the_known_detours(mohab):
     expected = set(DETOURS) | {f"button {b}" for b in BUTTONS} | {"Select", VIA_CASH_YOU_OWN, OVERVIEW_REPORT, TODO_SEE_ALL}
     assert set(mohab.b.detours) <= expected, set(mohab.b.detours) - expected
+    offer = mohab.answers["income_up"].screen
+    assert offer.path == "/budget" and offer.form("Save it").action == "/budget/raise"
 
 
 def test_every_screen_he_meets_is_in_the_phone_frame(mohab):

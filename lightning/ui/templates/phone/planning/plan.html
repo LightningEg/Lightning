@@ -65,10 +65,10 @@
 {% if has_accounts %}<section class="phone-section phone-afford" aria-labelledby="afford-h">
   {# Owner, 2026-11-25: one row that opens its sheet; after Check the sheet opens again on the answer. #}
   <details class="phone-sheet-row"{% if afford or afford_error %} open{% endif %}>
-    <summary class="phone-row phone-sheet-summary phone-acct-row"><span class="phone-txn-av is-flat" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 7h12l-1 13H7zM9 7a3 3 0 0 1 6 0"/></svg></span><span class="phone-acct-text"><b id="afford-h">{{ 'Can I afford this?'|tr(locale) }}</b><small>{{ 'A price and a date, checked against your plan'|tr(locale) }}</small></span><b>{{ chevron() }}</b></summary>
-    <div class="phone-sheet-panel" role="dialog" aria-label="{{ 'Can I afford this?'|tr(locale) }}">
+    <summary class="phone-row phone-sheet-summary phone-acct-row"><span class="phone-txn-av is-flat" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 7h12l-1 13H7zM9 7a3 3 0 0 1 6 0"/></svg></span><span class="phone-acct-text"><b id="afford-h">{{ 'Would an extra purchase fit?'|tr(locale) }}</b><small>{{ 'Checks an expense on top of your monthly spending plan.'|tr(locale) }}</small></span><b>{{ chevron() }}</b></summary>
+    <div class="phone-sheet-panel" role="dialog" aria-label="{{ 'Would an extra purchase fit?'|tr(locale) }}">
       <span class="phone-grabber" aria-hidden="true"></span>
-      <h2 class="phone-sheet-title">{{ 'Can I afford this?'|tr(locale) }}</h2>
+      <h2 class="phone-sheet-title">{{ 'Would an extra purchase fit?'|tr(locale) }}</h2>
       <form method="get" action="/plan" class="phone-form">
         <label>{{ 'Price'|tr(locale) }}<input name="afford" inputmode="decimal" class="money-input" value="{{ afford_amount }}"></label>
         <label>{{ 'Pay from'|tr(locale) }}<select name="afford_account">

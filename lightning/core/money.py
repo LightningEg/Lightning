@@ -320,6 +320,11 @@ def fmt(value: Decimal | None, places: int = 2, signed: bool = False) -> str:
     return text
 
 
+def fmt_amount(value: Decimal) -> str:
+    """Show whole amounts compactly and keep the piastres in an actionable balance."""
+    return fmt(value, 0 if value == value.to_integral_value() else 2)
+
+
 def signed_pct(value, places: int = 1) -> str:
     """A signed percentage to one decimal ("+6.2", "−1.5"); a value that rounds to zero reads "0.0",
     never "−0.0" or "+0.0" (audit 2026-10-05: a certificate's XIRR showed −0.0%)."""
