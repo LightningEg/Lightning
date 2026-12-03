@@ -92,6 +92,9 @@ def build(c, day: date, month: str = "") -> BudgetScreen:
     pace_pct = Decimal(e.day) / e.days_in_month * 100 if state == "current" and e.days_in_month else None  # not money
     rows = []
     view = c.budgets.month_view(shown, schedule=schedule)
+    # BV-12AP: the Personal card lists each category's everyday part (bills sit in Fixed bills and savings), so its
+    # rows add up to its header, Everyday spending of Everyday plan
+    everyday_part = c.forecaster.everyday_by_category(shown, day)
     seen = set()
     for section in view.sections:
         for line in section.lines:
@@ -99,11 +102,12 @@ def build(c, day: date, month: str = "") -> BudgetScreen:
                     or line.category_id in seen or line.available is None):
                 continue
             seen.add(line.category_id)
-            limit, spent = line.available, line.planned_actual
-            if not limit and not spent:
-                continue
-            share = float(min(max(spent / limit * 100, ZERO), Decimal(100))) if limit > 0 else (100.0 if line.over else 0.0)  # not money
-            gap = line.remaining
+            part = everyday_part.get(line.category_id)
+            if part is None or (part.plan <= 0 and not part.spent):
+                continue                                    # all bills: Fixed bills and savings lists it
+            limit, spent = part.plan, part.spent
+            share = float(min(max(spent / limit * 100, ZERO), Decimal(100))) if limit > 0 else (100.0 if spent > 0 else 0.0)  # not money
+            gap = part.left
             ahead = limit > 0 and gap > 0 and pace_pct is not None and spent / limit * 100 >= pace_pct + AHEAD_POINTS  # not money
             kind = "over" if gap < 0 else ("ahead" if ahead else ("done" if limit > 0 and gap == 0 else "ok"))
             rows.append(CategoryRow(line.category_id, line.name, limit, spent, gap, share,
@@ -181,8 +185,9 @@ def month_bar(plan: Decimal, spent: Decimal) -> dict | None:
 
 
 def spend_donut(rows: list[CategoryRow], spent: Decimal) -> dict | None:
-    """IV-11D5, BV-12O: where the month went. Fixed costs paid are already inside their categories (rent in Housing), so
-    the slices are the categories alone and any spending they leave out joins Other: the total is the plan's Spent."""
+    """IV-11D5, BV-12O: where the month went. Since BV-12AP the rows are each category's everyday part (bills sit in
+    Fixed bills and savings), so the slices add up to Everyday spending, which the view names; any spending they leave
+    out joins Other."""
     slices = [{"label": r.name, "value": r.spent, "category_id": r.category_id} for r in rows]
     rest = spent_outside(spent, [r.spent for r in rows])
     if rest > 0:

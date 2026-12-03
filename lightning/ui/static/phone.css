@@ -1095,8 +1095,7 @@ button.is-busy::after { content: ""; display: inline-block; width: 14px; height:
 
 /* BV-11F, IV-11D2, IV-11D5: Budget's bars take state colours (within plan Meadow, ahead of pace soft rose, over strong
    rose: A03), one segmented bar for the month, and the spending donut (soft rose steps; the rows name each slice). */
-.phone-budget-cat .phone-bar-track i { background: var(--meadow); }
-.phone-budget-cat.is-ahead .phone-bar-track i { background: var(--tone-spend); }
+.phone-budget-cat .phone-bar-track i { background: var(--tone-spend); }  /* BV-12AP: spent is pink on both surfaces (A03) */
 .phone-budget-cat.is-over .phone-bar-track i { background: var(--rose); }
 .phone-done { color: var(--c-muted, var(--muted)); }
 .phone-month-bar { display: flex; height: 12px; margin: 12px 0 0; border-radius: 99px; overflow: hidden; background: var(--c-track); }
