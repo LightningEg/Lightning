@@ -16,6 +16,7 @@ from lightning.core.money import ZERO, fmt, to_decimal
 from lightning.core.plural import counted
 from lightning.planning.domain import (FREQUENCY_LABELS, KIND_LABELS, RECURRING_KINDS, WEEKEND_MOVE_LABELS, Frequency,
                                        PaymentStatus, PlanKind, WeekendMove)
+from lightning.planning.afford import plan_tradeoff
 from lightning.planning.bill_state import CATCH_UP_FROM, late_payments
 from lightning.planning.forecast import forecast_end
 from lightning.planning.schedule import describe
@@ -172,6 +173,7 @@ async def plan_page(request: Request):
     return render(request, "planning/plan.html", has_accounts=has_accounts, empty_profile=empty_profile,
                   whole_month_budget=(forecast.next_income_date and forecast.next_income_date[:7] == month_of(day)
                                       and forecast.months[0].budget_spending > ZERO),
+                  tradeoff=plan_tradeoff(forecast, afford, request.query_params.get("afford_date") or fmt_date(day)) if afford else None,
                   afford_account=afford_account,
                   afford_accounts=[a for a in _paying_accounts(c) if a.currency == c.base_currency],
                   afford_date=str(request.query_params.get("afford_date", "")),
@@ -770,7 +772,11 @@ def _afford_account_answer(c, request, afford, day):
     if on == day:
         fields = {"kind": "out", "amount": f"{afford.amount:f}", "date": fmt_date(on), "return_to": "/plan"}
         record_url = f"/accounts/{account.id}/transaction/new?{urlencode(fields)}"
-    return {"answer": answer, "account": account, "record_url": record_url}
+    # Day-end projections net all movements. List matching outgoing bills without
+    # attributing the whole deficit to whichever payment happens to sort first.
+    bills = [p for p in payments if answer.short_on and p.item.account_id == account.id and not p.item.is_income
+             and max(fmt_date(day), p.due_date) == answer.short_on]
+    return {"answer": answer, "account": account, "record_url": record_url, "bills": bills}
 
 
 def _payment_effects(c, item, payment, paid_on) -> dict | None:

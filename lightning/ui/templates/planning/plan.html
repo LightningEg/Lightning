@@ -33,10 +33,10 @@
   <button class="btn">{{ 'Check'|tr(locale) }}</button>
   {% if afford_account %}{% set aa = afford_account.answer %}<div class="afford-answer" role="status" id="afford-account">
     {% include "partials/afford_account.html" %}
-    <p><b>{{ ('Fits your plan' if afford.verdict == 'yes' else 'Your plan')|tr(locale) }}:</b> {{ afford.headline|tr(locale) }} <small class="muted">{{ 'Counts bills, budget and goals before the next income.'|tr(locale) }}</small></p>
+    <p><b>{{ ('Fits your plan' if afford.verdict == 'yes' and aa.enough else 'Your plan')|tr(locale) }}:</b> {% include "partials/afford_verdict.html" %} <small class="muted">{{ 'Counts bills, budget and goals before the next income.'|tr(locale) }}</small></p>
     <p>{% if afford_account.record_url %}<a class="btn small" href="{{ afford_account.record_url }}">{{ 'Record this purchase'|tr(locale) }}</a>{% endif %} {% if afford_plan_url %}<a class="btn small" data-popup-open href="{{ afford_plan_url }}">{{ 'Plan this purchase'|tr(locale) }}</a> {% endif %}<small class="muted">{{ 'Nothing is recorded until you save it.'|tr(locale) }}</small></p></div>
   {% endif %}
-  {% if afford and not afford_account %}<p class="afford-answer is-{{ 'plan' if afford.verdict == 'after_income' else afford.verdict }}" role="status">{{ afford.headline|tr(locale) }}{% if afford_plan_url %} <a class="btn small" data-popup-open href="{{ afford_plan_url }}">{{ 'Plan this purchase'|tr(locale) }}</a>{% endif %}</p>{% elif afford_error %}<p class="afford-answer is-no" role="status">{{ afford_error|tr(locale) }}</p>{% endif %}
+  {% if afford and not afford_account %}<p class="afford-answer is-{{ 'plan' if afford.verdict == 'after_income' else afford.verdict }}" role="status">{% include "partials/afford_verdict.html" %}{% if afford_plan_url %} <a class="btn small" data-popup-open href="{{ afford_plan_url }}">{{ 'Plan this purchase'|tr(locale) }}</a>{% endif %}</p>{% elif afford_error %}<p class="afford-answer is-no" role="status">{{ afford_error|tr(locale) }}</p>{% endif %}
 </form></section>
 {% else %}{{ stat_tiles(stats, base, 'Your cash') }}{% endif %}
 

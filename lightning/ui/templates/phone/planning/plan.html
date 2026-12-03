@@ -88,7 +88,7 @@
         <button class="btn primary phone-save">{{ 'Check'|tr(locale) }}</button>
       </form>
       {% if afford_account %}{% set aa = afford_account.answer %}{% include "partials/afford_account.html" %}{% endif %}
-      {% if afford %}<p class="phone-note" role="status">{{ afford.headline|tr(locale) }}</p>
+      {% if afford %}<p class="phone-note" role="status">{% include "partials/afford_verdict.html" %}</p>
       {% if afford_account and afford_account.record_url %}<a class="phone-row" href="{{ afford_account.record_url }}"><span>{{ 'Record this purchase'|tr(locale) }}</span><b>{{ chevron() }}</b></a>{% endif %}
       {% if afford_plan_url %}<a class="phone-row" href="{{ afford_plan_url }}"><span>{{ 'Plan this purchase'|tr(locale) }}<small>{{ 'Nothing is saved until you save it.'|tr(locale) }}</small></span><b>{{ chevron() }}</b></a>{% endif %}
       {% elif afford_error %}<div class="flash error" role="alert">{{ afford_error|tr(locale) }}</div>{% endif %}

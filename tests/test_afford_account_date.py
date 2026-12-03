@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from decimal import Decimal as D
 
+import pytest
 from fastapi.testclient import TestClient
 
 from lightning.planning.afford import account_check
@@ -75,3 +76,56 @@ def test_an_unavailable_selected_account_requires_a_new_choice(c, setup):
     page = TestClient(create_app(c)).get("/plan?afford=100&afford_account=999999")
     assert "Choose an available payment account." in page.text
     assert "Plan this purchase" not in page.text
+
+
+@pytest.mark.parametrize("phone", [False, True])
+def test_budgeted_purchase_and_savings_alternative_use_the_forecast(c, monkeypatch, phone):
+    from tests.test_budget_exclusions_ui import client_for
+    from tests.screens import visible_text
+
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-12-14")
+    bank = c.account_flows.open_account("Bank", "BANK", "2026-12-01", "1200")
+    food = c.categories.get_by_code("EXP.PERSONAL.FOOD").id
+    c.budgets.save_month("2026-12", {food: "1000"}, schedule=c.schedules.view())
+    c.planning.create(kind="INCOME", name="Salary", amount="1000", frequency="MONTHLY",
+                      start_date="2026-12-15", account_id=bank.id,
+                      category_id=c.categories.get_by_code("EXP.WORK.SALARY").id)
+    client = client_for(c, phone, "en")
+    page = visible_text(client.get("/plan?afford=300").text)
+    assert "extra purchase, this exceeds your plan by 300 EGP" in page
+    assert "leaves 700 EGP in this month’s spending budget" in page
+    assert "saving 300 EGP less" not in page  # only 200 is earmarked for savings
+    smaller = visible_text(client.get("/plan?afford=150").text)
+    assert "saving 150 EGP less toward your savings target" in smaller
+
+
+@pytest.mark.parametrize("phone", [False, True])
+def test_household_surplus_names_bill_on_first_account_shortfall_day(c, setup, monkeypatch, phone):
+    from tests.test_budget_exclusions_ui import client_for
+    from tests.screens import visible_text
+
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-12-14")
+    wallet = setup[0]["wallet"]
+    rent = c.planning.create(kind="BILL", name="Rent", amount="1000", frequency="ONCE",
+                             start_date="2026-12-16", account_id=wallet.id,
+                             category_id=setup[1]["EXP.PERSONAL.FOOD"].id)
+    client = client_for(c, phone, "en")
+    page = client.get(f"/plan?afford=300&afford_account={wallet.id}").text
+    text = visible_text(page)
+    assert "selected account runs short" in text
+    assert "100 EGP short on" in text and "Scheduled payments included that day" in text
+    assert f"/plan/items/{rent}/pay?due=2026-12-16" in page
+
+
+def test_purchase_that_would_use_bill_money_names_the_uncovered_amount(c, monkeypatch):
+    from tests.test_budget_exclusions_ui import client_for
+    from tests.screens import visible_text
+
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-12-14")
+    bank = c.account_flows.open_account("Bank", "BANK", "2026-12-01", "1000")
+    c.planning.create(kind="BILL", name="Rent", amount="900", frequency="ONCE",
+                      start_date="2026-12-16", account_id=bank.id)
+    client = client_for(c, False, "en")
+    page = visible_text(client.get("/plan?afford=300").text)
+    assert "scheduled payments would still need 200 EGP" in page
+    assert "less toward your savings target" not in page

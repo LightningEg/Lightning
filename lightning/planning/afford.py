@@ -54,6 +54,38 @@ def can_afford(amount: Decimal, safe_to_spend: Decimal, free_cash: Decimal, unti
                          f"No. You are {_amount(amount - free_cash)} short of free cash.")
 
 
+@dataclass(frozen=True)
+class PlanTradeoff:
+    gap: Decimal
+    spending: Decimal
+    savings: Decimal
+    scheduled_gap: Decimal
+    planned_left: Decimal | None
+
+
+def plan_tradeoff(forecast, answer: Affordability, on: str) -> PlanTradeoff | None:
+    """Alternatives for an extra purchase from cash held now. Each bucket is read from
+    the forecast for the same window. Named goals and emergency contributions stay protected
+    when showing how much of the ordinary savings target someone could give up."""
+    from lightning.core.figures import label
+
+    if forecast.next_income_date and on > forecast.next_income_date:
+        return None  # Later purchases use the separate month-end scenario.
+    current = forecast.months[0]
+    planned_left = None
+    if (current.month == on[:7] and answer.amount <= forecast.free_cash
+            and current.budget_spending >= answer.amount):
+        planned_left = current.budget_spending - answer.amount
+    if answer.verdict != "plan" and planned_left is None:
+        return None
+    gap = max(-answer.left, ZERO)
+    spending = forecast.taken_off(label("left_in_plan_after_bills"))
+    savings = forecast.taken_off(label("savings_target_rest"))
+    other_saving = forecast.taken_off(label("saving_for_goals"), label("emergency_top_up"))
+    scheduled_gap = max(gap - spending - savings - other_saving, ZERO)
+    return PlanTradeoff(gap, spending, savings, scheduled_gap, planned_left)
+
+
 def after_payday(forecaster, amount: Decimal, on, account_id: int, day, end) -> Affordability | None:
     """BV-7AW (r37 W7): a purchase dated after the next payday is outside Safe to spend's window, so it is answered by
     the plan's Lowest point ahead with the purchase paid that day (the same measure as Compare scenarios). None when an
