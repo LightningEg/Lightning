@@ -369,6 +369,37 @@ class ReportingService:
         return NetWorth(day, total, accounts_sorted, by_class, unvalued, gameya_owed,
                         sum((v for v in people if v > ZERO), ZERO), sum((-v for v in people if v < ZERO), ZERO))
 
+    @request_cached
+    def owned_valuation_gaps(self, day: str) -> tuple[str, ...]:
+        """Which missing valuations affect the owner's position after excluding custody?"""
+        if not self.net_worth(day).unvalued:
+            return ()
+        held = {}
+        for row in self.money_from_others.totals_by_account(day):
+            account = self.accounts.get(row["account_id"])
+            held[account.id, self.assets.cash_asset(account.currency).id] = from_e6(row["amount_e6"])
+        for row in self.money_from_others.investment_positions(day):
+            key = row["account_id"], row["asset_id"]
+            held[key] = held.get(key, ZERO) + row["units"]
+
+        gaps = []
+        for row in self.holdings(day)[0]:
+            custody = held.pop((row.account.id, row.asset_id), ZERO)
+            if row.value is not None:
+                continue
+            # An Other asset can have a dated estimate that replaces its ledger quantity.
+            if row.quantity == custody and not (
+                    row.account.account_type == AccountType.OTHER_ASSET and self.other_asset_values.latest(row.account.id, day)):
+                continue
+            reason = self.value_of(row.asset_id, row.quantity, day).reason
+            gaps.append(f"{row.account.label} — {reason}")
+        for (account_id, asset_id), custody in held.items():
+            if custody:
+                valuation = self.value_of(asset_id, -custody, day)
+                if valuation.value is None:
+                    gaps.append(f"{self.accounts.get(account_id).label} — {valuation.reason}")
+        return tuple(gaps)
+
     def owned_liquid_cash(self, as_of: date | str) -> Decimal:
         """Owned wallet, bank, and brokerage cash; excludes custody balances and locked assets."""
         return (sum((self.owned_account_value(account.id, as_of) for account in self.accounts.list()

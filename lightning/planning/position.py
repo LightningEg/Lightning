@@ -529,12 +529,12 @@ class PositionService:
         Returns (change, reason); change is None, with the reason, when a valuation is missing."""
         start_day, end_day = parse_date(start), parse_date(end)
         closing = self.reporting.net_worth(fmt_date(end_day))
-        if closing.unvalued:
+        if closing.unvalued and self.reporting.owned_valuation_gaps(closing.as_of):
             return None, "A required valuation is missing from the ending position."
         if since_first_record and not self.reporting.first_activity_date():
             return None, "No recorded position is available for comparison."
         opening = self.reporting.net_worth(fmt_date(start_day - timedelta(days=1)))
-        if opening.unvalued:
+        if opening.unvalued and self.reporting.owned_valuation_gaps(opening.as_of):
             return None, ("The first recorded position is missing a required valuation." if since_first_record
                           else "The position immediately before this period is missing a required valuation.")
         # Opening balances recorded inside the period were already yours: not a change.
@@ -552,7 +552,7 @@ class PositionService:
         start_day, end_day = parse_date(start), parse_date(end)
         closing = self.at(end_day)
         opening = self.at(start_day - timedelta(days=1))
-        if closing.unvalued or opening.unvalued:
+        if any(pos.unvalued and self.reporting.owned_valuation_gaps(pos.as_of) for pos in (closing, opening)):
             return None
         karat = Decimal(21) / Decimal(24)
         recorded = self.reporting.opening_balances_between(start_day, end_day)
@@ -567,12 +567,12 @@ class PositionService:
         valuation is missing at either end."""
         start_day, end_day = parse_date(start), parse_date(end)
         closing = self.at(end_day)
-        if closing.unvalued:
+        if closing.unvalued and self.reporting.owned_valuation_gaps(closing.as_of):
             return None, "A required valuation is missing from the ending position."
         if since_first_record and not self.reporting.first_activity_date():
             return None, "No recorded position is available for comparison."
         opening = self.at(start_day - timedelta(days=1))
-        if opening.unvalued:
+        if opening.unvalued and self.reporting.owned_valuation_gaps(opening.as_of):
             return None, ("The first recorded position is missing a required valuation." if since_first_record
                           else "The position immediately before this period is missing a required valuation.")
         return closing.net_worth - opening.net_worth - self.reporting.opening_balances_between(start_day, end_day), ""

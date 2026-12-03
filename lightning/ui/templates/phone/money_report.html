@@ -6,9 +6,10 @@
 {% block phone_back %}<a class="phone-back" href="/money"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Money'|tr(locale) }}</span></a><span class="phone-appbar-title">{{ 'Report'|tr(locale) }}</span>{% endblock %}
 {% set s = screen %}
 {% block heading %}<section class="phone-hero" aria-labelledby="change-heading">
+  {% if s.period_notice %}<p class="phone-hero-line" role="status">{{ s.period_notice|tr(locale) }}</p>{% endif %}
   <div id="change-heading" class="phone-hero-label" role="heading" aria-level="2">{{ fig.change_in_net_worth.label }}</div>
   {% if s.change is not none %}<div class="phone-lead{{ ' is-negative' if s.change < 0 }}">{{ s.change|money(True) }} <small>{{ base }}</small></div>
-  {% else %}<p class="phone-hero-line">{{ s.change_reason|tr(locale) }}</p>{% endif %}
+  {% else %}<p class="phone-hero-line">{{ s.change_reason|tr(locale) }}</p>{% for detail in s.valuation_details %}<p class="phone-hero-line">{{ detail|tr(locale) }}</p>{% endfor %}{% endif %}
   <p class="phone-hero-line">{{ s.start|day_range(s.end, locale) }}</p>
   {# NF-7BF (r41 phase 3): did the period leave you richer (net worth, as the PC Overview), and in gold. A16: the
      verdict names the direction and the day; the amount is in Why it changed. #}
@@ -34,7 +35,8 @@
 </div>{% endif %}
 <div class="phone-rows">
   {% if s.savings_rate is not none %}<div class="phone-row"><span>{{ 'Savings rate'|tr(locale) }}</span><b><bdi class="fig">{{ s.savings_rate|round(0)|int }}%</bdi></b></div>{% endif %}
-  {% if s.investing_result is not none %}<a class="phone-row" href="/investments"><span>{{ 'Investing result'|tr(locale) }}</span><b class="{{ 'neg' if s.investing_result < 0 else 'pos' }}"><bdi class="fig">{{ s.investing_result|money(True) }}</bdi> {{ chevron() }}</b></a>{% endif %}
+  {% if s.investing_result is not none %}<a class="phone-row" href="/investments"><span>{{ 'Investing result'|tr(locale) }}</span><b class="{{ 'neg' if s.investing_result < 0 else 'pos' }}"><bdi class="fig">{{ s.investing_result|money(True) }}</bdi> {{ chevron() }}</b></a>{% else %}<div class="phone-row"><span>{{ 'Investing result'|tr(locale) }}</span><b>{{ 'A required valuation is missing, so the result is unavailable.'|tr(locale) }}</b></div>{% endif %}
+  {% if s.at_cost %}<p class="phone-sheet-sub">{{ 'Holdings valued at cost'|tr(locale) }} · {{ s.at_cost|join(', ') }}</p>{% endif %}
   <a class="phone-row" href="/birdview/expenses"><span>{{ 'Where it went'|tr(locale) }}</span><b>{{ chevron() }}</b></a>
 </div>
 </section>
