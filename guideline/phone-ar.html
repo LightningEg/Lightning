@@ -463,7 +463,7 @@ nav.side .grp{margin:14px 10px 6px;font:800 12px/1 var(--body);color:var(--muted
 .pf-nav.words>span.add i{width:48px;height:48px;margin-top:-22px;border-radius:50%;background:var(--nile) !important;color:var(--on-nile);box-shadow:0 6px 16px rgba(10,36,66,.28)}
 .pf-bar .pf-name{font:700 17px/1.15 var(--display);margin:0;margin-inline-start:8px;margin-inline-end:auto;color:var(--ink)}
 .pf-bar.named .pf-mark{margin-inline-end:0}
-.pf-words{display:flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:14px;background:var(--track)}
+.pf-words{display:flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:14px;background:color-mix(in srgb,var(--azure) 12%,var(--white))}
 .pf-words>span{flex:1 1 auto;height:40px;padding:0 8px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13.5px;color:var(--ink2);white-space:nowrap}
 .pf-words>span.on{background:var(--white);color:var(--ink);font-weight:800;box-shadow:0 1px 3px rgba(10,36,66,.14)}
 .pf-stepper{display:inline-flex;align-self:flex-start;align-items:center;gap:2px;padding:2px;border-radius:999px;background:var(--white);border:1px solid var(--line)}
@@ -708,7 +708,7 @@ html[dir=rtl] svg{direction:ltr}
     <div><div class="pf-words"><span class="on">الخطة</span><span>المتكرر</span><span>القروض</span><span>المبالغ المحجوزة</span></div><p class="cap">أربع تبويبات: صف واحد؛ وعلى عرض 320 ممكن الشريط يلف لصف تاني</p></div>
   </div>
   <ul class="short">
-    <li><b>كلمات، مش أيقونات لوحدها</b> (قرار صاحب المشروع، ⁦‭٢٠٢٦-١٠-٢٢‬⁩، بدل تبويبات الأيقونات بتاعة ⁦‭٢٠٢٦-١٠-١٥‬⁩): صف من مقاطع بلون المسار، ارتفاع كل تبويب 40px، بخط 13.5px؛ والمختار أبيض ونصه بلون الحبر.</li>
+    <li><b>كلمات، مش أيقونات لوحدها</b> (قرار صاحب المشروع، ⁦‭٢٠٢٦-١٠-٢٢‬⁩، بدل تبويبات الأيقونات بتاعة ⁦‭٢٠٢٦-١٠-١٥‬⁩): صف من مقاطع على مسار أزرق فاتح (الأزرق بنسبة 12% على الكارت؛ قرار صاحب المشروع، ⁦‭٢٠٢٦-١٢-٠٣‬⁩: عمره ما يكون رمادي)، ارتفاع كل تبويب 40px، بخط 13.5px؛ والمختار أبيض ونصه بلون الحبر.</li>
     <li>بعرض كامل تحت الرقم الرئيسي والفترة. الشريط ما يتحركش بالتمرير؛ ولما الكلمات ما تكفيش بيلف لصف تاني.</li>
     <li>أول صفحة في الرئيسية ملهاش صف تبويبات: بتفتح على إجابتها. تبويبات النشاط اتنين: الكل، ومحتاج مراجعة.</li>
     <li>سحب المحتوى يمين أو شمال ما يغيرش التبويب؛ الرسوم والصفوف محتاجة السحب.</li>
@@ -796,7 +796,7 @@ html[dir=rtl] svg{direction:ltr}
   <div class="grid2" style="max-width:780px;align-items:start">
     <div class="lc"><div class="lc-h"><span class="lc-t"><svg class="ic"><use href="#i-updown"/></svg></span><div><h4>اللي تعمله</h4><small>٣ حاجات محتاجاك</small></div><em>الكل ٥ ›</em></div><div class="lc-r"><i class="out">↓</i><div><b>فودافون</b><small>بعد ٣ أيام</small></div><span class="a out">⁦−٣٥٠⁩</span></div><div class="lc-r"><i class="in">↑</i><div><b>الراتب</b><small>ACME Egypt</small></div><span class="a in">⁦+٤٥٬٠٠٠⁩</span></div></div>
     <ul class="short" style="margin:0">
-      <li><b>C08.2 كارت القايمة والصف</b> (٢٫٠): كارت أبيض، زوايا 24px، حافة 1px وظل خفيف. صف العنوان ملوّن بمعناه (وردي: اللي تعمله والمصروفات؛ أزرق: الأحدث والنشاط؛ أخضر: الدخل والاحتياطيات والصحة) وفيه مربع أبيض 38px للأيقونة، والعنوان 17/700، وسطر فرعي 12.5 خافت، و«الكل ٥ ›». الصفوف ارتفاعها 64: دايرة 40px بلون المعنى، والاسم 15.5/700، والملاحظة 13 خافتة. الفلوس الخارجة بالوردي بعلامة −، والداخلة بالأخضر بعلامة +. الإجراء زر كبسولة: «ادفع» بالنيل، والباقي على خلفية فاتحة. الكارت عمره ما يشيل كارت. في المعاملات كل يوم كارت لوحده ومعاه صافي اليوم في عنوانه؛ وجوّه كارت القايمة اليوم سطر هادي.</li>
+      <li><b>C08.2 كارت القايمة والصف</b> (٢٫٠): كارت أبيض، زوايا 24px، حافة 1px وظل خفيف. صف العنوان ملوّن بمعناه (وردي: اللي تعمله والمصروفات؛ أزرق: الأحدث والنشاط؛ أخضر: الدخل والاحتياطيات والصحة) وفيه مربع أبيض 38px للأيقونة، والعنوان 17/700، وسطر فرعي 12.5 خافت، و«الكل ٥ ›». الصفوف ارتفاعها 64: دايرة 40px بلون المعنى (اللي مالوش اتجاه أزرق فاتح، عمره ما يكون رمادي)، والاسم 15.5/700، والملاحظة 13 خافتة. الفلوس الخارجة بالوردي بعلامة −، والداخلة بالأخضر بعلامة +. الإجراء زر كبسولة: «ادفع» بالنيل، والباقي على خلفية فاتحة. الكارت عمره ما يشيل كارت. في المعاملات كل يوم كارت لوحده ومعاه صافي اليوم في عنوانه؛ وجوّه كارت القايمة اليوم سطر هادي.</li>
     </ul>
   </div>
 </section>
