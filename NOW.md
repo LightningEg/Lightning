@@ -2,7 +2,7 @@
 
 ## Claimed
 
-Reserved codes: none
+Reserved codes: 12AN-12AR (Claude, r43 budget)
 
 | Who | Work | Files | Since |
 |---|---|---|---|
