@@ -2,7 +2,7 @@
 
 ## Claimed
 
-Reserved codes: r51 (claude/phone-polish-home-audit, Home tab audit)
+Reserved codes: none
 
 | Who | Work | Files | Since |
 |---|---|---|---|
