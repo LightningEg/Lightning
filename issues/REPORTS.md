@@ -49,6 +49,7 @@ Audits and reviews of a specific source snapshot. Active work lives in
 | r50 | [Money on the phone: a light journey (taps, words, charts, flows)](11-phone-ux/r50-money-tab-light-journey/report.md) | 2026-12-03 | audit | none |
 | r51 | [Home on the phone: a light journey (taps, words, charts, flows)](11-phone-ux/r51-home-tab-light-journey/report.md) | 2026-12-04 | audit | none |
 | r52 | [Plan on the phone: a light journey (taps, words, charts, flows)](11-phone-ux/r52-plan-tab-light-journey/report.md) | 2026-12-04 | audit | none |
+| r53 | [Add on the phone: a light journey (taps, words, flows)](11-phone-ux/r53-add-tab-light-journey/report.md) | 2026-12-04 | audit | none |
 | r54 | [Settings on the phone: a light journey (taps, words, flows)](11-phone-ux/r54-settings-light-journey/report.md) | 2026-12-04 | audit | none |
 
 

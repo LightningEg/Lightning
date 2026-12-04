@@ -371,6 +371,21 @@ class TransactionRepository:
             (limit,),
         )
 
+    def expense_extras(self, limit: int = 400) -> list:
+        """Money-out entries with a payee, newest first: [{counterparty, split, work}], where ``split`` says a share
+        went to someone's Owed to you account and ``work`` that the expense has a work claim (IV-11U: the Add sheet
+        opens those fields for a payee whose last expense had them)."""
+        return self.db.all(
+            "SELECT COALESCE(cp.name, t.counterparty) AS counterparty,"
+            " EXISTS (SELECT 1 FROM ledger_entries s JOIN accounts a ON a.id = s.account_id"
+            "  WHERE s.transaction_id = t.id AND a.account_type = 'RECEIVABLE') AS split,"
+            " EXISTS (SELECT 1 FROM reimbursement_claims rc WHERE rc.expense_id = t.id) AS work"
+            " FROM transactions t LEFT JOIN counterparties cp ON cp.id = t.counterparty_id"
+            " WHERE t.status = 'POSTED' AND t.type = 'OUT' AND t.counterparty != ''"
+            " ORDER BY t.date DESC, t.id DESC LIMIT ?",
+            (limit,),
+        )
+
     def cash_after(self, account_id: int, day: str, txn_id: int) -> int:
         """The account's cash (millionths) just after one transaction: everything on earlier days plus that day's own
         entries up to and including it, in the register's order (date, then id)."""

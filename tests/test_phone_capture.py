@@ -86,14 +86,48 @@ def test_the_account_add_opens_on_is_the_one_used_most(month):
     assert c.transactions.usual_account([]) is None
 
 
-def test_log_again_is_the_last_three_payees_paid_with_what_each_was(month):
-    """IV-11M4 (mockup v2.0): Log again repeats the last three payees paid, newest first, never an unsorted row."""
+def test_log_again_is_the_two_payees_paid_most_often_with_what_each_was(month):
+    """IV-11U (r53 P4): Log again shows the two payees paid most often, ties newest first, each with its whole name and
+    what its last payment was; the chip shows whole EGP and the tap still fills the exact amount."""
     c, accounts, cats = month
     got = c.transactions.recent_expenses()
-    assert [(p["name"], p["amount"]) for p in got] == [("Seoudi", D("250")), ("Carrefour", D("300")), ("Figma", D("300"))]
-    assert got[2]["account_id"] == accounts["wallet"].id and got[0]["category_id"] == cats["EXP.PERSONAL.FOOD"].id
+    assert [(p["name"], p["amount"]) for p in got] == [("Carrefour", D("300")), ("Seoudi", D("250")), ("Figma", D("300"))]
+    assert got[2]["account_id"] == accounts["wallet"].id and got[1]["category_id"] == cats["EXP.PERSONAL.FOOD"].id
     sheet = _phone(c).get(f"/accounts/{accounts['cib'].id}/transaction/new").text
-    assert "Log again" in sheet and "amount=250" in unescape(sheet) and "counterparty=Seoudi" in unescape(sheet)
+    chips = re.findall(r'<a class="phone-log-chip".*?</a>', sheet, re.S)
+    assert len(chips) == 2 and "Log again" in sheet
+    assert "counterparty=Carrefour" in unescape(chips[0]) and "amount=300" in unescape(chips[0])
+    assert "counterparty=Seoudi" in unescape(chips[1]) and "<span>Seoudi</span>" in chips[1]
+
+
+def test_rare_fields_wait_in_more_options_and_open_for_a_payee_that_had_them(month):
+    """IV-11U (r53 P5): Split with others and the work claim sit inside More options, closed; a payee whose last
+    expense had a work claim opens More options again, and its datalist option says so for the script."""
+    c, accounts, cats = month
+    phone = _phone(c)
+    cib = accounts["cib"].id
+    sheet = phone.get(f"/accounts/{cib}/transaction/new").text
+    more = re.search(r"<details class=\"phone-more\" data-more-options([^>]*)>(.*?)</details>\s*<p class=\"small muted inline-save-status", sheet, re.S)
+    assert more and " open" not in more.group(1)
+    assert 'name="paid_for_work"' in more.group(2)
+    assert "data-work-options hidden" in sheet  # Expected back and Payer wait behind the tick
+    seoudi = _txn_id(c, "Seoudi")
+    c.reimbursements.create_work_claim(seoudi, None, None)
+    assert c.transactions.expense_extras()["seoudi"] == {"split": False, "work": True}
+    sheet = phone.get(f"/accounts/{cib}/transaction/new?counterparty=Seoudi").text
+    assert re.search(r"<details class=\"phone-more\" data-more-options open>", sheet)
+    assert re.search(r'<option value="Seoudi"[^>]*data-work', sheet)
+
+
+def test_the_keypad_sits_under_the_amount_and_pay_a_bill_by_paste(month):
+    """IV-11U (r53 P2): the keypad follows the amount field (with Done), and Pay a bill sits in the head beside
+    Paste a bank SMS, not between the form and the keypad."""
+    c, accounts, _ = month
+    sheet = _phone(c).get(f"/accounts/{accounts['cib'].id}/transaction/new").text
+    assert sheet.index('id="popup-amount"') < sheet.index("data-keypad") < sheet.index("data-category-field")
+    assert 'data-key="done"' in sheet and "phone-shortcuts" not in sheet
+    head = sheet[sheet.index('class="phone-entry-head"'):sheet.index("</div>", sheet.index('class="phone-entry-head"'))]
+    assert "data-sms-paste" in head
 
 
 def test_balance_after_is_the_account_just_after_that_row(month):

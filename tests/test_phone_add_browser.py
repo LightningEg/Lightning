@@ -151,3 +151,28 @@ def test_typing_an_amount_preserves_category_options_until_kind_changes(phone):
     assert form.locator('[name="estimate_date"]').is_enabled()
     form.locator('[name="kind"][value="transfer"]').evaluate("radio => radio.click()")
     assert category.is_disabled() and form.locator('[name="to_account_id"]').is_enabled()
+
+
+def test_the_keypad_follows_the_amount_and_save_clears_the_tab_bar(phone):
+    """IV-11U (r53 P1, P2): the keypad opens under the amount, types into it and closes on Done, so the categories come
+    up; tapping the amount opens it again. The pinned Save is on the first screen, and above the tab bar on the page."""
+    page, host = phone
+    page.goto(host.origin + "/home")
+    page.locator("a.phone-add").tap()
+    page.wait_for_selector("#popup-amount")
+    pad = page.locator("[data-keypad]")
+    assert pad.is_visible()
+    for key in ("4", "2"):
+        pad.locator(f'[data-key="{key}"]').tap()
+    assert page.input_value("#popup-amount") == "42"
+    pad.locator('[data-key="done"]').tap()
+    assert pad.is_hidden()
+    page.locator("#popup-amount").tap()
+    assert pad.is_visible()
+    pad.locator('[data-key="done"]').tap()
+    save = page.locator(".phone-save-bar .phone-save").bounding_box()
+    assert save["y"] + save["height"] <= 640  # the sheet: Save on the first screen
+    page.goto(host.origin + "/accounts/add-transaction?return_to=/home")  # the same form as a page keeps the tab bar
+    save = page.locator(".phone-save-bar .phone-save").bounding_box()
+    bar = page.locator(".phone-tabbar").bounding_box()
+    assert save["y"] + save["height"] <= bar["y"]

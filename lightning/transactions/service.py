@@ -497,19 +497,32 @@ class TransactionService:
                 for name in order[:limit]]
 
     def recent_expenses(self, limit: int = 3) -> list[dict]:
-        """The last ``limit`` distinct payees paid (money out), newest first, each with what that last payment was:
-        [{name, kind, account_id, category_id, amount}] for the Add sheet's Log again chips (IV-11M4). Computed here,
-        never in the template."""
+        """The payees paid most often among the last 60 expenses (money out), ties newest first, each with what its
+        last payment was: [{name, kind, account_id, category_id, amount}] for the Add sheet's Log again chips
+        (IV-11M4; IV-11U: the most frequent first). Computed here, never in the template."""
         seen: dict[str, dict] = {}
+        count: dict[str, int] = {}
         for row in self.repo.recent_expense_entries():  # newest first
             key = row["counterparty"].casefold()
-            if key in seen:
+            count[key] = count.get(key, 0) + 1
+            seen.setdefault(key, {"name": row["counterparty"], "kind": "out", "account_id": int(row["account_id"]),
+                                  "category_id": int(row["category_id"]), "amount": from_e6(int(row["amount_e6"]))})
+        # Rows arrive newest first. A stable sort keeps that order when counts tie.
+        return [seen[key] for key in sorted(seen, key=count.get, reverse=True)[:limit]]
+
+    def expense_extras(self) -> dict[str, dict[str, bool]]:
+        """{payee name folded: {split, work}} for payees whose newest expense was split with others or claimed from
+        work (IV-11U): the Add sheet opens those fields again when such a payee is chosen."""
+        extras: dict[str, dict[str, bool]] = {}
+        newest: set[str] = set()
+        for row in self.repo.expense_extras():  # newest first
+            key = row["counterparty"].casefold()
+            if key in newest:
                 continue
-            seen[key] = {"name": row["counterparty"], "kind": "out", "account_id": int(row["account_id"]),
-                         "category_id": int(row["category_id"]), "amount": from_e6(int(row["amount_e6"]))}
-            if len(seen) == limit:
-                break
-        return list(seen.values())
+            newest.add(key)
+            if row["split"] or row["work"]:
+                extras[key] = {"split": bool(row["split"]), "work": bool(row["work"])}
+        return extras
 
     def cash_after(self, account_id: int, day: str, txn_id: int) -> Decimal:
         """The account's balance just after one transaction (a transaction's sheet: Balance after)."""

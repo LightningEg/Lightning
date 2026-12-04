@@ -4,7 +4,7 @@ Date: 2026-12-04 · Author/reviewer: Claude
 Repository: app · Reviewed commit: 0764b96 (main after IV-11T)
 Code: r54 · Pillar: everywhere · Status: audited; waiting for the owner's pick of P1–P5
 
-This is the fifth round of the owner's phone polish pass, after [r50](../r50-money-tab-light-journey/report.md) (Money), [r51](../r51-home-tab-light-journey/report.md) (Home), [r52](../r52-plan-tab-light-journey/report.md) (Plan) and r53 (Add, on `claude/phone-add-light-journey`). The direction, the method and the tap budget are the same. Settings answers "change how Lightning works for me". Most of its jobs are occasional, so the budget is 3 taps from opening the app.
+This is the fifth round of the owner's phone polish pass, after [r50](../r50-money-tab-light-journey/report.md) (Money), [r51](../r51-home-tab-light-journey/report.md) (Home), [r52](../r52-plan-tab-light-journey/report.md) (Plan) and [r53](../r53-add-tab-light-journey/report.md) (Add). The direction, the method and the tap budget are the same. Settings answers "change how Lightning works for me". Most of its jobs are occasional, so the budget is 3 taps from opening the app.
 
 ## Method
 
