@@ -32,9 +32,11 @@ def _capture_context(c, account) -> dict:
     spend_ids = {a.id for a in spend}
     return {"entry_accounts": [{"id": a.id, "name": a.name} for a in spend],
             "usual_payees": [p for p in c.transactions.usual_payees() if p["account_id"] in spend_ids][:3],
-            # IV-11M4 Log again: the last three payees paid, with what that payment was (a tap fills it in)
-            "log_again": [p | {"amount_text": _plain(p["amount"])} for p in c.transactions.recent_expenses()
-                          if p["account_id"] in spend_ids],
+            # IV-11U Log again: the two payees paid most often, with what the last payment was (a tap fills it in)
+            "log_again": [p | {"amount_text": _plain(p["amount"])} for p in c.transactions.recent_expenses(8)
+                          if p["account_id"] in spend_ids][:2],
+            # IV-11U: payees whose last expense was split or claimed open those fields again
+            "payee_extras": c.transactions.expense_extras(),
             "usual_accounts": {name: a_id for name, a_id in c.transactions.usual_accounts().items() if a_id in spend_ids},
             "bills_due": len(bill_state.unpaid_bills(c.planning, today(), bill_state.SOON_DAYS)),
             "chips_out": named(c.transactions.usual_capture_categories("out", 5, hour=hour)),

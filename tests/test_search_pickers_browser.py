@@ -39,7 +39,7 @@ def test_scoped_account_category_owner_counterparty_and_instrument_fields(c, set
                 select = page.locator(selector)
                 details = select.locator('xpath=ancestor::details[1]')
                 if details.count() and not details.evaluate('(el)=>el.open'):
-                    details.locator('summary').click()
+                    details.locator(':scope > summary').click()
                 if phone and selector == 'select[name=category_id]':
                     page.locator('[data-chip-other]').click()
                 input_ = select.locator('..').locator('input[role=combobox]')
