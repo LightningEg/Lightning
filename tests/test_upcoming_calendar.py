@@ -124,7 +124,9 @@ def _phone_client(c):
 def test_the_phone_shows_two_weeks_from_today_and_opens_on_the_late_loan(c):
     _, ids = _household(c)
     text = _phone_client(c).get("/plan/upcoming?month=2027-03&show=bills").text   # month and chips do not apply
-    assert "Left to pay in November" in text and "3,150" in text
+    # IV-11T (r52 P3): the Calendar opens from Plan: its own title, Back to Plan, no tab row and no second lead.
+    assert "<h1>Calendar</h1>" in text and 'class="phone-back" href="/plan"' in text
+    assert "Left to pay in" not in text and "plan-tabs-bar" not in text
     assert text.count('class="phone-strip-day') == 14 and 'href="/plan/upcoming?day=2026-11-24"' in text
     assert 'href="/plan/upcoming?day=2026-11-25"' not in text
     assert f'/plan/items/{ids["loan"]}/pay?due=2026-11-05' in text and "upcoming-chips" not in text

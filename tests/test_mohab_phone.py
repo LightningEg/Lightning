@@ -29,6 +29,7 @@ DETOURS = {
     "Add account": ("Money", "accounts", "Add account"),           # the PC's sidebar +; the phone's Accounts ⋯
     "Held for others": ("Money", "accounts", "Held for others"),   # an Accounts tab; Transactions opens on this month
     "Change the plan": ("Edit plan",),
+    "Edit": ("Change the amount set aside",),                      # Reserves prints the fund's amount once, on its meter (IV-11T)
     "Upcoming": ("Calendar",),
     "Limits": ("Money", "Financial health"),                       # Reserves joined the Plan slot; Financial health stays on Money (IV-11M6)                                     # Plan › Coming up's Before payday card: Calendar (IV-11M6)                             # Budget's track: Categories, Spending, Edit plan (IV-11M5)
     "Accounts": ("Money", "accounts"),                             # Money's Accounts card: All n accounts (IV-11H, IV-11M7)

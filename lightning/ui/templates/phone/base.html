@@ -24,6 +24,7 @@
 {% if not back and path == '/settings' %}{% set back = here.tab.href if request.query_params.get('section') and here.tab and here.tab.href != '/settings' else '/money' %}
 {% elif not back and path in ('/rules', '/categories', '/counterparties', '/checks', '/activity', '/financial-health', '/investments') %}{% set back = '/money' %}
 {% elif not back and path == '/investments/planner' %}{% set back = '/investments' %}
+{% elif not back and path == '/plan/upcoming' %}{% set back = '/plan' %}{# IV-11T: the Calendar opens from Plan #}
 {% elif not back and parts|length >= 4 and parts[1] == 'accounts' and parts[2].isdigit() and parts[3] == 'import' %}{% set back = '/accounts/' ~ parts[2] %}{% endif %}
 <body data-base-currency="{{ base }}" class="phone-body">
 <header class="phone-appbar">

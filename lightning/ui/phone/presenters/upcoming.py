@@ -1,15 +1,14 @@
-"""The phone's Upcoming (NF-7AR3): always today (C04.2), so this month's Left to pay leads, then today and the next
-13 days as a strip, and the chosen day's payments. The PC route's month, chips and stepper are not used here."""
+"""The phone's Calendar (NF-7AR3, IV-11T): always today (C04.2), so today and the next 13 days as a strip, and the
+chosen day's payments; no figure of its own leads (Plan's hero is the answer). The PC route's month, chips and stepper
+are not used here."""
 from __future__ import annotations
 
-import calendar
 from datetime import date
 from urllib.parse import urlencode
 
 from lightning.core.dates import today
-from lightning.core.money import fmt
 from lightning.planning.calendar import payment_window
-from lightning.ui import status, visuals
+from lightning.ui import visuals
 
 STRIP_DAYS = 14
 MARKS_PER_DAY = 3
@@ -40,9 +39,5 @@ def present(request, c, context: dict) -> dict:
         chosen = asked
     else:  # a late payment first, else the next day that asks for money, else today
         chosen = (late or [d.date for d in window.days if d.open] or keys)[0]
-    name = calendar.month_name[day.month]
     return {"cal": cal, "strip": strip_days(window, chosen), "chosen": chosen, "shown": list(window.on(chosen)),
-            "hero_label": f"Left to pay in {name}",
-            "hero_line": status.sentence("{amt} paid of {amt2} due this month.", amt=fmt(cal.already_paid, 0),
-                                         amt2=fmt(cal.month_total, 0)),
             "day_back": "/plan/upcoming?" + urlencode({"day": chosen})}

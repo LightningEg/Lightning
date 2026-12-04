@@ -143,6 +143,14 @@ def _outgoing(entries: list[CalendarEntry]) -> list[CalendarEntry]:
     return [e for e in entries if not e.incoming and e.state != "skipped"]
 
 
+def gameya_due(planning, gameya, day: date, until: date) -> list[CalendarEntry]:
+    """Gam'eya instalments still to pay before ``until``, late ones included: the rows behind Safe to spend's
+    "Gam'eya instalments before next income" (Plan's Due before payday lists them, IV-11T)."""
+    entries = _circle_entries(gameya, planning.db, planning.transactions.base_currency, date(2000, 1, 1),
+                              until - timedelta(days=1), day)
+    return sorted((e for e in entries if not e.incoming and e.left > ZERO), key=lambda e: (e.date, e.name.casefold()))
+
+
 def month_calendar(planning, gameya, month: str, day: date, forecaster=None) -> PaymentMonth:
     """The month's payments and totals as they stand on ``day``. ``forecaster`` adds the first scheduled
     shortfall when it falls in the month (the forecast looks ahead only, so a past month never has one)."""

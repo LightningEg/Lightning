@@ -14,7 +14,8 @@
 {% block title %}Cash planning{% endblock %}
 {# The hero sits in the heading so the tabs come right under its sentence, as the design shows. #}
 {% block heading %}{% if cash and (has_accounts or cash.due) %}
-{# IV-11M6 (mockup v2.0): Coming up leads with Due before payday, its verdict, the next 30 days in and out and a timeline to payday. #}
+{# IV-11M6 (mockup v2.0): Coming up leads with Due before payday, its verdict and a timeline to payday; one window, before
+   payday, so the 30-day tiles went (IV-11T, r52 F2). #}
 <section class="phone-hero phone-plan-hero" aria-labelledby="lead-heading"><a id="lead-heading" class="phone-hero-label" role="heading" aria-level="2" href="/plan/upcoming">{{ fig.payments_before_next_income.label }} <span aria-hidden="true">{{ chevron() }}</span></a>
   {# Owner, 2026-11-25: with nothing due before payday the answer is the verdict, not a big zero. #}
   {% if cash.due == 0 and cash.due_now %}
@@ -25,11 +26,10 @@
   <div class="phone-lead">{{ 'Plan shortfall'|tr(locale) }}</div>
   {% elif cash.due == 0 and cash.covered %}
   <div class="phone-lead phone-lead-verdict"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>{{ ('All covered' if cash.until else 'No scheduled bills')|tr(locale) }}</div>
-  <p class="phone-hero-line">{{ ('Nothing is due before payday.' if cash.until else 'Nothing is due in the next 3 months.')|tr(locale) }}{% if cash.until %} {{ 'You keep {amt} safe to spend until {date}.'|tr(locale, amt=cash.safe|amount_role('row'), date=cash.until)|keep_dates }}{% endif %}</p>
-  {% else %}<div class="phone-lead" data-fig="payments_before_next_income">{{ cash.due|amount_role('row') }} <small>{{ base }}</small></div>
-  <p class="phone-hero-line">{% if cash.covered %}<b class="is-good">{{ 'Covered.'|tr(locale) }}</b>{% if cash.until and cash.safe >= 0 %} {{ 'After these you keep {amt} safe to spend until {date}.'|tr(locale, amt=cash.safe|amount_role('row'), date=cash.until)|keep_dates }}{% endif %}{% else %}<b class="is-bad">{{ 'Short.'|tr(locale) }}</b>{% for s in cash.lines %} {{ s.text|tr(locale, **s['values'])|keep_dates }}{% endfor %}{% endif %}</p>{% endif %}
+  <p class="phone-hero-line">{{ ('Nothing is due before payday.' if cash.until else 'Nothing is due in the next 3 months.')|tr(locale) }}{% if cash.until %} {{ 'You keep {amt} safe to spend until {date}.'|tr(locale, amt=cash.safe|amount_role('total'), date=cash.until)|keep_dates }}{% endif %}</p>
+  {% else %}<div class="phone-lead" data-fig="payments_before_next_income">{{ cash.due|amount_role('total') }} <small>{{ base }}</small></div>
+  <p class="phone-hero-line">{% if cash.covered %}<b class="is-good">{{ 'Covered.'|tr(locale) }}</b>{% if cash.until and cash.safe >= 0 %} {{ 'After these you keep {amt} safe to spend until {date}.'|tr(locale, amt=cash.safe|amount_role('total'), date=cash.until)|keep_dates }}{% endif %}{% else %}<b class="is-bad">{{ 'Short.'|tr(locale) }}</b>{% for s in cash.lines %} {{ s.text|tr(locale, **s['values'])|keep_dates }}{% endfor %}{% endif %}</p>{% endif %}
   {% if cash.safe < 0 and cash.covered %}<p class="phone-hero-line">{{ 'Your cash is {amount} short of the plan.'|tr(locale, amount=(-cash.safe)|amount_role('row') ~ ' ' ~ base) }} {% if cash.budget_can_cover_gap %}<a href="/budget">{{ 'Adjust your budget'|tr(locale) }}</a>{% endif %}</p>{% endif %}
-  <div class="phone-wells"><span class="phone-well"><span>{{ 'Coming in · 30 days'|tr(locale) }}</span><b class="fig">{{ cash.coming_in|money(True) }}</b></span><span class="phone-well"><span>{{ 'Bills and loans · 30 days'|tr(locale) }}</span><b class="fig">{{ cash.going_out|money }}</b></span></div>
   {% if cash.timeline is not none and cash.until %}<div class="phone-timeline" aria-hidden="true"><span class="phone-timeline-line"></span><i class="is-today" style="inset-inline-start:0%"></i>{% for d in cash.timeline %}<i class="{{ 'is-late' if d.late else 'is-bill' }}" style="inset-inline-start:{{ '%.1f'|format(d.at) }}%"></i>{% endfor %}<i class="is-payday" style="inset-inline-start:100%"></i></div>
   <p class="phone-timeline-ends"><span>{{ 'Today'|tr(locale) }}</span><span>{{ ('1 bill' if cash.bill_count == 1 else '{n} bills')|tr(locale, n=cash.bill_count) }}</span><span>{{ cash.until|day_label(locale) }}</span></p>{% endif %}
 </section>{% endif %}{% endblock %}
@@ -69,8 +69,10 @@
 <a class="btn primary phone-save" href="/accounts/new" data-popup-open>{{ 'Add an account'|tr(locale) }}</a>
 {% endif %}
 
-{# BV-7AW (r37 M1): Can I afford this? on the phone: a price and a date; the same answer as the PC #}
-{% if has_accounts %}<section class="phone-section phone-afford" aria-labelledby="afford-h">
+{# BV-7AW (r37 M1): Can I afford this? on the phone: a price and a date; the same answer as the PC. IV-11T (r52 P4): Plan
+   asks it once, on the Ahead card, which opens the what-if page; this sheet shows only the answer a link already asked
+   for (Budget's "Another date or account"). #}
+{% if has_accounts and (afford or afford_error) %}<section class="phone-section phone-afford" aria-labelledby="afford-h">
   {# Owner, 2026-11-25: one row that opens its sheet; after Check the sheet opens again on the answer. #}
   <details class="phone-sheet-row"{% if afford or afford_error %} open{% endif %}>
     <summary class="phone-row phone-sheet-summary phone-acct-row"><span class="phone-txn-av is-flat" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 7h12l-1 13H7zM9 7a3 3 0 0 1 6 0"/></svg></span><span class="phone-acct-text"><b id="afford-h">{{ 'Would an extra purchase fit?'|tr(locale) }}</b><small>{{ 'Checks an expense on top of your monthly spending plan.'|tr(locale) }}</small></span><b>{{ chevron() }}</b></summary>
@@ -117,23 +119,25 @@
 
 {# Safe to spend's working lives on Home's card (one figure, one home; IV-11M3). #}
 
-<section class="phone-section" aria-labelledby="forecast-section">
-  <header class="phone-section-head"><h2 id="forecast-section">{{ "Where cash is heading"|tr(locale) }}</h2><span>{{ 'Next {n} months'|tr(locale, n=f.months|length) }}</span></header>
+{# IV-11T (r52 P4): one Ahead card, not five entries. The lowest point opens the forecast; Can I afford it? opens the one
+   what-if page on Buy something; Forecast inputs shows only when something is old or missing. What you owe lives on
+   Money (one figure, one home). #}
+<section class="phone-section" aria-labelledby="ahead-section">
+  <header class="phone-section-head"><h2 id="ahead-section">{{ "Ahead"|tr(locale) }}</h2><span>{{ 'Next {n} months'|tr(locale, n=f.months|length) }}</span></header>
   {% if has_income %}
   <div class="phone-rows" id="plan-forecast">
-    {% set row %}<span>{{ '{name}, then the forecast'|tr(locale, name=fig.free_cash.label) }}<small>{% if f.lowest %}{{ 'Lowest {amt} in {month}'|tr(locale, amt=f.lowest.closing|money, month=f.lowest.month) }}{% else %}{{ 'Past month ends, then estimates'|tr(locale) }}{% endif %}</small></span><span class="phone-chevron" aria-hidden="true">{{ chevron() }}</span>{% endset %}
-    {% call sheet('{name}, then the forecast'|tr(locale, name=fig.free_cash.label), row) %}
-      <p class="phone-note">{% if f.lowest %}{{ 'Lowest {amt} in {month}'|tr(locale, amt=f.lowest.closing|money, month=f.lowest.month) }}{% else %}{{ 'Past month ends, then estimates'|tr(locale) }}{% endif %}</p>
+    {# Lowest point ahead only when it is not Safe to spend again (the hero's "you keep" already says it). #}
+    {% set low = f.lowest and not f.lowest_repeats_safe_to_spend %}{% set title = fig.lowest_point_ahead.label if low else 'The months ahead'|tr(locale) %}
+    {% set row %}<span>{{ title }}{% if f.lowest %}<small>{{ f.lowest.month if low else 'Lowest in {month}: your safe to spend'|tr(locale, month=f.lowest.month) }}</small>{% endif %}</span>{% if low %}<b class="fig">{{ f.lowest.closing|money(False, 0) }}</b>{% endif %}<span class="phone-chevron" aria-hidden="true">{{ chevron() }}</span>{% endset %}
+    {% call sheet('Where cash is heading'|tr(locale), row) %}
       {% if f.first_short_month %}<p class="flash error">{{ 'Runs short in {month}: the month ends below your reserves'|tr(locale, month=f.first_short_month.month) }}</p>{% endif %}
       {{ trend(p.heading, 'Free cash at past month ends, then the forecast', 'Plan', 180) }}
-    {% endcall %}
-    {% set row %}<span>{{ "Each month ahead"|tr(locale) }}<small>{{ "Estimates: money in, money out, what is left"|tr(locale) }}</small></span><span class="phone-chevron" aria-hidden="true">{{ chevron() }}</span>{% endset %}
-    {% call sheet("Each month ahead"|tr(locale), row) %}
-      <p class="phone-note">{{ "Estimates: money in, money out, what is left"|tr(locale) }}</p>
       <div class="phone-rows">{% for r in p.flows %}
         <div class="phone-row"><span>{{ r.month }}<small>{{ 'In {a} · out {b}'|tr(locale, a=r.in|money, b=r.out|money) }}{% if r.estimated %} · {{ 'income is an average'|tr(locale) }}{% endif %}{% if r.reserved_bills %} · {{ '{amount} already covered by reserves'|tr(locale, amount=r.reserved_bills|money) }}{% endif %}</small></span><b class="{{ 'pos' if r.net > 0 else ('neg' if r.net < 0 else '') }}">{{ r.net|money(True) }}</b></div>
       {% endfor %}</div>
     {% endcall %}
+    {% if has_accounts %}<a class="phone-row" href="/plan/scenarios?what=purchase&amp;return_to=%2Fplan"><span>{{ 'Can I afford it?'|tr(locale) }}</span><span class="phone-chevron" aria-hidden="true">{{ chevron() }}</span></a>{% endif %}
+    {% if cash.inputs %}<a class="phone-row" href="/plan/inputs?return_to=%2Fplan"><span>{{ 'Forecast inputs'|tr(locale) }}<small>{{ ('1 is old or missing' if cash.inputs == 1 else '{n} are old or missing')|tr(locale, n=cash.inputs) }}</small></span><span class="phone-chevron" aria-hidden="true">{{ chevron() }}</span></a>{% endif %}
   </div>
   {% else %}
   <article class="card phone-card" id="plan-forecast">
@@ -152,28 +156,5 @@
 </section>
 {% endif %}
 
-<section class="phone-section" aria-labelledby="owe-section">
-  <header class="phone-section-head"><h2 id="owe-section">{{ "What is promised"|tr(locale) }}</h2><span>{{ 'Today'|tr(locale) }}</span></header>
-  <div class="phone-rows">
-    {% set row %}<span>{{ fig.what_you_owe.label }}<small>{{ "Bills already due, loans and what you owe a gam'eya"|tr(locale) if gameya_owed else "Bills already due and loans"|tr(locale) }}</small></span><b>{{ (owe.total + gameya_owed)|money }}</b><span class="phone-chevron" aria-hidden="true">{{ chevron() }}</span>{% endset %}
-    {% call sheet(fig.what_you_owe.label, row) %}
-    {% if has_accounts or owe.total or gameya_owed %}<div class="phone-lead">{{ (owe.total + gameya_owed)|money }} <small>{{ base }}</small></div>{% endif %}
-    <div class="phone-rows">
-      {% if owe.other_bills_due > 0 %}<div class="phone-row"><span>{{ "Bills due now"|tr(locale) }}</span><b>{{ owe.other_bills_due|money }}</b></div>{% endif %}
-      <a class="phone-row" href="/plan/loans"><span>{{ fig.loans_still_to_pay.label }}</span><b>{{ owe.loans_still_to_pay|money }}</b></a>
-      {% if gameya_owed %}<div class="phone-row"><span>{{ fig.gameya_still_to_pay.label }}</span><b>{{ gameya_owed|money }}</b></div>{% endif %}
-    </div>
-    {% if p.loan_bars and p.loan_bars.rows %}
-    <div class="phone-bars" role="list" aria-label="{{ 'Loans still to pay'|tr(locale) }}">{% for r in p.loan_bars.rows if not r.header %}
-      <div class="phone-bar-row is-down" role="listitem"><span class="phone-bar-name">{{ r.label }}</span><b class="phone-bar-value">{{ r.value|money }}</b><span class="phone-bar-track"><i style="width:{{ '%.1f'|format([r.width or 0, 1]|max) }}%"></i></span></div>
-    {% endfor %}</div>{% endif %}
-    {% endcall %}
-  </div>
-</section>
-{# IV-12Q2: the two tools are rows at the page's end, not bare links above Coming up #}
-<nav class="phone-rows phone-section" aria-label="{{ 'More in Cash planning'|tr(locale) }}">
-  <a class="phone-row" href="/plan/scenarios"><span>{{ 'Compare scenarios'|tr(locale) }}<small>{{ 'What a purchase, a late salary or a bill does to your cash'|tr(locale) }}</small></span><span class="phone-chevron" aria-hidden="true">{{ chevron() }}</span></a>
-  <a class="phone-row" href="/plan/inputs"><span>{{ 'Forecast inputs'|tr(locale) }}<small>{{ 'Old or missing rates and checks'|tr(locale) }}</small></span><span class="phone-chevron" aria-hidden="true">{{ chevron() }}</span></a>
-</nav>
 {% endif %}
 {% endblock %}

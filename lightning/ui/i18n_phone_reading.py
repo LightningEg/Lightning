@@ -168,4 +168,16 @@ PHONE_READING = {
     'Ask an AI, sale factors, target allocation, price files and each tab’s settings.': 'اسأل ذكاء اصطناعي، نسب البيع، التوزيع المستهدف، ملفات الأسعار وإعدادات كل تبويب.',
     # IV-3AY14: To do's See all page
     'Nothing to do today.': 'مفيش حاجة مطلوبة منك النهارده.',
+    # IV-11T (r52): Plan's Ahead card, the Calendar, Loans and Reserves
+    'Ahead': 'اللي جاي',
+    'Can I afford it?': 'أقدر أشتريه؟',
+    '1 is old or missing': 'واحد قديم أو ناقص',
+    '{n} are old or missing': '{n} قديمة أو ناقصة',
+    "Your gam'eya is not in this: {amt} still to pay.": 'الجمعية مش محسوبة هنا: لسه عليك {amt}.',
+    'How your debt compares': 'ديونك بالمقارنة',
+    'Months covered are counted in months of income.': 'الشهور اللي بيغطيها محسوبة بشهور الدخل.',
+    'Months covered are counted in months of spending.': 'الشهور اللي بيغطيها محسوبة بشهور الصرف.',
+    'Change the amount set aside': 'غيّر المبلغ المحجوز',
+    'The months ahead': 'الشهور الجاية',
+    'Lowest in {month}: your safe to spend': 'أقل نقطة في {month}: المتاح للصرف بتاعك',
 }
