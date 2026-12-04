@@ -219,13 +219,6 @@ html.phone .main :is(input, select, textarea):not([type=hidden], [type=checkbox]
 .phone-save-bar { display: flex; flex-direction: column; align-items: stretch; gap: 0; }  /* C09.4: Save, primary and full width; Save and add another is a quiet link under it */
 .phone-save-bar .phone-save { margin: 0; }
 .phone-save-bar .phone-save-again { align-self: center; margin: 0; padding: 0 12px; border: 0; background: none; font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; }
-/* Pay a bill and Paste SMS: quiet links on one line, the last thing in the form, above the pinned Save (in the bar they made it a fifth of the screen); the dot shows only when both do. */
-.phone-shortcuts { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; column-gap: 4px; }
-.phone-shortcuts:not(:has(> :not([hidden]))) { display: none; }
-.phone-shortcuts .phone-quiet { border: 0; background: none; padding: 0 8px; font: inherit; font-weight: 700; cursor: pointer; text-decoration: none; }
-.phone-shortcuts .phone-sms-paste { margin: 0; gap: 0; min-height: 44px; }
-.phone-shortcuts .phone-sms-paste::before { content: none; }
-.phone-shortcuts .phone-pay-bill:has(+ .phone-sms-paste:not([hidden]))::after { content: "·"; margin-inline-start: 12px; color: var(--c-muted); }
 .phone-txn-head { display: flex; align-items: center; gap: 12px; padding-inline-end: 44px; }
 .phone-txn-head-text { min-width: 0; }
 .phone-txn-head .phone-note { margin: 2px 0 0; }
@@ -1588,25 +1581,31 @@ html.phone .phone-content .phone-row-pick select:not(#_) { height: auto; border-
 .phone-sheet-panel .choice-list .muted { white-space: normal; overflow-wrap: anywhere; }
 /* IV-11M4: Add and a transaction (mockup v2.0, screens 06 and 07). Tokens only; logical properties, so Arabic mirrors. */
 /* Add: the title with Paste a bank SMS on its right. */
-.phone-entry-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.phone-entry-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.phone-entry-head .phone-sheet-title { margin-inline-end: auto; }
+/* IV-11U: Paste a bank SMS and Pay a bill stay together on the title's other side, or on a row of their own when they do
+   not fit; in the sheet they keep clear of its close button. */
+.phone-entry-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.app-popup .phone-entry-head { padding-inline-end: 44px; }
 .phone-entry-head .phone-sheet-title { font: 700 20px/1.2 var(--display, inherit); letter-spacing: -.02em; color: var(--c-ink); }
-.phone-entry-head .phone-sms-paste:not(#_) { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; margin: 0; padding: 0 14px; border: 0; border-radius: 20px;
+.phone-entry-head :is(.phone-sms-paste, .phone-pay-bill):not(#_) { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; margin: 0; padding: 0 14px; border: 0; border-radius: 20px;
   background: var(--v2-pill); color: var(--c-ink); font: 700 14px/1.2 var(--body, inherit); cursor: pointer; white-space: nowrap; }
 .phone-entry-head .phone-sms-paste[hidden]:not(#_) { display: none; }
-.phone-entry-head .phone-sms-paste::before { content: none; }
-.phone-entry-head .phone-sms-paste svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.phone-entry-head :is(.phone-sms-paste, .phone-pay-bill)::before { content: none; }
+.phone-entry-head .phone-pay-bill:not(#_), .phone-entry-head .phone-pay-bill:visited { color: var(--c-ink); text-decoration: none; }
+.phone-entry-head :is(.phone-sms-paste, .phone-pay-bill) svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 /* Expense, Income, Transfer: the segmented track (a pale well, the chosen tab white with a soft shadow). */
 .phone-entry .phone-segment:not(#_) { gap: 4px; padding: 4px; border-radius: 16px; background: var(--v2-wash-info); }
 .phone-entry .phone-segment span { min-height: 40px; border-radius: 12px; font-size: 14.5px; font-weight: 600; color: var(--c-muted); }
 .phone-entry .phone-segment input:checked + span { background: var(--v2-card); color: var(--c-ink); font-weight: 800; box-shadow: 0 2px 6px -2px rgba(10, 36, 66, .25); }
 /* Field labels in the sheet: 13/700, Ink-2. */
 .phone-entry.is-new .phone-form .field > label, .phone-entry.is-new .phone-form .field .phone-field-label { font-size: 13px; font-weight: 700; color: var(--c-ink-2); }
-/* Log again: three pale-green chips, the payee and what it was. */
+/* Log again: two pale-green chips, the whole payee name and what it was (IV-11U: a long name wraps, never cut). */
 .phone-log-again { display: flex; gap: 8px; }
-.phone-log-chip { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; height: 48px; padding: 0 10px; border-radius: 16px;
+.phone-log-chip { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 6px 12px; border-radius: 16px;
   background: var(--v2-wash-good); color: var(--c-ink); font-size: 13.5px; font-weight: 700; text-decoration: none; }
 .phone-log-chip svg { flex: none; width: 17px; height: 17px; fill: none; stroke: var(--v2-good); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
-.phone-log-chip span:not(.phone-log-amount) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.phone-log-chip span:not(.phone-log-amount) { min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
 .phone-log-chip .phone-log-amount { flex: none; font-weight: 700; color: var(--c-ink-2); font-variant-numeric: tabular-nums; }
 /* The amount: large and centred, in its meaning's colour (rose money out, green money in), EGP after it. */
 .phone-entry.is-new .phone-amount > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -1616,7 +1615,10 @@ html.phone .phone-content .phone-row-pick select:not(#_) { height: auto; border-
 html.phone .phone-entry.is-new .phone-amount-box input:not(#_):not(.x_):not(.y_) { field-sizing: content; width: auto; min-width: 1.2ch; max-width: 78%; height: auto !important; min-height: 0 !important;
   padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; text-align: center;
   font: 800 60px/1.1 var(--display, inherit) !important; letter-spacing: -.04em; font-variant-numeric: tabular-nums; caret-color: currentColor; }
-.phone-entry.is-new .phone-amount-box input::placeholder { color: inherit; opacity: .35; }
+.phone-entry.is-new .phone-amount-box input::placeholder { color: inherit; opacity: .5; }
+/* IV-11U: a theme's field well (theme-surfaces.css, two ids) never shows behind the big amount; it is a figure, not a box. */
+html .phone-entry.is-new .phone-amount-box input:not(#_):not(#_):not(#_):not(.x_):not(.y_), html .phone-entry.is-new .phone-amount-box input:is(:focus, :focus-visible):not(#_):not(#_):not(#_):not(.x_):not(.y_) {
+  background-color: transparent !important; border-color: transparent !important; box-shadow: none !important; color: inherit !important; }
 html.phone .phone-entry.is-new .phone-amount-box input:is(:focus, :focus-visible):not(#_):not(.x_):not(.y_) { outline: none !important; border: 0 !important; box-shadow: none !important; background: none !important; }
 .phone-entry.is-new .phone-amount-sign { font: 800 60px/1.1 var(--display, inherit); letter-spacing: -.04em; }
 .phone-entry.is-new:has([name="kind"][value="out"]:checked):has([name="amount"]:not(:placeholder-shown)) .phone-amount-sign::before { content: "\2212"; }
@@ -1640,8 +1642,10 @@ html[dir="rtl"] .phone-entry.is-new .phone-amount-box { direction: ltr; }  /* th
 .phone-entry.is-new .phone-cat-chips .phone-chip { min-height: 44px; padding: 0 16px; border: 1px solid var(--v2-edge); border-radius: 22px; background: var(--v2-card);
   color: var(--c-ink); font: 700 14.5px/1.2 var(--body, inherit); }
 .phone-entry.is-new .phone-cat-chips .phone-chip.is-chosen, .phone-entry.is-new .phone-cat-chips .phone-chip[aria-pressed="true"] { background: var(--c-ink); border-color: var(--c-ink); color: var(--v2-card); }
-/* The keypad: 3 by 4, white keys with an edge, Bricolage figures. */
-.phone-keypad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+/* The keypad: digits 3 by 4 with Delete and Done beside them (IV-11U), white keys with an edge, Bricolage figures. */
+.phone-keypad { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.phone-keypad .phone-key-done { grid-row: span 3; height: auto; background: var(--v2-pill); font: 700 16px/1.2 var(--body, inherit); }
+.phone-keypad .phone-key-zero { grid-column: span 2; }
 .phone-keypad[hidden] { display: none; }
 html[dir="rtl"] .phone-keypad { direction: ltr; }  /* 1 2 3 left to right, as on every phone keypad */
 .phone-keypad button { display: flex; align-items: center; justify-content: center; height: 54px; padding: 0; border: 1px solid var(--v2-edge); border-radius: 16px;
@@ -1650,6 +1654,9 @@ html[dir="rtl"] .phone-keypad { direction: ltr; }  /* 1 2 3 left to right, as on
 .phone-keypad svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 /* Save expense: full width, dark, 56 tall. */
 .phone-entry .phone-save-bar { border-top: 0; background: var(--v2-card); }
+/* IV-11U: on the Add page the tab bar stays, so the pinned Save rides on top of it, clear of the raised Add disc. */
+html.phone:not(.keyboard-open):not(.sheet-open) .phone-content .phone-entry.is-new .phone-save-bar { bottom: calc(var(--c-tabbar) + env(safe-area-inset-bottom));
+  padding-bottom: 34px; margin-bottom: 0; }
 .phone-entry .phone-save-bar .phone-save:not(#_) { min-height: 56px; border: 0; border-radius: 18px; background: var(--c-ink); color: var(--v2-card); font-size: 16px; font-weight: 700;
   box-shadow: 0 14px 24px -16px rgba(10, 36, 66, .7); }
 
@@ -1790,9 +1797,6 @@ html.phone .phone-form label:has(> input[type="checkbox"]):not(.switch):not(#_) 
 html.phone .phone-form label:not(.switch) > input[type="checkbox"]:not(#_) { flex: none; width: 20px; min-height: 20px; height: 20px; margin: 0; padding: 0; accent-color: var(--c-nile); }
 /* Add › More options shows one arrow, its own (the shared details arrow doubled it). */
 html.phone .phone-more > summary::after { display: none !important; }
-/* Add › Pay a bill is a pill with the bill mark, as Paste a bank SMS, not a lone word between the form and the keypad. */
-html.phone .phone-shortcuts .phone-pay-bill { gap: 8px; min-height: 44px; margin: 8px 0 0; text-decoration: none; }
-html.phone .phone-shortcuts .phone-pay-bill svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 /* Ticks and radios wear Nile Ink, not the browser's blue (A03: blue is information only). */
 html.phone :is(input[type="radio"], input[type="checkbox"]) { accent-color: var(--c-nile); }
 html.phone .phone-form .phone-row > input[type="radio"]:not(#_) { flex: none; width: 20px; min-height: 20px; height: 20px; margin: 0; padding: 0; }

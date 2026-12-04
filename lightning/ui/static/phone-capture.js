@@ -97,11 +97,24 @@
       const amount = form.querySelector('[name="amount"]');
       const pad = sheet.querySelector("[data-keypad]");
       if (pad && amount && !amount.readOnly) {
-        pad.hidden = false;
+        /* IV-11U: the keypad sits right under the amount while the amount is being typed. It opens with the sheet and
+           on a tap on the amount, and closes when a chip or any other field is tapped, so Save and the rest move up. */
+        const showPad = (on) => { pad.hidden = !on; };
+        showPad(true);
         amount.setAttribute("inputmode", "none");  // the keypad is the keyboard; the field still takes typing
+        amount.addEventListener("focus", () => showPad(true));
+        amount.addEventListener("click", () => showPad(true));
+        pad.addEventListener("pointerdown", (event) => event.preventDefault());  // a key keeps the amount focused
+        form.addEventListener("focusin", (event) => {
+          if (event.target !== amount && !pad.contains(event.target)) showPad(false);
+        });
+        form.addEventListener("click", (event) => {
+          if (event.target.closest("[data-category], [data-chip-other], .phone-segment, [data-date-chip], summary")) showPad(false);
+        });
         pad.addEventListener("click", (event) => {
           const key = event.target.closest("[data-key]");
           if (!key) return;
+          if (key.dataset.key === "done") { showPad(false); amount.blur(); return; }
           let text = amount.value;
           if (key.dataset.key === "back") text = text.slice(0, -1);
           else if (key.dataset.key === ".") { if (!text.includes(".")) text = (text || "0") + "."; }
@@ -110,6 +123,28 @@
           amount.dispatchEvent(new Event("input", { bubbles: true }));
         });
       }
+
+      /* IV-11U: a payee whose last expense was split with others or claimed from work opens More options (and the
+         split) again, so the rare fields wait folded away without being lost. The datalist option carries the flags. */
+      const payee = form.querySelector('[name="counterparty"]');
+      const known = form.querySelector("#popup-counterparties");
+      const more = form.querySelector("[data-more-options]");
+      if (payee && known && more) {
+        const reopen = () => {
+          const typed = payee.value.trim().toLocaleLowerCase();
+          const match = typed && [...known.options].find((option) => option.value.toLocaleLowerCase() === typed);
+          if (!match || kindNow() !== "out" || !(match.hasAttribute("data-split") || match.hasAttribute("data-work"))) return;
+          more.open = true;
+          const split = more.querySelector("[data-people-split]");
+          if (split && match.hasAttribute("data-split")) split.open = true;
+        };
+        payee.addEventListener("change", reopen);
+      }
+
+      /* Paid for work: what is expected back and who pays wait behind the tick (the Add page is not the popup app.js sets up). */
+      const work = form.querySelector('[name="paid_for_work"]');
+      const workOptions = form.querySelector("[data-work-options]");
+      if (work && workOptions) work.addEventListener("change", () => { workOptions.hidden = !work.checked; });
 
       /* The date chip says Today or Yesterday; the date input lies over it so a tap still opens the picker. */
       const chip = form.querySelector("[data-date-chip]");

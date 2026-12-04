@@ -2,7 +2,7 @@
 
 Date: 2026-12-04 · Author/reviewer: Claude
 Repository: app · Reviewed commit: 2041e151eebb81746d099ad21b339aeef664d3df plus IV-11T (#851)
-Code: r53 · Pillar: capture · Status: filed; waiting for the owner's pick
+Code: r53 · Pillar: capture · Status: built as IV-11U
 
 This is the fourth round of the owner's phone polish pass, after [r50](../r50-money-tab-light-journey/report.md) (Money), [r51](../r51-home-tab-light-journey/report.md) (Home) and [r52](../r52-plan-tab-light-journey/report.md) (Plan). The direction, the method and the tap budget are the same. Add answers "Record it now" (guideline C03.1). Recording an expense is the app's most frequent job, so its budget is the tightest: done from the Add tab without scrolling.
 
@@ -54,3 +54,5 @@ The phone app ran on a dummy profile with the sample household (`/demo`), at 390
 ## Dated follow-ups
 
 - 2026-12-04: filed; waiting for the owner's pick of P1–P5.
+- 2026-12-04: the owner picked all five; for P4, two chips with whole names. Built as IV-11U on `claude/phone-add-light-journey`.
+- 2026-12-04: built. The keypad also gained *Done* (without it the categories stayed a screen down while it was open). In Arabic the amount's placeholder is the Arabic zero ٠, a dot by design, now at half strength instead of a third. The tab's sheet already hid the tab bar; F1 was the page form (a reload or a direct link), now fixed. Tests: `tests/test_phone_capture.py`, `tests/test_phone_add_browser.py`.
