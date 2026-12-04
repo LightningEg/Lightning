@@ -105,11 +105,17 @@
         amount.addEventListener("focus", () => showPad(true));
         amount.addEventListener("click", () => showPad(true));
         pad.addEventListener("pointerdown", (event) => event.preventDefault());  // a key keeps the amount focused
+        // A text field closes it as it takes focus (its own keyboard comes up). Anything else closes it after the tap,
+        // never on focus: closing on mousedown moved a chip under the finger and lost the tap. The date chip keeps it,
+        // so its picker opens where the chip is.
         form.addEventListener("focusin", (event) => {
-          if (event.target !== amount && !pad.contains(event.target)) showPad(false);
+          const field = event.target;
+          if (field !== amount && field.matches('textarea, input:not([type]), input[type="text"], input[type="search"]')
+              && !field.closest("[data-date-chip]")) showPad(false);
         });
         form.addEventListener("click", (event) => {
-          if (event.target.closest("[data-category], [data-chip-other], .phone-segment, [data-date-chip], summary")) showPad(false);
+          if (event.target === amount || pad.contains(event.target) || event.target.closest("[data-date-chip]")) return;
+          if (event.target.closest("button, a, input, select, textarea, summary, label")) showPad(false);
         });
         pad.addEventListener("click", (event) => {
           const key = event.target.closest("[data-key]");

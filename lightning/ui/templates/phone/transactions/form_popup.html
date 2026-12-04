@@ -114,8 +114,6 @@
     {% set split_usual = values.shares or extra.split %}
     <details class="phone-more" data-more-options{% if values.owner_id or values.notes or values.left_out or values.estimate_date or values.paid_for_work or split_usual or extra.work %} open{% endif %}>
       <summary>{{ "More options"|tr(locale) }}<span class="phone-chevron">{{ chevron() }}</span></summary>
-      {% if not txn_id and (split_available or values.shares) %}{% include "partials/people_split_entry.html" %}{% endif %}
-      {% if fresh %}{% include "partials/work_claim_entry.html" %}{% endif %}
       <div class="field"><label for="popup-notes">{{ 'Notes'|tr(locale) }}</label><input id="popup-notes" name="notes" value="{{ values.notes }}" enterkeyhint="done"></div>
       <div class="field">
         <label for="popup-owner">{{ 'Held for'|tr(locale) }}</label>
@@ -125,6 +123,8 @@
       </div>
       {% import "partials/estimate_date.html" as dates with context %}<div class="money-only">{{ dates.field(values.estimate_date) }}</div>
       {% from "partials/macros.html" import left_out_switch %}{{ left_out_switch(values) }}
+      {% if not txn_id and (split_available or values.shares) %}{% include "partials/people_split_entry.html" %}{% endif %}
+      {% if fresh %}{% include "partials/work_claim_entry.html" %}{% endif %}
     </details>
     <p class="small muted inline-save-status" data-popup-status aria-live="polite"></p>
     {% if fresh %}<p class="phone-note phone-sms-status" data-sms-paste-status role="status" aria-live="polite"></p>{% endif %}
