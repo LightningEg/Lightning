@@ -129,7 +129,7 @@ def main(argv: list[str]) -> int:
     files = native_files(tag, sums, wanted)
     for name, (version, url, digest) in PORTABLE.items():
         if wanted.get(name) != version:
-            raise SystemExit(f"Portable {{name}} input does not match android.in")
+            raise SystemExit("Portable {name} input does not match android.in")
         files[name] = (url, digest)
     for name, version in resolve().items():
         files[name] = pypi_file(name, version)

@@ -46,12 +46,12 @@
   <p class="muted">{{ "Your first typed rate is for {date}, after this holding’s first cash flow. Type an earlier rate to compare."|tr(locale, date=rate_history[0][0].isoformat()) }}</p>
   {% endif %}
   <details{% if not rate_history %} open{% endif %}><summary>{{ "Risk-free rates you typed"|tr(locale) }}</summary>
-    {% if rate_history %}<table class="plain-table"><thead><tr><th>{{ "From"|tr(locale) }}</th><th class="num">{{ "Yearly rate (%)"|tr(locale) }}</th><th></th></tr></thead><tbody>
+    {% if rate_history %}<table class="plain-table"><thead><tr><th>{{ "From"|tr(locale) }}</th><th class="num">{{ "Yearly return (%)"|tr(locale) }}</th><th></th></tr></thead><tbody>
     {% for when, rate in rate_history|reverse %}<tr><td>{{ when.isoformat() }}</td><td class="num">{{ '%.2f'|format(rate * 100) }}</td>
       <td><form method="post" action="/investments/risk-free-rate"><input type="hidden" name="action" value="remove"><input type="hidden" name="day" value="{{ when.isoformat() }}"><input type="hidden" name="return_to" value="{{ request.url.path }}{{ '?' ~ request.url.query if request.url.query }}"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><button class="btn small">{{ "Remove"|tr(locale) }}</button></form></td></tr>{% endfor %}</tbody></table>{% endif %}
     <form method="post" action="/investments/risk-free-rate" class="sc-row settings-compact"><input type="hidden" name="return_to" value="{{ request.url.path }}{{ '?' ~ request.url.query if request.url.query }}"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
       <label>{{ "From"|tr(locale) }}<input type="date" name="day" value="{{ day }}" required></label>
-      <label>{{ "Yearly rate (%)"|tr(locale) }}<input name="percent" inputmode="decimal" placeholder="27.5" required></label>
+      <label>{{ "Yearly return (%)"|tr(locale) }}<input name="percent" inputmode="decimal" placeholder="27.5" required></label>
       <button class="btn primary small">{{ "Save rate"|tr(locale) }}</button></form>
   </details>
 </section>

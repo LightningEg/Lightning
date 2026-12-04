@@ -9,6 +9,9 @@ import re
 from zipfile import ZipFile, BadZipFile
 from xml.etree import ElementTree as ET
 
+from defusedxml import ElementTree as SafeET
+from defusedxml.common import DefusedXmlException
+
 from .data_export import TABLES, readable_relations
 from lightning.core.dates import today
 from lightning.core.errors import ValidationError
@@ -23,9 +26,13 @@ RNS = '{http://schemas.openxmlformats.org/officeDocument/2006/relationships}'
 
 
 def _xml(data):
+    """A sheet part, refused if it declares a DTD or entities in any encoding (a UTF-16 part hides them from a byte check)."""
     if b'<!DOCTYPE' in data.upper() or b'<!ENTITY' in data.upper():
         raise ValueError('XML entities are not supported.')
-    return ET.fromstring(data)
+    try:
+        return SafeET.fromstring(data, forbid_dtd=True)
+    except DefusedXmlException:
+        raise ValueError('XML entities are not supported.') from None
 
 
 def read_workbook(data):
