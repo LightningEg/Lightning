@@ -54,6 +54,7 @@ Audits and reviews of a specific source snapshot. Active work lives in
 | r55 | [Budget on the phone: the look (figures, colours, words)](11-phone-ux/r55-budget-look/report.md) | 2026-12-04 | audit | none |
 | r56 | [The deeper pages on the phone: Investments, Financial health, Zakat, Reports](11-phone-ux/r56-deeper-pages-look/report.md) | 2026-12-04 | audit | none |
 | r57 | [The remaining pages on the phone: Accounts, Goals, Gam'eya, Search, Held for others](11-phone-ux/r57-remaining-pages-look/report.md) | 2026-12-04 | audit | none |
+| r58 | [The phone end to end: would a user like it, and is it easy?](11-phone-ux/r58-phone-end-to-end/report.md) | 2026-12-04 | audit | none |
 
 
 ## Create and maintain a report
