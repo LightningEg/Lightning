@@ -48,6 +48,7 @@ Audits and reviews of a specific source snapshot. Active work lives in
 | r49 | [Interaction performance on phone and PC](12-desktop-ux/r49-interaction-performance/report.md) | 2026-12-03 | audit | none |
 | r50 | [Money on the phone: a light journey (taps, words, charts, flows)](11-phone-ux/r50-money-tab-light-journey/report.md) | 2026-12-03 | audit | none |
 | r51 | [Home on the phone: a light journey (taps, words, charts, flows)](11-phone-ux/r51-home-tab-light-journey/report.md) | 2026-12-04 | audit | none |
+| r52 | [Plan on the phone: a light journey (taps, words, charts, flows)](11-phone-ux/r52-plan-tab-light-journey/report.md) | 2026-12-04 | audit | none |
 
 
 ## Create and maintain a report
