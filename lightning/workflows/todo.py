@@ -21,7 +21,7 @@ class TodoRow:
     """One row read at a glance (IV-11E, guideline C11.1): who or what, its figure, when or how many, one verb."""
     kind: str                  # one of ORDER
     subject: str               # a bill's or a thing's name; the screen words the rest
-    action: str                # the one verb: Pay, Match, Top up, Make it a bill, Catch up, Sort, Plan...
+    action: str                # the one verb: Pay, Confirm, Top up, Make it a bill, Catch up, Sort, Plan...
     href: str
     popup: bool = False
     amount: Decimal | None = None
@@ -29,7 +29,7 @@ class TodoRow:
     late: int = 0              # bills: days late
     count: int | None = 1      # catch-up: bills left stale; others: the {n} in ``when``
     since: str = ""            # catch-up: the last day anything was recorded; others: the {sa} in ``when``
-    when: str = ""             # others: when or how many, a translatable phrase ("every month", "{n} to match")
+    when: str = ""             # others: when or how many, a translatable phrase ("every month", "interest arrived")
     group: str = "review"      # one of GROUPS (IV-11P)
 
 

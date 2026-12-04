@@ -296,6 +296,9 @@ def _back_url(request) -> str:
     """Where a full page's Back button goes: the page it was opened from (``return_to``), only if
     it is a page of this app. Empty when there is nowhere to go back to."""
     raw = str(request.query_params.get("return_to", "") or "")
+    if not raw and request.url.path.startswith("/plan/items/"):
+        # A plan item's pages name where they were opened from as ``back`` (IV-11S: Pay from Home comes back Home).
+        raw = str(request.query_params.get("back", "") or "")
     if not raw and request.url.path.startswith(_REFERER_BACK_PAGES):
         # The desktop window has no browser Back: detail pages opened from a chart, a row or a
         # report fall back to the in-app page that linked here (same origin only, checked below).

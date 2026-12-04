@@ -1,12 +1,13 @@
+{# IV-11S (r51 P5): To do opens here (#interest-receipts); the heading and the note say the job in plain words, and a payout with nothing confirmed shows only what is expected. #}
 <section id="interest-receipts" class="card phone-card phone-flat-rows" aria-labelledby="interest-receipts-title">
-  <h2 id="interest-receipts-title">{{ 'Expected interest receipts'|tr(locale) }}</h2>
-  <p class="phone-note">{{ 'Match interest already paid into a bank account. Receipts remain ordinary transactions; confirmation never posts another entry.'|tr(locale) }}</p>
+  <h2 id="interest-receipts-title">{{ 'Interest to confirm'|tr(locale) }}</h2>
+  <p class="phone-note">{{ 'Confirm the bank payments that are this interest. Nothing is recorded twice.'|tr(locale) }}</p>
   {% if interest_receipts %}
-  {% if suggestions %}<form method="post" action="/deposits/{{ account.id }}/interest/match-all" class="actions"><button class="btn primary">{{ 'Match all suggested'|tr(locale) }} ({{ suggestions }})</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endif %}
+  {% if suggestions %}<form method="post" action="/deposits/{{ account.id }}/interest/match-all" class="actions"><button class="btn primary">{{ 'Confirm all suggested'|tr(locale) }} ({{ suggestions }})</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endif %}
     {% for event in interest_receipts %}
     <article class="cd-interest-receipt">
       <h3>{{ event.certificate_name }} · {{ event.event_date }}</h3>
-      <p>{{ 'Expected'|tr(locale) }} {{ event.expected|money }} {{ account.currency }} · {{ 'Confirmed'|tr(locale) }} {{ event.received|money }} · {{ 'Remaining'|tr(locale) }} {{ event.remaining|money }}</p>
+      <p>{{ 'Expected'|tr(locale) }} {{ event.expected|money }} {{ account.currency }}{% if event.received %} · {{ 'Confirmed'|tr(locale) }} {{ event.received|money }} · {{ 'Remaining'|tr(locale) }} {{ event.remaining|money }}{% endif %}</p>
       {% for receipt in event.receipts %}
       <div class="phone-row"><span>{{ receipt.date }} · {{ receipt.ref }} · {{ receipt.amount|money }} {{ account.currency }}</span>
         <form class="phone-form" method="post" action="/deposits/{{ account.id }}/certificates/{{ event.certificate_id }}/interest/{{ event.event_date }}/remove"><input type="hidden" name="transaction_id" value="{{ receipt.transaction_id }}"><button class="btn small">{{ 'Remove match'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>

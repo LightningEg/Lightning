@@ -6,8 +6,8 @@
    Transactions has its own slot in the tab bar, so it leaves the Accounts row and shows no row of its own. #}
 {% set phone = phone_mode() %}{% set tabs = (section.tabs|rejectattr('key', 'equalto', 'transactions')|list if phone else section.tabs) if section else [] %}
 {% set phone_off = phone and (request.url.path == '/' or (tab and tab.key == 'transactions') or (section and section.key == 'settings')) %}
-{# IV-11R (r50 P2): a page Money opened shows its own content only; its section's tabs would lead out of Money. #}
-{% set from_money = phone and back_url(request) == '/money' %}
+{# IV-11R (r50 P2), IV-11S (r51 P2): a page Money or Home opened shows its own content only; its section's tabs would lead out. #}
+{% set from_money = phone and back_url(request) in ('/money', '/home', '/') %}{# IV-11S: the same for a page Home opens #}
 {% set plan_slot = not from_money and phone and (request.url.path == '/plan' or request.url.path in ('/plan/upcoming', '/plan/recurring', '/plan/loans', '/plan/reserves')) %}
 {# IV-11M6 (owner, 2026-11-14): the phone's Plan slot has its own four tabs; Upcoming is Coming up's Calendar. #}
 {% if plan_slot %}{% set p = request.url.path %}<div class="section-bar"><nav class="plan-tabs-bar section-tabs" aria-label="{{ 'Plan'|tr(locale) }}">{% for href, label, on in (('/plan', 'Coming up', p in ('/plan', '/plan/upcoming')), ('/plan/recurring', 'Recurring', p == '/plan/recurring'), ('/plan/loans', 'Loans', p == '/plan/loans'), ('/plan/reserves', fig.reserves.label, p == '/plan/reserves')) %}<a class="plan-tab" href="{{ href }}"{% if on %} aria-current="page"{% endif %}><span>{{ label|tr(locale) }}</span></a>{% endfor %}</nav></div>

@@ -2,6 +2,8 @@
 shows nothing new."""
 from __future__ import annotations
 
+import re
+
 from decimal import Decimal as D
 
 import pytest
@@ -51,4 +53,4 @@ def test_the_phone_home_to_do_leads_with_it(sample, monkeypatch):
     mount_phone(app)
     html = TestClient(app).get("/home").text
     todo = html.split('id="todo-heading"', 1)[1]
-    assert "Data checks" in todo and 'href="/checks"' in todo
+    assert "Data checks" in todo and re.search(r'href="/checks(\?return_to=/home)?"', todo)

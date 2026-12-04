@@ -152,7 +152,7 @@ def test_every_home_sentence_has_an_arabic_form():
     from lightning.ui.i18n import translate
     for key in ("Home", "Three steps to your first answer", "Your salary account", "Your payday", "Your first payment",
                 "Salary arrived", "{n} days not recorded", "1 bill long overdue", "{n} bills long overdue",
-                "About {amt} a day until payday on {sa}.", "About {amt} a day for {n} days.",
+                "Everyday budget: about {amt} a day.", "Everyday budget: about {amt} a day for {n} days.",
                 "Pay", "Catch up", "Sort", "To do", "Open"):
         assert translate(key, "ar") != key, key
 
@@ -272,7 +272,7 @@ def test_to_do_puts_needs_review_first_and_suggestions_below_with_the_count_unch
     review = [r for r in rows if r.group == "review"]
     offers = [r for r in rows if r.group == "suggestion"]
     assert review and offers and rows == tuple(review + offers)
-    assert {r.action for r in review} >= {"Pay", "Finish", "Match"}
+    assert {r.action for r in review} >= {"Pay", "Finish"} and {r.action for r in review} & {"Confirm", "Check"}  # IV-11S: interest in plain words
     assert {"Make it a bill", "Top up", "Plan less"} <= {r.action for r in offers}
     assert all(r.group == "review" for r in home.build(c, day).todo)
     app = create_app(c)
@@ -343,3 +343,15 @@ def test_pay_a_bill_opens_its_sheet_on_home_with_each_bill_one_tap_away(sample):
     sheet = html.split('phone-quick-bill', 1)[1].split("</details>", 1)[0]
     assert sheet.count("back=%2Fhome") == len(soon) > 0
     assert 'href="/money/bills"' in sheet
+
+
+def test_certificate_interest_reads_as_the_job_in_plain_words(sample):
+    """IV-11S (r51 P5): not "2 to match / Match" but what happened and what to do: the interest arrived, Confirm (or,
+    with no bank receipt found yet, Check); the row opens the certificate page at its interest section."""
+    from lightning.ui.i18n import translate
+    from lightning.ui.phone.screens import todo
+    c, day = _on(sample, "2026-10-04")
+    rows = [r for r in todo.build(c, day).rows if r.href.endswith("#interest-receipts")]
+    assert rows and all(r.action in ("Confirm", "Check") and "interest" in r.when and "match" not in r.when for r in rows)
+    for r in rows:
+        assert translate(r.when, "ar") != r.when and translate(r.action, "ar") != r.action

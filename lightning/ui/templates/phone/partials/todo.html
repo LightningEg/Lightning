@@ -1,7 +1,10 @@
 {# To do's rows (IV-11E, C11.1), drawn by Home (three) and /todo (all, IV-3AY14): name, figure, when, one verb. #}
-{% macro todo_rows(rows) %}
+{% macro todo_rows(rows, back=None) %}
   {% for r in rows %}
-    <a class="phone-row phone-todo-row{{ ' is-late' if r.kind == 'bill' and r.late }}"{% if r.popup %} data-popup-open{% endif %} href="{{ r.href }}">
+    {# IV-11S (r51 P2): a row Home opens says so, so the page keeps Home chosen and comes back to it. #}
+    {% set link, mark, frag = r.href.partition('#') %}
+    {% set href = link ~ ('&' if '?' in link else '?') ~ 'return_to=' ~ back|urlencode ~ mark ~ frag if back and 'return_to=' not in link and 'back=' not in link and not r.popup else r.href %}
+    <a class="phone-row phone-todo-row{{ ' is-late' if r.kind == 'bill' and r.late }}"{% if r.popup %} data-popup-open{% endif %} href="{{ href }}">
       {# v2.0 (IV-11M3): a chip by meaning, the words, the verb as a pill (Pay on Nile). #}
       <span class="phone-txn-av is-{{ 'out' if r.kind in ('bill', 'budget', 'overspent') else 'flat' }}" aria-hidden="true"><svg viewBox="0 0 24 24">{% if r.kind == 'bill' %}<path d="M4 2v20l3-2 3 2 3-2 3 2 3-2V2l-3 2-3-2-3 2-3-2-3 2zM8 8h8M8 12h8M8 16h5"/>{% elif r.kind in ('sort', 'sms', 'match', 'review') %}<path d="m3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8"/>{% elif r.kind == 'payday' %}<path d="M12 19V5M6 11l6-6 6 6"/>{% else %}<path d="M12 8v4M12 16h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0"/>{% endif %}</svg></span>
       {# IV-11E, C11.1: the name, its figure, when or how many, then one verb: "Vodafone 350 · in 3 days  Pay ›". #}
