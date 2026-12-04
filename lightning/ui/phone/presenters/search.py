@@ -26,9 +26,14 @@ def _groups(context: dict) -> dict:
 
 def phone_results(c, query: str, privacy: bool = False) -> dict:
     found = page_results(c, query, privacy)
-    return {**found, **_groups(found)}
+    return {**found, **_groups(found), "suggest": _suggestions(c, found)}
+
+
+def _suggestions(c, context: dict) -> list[str]:
+    """IV-11Z (r57 F4): before anything is typed, the four payees paid most often, one tap from their answer."""
+    return [] if context["query"] else [row["name"] for row in c.transactions.recent_expenses(4)]
 
 
 def present(request, c, context: dict) -> dict:
-    groups = _groups(context)
+    groups = {**_groups(context), "suggest": _suggestions(c, context)}
     return {**groups, "__template__": "search_results.html"} if request.query_params.get("fragment") else groups

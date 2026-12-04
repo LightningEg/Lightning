@@ -2,7 +2,7 @@
 
 Date: 2026-12-04 · Author/reviewer: Claude
 Repository: app · Reviewed commit: 8aa6b19 (main after #857)
-Code: r57 · Pillar: understand · Status: waiting for the owner's pick
+Code: r57 · Pillar: understand · Status: built as IV-11Z
 
 This is the eighth round of the owner's phone polish pass, after [r50](../r50-money-tab-light-journey/report.md)–[r56](../r56-deeper-pages-look/report.md). It covers the pages no round has looked at yet: the Accounts list, Reserves and Goals, a gam'eya, Search and Held for others.
 
@@ -50,3 +50,4 @@ The phone app ran on a dummy profile with the sample household (`/demo`), at 390
 ## Dated follow-ups
 
 - 2026-12-04: filed; waiting for the owner's pick of P1–P5.
+- 2026-12-04: the owner picked all five. Built as IV-11Z on `claude/phone-remaining-pages`. Tests: `tests/test_phone_remaining_pages.py`. Logos: 36 of the bundled bank logos are wide wordmarks drawn inside a 64 px square, so no tile style can make them fill it; the owner asked for them to be retouched, so each now shows its emblem (or, for a text-only mark, its wordmark cropped tight) in a 96 px square (`lightning/ui/static/institutions/`).

@@ -36,7 +36,8 @@ def test_search_is_live_the_results_alone_come_as_a_fragment(month):
     assert "<html" not in fragment and "Seoudi" in fragment and 'class="phone-txn"' in fragment
     assert 'data-live-search="#search-results"' in phone.get("/search").text
     launcher = phone.get("/search").text
-    assert 'id="search-pages"' in launcher and 'id="search-payments"' not in launcher
+    # IV-11Z (r57 F4): before typing, payees you pay most, every page folded under All pages
+    assert "search-all-pages" in launcher and 'id="search-pages"' not in launcher and 'id="search-payments"' not in launcher
     pc = TestClient(create_app(c)).get("/search").text
     assert "data-live-search" not in pc and "Press Ctrl K" in pc                                          # the PC page is what it was
     assert phone.get("/search?q=Seoudi&format=json").json()["results"]                                      # the command bar's JSON stays
