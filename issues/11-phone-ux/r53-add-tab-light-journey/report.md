@@ -55,4 +55,4 @@ The phone app ran on a dummy profile with the sample household (`/demo`), at 390
 
 - 2026-12-04: filed; waiting for the owner's pick of P1–P5.
 - 2026-12-04: the owner picked all five; for P4, two chips with whole names. Built as IV-11U on `claude/phone-add-light-journey`.
-- 2026-12-04: built. The keypad also gained *Done* (without it the categories stayed a screen down while it was open). In Arabic the amount's placeholder is the Arabic zero ٠, a dot by design, now at half strength instead of a third. The tab's sheet already hid the tab bar; F1 was the page form (a reload or a direct link), now fixed. Tests: `tests/test_phone_capture.py`, `tests/test_phone_add_browser.py`.
+- 2026-12-04: built. The keypad also gained *Done* (without it the categories stayed a screen down while it was open). In Arabic the amount's placeholder is the Arabic zero ٠, a dot by design, now at half strength instead of a third; the owner kept ٠ (2026-12-04). The tab's sheet already hid the tab bar; F1 was the page form (a reload or a direct link), now fixed. Tests: `tests/test_phone_capture.py`, `tests/test_phone_add_browser.py`.
