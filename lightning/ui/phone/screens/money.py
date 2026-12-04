@@ -92,7 +92,7 @@ def _health_watch(c, day: date) -> int | None:
 
 def net_worth_trend(c, day: date, count: int = TREND_MONTHS) -> dict:
     """Net worth at the end of each month, the last point today (C07.3.1): the hero's own figure ends the line."""
-    points = [(key, c.position.at(end).net_worth) for key, end in month_ends(day, count, c.reporting.first_activity_date())]
+    points = [(key, c.position.net_worth_at(end).net_worth) for key, end in month_ends(day, count, c.reporting.first_activity_date())]
     return charts.trend([k for k, _ in points], [{"name": "Net worth", "tone": "hold", "area": True,
                                                  "values": [v for _, v in points]}])
 
