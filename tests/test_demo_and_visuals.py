@@ -548,13 +548,13 @@ def test_overview_history_leaves_a_gap_for_a_missing_valuation(demo, monkeypatch
     from lightning.ui import visuals
 
     c, _ = demo
-    position_at = c.position.at
+    net_worth_at = c.position.net_worth_at  # the trend reads each month-end's net worth from here
 
-    def position(day):
-        result = position_at(day)
+    def point(day):
+        result = net_worth_at(day)
         return replace(result, unvalued=("USD",)) if day.month == 8 else result
 
-    monkeypatch.setattr(c.position, "at", position)
+    monkeypatch.setattr(c.position, "net_worth_at", point)
     t = visuals.net_worth_trend(c, date(2026, 9, 30))
     series = t["series"][0]
     assert t["missing_months"] == ["2026-08"]
