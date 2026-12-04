@@ -2,7 +2,7 @@
 
 Date: 2026-12-04 · Author/reviewer: Claude
 Repository: app · Reviewed commit: 0764b96 (main after IV-11T)
-Code: r54 · Pillar: everywhere · Status: audited; waiting for the owner's pick of P1–P5
+Code: r54 · Pillar: everywhere · Status: built as IV-11V
 
 This is the fifth round of the owner's phone polish pass, after [r50](../r50-money-tab-light-journey/report.md) (Money), [r51](../r51-home-tab-light-journey/report.md) (Home), [r52](../r52-plan-tab-light-journey/report.md) (Plan) and [r53](../r53-add-tab-light-journey/report.md) (Add). The direction, the method and the tap budget are the same. Settings answers "change how Lightning works for me". Most of its jobs are occasional, so the budget is 3 taps from opening the app.
 
@@ -56,3 +56,5 @@ The phone app ran on a dummy profile with the sample household (`/demo`), at 390
 ## Dated follow-ups
 
 - 2026-12-04: filed; waiting for the owner's pick of P1–P5.
+- 2026-12-04: the owner picked all five. Built as IV-11V on `claude/phone-settings-light-journey`.
+- 2026-12-04: built. Tests: `tests/test_phone_settings_journey.py`.

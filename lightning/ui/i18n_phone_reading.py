@@ -180,4 +180,14 @@ PHONE_READING = {
     'Change the amount set aside': 'غيّر المبلغ المحجوز',
     'The months ahead': 'الشهور الجاية',
     'Lowest in {month}: your safe to spend': 'أقل نقطة في {month}: المتاح للصرف بتاعك',
+    # IV-11V (r54): Settings on the phone.
+    'Encrypted on this phone': 'مشفّر على الموبايل ده',
+    'Change name': 'غيّر الاسم',
+    'None yet': 'لسه مفيش',
+    'All {n} pass': 'الـ{n} سليمين',
+    '{p} of {n} pass': '{p} من {n} سليمين',
+    'A workbook of all your records': 'ملف Excel فيه كل سجلاتك',
+    'Bring in a Lightning copy': 'هات نسخة من لايتنينج',
+    'Choose a file': 'اختار ملف',
+    'No file chosen': 'لسه مختارتش ملف',
 }
