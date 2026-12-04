@@ -215,7 +215,8 @@ class CashForecaster:
                 for section in view.sections for line in section.lines
                 if line.depth > 1 and line.remaining is not None}
         return EverydayBudget(month, summary["planned"], summary["spent"], summary["left"], bills_to_pay, everyday_left,
-                              summary["planned"] - scheduled, by_day[-1] if by_day else ZERO,
+                              # r58 inbox: bills beyond the plan leave no everyday money, never less (was "0 of -6,718 spent")
+                              max(summary["planned"] - scheduled, ZERO), by_day[-1] if by_day else ZERO,
                               counted.day if counted else 0, last.day, current, by_day, last_month, shape, usual_days, room, payments)
 
     USUAL_MONTHS = 3
