@@ -2,6 +2,7 @@
 screen, never a wall of red rows; then bank messages, a statement, and Later. It counts the same bills as Home."""
 from __future__ import annotations
 
+import re
 from datetime import date
 
 import pytest
@@ -49,7 +50,7 @@ def test_home_leads_to_it_and_each_bill_opens_its_pay_sheet_and_comes_back(sampl
     c, _ = sample
     phone = _page(c)
     opened = phone.get("/home").text
-    assert 'href="/catch-up"' in opened                                       # bills fill To do, yet Catch up is one of the three
+    assert re.search(r'href="/catch-up(\?return_to=/home)?"', opened)                                      # bills fill To do, yet Catch up is one of the three
     assert home.build(c, date(2026, 10, 11)).todo[-1].kind == "catch_up" and len(home.build(c, date(2026, 10, 11)).todo) == 3
     page = phone.get("/catch-up")
     assert page.status_code == 200 and "Did you pay these?" in page.text

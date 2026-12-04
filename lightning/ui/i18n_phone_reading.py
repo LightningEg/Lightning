@@ -66,7 +66,7 @@ PHONE_READING = {
     'Days, months, money in and out': 'أيام وشهور وفلوس داخلة وخارجة',
     # IV-11E: Home reads at a glance: the hero's figure a day, To do rows as name, figure, when and one verb
     'About {amt} a day for {n} days.': 'حوالي {amt} في اليوم لمدة {n} يوم.',
-    '{label}: about {amt} a day.': '{label}: حوالي {amt} في اليوم.',
+    'Everyday budget: about {amt} a day.': 'ميزانية المصاريف اليومية: حوالي {amt} في اليوم.',
     'Confirm': 'أكّد',
     'Check': 'راجع',
     'interest arrived': 'الفايدة وصلت',
@@ -76,7 +76,7 @@ PHONE_READING = {
     'Interest to confirm': 'فايدة محتاجة تأكيد',
     'Confirm the bank payments that are this interest. Nothing is recorded twice.': 'أكّد دفعات البنك اللي هي الفايدة دي. مفيش حاجة بتتسجّل مرتين.',
     'Confirm all suggested': 'أكّد كل المقترح',
-    '{label}: about {amt} a day for {n} days.': '{label}: حوالي {amt} في اليوم لمدة {n} يوم.',
+    'Everyday budget: about {amt} a day for {n} days.': 'ميزانية المصاريف اليومية: حوالي {amt} في اليوم لمدة {n} يوم.',
     '{name} {amt} · today': '{name} {amt} · النهارده',
     '{name} {amt} · tomorrow': '{name} {amt} · بكرة',
     '{name} {amt} · in {n} days': '{name} {amt} · بعد {n} يوم',

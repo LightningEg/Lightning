@@ -152,7 +152,7 @@ def test_every_home_sentence_has_an_arabic_form():
     from lightning.ui.i18n import translate
     for key in ("Home", "Three steps to your first answer", "Your salary account", "Your payday", "Your first payment",
                 "Salary arrived", "{n} days not recorded", "1 bill long overdue", "{n} bills long overdue",
-                "{label}: about {amt} a day.", "{label}: about {amt} a day for {n} days.",
+                "Everyday budget: about {amt} a day.", "Everyday budget: about {amt} a day for {n} days.",
                 "Pay", "Catch up", "Sort", "To do", "Open"):
         assert translate(key, "ar") != key, key
 
