@@ -85,7 +85,9 @@ def test_overview_and_plan_show_the_circle_figures(c, setup):
     assert "Gam&#39;eya still to pay" in home or "Gam'eya still to pay" in home
     plan = _client(c).get("/plan").text
     assert "still to pay" in plan and "18,000" in plan
-    assert "18,000" in _client(c, phone=True).get("/plan").text
+    # IV-11T (r52 P4): the phone's Plan no longer repeats What you owe (Money's ladder is its home); Loans shows the circle.
+    assert "What you owe" not in _client(c, phone=True).get("/plan").text
+    assert 'id="gameya-' in _client(c, phone=True).get("/plan/loans").text
 
 
 def test_gameya_pages_have_no_english_system_text_in_arabic(c, setup):

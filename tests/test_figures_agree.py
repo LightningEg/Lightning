@@ -151,7 +151,8 @@ def test_one_month_one_story_each_figure_one_name_one_value(household):
     plan = _main_text(phone, "/plan")  # 1: "you keep" is Safe to spend, never Free cash under another name
     kept = re.findall(r"you keep ([\d,]+) safe to spend", plan, re.I)
     assert kept in ([], [safe]) and f"keep {free}" not in plan
-    assert "Going out" not in plan and "Bills and loans · 30 days" in plan  # 2: named for what it holds
+    assert "Going out" not in plan and "· 30 days" not in plan  # 2: one window, before payday (IV-11T, r52 P2)
+    assert ("Lowest point ahead" in plan) == (f.lowest is not None and not f.lowest_repeats_safe_to_spend)
 
     planned, everyday_plan = set(), set()  # 3: Planned is the whole plan everywhere; the everyday part has its own name
     for client, path in ((pc, "/"), (pc, "/budget"), (phone, "/budget"), (phone, "/home")):

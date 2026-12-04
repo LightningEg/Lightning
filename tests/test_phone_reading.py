@@ -61,13 +61,14 @@ def test_the_category_sheet_is_arabic(phone):
     assert "الشهر ده" in sheet or "لسه ماصرفتش" in sheet   # IV-11M5 (mockup v2.0): This month's payments
 
 
-def test_cash_planning_forecast_months_ahead_and_what_is_promised_are_rows_that_open_sheets(phone):
+def test_cash_planning_ahead_is_one_card_whose_forecast_opens_as_a_sheet(phone):
+    """IV-11T (r52 P4): one Ahead card: the forecast opens as a sheet (its chart and each month), then Can I afford it?;
+    What you owe lives on Money."""
     html = phone.get("/plan").text
     forecast = html[html.index('id="plan-forecast"'):]
-    assert forecast.count('class="phone-sheet-row"') >= 3  # the forecast, each month ahead, what is promised
-    assert 'class="card phone-card" id="plan-forecast"' not in html and "<article" not in forecast.split("What is promised")[1]
-    assert "Each month ahead" in forecast and "chart-trend" in forecast and "What you owe" in forecast.split("What is promised")[1]
-    assert re.search(r'(?s)<details class="phone-sheet-row">\s*<summary[^>]*>.*?Each month ahead', html)
+    assert 'class="card phone-card" id="plan-forecast"' not in html and forecast.count('class="phone-sheet-row"') >= 1
+    assert "chart-trend" in forecast and "In " in forecast and "Can I afford it?" in forecast
+    assert "What is promised" not in html and "What you owe" not in html
 
 
 def test_recurring_leads_with_the_list_and_links_the_fixed_costs_ratio_to_financial_health(phone):
