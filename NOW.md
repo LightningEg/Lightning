@@ -2,7 +2,7 @@
 
 ## Claimed
 
-Reserved codes: none
+Reserved codes: r52 (claude/phone-plan-light-journey, Plan tab audit)
 
 | Who | Work | Files | Since |
 |---|---|---|---|
