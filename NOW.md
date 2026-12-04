@@ -2,7 +2,7 @@
 
 ## Claimed
 
-Reserved codes: none
+Reserved codes: r54 (Claude, Settings round)
 
 | Who | Work | Files | Since |
 |---|---|---|---|
