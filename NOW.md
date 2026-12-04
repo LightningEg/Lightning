@@ -2,7 +2,7 @@
 
 ## Claimed
 
-Reserved codes: r58 (claude, phone end-to-end check)
+Reserved codes: none
 
 | Who | Work | Files | Since |
 |---|---|---|---|

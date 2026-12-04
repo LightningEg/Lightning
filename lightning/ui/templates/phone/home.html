@@ -15,17 +15,33 @@
 {% block content %}
 {% from "partials/macros.html" import inst_tile, expected_block, no_job_block with context %}
 {% set s = screen %}
-{# The welcome (owner, 2026-11-25): the time of day over the name you chose in Settings (else the profile's own name),
-   then today and how far payday is. Warm, never a figure. #}
+{# The welcome (owner, 2026-12-04, r58 P0): a card that is a scene of the Nile at the hour you open it (sunrise, noon,
+   dusk, night: palms, the pyramids, a felucca), drawn only in the worn theme's own tints, the felucca drifting along the river (owner, 2026-12-04; still under reduced motion); the greeting, then the name you
+   chose in Settings (else the profile's own name) in the brand gradient, Home's one brand moment; then today and payday.
+   Warm, never a figure, never grey. #}
 {% set part = 'morning' if s.greeting == 'Good morning' else 'afternoon' if s.greeting == 'Good afternoon' else 'evening' %}
 <header class="phone-welcome is-{{ part }}">
-  <span class="phone-welcome-mark" aria-hidden="true"><svg viewBox="0 0 24 24">{% if part == 'morning' %}<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>{% elif part == 'afternoon' %}<path d="M17 18a5 5 0 0 0-10 0M12 2v7M4.2 10.2l1.4 1.4M1 18h2M21 18h2M18.4 11.6l1.4-1.4M23 22H1M8 6l4-4 4 4"/>{% else %}<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>{% endif %}</svg></span>
+  <svg class="phone-welcome-scene" viewBox="0 0 360 160" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+    <defs><linearGradient id="welcome-sky" x1="0" x2="1" y1="0" y2="1"><stop offset="0" class="sky-a"/><stop offset=".55" class="sky-b"/><stop offset="1" class="sky-c"/></linearGradient></defs>
+    <rect width="360" height="160" fill="url(#welcome-sky)"/>
+    {% if part == 'evening' %}<g class="stars"><circle cx="196" cy="22" r="1.3"/><circle cx="232" cy="12" r="1"/><circle cx="262" cy="34" r="1.4"/><circle cx="338" cy="16" r="1.1"/><circle cx="214" cy="52" r="1"/><circle cx="348" cy="58" r="1.2"/><path d="M246 58v8M242 62h8M322 40v6M319 43h6"/></g>{% endif %}
+    {% set sx, sy = (286, 112) if part == 'morning' else (300, 38) %}
+    <circle class="halo" cx="{{ sx }}" cy="{{ sy }}" r="34"/><circle class="halo" cx="{{ sx }}" cy="{{ sy }}" r="24"/>
+    {% if part == 'evening' %}<path class="orb" d="M306 22a18 18 0 1 0 12 32a14 14 0 0 1-12-32z"/>{% else %}<circle class="orb" cx="{{ sx }}" cy="{{ sy }}" r="15"/>{% endif %}
+    <path class="far" d="M150 122c40-10 70-12 110-8s70 2 100-6v20H150z"/>
+    <path class="far" d="M196 122l34-40 34 40zM248 122l24-28 24 28z"/><path class="far-edge" d="M230 82l6 40M272 94l4 28"/>
+    <path class="water" d="M0 120h360v40H0z"/>
+    <path class="shine" d="M170 132h36M226 140h28M290 130h40M196 148h22M312 146h30"/>
+    <g class="boat"><g class="near boat-bob"><path d="M214 129h44l-6 7h-32z"/><path d="M236 129V96M236 98l20 29h-20z"/><path class="sail" d="M236 98l20 29h-20z"/></g></g>
+    <g class="near palm"><path class="trunk" d="M334 124c-2-16 0-34 6-48"/><path d="M340 76c-10-6-22-4-28 4 10-2 18-1 28-4zM340 76c8-9 20-10 28-4-10 0-18 2-28 4zM340 76c-4-9-14-14-24-12 9 2 16 6 24 12zM340 76c3-10 12-16 22-16-8 4-14 9-22 16zM340 76c-12 0-20 8-22 18 6-8 14-13 22-18z"/></g>
+    <g class="near palm is-small"><path class="trunk" d="M306 124c-1-11 0-22 4-31"/><path d="M310 93c-7-4-15-3-19 3 7-1 12-1 19-3zM310 93c5-6 13-7 19-3-7 0-12 2-19 3zM310 93c-3-6-9-9-16-8 6 1 11 4 16 8zM310 93c2-7 8-11 15-11-5 3-10 6-15 11z"/></g>
+  </svg>
   <div class="phone-welcome-text">
     <p class="phone-welcome-hi">{{ ('Welcome' if s.state == 'first_run' else s.greeting)|tr(locale) }}</p>
     {% if s.name %}<p class="phone-welcome-name"><bdi>{{ s.name }}</bdi></p>{% endif %}
     <p class="phone-welcome-day">{{ s.today|weekday(locale) }}{% if s.days_to_payday is not none and s.state != 'first_run' %} · {% if s.days_to_payday <= 0 %}{{ 'Payday today'|tr(locale) }}{% elif s.days_to_payday == 1 %}{{ 'Payday tomorrow'|tr(locale) }}{% else %}{{ 'Payday in {n} days'|tr(locale, n=s.days_to_payday) }}{% endif %}{% endif %}</p>
+    {% if not s.name %}<a class="phone-welcome-ask" href="/settings#your-name">{{ 'Add your name'|tr(locale) }}</a>{% endif %}
   </div>
-  {% if not s.name %}<a class="phone-welcome-ask" href="/settings#your-name">{{ 'Add your name'|tr(locale) }}</a>{% endif %}
 </header>
 {% if s.state == 'first_run' %}
 {% set done = s.steps|selectattr(1)|list|length %}{% set count = s.steps|length %}

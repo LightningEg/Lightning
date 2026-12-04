@@ -258,9 +258,8 @@ class ReviewInbox:
                             # IV-11S (r51 P5): the job in plain words; "arrived" only when a bank receipt is found.
                             "glance": glance(name, "Confirm" if suggested else "Check",
                                              sum(i["remaining"] for i in issues),
-                                             ("interest arrived" if len(issues) == 1 else "{n} interest payments arrived")
-                                             if suggested else ("interest to check" if len(issues) == 1
-                                                                else "{n} interest payments to check"), len(issues))}
+                                             # r58 F6: the sum says how much; the count made the row three lines.
+                                             "interest arrived" if suggested else "interest to check", len(issues))}
                     if suggested:
                         item["post"] = {"href": f"/deposits/{account.id}/certificates/{certificate_id}/interest/match-all",
                                         "label": "Match all suggested"}
@@ -607,9 +606,9 @@ class ReviewInbox:
         fill = c.budgets.fill_proposal(month, "changes", schedule=c.schedules.view())  # NF-12AI's What changed
         differ = sum(1 for row in fill.rows if row.selectable)
         if differ:
-            found.append({"label": _plural(differ, "limit could follow what changed", "limits could follow what changed"),
+            found.append({"label": _plural(differ, "limit looks out of date", "limits look out of date"),
                           "detail": "Fill shows each one beside what you set; nothing changes until you choose.",
-                          "href": f"/budget/fill?month={month}", "popup": True, "action": "Fill", "priority": 2,
+                          "href": f"/budget/fill?month={month}", "popup": True, "action": "Update", "priority": 2,
                           "source_version": f"fill:{month}:{differ}",
                           "glance": glance("Fill", "Fill", None, "1 limit" if differ == 1 else "{n} limits", differ)})
         for item in found:

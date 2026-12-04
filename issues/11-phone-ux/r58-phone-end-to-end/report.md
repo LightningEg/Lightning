@@ -2,7 +2,7 @@
 
 Date: 2026-12-04 · Author/reviewer: Claude
 Repository: app · Reviewed commit: 9b1a644 (main after #858)
-Code: r58 · Pillar: feel · Status: owner picked; building
+Code: r58 · Pillar: feel · Status: built as IV-11AA
 
 This is the ninth round of the owner's phone polish pass, after [r50](../r50-money-tab-light-journey/report.md)–[r57](../r57-remaining-pages-look/report.md). Every tab and deeper page has had its own round, so this one walks the five tabs as one app. It asks the owner's question of each screen: would a user like this, and is it easy to use? It looks for text that adds little, text that should be a visual, visuals to swap, and colours off their meaning. The owner also asked for a warmer greeting than a small grey line.
 
@@ -41,3 +41,4 @@ The phone app ran on a dummy profile with the sample household (`/demo`), at 390
 ## Dated follow-ups
 
 - 2026-12-04: filed. The owner picked the time-of-day band for P0 and all of P1–P4.
+- 2026-12-04: the owner asked for the welcome to be artistic and catchy, then for the felucca to move: the card became a scene of the Nile at the hour in the theme's tints (picked over a sky gradient), the name in the brand gradient (picked over a script face or a written-in name), and the felucca drifts (still under reduced motion). Guideline C11.1 and A03's vivid gradient row changed in both repos. Built as IV-11AA on `claude/phone-end-to-end`. Tests: `tests/test_phone_end_to_end.py`. Evidence: [welcome-scenes.jpg](evidence/welcome-scenes.jpg).
