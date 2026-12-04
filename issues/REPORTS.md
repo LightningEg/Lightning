@@ -50,6 +50,7 @@ Audits and reviews of a specific source snapshot. Active work lives in
 | r51 | [Home on the phone: a light journey (taps, words, charts, flows)](11-phone-ux/r51-home-tab-light-journey/report.md) | 2026-12-04 | audit | none |
 | r52 | [Plan on the phone: a light journey (taps, words, charts, flows)](11-phone-ux/r52-plan-tab-light-journey/report.md) | 2026-12-04 | audit | none |
 | r53 | [Add on the phone: a light journey (taps, words, flows)](11-phone-ux/r53-add-tab-light-journey/report.md) | 2026-12-04 | audit | none |
+| r55 | [Budget on the phone: the look (figures, colours, words)](11-phone-ux/r55-budget-look/report.md) | 2026-12-04 | audit | none |
 
 
 ## Create and maintain a report
