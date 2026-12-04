@@ -82,3 +82,16 @@ def test_the_interest_row_fits_two_lines(phone):
     """F6: To do says how much arrived, not how many payments."""
     html = phone.get("/").text
     assert not re.search(r"\d+ interest payments (arrived|to check)", html)
+
+
+def test_bills_beyond_the_plan_leave_no_everyday_money_never_less(phone, tmp_path, monkeypatch):
+    """r58 inbox: Mohab's December plans 11,742 but its planned categories hold more in bills, so the everyday plan
+    is 0, not -6,718, and Budget never says "0 of -6,718 spent"."""
+    from lightning.bootstrap import build
+    from lightning.samples import load_mohab_2026
+    c = build(tmp_path / "e.db")
+    load_mohab_2026(c)
+    e = c.forecaster.everyday("2026-12")
+    assert e.everyday_plan >= 0 and e.spent_share is None
+    assert "−" not in phone.get("/budget").text.split('id="cats-heading"')[1].split("</small>")[0]
+    c.db.close()

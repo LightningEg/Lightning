@@ -203,7 +203,8 @@ _TABLE = [
     ("left_in_plan", "Left in plan", "What is left of the plan; the Overview and Budget show the same month "
      "figure, and a negative one reads \"Over plan\". Categories outside the budget are left out of Spent.", "Planned − Spent"),
     ("everyday_plan", "Everyday plan", "Planned less the bills and loan payments scheduled in planned categories: "
-     "the plan's money for everyday spending. Planned always names the whole plan, bills included (IT-7BB).",
+     "the plan's money for everyday spending, never below zero when the bills are more than the plan. Planned always "
+     "names the whole plan, bills included (IT-7BB).",
      "Planned − Bills inside the plan"),
     ("everyday_left", "Left for everyday", "The plan's remaining money after unpaid planned bills and loans, "
      "floored at zero this month. Other months use Left in plan. The phone Budget's everyday spending allowance and "
