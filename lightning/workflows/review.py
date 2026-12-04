@@ -13,6 +13,7 @@ from decimal import Decimal
 from hashlib import sha256
 
 from lightning.core.errors import ValidationError
+from lightning.core.memo import request_cached
 
 from lightning.accounts.domain import AccountType
 from lightning.core.dates import fmt_date, month_of
@@ -141,6 +142,28 @@ def grouped(items: list[dict]) -> list[dict]:
     return sorted(out, key=lambda g: (g["priority"], order.index(g["key"])))
 
 
+class _Same:
+    """A container as a request-memo key: one profile's container is one key (Container itself is not hashable)."""
+    __slots__ = ("c",)
+
+    def __init__(self, c):
+        self.c = c
+
+    def __hash__(self) -> int:
+        return id(self.c)
+
+    def __eq__(self, other) -> bool:
+        return isinstance(other, _Same) and other.c is self.c
+
+
+@request_cached(deep=True)
+def _inbox(key: _Same, on: date, include_handled: bool) -> tuple[list[dict], dict, object]:
+    """One page asks for the inbox up to three times (Home's To do, Money's two counts): build it once per request."""
+    inbox = ReviewInbox(key.c)
+    items = inbox._items(on, include_handled=include_handled)
+    return items, inbox.handled, getattr(inbox, "forecast", None)
+
+
 class ReviewInbox:
     def __init__(self, container):
         self.c = container
@@ -148,6 +171,12 @@ class ReviewInbox:
 
     def items(self, on: date, *, include_handled: bool = False) -> list[dict]:
         """Everything waiting on the user on `on`, most urgent first (priority 0, then 1, then 2)."""
+        items, self.handled, forecast = _inbox(_Same(self.c), on, include_handled)
+        if forecast is not None:
+            self.forecast = forecast
+        return items
+
+    def _items(self, on: date, *, include_handled: bool = False) -> list[dict]:
         c = self.c
         items = [{"label": "Missing valuation", "detail": item, "priority": 0,
                   # a missing exchange rate is typed in Settings; a missing price on the prices page

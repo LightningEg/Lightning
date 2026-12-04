@@ -400,6 +400,18 @@ def whole_bridge_parts(bridge: dict) -> dict:
     return dict(zip(keys, amounts))
 
 
+@dataclass(frozen=True)
+class NetWorthPoint:
+    """Net worth on one day: what a trend draws (PositionService.net_worth_at)."""
+    what_you_own: Decimal
+    what_you_owe: Decimal
+    unvalued: tuple[str, ...]
+
+    @property
+    def net_worth(self) -> Decimal:
+        return self.what_you_own - self.what_you_owe
+
+
 class PositionService:
     def __init__(self, reporting, assets, investments, money_from_others, reserves, planning, deposits=None):
         self.reporting = reporting
@@ -595,6 +607,25 @@ class PositionService:
     def at(self, as_of: date | str | None = None, *, match_payments: bool = True) -> Position:
         """Read a position; read-only profiles can skip today's automatic payment matching."""
         return self._at(fmt_date(parse_date(as_of) if as_of is not None else today()), match_payments)
+
+    @request_cached
+    def net_worth_at(self, as_of: date | str) -> NetWorthPoint:
+        """Net worth on a past or present day without the parts only today's screens show (reserves, bill cover,
+        cash splits): a trend asks for twelve month-ends, and each full Position costs about twenty reads.
+        Equal to ``at(day)``'s own figures (tests/test_net_worth_trend_reads.py)."""
+        text = fmt_date(parse_date(as_of))
+        if self._has_full(text):
+            full = self.at(text)
+            return NetWorthPoint(full.what_you_own, full.what_you_owe, full.unvalued)
+        wealth = self.reporting.net_worth(text)
+        _, unvalued = self.class_values(text)
+        owe = self.planning.what_you_owe(parse_date(text))
+        return NetWorthPoint(wealth.what_you_own, owe.total + wealth.gameya_owed + wealth.you_owe_people,
+                             tuple(dict.fromkeys(wealth.unvalued + unvalued)))
+
+    def _has_full(self, text: str) -> bool:
+        """Today's full Position is read by every screen anyway: reuse it rather than ask twice."""
+        return text == fmt_date(today())
 
     @request_cached
     def _at(self, text: str, match_payments: bool = True) -> Position:

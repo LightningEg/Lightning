@@ -177,9 +177,9 @@ def month_ends(end: date, count: int, first_activity: str | None) -> list[tuple[
 
 
 def net_worth_trend(c, end: date, count: int = 12) -> dict:
-    """Net worth at each month end (the same Position as the Overview's cards)."""
+    """Net worth at each month end (the same figures as the Overview's cards, read without today's extra parts)."""
     ends = month_ends(end, count, c.reporting.first_activity_date())
-    points = [(key, c.position.at(day)) for key, day in ends]
+    points = [(key, c.position.net_worth_at(day)) for key, day in ends]
     owes = any(pos.what_you_owe for _, pos in points)
     # One line: the breakdown right under the chart carries What you own and What you owe.
     series = [{"name": "Net worth" if owes else "What you own", "tone": "hold", "area": True,

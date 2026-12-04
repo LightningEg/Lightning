@@ -273,6 +273,59 @@ def test_main_tabs_read_each_figure_once_and_show_the_same_pages_as_without_the_
             assert nonce.sub("", browser.get(path).text) == cached[path], f"{path} differs without the cache"
 
 
+# P4 (outside review, 2026-12-04): the phone's tabs had no budget, and Money crept from 228 reads (2026-11-10) to 480.
+# Money's two counts now share one To-do list per request and its trend reads net worth only (2026-12-04): 480 to 378
+# on the sample year (469 to 365 with this test's history). Python runs several times slower on a phone, so these hold
+# each tab about a tenth above today's reads.
+PHONE_READ_BUDGET = {"/": 260, "/money": 400, "/activity": 240, "/plan": 275, "/investments": 160, "/budget": 180}
+
+
+def test_the_phone_tabs_stay_within_their_reads_and_match_the_pages_without_the_cache(c, monkeypatch):
+    import contextlib
+    import re
+    from fastapi.testclient import TestClient
+    import lightning.ui.web as web
+    from lightning.samples import load_mohab_2026
+    from lightning.ui.phone.router import mount_phone
+
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-02")
+    load_mohab_2026(c)
+    _years_of_history(c, 2)
+    inner = web.create_app(c)
+    mount_phone(inner)
+
+    async def app(scope, receive, send):
+        if scope["type"] == "http":
+            scope.setdefault("state", {})["phone"] = True
+        return await inner(scope, receive, send)
+
+    nonce = re.compile(r'nonce="[^"]*"|name="submission" value="[0-9a-f]*"')
+    with TestClient(app) as phone:
+        for path in PHONE_READ_BUDGET:
+            phone.get(path)
+        cached = {}
+        for path, budget in PHONE_READ_BUDGET.items():
+            statements = []
+            original_conn = type(c.db).conn.fget
+
+            def traced(db, _statements=statements):
+                conn = original_conn(db)
+                conn.set_trace_callback(_statements.append)
+                return conn
+
+            monkeypatch.setattr(type(c.db), "conn", property(traced))
+            response = phone.get(path)
+            monkeypatch.setattr(type(c.db), "conn", property(original_conn))
+            c.db.conn.set_trace_callback(None)
+            reads = sum(sql.lstrip().upper().startswith("SELECT") for sql in statements)
+            assert response.status_code == 200, path
+            assert reads <= budget, f"phone {path} ran {reads} SELECT statements (budget {budget})"
+            cached[path] = nonce.sub("", response.text)
+        monkeypatch.setattr(web, "request_cache", lambda _db: contextlib.nullcontext())
+        for path in PHONE_READ_BUDGET:
+            assert nonce.sub("", phone.get(path).text) == cached[path], f"phone {path} differs without the cache"
+
+
 def test_a_register_page_reads_only_its_rows_and_matches_the_full_register(c, monkeypatch):
     from lightning.samples import load_mohab_2026
 
