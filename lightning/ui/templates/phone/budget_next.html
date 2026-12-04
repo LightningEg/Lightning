@@ -16,7 +16,7 @@
 <section class="phone-section" aria-labelledby="next-scheduled-heading">
   <header class="phone-section-head"><h2 id="next-scheduled-heading">{{ 'Scheduled in {month}'|tr(locale, month=p.month|month(locale)) }}</h2></header>
   {% for row in p.bills %}<div class="phone-row"><span>{{ row.name }}<small>{{ row['items']|join(', ') }}</small></span><b class="fig">{{ row.amount|money }}</b></div>{% endfor %}
-  {% for row in p.loans %}<div class="phone-row"><span>{{ row.name }}<small>{{ 'Loan payments'|tr(locale) }}</small></span><b class="fig">{{ row.amount|money }}</b></div>{% endfor %}
+  {% for row in p.loans %}<div class="phone-row"><span>{{ row.name }}{% if row.name|tr(locale) != 'Loan payments'|tr(locale) %}<small>{{ 'Loan payments'|tr(locale) }}</small>{% endif %}</span><b class="fig">{{ row.amount|money }}</b></div>{% endfor %}
   {% if not p.bills and not p.loans %}<p class="muted">{{ 'Nothing is scheduled in this month.'|tr(locale) }}</p>{% endif %}
 </section>
 <section class="phone-section" aria-labelledby="next-limits-heading">

@@ -14,9 +14,11 @@
   </div>{% endset %}{% if phone %}{{ rows }}{% endif %}
   <p class="budget-payday-compare">{% if p.free >= 0 %}<b class="is-good">{{ '{amt} of your salary stays free.'|tr(locale, amt=p.free|money(places=0)) }}</b>{% else %}<b>{{ '{amt} more than your salary, from cash you already had.'|tr(locale, amt=(-p.free)|money(places=0)) }}</b>{% endif %}</p>
   <form method="post" action="/payday/confirm" class="budget-payday-confirm"><input type="hidden" name="__session" value="{{ session_token }}"><input type="hidden" name="fingerprint" value="{{ p.token }}"><input type="hidden" name="back" value="{{ back }}">
-    <p class="muted small">{{ ('Nothing moves between accounts.' if p.enabled else 'Confirming turns on cash funding: it gives cash you already own a job and moves no money.')|tr(locale) }}</p>
+    {# IV-11W (r55 P4): the phone keeps the consent in four words and the why behind a "?" #}
+    {% if phone and not p.enabled %}{% from "phone/partials/tip.html" import tip with context %}<p class="muted small">{{ 'Confirming turns on cash funding.'|tr(locale) }} {{ tip('Confirming turns on cash funding: it gives cash you already own a job and moves no money.'|tr(locale)) }}</p>
+    {% else %}<p class="muted small">{{ ('Nothing moves between accounts.' if p.enabled else 'Confirming turns on cash funding: it gives cash you already own a job and moves no money.')|tr(locale) }}</p>{% endif %}
     <div class="budget-payday-actions"><button class="btn primary{{ ' phone-save' if phone }}" type="submit">{{ 'Confirm this month’s plan'|tr(locale) }}</button>
-    <a class="btn{{ ' small' if not phone }}" href="/payday">{{ 'Change amounts'|tr(locale) }}</a>
+    <a class="btn{{ ' small' if not phone }}" href="/payday{{ ('?return_to=' ~ back|urlencode) if phone }}">{{ 'Change amounts'|tr(locale) }}</a>
     <button class="btn{{ ' small' if not phone }}" type="submit" formaction="/payday/not-now">{{ 'Not now'|tr(locale) }}</button></div>
   </form>
   </div>{% if not phone %}<div class="budget-payday-rows">{{ rows }}</div>{% endif %}</div>

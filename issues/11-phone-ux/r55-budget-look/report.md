@@ -2,7 +2,7 @@
 
 Date: 2026-12-04 · Author/reviewer: Claude
 Repository: app · Reviewed commit: b170e6c (main after IV-11U)
-Code: r55 · Pillar: plan · Status: waiting for the owner's pick
+Code: r55 · Pillar: plan · Status: built as IV-11W
 
 This is the sixth round of the owner's phone polish pass, after [r50](../r50-money-tab-light-journey/report.md) (Money), [r51](../r51-home-tab-light-journey/report.md) (Home), [r52](../r52-plan-tab-light-journey/report.md) (Plan), [r53](../r53-add-tab-light-journey/report.md) (Add) and r54 (Settings). Budget's journeys were reworked in r43, so this round is about the look only: figures, colours, words and the way back from Budget's own exits.
 
@@ -55,3 +55,4 @@ The phone app ran on a dummy profile with the sample household (`/demo`), at 390
 ## Dated follow-ups
 
 - 2026-12-04: filed; waiting for the owner's pick of P1–P5.
+- 2026-12-04: the owner picked all five. Built as IV-11W on `claude/phone-budget-look`. Tests: `tests/test_phone_budget_look.py`.

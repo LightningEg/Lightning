@@ -3,6 +3,10 @@ planning, Recurring, Reserves and Financial health. Keys are the exact English s
 `ARABIC_UI`. Voice: guideline/brand-voice.md (short, calm, concrete)."""
 
 PHONE_READING = {
+    # IV-11W (r55): Budget's look
+    'From Plan · {paid} paid': 'من الخطة · اتدفع {paid}',
+    'Where unused room goes': 'الفلوس اللي ما اتصرفتش بتروح فين',
+    'Confirming turns on cash funding.': 'التأكيد بيشغّل تخصيص النقدية.',
     # IV-11R (r50): Money's Reports and Plans cards, each place with its own figure; answers first on Zakat and Review
     'Plans': 'الخطط',
     'Money in this month: {amt}': 'دخل الشهر ده: {amt}',
