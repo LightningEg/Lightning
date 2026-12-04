@@ -2,7 +2,7 @@
 
 Date: 2026-12-04 · Author/reviewer: Claude
 Repository: app · Reviewed commit: 2041e151eebb81746d099ad21b339aeef664d3df
-Code: r52 · Pillar: everywhere · Status: audited; waiting for the owner's pick of P1–P5
+Code: r52 · Pillar: everywhere · Status: owner picked P1–P5 (IV-11T)
 
 This is the third round of the owner's phone polish pass, after [r50](../r50-money-tab-light-journey/report.md) (Money) and [r51](../r51-home-tab-light-journey/report.md) (Home). The direction, the method and the tap budget are the same. Plan answers "What is coming, and is it covered?" across four views: Coming up, Recurring, Loans and Reserves (guideline C11, screens 13–16).
 
@@ -57,3 +57,5 @@ The phone app ran on a dummy profile with the sample household (`/demo`), at 390
 ## Dated follow-ups
 
 - 2026-12-04: filed; waiting for the owner's pick of P1–P5.
+- 2026-12-04: the owner picked all five, one pull request for the tab; built as IV-11T on `claude/phone-plan-light-journey`.
+- 2026-12-04: built as IV-11T. Where the lowest point ahead equals Safe to spend (as on the sample data), the Ahead card's row reads *The months ahead* with no figure, the existing rule (IT-7BB) that the PC already follows. Budget's *Another date or account* link still answers on Plan until the Budget round.

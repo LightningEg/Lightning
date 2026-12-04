@@ -409,7 +409,9 @@ async def loans_page(request: Request):
                   answer=page_status.loans(still_to_pay, len(loans)),
                   debt_tiles=_debt_tiles(health.at(day), fmt_date(day)),
                   debt_kpis=kpis.debt(health.at(day), limits=health.limit_values(), band=health.band, as_of=fmt_date(day)),
-                  still_to_pay=still_to_pay, as_of=fmt_date(day))
+                  still_to_pay=still_to_pay, as_of=fmt_date(day),
+                  # IV-11T (r52 P5): the phone's hero names the gam'eya its figure leaves out (What you owe counts both).
+                  gameya_owed=c.position.at(day).gameya_still_to_pay if circles else ZERO)
 
 
 @router.get("/reserves")

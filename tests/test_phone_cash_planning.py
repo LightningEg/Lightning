@@ -65,14 +65,14 @@ def week(c, setup, monkeypatch):
 
 
 def test_the_hero_is_due_before_payday_and_before_payday_lists_its_bills(c, week):
-    """IV-11M6 (owner mockup v2.0, 2026-11-14): Coming up leads with Due before payday, its verdict, the next 30 days
-    in and out and a timeline; Safe to spend's home is Home's card (one figure, one home)."""
+    """IV-11M6 (owner mockup v2.0, 2026-11-14): Coming up leads with Due before payday, its verdict and a timeline;
+    Safe to spend's home is Home's card (one figure, one home). One window, before payday: no 30-day tiles (IV-11T)."""
     html = week.get("/plan").text
     forecast = c.forecaster.forecast(DAY)
     due = -dict(forecast.safe_to_spend_parts)[label("payments_before_next_income")]
     hero = _hero(html)
     assert "Due before payday" in hero and f"{due:,.0f} <small>EGP</small>" in hero and "Covered." in hero
-    assert "Coming in · 30 days" in hero and 'class="phone-timeline"' in hero
+    assert "30 days" not in hero and 'class="phone-timeline"' in hero
     line = _due(html)
     assert line in _coming(html) and f"{due:,.0f}" in _coming(html)   # 12,770: Landlord 12,000 + Streaming 120 + Internet's 650
     # Owner, 2026-12-02: Before payday says only what the hero and its header do not: no figure, count or "All covered".
@@ -104,8 +104,10 @@ def test_every_row_keeps_its_pay_sheet_link_with_the_name_first(c, week):
 
 def test_the_deeper_sections_stay_and_safe_to_spend_lives_on_home(c, week):
     html = week.get("/plan").text
-    for marker in ('id="plan-forecast"', 'id="plan-next"', "Each month ahead", "What is promised"):
+    for marker in ('id="plan-forecast"', 'id="plan-next"', 'id="ahead-section"', "Can I afford it?"):
         assert marker in html, marker
+    # IV-11T (r52 P4): one Ahead card; What you owe lives on Money, the purchase question on the what-if page.
+    assert "What is promised" not in html and "Compare scenarios" not in html and 'id="afford-h"' not in html
     assert 'id="plan-build"' not in html and 'class="phone-kpis"' not in html   # IV-11M6: Home's card holds Safe to spend's working
 
 
@@ -170,7 +172,7 @@ def test_an_empty_profile_shows_no_zero_tiles(c, monkeypatch, locale):
     assert not any(re.match(r"0(?:\s|$)", _text(lead)) for lead in leads)
     actions = re.findall(r'<a class="btn primary phone-save" href="([^"]+)"', html)
     assert actions == ["/accounts/new"]
-    for section in ("plan-next", "plan-forecast", "owe-section"):
+    for section in ("plan-next", "plan-forecast", "ahead-section"):
         assert f'id="{section}"' not in html
 
 
@@ -182,7 +184,7 @@ def test_planned_obligations_without_accounts_keep_the_planning_sections(c, monk
     else:
         c.reserves.create("Next year's fees", "1000", due_date="2026-12-01")
     html = _phone(c).get("/plan").text
-    for section in ("plan-next", "plan-forecast", "owe-section"):
+    for section in ("plan-next", "plan-forecast", "ahead-section"):
         assert f'id="{section}"' in html
     if planned == "bill":
         assert "Landlord" in _text(_coming(html))
@@ -215,15 +217,17 @@ def test_cash_after_bills_uses_only_the_unfunded_part_of_a_bill(c, setup, monkey
     assert view["keep"] == f.free_cash - 200
 
 
-def test_thirty_day_totals_include_partial_loan_and_exclude_past_due_income(c, setup, monkeypatch):
+def test_due_counts_what_is_left_of_a_partly_paid_loan(c, setup, monkeypatch):
+    """IV-11T (r52 P2): the 30-day tiles went; the hero's one window counts the 600 left of a partly paid loan."""
     monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-06")
     bank = setup[0]["cib"].id
     c.planning.create(kind="INCOME", name="Old bonus", amount="800", frequency="ONCE", start_date="2026-09-01")
     loan = c.planning.create(kind="LOAN", name="Phone", amount="1000", frequency="MONTHLY",
                              start_date="2026-10-10", payment_count="2")
     c.planning.record_payment(loan, "2026-10-10", "2026-10-05", "400", bank)
-    hero = _text(_hero(_phone(c).get("/plan").text))
-    assert "Coming in · 30 days 0" in hero and "Bills and loans · 30 days 600" in hero
+    html = _phone(c).get("/plan").text
+    hero = _text(_hero(html))
+    assert "Due before payday 1,600 EGP" in hero and "30 days" not in hero  # 600 left of October's, then November's 1,000
 
 
 def test_nothing_due_leads_with_all_covered_and_afford_opens_on_its_answer(c, setup, monkeypatch):
@@ -234,8 +238,8 @@ def test_nothing_due_leads_with_all_covered_and_afford_opens_on_its_answer(c, se
     phone = _phone(c)
     hero = _hero(phone.get("/plan").text)
     assert "All covered" in hero and "Nothing is due before payday." in hero and hero.count("Due before payday") == 1
-    closed = phone.get("/plan").text
-    assert re.search(r'<details class="phone-sheet-row">\s*<summary[^>]*>.*?id="afford-h"', closed, re.S)
+    closed = phone.get("/plan").text  # IV-11T (r52 P4): asked on the Ahead card, answered on the what-if page
+    assert 'id="afford-h"' not in closed and 'href="/plan/scenarios?what=purchase&amp;return_to=%2Fplan"' in closed
     answered = phone.get("/plan?afford=100&afford_date=2026-10-20").text
     assert re.search(r'<details class="phone-sheet-row" open>\s*<summary[^>]*>.*?id="afford-h"', answered, re.S)
     assert 'role="status"' in answered.split('id="afford-h"', 1)[1]

@@ -1956,8 +1956,6 @@ SERVICES = {
     "Covered.": "متغطي.",
     "Short.": "ناقص.",
     "After these you keep {amt} safe to spend until {date}.": "بعدها يفضل معاك {amt} متاح للصرف لحد {date}.",
-    "Coming in · 30 days": "داخل · ٣٠ يوم",
-    "Bills and loans · 30 days": "فواتير وأقساط · ٣٠ يوم",
     "Today": "النهارده",
     "1 bill": "فاتورة واحدة",
     "{n} bills": "{n} فواتير",

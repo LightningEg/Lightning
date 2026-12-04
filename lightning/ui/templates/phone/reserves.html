@@ -1,16 +1,18 @@
-{# Reserves on the phone (3AY17): the emergency fund first, then what you are saving for, one column. #}
+{# Reserves on the phone (3AY17): the emergency fund first, then what you are saving for, one column. IV-11T (r52 P5):
+   each figure once (Set aside in the hero, the fund's amount on its meter, the top-up on its Refill button) and the
+   explanations behind a "?". #}
 {% extends "base.html" %}
+{% from "phone/partials/tip.html" import tip with context %}
 {% macro date_control(name, value, control_id) -%}
 <input id="{{ control_id }}" type="text" name="{{ name }}" value="{{ value or '' }}" placeholder="yyyy-mm-dd"
          inputmode="numeric" title="yyyy-mm-dd, like 2026-01-31" data-smart-date>
 {%- endmacro %}
 {% block title %}{{ 'Goals and reserves'|tr(locale) }} · {{ 'Safety'|tr(locale) }}{% endblock %}
 {% block heading %}{# IV-11M6 (mockup v2.0): Set aside leads, with the goals ring and Reserves and Goals wells. #}
-<section class="phone-hero" aria-labelledby="lead-heading"><div class="phone-hero-top"><div><div id="lead-heading" class="phone-hero-label" role="heading" aria-level="2">{{ 'Set aside'|tr(locale) }}</div>
+<section class="phone-hero" aria-labelledby="lead-heading"><div class="phone-hero-top"><div><div id="lead-heading" class="phone-hero-label" role="heading" aria-level="2">{{ 'Set aside'|tr(locale) }} {{ tip('Kept out of Safe to spend today, so it is there when you need it.'|tr(locale)) }}</div>
   <div class="phone-lead">{{ set_aside_total|money(False, 0) }} <small>{{ base }}</small></div></div>
   {% if goals_pct is not none %}<span class="phone-ring" role="img" aria-label="{{ '{pct}% of goals'|tr(locale, pct=goals_pct) }}"><svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="35"/><circle class="is-fill" cx="42" cy="42" r="35" pathLength="100" stroke-dasharray="{{ goals_pct }} 100"/></svg><span><b>{{ goals_pct }}%</b><small>{{ 'of goals'|tr(locale) }}</small></span></span>{% endif %}</div>
-  <p class="phone-hero-line">{{ 'Kept out of Safe to spend today, so it is there when you need it.'|tr(locale) }}</p>
-  <div class="phone-wells"><span class="phone-well"><span>{{ fig.reserves.label }}</span><b class="fig">{{ emergency_set_aside|money(False, 0) }}</b></span><span class="phone-well"><span>{{ 'Goals'|tr(locale) }}</span><b class="fig">{{ goals_set|money(False, 0) }}</b></span></div>
+  {% if goals_set %}<div class="phone-wells"><span class="phone-well"><span>{{ fig.reserves.label }}</span><b class="fig">{{ emergency_set_aside|money(False, 0) }}</b></span><span class="phone-well"><span>{{ 'Goals'|tr(locale) }}</span><b class="fig">{{ goals_set|money(False, 0) }}</b></span></div>{% endif %}
 </section>{% endblock %}
 {% block content %}
 {% macro repeat_seg(current) %}<span class="phone-note">{{ "Repeat"|tr(locale) }}</span><div class="phone-segment phone-segment-4" role="radiogroup" aria-label="{{ 'Repeat'|tr(locale) }}">{% for value, text in [('NONE', 'Once'), ('WEEKLY', 'Weekly'), ('MONTHLY', 'Monthly'), ('YEARLY', 'Yearly')] %}<label{% if value == 'NONE' %} title="Does not repeat"{% endif %}><input type="radio" name="recurrence" value="{{ value }}"{% if value == current %} checked{% endif %}><span>{{ text|tr(locale) }}</span></label>{% endfor %}</div>{% endmacro %}
@@ -64,16 +66,15 @@
   <div data-reserve-refresh="emergency-progress">{% if emergency_meter %}<div class="emergency-meter">{{ meter('Towards six months of ' ~ what, emergency_set_aside, fund.target, emergency_meter, '', '', 'target') }}</div>{% endif %}
   {% if fund.target and fund.target > pos.cash_you_own %}<p class="phone-note">{{ "Your emergency target is more than the cash you own."|tr(locale) }}</p>{% endif %}
   </div><div class="emergency-stats" data-reserve-refresh="emergency-stats">
-    {% if fund.top_up %}<div><span class="phone-note">{{ fig.emergency_top_up.label }}</span><b>{{ fund.top_up|money(False, 0) }}</b><small class="phone-note">{{ "a month"|tr(locale) }} {{ tip("a month to reach six months within two years; the budget leaves room for it"|tr(locale)) }}</small></div>{% endif %}
-    <div><span class="phone-note">{{ fig[fund.figure].label }}</span><b>{{ (avg.amount or 0)|money }}</b><small class="phone-note">{% if avg.manual %}Set by hand in Settings{% elif avg.scheduled %}From your recurring income{% else %}{{ avg.window }} · {{ avg.months_counted }} month{{ '' if avg.months_counted == 1 else 's' }} with {{ what }}{% endif %}</small></div>
+    {% if fund.top_up and not (refill and refill.is_top_up and refill.move|money(False, 0) == fund.top_up|money(False, 0)) %}<div><span class="phone-note">{{ fig.emergency_top_up.label }}</span><b>{{ fund.top_up|money(False, 0) }}</b><small class="phone-note">{{ "a month"|tr(locale) }} {{ tip("a month to reach six months within two years; the budget leaves room for it"|tr(locale)) }}</small></div>{% endif %}
+    <div><span class="phone-note">{{ fig[fund.figure].label }}</span><b>{{ (avg.amount or 0)|money }}</b><small class="phone-note">{{ tip(('Months covered are counted in months of income.' if what == 'income' else 'Months covered are counted in months of spending.')|tr(locale)) }} <a href="/settings?section=budget">{{ "Change in Settings"|tr(locale) }}</a> · {% if avg.manual %}Set by hand in Settings{% elif avg.scheduled %}From your recurring income{% else %}{{ avg.window }} · {{ avg.months_counted }} month{{ '' if avg.months_counted == 1 else 's' }} with {{ what }}{% endif %}</small></div>
   </div>
   {% if not fund.monthly %}<p class="phone-note">{% if fund.basis == 'income' %}Choose your income categories in <a href="/settings?section=budget">{{ 'Settings'|tr(locale) }}</a> to measure months covered.{% else %}Months covered are measured once a month of spending is recorded.{% endif %}</p>{% endif %}
-  <p class="phone-note">Counted in months of {{ what }} · <a href="/settings?section=budget">{{ "Change in Settings"|tr(locale) }}</a></p>
   {% if edit in ('emergency', 'all') %}<form method="post" action="/reserves/emergency" class="emergency-form" data-autosave-form>
     <label>{{ "Amount set aside"|tr(locale) }}<input class="money-input" type="text" name="allocated" value="{{ emergency.effective_allocated|money(False, 2) if emergency else '0.00' }}" inputmode="decimal" required>{% if emergency and emergency.spent %}<small class="phone-note">{{ emergency.effective_allocated|money(False, 0) }} left of {{ (emergency.effective_allocated + emergency.spent)|money(False, 0) }} · {{ emergency.spent|money(False, 0) }} used</small>{% endif %}</label>
     <span class="inline-save-status" aria-live="polite"></span>
   <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
-  {% else %}<p class="emergency-set"><span class="phone-note">{{ "Amount set aside"|tr(locale) }}</span> <b>{{ (emergency.effective_allocated if emergency else 0)|money(False, 0) }}</b> <small class="phone-note">{{ base }}</small><a class="quiet-link" href="/plan/reserves?edit=emergency">{{ 'Edit'|tr(locale) }}</a>{% if emergency and emergency.spent %}<small class="phone-note">{{ emergency.effective_allocated|money(False, 0) }} left of {{ (emergency.effective_allocated + emergency.spent)|money(False, 0) }} · {{ emergency.spent|money(False, 0) }} used</small>{% endif %}</p>{% endif %}
+  {% else %}<p class="emergency-set"><a class="quiet-link" href="/plan/reserves?edit=emergency">{{ 'Change the amount set aside'|tr(locale) }}</a>{% if emergency and emergency.spent %}<small class="phone-note">{{ emergency.effective_allocated|money(False, 0) }} left of {{ (emergency.effective_allocated + emergency.spent)|money(False, 0) }} · {{ emergency.spent|money(False, 0) }} used</small>{% endif %}</p>{% endif %}
   {% if emergency and emergency.spent %}<form method="post" action="/reserves/emergency" class="emergency-refill"><input type="hidden" name="allocated" value="{{ (emergency.effective_allocated + emergency.spent)|money(False, 2) }}"><button class="btn small">Refill to {{ (emergency.effective_allocated + emergency.spent)|money(False, 0) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endif %}
   {% include "partials/emergency_liquidity_context.html" %}
 </section>

@@ -7,7 +7,9 @@ from decimal import Decimal
 from lightning.core.dates import month_of, parse_date, today
 from lightning.core.figures import label
 from lightning.core.money import ZERO, fmt
+from lightning.planning.calendar import gameya_due
 from lightning.planning.domain import KIND_LABELS
+from lightning.planning.funding import GAMEYA_BEFORE_PAYDAY
 from lightning.planning.forecast import emergency_fund
 from lightning.ui import status as page_status
 
@@ -22,8 +24,11 @@ def _phone_cash(c, f, next_payments, late, position, day) -> dict:
     Due before payday row; sentences go to the template as pattern and values (status.sentence)."""
     sentence = page_status.sentence
     until = f.next_income_date
-    due = f.payments_before_income_total
-    from_free_cash = f.taken_off(label("payments_before_next_income"), label("bill_reserve_coverage"))
+    # IV-11T (r52 F1): the gam'eya instalments Safe to spend takes off are due before payday too, so they are in the
+    # hero's figure and the list, and "you keep" adds up.
+    gameya_part = f.taken_off(GAMEYA_BEFORE_PAYDAY)
+    due = f.payments_before_income_total + gameya_part
+    from_free_cash = f.taken_off(label("payments_before_next_income"), label("bill_reserve_coverage"), GAMEYA_BEFORE_PAYDAY)
     keep = f.free_cash_after(from_free_cash)
     covered = from_free_cash == ZERO or keep >= ZERO
     as_of = day.isoformat()
@@ -54,6 +59,16 @@ def _phone_cash(c, f, next_payments, late, position, day) -> dict:
                              *(p for p in f.upcoming if p.item.is_income and until and p.due_date < until)],
                             key=lambda p: (p.due_date, p.item.name.casefold()))
     ahead = [row(p) for p in ahead_payments]
+    circles = gameya_due(c.planning, c.gameya, day, parse_date(until)) if until and gameya_part and getattr(c, "gameya", None) else []
+    for e in circles:
+        late_days = max((day - parse_date(e.date)).days, 0)  # not money
+        entry = {"name": e.name, "kind": "Gam'eya", "income": False, "date": e.date, "when": when(e.date), "late": late_days,
+                 "late_text": sentence("Late · 1 day" if late_days == 1 else "Late · {n} days", n=late_days) if late_days else None,
+                 "amount": e.left, "estimated": False, "popup": False, "href": f"/gameya/{e.circle_id}?return_to=%2Fplan"}
+        (now if e.date <= as_of else ahead).append(entry)
+    ahead.sort(key=lambda r: (r["date"], r["name"].casefold()))
+    now.sort(key=lambda r: (r["date"], r["name"].casefold()))
+    due_now = [r for r in now if not r["income"]]
     payday = None
     if payday_payment:
         payday = row(payday_payment, payday=True)
@@ -66,7 +81,7 @@ def _phone_cash(c, f, next_payments, late, position, day) -> dict:
 
     # The hero's sentences: how many, whether free cash covers them, whether any are late. `repeat` marks the ones
     # Before payday's header and the hero's "Covered." already say (owner, 2026-12-02: only what is new there).
-    count = len(f.payments_before_income)
+    count = len(f.payments_before_income) + len(circles)
     if due_now and not count:
         lines = []  # The list already shows what needs paying today.
     elif until:
@@ -104,10 +119,8 @@ def _phone_cash(c, f, next_payments, late, position, day) -> dict:
               "sub": free_sub, "href": "/"},
              {"key": "reserves", "surface": "hold", "label": label("reserves"), "value": reserves, "kind": "money",
               "empty": "—", "sub": reserve_sub, "href": "/plan/reserves"}]
-    # IV-11M6 (mockup v2.0): the hero's verdict, what is kept after the bills, the next 30 days in and out, and a
-    # timeline from today to payday with a dot for each bill before it (positions are shares of those days).
-    window = [p for p in next_payments if p.due_date >= as_of]
-    coming_in, going_out = c.planning.flows(window, day)
+    # IV-11M6 (mockup v2.0): the hero's verdict, what is kept after the bills, and a timeline from today to payday
+    # with a dot for each bill before it (positions are shares of those days).
     span = max((parse_date(until) - day).days, 1) if until else 0  # not money: days to payday
     bills = [r for r in [*now, *ahead] if not r["income"]]
     timeline = [{"at": float(min(max((parse_date(r["date"]) - day).days, 0), span) / span * 100), "late": bool(r["late"])}  # not money
@@ -117,7 +130,9 @@ def _phone_cash(c, f, next_payments, late, position, day) -> dict:
             # IT-7BB: "you keep" names Safe to spend, the figure Home and the hero above lead with, not Free cash.
             "budget_can_cover_gap": f.budget_can_cover_gap,
             "covered": covered, "keep": keep, "safe": f.safe_to_spend, "until": until or "",
-            "coming_in": coming_in, "going_out": going_out, "timeline": timeline, "bill_count": len(bills)}
+            "timeline": timeline, "bill_count": len(bills),
+            # IV-11T (r52 P4): Forecast inputs is a row on the Ahead card only when something is old or missing.
+            "inputs": len(c.freshness.for_forecast(day))}
 
 
 def present(request, c, context: dict) -> dict:

@@ -45,4 +45,5 @@ Things seen, not yet planned. One line each: date, pillar, what and where (a pag
 - **Payday's equation chips (plan, 2026-12-04, r51 F6):** the phone Payday page's chips (*Cash available to assign 71,868 = Free cash 71,868 …*) do not read in 3 seconds; take up in the Plan or Budget round of the phone polish pass.
 - **Bidi in To do suggestions (everywhere, 2026-12-04, r51 F7):** in Arabic the gym suggestion's separator lands on the wrong side ("٩٠٠ · Fitness Time Gym"); isolate the Latin name in `phone/partials/todo.html`.
 - **Compare scenarios tabs and chart (plan, 2026-12-04, r52 F6):** its tab row (Cash planning, Recurring, Loans) lacks Reserves, and its chart draws three unlabelled points under a top label of 71,889.
+- **Two purchase questions (plan, 2026-12-04, IV-11T):** Budget's *Another date or account* still opens Plan's purchase sheet (`/plan?afford=`), while Plan's Ahead card asks on the what-if page; one of them goes in the Budget round.
 - **Fixed costs to income alone (plan, 2026-12-04, r52 F7):** phone Recurring ends with *Fixed costs to income 35.5%* alone in its card (A16: pair it).
