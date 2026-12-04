@@ -235,6 +235,9 @@ templates.env.filters["group_value_updates"] = group_value_updates
 templates.env.globals["shift_month"] = _shift_month
 templates.env.filters["keep_dates"] = _keep_dates
 templates.env.filters["isolate_dates"] = _isolate_dates
+# IV-11X: a name inside a sentence keeps its own direction (U+2068 FIRST STRONG ISOLATE ... U+2069 POP), so in
+# Arabic "Fitness Time Gym 900 · in 3 days" does not move its separator.
+templates.env.filters["isolate"] = lambda text: "\u2068" + str(text or "") + "\u2069"  # not money: text
 
 
 def _units(value) -> str:

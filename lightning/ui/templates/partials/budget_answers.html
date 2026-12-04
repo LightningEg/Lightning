@@ -8,7 +8,7 @@
     <label id="budget-afford-h" for="budget-afford-price">{{ 'Can I afford this?'|tr(locale) }}</label>
     <input id="budget-afford-price" name="afford" inputmode="decimal" class="money-input" value="{{ afford_amount }}" placeholder="{{ 'Price'|tr(locale) }}">
     <button class="btn small">{{ 'Check'|tr(locale) }}</button></form>
-  {% if afford %}<p class="afford-answer is-{{ 'plan' if afford.verdict == 'after_income' else afford.verdict }}" role="status">{{ afford.headline|tr(locale) }} <span class="budget-afford-more">{% if afford_plan_url %}<a class="btn small" data-popup-open href="{{ afford_plan_url }}">{{ 'Plan this purchase'|tr(locale) }}</a> {% endif %}<a href="/plan?afford={{ afford_amount|urlencode }}#afford-h">{{ 'Another date or account'|tr(locale) }}</a></span></p>
+  {% if afford %}<p class="afford-answer is-{{ 'plan' if afford.verdict == 'after_income' else afford.verdict }}" role="status">{{ afford.headline|tr(locale) }} <span class="budget-afford-more">{% if afford_plan_url %}<a class="btn small" data-popup-open href="{{ afford_plan_url }}">{{ 'Plan this purchase'|tr(locale) }}</a> {% endif %}{# IV-11X: on the phone, the same what-if page Plan's Ahead card opens, filled in, coming back to Budget #}<a href="{{ ('/plan/scenarios?what=purchase&purchase=' ~ afford_amount|urlencode ~ '&return_to=%2Fbudget') if phone else ('/plan?afford=' ~ afford_amount|urlencode ~ '#afford-h') }}">{{ 'Another date or account'|tr(locale) }}</a></span></p>
   {% elif afford_error %}<p class="afford-answer is-no" role="status">{{ afford_error|tr(locale) }}</p>{% endif %}
 </div>
 {% endmacro %}

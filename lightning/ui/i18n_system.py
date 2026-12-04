@@ -1945,6 +1945,7 @@ SERVICES = {
     "{paid} of {n} paid · {amt} a month": "اتدفع {paid} من {n} · {amt} في الشهر",
     "Every month": "كل شهر",
     "Fixed bills and loans, before you spend a pound.": "فواتير وأقساط ثابتة، قبل ما تصرف جنيه.",
+    "{pct}% of your income, before you spend a pound.": "{pct}% من دخلك، قبل ما تصرف جنيه.",  # IV-11X
     "every month": "كل شهر",
     "Seen {n} month in a row": "اتشافت شهر ورا بعض",
     "Seen {n} months in a row": "اتشافت {n} شهور ورا بعض",
