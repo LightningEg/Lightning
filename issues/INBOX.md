@@ -48,3 +48,4 @@ Things seen, not yet planned. One line each: date, pillar, what and where (a pag
 - **From SMS leaves Add (capture, 2026-12-04, r53 F6):** reached from Add's empty paste, *From SMS* opens under Money with Back to Money, and says "Nothing is waiting for you." above an empty box.
 - **Two purchase questions (plan, 2026-12-04, IV-11T):** Budget's *Another date or account* still opens Plan's purchase sheet (`/plan?afford=`), while Plan's Ahead card asks on the what-if page; one of them goes in the Budget round.
 - **Fixed costs to income alone (plan, 2026-12-04, r52 F7):** phone Recurring ends with *Fixed costs to income 35.5%* alone in its card (A16: pair it).
+- **Fill wells empty (plan, 2026-12-04, r55):** on phone *Fill this month's budget* (What changed), some ticked-off rows (Food & groceries, Shopping) show an empty amount well beside a current limit.

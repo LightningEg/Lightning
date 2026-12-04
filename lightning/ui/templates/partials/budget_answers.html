@@ -1,9 +1,12 @@
 {# NF-12AR2/3 (r43 F3, F4): two answers under Budget's Lead on PC and phone. Where unused room goes at month end, from
    the Carryover setting (routes.budget.unspent_goes), with a link to change it; and Can I afford this?, answered here
    with Cash planning's own check (today, any account), its date and account choices one link away. #}
+{% macro unspent_text(unspent) %}{% if unspent.kind == 'none' %}{{ 'Room you don’t use this month stays in your accounts; next month starts from its plan.'|tr(locale) }}{% elif unspent.kind == 'all' %}{{ 'Room you don’t use carries into next month’s limits, and so does overspending.'|tr(locale) }}{% else %}{{ '{n} of {x} categories carry unused room into next month; the rest stays in your accounts.'|tr(locale, n=unspent.n, x=unspent.of) }}{% endif %}{% endmacro %}
+{# IV-11W (r55 P4): on the phone the rule sits at the foot of Budget, behind a "?" (budget_flexible.html), so the
+   answers lead #}
 {% macro budget_answers(unspent, afford, afford_amount, afford_error, afford_plan_url, month, phone=false) %}
 <div class="budget-answers{{ ' is-phone' if phone }}">
-  {% if unspent %}<p class="budget-unspent muted small">{% if unspent.kind == 'none' %}{{ 'Room you don’t use this month stays in your accounts; next month starts from its plan.'|tr(locale) }}{% elif unspent.kind == 'all' %}{{ 'Room you don’t use carries into next month’s limits, and so does overspending.'|tr(locale) }}{% else %}{{ '{n} of {x} categories carry unused room into next month; the rest stays in your accounts.'|tr(locale, n=unspent.n, x=unspent.of) }}{% endif %} <a href="/settings?section=budget">{{ 'Change it'|tr(locale) }}</a></p>{% endif %}
+  {% if unspent and not phone %}<p class="budget-unspent muted small">{{ unspent_text(unspent) }} <a href="/settings?section=budget">{{ 'Change it'|tr(locale) }}</a></p>{% endif %}
   <form method="get" action="/budget" class="budget-afford" role="search" aria-labelledby="budget-afford-h"><input type="hidden" name="month" value="{{ month }}">
     <label id="budget-afford-h" for="budget-afford-price">{{ 'Can I afford this?'|tr(locale) }}</label>
     <input id="budget-afford-price" name="afford" inputmode="decimal" class="money-input" value="{{ afford_amount }}" placeholder="{{ 'Price'|tr(locale) }}">
