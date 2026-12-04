@@ -52,6 +52,7 @@ Audits and reviews of a specific source snapshot. Active work lives in
 | r53 | [Add on the phone: a light journey (taps, words, flows)](11-phone-ux/r53-add-tab-light-journey/report.md) | 2026-12-04 | audit | none |
 | r54 | [Settings on the phone: a light journey (taps, words, flows)](11-phone-ux/r54-settings-light-journey/report.md) | 2026-12-04 | audit | none |
 | r55 | [Budget on the phone: the look (figures, colours, words)](11-phone-ux/r55-budget-look/report.md) | 2026-12-04 | audit | none |
+| r56 | [The deeper pages on the phone: Investments, Financial health, Zakat, Reports](11-phone-ux/r56-deeper-pages-look/report.md) | 2026-12-04 | audit | none |
 
 
 ## Create and maintain a report

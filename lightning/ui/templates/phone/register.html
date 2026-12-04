@@ -14,7 +14,8 @@
   <div id="balance-heading" class="phone-hero-label" role="heading" aria-level="2">{{ ("In this account" if account_held_value else "Balance")|tr(locale) }}</div>
   <div class="phone-lead">{{ (account_value if account_value is not none else account_balance)|money(False, 0) }} <small>{{ base if pocket_cash else account.currency }}</small></div>
   {% if account_held_value %}<p class="phone-hero-line">{{ fig.what_you_own.label }} {{ account_owned_value|money(False, 0) }} · Held for others {{ account_held_value|money(False, 0) }}</p>{% endif %}
-  {% if reg.hero_wells %}<div class="phone-wells"><div class="phone-well"><span>{{ ('In this month' if reg.hero_month else 'In')|tr(locale) }}</span><b class="{{ 'pos' if reg.hero_in }}"><bdi class="fig">{{ reg.hero_in|amount_role('total', reg.hero_in != 0) }}</bdi></b></div><div class="phone-well"><span>{{ ('Out this month' if reg.hero_month else 'Out')|tr(locale) }}</span><b><bdi class="fig">{{ reg.hero_out|amount_role('total', reg.hero_out != 0) }}</bdi></b></div></div>{% endif %}
+  {# IV-11Y (r56 F5): a month with nothing in or out shows no wells of 0. #}
+  {% if reg.hero_wells and (reg.hero_in or reg.hero_out) %}<div class="phone-wells"><div class="phone-well"><span>{{ ('In this month' if reg.hero_month else 'In')|tr(locale) }}</span><b class="{{ 'pos' if reg.hero_in }}"><bdi class="fig">{{ reg.hero_in|amount_role('total', reg.hero_in != 0) }}</bdi></b></div><div class="phone-well"><span>{{ ('Out this month' if reg.hero_month else 'Out')|tr(locale) }}</span><b><bdi class="fig">{{ reg.hero_out|amount_role('total', reg.hero_out != 0) }}</bdi></b></div></div>{% endif %}
 </section>
 {% else %}<h1>{{ 'Transactions'|tr(locale) }}</h1>{% endif %}
 {% endblock %}

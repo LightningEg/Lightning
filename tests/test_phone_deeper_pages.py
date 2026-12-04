@@ -1,0 +1,90 @@
+"""IV-11Y (r56, the owner's deeper pages round): Investments, Financial health, Zakat and the money report say each
+thing once, tone bars by meaning, and every page they open has a way back without the PC's tabs."""
+from __future__ import annotations
+
+import re
+
+import pytest
+from fastapi.testclient import TestClient
+
+from lightning.bootstrap import build
+from lightning.samples import load_mohab_2026
+from lightning.ui.phone.router import mount_phone
+from lightning.ui.web import create_app
+
+BACK = r'class="phone-back" href="{href}"><svg[^>]*>.*?</svg><span>{label}</span>'
+
+
+def _phone(c):
+    app = create_app(c)
+    mount_phone(app)
+
+    async def as_phone(scope, receive, send):
+        if scope["type"] == "http":
+            scope.setdefault("state", {})["phone"] = True
+        await app(scope, receive, send)
+    return TestClient(as_phone)
+
+
+@pytest.fixture
+def phone(tmp_path, monkeypatch):
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-12-04")
+    monkeypatch.setenv("LIGHTNING_PRICES_OFFLINE", "1")
+    c = build(tmp_path / "t.db")
+    load_mohab_2026(c)
+    yield _phone(c)
+    c.db.close()
+
+
+def _text(html: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))
+
+
+def test_investments_is_shorter_and_answer_first(phone):
+    """P1: month names on the chart, no zero parts, the why behind "?", no horizon of one Unassigned bar, no PC note."""
+    html = phone.get("/investments?return_to=%2Fmoney").text
+    chart = html[html.index('class="chart-x"'):]
+    assert re.search(r'%">(Jul|Aug|Sep|Oct|Nov|Dec)<', chart[:800])
+    changed = html[html.index('id="what-changed"'):html.index("</section>", html.index('id="what-changed"'))]
+    assert not re.search(r'<bdi class="fig">[+−-]?0</bdi>', changed)
+    assert "Prices missing:" not in html and "These prices are old" not in _text(changed).split("Net gain or loss")[0]
+    assert "Rebalancing and the planner are best on your PC." not in html
+    assert "Intended horizon" not in html          # every holding is Unassigned in the sample
+    css = open("lightning/ui/static/phone.css", encoding="utf-8").read()
+    assert "html.phone .phone-appbar .phone-back:not(#_) { flex-shrink: 20; }" in css
+
+
+def test_financial_health_tones_by_meaning_and_says_it_once(phone):
+    """P2 (A03): bars wear their tone; what needs you is in the hero once; the Reserves/Limits tabs stay off from Money."""
+    html = phone.get("/financial-health?return_to=%2Fmoney").text
+    assert 'id="hn-head"' not in html
+    assert _text(html).count("Emergency fund is outside your limit") <= 1
+    assert re.search(r'health-meter-track" aria-hidden="true"><i class="tone-over"', html)
+    assert "section-tabs" not in html
+    css = open("lightning/ui/static/phone.css", encoding="utf-8").read()
+    assert ".phone-bar-track.health-meter-track i { background: var(--tone); }" in css
+
+
+def test_zakat_shows_its_answer_once_and_goes_back_to_money(phone):
+    """P3: no zero parts, Zakat due not twice, Back to Money and no PC tabs when opened directly."""
+    html = phone.get("/zakat").text
+    assert re.search(BACK.format(href="/money", label="Money"), html)
+    assert ">Held for others<" not in html
+    counts = html[html.index('id="zakat-counts-head"'):]
+    assert not re.search(r"<b[^>]*>0</b>", counts.split("</section>")[0])
+
+
+def test_report_names_its_savings_rate_period(phone):
+    """P4: no orphan holdings line; the savings rate carries its dates."""
+    html = phone.get("/money/report?period=last_month").text
+    assert '<p class="phone-sheet-sub">Holdings valued at cost' not in html
+    if "Savings rate" in html:
+        assert re.search(r"Savings rate<small>[^<]+</small>", html)
+
+
+def test_small_faults_on_the_one_tap_pages(phone):
+    """P5: Dividends opened as a page goes back to Investments; a quiet account shows no wells of 0."""
+    html = phone.get("/investments/report-detail?kind=dividends&from=2026-01-01&to=2026-12-04").text
+    assert re.search(BACK.format(href="/investments", label="Investments"), html)
+    assert ">Currencies<" not in html.split("<main", 1)[-1].split("phone-tabbar")[0]
+    assert 'class="phone-form phone-section phone-price-form"' in phone.get("/investments/prices").text

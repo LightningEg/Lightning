@@ -44,7 +44,8 @@ def test_first_day_month_boundary_and_ownership(c, phone):
         assert (s.start, s.end, s.money_in, s.money_out, s.change) == ("2026-09-30", end, 70, out, change)
         assert s.investing_result == (50 if end == "2026-10-02" else 0)
         if end == "2026-10-01":
-            assert "Holdings valued at cost" in page and "Index fund" in page
+            # IV-11Y (r56 F4): it sits behind the investing result's "?", so it is in the screen, not the visible text
+            assert any("Index fund" in name for name in s.at_cost)
     assert c.reporting.account_balance(bank.id, "2026-10-01") == 1445
     assert c.position.at("2026-10-01").net_worth == 1145
     all_time = phone.get("/money/report?period=all").context["screen"]
