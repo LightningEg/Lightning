@@ -59,8 +59,9 @@
 {% if s.state == 'overspent' %}{% set verdict, vclass = 'Over.', 'is-bad' %}{% set line = '{amt} more is promised than your free cash.'|tr(locale, amt=(-s.safe)|money) %}
 {% else %}{% set verdict, vclass = ('Ahead of pace.' if s.meter and s.meter.ahead else 'On pace.' if s.meter else ''), ('is-bad' if s.meter and s.meter.ahead else 'is-good') %}
 {# r40: the daily figure is Budget's everyday money, not Safe to spend split by day, so it opens Budget (C11.1). #}
-{% if s.per_day is not none and s.per_day_to_payday %}{% set line = 'About {amt} a day until payday on {sa}.'|tr(locale, amt=s.per_day|money, sa=s.until) %}
-{% elif s.per_day is not none %}{% set line = 'About {amt} a day for {n} days.'|tr(locale, amt=s.per_day|money, n=s.per_day_days) %}
+{# IV-11S (r51 P3): the line names Budget's figure, so it never reads as Safe to spend by the day; payday is said once, in the greeting. #}
+{% if s.per_day is not none and s.per_day_to_payday %}{% set line = '{label}: about {amt} a day.'|tr(locale, label=fig.everyday_left.label, amt=s.per_day|money) %}
+{% elif s.per_day is not none %}{% set line = '{label}: about {amt} a day for {n} days.'|tr(locale, label=fig.everyday_left.label, amt=s.per_day|money, n=s.per_day_days) %}
 {% elif s.until %}{% set line = 'On top of your plan until {sa}.'|tr(locale, sa=s.until) %}
 {% else %}{% set line = 'From free cash, after what is promised over the next 3 months.'|tr(locale) %}{% endif %}{% endif %}
 {% macro rung(label, value, fig_key) -%}
@@ -102,7 +103,7 @@
 {% if s.todo %}
 <section class="phone-section is-rose phone-todo" aria-labelledby="todo-heading">
   <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><span class="phone-head-text"><h2 id="todo-heading">{{ 'To do'|tr(locale) }}</h2><small>{{ ('1 thing needs you' if s.todo_total == 1 else '{n} things need you')|tr(locale, n=s.todo_total) }}</small></span>{% if s.todo_total > s.todo|length %}<a class="phone-quiet" href="/todo">{{ 'All {n}'|tr(locale, n=s.todo_total) }}{{ chevron() }}</a>{% endif %}</header>
-  <div class="phone-rows">{{ todo_rows(s.todo) }}</div>
+  <div class="phone-rows">{{ todo_rows(s.todo, '/home') }}</div>
 </section>
 {% endif %}
 <section class="phone-section phone-latest" aria-labelledby="latest-heading">

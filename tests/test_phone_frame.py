@@ -483,3 +483,30 @@ def test_a_page_money_opens_keeps_money_chosen_its_own_title_and_no_foreign_tabs
         assert 'class="phone-back" href="/money"' in html and f'<span class="phone-appbar-title">{title}</span>' in html, path
         assert "plan-tabs-bar" not in html, path
     assert "Financial health" not in client.get("/plan/reserves").text.split("<main", 1)[0]   # its title was wrong
+
+
+def test_a_job_home_opens_keeps_home_chosen_and_comes_back_to_it(phone):
+    """IV-11S (r51 P2): To do's rows and the Pay sheet are jobs started on Home: the page keeps Home chosen, its Back
+    says Home, and the Plan slot's tabs stay away. A plan item's ``back`` counts as where it was opened from."""
+    client = phone
+    home = client.get("/home").text
+    todo = home.split('class="phone-section is-rose phone-todo"', 1)[1].split("</section>", 1)[0]
+    links = re.findall(r'class="phone-row phone-todo-row[^"]*"(?: data-popup-open)? href="([^"]+)"', todo)
+    assert links and all("return_to=/home" in h or "back=" in h for h in links), links
+    assert all(h.index("return_to") < h.index("#") for h in links if "#" in h and "return_to" in h), links
+    pay = next(h for h in re.findall(r'href="(/plan/items/\d+/pay\?[^"]+)"', home))
+    for path in (pay.replace("&amp;", "&"), "/payday?return_to=/home"):
+        html = client.get(path).text
+        bar = html.split('<nav class="phone-tabbar"', 1)[1]
+        assert 'href="/home" aria-current="page"' in bar.replace('class="phone-tab is-chosen" ', '') or \
+            'href="/" aria-current="page"' in bar.replace('class="phone-tab is-chosen" ', ''), path
+        assert re.search(r'class="phone-back" href="/(home)?"><svg[^>]*>.*?</svg><span>Home</span>', html, re.S), path
+        assert "plan-tabs-bar" not in html, path
+
+
+def test_a_nile_fill_labels_itself_in_the_card_colour_so_it_reads_in_every_theme():
+    """IV-11S (r51 P1): in a theme Nile is the ink, so a fixed white label vanished on dark themes (Pay at night)."""
+    from pathlib import Path
+    css = (Path(__file__).resolve().parents[1] / "lightning" / "ui" / "static" / "phone.css").read_text(encoding="utf-8")
+    assert not re.findall(r"background: var\(--c-nile\)[^}]*?(?<![-\w])color: ?#fff\b", css, re.I)
+    assert "--c-on-nile: var(--theme-card)" in css and "--c-on-nile: #FFFFFF" in css

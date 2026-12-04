@@ -2,7 +2,7 @@
 
 Date: 2026-12-04 · Author/reviewer: Claude
 Repository: app · Reviewed commit: f7aef52bf992db6f218a396828d03ff061904ed2
-Code: r51 · Pillar: everywhere · Status: audited; waiting for the owner's pick of P1–P5
+Code: r51 · Pillar: everywhere · Status: owner picked P1, P2, P3, P5; P4 kept as is (IV-11S)
 
 This is the second round of the owner's phone polish pass. The owner direction and the method are the same as [r50](../r50-money-tab-light-journey/report.md) (Money), and so is the tap budget: daily tasks on opening or 1 tap, weekly and monthly in 2, occasional ones in 3. Home's own rule is guideline C11.1: "Am I OK today, and what do I do next?" in one glance, at most 1.2 screens, at most 8 figures, and the first Latest row above 600 px.
 
@@ -58,3 +58,4 @@ The phone app ran on a dummy profile with the sample household (`/demo`), at 390
 ## Dated follow-ups
 
 - 2026-12-04: filed; waiting for the owner's pick of P1–P5.
+- 2026-12-04: the owner picked P1, P2, P3 and P5. On P4, Home keeps its length and guideline C11.1's length rule changes to match. Built as IV-11S on `claude/phone-home-light-journey`.

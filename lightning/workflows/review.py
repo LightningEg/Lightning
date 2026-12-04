@@ -255,8 +255,12 @@ class ReviewInbox:
                             "detail": f"{fmt(sum(i['remaining'] for i in issues), 0)} {account.currency} still unmatched"
                                       + (f"; {suggested} have a suggested bank receipt." if suggested else "."),
                             "href": f"/deposits/{account.id}#interest-receipts", "priority": 1, "action": "Review",
-                            "glance": glance(name, "Match", sum(i["remaining"] for i in issues),
-                                             "1 to match" if len(issues) == 1 else "{n} to match", len(issues))}
+                            # IV-11S (r51 P5): the job in plain words; "arrived" only when a bank receipt is found.
+                            "glance": glance(name, "Confirm" if suggested else "Check",
+                                             sum(i["remaining"] for i in issues),
+                                             ("interest arrived" if len(issues) == 1 else "{n} interest payments arrived")
+                                             if suggested else ("interest to check" if len(issues) == 1
+                                                                else "{n} interest payments to check"), len(issues))}
                     if suggested:
                         item["post"] = {"href": f"/deposits/{account.id}/certificates/{certificate_id}/interest/match-all",
                                         "label": "Match all suggested"}
