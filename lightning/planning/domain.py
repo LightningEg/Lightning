@@ -407,6 +407,12 @@ class CashForecast:
         return next((m for m in self.months if m.closing < 0), None)
 
     @property
+    def due_before_payday(self) -> Decimal:
+        """IV-11T (r52 F1): what leaves before payday, bills and loans plus the gam'eya instalments Safe to spend takes
+        off, so the phone's Due before payday and its "you keep" add up."""
+        return self.payments_before_income_total + self.taken_off("Gam'eya instalments before next income")
+
+    @property
     def lowest(self) -> ForecastMonth | None:
         return min(self.months, key=lambda m: m.closing) if self.months else None
 

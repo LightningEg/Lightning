@@ -27,7 +27,7 @@ def _phone_cash(c, f, next_payments, late, position, day) -> dict:
     # IV-11T (r52 F1): the gam'eya instalments Safe to spend takes off are due before payday too, so they are in the
     # hero's figure and the list, and "you keep" adds up.
     gameya_part = f.taken_off(GAMEYA_BEFORE_PAYDAY)
-    due = f.payments_before_income_total + gameya_part
+    due = f.due_before_payday
     from_free_cash = f.taken_off(label("payments_before_next_income"), label("bill_reserve_coverage"), GAMEYA_BEFORE_PAYDAY)
     keep = f.free_cash_after(from_free_cash)
     covered = from_free_cash == ZERO or keep >= ZERO
@@ -81,7 +81,7 @@ def _phone_cash(c, f, next_payments, late, position, day) -> dict:
 
     # The hero's sentences: how many, whether free cash covers them, whether any are late. `repeat` marks the ones
     # Before payday's header and the hero's "Covered." already say (owner, 2026-12-02: only what is new there).
-    count = len(f.payments_before_income) + len(circles)
+    count = len(f.payments_before_income) + len(circles)  # not money: a count
     if due_now and not count:
         lines = []  # The list already shows what needs paying today.
     elif until:

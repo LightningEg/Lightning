@@ -129,7 +129,7 @@
     {# Lowest point ahead only when it is not Safe to spend again (the hero's "you keep" already says it). #}
     {% set low = f.lowest and not f.lowest_repeats_safe_to_spend %}{% set title = fig.lowest_point_ahead.label if low else 'The months ahead'|tr(locale) %}
     {% set row %}<span>{{ title }}{% if f.lowest %}<small>{{ f.lowest.month if low else 'Lowest in {month}: your safe to spend'|tr(locale, month=f.lowest.month) }}</small>{% endif %}</span>{% if low %}<b class="fig">{{ f.lowest.closing|money(False, 0) }}</b>{% endif %}<span class="phone-chevron" aria-hidden="true">{{ chevron() }}</span>{% endset %}
-    {% call sheet(title, row) %}
+    {% call sheet('Where cash is heading'|tr(locale), row) %}
       {% if f.first_short_month %}<p class="flash error">{{ 'Runs short in {month}: the month ends below your reserves'|tr(locale, month=f.first_short_month.month) }}</p>{% endif %}
       {{ trend(p.heading, 'Free cash at past month ends, then the forecast', 'Plan', 180) }}
       <div class="phone-rows">{% for r in p.flows %}

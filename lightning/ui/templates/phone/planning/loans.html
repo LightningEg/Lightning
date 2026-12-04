@@ -44,9 +44,9 @@
   <div class="phone-gameya-grid" role="img" aria-label="{{ '{paid} of {n} paid; your turn is {turn}'|tr(locale, paid=g.paid, n=g.members, turn=g.my_turn) }}">{% for k in range(1, g.members + 1) %}<i class="{{ 'is-mine' if k == g.my_turn else 'is-paid' if k <= g.paid else '' }}"></i>{% endfor %}</div>
   <p class="phone-loan-ends"><small>{{ '{paid} of {n} paid · {amt} a month'|tr(locale, paid=g.paid, n=g.members, amt=g.installment|money(False, 0)) }}</small>{% if g.next_date %}<small>{{ 'Next {date}'|tr(locale, date=g.next_date|day_label(locale)) }}</small>{% endif %}</p>
 </section>{% endfor %}
-{% if debt_tiles %}<div class="phone-rows phone-section" data-loan-ratios>
+{% if debt_tiles %}<div class="phone-rows phone-section">
   {% set row %}<span>{{ 'How your debt compares'|tr(locale) }}</span><span class="phone-chevron" aria-hidden="true">{{ chevron() }}</span>{% endset %}
-  {% call sheet('How your debt compares'|tr(locale), row) %}<div class="phone-rows">{% for s in debt_tiles %}<a class="phone-row" href="{{ s.href }}"><span>{{ s.label }}{% if s.sub %}<small>{{ s.sub }}</small>{% endif %}</span><b>{{ rate(s.value) ~ '%' if s.value is not none else (s.empty or '—') }}</b></a>{% endfor %}</div>{% endcall %}
+  {% call sheet('How your debt compares'|tr(locale), row) %}<div class="phone-rows" data-loan-ratios>{% for s in debt_tiles %}<a class="phone-row" href="{{ s.href }}"><span>{{ s.label }}{% if s.sub %}<small>{{ s.sub }}</small>{% endif %}</span><b>{{ rate(s.value) ~ '%' if s.value is not none else (s.empty or '—') }}</b></a>{% endfor %}</div>{% endcall %}
 </div>{% endif %}
 <div class="phone-two-actions"><a class="btn" data-popup-open href="/plan/purchases/new">{{ 'Bought in instalments'|tr(locale) }}</a><a class="btn primary" data-popup-open href="/plan/items/new?kind=LOAN">{{ 'Add loan'|tr(locale) }}</a></div>
 {% endblock %}
