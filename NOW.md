@@ -2,7 +2,7 @@
 
 ## Claimed
 
-Reserved codes: r56 (Claude, phone deeper pages round)
+Reserved codes: none
 
 | Who | Work | Files | Since |
 |---|---|---|---|
