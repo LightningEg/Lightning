@@ -150,7 +150,10 @@ class InvestmentService:
         """Posted source transactions behind a portfolio report detail."""
         if kind == "flows":
             return self.money_added_transactions(start, end)
-        type_filter = ("t.type='DIV'" if kind == "dividends" else
+        # Dividends and interest: a DIV, or income booked to the dividend or interest category (a certificate's
+        # interest arrives as IN), the same rows Income collected adds up (r56 inbox).
+        income = "(t.type='DIV' OR c.code IN ('EXP.INVEST.DIVIDEND','EXP.INVEST.INTEREST'))"
+        type_filter = (income if kind == "dividends" else
                        "t.type='SEL'" if kind == "sales" else
                        "(t.type IN ('SEL','DIV') OR c.code IN ('EXP.INVEST.DIVIDEND','EXP.INVEST.INTEREST') OR "
                        "(c.code='EXP.INVEST.FEES' AND le.account_id IN (SELECT id FROM accounts "
@@ -159,7 +162,7 @@ class InvestmentService:
                        "t.type IN ('BUY','SEL','TRF','IN','OUT','ADJ')")
         return self.db.all(
             "SELECT DISTINCT t.id,t.ref,t.date,t.type,t.description,t.counterparty, "
-            "CASE WHEN t.type='DIV' THEN (SELECT COALESCE(SUM(le2.amount_base_e6),0) "
+            "CASE WHEN t.type='DIV' OR c.code IN ('EXP.INVEST.DIVIDEND','EXP.INVEST.INTEREST') THEN (SELECT COALESCE(SUM(le2.amount_base_e6),0) "
             "FROM ledger_entries le2 WHERE le2.transaction_id=t.id AND le2.amount_base_e6>0) "
             "ELSE NULL END AS amount_base_e6 "
             "FROM transactions t JOIN ledger_entries le ON le.transaction_id=t.id "
