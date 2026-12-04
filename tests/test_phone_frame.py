@@ -156,7 +156,8 @@ def test_a_profile_can_be_created_where_hard_links_are_refused(tmp_path, monkeyp
 
 def test_settings_on_the_phone_leads_to_pairing_sms_and_the_profile(phone):
     html = phone.get("/settings").text
-    assert 'href="/profiles/devices"' in html and 'href="/sms"' in html and 'href="/profiles"' in html
+    # IV-11V: Settings' pages come back to Settings, so each link names it
+    assert 'href="/profiles/devices?return_to=%2Fsettings"' in html and 'href="/sms?return_to=%2Fsettings"' in html and 'href="/profiles?return_to=%2Fsettings"' in html
     assert '<table' not in html and 'phone-row' in html  # Settings itself is rows, not a stacked table (IV-11M8, mockup v2.0: phone rows)
     assert "Pair a PC" in phone.get("/profiles/devices").text
 
@@ -176,9 +177,9 @@ def test_one_navigation_the_app_bar_title_is_plain_text_and_every_old_menu_page_
         assert f'href="{href}"' in money, href  # Money reaches every page More used to reach; the analysis is its Reports card (IV-11R)
     for href in tabs:
         assert f'href="{href}"' in phone.get("/").text
-    assert 'href="/profiles"' in phone.get("/settings").text  # Profile and lock, from Settings
+    assert 'href="/profiles?return_to=%2Fsettings"' in phone.get("/settings").text  # Profile and lock, from Settings
     for path in ("/rules", "/categories", "/counterparties", "/checks"):
-        assert f'href="{path}"' in phone.get("/settings").text  # Settings destinations remain reachable
+        assert f'href="{path}?return_to=%2Fsettings"' in phone.get("/settings").text  # Settings destinations remain reachable
     assert 'class="phone-back"' in phone.get("/review").text
 
 
@@ -304,7 +305,7 @@ def test_phone_settings_use_more_instead_of_five_tabs(phone):
     assert 'href="/settings"' in money  # Settings sits behind Money; its own page leads to the rest
     settings = phone.get("/settings").text
     for path in ("/rules", "/categories", "/counterparties", "/checks"):
-        assert f'href="{path}"' in settings
+        assert f'href="{path}?return_to=%2Fsettings"' in settings  # IV-11V: and they come back to Settings
 
 
 def test_budget_category_returns_to_budget_and_leads_with_register(phone):
