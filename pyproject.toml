@@ -18,9 +18,10 @@ addopts = "-q"
 
 [tool.ruff]
 # Checked by `ruff check lightning tools` in .github/workflows/pr-checks.yml (version pinned in requirements/lint.lock).
-# Unused imports, names defined twice and unused variables only: each was a real slip (IT-1J).
+# All of Pyflakes (F: unused or undefined names, repeated dictionary keys such as a translation defined twice),
+# mutable defaults (B006), syntax errors (E9) and Pylint's errors (PLE).
 [tool.ruff.lint]
-select = ["F401", "F811", "F841"]
+select = ["F", "B006", "E9", "PLE"]
 
 # ---------------------------------------------------------------------------
 # Architecture rules, checked by `lint-imports` (and by tests/test_architecture.py)

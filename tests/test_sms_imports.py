@@ -610,3 +610,39 @@ def test_a_debit_far_from_the_estimate_is_not_offered_as_the_purchase(c, setup):
     assert near(accounts["cib"].id, "2026-12-08", Decimal("-655")) == []
     assert near(accounts["cib"].id, "2026-11-02", Decimal("-655")) == []
     assert near(accounts["wallet"].id, "2026-11-08", Decimal("-655")) == []
+
+
+IMPOSSIBLE_CLOCK = "تم خصم 147.87 EGP من بطاقة الخصم المباشر رقم 1234 عند SHOP يوم 06/10/26 الساعه {clock}"
+
+
+@pytest.mark.parametrize("clock", ["24:05", "23:60", "99:99"])
+def test_an_impossible_clock_reads_at_the_arrival_time(clock):
+    """Review B1: a clock past 23:59 used to raise, and the one message stopped every later read."""
+    found = parse_sms(IMPOSSIBLE_CLOCK.format(clock=clock), received=datetime(2026, 10, 6, 9, 30))
+    assert found is not None and found.when == "2026-10-06T09:30"
+
+
+def test_one_message_that_fails_never_stops_the_rest(c, setup, monkeypatch):
+    import lightning.sms_imports as sms
+    _known(c, setup)
+    real = sms.parse_sms
+    monkeypatch.setattr(sms, "parse_sms", lambda text, **kw: (_ for _ in ()).throw(ValueError("odd"))
+                        if "BROKEN" in text else real(text, **kw))
+    messages = [("NBE", "BROKEN " + NBE_BUY, datetime(2026, 10, 6, 11, 0)), ("NBE", NBE_BUY, datetime(2026, 10, 6, 11, 5))]
+    result = c.sms_imports.read(messages, cursor_ms=1)
+    assert result["staged"] and result["unread"] == 1 and c.settings.get(sms.LAST_READ_KEY) == "1"
+    assert c.sms_imports.read(messages)["skipped"] == 2  # the broken one is not read again
+
+
+def test_bank_patterns_never_raise_on_odd_text():
+    """Odd clocks, dates and amounts spliced into real samples: each reads as a row or as nothing, never an error."""
+    import random
+    rng = random.Random(20261204)
+    pieces = ["24:05", "00:00", "99:99", "31/02/26", "00/00/00", "29-02-2025", "13-45", "0.00", "9" * 30,
+              "1,2,3", "EGP", "USD", "٠٦/١٠/٢٦", "ـ", "‏", "", "-5", "1e9"]
+    texts = [s["text"] for s in SAMPLES["samples"]] + SAMPLES["unreadable"]
+    for _ in range(3000):
+        words = rng.choice(texts).split(" ")
+        for _ in range(rng.randint(1, 3)):
+            words[rng.randrange(len(words))] = rng.choice(pieces)
+        parse_sms(" ".join(words), sender=rng.choice(["NBE", "CIB", "Shared", ""]), received=datetime(2026, 3, 1, 8))

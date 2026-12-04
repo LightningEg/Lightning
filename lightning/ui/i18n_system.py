@@ -435,7 +435,6 @@ SENTENCES = {
     "{n} rule": "{n} قاعدة",
     "{n} month": "{n} شهر",
     "{n} active": "{n} شغّال",
-    "{n} payments": "{n} دفعات",
     "{n} transactions": "{n} معاملات",
     "{n} transaction": "{n} معاملة",
     "{n} holdings": "{n} حيازات",
@@ -854,7 +853,6 @@ TEMPLATES = {
     "Discard this import? Nothing from {name} is posted. You can import the file again later.": "تلغي الاستيراد ده؟ ولا حاجة من {name} هتتسجل. تقدر تستورد الملف تاني بعدين.",
     "Testing sources…": "بيختبر المصادر…",
 
-    "{n} prices to {date}": "{n} أسعار لحد {date}",
     "{n} price to {date}": "سعر لحد {date}",
     "Downloading…": "بينزّل…",
     "Fetching prices…": "بيجيب الأسعار…",
@@ -1151,7 +1149,6 @@ TEMPLATES = {
     "{a} {label} It is left out of {b}.": "{a} مش بتتحسب في {b}.",
     "Reached": "اتحقق",
     "On plan": "على الخطة",
-    "{a} over": "{a} زيادة",
     "{a} left": "فاضل {a}",
     "{a} to go": "فاضل {a}",
     "See details": "شوف التفاصيل",

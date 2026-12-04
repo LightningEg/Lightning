@@ -45,7 +45,7 @@
   {% if rate_history %}<div class="phone-rows">{% for when, rate in rate_history|reverse %}<form class="phone-row" method="post" action="/investments/risk-free-rate"><input type="hidden" name="action" value="remove"><input type="hidden" name="day" value="{{ when.isoformat() }}"><input type="hidden" name="return_to" value="{{ back_to }}"><input type="hidden" name="__session" value="{{ session }}"><span>{{ when.isoformat() }}<small>{{ '%.2f'|format(rate * 100) }}%</small></span><button class="btn small">{{ 'Remove'|tr(locale) }}</button></form>{% endfor %}</div>{% endif %}
   <form method="post" action="/investments/risk-free-rate" class="phone-form"><input type="hidden" name="return_to" value="{{ back_to }}"><input type="hidden" name="__session" value="{{ session }}">
     <label>{{ 'From'|tr(locale) }}<input type="date" name="day" value="{{ day }}" required></label>
-    <label>{{ 'Yearly rate (%)'|tr(locale) }}<input name="percent" inputmode="decimal" placeholder="27.5" required></label>
+    <label>{{ 'Yearly return (%)'|tr(locale) }}<input name="percent" inputmode="decimal" placeholder="27.5" required></label>
     <button class="btn primary phone-save">{{ 'Save rate'|tr(locale) }}</button></form>
   {% endcall %}{% endif %}
   {% set moves = (j.up or 0) + (j.down or 0) %}

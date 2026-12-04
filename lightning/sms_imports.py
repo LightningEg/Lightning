@@ -105,7 +105,9 @@ def _when(day: str | None, clock: str | None, received: datetime, *, month_first
     message has none. A date without a year is the latest one not after the message arrived."""
     hour, minute = received.hour, received.minute
     if clock:
-        hour, minute = (int(p) for p in clock.split(":"))
+        typed = tuple(int(p) for p in clock.split(":"))
+        if 0 <= typed[0] <= 23 and 0 <= typed[1] <= 59:  # 24:05 is no time: the arrival time instead
+            hour, minute = typed
     if day:
         parts = [int(p) for p in re.split(r"[/-]", day)]
         try:
@@ -483,14 +485,19 @@ class SmsImportService:
             exact.add(mark)
             (texts if mark == fp else stamped).add(fp)
             seen.append(mark)
-            found = parse_sms(text, sender=sender, received=received)
-            if found is not None:
-                found = replace(found, text=" ".join(text.split())[:MAX_TEXT])
-            if found is not None and found.currency:  # NF-7AK3: pounds at the purchase day's rate, the dollars kept
-                converted = pounds(self.db, found.currency, found.amount, found.when[:10])
-                # No rate near that day: kept for the person to enter, as before (IV-7AJ).
-                found = None if converted is None else replace(
-                    found, amount=converted[0], paid=f"{found.currency} {format(found.amount, 'f')}", sure=False)
+            try:  # one message the patterns cannot read must never stop every later read (review B1)
+                found = parse_sms(text, sender=sender, received=received)
+                if found is not None:
+                    found = replace(found, text=" ".join(text.split())[:MAX_TEXT])
+                if found is not None and found.currency:  # NF-7AK3: pounds at the purchase day's rate, dollars kept
+                    converted = pounds(self.db, found.currency, found.amount, found.when[:10])
+                    # No rate near that day: kept for the person to enter, as before (IV-7AJ).
+                    found = None if converted is None else replace(
+                        found, amount=converted[0], paid=f"{found.currency} {format(found.amount, 'f')}", sure=False)
+            except (ValueError, ArithmeticError, IndexError):
+                unread.append({"id": mark, "sender": sender[:40], "text": text[:MAX_TEXT],
+                               "received": received.isoformat(timespec="minutes")})
+                continue
             if found is not None and sender:
                 banks.add(sender[:40])
             if found is None:

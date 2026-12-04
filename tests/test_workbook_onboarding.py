@@ -420,3 +420,13 @@ def test_either_workbook_goes_to_its_own_review_from_either_page(c, tmp_path):  
     assert wrong.status_code == 200 and 'Coming in' in wrong.text and 'no Entries sheet' not in wrong.text
     wrong = client.post('/exports/import', files={'workbook': ('starter.xlsx', starter)})  # a starter on the full page
     assert wrong.status_code == 200 and 'Unsupported sheet' not in wrong.text and 'not one of Lightning' not in wrong.text
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-16"])
+def test_a_sheet_part_that_declares_entities_is_refused_in_any_encoding(encoding):
+    """Review S4: a UTF-16 part hid <!DOCTYPE from the byte check, and its entities expanded."""
+    from lightning.workflows.workbook_import import _xml
+    bomb = ('<?xml version="1.0" encoding="%s"?><!DOCTYPE a [<!ENTITY x "xxxxxxxxxx"><!ENTITY y "&x;&x;&x;">]>'
+            '<a>&y;</a>' % encoding).encode(encoding)
+    with pytest.raises(ValueError, match="entities"):
+        _xml(bomb)
