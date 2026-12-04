@@ -55,6 +55,7 @@ DETOURS = {
     "Zakat": ("Money", "Zakat"),                                  # Money's places, when Zakat is on
     "Set a plan for September 2026": ("/budget?month=2026-09", "Make my plan"),  # the new Budget's no-plan step leads to the plan form
     "Needs you": ("/needs-you",),                                  # Home's To do names three rows; See all opens this whole list
+    "Open gam'eya": (),                                            # Money's gam'eya row opens the circle itself (IV-11Z, r57)
     "Imported activity needs a decision": ("/activity?tab=review", "Finish the import"),  # Activity's To review card (3AY8)
 }
 # Home names no account (3AY6): the accounts the PC lists in its sidebar are reached through Money, then its Accounts

@@ -22,9 +22,20 @@
   <div class="phone-rows">{% set type_names = {'Account': 'Accounts', 'Person': 'People', 'Counterparty': 'Payees', 'Category': 'Categories', 'Reserve': 'Reserves', 'Investment': 'Investments', 'Tag': 'Tags'} %}{% for r in money %}{% if loop.first or r.kind != loop.previtem.kind %}<h3>{{ type_names.get(r.kind, r.kind)|tr(locale) }}</h3>{% endif %}<a class="phone-row" href="{{ r.href }}"><span>{{ r.label|tr(locale) if r.kind == 'Category' else r.label }}{% if r.context %}<small>{{ r.context|tr(locale) }}</small>{% endif %}</span><b>{{ chevron() }}</b></a>{% endfor %}</div>
 </section>
 {% endif %}
-{% if pages %}
+{# IV-11Z (r57 F4): before typing, the payees you pay most are one tap from their answer; every page waits folded
+   under All pages instead of a second menu of fifteen rows. #}
+{% if not query and suggest %}
+<section class="phone-section" aria-labelledby="search-suggest">
+  <header class="phone-section-head"><h2 id="search-suggest">{{ 'Payees'|tr(locale) }}</h2></header>
+  <div class="phone-rows">{% for name in suggest %}<a class="phone-row" href="/search?q={{ name|urlencode }}"><span>{{ name }}</span><b>{{ chevron() }}</b></a>{% endfor %}</div>
+</section>
+{% endif %}
+{% macro page_rows() %}<div class="phone-rows">{% for r in pages %}<a class="phone-row" href="{{ r.href }}"{% if r.action == 'privacy' %} data-privacy-toggle{% endif %}><span>{{ r.label|tr(locale) }}{% if r.context %}<small>{{ r.context|tr(locale) }}</small>{% endif %}</span><b>{{ chevron() }}</b></a>{% endfor %}</div>{% endmacro %}
+{% if pages and not query %}
+<details class="phone-more phone-section search-all-pages"><summary>{{ 'All pages'|tr(locale) }}</summary>{{ page_rows() }}</details>
+{% elif pages %}
 <section class="phone-section" aria-labelledby="search-pages">
   <header class="phone-section-head"><h2 id="search-pages">{{ 'Pages and actions'|tr(locale) }}</h2></header>
-  <div class="phone-rows">{% for r in pages %}<a class="phone-row" href="{{ r.href }}"{% if r.action == 'privacy' %} data-privacy-toggle{% endif %}><span>{{ r.label|tr(locale) }}{% if r.context %}<small>{{ r.context|tr(locale) }}</small>{% endif %}</span><b>{{ chevron() }}</b></a>{% endfor %}</div>
+  {{ page_rows() }}
 </section>
 {% endif %}

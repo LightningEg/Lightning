@@ -1,8 +1,10 @@
 {# A gam'eya on a phone (guideline Part C): the balance first, then what to record, one column, soft wells at 48,
    Save full width. The same fields and checks as the PC page (gameya/detail.html); the service does the work. #}
 {% extends "base.html" %}
+{% from "phone/partials/tip.html" import tip with context %}
 {% block title %}{{ "Gam'eya"|tr(locale) }} · {{ account.name }}{% endblock %}
-{% block phone_back %}<a class="phone-back" href="/accounts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Accounts'|tr(locale) }}</span></a>{% endblock %}
+{# IV-11Z (r57 F3): Back goes where it came from (Money's Accounts, Coming up), else to Accounts. #}
+{% block phone_back %}{% if back %}{{ super() }}{% else %}<a class="phone-back" href="/accounts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Accounts'|tr(locale) }}</span></a>{% endif %}{% endblock %}
 {% block heading %}
 <h1>{{ account.name }}</h1><p>{{ "Gam'eya"|tr(locale) }}{% if terms %} · {{ 'run by'|tr(locale) }} {{ terms.organiser }}{% endif %}</p>
 {% if terms %}{% set owes_you = progress.balance > 0 %}{% set you_owe = progress.balance < 0 %}
@@ -43,7 +45,7 @@
 </section>
 {% else %}
 <section class="card phone-card" aria-labelledby="stand-heading">
-  <h2 id="stand-heading" class="phone-card-title">{{ 'Where you stand'|tr(locale) }}</h2><p class="phone-note">{{ 'As of'|tr(locale) }} {{ today_iso }}</p>
+  <h2 id="stand-heading" class="phone-card-title">{{ 'Where you stand'|tr(locale) }} {{ tip('Instalments and your payout move money between your accounts. They are never income or spending.'|tr(locale)) }}</h2><p class="phone-note">{{ 'As of'|tr(locale) }} {{ today_iso }}</p>
   <div class="phone-rows">
     <div class="phone-row"><span>{{ 'Instalments paid'|tr(locale) }}</span><b>{{ progress.paid }} {{ 'of'|tr(locale) }} {{ terms.members }}</b></div>
     <div class="phone-row"><span>{{ 'Next instalment'|tr(locale) }}</span><b>{% if progress.next_date %}{{ progress.next_date }} · {{ terms.installment|money(False, 0) }}{% else %}{{ 'All recorded'|tr(locale) }}{% endif %}</b></div>
@@ -54,7 +56,6 @@
   {% if progress.overdue %}<p class="phone-note">{{ 'An instalment is past its date and not recorded yet.'|tr(locale) }}</p>{% endif %}
   {% if progress.all_recorded and not progress.finished %}<p class="phone-note">{{ 'Everything is recorded, but the balance is not zero. Record the difference, such as a fee, in this account.'|tr(locale) }}</p>{% endif %}
   {% if progress.finished %}<p class="phone-note">{{ 'This circle is finished. It no longer appears in your forecast.'|tr(locale) }}</p>{% endif %}
-  <p class="phone-note">{{ 'Instalments and your payout move money between your accounts. They are never income or spending.'|tr(locale) }}</p>
 </section>
 
 {% if progress.next_index %}

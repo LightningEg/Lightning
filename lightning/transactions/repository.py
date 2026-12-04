@@ -254,8 +254,12 @@ class TransactionRepository:
             where.append("(" + _TERM_SQL + (" OR " + " OR ".join(alternatives) if alternatives else "") + ")")
             literal_pattern = _like(term)
             folded_pattern = _like(folded) if folded else None
+            # An amount is matched as an amount (IV-11Z, r57 F5): "500" finds 500 (and 499.75, shown as 500), never
+            # 45,000 or 138,500; "3250.7" finds 3,250.75. Other words still match inside the printed amount.
+            amount_pattern = (None if re.fullmatch(r"\d+", term) else _like(term)[1:] if re.fullmatch(r"\d+\.\d*", term)
+                              else literal_pattern)
             params.extend((literal_pattern, literal_pattern, folded_pattern, folded_pattern, folded_pattern,
-                           literal_pattern, folded_pattern, literal_pattern, folded_pattern, literal_pattern))
+                           literal_pattern, folded_pattern, literal_pattern, folded_pattern, amount_pattern))
             params.append(int(term) if term.isdecimal() else None)
             params.extend(identity_params)  # 3251 finds 3,250.75, shown as 3,251
         return " AND ".join(where), params

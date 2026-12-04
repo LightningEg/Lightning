@@ -1226,6 +1226,8 @@ ARABIC_UI = {
     'Matched transaction': 'المعاملة المرتبطة',
     'No linked transaction': 'مفيش معاملة مرتبطة',
     'Add a reserve': 'أضف مبلغ محجوز',
+    'Add a goal': 'أضف هدف',
+    'All pages': 'كل الصفحات',
     'Add reserve': 'أضف مبلغ محجوز',
     'Recorded': 'اتسجلت',
     'Deleting this value update removes its effect from the account.': 'حذف تحديث القيمة ده هيشيل تأثيره من الحساب.',
