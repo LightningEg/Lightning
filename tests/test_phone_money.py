@@ -27,7 +27,11 @@ def test_net_worth_is_the_positions_and_balances_are_four_then_more(mohab):
     now = mohab.position.at(day)
     assert s.net_worth == now.net_worth and s.what_you_owe == now.what_you_owe
     assert len(s.accounts) <= screen.ACCOUNTS_SHOWN
-    assert [a.balance for a in s.accounts] == sorted((a.balance for a in s.accounts), reverse=True)
+    # IV-11R (r50 F4): the accounts you spend from lead, then the rest, each group largest first
+    daily = [a for a in s.accounts if a.type in screen.SPEND_FROM]
+    assert s.accounts[:len(daily)] == tuple(daily)
+    for group in (daily, [a for a in s.accounts if a.type not in screen.SPEND_FROM]):
+        assert [a.balance for a in group] == sorted((a.balance for a in group), reverse=True)
 
 
 def test_coming_up_never_holds_a_late_bill_and_late_ones_are_one_pointer(mohab):
@@ -43,7 +47,7 @@ def test_the_page_renders_with_a_link_to_every_shown_balance_and_the_gear(mohab)
     page = client.get("/money").text
     s = screen.build(mohab, date(2026, 10, 4))
     assert all(f'href="/accounts/{a.id}"' in page for a in s.accounts)
-    assert 'href="/settings"' in page and "Coming up" in page
+    assert 'href="/settings"' in page and 'href="/money/bills"' in page
 
 
 def test_the_accounts_page_lists_every_balance_and_money_links_to_it(mohab):
@@ -73,25 +77,26 @@ def test_the_bills_page_groups_the_one_bill_state_and_agrees_with_coming_up(moha
 
 def test_money_rows_carry_figures_and_settings_leave_for_the_gear(mohab):
     """IV-11H: at most 14 rows (12, then Activity's two, IV-11M1) under the hero, each with its figure or opening one place; the settings rows are on ⚙
-    (Settings), the analysis is one Reports and reviews row, and the Money tab no longer wears More's "···"."""
+    (Settings), the analysis is Money's Reports card (IV-11R: no page of links), and the Money tab no longer wears More's "···"."""
     import re
     app = create_app(mohab)
     mount_phone(app)
     client = TestClient(app)
     page = client.get("/money").text
     body = page.split("</section>", 1)[1].split('<nav class="phone-tabbar"', 1)[0]   # below the hero
-    rows = re.findall(r'<a class="phone-row"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', body, re.S)
-    assert 0 < len(rows) <= 14   # IV-11M1: Activity's two rows (All transactions, To review) joined Money
+    rows = re.findall(r'<a class="phone-row[^"]*"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', body, re.S)
+    places = [r for r in rows if not r[0].startswith("/accounts/")]   # the balances are the Accounts card, four at most
+    assert 0 < len(places) <= 14   # IV-11M1: Activity's two rows (All transactions, To review) joined Money
     for href, inner in rows:
         assert href.startswith("/") and ("chevron" in inner or "fig" in inner), href
-    for gone in ("/categories", "/counterparties", "/rules", "/profiles/devices", "/checks", "/money/report"):
+    for gone in ("/categories", "/counterparties", "/rules", "/profiles/devices", "/checks", "/money/reviews"):
         assert f'href="{gone}"' not in body, gone
     assert 'class="phone-icon" href="/settings"' in page                      # the gear
     assert "M4.5 12h1M11.5 12h1M18.5 12h1" not in page                        # More's dots are gone from the tab bar
     s = screen.build(mohab, date(2026, 10, 4))
     assert s.goals_count and f"{s.goals_funded} of {s.goals_count} funded" in body
-    reviews = client.get("/money/reviews").text
-    assert all(f'href="{h}"' in reviews for h in ("/money/report", "/plan", "/birdview/expenses", "/review"))
+    assert all(f'href="{h}"' in body for h in ("/money/report", "/birdview/expenses?return_to=/money", "/review"))
+    assert client.get("/money/reviews", follow_redirects=False).headers["location"] == "/money"   # the old page of links
 
 
 def test_net_worth_trend_ends_at_the_hero_and_what_you_own_adds_up(mohab):
@@ -161,3 +166,20 @@ def test_empty_money_has_one_first_step_instead_of_zero_figures(c, locale):
     assert 'class="phone-chart-trend"' not in page
     assert 'id="accounts-heading"' not in page and 'id="coming-heading"' not in page
     assert "0 accounts hold" not in page and "0 this month." not in page
+
+
+def test_each_place_on_money_carries_the_figure_its_page_leads_with(mohab):
+    """IV-11R (r50 P1): Bills, Loans, Goals and reserves and Spending show their page's own lead, and what the ladder
+    or the Accounts card already says is not repeated as a row (one figure, one home)."""
+    day = date(2026, 10, 4)
+    s = screen.build(mohab, day)
+    assert s.loans_left == mohab.planning.what_you_owe(day).loans_still_to_pay
+    assert s.due_before_payday == screen.bills_page(mohab, day).due_before_payday
+    assert s.in_this_month == mohab.reporting.cash_flow(day.replace(day=1), day).inflows
+    app = create_app(mohab)
+    mount_phone(app)
+    body = TestClient(app).get("/money").text.split('<nav class="phone-tabbar"', 1)[0]
+    assert 'href="/plan/loans?return_to=/money"' in body and 'href="/plan/reserves?return_to=/money"' in body
+    assert 'href="/money-from-others"' not in body          # held for others is the Accounts card's own note
+    assert body.count('data-fig="what_you_owe"') == 1       # What you owe lives on the ladder only
+

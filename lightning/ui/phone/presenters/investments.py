@@ -83,9 +83,13 @@ def _six_months(c, divisor: Decimal, now: date) -> dict:
         keys.append(f"{year}-{month:02d}")
         days.append(min(last, now))
     values = [c.position.portfolio_value_in(day, divisor) for day in days]
+    # IV-11R (r50 F10): months before the first holding are not a fall to zero; the line starts where the holdings do.
+    start = next((i for i, v in enumerate(values) if v), len(values) - 1)  # not money: an index
+    keys, values = keys[start:], values[start:]
     series = [{"name": label("portfolio_value"), "tone": "hold", "area": True, "values": values}]
     line = charts.trend(keys, series)
-    return {**line, "first": values[0], "last": values[-1], "start_date": days[0], "end_date": days[-1]}
+    return {**line, "first": values[0], "last": values[-1], "start_date": days[start], "end_date": days[-1],
+            "months": len(values)}  # not money: a count
 
 
 def _phone_value_line(c, period, divisor: Decimal) -> tuple[Decimal, dict]:

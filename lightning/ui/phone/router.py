@@ -166,9 +166,9 @@ def phone_router() -> APIRouter:
                                                 request.query_params.get("date_from", ""), request.query_params.get("date_to", "")))
 
     @router.get("/money/reviews")
-    async def money_reviews(request: Request):
-        """Reports and reviews (IV-11H): Report, Cash planning, Spending and the Weekly review behind Money's one row."""
-        return render_phone(request, "phone/money_reviews.html")
+    async def money_reviews():
+        """Reports and reviews was a page of links (IV-11H); Money's Reports card holds them now (IV-11R, r50 P1)."""
+        return RedirectResponse("/money", status_code=307)
 
     @router.get("/money/accounts")
     async def money_accounts(request: Request):
