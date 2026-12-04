@@ -1774,7 +1774,8 @@ const setupMoneyInput = (input) => {
   });
   if (input.value) input.dispatchEvent(new Event("input"));
 };
-const moneySelector = 'input.money-input, input[inputmode="decimal"]:not([type="number"])';
+// IV-11X: a number field cannot hold "4,666" (it shows nothing), so thousands commas are only for text fields.
+const moneySelector = 'input.money-input:not([type="number"]), input[inputmode="decimal"]:not([type="number"])';
 document.querySelectorAll(moneySelector).forEach(setupMoneyInput);
 const moneyPopup = document.getElementById("app-popup");
 if (moneyPopup) new MutationObserver(() => moneyPopup.querySelectorAll(moneySelector).forEach(setupMoneyInput))

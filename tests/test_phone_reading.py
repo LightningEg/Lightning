@@ -73,10 +73,11 @@ def test_cash_planning_ahead_is_one_card_whose_forecast_opens_as_a_sheet(phone):
 
 def test_recurring_leads_with_the_list_and_links_the_fixed_costs_ratio_to_financial_health(phone):
     html = phone.get("/plan/recurring").text
-    assert html.index('id="recurring-list"') < html.index('id="recurring-totals"')
-    rows = html[html.index('id="recurring-list"'):html.index('id="recurring-totals"')]
-    assert not re.search(r"\d\.00\b", rows)  # rows drop ".00" (C10)
-    assert re.search(r'<a class="phone-row" href="/financial-health"><span>Fixed costs to income', html)
+    rows = html[html.index('id="recurring-list"'):html.index('class="phone-tabbar"')]
+    assert not re.search(r"\d\.00\b", _text(rows))  # rows drop ".00" (C10)
+    # IV-11X (r52 F7): the ratio is the hero's line, a link to Financial health, not a card alone at the end
+    assert re.search(r'<a class="phone-hero-link" href="/financial-health">\d+\.\d% of your income', html)
+    assert 'id="recurring-totals"' not in html
     assert "<table" not in html and "plan-figure" not in html
 
 

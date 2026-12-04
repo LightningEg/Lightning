@@ -186,7 +186,7 @@ def test_budget_fill_screen_reviews_and_posts_month_only_edits(c, setup):
     preview = client.get("/budget/fill?month=2026-12&source=last_month")
     assert preview.status_code == 200
     assert "Already using last month's plan" not in preview.text
-    assert 'value="4000.00"' in preview.text
+    assert 'value="4000"' in preview.text  # IV-11X: a plain number the field can show (never 4E+3)
     assert "7,000 fixed" in preview.text  # r39: the limit once, in its column, whole
 
     response = client.post("/budget/fill?month=2026-12", data={

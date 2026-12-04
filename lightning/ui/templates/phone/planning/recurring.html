@@ -7,7 +7,10 @@
 {% block top_actions %}{% endblock %}
 {% block heading %}{% if rows or loans_a_month %}<section class="phone-hero" aria-labelledby="lead-heading"><div id="lead-heading" class="phone-hero-label" role="heading" aria-level="2">{{ 'Every month'|tr(locale) }}</div>
   <div class="phone-lead">{{ every_month|money(False, 0) }} <small>{{ base }}</small></div>
-  <p class="phone-hero-line">{{ 'Fixed bills and loans, before you spend a pound.'|tr(locale) }}</p>
+  {# IV-11X (r52 F7): the share of income is the hero's own line, a link to Financial health, not a card alone #}
+  {% set t = fixed_tiles[0] if rows and fixed_tiles|length == 1 and fixed_tiles[0].value is not none else none %}
+  {% if t %}<p class="phone-hero-line"><a class="phone-hero-link" href="/financial-health">{{ '{pct}% of your income, before you spend a pound.'|tr(locale, pct='%.1f'|format(t.value)) }}</a></p>
+  {% else %}<p class="phone-hero-line">{{ 'Fixed bills and loans, before you spend a pound.'|tr(locale) }}</p>{% endif %}
   <div class="phone-wells"><span class="phone-well"><span>{{ 'Bills'|tr(locale) }}</span><b class="fig">{{ monthly_out|money(False, 0) }}</b></span><a class="phone-well" href="/plan/loans"><span>{{ 'Loans'|tr(locale) }}</span><b class="fig">{{ loans_a_month|money(False, 0) }}</b></a></div>
 </section>{% endif %}{% endblock %}
 {% block content %}
@@ -27,7 +30,7 @@
   <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16M4 6h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2"/></svg></span><span class="phone-head-text"><h2 id="recurring-income">{{ 'Income'|tr(locale) }}</h2><small>{{ 'Paid on payday'|tr(locale) }}</small></span></header>
   <div class="phone-rows">{% for r in incomes %}{{ rec_row(r) }}{% endfor %}</div>
 </section>{% endif %}
-{% if rows and fixed_tiles|length == 1 and fixed_tiles[0].value is not none %}{% set t = fixed_tiles[0] %}<section class="phone-section" id="recurring-totals" aria-label="{{ t.label }}"><div class="phone-rows"><a class="phone-row" href="/financial-health"><span>{{ t.label }}<small>{{ t.sub }}</small></span><b>{{ '%.1f'|format(t.value) }}%</b></a></div></section>{% endif %}
+
 {% for r in rows %}{% if r.last_paid and r.last_paid.paid_amount is not none and r.last_paid.paid_amount != r.item.amount and r.item.frequency.value != 'ONCE' %}
 <section class="card phone-card" aria-label="{{ 'Review changed recurring amount'|tr(locale) }}">
   <h2 class="phone-card-title">{{ 'Review {name} amount'|tr(locale, name=r.item.name) }}</h2>

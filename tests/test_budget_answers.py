@@ -58,7 +58,9 @@ def test_can_i_afford_this_answers_on_budget(mohab, phone):
     html = browser.get("/budget", params={"afford": "8000"}).text
     answer = html[html.index('class="afford-answer'):][:600]
     assert re.search(r"Yes\. You keep [\d,]+ safe to spend today\.", answer)    # one verdict, whole EGP
-    assert 'href="/plan?afford=8000#afford-h"' in answer                        # date and account choices there
+    link = ('href="/plan/scenarios?what=purchase&amp;purchase=8000&amp;return_to=%2Fbudget"' if phone   # IV-11X: Plan's what-if page
+            else 'href="/plan?afford=8000#afford-h"')
+    assert link in answer                                                       # date and account choices there
     assert "Type an amount above zero." in browser.get("/budget", params={"afford": "abc"}).text
 
 
