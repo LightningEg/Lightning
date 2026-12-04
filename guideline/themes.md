@@ -21,6 +21,7 @@ Owner, 2026-10-25: five palettes and two textured themes on sale while each is p
 | Papyrus | animated | Nile's seed, texture `papyrus`, one gold thread | dark | 1,000 |
 | Cotton | textured | Paper's seed, texture `cotton` | light | 600 |
 | Dendera | animated | `#f1e6cc` `#1e1a14` `#54483a` `#1f3f8c`, texture `dendera`, one pigment thread | light | 1,000 |
+| Christmas | animated | seed and texture not chosen yet (id `christmas`; owner 2026-12-04: seasonal, animated tier) | to decide | 1,000 |
 
 **Archived:** Ocean, Tokyo, Dracula, Rose, Synthwave, Phosphor, Amber, Solarized and Moss. They are not sold and not shown, but a member who owns one keeps it, sees it and can wear it. Their seeds stay in `js/forgeeks.js` marked `archived:true` and their tokens stay in `css/forgeeks.css`. To bring one back, take it through section 5 like a new theme, then set `active = true` in a migration and drop `archived:true`.
 
