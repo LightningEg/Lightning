@@ -81,14 +81,15 @@ def test_spending_is_one_colour_and_a_warning_warns(mohab):
 
 
 def test_budget_s_explanations_sit_behind_help(mohab):
-    """P4 and P5: the rule for unused room is at the foot behind "?", the consent is four words, the payday sums
+    """P4 and P5: the rule for unused room is at the foot in plain words (r58 P2), the consent is four words, the payday sums
     fold away, and Fixed bills shows its total once."""
     phone = _phone(mohab)
     page = phone.get("/budget").text
     answers = page[page.index('class="budget-answers'):page.index("budget-afford")]
     assert "stays in your accounts" not in answers
-    foot = page[page.index("Where unused room goes"):]
-    assert 'class="info-tip"' in foot[:600] and 'href="/settings?section=budget">Change it<' in foot
+    foot = page[page.index('class="phone-note budget-unspent"'):]   # r58 P2: the rule in plain words at the foot
+    assert re.search(r"Unused money (stays in your accounts|moves to next month)|categories move unused money", foot[:400])
+    assert 'href="/settings?section=budget">Change it<' in foot[:600]
     assert "Confirming turns on cash funding.</p>" not in page and "Confirming turns on cash funding. " in page
     assert not re.search(r"From Plan · [\d,]+ of ", page)
     payday = phone.get("/payday?return_to=%2Fbudget").text

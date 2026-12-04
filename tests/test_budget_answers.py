@@ -39,16 +39,20 @@ def mohab(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("phone", [False, True])
 def test_the_unspent_line_follows_the_carryover_setting(mohab, phone):
+    # r58 P2: the phone says the rule in plain words; the PC keeps the full sentence.
+    none, every, some = ((r"Unused money stays in your accounts\.", r"Unused money moves to next month\.",
+                          r"\d+ categories move unused money to next month") if phone else
+                         (r"stays in your accounts; next month starts from its plan",
+                          r"carries into next month’s limits, and so does overspending", r"\d+ of \d+ categories carry unused room"))
     html = _client(mohab, phone).get("/budget").text
-    assert "stays in your accounts; next month starts from its plan" in html
+    assert re.search(none, html)
     assert 'href="/settings?section=budget">Change it<' in html
     tracked = mohab.budgets.amounts_for("2026-10", schedule=mohab.schedules.view())
     mohab.budgets.set_carryover("2026-10", {cid: True for cid in tracked}, schedule=mohab.schedules.view())
-    html = _client(mohab, phone).get("/budget").text
-    assert "carries into next month’s limits, and so does overspending" in html
+    assert re.search(every, _client(mohab, phone).get("/budget").text)
     first = next(iter(tracked))
     mohab.budgets.set_carryover("2026-10", {first: False}, schedule=mohab.schedules.view())
-    assert re.search(r"\d+ of \d+ categories carry unused room", _client(mohab, phone).get("/budget").text)
+    assert re.search(some, _client(mohab, phone).get("/budget").text)
 
 
 @pytest.mark.parametrize("phone", [False, True])

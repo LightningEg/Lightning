@@ -11,7 +11,14 @@
     <div class="compact-row"><span>{{ 'To your plan'|tr(locale) }}</span><b>{{ p.to_plan|money(places=0) }}</b></div>
     <div class="compact-row"><span>{{ 'Emergency and goals'|tr(locale) }}</span><b>{{ p.reserves|money(places=0) }}</b></div>
     <div class="compact-row budget-payday-total"><span>{{ 'This month’s plan'|tr(locale) }}</span><b>{{ p.assigned|money(places=0) }}</b></div>
-  </div>{% endset %}{% if phone %}{{ rows }}{% endif %}
+  </div>{% endset %}
+  {# r58 P1 (owner, 2026-12-04): on the phone the salary is one bar split by meaning (A03), each part named under it with
+     its figure, so nobody adds up rows; what stays free is the answer below it. #}
+  {% if phone %}{% set total = [p.salary, p.bills + p.to_plan + p.reserves + [p.free, 0]|max]|max %}
+  {% set parts = [('Bills protected', p.bills, 'out'), ('To your plan', p.to_plan, 'hold'), ('Emergency and goals', p.reserves, 'in'), ('Stays free', [p.free, 0]|max, 'free')] %}
+  <div class="payday-split" role="img" aria-label="{{ 'Where your salary goes'|tr(locale) }}">{% for label, amount, tone in parts if amount > 0 and total > 0 %}<i class="is-{{ tone }}" style="flex-grow: {{ '%.4f'|format(amount / total) }}"></i>{% endfor %}</div>
+  <ul class="payday-split-key">{% for label, amount, tone in parts %}<li class="is-{{ tone }}"><span>{{ label|tr(locale) }}</span><b>{{ amount|money(places=0) }}</b></li>{% endfor %}</ul>
+  {% endif %}
   <p class="budget-payday-compare">{% if p.free >= 0 %}<b class="is-good">{{ '{amt} of your salary stays free.'|tr(locale, amt=p.free|money(places=0)) }}</b>{% else %}<b>{{ '{amt} more than your salary, from cash you already had.'|tr(locale, amt=(-p.free)|money(places=0)) }}</b>{% endif %}</p>
   <form method="post" action="/payday/confirm" class="budget-payday-confirm"><input type="hidden" name="__session" value="{{ session_token }}"><input type="hidden" name="fingerprint" value="{{ p.token }}"><input type="hidden" name="back" value="{{ back }}">
     {# IV-11W (r55 P4): the phone keeps the consent in four words and the why behind a "?" #}

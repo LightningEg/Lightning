@@ -1334,18 +1334,45 @@ html[data-theme]:not([data-theme="lightning-default"]) {
 html[data-theme]:not([data-theme="lightning-default"]).phone .phone-tab.is-chosen .phone-tab-icon { color: var(--theme-tab-chosen-label); }
 
 /* Home v2.0 (IV-11M3). The greeting: one Ink line in the display face, the name bolder (owner, 2026-11-14: never grey). */
-/* The welcome (Home; owner, 2026-11-25): a soft time-of-day mark, the greeting over the name in the display face,
-   then today and payday. Tokens only. */
-.phone-welcome { display: flex; align-items: center; gap: 14px; margin: 2px 2px 16px; }
-.phone-welcome-mark { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 16px;
-  background: var(--v2-hero); border: 1px solid var(--v2-hero-edge); box-shadow: var(--v2-tile-shadow); color: var(--v2-good); }
-.phone-welcome.is-evening .phone-welcome-mark { color: var(--v2-info); }
-.phone-welcome-mark svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.phone-welcome-text { flex: 1; min-width: 0; }
-html.phone .phone-content .phone-welcome-hi { margin: 0; font-size: 13.5px; font-weight: 700; line-height: 1.3; color: var(--c-ink-2); }
-html.phone .phone-content .phone-welcome-name { margin: 1px 0 0; font: 800 26px/1.15 var(--display, inherit); letter-spacing: -.03em; color: var(--c-ink); overflow-wrap: anywhere; }
-html.phone .phone-content .phone-welcome-day { margin: 3px 0 0; font-size: 12.5px; font-weight: 600; color: var(--c-muted); }
-.phone-welcome-ask { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 22px;
+/* The welcome (Home; owner, 2026-12-04, r58 P0): a scene of the Nile at the hour (sunrise, noon, dusk, night) in the worn
+   theme's own tints, mixed from its tokens; the name in the brand gradient (A03: Home's one brand moment, beside the logo
+   and the one special button); the greeting in Ink, today and payday in Ink 2. */
+.phone-welcome { --sky: var(--v2-info); --sky-mix: 16%; --orb: var(--v2-card); --land: var(--c-ink-2); --name: var(--vivid);
+  position: relative; isolation: isolate; display: flex; align-items: flex-start; min-height: 142px; margin: 2px 0 14px; padding: 18px 18px 30px;
+  border-radius: 26px; background: var(--v2-hero); border: 1px solid var(--v2-hero-edge); box-shadow: var(--v2-shadow); overflow: hidden; }
+html[data-theme]:not([data-theme="lightning-default"]) .phone-welcome { --name: linear-gradient(120deg, var(--theme-income), var(--theme-held));
+  --orb: color-mix(in srgb, var(--theme-chart-accent) 62%, var(--v2-card)); }
+.phone-welcome.is-morning { --sky: var(--v2-good); --sky-mix: 14%; }
+.phone-welcome.is-evening { --sky-mix: 30%; }
+.phone-welcome-scene { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+.phone-welcome-scene .sky-a { stop-color: var(--v2-card); stop-opacity: 0; }
+.phone-welcome-scene .sky-b { stop-color: color-mix(in srgb, var(--sky) calc(var(--sky-mix) * .6), var(--v2-card)); stop-opacity: .7; }
+.phone-welcome-scene .sky-c { stop-color: color-mix(in srgb, var(--sky) var(--sky-mix), var(--v2-card)); }
+.phone-welcome-scene .halo { fill: var(--orb); opacity: .35; }
+.phone-welcome-scene .orb { fill: var(--orb); stroke: color-mix(in srgb, var(--land) 25%, transparent); stroke-width: 1; }
+.phone-welcome-scene .stars { fill: var(--orb); stroke: var(--orb); stroke-width: 1.4; stroke-linecap: round; }
+.phone-welcome-scene .far { fill: color-mix(in srgb, var(--land) 14%, color-mix(in srgb, var(--sky) var(--sky-mix), var(--v2-card))); }
+.phone-welcome-scene .far-edge { stroke: color-mix(in srgb, var(--land) 10%, transparent); stroke-width: 1.2; fill: none; }
+.phone-welcome-scene .water { fill: color-mix(in srgb, var(--v2-info) 18%, var(--v2-card)); }
+.phone-welcome-scene .shine { stroke: var(--orb); stroke-width: 2; stroke-linecap: round; opacity: .7; }
+.phone-welcome-scene .near { fill: color-mix(in srgb, var(--land) 42%, transparent); stroke: none; }
+.phone-welcome-scene .near .sail { fill: var(--orb); opacity: .95; }
+.phone-welcome-scene .palm .trunk { fill: none; stroke: color-mix(in srgb, var(--land) 42%, transparent); stroke-width: 3.2; stroke-linecap: round; }
+.phone-welcome-scene .palm.is-small .trunk { stroke-width: 2.4; }
+html[dir="rtl"] .phone-welcome-scene { transform: scaleX(-1); }
+/* The felucca drifts down the river and back, rocking on the water (owner, 2026-12-04). Reduced motion keeps it still. */
+@media (prefers-reduced-motion: no-preference) {
+  .phone-welcome-scene .boat { animation: welcome-sail 36s ease-in-out infinite alternate; }
+  .phone-welcome-scene .boat-bob { transform-box: fill-box; transform-origin: 50% 100%; animation: welcome-bob 4s ease-in-out infinite; }
+}
+@keyframes welcome-sail { from { transform: translateX(-36px); } to { transform: translateX(62px); } }
+@keyframes welcome-bob { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(1.5px) rotate(1.5deg); } }
+.phone-welcome-text { position: relative; min-width: 0; max-width: 62%; }
+html.phone .phone-content .phone-welcome-hi { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.3; color: var(--c-ink); }
+html.phone .phone-content .phone-welcome-name { margin: 0; padding-bottom: 2px; font: 800 36px/1.1 var(--display, inherit); letter-spacing: -.035em; overflow-wrap: anywhere;
+  background: var(--name); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
+html.phone .phone-content .phone-welcome-day { margin: 4px 0 0; font-size: 13px; font-weight: 600; color: var(--c-ink-2); }
+.phone-welcome-ask { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; padding: 0 14px; border-radius: 22px;
   background: var(--v2-pill); color: var(--c-ink); font-size: 13px; font-weight: 700; text-decoration: none; }
 .phone-hero-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .phone-hero-top > div { min-width: 0; }
@@ -1623,6 +1650,9 @@ html.phone .phone-entry.is-new .phone-amount-box input:not(#_):not(.x_):not(.y_)
   padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; text-align: center;
   font: 800 60px/1.1 var(--display, inherit) !important; letter-spacing: -.04em; font-variant-numeric: tabular-nums; caret-color: currentColor; }
 .phone-entry.is-new .phone-amount-box input::placeholder { color: inherit; opacity: .5; }
+/* r58 P3 (A03): nothing typed is not money out yet: the empty amount and EGP are Ink 2; the kind's colour comes with the first digit. */
+.phone-entry.is-new .phone-amount-box:has(input:placeholder-shown):not(#_) { color: var(--c-ink-2); }
+.phone-entry.is-new .phone-amount-box input::placeholder { opacity: .7; }
 /* IV-11U: a theme's field well (theme-surfaces.css, two ids) never shows behind the big amount; it is a figure, not a box. */
 html .phone-entry.is-new .phone-amount-box input:not(#_):not(#_):not(#_):not(.x_):not(.y_), html .phone-entry.is-new .phone-amount-box input:is(:focus, :focus-visible):not(#_):not(#_):not(#_):not(.x_):not(.y_) {
   background-color: transparent !important; border-color: transparent !important; box-shadow: none !important; color: inherit !important; }
@@ -1876,3 +1906,17 @@ html.phone .phone-appbar .phone-back:not(#_) { flex-shrink: 20; }
 html.phone .phone-price-form .phone-row:not(#_) { display: flex; align-items: center; gap: 12px; }
 html.phone .phone-price-form .phone-row > span:first-child:not(#_) { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
 html.phone .phone-price-form .phone-row > :not(span:first-child):not(#_) { flex: 0 0 auto; max-width: 45%; }
+
+/* Budget's payday step (r58 P1, owner 2026-12-04): the salary as one bar split by meaning (A03), its parts named under it. */
+.payday-split { display: flex; gap: 3px; height: 14px; margin: 12px 0 10px; border-radius: 7px; overflow: hidden; }
+.payday-split i { display: block; flex: 1 1 0; min-width: 4px; }
+.payday-split .is-out, .payday-split-key .is-out { --seg: var(--v2-bad); }
+.payday-split .is-hold, .payday-split-key .is-hold { --seg: var(--v2-info); }
+.payday-split .is-in, .payday-split-key .is-in { --seg: var(--v2-good); }
+.payday-split .is-free, .payday-split-key .is-free { --seg: var(--v2-ring-track, var(--c-track)); }
+.payday-split i { background: var(--seg); }
+html.phone .payday-split-key { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; margin: 0 0 4px; padding: 0; list-style: none; }
+html.phone .payday-split-key li { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+html.phone .payday-split-key span { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--c-ink-2); }
+html.phone .payday-split-key span::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 3px; background: var(--seg); }
+html.phone .payday-split-key b { padding-inline-start: 15px; font-size: 16px; font-weight: 800; color: var(--c-ink); }
