@@ -55,3 +55,4 @@ The phone app ran on a dummy profile with the sample household (`/demo`), at 390
 
 - 2026-12-04: filed; waiting for the owner's pick of P1–P5.
 - 2026-12-04: the owner picked all five. Built as IV-11Y on `claude/phone-deeper-pages`. Tests: `tests/test_phone_deeper_pages.py`. The NBE logo on an account was small, not broken; left as it is.
+- 2026-12-04: the inbox line from this round (*See them* listed no certificate interest) fixed in `InvestmentService.report_transactions`; test `test_see_them_lists_the_income_the_card_adds_up`.

@@ -88,3 +88,24 @@ def test_small_faults_on_the_one_tap_pages(phone):
     assert re.search(BACK.format(href="/investments", label="Investments"), html)
     assert ">Currencies<" not in html.split("<main", 1)[-1].split("phone-tabbar")[0]
     assert 'class="phone-form phone-section phone-price-form"' in phone.get("/investments/prices").text
+
+
+def test_see_them_lists_the_income_the_card_adds_up(tmp_path, monkeypatch):
+    """r56 inbox: a certificate's interest arrives as income in the interest category; Income collected
+    counts it, so its *See them* lists it too, and the rows add up to the card."""
+    from decimal import Decimal
+
+    from lightning.demo import build_demo
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-12-04")
+    monkeypatch.setenv("LIGHTNING_PRICES_OFFLINE", "1")
+    c = build(tmp_path / "d.db")
+    build_demo(c)
+    rows = c.investments.report_transactions("dividends", "2026-01-01", "2026-12-04")
+    assert rows and {r["counterparty"] for r in rows} == {"NBE"}
+    total = sum(Decimal(r["amount_base_e6"]) for r in rows) / 1_000_000
+    page = _phone(c).get("/investments").text
+    card = page[page.index('id="income-heading"'):]
+    assert f"{round(total):,}" in _text(card)[:400]
+    detail = _phone(c).get("/investments/report-detail?kind=dividends&from=2026-01-01&to=2026-12-04").text
+    assert "No matching posted transactions." not in detail
+    c.db.close()
