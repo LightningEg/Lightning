@@ -1,8 +1,10 @@
-"""The phone's Settings page (templates/phone/settings/index.html, IV-11M8): the profile card's name and the day of the
-newest backup, which the shared page does not work out."""
+"""The phone's Settings page (templates/phone/settings/index.html, IV-11M8): the profile card's name, the day of the
+newest backup, and the figure on each Your setup row (IV-11V), which the shared page does not work out."""
 from __future__ import annotations
 
 from datetime import datetime
+
+from lightning.core.dates import fmt_date, today
 
 
 def present(request, c, context: dict) -> dict:
@@ -13,4 +15,12 @@ def present(request, c, context: dict) -> dict:
         last = datetime.fromtimestamp(newest).date().isoformat()
     except (ValueError, OSError):
         last = ""
-    return {"profile_name": name, "last_backup_day": last, "display_name": c.settings.get("display_name") or ""}
+    base = {"profile_name": name, "last_backup_day": last, "display_name": c.settings.get("display_name") or ""}
+    if context.get("section", "general") not in ("", "general"):
+        return base  # a section (Currencies, Budget settings) shows none of the rows below
+    checks = c.integrity.checks(fmt_date(today()))
+    setup = {"categories": len(c.categories.pickable()), "payees": len(c.counterparties.list_all()),  # not money: counts
+             "rules": len(c.rules.list()),  # not money: a count
+             "checks": {"total": len(checks), "passed": sum(k.status == "PASS" for k in checks),  # not money: counts
+                        "issues": sum(k.status == "ISSUE" for k in checks)}}  # not money: a count
+    return base | {"setup": setup}

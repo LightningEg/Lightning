@@ -19,6 +19,14 @@
     if (sheet) sheet.open = true;
   });
 
+  /* IV-11V (r54 P5): a file field is Lightning's own button (the browser's says "Choose File" in English); the name of
+     the chosen file shows under it. */
+  document.addEventListener("change", (event) => {
+    const input = event.target.closest && event.target.closest("input[data-file-pick]");
+    const name = input && input.closest(".phone-file-field")?.querySelector("[data-file-name]");
+    if (name) name.textContent = input.files && input.files.length ? input.files[0].name : t("No file chosen");
+  });
+
   /* A chosen field sends its form (the "another category" picker in a row's sheet). */
   document.addEventListener("change", (event) => {
     const form = event.target.closest && event.target.closest("form[data-auto-submit]");
