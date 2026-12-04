@@ -2,7 +2,7 @@
 
 ## Claimed
 
-Reserved codes: none
+Reserved codes: r53 (Claude, Add tab audit)
 
 | Who | Work | Files | Since |
 |---|---|---|---|
