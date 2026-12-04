@@ -46,7 +46,8 @@ def test_the_page_renders_with_a_link_to_every_shown_balance_and_the_gear(mohab)
     client = TestClient(app)
     page = client.get("/money").text
     s = screen.build(mohab, date(2026, 10, 4))
-    assert all(f'href="/accounts/{a.id}"' in page for a in s.accounts)
+    assert all((f'href="/gameya/{a.id}?return_to=%2Fmoney"' if a.type == "GAMEYA" else f'href="/accounts/{a.id}"') in page
+               for a in s.accounts)  # IV-11Z (r57): a gam'eya row opens the circle
     assert 'href="/settings"' in page and 'href="/money/bills"' in page
 
 
@@ -58,7 +59,8 @@ def test_the_accounts_page_lists_every_balance_and_money_links_to_it(mohab):
     mount_phone(app)
     client = TestClient(app)
     html = client.get("/money/accounts").text
-    assert all(f'href="/accounts/{a.id}"' in html for a in page.rows)
+    assert all((f'href="/gameya/{a.id}?return_to=%2Fmoney%2Faccounts"' if a.type == "GAMEYA" else f'href="/accounts/{a.id}"') in html
+               for a in page.rows)  # IV-11Z (r57): a gam'eya row opens the circle
     if screen.build(mohab, day).accounts_more:
         assert 'href="/money/accounts"' in client.get("/money").text
 

@@ -27,8 +27,9 @@ def _circle(c, account_id: int):
 
 
 def _plain(value: Decimal) -> str:
-    """An amount for a form field: two places, no thousands comma."""
-    return f"{value.quantize(Decimal('0.01'))}"
+    """An amount for a form field: no thousands comma, and whole pounds without ".00" (IV-11Z, r57 F3; A16)."""
+    amount = value.quantize(Decimal('0.01'))
+    return f"{amount:.0f}" if amount == amount.to_integral_value() else f"{amount}"
 
 
 def _term_values(terms) -> dict:

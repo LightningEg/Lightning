@@ -5,6 +5,9 @@
 {% from "phone/partials/hero.html" import hero with context %}
 {% block title %}{{ fig.held_for_others.label }}{% endblock %}
 {% block heading %}<h1>{{ fig.held_for_others.label }}</h1>{% endblock %}
+{# IV-11Z (r57 F1): a Money page however it opens: Back to where it came from (else Money), never the PC's Accounts tabs. #}
+{% block phone_back %}{% if back %}{{ super() }}{% else %}<a class="phone-back" href="/money"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Money'|tr(locale) }}</span></a><span class="phone-appbar-title">{{ fig.held_for_others.label }}</span>{% endif %}{% endblock %}
+{% block section_tabs %}{% endblock %}
 {% block content %}
 {{ hero('Total'|tr(locale), held_total|round(0), '') }}
 <section class="phone-section" aria-labelledby="mfo-cash"><header class="phone-section-head"><h2 id="mfo-cash">{{ 'Cash'|tr(locale) }}</h2></header>
@@ -19,7 +22,7 @@
 </section>
 {% if investments %}<section class="phone-section" aria-labelledby="mfo-inv"><header class="phone-section-head"><h2 id="mfo-inv">{{ 'Investments'|tr(locale) }}</h2></header>
   <div class="phone-rows">{% for row in investments %}<div class="phone-row"><span>{{ row.asset_name }}<small>{{ row.owner }} · {{ row.account_name }} · <span>{{ row.units|units_of(row.unit) }}</span></small></span><b><bdi class="fig">{{ row.value|money if row.value is not none else '—' }}</bdi></b></div>{% endfor %}</div></section>
-{% else %}<p class="phone-note">{{ "No investments are held for others."|tr(locale) }}</p>{% endif %}
+{% endif %}
 <div class="phone-rows phone-section">
   {% set r %}<span>{{ "Hold money for someone"|tr(locale) }}</span><b>+</b>{% endset %}
   {% call sheet('Hold money for someone'|tr(locale), r) %}<form method="post" action="/money-from-others" class="phone-form" id="hold-money">
@@ -31,7 +34,8 @@
     <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><button class="btn primary phone-save" type="submit">{{ 'Hold money'|tr(locale) }}</button></form>{% endcall %}
   {% set r %}<span>{{ "History"|tr(locale) }}</span><b>{{ entries|length }} {{ chevron() }}</b>{% endset %}
   {% call sheet('History'|tr(locale), r) %}<div class="phone-rows">{% for row in entries %}<div class="phone-row"><span>{{ row.owner }}<small>{{ row.date }} · {{ row.account_name }}{% if row.notes %} · {{ row.notes }}{% endif %}</small></span><b class="{{ row.amount|tone }}"><bdi class="fig">{{ row.amount|money(True) }} {{ row.currency }}</bdi></b></div>{% else %}<p class="phone-note">{{ "No entries yet."|tr(locale) }}</p>{% endfor %}</div>{% endcall %}
-  {% set r %}<span>{{ "Investment ownership history"|tr(locale) }}</span><b>{{ investment_entries|length }} {{ chevron() }}</b>{% endset %}
-  {% call sheet('Investment ownership history'|tr(locale), r) %}<div class="phone-rows">{% for row in investment_entries %}<div class="phone-row"><span>{{ row.asset_name }}<small>{{ row.date }} · {{ row.owner }} · {{ row.account_name }} · <bdi dir="ltr">{{ row.ref }}</bdi></small></span><b><bdi class="fig">{{ row.units|money(True, 4) }} {{ row.unit }}</bdi></b></div>{% else %}<p class="phone-note">{{ "No investment ownership changes yet."|tr(locale) }}</p>{% endfor %}</div>{% endcall %}
+  {# IV-11Z (r57 F1): the investment history shows once there is one; a row of 0 said nothing. #}
+  {% if investment_entries %}{% set r %}<span>{{ "Investment ownership history"|tr(locale) }}</span><b>{{ investment_entries|length }} {{ chevron() }}</b>{% endset %}
+  {% call sheet('Investment ownership history'|tr(locale), r) %}<div class="phone-rows">{% for row in investment_entries %}<div class="phone-row"><span>{{ row.asset_name }}<small>{{ row.date }} · {{ row.owner }} · {{ row.account_name }} · <bdi dir="ltr">{{ row.ref }}</bdi></small></span><b><bdi class="fig">{{ row.units|money(True, 4) }} {{ row.unit }}</bdi></b></div>{% else %}<p class="phone-note">{{ "No investment ownership changes yet."|tr(locale) }}</p>{% endfor %}</div>{% endcall %}{% endif %}
 </div>
 {% endblock %}
