@@ -36,7 +36,7 @@
   {% endcall %}
   </div>
 </section>
-<form method="post" class="phone-form phone-section" autocomplete="off">
+<form method="post" class="phone-form phone-section phone-price-form" autocomplete="off">
   <p class="phone-note">{{ 'Use the currency shown beside each investment.'|tr(locale) }} {{ tip('Quantities and total values cover all accounts, including units held for others.'|tr(locale)) }}</p>
   <label for="date">{{ 'As of'|tr(locale) }}</label><input type="text" id="date" name="date" value="{{ day }}" placeholder="yyyy-mm-dd" inputmode="numeric" autocomplete="off" data-smart-date required>
   {% if rows %}<div class="phone-rows">{% for r in rows %}

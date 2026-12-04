@@ -6,13 +6,15 @@
 {% from "phone/partials/sheet.html" import sheet with context %}
 {% block title %}{{ 'Financial health'|tr(locale) }}{% endblock %}
 {% block heading %}<h1>{{ 'Limits'|tr(locale) }}</h1>{% endblock %}
+{# IV-11Y (r56 F2): opened from Money it stays on the phone's Money tab; Reserves is the Emergency fund row's details. #}
+{% block section_tabs %}{% if not back %}{{ super() }}{% endif %}{% endblock %}
 {% block content %}
 {% if error %}<div class="flash error" role="alert">{{ error|tr(locale) }}</div>{% endif %}
 {% if lead %}<section class="phone-hero has-seam" aria-labelledby="lead-heading"><div id="lead-heading" class="phone-hero-label" role="heading" aria-level="2">{{ lead.label }}</div>
   <div class="phone-lead">{% if lead.value is none %}—{% elif lead.kind == 'count' %}{{ lead.value }}{% else %}{{ lead.value|money }}{% endif %}</div>
-  <p class="phone-hero-line">{% if lead.compare.figure %}<b>{{ lead.compare.figure }}</b> {% endif %}<span>{{ lead.compare.text }}</span></p></section>{% endif %}
-{% if needs %}<section class="phone-section" aria-labelledby="hn-head"><header class="phone-section-head"><h2 id="hn-head">{{ 'Needs you'|tr(locale) }}</h2><span>{{ needs|length }}</span></header>
-  <div class="phone-rows">{% for r in needs %}<a class="phone-row" href="{{ r.href }}"{% if r.popup %} data-popup-open{% endif %}><span>{{ r.label }}<small>{{ r.detail }}</small></span><b>{{ (r.action or 'Review')|tr(locale) }} {{ chevron() }}</b></a>{% endfor %}</div></section>{% endif %}
+  <p class="phone-hero-line">{% if lead.compare.figure %}<b>{{ lead.compare.figure }}</b> {% endif %}<span>{{ lead.compare.text }}</span></p>
+  {# IV-11Y (r56 F2): what needs you is named here once; its row below, in rose, holds the figure and the way to fix it. #}
+  {% for r in needs %}<p class="phone-hero-line"><a class="neg" href="{{ r.href }}">{{ r.label }}</a></p>{% endfor %}</section>{% endif %}
 {% macro value(item) %}{% if item.gap %}—{% elif item.value is none %}{{ 'Unavailable'|tr(locale) }}{% elif item.unit == '%' %}{{ '%.1f'|format(item.value) }}%{% elif item.unit == 'months' %}{{ '%.1f'|format(item.value) }} {{ 'months'|tr(locale) }}{% else %}<bdi class="fig">{{ item.value|money }}</bdi>{% endif %}{% endmacro %}
 {% macro limit(v, unit) %}{% if unit == '%' %}{{ '%.1f'|format(v) }}%{% else %}{{ '%.0f'|format(v) }} {{ 'months'|tr(locale) }}{% endif %}{% endmacro %}
 {% for group in groups %}<section class="phone-section" aria-labelledby="hg-{{ loop.index }}"><header class="phone-section-head"><h2 id="hg-{{ loop.index }}">{{ group.title|tr(locale) }}</h2></header>
@@ -30,12 +32,14 @@
     {% endcall %}{% endfor %}</div>
 </section>{% endfor %}
 {% set sm = savings_summary %}{% set values = trends|map(attribute='savings_rate')|list %}
-<section class="phone-section" aria-labelledby="health-over-time-heading"><header class="phone-section-head"><h2 id="health-over-time-heading">{{ fig.savings_rate.label }} {{ 'over time'|tr(locale) }}</h2><span>{{ trends[0].month }} · {{ savings_month }}</span></header>
-  {% if sm %}<p><b>{{ '%.1f'|format(sm.last) }}%</b> <span class="phone-note">{{ 'in {month}'|tr(locale, month=sm.last_month) }}{% if sm.low_month != sm.last_month %} · {{ 'lowest {value}% in {month}'|tr(locale, value='%.1f'|format(sm.low), month=sm.low_month) }}{% endif %}</span></p>{% endif %}
+{# Months before the first one with a rate say nothing ("Unavailable" four times); the list starts at the first known month. #}
+{% set known = namespace(first=trends|length) %}{% for month in trends %}{% if known.first == trends|length and (month.gap or month.savings_rate is not none) %}{% set known.first = loop.index0 %}{% endif %}{% endfor %}
+{% set drawn = savings_spark.points and values|reject('none')|list|length >= 3 %}
+<section class="phone-section" aria-labelledby="health-over-time-heading"><header class="phone-section-head"><h2 id="health-over-time-heading">{{ fig.savings_rate.label }} {{ 'over time'|tr(locale) }}</h2>{% if known.first < trends|length - 1 %}<span>{{ trends[known.first].month }} · {{ trends[-1].month }}</span>{% endif %}</header>
+  {# IV-11Y (r56 F2): the summary line leads only above a drawn line; with fewer months the rows say it once. #}
+  {% if sm and drawn %}<p><b>{{ '%.1f'|format(sm.last) }}%</b> <span class="phone-note">{{ 'in {month}'|tr(locale, month=sm.last_month) }}{% if sm.low_month != sm.last_month %} · {{ 'lowest {value}% in {month}'|tr(locale, value='%.1f'|format(sm.low), month=sm.low_month) }}{% endif %}</span></p>{% endif %}
   {# IV-11R (r50 F9): a line of two points says nothing; it is drawn from three completed months, the rows say the rest. #}
-  {% if savings_spark.points and values|reject('none')|list|length >= 3 %}<div class="health-spark">{{ sparkline(savings_spark, 'in', fig.savings_rate.label ~ ' ' ~ 'over six completed months'|tr(locale)) }}</div>{% endif %}
-  {# Months before the first one with a rate say nothing ("Unavailable" four times); the list starts at the first known month. #}
-  {% set known = namespace(first=trends|length) %}{% for month in trends %}{% if known.first == trends|length and (month.gap or month.savings_rate is not none) %}{% set known.first = loop.index0 %}{% endif %}{% endfor %}
+  {% if drawn %}<div class="health-spark">{{ sparkline(savings_spark, 'in', fig.savings_rate.label ~ ' ' ~ 'over six completed months'|tr(locale)) }}</div>{% endif %}
   <div class="phone-rows">{% for month in trends[known.first:]|reverse %}<div class="phone-row"><span>{{ month.month }}</span><b>{% if month.gap %}{{ month.gap }}{% elif month.savings_rate is none %}{{ 'Unavailable'|tr(locale) }}{% else %}{{ '%.1f'|format(month.savings_rate) }}%{% endif %}</b></div>{% endfor %}</div>
 </section>
 {# IV-11R (r50): looking at another day is a quiet control at the end, not a lone chip above the answer. #}

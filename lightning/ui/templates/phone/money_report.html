@@ -2,6 +2,7 @@
    in Choose period (C04.2: a sheet, never chips and fields on the page), Money in and out as the two wells, then the rows. #}
 {% extends "base.html" %}
 {% from "phone/partials/sheet.html" import sheet with context %}
+{% from "phone/partials/tip.html" import tip with context %}
 {% block title %}Report{% endblock %}
 {% block phone_back %}<a class="phone-back" href="/money"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Money'|tr(locale) }}</span></a><span class="phone-appbar-title">{{ 'Report'|tr(locale) }}</span>{% endblock %}
 {% set s = screen %}
@@ -34,9 +35,10 @@
   {% for key, amount in (b|whole_bridge_parts).items() %}<div class="phone-row"><span>{{ fig[key].label }}</span><b class="{{ 'neg' if amount < 0 else 'pos' }}"><bdi class="fig">{{ amount|money(True) }}</bdi></b></div>{% endfor %}
 </div>{% endif %}
 <div class="phone-rows">
-  {% if s.savings_rate is not none %}<div class="phone-row"><span>{{ 'Savings rate'|tr(locale) }}</span><b><bdi class="fig">{{ s.savings_rate|round(0)|int }}%</bdi></b></div>{% endif %}
-  {% if s.investing_result is not none %}<a class="phone-row" href="/investments"><span>{{ 'Investing result'|tr(locale) }}</span><b class="{{ 'neg' if s.investing_result < 0 else 'pos' }}"><bdi class="fig">{{ s.investing_result|money(True) }}</bdi> {{ chevron() }}</b></a>{% else %}<div class="phone-row"><span>{{ 'Investing result'|tr(locale) }}</span><b>{{ 'A required valuation is missing, so the result is unavailable.'|tr(locale) }}</b></div>{% endif %}
-  {% if s.at_cost %}<p class="phone-sheet-sub">{{ 'Holdings valued at cost'|tr(locale) }} · {{ s.at_cost|join(', ') }}</p>{% endif %}
+  {% if s.savings_rate is not none %}<div class="phone-row"><span>{{ 'Savings rate'|tr(locale) }}<small>{{ s.start|day_range(s.end, locale) }}</small></span><b><bdi class="fig">{{ s.savings_rate|round(0)|int }}%</bdi></b></div>{% endif %}
+  {% if s.investing_result is not none %}<a class="phone-row" href="/investments"><span>{{ 'Investing result'|tr(locale) }}{% if s.at_cost %} {{ tip('Holdings valued at cost'|tr(locale) ~ ': ' ~ s.at_cost|join(', ')) }}{% endif %}</span><b class="{{ 'neg' if s.investing_result < 0 else 'pos' }}"><bdi class="fig">{{ s.investing_result|money(True) }}</bdi> {{ chevron() }}</b></a>{% else %}<div class="phone-row"><span>{{ 'Investing result'|tr(locale) }}</span><b>{{ 'A required valuation is missing, so the result is unavailable.'|tr(locale) }}</b></div>{% endif %}
+  {# IV-11Y (r56 F4): the savings rate names its period (Financial health's is the last completed month); holdings valued
+     at cost sit behind the investing result's "?", not as a line on their own. #}
   <a class="phone-row" href="/birdview/expenses"><span>{{ 'Where it went'|tr(locale) }}</span><b>{{ chevron() }}</b></a>
 </div>
 </section>

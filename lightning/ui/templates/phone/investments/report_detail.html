@@ -1,6 +1,9 @@
 {# A report figure's rows on the phone (3AY16): the holdings or the transactions behind it, one row each. #}
 {% extends "base.html" %}
 {% block title %}{{ title }}{% endblock %}
+{# IV-11Y (r56 F5): opened as a page (not over Investments), it goes back to Investments, without the PC's tabs. #}
+{% block phone_back %}{% if back %}{{ super() }}{% else %}<a class="phone-back" href="/investments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Investments'|tr(locale) }}</span></a><span class="phone-appbar-title">{{ title }}</span>{% endif %}{% endblock %}
+{% block section_tabs %}{% endblock %}
 {% block heading %}<h1 id="app-popup-title">{{ title }}</h1>{% endblock %}
 {% block content %}<div class="phone-rows">
 {% if holdings %}{% for row in rows %}<div class="phone-row"><span>{{ row.asset }}<small>{{ row.account }} · {{ row.units|money(False) }} · {{ 'Remaining cost'|tr(locale) }} {{ row.cost|money }} · {{ row.price_date or ('Missing'|tr(locale)) }}{% if row.price_source %} · {{ row.price_source|tr(locale) }}{% endif %}</small></span><b><bdi class="fig">{{ row.value|money if row.value is not none else ('Unavailable'|tr(locale)) }}</bdi></b></div>{% else %}<p class="phone-note">{{ "No owned holdings."|tr(locale) }}</p>{% endfor %}

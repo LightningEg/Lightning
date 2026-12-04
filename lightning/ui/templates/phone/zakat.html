@@ -4,6 +4,9 @@
 {% extends "base.html" %}
 {% from "phone/partials/tip.html" import tip with context %}
 {% block title %}{{ 'Zakat'|tr(locale) }}{% endblock %}
+{# IV-11Y (r56 F3): Zakat is a Money row; opened any way, it goes back to Money and never shows the PC's Accounts tabs. #}
+{% block phone_back %}{% if back %}{{ super() }}{% else %}<a class="phone-back" href="/money"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Money'|tr(locale) }}</span></a><span class="phone-appbar-title">{{ 'Zakat'|tr(locale) }}</span>{% endif %}{% endblock %}
+{% block section_tabs %}{% endblock %}
 {# IV-11R (r50 P5): the answer leads; the zakat day is set below the figures, not before them. #}
 {% block heading %}{% set owed = a.still_to_pay if a.zakat_day else a.zakat_due %}
 <section class="phone-hero" aria-labelledby="zakat-lead"><div id="zakat-lead" class="phone-hero-label" role="heading" aria-level="2">{{ (fig.zakat_still_to_pay.label if a.zakat_day else fig.zakat_due.label) }}</div>
@@ -19,7 +22,8 @@
     <div class="phone-rows">
       <div class="phone-row"><span>{{ fig.zakatable_wealth.label }}</span><b>{{ a.zakatable_wealth|money }}</b></div>
       <div class="phone-row"><span>{{ fig.nisab.label }}{% if a.nisab_source == 'gold' %}<small>{{ '85 g of 24K gold at the price of {date}'|tr(locale, date=a.nisab_date) }}</small>{% elif a.nisab_source == 'silver' %}<small>{{ '595 g of silver at the price of {date}'|tr(locale, date=a.nisab_date) }}</small>{% elif a.nisab_source == 'lower' %}<small>{{ 'The lower of gold and silver, {date}'|tr(locale, date=a.nisab_date) }}</small>{% elif a.nisab_source == 'typed' %}<small>{{ 'The nisab you typed on {date}'|tr(locale, date=a.nisab_date) }}</small>{% endif %}</span><b>{% if a.nisab is not none %}{{ a.nisab|money }}{% else %}—{% endif %}</b></div>
-      <div class="phone-row"><span>{{ fig.zakat_due.label }}</span><b>{% if a.zakat_due is not none %}{{ a.zakat_due|money }}{% else %}—{% endif %}</b></div>
+      {# The lead is Zakat due until a zakat day is set; then it is Still to pay and Zakat due is a working row. #}
+      {% if a.zakat_day %}<div class="phone-row"><span>{{ fig.zakat_due.label }}</span><b>{% if a.zakat_due is not none %}{{ a.zakat_due|money }}{% else %}—{% endif %}</b></div>{% endif %}
       {% if a.zakat_day %}<div class="phone-row"><span>{{ fig.zakat_paid.label }}<small>{{ a.previous_day }} {{ 'to'|tr(locale) }} {{ a.zakat_day }}</small></span><b>{{ a.paid|money }}</b></div>{% endif %}
     </div>
     {% if a.unavailable_reason %}<p class="phone-note">{{ a.unavailable_reason|tr(locale) }}</p>{% endif %}
@@ -30,7 +34,8 @@
 <section class="phone-section" aria-labelledby="zakat-counts-head">
   <header class="phone-section-head"><h2 id="zakat-counts-head">{{ 'What counts'|tr(locale) }}</h2></header>
   <article class="card phone-card"><div class="phone-rows">
-    {% for line in a.lines %}
+    {# IV-11Y (r56 F3): a part with nothing in it is left out. #}
+    {% for line in a.lines if line.amount %}
     <div class="phone-row"><span>{{ line.label|tr(locale) }}{% if not line.counted %}<small>{{ ('Not taken off. Turn it on behind the gear.' if line.minus else 'Not counted. Turn it on behind the gear.')|tr(locale) }}</small>{% endif %}</span>
       <b class="{{ 'muted' if not line.counted }}">{% if line.minus and line.counted %}{{ (0 - line.amount)|money }}{% else %}{{ line.amount|money }}{% endif %}</b></div>
     {% endfor %}

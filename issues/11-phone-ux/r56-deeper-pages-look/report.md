@@ -2,7 +2,7 @@
 
 Date: 2026-12-04 · Author/reviewer: Claude
 Repository: app · Reviewed commit: 0d72ff3 (main after IV-11X)
-Code: r56 · Pillar: understand · Status: waiting for the owner's pick
+Code: r56 · Pillar: understand · Status: built as IV-11Y
 
 This is the seventh round of the owner's phone polish pass, after [r50](../r50-money-tab-light-journey/report.md) (Money), [r51](../r51-home-tab-light-journey/report.md) (Home), [r52](../r52-plan-tab-light-journey/report.md) (Plan), [r53](../r53-add-tab-light-journey/report.md) (Add), [r54](../r54-settings-light-journey/report.md) (Settings) and [r55](../r55-budget-look/report.md) (Budget). It covers the pages people open now and then: Investments, Financial health, Zakat and the money report.
 
@@ -54,3 +54,4 @@ The phone app ran on a dummy profile with the sample household (`/demo`), at 390
 ## Dated follow-ups
 
 - 2026-12-04: filed; waiting for the owner's pick of P1–P5.
+- 2026-12-04: the owner picked all five. Built as IV-11Y on `claude/phone-deeper-pages`. Tests: `tests/test_phone_deeper_pages.py`. The NBE logo on an account was small, not broken; left as it is.

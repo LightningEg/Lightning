@@ -5,18 +5,21 @@
 <section class="phone-section" id="what-changed" aria-labelledby="what-changed-h">
   <header class="phone-section-head"><h2 id="what-changed-h">{{ 'What changed'|tr(locale) }} {{ tip('This explains what happened. It is not advice on what to buy or sell.'|tr(locale)) }}</h2><span>{{ explain.start }} {{ 'to'|tr(locale) }} {{ explain.end }}</span></header>
   <div class="phone-rows">
-  {% for part in explain.parts %}
+  {# IV-11Y (r56 F1): a part that moved nothing is left out; the result row below still adds them all up. #}
+  {% for part in explain.parts if part.amount %}
     {% set row %}<span>{{ labels[part.key]|tr(locale) }}</span><b class="{{ part.amount|tone }}"><bdi class="fig">{{ part.amount|money(True, 0) }}</bdi></b>{% endset %}
     {% call sheet(labels[part.key]|tr(locale), row) %}
     {% if part.href %}<a class="phone-row" data-popup-open href="{{ part.href }}"><span>{{ 'See the sales'|tr(locale) }}</span><b>{{ chevron() }}</b></a>{% endif %}
     <div class="phone-rows">{% for row in part.rows %}{% set href = row.href or ('/investments/holding/' ~ row.asset_id ~ '?account=' ~ row.account_id ~ '&date=' ~ explain.end ~ '&start=' ~ explain.start if row.asset_id else '') %}<{{ 'a' if href else 'div' }} class="phone-row"{% if href %} href="{{ href }}"{% if row.href %} data-popup-open{% endif %}{% endif %}><span>{{ row.name|tr(locale) if row.href else row.name }}</span><b class="{{ row.amount|tone }}"><bdi class="fig">{{ row.amount|money(True, 0) }}</bdi></b></{{ 'a' if href else 'div' }}>{% else %}{% if not part.href %}<p class="phone-note">{{ 'Nothing in this part for the period.'|tr(locale) }}</p>{% endif %}{% endfor %}</div>
     {% endcall %}
   {% endfor %}
-  <div class="phone-row"><span><b>{{ fig.result.label }}</b></span>{% if explain.total is not none %}<b class="{{ explain.total|tone }}"><bdi class="fig">{{ explain.total|money(True, 0) }}</bdi></b>{% else %}<b>—</b>{% endif %}</div>
+  {# Why a figure may be off sits behind "?" on the result, not in three paragraphs under it. #}
+  {% set why = [] %}
+  {% if explain.total is none %}{% set _ = why.append('A dated price is missing, so the parts cannot be added up.'|tr(locale) ~ ' ' ~ explain.missing|map(attribute='asset')|unique|join(', ')) %}{% endif %}
+  {% if explain.stale %}{% set _ = why.append('These prices are old, so their change may be out of date:'|tr(locale) ~ ' ' ~ explain.stale|map(attribute='name')|join(', ')) %}{% endif %}
+  {% if explain.at_cost %}{% set _ = why.append('Counted at what you paid, with no gain yet:'|tr(locale) ~ ' ' ~ explain.at_cost|map(attribute='asset')|join(', ')) %}{% endif %}
+  <div class="phone-row"><span><b>{{ fig.result.label }}{% if why %} {{ tip(why|join(' ')) }}{% endif %}</b></span>{% if explain.total is not none %}<b class="{{ explain.total|tone }}"><bdi class="fig">{{ explain.total|money(True, 0) }}</bdi></b>{% else %}<b>—</b>{% endif %}</div>
   {% if since_return and (since_return.percent is not none or since_return.annualized) %}<div class="phone-row"><span>{{ ('XIRR' if since_return.annualized else 'Return')|tr(locale) }}<small>{% if since_return.explanation %}{{ since_return.explanation|tr(locale) }}{% else %}{{ ('Held {n} day' if since_return.days_held == 1 else 'Held {n} days')|tr(locale, n=since_return.days_held) }}{% endif %}</small></span><b class="{{ since_return.percent|tone if since_return.percent is not none }}">{% if since_return.percent is not none %}{{ since_return.percent|signed_pct }}{{ ('% a year' if since_return.annualized else '%')|tr(locale) }}{% else %}—{% endif %}</b></div>{% endif %}
   </div>
-  <p class="phone-note">{{ 'Money you added or took out is not part of the result: {added} in, {out} out.'|tr(locale, added=explain.new_money|money(False, 0) ~ ' ' ~ base, out=explain.withdrawn|money(False, 0) ~ ' ' ~ base) }} <a data-popup-open href="{{ explain.money_href }}">{{ 'See the transactions'|tr(locale) }}</a></p>
-  {% if explain.total is none %}<p class="phone-note">{{ 'A dated price is missing, so the parts cannot be added up.'|tr(locale) }} {% for issue in explain.missing %}{{ issue.asset }}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
-  {% if explain.stale %}<p class="phone-note">{{ 'These prices are old, so their change may be out of date:'|tr(locale) }} {% for h in explain.stale %}{{ h.name }} ({{ h.price_date }}){% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
-  {% if explain.at_cost %}<p class="phone-note">{{ 'Counted at what you paid, with no gain yet:'|tr(locale) }} {% for h in explain.at_cost %}{{ h.asset }}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  {% if explain.new_money or explain.withdrawn %}<p class="phone-note">{{ 'Money you added or took out is not part of the result: {added} in, {out} out.'|tr(locale, added=explain.new_money|money(False, 0) ~ ' ' ~ base, out=explain.withdrawn|money(False, 0) ~ ' ' ~ base) }} <a data-popup-open href="{{ explain.money_href }}">{{ 'See the transactions'|tr(locale) }}</a></p>{% endif %}
 </section>

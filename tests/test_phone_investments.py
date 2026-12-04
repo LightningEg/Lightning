@@ -52,7 +52,7 @@ def test_the_hero_leads_and_the_stepper_sits_under_it(phone):
     assert re.search(r'class="phone-hero-line"><b class="is-(good|bad)">[+−][\d,]+ this month\.</b> Prices as of', html)
     assert 'class="phone-alloc-bar"' in html and 'class="phone-alloc-legend"' in html  # the allocation bar with its legend
     assert 'href="/investments/prices">Update prices<' in html and 'href="/investments/new?kind=buy">Record a buy<' in html
-    assert "Rebalancing and the planner are best on your PC." in html
+    assert "Rebalancing and the planner are best on your PC." not in html   # IV-11Y (r56): the planner works here
     assert 'class="phone-kpis"' not in html and "<table" not in html  # no tiles, no table
     assert html.count('class="phone-page-actions"') == 1 and "phone-period" not in html.split('class="phone-page-actions"')[1].split("</div>")[0]
 
@@ -100,7 +100,9 @@ def test_holdings_are_flat_rows_with_see_all_past_five(phone, monkeypatch):
 
 def test_every_part_of_the_old_page_is_still_here(phone):
     html = phone.get("/investments").text
-    for marker in ('id="alloc-heading"', 'id="income-heading"', 'id="horizon-heading"', "Brokerage cash", "Holdings after sale",
+    # IV-11Y (r56 F1): the horizon shows once a holding has one; the sample's holdings are all Unassigned
+    assert 'id="horizon-heading"' not in html
+    for marker in ('id="alloc-heading"', 'id="income-heading"', "Brokerage cash", "Holdings after sale",
                    "Locked certificate", "See them"):
         assert marker in html
     # IV-11M8 (mockup v2.0): no tab strip; Prices sits in Holdings' header, the planner and Currencies are two quiet links
