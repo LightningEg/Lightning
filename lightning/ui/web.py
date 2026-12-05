@@ -150,11 +150,15 @@ def _status_html(status, locale="en") -> Markup:
     if isinstance(status, str):
         return escape(translate(status, locale))
     text, values = status["text"], dict(status["values"])
-    names = [field for _, field, _, _ in string.Formatter().parse(translate_template(text, locale)) if field]
-    if names and names[0] in values:
-        values[names[0]] = "\ue000" + str(values[names[0]]) + "\ue001"
-    words = str(escape(translate(text, locale, **values)))
-    return Markup(words.replace("\ue000", '<b class="status-fig">').replace("\ue001", "</b>"))
+    words = translate(text, locale, **values)
+    first = next(((field, spec) for _, field, spec, _ in string.Formatter().parse(translate_template(text, locale))
+                  if field and field in values), None)
+    if first:
+        shown = format(values[first[0]], first[1] or "")
+        at = words.find(shown) if shown else -1
+        if at >= 0:
+            return Markup("{}<b class=\"status-fig\">{}</b>{}").format(words[:at], shown, words[at + len(shown):])
+    return escape(words)
 
 
 templates.env.filters["status_html"] = _status_html

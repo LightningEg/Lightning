@@ -2,6 +2,8 @@
 sold out inside the period."""
 from __future__ import annotations
 
+import re
+
 from fastapi.testclient import TestClient
 
 from lightning.ui.web import create_app
@@ -21,7 +23,7 @@ def test_emergency_fund_uses_average_monthly_income_over_months_with_income(c, s
             "date": day, "counterparty": "Employer", "counterparty_choice": "create",
             "category": "Work › Salary", "amount": "30000"})
     c.reserves.set_emergency_fund("15000")
-    page = client.get("/reserves").text
+    page = re.sub(r"</?b[^>]*>", "", client.get("/reserves").text)  # r60: the header marks its figure
     assert "30,000" in page and "2 months with income" in page
     assert "0.5 months" in page  # 15,000 of 30,000 average monthly income, not 15,000 of 10,000
     assert c.budgets.income_average("2026-12", schedule=c.schedules.view()).amount == 30000  # the same figure the budget uses

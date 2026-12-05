@@ -1129,7 +1129,7 @@ def test_an_early_paid_january_is_not_a_month_that_saved_too_little(mohab):
     # January's pay came on 24 December: the Overview says what happened, and Needs you does not call it
     # a month that missed the savings target (less than half the usual income came in).
     answer = mohab.answers["january_saved"]
-    assert answer.shows("Savings rate — 21,582 more went out than the 1,833 that came in")
+    assert answer.shows("Savings rate Watch — 21,582 more went out than the 1,833 that came in")  # r60 P2: the chip says Watch
     assert not answer.shows("saved less than your target")
 
 
@@ -1323,7 +1323,7 @@ def test_the_emergency_fund_in_months_of_spending(mohab):
 
 def test_the_year_on_the_overview(mohab):
     answer = mohab.answers["year"]
-    assert answer.figure("Savings rate 2026-10-01 to 2027-09-30") == D("50.5")
+    assert answer.figure("Savings rate") == D("50.5")  # r60 P2: no chip repeats the header's period
     # Answer first (guideline 3.33): the change is the Net worth Lead's comparison, "+383,284 in these dates".
     assert answer.shows("2026-10-01 to 2027-09-30")
     assert money(re.search(r'class="lead-compare"><b[^>]*>([^<]+)</b>', answer.screen.html).group(1)) == D("383284")  # dated receipts: 42,000 debt paydown belongs to this year
@@ -1432,7 +1432,7 @@ def test_old_prices_are_flagged_and_fresh_ones_are_not(mohab):
 
 
 def test_the_savings_rate_for_all_time(mohab):
-    assert mohab.answers["all_time"].figure("Savings rate All time") == D("50.3")
+    assert mohab.answers["all_time"].figure("Savings rate") == D("50.3")  # r60 P2
 
 
 def test_the_overview_says_which_parts_follow_the_period(mohab):

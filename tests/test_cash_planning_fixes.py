@@ -31,7 +31,7 @@ def test_equal_months_include_gameya_and_exclude_its_payout(c):
 
 def test_recurring_sentence_uses_bills_share_without_the_loan(c):
     _household(c)
-    text = TestClient(create_app(c)).get("/plan/recurring").text
+    text = re.sub(r"</?b[^>]*>", "", TestClient(create_app(c)).get("/plan/recurring").text)  # r60: the header marks its figure
     assert "Your bills take 12,650 a month, 28% of your income." in text
 
 
