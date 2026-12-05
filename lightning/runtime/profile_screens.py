@@ -74,7 +74,7 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
                       questions=SUGGESTED_QUESTIONS, question="", new_recovery="", locale=locale,
                       profile_currencies=CASH_ASSETS, currency="EGP", legacy="", legacy_found=[],
                       arabic_translations=BROWSER_UI if locale == "ar" else {})
-        if mode == "choose":  # r61 O1: the first screen's Nile follows the hour, as phone Home's does
+        if mode == "choose":  # r62 O1: the first screen's Nile follows the hour, as phone Home's does
             from lightning.core.dates import now
             from lightning.ui.phone.screens.home import _greeting
             values["part"] = {"Good morning": "morning", "Good afternoon": "afternoon"}.get(_greeting(now().hour), "evening")
@@ -82,6 +82,7 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
             values["suggestion"] = suggest_password()
         if mode == "manage":
             values["question"] = session.current_question()
+            values["borrowed_id"] = session.borrowed.model.profile_id if session.borrowed else ""
         if mode == "unlock":
             values["fingerprint"] = fingerprint_offered(str(context.get("selected", "")))
             values["stay_offered"] = kept is not None and kept.available()
@@ -113,7 +114,8 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
     @app.get("/profiles")
     async def profiles(request: Request):
         if session.container:
-            return page(request, "manage")
+            notice = "Your PC copy is ready in Choose a profile." if request.query_params.get("pc_copy") == "ready" else ""
+            return page(request, "manage", notice=notice)
         if session.paths is not None:
             return RedirectResponse("/profiles/checking", 303)
         try:
@@ -192,7 +194,7 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
                                       str(form.get("question", "")), str(form.get("answer", "")), currency,
                                       legacy_source=legacy_choice(legacy))
             return page(request, "recovery-key", recovery=pending.recovery, name=pending.paths.profile.name, owner=str(form.get("name", "")).strip(),
-                        chosen_password=chosen)  # r61 O3: no file path; the key is the one thing on this page
+                        chosen_password=chosen)  # r62 O3: no file path; the key is the one thing on this page
         return await action(request, "setup", operation, name=str(form.get("name", "")), suggestion=suggestion,
                             question=str(form.get("question", "")), currency=currency, legacy=legacy)
 

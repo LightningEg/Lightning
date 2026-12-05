@@ -809,6 +809,9 @@ class ProfileSession:
         profile_paths.backups_dir.mkdir(mode=0o700, exist_ok=True)
         lock = self._acquire(profile_paths)
         try:
+            from lightning.sync.copies import verify_copy
+            from lightning.database.migrator import BUNDLED_LATEST_VERSION
+            verify_copy(paths.working_path, key, node.model.profile_id, schema=BUNDLED_LATEST_VERSION)
             role = SessionRole.BORROWER if writable else SessionRole.READER
             container = build(paths.working_path, key=key, backup_dir=profile_paths.backups_dir,
                               read_only=not writable)

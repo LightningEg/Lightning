@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 210">
+  <title>Cookie tree: an iced Christmas tree in fine lines, a silver star and red and silver baubles. Christmas.</title>
+  <style>.p-ornament{color:#C8363D}.p-hero{color:#8E929C}</style>
+  <path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" d="M100 18L62 70H78L46 116H66L30 168H170L134 116H154L122 70H138Z"/>
+  <path fill="none" stroke="currentColor" stroke-width="2.6" d="M90 168V196H110V168"/>
+  <path class="p-hero" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M70 68Q78 76 86 68Q94 76 102 68Q110 76 118 68Q126 76 132 68M56 114Q64 123 72 114Q80 123 88 114Q96 123 104 114Q112 123 120 114Q128 123 136 114Q142 121 146 114M40 166Q48 175 56 166Q64 175 72 166Q80 175 88 166Q96 175 104 166Q112 175 120 166Q128 175 136 166Q144 175 152 166Q158 173 162 166"/>
+  <polygon class="p-hero" fill="currentColor" points="100,2 104.4,12 115,12.6 106.8,19.4 109.6,30 100,24 90.4,30 93.2,19.4 85,12.6 95.6,12"/>
+  <circle class="p-ornament" fill="currentColor" cx="92" cy="88" r="5"/>
+  <circle class="p-hero" fill="currentColor" cx="114" cy="96" r="4"/>
+  <circle class="p-ornament" fill="currentColor" cx="76" cy="136" r="5"/>
+  <circle class="p-hero" fill="currentColor" cx="102" cy="146" r="4"/>
+  <circle class="p-ornament" fill="currentColor" cx="128" cy="138" r="5"/>
+  <circle class="p-hero" fill="currentColor" cx="58" cy="156" r="3.5"/>
+  <circle class="p-ornament" fill="currentColor" cx="146" cy="154" r="3.5"/>
+</svg>

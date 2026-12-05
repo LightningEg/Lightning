@@ -1,4 +1,4 @@
-"""r61 (owner, 2026-12-05), IV-11AD: onboarding on the PC is friendlier. O1: no profile yet opens a warm first screen,
+"""r62 (owner, 2026-12-05), IV-11AD: onboarding on the PC is friendlier. O1: no profile yet opens a warm first screen,
 the Nile at this hour, one promise and three ways in as picture tiles. O2: the profile is made in three short steps,
 name, password (the suggested words as a chip you tap) and security question, with progress dots. O3: the recovery
 key is a key tag with Copy and Print and one plain warning, and the page shows no file path. O4: the first home greets

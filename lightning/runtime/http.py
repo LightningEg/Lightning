@@ -58,7 +58,7 @@ def _back_path(request: Request, origin: str) -> str:
 
 
 def refusal_page(text: str, back: str, locale: str = "en") -> str:
-    """A plain refusal as a calm page with a way back and a way home: the window has no Back button. Since r61 (owner,
+    """A plain refusal as a calm page with a way back and a way home: the window has no Back button. Since r62 (owner,
     2026-12-05) it is the felucca adrift, in the language the app last showed (lightning/ui/adrift.py)."""
     from lightning.ui.adrift import standalone_page
     return standalone_page(text, back, locale)

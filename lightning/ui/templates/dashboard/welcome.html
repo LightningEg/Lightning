@@ -1,7 +1,7 @@
 {% from "partials/icons.html" import icon_close with context %}
 {% extends "base.html" %}
 {% block title %}{{ 'Welcome to Lightning'|tr(locale) }}{% endblock %}
-{# r61 O4 (owner, 2026-12-05): the first home greets you by name over the Nile at this hour, shows the three steps to
+{# r62 O4 (owner, 2026-12-05): the first home greets you by name over the Nile at this hour, shows the three steps to
    your first answer with a ring, and asks where your salary lands with the account kinds as icon tiles. #}
 {% block heading %}{% from "partials/macros.html" import page_title %}{% from "partials/welcome_scene.html" import welcome_scene %}{{ welcome_scene(welcome.part, "pc-welcome-scene is-" ~ welcome.part, "pc-welcome-sky") }}{{ page_title('Welcome to Lightning'|tr(locale), 'Three short steps, and Lightning shows what is safe to spend.', hello=welcome) }}{% endblock %}
 {% block content %}

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 60">
+  <title>Ribbon bow: a red bow with a silver edge, tied over the lead card's top edge like a gift. Christmas.</title>
+  <style>.p-ornament{color:#C8363D}.p-hero{color:#8E929C}</style>
+  <path class="p-ornament" fill="currentColor" d="M57 21L45 52L51 49L54 56L60 23Z"/>
+  <path class="p-ornament" fill="currentColor" d="M63 21L75 52L69 49L66 56L60 23Z"/>
+  <path class="p-ornament" fill="currentColor" d="M60 16C49 3 22 -2 11 8C4 15 13 27 31 27C42 27 52 22 60 19Z"/>
+  <path class="p-ornament" fill="currentColor" d="M60 16C71 3 98 -2 109 8C116 15 107 27 89 27C78 27 68 22 60 19Z"/>
+  <path class="p-hero" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" d="M60 16C49 3 22 -2 11 8C4 15 13 27 31 27C42 27 52 22 60 19M60 16C71 3 98 -2 109 8C116 15 107 27 89 27C78 27 68 22 60 19"/>
+  <path class="p-hero" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" d="M52 17C42 12 28 11 20 14M68 17C78 12 92 11 100 14"/>
+  <path class="p-hero" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" d="M57 21L45 52L51 49L54 56L60 23M63 21L75 52L69 49L66 56L60 23"/>
+  <rect class="p-ornament" fill="currentColor" x="53" y="11" width="14" height="13" rx="4.5"/>
+  <rect class="p-hero" fill="none" stroke="currentColor" stroke-width="1.4" x="53" y="11" width="14" height="13" rx="4.5"/>
+</svg>

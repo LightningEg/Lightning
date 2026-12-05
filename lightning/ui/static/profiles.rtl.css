@@ -353,7 +353,7 @@ html.phone .is-step :is(input[inputmode="decimal"], input[inputmode="numeric"]) 
 html.phone .start-helper-button { width: 100%; min-height: 48px; border-radius: 14px; }
 html.phone .is-start .form-stack + .form-stack { margin-top: 12px; }
 
-/* r61 (owner, 2026-12-05): onboarding on the PC. O1: a warm first screen, the Nile at this hour over one promise, and
+/* r62 (owner, 2026-12-05): onboarding on the PC. O1: a warm first screen, the Nile at this hour over one promise, and
    three ways in as picture tiles. O2: the profile in three short steps with progress dots. O3: the recovery key as a
    key tag with Copy and Print. Colours are the brand's own (Part A); the scene is the phone Home's (r58). */
 .is-hello .masthead { border-bottom: 0; }

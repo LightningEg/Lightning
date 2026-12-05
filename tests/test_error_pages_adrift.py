@@ -1,4 +1,4 @@
-"""r61 (owner, 2026-12-05): when something goes wrong the user never sees a bare page of text. Every error page, in the
+"""r62 (owner, 2026-12-05): when something goes wrong the user never sees a bare page of text. Every error page, in the
 app on the PC and the phone, and the runtime's own refusal page (a form that expired, a profile that changed), is a calm
 card with a felucca drifted off course, a plain title, one sentence, and Go back first with Home beside it, in the
 language the app last showed."""

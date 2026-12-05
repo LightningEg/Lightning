@@ -189,6 +189,11 @@ website (coins at 5 per EGP), Play's 15% fee absorbed.
 | `cotton` | Cotton | Textured | 120 EGP | 600 coins |
 | `papyrus` | Papyrus | Animated | 200 EGP | 1,000 coins |
 | `dendera` | Dendera (day and night) | Animated | 200 EGP | 1,000 coins |
+| `christmas` | Christmas (day and night) | Animated | 200 EGP | 1,000 coins |
+
+The Christmas theme's product id is `christmas` (owner, 2026-12-05: the id made in the Console), the same as its theme id,
+so nothing maps one to the other. It is a seasonal theme: activate the product on 2026-12-01 and deactivate it after
+2027-01-19. A deactivated product has no price, so the app stops offering it; buyers keep it and every later update.
 
 In the Console: Monetize › In-app products › Create product for each row; set the Egypt price by hand (do not let Play
 convert from USD; other countries may follow Play's conversion), then Activate. Check Play's service fee is 15% (the

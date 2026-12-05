@@ -2,7 +2,7 @@
 
 Date: 2026-12-05 · Author/reviewer: Claude
 Repository: app · Reviewed commit: c571d907 (IV-11AC branch)
-Code: r61 · Pillar: feel · Status: built as IV-11AD
+Code: r62 · Pillar: feel · Status: built as IV-11AD
 
 The PC pass goes on from the Overview ([r60](../r60-pc-overview/report.md)) to the first minutes in Lightning: the profile screens, the first home, and what you see when something goes wrong.
 

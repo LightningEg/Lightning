@@ -134,6 +134,7 @@ def phone():
                 page.goto(host.origin + "/")
                 page.evaluate("""async () => { const t = document.querySelector('meta[name=lightning-session]').content;
                     await fetch('/demo', {method: 'POST', body: new URLSearchParams({__session: t})}); }""")
+                page.goto(host.origin + "/")  # a fresh page with the theme switcher; the one before /demo had none
                 if "--ar" in ARGS:
                     arabic(page, host.origin)
                 for theme in THEMES:

@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "fallback": "lightning-default",
   "layers": {
-    "paint": "Palette keys: which of the theme's fourteen colours the element wears.",
+    "paint": "Palette keys: which of the theme's fifteen colours the element wears.",
     "material": "How the surface is made: finish, grain, edge light, depth, artwork. Picked from the approved recipes in theme-materials.css.",
     "motion": "How it moves. Continuous motions are ambient; hover, press and enter answer the user; equip plays once when the theme is put on."
   },
@@ -15,7 +15,8 @@
       "foil": 0,
       "embossed": 4,
       "gloss": 0,
-      "lotus-frieze": 0
+      "lotus-frieze": 0,
+      "garland": 0
     },
     "grain": {
       "none": 0,
@@ -29,7 +30,7 @@
       "#000000",
       22
     ],
-    "rule": "lift and grain are the most text colour (per cent) a recipe lays over a surface; the validator checks text and quiet text against that worst point. foilStops are the lightest and darkest mixes a foil gradient takes of its fill; its label must read on both. At most one continuous motion (listed in continuous) per theme; the rest answer the user or play once. A frieze finish (lotus-frieze) is drawn in the header's bottom padding, under no text, so it lifts nothing. Drawings (artwork, friezes) are SVG files in cosmetics/assets/<theme>/ named after their recipe.",
+    "rule": "lift and grain are the most text colour (per cent) a recipe lays over a surface; the validator checks text and quiet text against that worst point. foilStops are the lightest and darkest mixes a foil gradient takes of its fill; its label must read on both. At most one continuous motion (listed in continuous) per theme; the rest answer the user or play once. A frieze finish (lotus-frieze, garland) is drawn in the header's bottom padding, under no text, so it lifts nothing. Drawings (artwork, friezes) are SVG files in cosmetics/assets/<theme>/ named after their recipe.",
     "continuous": [
       "ground.ambient",
       "header.thread",
@@ -53,9 +54,10 @@
         "transfer",
         "warning",
         "focus",
-        "hero"
+        "hero",
+        "ornament"
       ],
-      "rule": "Semantic colours only; income/expense/transfer remain distinguishable and labelled."
+      "rule": "Semantic colours only; income/expense/transfer remain distinguishable and labelled. ornament is the festive colour of a drawing's parts (class p-ornament): drawings only, never text, a control or a status."
     },
     "brand": {
       "covers": "The two-leaf mark in the sidebar and the phone bar.",
@@ -75,7 +77,8 @@
           "film",
           "papyrus",
           "linen",
-          "laid"
+          "laid",
+          "snow"
         ],
         "textureStrength": [
           "whisper",
@@ -88,7 +91,8 @@
           "lotus-line",
           "zodiac-ring",
           "winged-disc",
-          "star-ceiling"
+          "star-ceiling",
+          "cookie-tree"
         ],
         "vignette": [
           "none",
@@ -118,14 +122,16 @@
           "flat",
           "satin",
           "glass",
-          "lotus-frieze"
+          "lotus-frieze",
+          "garland"
         ]
       },
       "motion": {
         "thread": [
           "none",
           "security-thread",
-          "pigment-thread"
+          "pigment-thread",
+          "slow-twinkle"
         ]
       },
       "rule": "Paint only; preserve header height, controls and navigation order."
@@ -182,7 +188,8 @@
           "guilloche-rosette",
           "lotus-line",
           "zodiac-ring",
-          "winged-disc"
+          "winged-disc",
+          "ribbon-bow"
         ]
       },
       "motion": {

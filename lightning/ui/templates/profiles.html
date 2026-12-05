@@ -15,7 +15,7 @@
   {# IV-11M8 (mockup v2.0): on the phone, no profile yet is the Welcome screen; creating one is "1 of 2" and "2 of 2". #}
   {% set welcome = on_phone and mode == 'choose' and not profiles and not borrowed and not backups and not legacy_found %}
   {% set stepped = on_phone and mode in ['setup', 'recovery-key'] %}
-  {# r61 (owner, 2026-12-05) O1: on the PC, no profile yet is a warm first screen: the Nile at this hour, one promise,
+  {# r62 (owner, 2026-12-05) O1: on the PC, no profile yet is a warm first screen: the Nile at this hour, one promise,
      and three ways in as picture tiles. O2: the profile is made in three short steps; O3: the key is a key tag. #}
   {% set pc_welcome = not on_phone and mode == 'choose' and not profiles and not borrowed and not backups and not legacy_found %}
   {% from "partials/welcome_scene.html" import welcome_scene %}
@@ -495,6 +495,8 @@ f.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')&&
             <input type="hidden" name="id" value="{{ item.profile_id }}">
             <div class="field"><label for="borrowed-password">{{ 'Password'|tr(locale) }}</label><input id="borrowed-password" name="password" type="password" required autocomplete="current-password"></div>
             <div class="form-actions">{% if item.state.value == 'NEEDS_REPAIR' %}<button class="button button-primary" type="submit" name="start_over" value="yes">{{ 'Borrow again'|tr(locale) }}</button><button class="button button-secondary" type="submit">{{ "Open the copy read only"|tr(locale) }}</button>{% else %}<button class="button button-primary" type="submit">{% if item.state.value in ['BORROWING', 'SEALED'] %}{{ 'Open'|tr(locale) }}{% elif item.state.value == 'RETURNING' %}{{ 'Finish handing back'|tr(locale) }}{% else %}{{ 'Borrow'|tr(locale) }}{% endif %}</button>{% endif %}</div>
+            <p>{{ 'Use the last records saved here to start a separate PC profile. Later changes stay on the device where you make them.'|tr(locale) }}</p>
+            <button class="button button-secondary" type="submit" name="duplicate" value="pc">{{ 'Create an independent PC copy'|tr(locale) }}</button>
           </form>
         </section>
 
@@ -532,6 +534,14 @@ f.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')&&
           <div><p class="eyebrow">{{ "Unlocked profile"|tr(locale) }}</p><h2 id="active-heading">{{ active_name }}</h2></div>
           <div class="account-actions"><a class="button button-secondary" href="/">{{ "Open finance"|tr(locale) }}</a>{% if is_borrowed %}<form method="post" action="/profiles/hand-back"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="button button-primary" type="submit">{{ 'Hand back' if writable else 'Close this copy' }}</button></form>{% else %}<a class="button button-secondary" href="/profiles/devices">{{ 'Devices'|tr(locale) }}</a><form method="post" action="/profiles/lock"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="button button-secondary" type="submit">{{ "Lock profile"|tr(locale) }}</button></form>{% endif %}</div>
         </section>
+        {% if is_borrowed %}
+        <form method="post" action="/profiles/borrowed" class="panel form-stack">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ borrowed_id }}">
+          <p>{{ 'Use the last records saved here to start a separate PC profile. Later changes stay on the device where you make them.'|tr(locale) }}</p>
+          <div class="field"><label for="copy-password">{{ 'Profile password'|tr(locale) }}</label><input id="copy-password" type="password" name="password" required autocomplete="current-password"></div>
+          <button class="button button-secondary" type="submit" name="duplicate" value="pc">{{ 'Create an independent PC copy'|tr(locale) }}</button>
+        </form>
+        {% endif %}
         {% if not is_borrowed %}
         {% if not journal_enabled %}<p><a class="button button-secondary" href="/profiles/journal/setup">{{ 'التعديل من أجهزتك' if locale == 'ar' else 'Edit from your devices' }}</a></p>{% endif %}
         {% if not on_phone and not journal_enabled %}<section class="panel form-panel" aria-labelledby="move-heading">

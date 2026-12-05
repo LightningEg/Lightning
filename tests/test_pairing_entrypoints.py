@@ -56,7 +56,7 @@ def test_locked_picker_leads_to_nearby_pairing(device, locale):
         # under "Already have a profile?" since IV-11N (Set up Lightning and How Lightning works lead)
         assert ('/profiles/journal/join', 'v2-welcome-link is-quiet', (False,)) in links
     else:
-        # r61 O1 (owner, 2026-12-05): the empty PC opens three picture tiles; Bring it from my phone is one of them
+        # r62 O1 (owner, 2026-12-05): the empty PC opens three picture tiles; Bring it from my phone is one of them
         assert ('/profiles/connect', 'gate-tile', ()) in links
         assert ('/profiles/journal/join', 'text-link', ()) in links
     assert ('دور على موبايلك أو الكمبيوتر' if locale == 'ar' else 'Find your phone or PC') in page.text

@@ -3906,7 +3906,7 @@ html[data-theme]:not([data-theme="lightning-default"]) .main > .topbar .pc-welco
 .main > .topbar .page-title:has(.page-hello) h1:not(#_):not(.x_) { display:inline; }
 .main > .topbar .page-hello b { font-weight:800; background:var(--status-fig); -webkit-background-clip:text; background-clip:text; color:transparent; }
 
-/* r61 (owner, 2026-12-05): an error page is a calm card, a felucca drifted off course on the Nile, a plain title, one
+/* r62 (owner, 2026-12-05): an error page is a calm card, a felucca drifted off course on the Nile, a plain title, one
    sentence, Go back first and Home beside it. The drawing is lightning/ui/adrift.py, coloured here from the theme. */
 .main .adrift { width:min(480px, 100%); margin:6vh auto var(--gap-block); padding:28px; border-radius:28px; text-align:center;
   background:var(--surface); box-shadow:var(--shadow-card); }
@@ -3934,7 +3934,7 @@ html[data-theme]:not([data-theme="lightning-default"]) .adrift-scene { --orb:col
 @media (prefers-reduced-motion:no-preference) { .adrift-scene .adrift-boat { animation:adrift 7s ease-in-out infinite alternate; } }
 @keyframes adrift { from { transform:translate(-6px, 0) rotate(-2deg); } to { transform:translate(8px, 2px) rotate(3deg); } }
 html[dir="rtl"] .adrift-scene { transform:scaleX(-1); }
-/* r61 O4 (owner, 2026-12-05): the first home. A greeting over the Nile (the band's scene, r60), the three steps to
+/* r62 O4 (owner, 2026-12-05): the first home. A greeting over the Nile (the band's scene, r60), the three steps to
    your first answer with a ring, paired with where your salary lands as icon tiles, never boxes inside the card. */
 .first-home-row { display:grid; grid-template-columns:minmax(0, 5fr) minmax(0, 7fr); gap:var(--gap-block); align-items:start; margin-bottom:var(--gap-block); }
 .first-home-row > .card { margin:0; }

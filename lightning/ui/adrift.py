@@ -1,4 +1,4 @@
-"""The error page's picture and words (owner, 2026-12-05, r61): a felucca drifted off its course on the Nile.
+"""The error page's picture and words (owner, 2026-12-05, r62): a felucca drifted off its course on the Nile.
 
 One drawing for every page that says something went wrong: the in-app pages (not_found.html, error.html,
 validation_error.html) draw it inside the app, and the runtime's refusal page (a form that expired, a profile that
