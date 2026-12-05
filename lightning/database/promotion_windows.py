@@ -43,8 +43,8 @@ _WINDOWS_RESERVED_NAMES = {
 }
 
 
-def move_write_through(source: str | Path, destination: str | Path) -> None:
-    """Move one file on the same volume, never over another, returning only once the move is on disk.
+def move_write_through(source: str | Path, destination: str | Path, *, replace: bool = False) -> None:
+    """Move on the same volume with write-through. Replacement requires an explicit request.
 
     IT-2A2: restore's moves and discards outside the promotion adapter use this, so their order
     survives a power cut as far as MOVEFILE_WRITE_THROUGH promises (see the module docstring)."""
@@ -55,7 +55,7 @@ def move_write_through(source: str | Path, destination: str | Path) -> None:
     kernel.MoveFileExW.restype = wintypes.BOOL
     if not kernel.MoveFileExW(WindowsPromotionFileOps._extended(Path(os.path.abspath(source))),
                               WindowsPromotionFileOps._extended(Path(os.path.abspath(destination))),
-                              MOVEFILE_WRITE_THROUGH):
+                              MOVEFILE_WRITE_THROUGH | (MOVEFILE_REPLACE_EXISTING if replace else 0)):
         error = ctypes.WinError(ctypes.get_last_error())
         error.strerror = f"Move restore file: {error.strerror}"
         raise error

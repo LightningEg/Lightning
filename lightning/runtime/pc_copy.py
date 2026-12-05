@@ -3,7 +3,6 @@ from __future__ import annotations
 
 from contextlib import nullcontext
 from dataclasses import replace
-import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
@@ -17,7 +16,7 @@ from lightning.sync.state import BorrowerState
 from .instance import InstanceLock
 from .paths import create_profile
 from .profile_file import _free_name
-from .restore import EncryptedBackupRestorer
+from .restore import EncryptedBackupRestorer, _durable_move
 from .session import ProfileError, publish_keys
 
 
@@ -85,6 +84,5 @@ def duplicate(node, name, root: Path, key, document, *, already_locked=False):
         fsync_file(candidate)
         fsync_directory(staged.backups_dir)
         fsync_directory(staged.data_dir)
-        os.rename(staged.data_dir, target.data_dir)
-        fsync_directory(root)
+        _durable_move(staged.data_dir, target.data_dir)
         return target

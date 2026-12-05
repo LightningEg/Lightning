@@ -34,7 +34,8 @@ from lightning.database.migrator import BUNDLED_LATEST_VERSION
 from lightning.security.keys import key_id
 
 from .control import ControlStore, Peer, new_id
-from .copies import CHUNK, CopyRejected, content_fingerprint, fsync_directory, fsync_file, profile_id_of, sha256_file, verify_copy
+from .copies import (CHUNK, CopyRejected, content_fingerprint, fsync_directory, fsync_file, profile_id_of,
+                     publish_replacement, sha256_file, verify_copy)
 from .domain import (MAX_CANDIDATE_BYTES, Accepted, BorrowActivated, BorrowCancel, BorrowGrant, BorrowRequest,
                      Cancelled, Checkpoint, Compatibility, Prefetch, Received, ReturnBegin, ReturnStatus, Status,
                      StatusReply)
@@ -292,8 +293,7 @@ class HomeNode:
                     os.fsync(handle.fileno())
                 if sha256_file(partial) != begin.candidate_sha256:
                     raise ProtocolError("BAD_REQUEST", "The copy was damaged on the way. Sending again.")
-                os.replace(partial, target)
-                fsync_directory(target.parent)
+                publish_replacement(partial, target)
             except BaseException:
                 partial.unlink(missing_ok=True)
                 raise
@@ -358,7 +358,7 @@ class HomeNode:
                     fsync_file(partial)
                     if sha256_file(partial) != pending.candidate_sha256:
                         raise CopyRejected("The saved copy is missing or damaged.")
-                    os.replace(partial, checkpoint)
+                    publish_replacement(partial, checkpoint)
                 finally:
                     partial.unlink(missing_ok=True)
             fsync_directory(checkpoint.parent)
@@ -477,8 +477,7 @@ class BorrowerNode:
                     raise CopyRejected("The copy was damaged on the way. Try again.")
                 verify_copy(partial, key, pc.profile_id, schema=BUNDLED_LATEST_VERSION)
                 target = self._prefetch_path(header.checkpoint_id)
-                os.replace(partial, target)
-                fsync_directory(target.parent)
+                publish_replacement(partial, target)
             finally:
                 partial.unlink(missing_ok=True)
             self.store.borrower(lambda m: m.prefetched(header.checkpoint_id, header.sha256))
@@ -521,8 +520,7 @@ class BorrowerNode:
                 fsync_file(partial)
                 if sha256_file(partial) != request.base_sha256:
                     raise CopyRejected("The saved copy is missing or damaged.")
-                os.replace(partial, working)
-                fsync_directory(working.parent)
+                publish_replacement(partial, working)
             finally:
                 partial.unlink(missing_ok=True)
             self.store.borrower(lambda m: m.granted(grant))
@@ -581,6 +579,7 @@ class BorrowerNode:
             if pc.state in (BorrowerState.BORROWING, BorrowerState.SEALED):
                 return_id = new_id()
                 candidate = self._candidate_path(return_id)
+                partial = candidate.with_suffix(".part")
                 working = self.paths.working_path
                 # The wire format is one closed database file. A WAL can hold
                 # committed edits that are absent from the main file.
@@ -590,8 +589,8 @@ class BorrowerNode:
                     raise ProtocolError("NO_SPACE", "Your records are too large to hand back.")
                 try:
                     if key is None:
-                        shutil.copyfile(working, candidate)
-                        fsync_file(candidate)
+                        shutil.copyfile(working, partial)
+                        fsync_file(partial)
                     else:
                         from lightning.database.connection import Database
                         from lightning.database.snapshot import snapshot
@@ -599,16 +598,15 @@ class BorrowerNode:
                         try:
                             if profile_id_of(source) != pc.profile_id:
                                 raise CopyRejected("The saved copy does not match this phone profile.")
-                            snapshot(source, candidate)
+                            snapshot(source, partial)
                         finally:
                             source.close()
-                    size = candidate.stat().st_size
+                    size = partial.stat().st_size
                     if size > MAX_CANDIDATE_BYTES:
                         raise ProtocolError("NO_SPACE", "Your records are too large to hand back.")
-                except BaseException:
-                    candidate.unlink(missing_ok=True)
-                    raise
-                fsync_directory(candidate.parent)
+                    publish_replacement(partial, candidate)
+                finally:
+                    partial.unlink(missing_ok=True)
                 grant = pc.grant
                 begin = ReturnBegin(new_id(), return_id, grant.checkout_id, pc.device_id, grant.lineage_id,
                                     grant.epoch, grant.base_checkpoint_id, sha256_file(candidate), size)
