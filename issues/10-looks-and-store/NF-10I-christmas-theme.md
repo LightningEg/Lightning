@@ -27,7 +27,7 @@ and the owner's decisions, is the canvas at https://claude.ai/artifact/VtrxdQwbo
    (drawings only); recipes `garland` (header frieze), `slow-twinkle` (header thread), `ribbon-bow` (hero, whole, on the
    card's top edge), `cookie-tree` (day ground), `snow` (night texture); tests; `docs/google-play.md` lists the product.
 2. **Website:** the `catalog_items` row `christmas` (theme, motion tier, 1,000 coins, seasonal 2026-12-01 to
-   2027-01-19) and a disabled `bundled_item_versions` row, so `redeem-play` and `redeem-purchase` accept it; copies of
+   2027-01-19, sold on the market in season: owner, 2026-12-05) and a disabled `bundled_item_versions` row, so `redeem-play` and `redeem-purchase` accept it; copies of
    the manifests, `slots.json` (with `ornament`) and `cosmetics/assets/christmas/`; `guideline/themes.md` copied.
-3. **Sites' own Christmas** (themes.md section 5 step 7): For Geeks tokens, the main site's seed and texture.
+3. **Sites' own Christmas** (themes.md section 5 step 7): For Geeks tokens (done with step 2), the main site's seed and texture.
 4. **Owner:** create and activate the Play product `christmas` at 200 EGP; ship the app release; turn on unlock.
