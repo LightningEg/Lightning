@@ -83,7 +83,9 @@ class Device:
         deadline = time.monotonic() + seconds
         while time.monotonic() < deadline:
             page = self.client.get("/")
-            if page.url.path == "/" and "Checking it" not in page.text:
+            # Returning home can show the read-only ledger before the worker closes
+            # it for promotion. The device status clears only when the return lands.
+            if page.url.path == "/" and 'class="flash device-line"' not in page.text:
                 return
             assert page.url.path == "/" or "One moment" in page.text, page.url
             time.sleep(0.05)
@@ -390,7 +392,7 @@ def test_6_a_hand_back_to_a_locked_phone_goes_in_when_he_unlocks_it(mohab):
     pc.b.go("Profiles & lock")
     waiting = pc.b.submit({}, button="Hand back")
     assert waiting.shows("My phone has your changes and takes them in when it is unlocked.")
-    phone.unlock()        # "Office PC handed the ledger back. Checking it…" while the copy goes in
+    phone.unlock()        # the return is verified and promoted after unlock
     phone.wait_while_checking()
     assert "Carrefour" in phone.register("Wallet") and phone.owns() == "350"
     assert not phone.b.open("/").shows("Lent to")
