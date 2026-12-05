@@ -157,7 +157,7 @@ def _status_html(status, locale="en") -> Markup:
         shown = format(values[first[0]], first[1] or "")
         at = words.find(shown) if shown else -1
         if at >= 0:
-            return Markup("{}<b class=\"status-fig\">{}</b>{}").format(words[:at], shown, words[at + len(shown):])
+            return Markup("{}<b class=\"status-fig\">{}</b>{}").format(words[:at], shown, words[at + len(shown):])  # not money: text positions
     return escape(words)
 
 
