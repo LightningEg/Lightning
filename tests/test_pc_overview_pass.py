@@ -54,7 +54,7 @@ def test_the_period_is_the_month_alone_and_the_other_periods_live_in_its_picker(
     face = re.search(r'data-month-face[^>]*>(.*?)<svg', ytd).group(1)
     assert face == "This year" and "data-month-shift" not in ytd[ytd.index('<form class="site-period-control"'):ytd.index("</form>", ytd.index('<form class="site-period-control"'))]
     js = (ROOT / "lightning/ui/static/app.js").read_text(encoding="utf-8")
-    assert 'class="month-popup-periods"' in js and "[data-period-choice]" in js
+    assert 'row.className = "month-popup-periods"' in js and "[data-period-choice]" in js
 
 
 def test_the_overview_greets_you_over_the_nile_scene(pc):
