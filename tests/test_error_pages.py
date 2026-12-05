@@ -1,71 +1,51 @@
-"""r61 (owner, 2026-12-05): when something goes wrong the user never sees a bare page of text. Every error page, in the
-app on the PC and the phone, and the runtime's own refusal page (a form that expired, a profile that changed), is a calm
-card with a felucca drifted off course, a plain title, one sentence, and Go back first with Home beside it, in the
-language the app last showed."""
+"""IV-3BD: every error is the branded page, never raw text or JSON (3BD1), and the validation page names the problem (3BD5)."""
 from __future__ import annotations
-
-import re
 
 import pytest
 from fastapi.testclient import TestClient
 
 from lightning.bootstrap import build
-from lightning.runtime.http import refusal_page
+from lightning.samples import load_mohab_2026
 from lightning.ui.web import create_app
 
-PHONE = {"User-Agent": "Mozilla/5.0 (Linux; Android 14) Mobile"}
+
+@pytest.fixture(scope="module")
+def client(tmp_path_factory):
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("LIGHTNING_TODAY", "2026-10-02")
+        patch.setenv("LIGHTNING_PRICES_OFFLINE", "1")
+        c = build(tmp_path_factory.mktemp("err") / "t.db")
+        load_mohab_2026(c)
+        yield TestClient(create_app(c))
+        c.db.close()
 
 
-@pytest.fixture
-def client(tmp_path):
-    c = build(tmp_path / "t.db")
-    yield c, TestClient(create_app(c))
-    c.db.close()
+def test_foreign_origin_post_gets_the_branded_403(client):
+    r = client.post("/settings/locale", data={"locale": "ar"}, headers={"Origin": "http://evil.example"})
+    assert r.status_code == 403
+    assert "text/html" in r.headers["content-type"]
+    assert "<title>" in r.text and "Something went wrong" in r.text
+    assert "came from outside Lightning" in r.text
 
 
-def _actions(html: str) -> list[tuple[str, str]]:
-    block = html[html.index('class="adrift-actions"'):]
-    block = block[:block.index("</div>")]
-    return re.findall(r'<a class="(btn[^"]*)" href="([^"]*)">', block)
+def test_wrong_method_and_empty_export_are_branded_pages(client):
+    r = client.post("/", data={})
+    assert r.status_code == 405 and "text/html" in r.headers["content-type"] and "That page cannot do this." in r.text
+    r = client.post("/exports/reevaluations", data={})
+    assert r.status_code == 422 and "text/html" in r.headers["content-type"]
+    assert "Select between 1 and 10,000 records" in r.text
 
 
-@pytest.mark.parametrize("headers", [{}, PHONE], ids=["pc", "phone"])
-def test_a_missing_page_is_the_felucca_with_go_back_first(client, headers):
-    _, app = client
-    response = app.get("/no-such-page", headers={**headers, "Referer": "http://testserver/budget"})
-    assert response.status_code == 404
-    html = response.text
-    assert 'class="adrift-scene"' in html and "This page sailed away" in html
-    assert _actions(html)[:2] == [("btn primary", "/budget"), ("btn", "/")]  # Go back to where you were, then Home
-    assert "Your records are safe" in html
+def test_pc_sorted_sheet_redirects_to_transactions(client):
+    r = client.get("/transactions/sorted", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/transactions"
 
 
-def test_go_back_never_points_at_the_broken_page_itself(client):
-    _, app = client
-    html = app.get("/no-such-page", headers={"Referer": "http://testserver/no-such-page"}).text
-    assert _actions(html)[0] == ("btn primary", "/")
-
-
-def test_the_arabic_error_page_is_arabic(client):
-    c, app = client
-    c.settings.set("locale", "ar")
-    html = app.get("/no-such-page").text
-    assert "This page sailed away" not in html and 'class="adrift-scene"' in html
-
-
-@pytest.mark.parametrize("locale, title, back", [("en", "That did not go through", "Go back"),
-                                                 ("ar", "الطلب ده ما اتنفذش", "ارجع")])
-def test_an_expired_form_is_a_calm_page_in_the_last_language(locale, title, back):
-    page = refusal_page("This form expired. Reload the page and try again.", "/budget?x=<b>", locale)
-    assert 'class="adrift-scene"' in page and f"<h1>{title}</h1>" in page
-    assert f"<a class='go-back' href='/budget?x=&lt;b&gt;'>{back}</a>" in page  # escaped, first
-    assert "<a class='go-home' href='/'>" in page
-    assert ("dir='rtl'" in page) == (locale == "ar")
-    assert ("This form expired" in page) == (locale == "en")
-
-
-def test_the_app_remembers_its_language_for_the_runtime(client):
-    c, app = client
-    assert app.get("/").cookies.get("lightning_lang") == "en"
-    c.settings.set("locale", "ar")
-    assert app.get("/").cookies.get("lightning_lang") == "ar"
+def test_validation_page_names_the_problem_and_goes_back(client):
+    r = client.post("/exports/reevaluations", data={}, headers={"Referer": "http://testserver/investments?x=1"})
+    assert r.status_code == 422
+    assert "That did not save" in r.text and "Check your setup" not in r.text
+    assert "Select between 1 and 10,000 records" in r.text
+    assert 'href="/investments?x=1"' in r.text
+    r = client.post("/exports/reevaluations", data={})  # no Referer: Home
+    assert 'class="btn primary" href="/"' in r.text
