@@ -57,7 +57,7 @@ def test_published_archives_hold_nothing_private(tmp_path):
                        "Lightning/recovery.txt": "x", "Lightning/.env": "x", "Lightning/signing.jks": "x",
                        "Lightning/server.pem": "x", "Documents/Lightning/profiles/a.db": "x",
                        "Lightning/notes.txt": "token ghp_" + "a" * 36,
-                       "Lightning/k.txt": "-----BEGIN PRIVATE KEY-----\n" + "A" * 64}.items():
+                       "Lightning/k.txt": "-----BEGIN " + "PRIVATE KEY-----\n" + "A" * 64}.items():
         assert release_check.artifact(_zip(tmp_path / "bad.zip", {name: data})), name
     hidden = {"AndroidManifest.xml": _manifest(*wanted), "assets/chaquopy/app.imy": {"lightning/profile.db": "x"}}
     assert release_check.artifact(_zip(tmp_path / "bad.apk", hidden)), "an .imy archive inside the APK is inspected"

@@ -34,7 +34,8 @@ from lightning.database.migrator import BUNDLED_LATEST_VERSION
 from lightning.security.keys import key_id
 
 from .control import ControlStore, Peer, new_id
-from .copies import CHUNK, CopyRejected, content_fingerprint, fsync_file, sha256_file, verify_copy
+from .copies import (CHUNK, CopyRejected, content_fingerprint, fsync_directory, fsync_file, profile_id_of,
+                     publish_replacement, sha256_file, verify_copy)
 from .domain import (MAX_CANDIDATE_BYTES, Accepted, BorrowActivated, BorrowCancel, BorrowGrant, BorrowRequest,
                      Cancelled, Checkpoint, Compatibility, Prefetch, Received, ReturnBegin, ReturnStatus, Status,
                      StatusReply)
@@ -215,6 +216,7 @@ class HomeNode:
                 schema = schema_version(source)
             finally:
                 source.close()
+            fsync_directory(path.parent)
             sha = sha256_file(path)
             current = compatibility(key, schema)
 
@@ -291,7 +293,7 @@ class HomeNode:
                     os.fsync(handle.fileno())
                 if sha256_file(partial) != begin.candidate_sha256:
                     raise ProtocolError("BAD_REQUEST", "The copy was damaged on the way. Sending again.")
-                os.replace(partial, target)
+                publish_replacement(partial, target)
             except BaseException:
                 partial.unlink(missing_ok=True)
                 raise
@@ -349,8 +351,17 @@ class HomeNode:
             new_checkpoint = derived_id("accepted", pending.return_id)
             # The accepted copy is also the checkpoint a PC fetches next; copied while it is still immutable.
             checkpoint = self._checkpoint_path(new_checkpoint)
-            if not checkpoint.exists():
-                shutil.copyfile(candidate, checkpoint)
+            if not checkpoint.is_file() or sha256_file(checkpoint) != pending.candidate_sha256:
+                partial = checkpoint.with_suffix(".part")
+                try:
+                    shutil.copyfile(candidate, partial)
+                    fsync_file(partial)
+                    if sha256_file(partial) != pending.candidate_sha256:
+                        raise CopyRejected("The saved copy is missing or damaged.")
+                    publish_replacement(partial, checkpoint)
+                finally:
+                    partial.unlink(missing_ok=True)
+            fsync_directory(checkpoint.parent)
             try:
                 with promotion_files(self.live.parent) as files:
                     CandidatePromotionService(files, self.store).promote(
@@ -466,7 +477,7 @@ class BorrowerNode:
                     raise CopyRejected("The copy was damaged on the way. Try again.")
                 verify_copy(partial, key, pc.profile_id, schema=BUNDLED_LATEST_VERSION)
                 target = self._prefetch_path(header.checkpoint_id)
-                os.replace(partial, target)
+                publish_replacement(partial, target)
             finally:
                 partial.unlink(missing_ok=True)
             self.store.borrower(lambda m: m.prefetched(header.checkpoint_id, header.sha256))
@@ -485,11 +496,17 @@ class BorrowerNode:
                 request = BorrowRequest(new_id(), new_id(), pc.profile_id, pc.home_id, pc.lineage_id, pc.device_id,
                                         pc.checkpoint_id, pc.checkpoint_sha256,
                                         compatibility(key, BUNDLED_LATEST_VERSION))
-                self.store.borrower(lambda m: m.prepare(request))
             elif pc.state is BorrowerState.BORROW_PREPARED:
                 request = pc.request  # retry the same request after a lost reply
             else:
                 raise ProtocolError("STALE_AUTHORITY", "Fetch the phone's copy first.")
+            base = self._prefetch_path(request.base_checkpoint_id)
+            if not base.is_file() or sha256_file(base) != request.base_sha256:
+                if pc.state is BorrowerState.BORROW_PREPARED:
+                    self._abort(link, request)
+                raise CopyRejected("The saved copy is missing or damaged.")
+            if pc.state is BorrowerState.PREFETCHED:
+                self.store.borrower(lambda m: m.prepare(request))
             try:
                 grant = link.borrow(request)
             except ProtocolError as refused:
@@ -498,9 +515,14 @@ class BorrowerNode:
                 raise
             working = self.paths.working_path
             partial = working.with_suffix(".part")
-            shutil.copyfile(self._prefetch_path(request.base_checkpoint_id), partial)
-            fsync_file(partial)
-            os.replace(partial, working)
+            try:
+                shutil.copyfile(base, partial)
+                fsync_file(partial)
+                if sha256_file(partial) != request.base_sha256:
+                    raise CopyRejected("The saved copy is missing or damaged.")
+                publish_replacement(partial, working)
+            finally:
+                partial.unlink(missing_ok=True)
             self.store.borrower(lambda m: m.granted(grant))
             try:
                 link.activate(BorrowActivated(new_id(), grant.checkout_id, pc.device_id, grant.epoch))
@@ -549,7 +571,7 @@ class BorrowerNode:
             if self.model.state is BorrowerState.SEALED:
                 self.store.borrower(lambda m: m.unseal())
 
-    def hand_back(self, link: Link) -> Received | Accepted:
+    def hand_back(self, link: Link, key: bytes | None = None) -> Received | Accepted:
         """Freeze the working copy and send it home. The working copy is closed by the caller and stays
         read-only from here, whatever the phone answers (rule 4)."""
         with self._lock:
@@ -557,11 +579,34 @@ class BorrowerNode:
             if pc.state in (BorrowerState.BORROWING, BorrowerState.SEALED):
                 return_id = new_id()
                 candidate = self._candidate_path(return_id)
-                shutil.copyfile(self.paths.working_path, candidate)
-                fsync_file(candidate)
-                size = candidate.stat().st_size
-                if size > MAX_CANDIDATE_BYTES:
+                partial = candidate.with_suffix(".part")
+                working = self.paths.working_path
+                # The wire format is one closed database file. A WAL can hold
+                # committed edits that are absent from the main file.
+                if key is None and any(Path(str(working) + suffix).exists() for suffix in ("-wal", "-journal")):
+                    raise ProtocolError("LOCAL_BUSY", "Close the PC ledger before handing it back.")
+                if working.stat().st_size > MAX_CANDIDATE_BYTES:
                     raise ProtocolError("NO_SPACE", "Your records are too large to hand back.")
+                try:
+                    if key is None:
+                        shutil.copyfile(working, partial)
+                        fsync_file(partial)
+                    else:
+                        from lightning.database.connection import Database
+                        from lightning.database.snapshot import snapshot
+                        source = Database(working, key=key, read_only=True)
+                        try:
+                            if profile_id_of(source) != pc.profile_id:
+                                raise CopyRejected("The saved copy does not match this phone profile.")
+                            snapshot(source, partial)
+                        finally:
+                            source.close()
+                    size = partial.stat().st_size
+                    if size > MAX_CANDIDATE_BYTES:
+                        raise ProtocolError("NO_SPACE", "Your records are too large to hand back.")
+                    publish_replacement(partial, candidate)
+                finally:
+                    partial.unlink(missing_ok=True)
                 grant = pc.grant
                 begin = ReturnBegin(new_id(), return_id, grant.checkout_id, pc.device_id, grant.lineage_id,
                                     grant.epoch, grant.base_checkpoint_id, sha256_file(candidate), size)

@@ -27,7 +27,7 @@ def test_register_category_picker_data_groups_children_under_alphabetical_parent
 
 def test_welcome_then_first_account(client, c):
     r = client.get("/")
-    assert r.status_code == 200 and "Where do you keep your money?" in r.text
+    assert r.status_code == 200 and "Where does your salary land?" in r.text
     r = client.post("/accounts/new", data={"name": "CIB Current", "institution": "CIB", "account_type": "BANK",
                                            "opening_balance_date": "2026-09-01", "opening_balance": "50,000"})
     assert r.status_code == 200 and "CIB Current" in r.text and "CIB-CUR-EGP" not in r.text

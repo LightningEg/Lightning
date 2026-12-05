@@ -1,5 +1,8 @@
-{# Not found, on the phone (3AY17). #}
+{# Not found, on the phone (3AY17; r62: the felucca card, Go back first). #}
 {% extends "base.html" %}
-{% block title %}Not found{% endblock %}
-{% block heading %}<h1>{{ 'Not found'|tr(locale) }}</h1>{% endblock %}
-{% block content %}<p>{{ message }}</p><a class="btn phone-save" href="/">{{ 'Home'|tr(locale) }}</a>{% endblock %}
+{% from "partials/adrift_card.html" import adrift_card with context %}
+{% block title %}{{ 'Not found'|tr(locale) }}{% endblock %}
+{% block section_tabs %}{% endblock %}
+{% block content %}
+{{ adrift_card('This page sailed away', message or 'That page does not exist.', came_from(request), 'Your records are safe; nothing was changed.') }}
+{% endblock %}

@@ -11,7 +11,7 @@ import tempfile
 from pathlib import Path
 
 import pytest
-from tests.browser_support import chromium_executable, require_chromium
+from tests.browser_support import chromium_executable, require_chromium, fill_new_profile
 
 pytest.importorskip("playwright")
 CHROMIUM = chromium_executable()
@@ -150,15 +150,7 @@ def audit():
                 page.goto(host.launch_url)
                 page.goto(host.origin + "/profiles/new")
                 result = {"/profiles/new": _collect(page)}
-                page.fill("input[name=name]", "Mohab")
-                for field in ("password", "confirm"):
-                    page.fill(f"input[name={field}]", "a dummy audit password")
-                page.fill("input[name=answer]", "Dummy")
-                if page.locator("select[name=question]").count():
-                    page.select_option("select[name=question]", index=1)
-                elif page.locator("input[name=question]").count():
-                    page.fill("input[name=question]", "Dummy question?")
-                page.click("button[type=submit]")
+                fill_new_profile(page, "Mohab", "a dummy audit password")
                 key = re.search(r"\d{4}-\d{4}-\d{4}", page.content()).group(0)
                 if page.locator("form[action='/profiles/confirm'] input[name=recovery][type=text]").count():
                     page.fill("input[name=recovery]", key)

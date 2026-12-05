@@ -162,6 +162,8 @@ def _status_html(status, locale="en") -> Markup:
 
 
 templates.env.filters["status_html"] = _status_html
+from lightning.ui.adrift import scene as _adrift_scene  # noqa: E402  r62: the error pages' felucca adrift
+templates.env.globals["adrift_scene"] = _adrift_scene
 # A typed amount in a box (IV-12Q1): "12000", never "12000.000000"; parsing it back gives the same value.
 def _kinds(notes):
     """Freshness notes of one subject by kind, in their order: [(kind, [notes])] (IV-12Q2)."""
@@ -646,6 +648,15 @@ def _back_path(request: Request) -> str:
     return parts.path + (f"?{parts.query}" if parts.query else "")  # not money
 
 
+def _came_from(request: Request) -> str:
+    """r62: an error page's Go back: the page that led here, never the page that went wrong; Home otherwise."""
+    back = _back_path(request)
+    return "/" if back.split("?")[0] == request.url.path else back
+
+
+templates.env.globals["came_from"] = _came_from
+
+
 def create_app(c: Container | None = None) -> FastAPI:
     from .routes import accounts, activity, bank_imports, birdview, budget, categories, counterparties, dashboard, deposits, exports, financial_health, gameya, history, integrity, investments, merge, payday, physical_items, planning, reimbursements, reserves, rules, search, settings, sms, transactions, weekly, zakat, analysis, workbench
 
@@ -663,6 +674,20 @@ def create_app(c: Container | None = None) -> FastAPI:
                 if value and urlsplit(value).netloc.lower() != host:
                     return render(request, "error.html", status_code=403, message="This form came from outside Lightning, so it was not sent.")
         return await call_next(request)
+
+    @app.middleware("http")
+    async def remembered_language(request: Request, call_next):
+        """r62: the runtime's refusal page (form expired, timed out...) runs before the app; this small cookie tells it
+        which language the person reads, so it can speak it. It holds only "en" or "ar"."""
+        response = await call_next(request)
+        if request.method == "GET" and response.status_code == 200 and response.headers.get("content-type", "").startswith("text/html"):  # not money
+            box = getattr(request.app.state, "container", None) or c
+            if box is None:
+                return response
+            lang = "ar" if box.settings.get("locale") == "ar" else "en"
+            if request.cookies.get("lightning_lang") != lang:
+                response.set_cookie("lightning_lang", lang, httponly=True, samesite="strict")
+        return response
 
     @app.middleware("http")
     async def remembered_period(request: Request, call_next):
