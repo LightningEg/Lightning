@@ -132,6 +132,31 @@ html[data-m-header-finish="lotus-frieze"] .main > .topbar {
 html[data-m-header-finish="lotus-frieze"] .phone-appbar:not(#_) {
   background-image: var(--m-header-frieze); background-repeat: repeat-x; background-size: 21px 7px; background-position: 0 calc(100% - 2px);
 }
+/* garland (Christmas): a swag of pine with a red and a silver bauble per tile (cosmetics/assets/christmas/garland.svg), in
+   the bar's bottom padding like lotus-frieze: above the seam, under no text. */
+html[data-m-header-finish="garland"] .main > .topbar {
+  background-image: var(--m-header-frieze); background-repeat: repeat-x; background-size: 60px 9px; background-position: 0 calc(100% - 2px);
+}
+html[data-m-header-finish="garland"] .phone-appbar:not(#_) {
+  background-image: var(--m-header-frieze); background-repeat: repeat-x; background-size: 47px 7px; background-position: 0 calc(100% - 2px);
+}
+/* slow-twinkle (Christmas's one continuous motion; owner, 2026-12-04): a soft glow behind each red bauble of the garland
+   brightens and dims over 10 s each way. The bar's free ::before holds the glows, tiled to the frieze, and only its
+   opacity moves, so the compositor does it and nothing repaints. Reduced motion holds it softly lit. */
+html[data-m-header-thread="slow-twinkle"] .main > .topbar::before,
+html[data-m-header-thread="slow-twinkle"] .phone-appbar::before {
+  content: ""; position: absolute; inset-inline: 0; bottom: 0; height: 12px; pointer-events: none;
+  background-repeat: repeat-x; will-change: opacity; animation: m-twinkle 10s ease-in-out infinite alternate;
+}
+html[data-m-header-thread="slow-twinkle"] .main > .topbar::before {
+  background-image: radial-gradient(circle 6px at 15px 7.9px, color-mix(in srgb, var(--m-pigment-ornament, var(--accent)) 70%, transparent), transparent);
+  background-size: 60px 12px;
+}
+html.phone[data-m-header-thread="slow-twinkle"] .phone-appbar::before {
+  background-image: radial-gradient(circle 5px at 11.75px 8.4px, color-mix(in srgb, var(--m-pigment-ornament, var(--accent)) 70%, transparent), transparent);
+  background-size: 47px 12px;
+}
+@keyframes m-twinkle { from { opacity: .15; } to { opacity: .7; } }
 /* pigment-thread: a 2px band in the theme's four pigments (accent, hero, focus, warning) with a soft gold glow under it,
    and gold leaf catching the light as it travels along (owner, 2026-11-02: "gold leaf 2px"). Two lights half a bar
    apart, each crossing half the bar in 14 s, so one is always in view and the loop has no jump. Drawn by the bar's
@@ -256,6 +281,14 @@ html[data-m-hero-artwork="winged-disc"]:not(#_) { --m-hero-art: var(--m-hero-art
     border-image: linear-gradient(to bottom, transparent 30px, var(--line) 30px) 1;
   }
 }
+/* The ribbon bow (Christmas) is tied over the card's top edge like a gift, centred and clipped by the edge, in the gap above
+   the two halves and under no text; the divider starts below it, as under the winged disc. Symmetric: no mirror. */
+html[data-m-hero-artwork="ribbon-bow"]:not(#_) { --m-hero-art: var(--m-hero-artwork) center top -6px / 104px 52px no-repeat; }
+@media (min-width: 761px) {
+  html[data-m-hero-artwork="ribbon-bow"] .main .lead-card .overview-split > section + section:not(#_) {
+    border-image: linear-gradient(to bottom, transparent 40px, var(--line) 40px) 1;
+  }
+}
 /* A theme's own hero artwork replaces Lightning's watermark mark, so the card carries one drawing, not two. */
 html[data-m-hero-artwork]:not([data-m-hero-artwork="none"]) .main .lead-card::after { content: none; }
 html[data-m-hero-finish] .main :is(.overview-owned-card, .hero-card, .portfolio-summary, .metric-card--focal, .lead-card):not(#_):not(#_) {
@@ -316,6 +349,7 @@ html.phone[data-m-hero-artwork]:not([data-m-hero-artwork="none"]) .phone-hero::b
 }
 [dir="rtl"][data-m-hero-artwork]:not([data-m-hero-artwork="none"]).phone .phone-hero::before { background-position: left -40px bottom -60px, 0 0, 0 0, 0 0; }
 html.phone[data-m-hero-artwork="winged-disc"]:not(#_) .phone-hero::before { background-position: center top -20px, 0 0, 0 0, 0 0; background-size: 220px 88px, auto, auto, auto; }
+html.phone[data-m-hero-artwork="ribbon-bow"]:not(#_) .phone-hero::before { background-position: center top -12px, 0 0, 0 0, 0 0; background-size: 92px 46px, auto, auto, auto; }
 /* Papyrus on the phone: its one motion is the PC hero's edge glint, which has no card here, so the phone carries it as
    the gold thread along the header seam (the security-thread recipe), and only there: the phone rule under the header
    names html.phone[data-m-hero-sheen="edge-glint"][data-m-header-thread="none"] .phone-appbar beside it. */
@@ -472,6 +506,7 @@ html[data-m-menus-finish] :is(.pick-list, .pick-results, .dropdown-menu, .contex
   html[data-m-header-thread] :is(.topbar, .phone-appbar) { animation: none; background-position: 0 100%; }
   html.phone:is([data-m-header-thread], [data-m-hero-sheen="edge-glint"]) .phone-appbar::after { animation: none; }
   html[data-m-header-thread="pigment-thread"] :is(.main > .topbar, .phone-appbar)::before { animation: none; background-position: 0 0, 0 0; /* the plain pigment seam */ }
+  html[data-m-header-thread="slow-twinkle"] :is(.main > .topbar, .phone-appbar)::before { animation: none; opacity: .4; /* softly lit */ }
   html[data-m-hero-sheen] .main :is(.overview-owned-card, .hero-card, .portfolio-summary, .metric-card--focal, .lead-card),
   html[data-m-hero-sheen] .main .lead-card::before { animation: none; }
   html[data-m-overlays-enter] :is(dialog.app-popup, .phone-sheet), html[data-m-overlays-enter] dialog::backdrop { transition: none; transform: none; }

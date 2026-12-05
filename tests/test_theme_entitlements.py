@@ -57,9 +57,11 @@ def answer(envelope=None, status=200):
 
 
 def test_the_bundled_paid_themes_share_the_store_ids():
-    assert entitlements.paid_themes() == {"cotton": 1, "dendera": 1, "nile": 1, "papyrus": 1}
-    # Dendera's night is the same purchase: it is not a store item of its own and rides on Dendera's licence
-    assert [t["id"] for t in entitlements.store_themes()].count("dendera-night") == 0
+    assert entitlements.paid_themes() == {"christmas": 1, "cotton": 1, "dendera": 1, "nile": 1, "papyrus": 1}
+    # A theme's night is the same purchase: not a store item of its own, it rides on its day's licence. Christmas's id is
+    # the Google Play product id the owner made, christmas (owner, 2026-12-05).
+    ids = [t["id"] for t in entitlements.store_themes()]
+    assert ids.count("dendera-night") == 0 and ids.count("christmas-night") == 0 and "christmas" in ids
     shipped = json.loads(entitlements.STORE.read_text())
     assert shipped["redeem_url"].startswith("https://") and shipped["redeem_url"].endswith("/functions/v1/redeem-purchase")
 
@@ -333,3 +335,9 @@ def test_settings_links_the_profile_on_the_pc_but_never_in_the_play_build(c, lin
     assert 'now show on your website account' in done.text
     app.state.play_billing = object()
     assert client.post('/settings/theme/link', data={'code': 'x'}).status_code == 404
+
+
+def test_christmas_night_rides_on_the_christmas_purchase(store):
+    assert not entitlements.wearable("christmas-night") and not entitlements.wearable("christmas")
+    entitlements.redeem("abcd1234abcd1234abcd1234abcd1234", opener=answer(store([("christmas", 1)])))
+    assert entitlements.wearable("christmas") and entitlements.wearable("christmas-night")

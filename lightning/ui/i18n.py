@@ -188,6 +188,8 @@ ARABIC_UI = {
     'Papyrus': 'بردي',
     'Dendera': 'دندرة',
     'Dendera, night': 'دندرة، بالليل',
+    'Christmas': 'الكريسماس',
+    'Christmas, night': 'الكريسماس، بالليل',
     '(try it)': '(جرّبها)',
     'Trying it for this session. Unlock it below to keep it.': 'بتجرّبها للجلسة دي. افتحها من تحت عشان تفضل معاك.',
     'Buy it on lightningeg.com.': 'اشتريها من lightningeg.com.',

@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 2,
+  "id": "christmas",
+  "name": "Christmas",
+  "version": 1,
+  "status": "paid",
+  "tier": "motion",
+  "priceCoins": null,
+  "bundleTargets": [
+    "windows",
+    "android"
+  ],
+  "minimumAppVersion": null,
+  "parts": {
+    "palette": {
+      "background": "#FBF7F1",
+      "surface": "#FFFFFF",
+      "raised": "#F3EEE6",
+      "text": "#10291F",
+      "muted": "#4E5D57",
+      "border": "#E6DED2",
+      "accent": "#0A2442",
+      "onAccent": "#FFFFFF",
+      "income": "#097852",
+      "expense": "#B23A5B",
+      "transfer": "#566E7E",
+      "warning": "#9C3A1F",
+      "focus": "#0B6DD6",
+      "hero": "#8E929C",
+      "ornament": "#C8363D"
+    },
+    "brand": {
+      "logoVariant": "on-light"
+    },
+    "ground": {
+      "texture": "none",
+      "textureStrength": "subtle",
+      "artwork": "cookie-tree",
+      "vignette": "none",
+      "ambient": "none",
+      "equip": "unveil"
+    },
+    "header": {
+      "surface": "background",
+      "seam": "border",
+      "finish": "garland",
+      "thread": "slow-twinkle"
+    },
+    "navigation": {
+      "surface": "surface",
+      "activeMark": "accent",
+      "finish": "satin",
+      "activeStyle": "cartouche"
+    },
+    "hero": {
+      "surface": "surface",
+      "edge": "hero",
+      "finish": "satin",
+      "grain": "none",
+      "edgeStyle": "foil",
+      "depth": "high",
+      "artwork": "ribbon-bow",
+      "sheen": "none"
+    },
+    "cards": {
+      "surface": "surface",
+      "border": "border",
+      "finish": "flat",
+      "grain": "none",
+      "edgeLight": "none",
+      "depth": "low",
+      "hover": "none"
+    },
+    "charts": {
+      "grid": "border",
+      "accent": "accent"
+    },
+    "controls": {
+      "fill": "accent",
+      "label": "onAccent",
+      "focus": "focus",
+      "finish": "satin",
+      "depth": "mid",
+      "press": "none"
+    },
+    "buttons": {
+      "surface": "raised",
+      "label": "text",
+      "border": "border",
+      "finish": "satin"
+    },
+    "tabs": {
+      "surface": "raised",
+      "chosen": "accent",
+      "chosenLabel": "onAccent",
+      "finish": "satin"
+    },
+    "fields": {
+      "surface": "raised",
+      "border": "border",
+      "well": "inset"
+    },
+    "progress": {
+      "track": "raised",
+      "finish": "flat"
+    },
+    "overlays": {
+      "surface": "surface",
+      "backdrop": "text",
+      "finish": "satin",
+      "grain": "none",
+      "depth": "high",
+      "shade": "dim",
+      "enter": "rise"
+    },
+    "menus": {
+      "surface": "surface",
+      "divider": "border",
+      "finish": "satin",
+      "depth": "mid"
+    }
+  }
+}

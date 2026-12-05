@@ -207,6 +207,41 @@ class ThemeBuildTests(unittest.TestCase):
         self.assertNotIn('animation', rule)  # no new continuous motion
         self.assertNotIn('star-ceiling', json.dumps(contract['limits']['continuous']))
 
+    def test_christmas_dresses_the_season_and_leaves_the_money_alone(self):
+        """Christmas (Google Play product christmas; owner, 2026-12-04/05): a garland that twinkles as its one motion, a red bow
+        on the lead card, snow at night and a cookie tree by day. Its accent is candle gold at night and Nile by day,
+        never green (green means money in, A03), and its festive red lives only in drawings."""
+        contract = json.loads((builder.SOURCE / 'slots.json').read_text())
+        day, day_parts = builder.load(builder.SOURCE / 'christmas.json')
+        night, night_parts = builder.load(builder.SOURCE / 'christmas-night.json')
+        self.assertEqual((day['tier'], night['tier'], night['item']), ('motion', 'motion', 'christmas'))
+        for name in ('garland', 'ribbon-bow', 'cookie-tree'):
+            self.assertEqual(builder.drawings()[name].parent.name, 'christmas')
+            self.assertIn('ornament', builder.drawing_keys(name))
+        for parts in (day_parts, night_parts):
+            p = parts['palette']
+            self.assertEqual((parts['header']['finish'], parts['header']['thread'], parts['hero']['artwork']),
+                             ('garland', 'slow-twinkle', 'ribbon-bow'))
+            self.assertFalse(builder.rose(p[parts['controls']['fill']]))  # Add wears the accent
+            for key, colour in p.items():  # the ornament red is used by drawings only, never by a part
+                if colour == p['ornament'] and key != 'ornament':
+                    self.fail(f'{key} wears the ornament red')
+            self.assertNotIn('ornament', {v for slot, spec in contract['slots'].items() if slot != 'palette'
+                                          for k, v in parts[slot].items() if k in spec.get('paint', [])})
+        self.assertEqual((night_parts['palette']['accent'], day_parts['palette']['accent']), ('#E9C46A', '#0A2442'))
+        self.assertEqual((night_parts['ground']['texture'], day_parts['ground']['artwork']), ('snow', 'cookie-tree'))
+        # the bow is a sticker on the card's edge, clear of every reading: shown whole, and not mixed into the text's ground
+        self.assertEqual(builder.artwork_alpha('ribbon-bow'), 100)
+        p = night_parts['palette']
+        self.assertEqual(builder.under_artwork(p['raised'], p, 'ribbon-bow'), p['raised'])
+        css = builder.compile_theme(night, night_parts, contract)
+        self.assertIn('--m-pigment-ornament: #E5484D;', css)
+        self.assertIn('--m-header-frieze: url("data:image/svg+xml,', css)
+        self.assertNotIn('--m-pigment-ornament', builder.compile_theme(*builder.load(builder.SOURCE / 'dendera.json'), contract))
+        materials = (builder.STATIC / 'theme-materials.css').read_text()
+        self.assertIn('html[data-m-hero-artwork="ribbon-bow"]', materials)
+        self.assertIn('@keyframes m-twinkle { from { opacity: .15; } to { opacity: .7; } }', materials)
+
     def test_rejects_unreadable_card_and_button(self):
         for part, key, value in [('cards', 'surface', 'text'), ('controls', 'label', 'accent')]:
             with self.subTest(part=part):
@@ -414,7 +449,7 @@ def test_the_phone_draws_no_ground_artwork():
 
 def test_the_phone_header_moves_on_the_compositor_only():
     """Owner, 2026-11-13: the sticky phone bar repainted every frame while its thread moved a background. Each looping
-    motion on the phone's bar now slides its own pseudo-element by transform; the bar itself never animates."""
+    motion on the phone's bar now moves its own pseudo-element by transform or opacity; the bar itself never animates."""
     import re
     materials = (ROOT / 'lightning/ui/static/theme-materials.css').read_text()
     body = materials[:materials.index('@media (prefers-reduced-motion: reduce)')]
@@ -428,8 +463,8 @@ def test_the_phone_header_moves_on_the_compositor_only():
             if '.phone-appbar' in selector:
                 assert re.search(r'\.phone-appbar(:not\(#_\))?::(before|after)\s*$', selector.strip()), selector
         frames = keyframes[found.group(1)]
-        assert set(re.findall(r'([a-z-]+)\s*:', frames)) == {'transform'}, found.group(1)
+        assert set(re.findall(r'([a-z-]+)\s*:', frames)) in ({'transform'}, {'opacity'}), found.group(1)  # compositor only
         moving += 1
-    assert moving == 2  # security-thread (Papyrus's edge-glint carries it) and pigment-thread
+    assert moving == 3  # security-thread (Papyrus's edge-glint carries it), pigment-thread and Christmas's slow-twinkle
     reduced = materials[materials.index('@media (prefers-reduced-motion: reduce)'):]
     assert '.phone-appbar::after { animation: none; }' in reduced

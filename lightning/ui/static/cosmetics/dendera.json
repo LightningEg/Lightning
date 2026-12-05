@@ -26,7 +26,8 @@
       "transfer": "#5A4E3C",
       "warning": "#9C3A1F",
       "focus": "#0F6E6A",
-      "hero": "#8A6410"
+      "hero": "#8A6410",
+      "ornament": "#8A6410"
     },
     "brand": {
       "logoVariant": "on-light"

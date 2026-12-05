@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 9">
+  <title>Garland: one tile of a swag of pine with a red bauble and a silver bauble hanging from it. Christmas.</title>
+  <style>.p-ornament{color:#C8363D}.p-hero{color:#8E929C}.p-muted{color:#4E5D57}</style>
+  <path fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" d="M0 1.2Q15 7.4 30 1.2Q45 7.4 60 1.2"/>
+  <path fill="none" stroke="currentColor" stroke-width=".7" stroke-linecap="round" d="M5 2.9l-1.1-1.4M10 4l-.6-1.7M20 4l.6-1.7M25 2.9l1.1-1.4M35 2.9l-1.1-1.4M40 4l-.6-1.7M50 4l.6-1.7M55 2.9l1.1-1.4"/>
+  <rect class="p-muted" fill="currentColor" x="14.2" y="4.2" width="1.6" height="1.2" rx=".3"/>
+  <circle class="p-ornament" fill="currentColor" cx="15" cy="6.9" r="1.9"/>
+  <rect class="p-muted" fill="currentColor" x="44.2" y="4.2" width="1.6" height="1.2" rx=".3"/>
+  <circle class="p-hero" fill="currentColor" cx="45" cy="6.9" r="1.9"/>
+</svg>
