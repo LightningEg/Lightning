@@ -70,7 +70,7 @@ def test_one_average_monthly_income_for_budget_reserves_and_forecast(c, setup):
     assert income.amount == Decimal("30000.00") and income.months_counted == 2
     assert c.budgets.budgeting_income("2026-12", schedule=c.schedules.view()) == income.amount
     assert c.forecaster.forecast(date(2026, 12, 31)).average_income == income.amount
-    page = client.get("/plan/reserves").text
+    page = re.sub(r"</?b[^>]*>", "", client.get("/plan/reserves").text)  # r60: the header marks its figure
     assert "Average monthly income" in page and "0.2 months" in page  # 6,000 ÷ 30,000
 
 

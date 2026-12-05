@@ -1,8 +1,8 @@
-# r60 · Can a PC keep working when the phone is unavailable?
+# r61 · Can a PC keep working when the phone is unavailable?
 
 Date: 2026-12-05 · Author/reviewer: Codex
 Repository: app · Reviewed commit: `74b1bbc3`
-Code: r60 · Pillar: protect
+Code: r61 · Pillar: protect
 
 The broader audit passed 326 tests with disposable records. In a separate Linux drill, the copy process was killed four times at each of seven save points, including immediately before and after the final directory move. After all 28 retries, the source bytes and checkout state matched the originals, and each visible profile held the expected ledger rows.
 

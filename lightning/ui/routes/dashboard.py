@@ -123,15 +123,15 @@ async def dashboard(request: Request):
     lead_change = page_status.change(change, period.key, current)
     # Why it changed (OV-3) and the lead in dollars and 21K gold (OV-8): both worked out in planning/position.py.
     bridge = net_worth_bridge(change, cash_flow.net, closing_report)
-    lead_amount = position.net_worth if position.what_you_owe > 0 else position.what_you_own
-    worth_units = c.position.in_other_units(lead_amount, position_day, c.zakat.gold_price_24k(fmt_date(position_day)))
     if position_is_today := position_day == today():
         stats.insert(len(stats) - 1, _safe_tile(inbox.forecast))  # the phone's tiles (C06.1)  # not money
     # The PC's row is A08 cards, each against something: the savings rate against your usual one, the investing
     # rate against the period before, Safe to spend against free cash, Left in plan against the plan.
     if period.key == "month":
         before_to = first - timedelta(days=1)  # not money
-        before_from, before_label = before_to.replace(day=1), month_of(before_to)
+        before_from = before_to.replace(day=1)
+        # r60 P2 (owner, 2026-12-05): this month is compared with "last month"; a month picked further back names its month
+        before_label = "last month" if first == today().replace(day=1) else month_of(before_to)  # not money
     else:
         before_to = first - timedelta(days=1)  # not money
         before_from, before_label = before_to - (as_of - first), "the period before"  # not money
@@ -173,7 +173,7 @@ async def dashboard(request: Request):
         month=month, this_month=month_of(today()), period=period, period_error=period_error,
         date_from=fmt_date(first), date_to=fmt_date(as_of), as_of=fmt_date(as_of), position_as_of=fmt_date(position_day), position_is_today=position_is_today, status=status, kpi_cards=kpi_cards,
         waffle=saved_and_invested(cash_flow, closing_report["net_money"]), dates_note=dates_note, lead_change=lead_change,
-        bridge=bridge, worth_units=worth_units, pos=position, cash_accounts=cash_accounts, owe=owe,
+        welcome=_welcome(request, c), bridge=bridge, pos=position, cash_accounts=cash_accounts, owe=owe,
         kept_apart_accounts=c.reporting.owned_cash_kept_apart_by_account(position.as_of),
         attention=attention, attention_groups=attention_groups, attention_handled=inbox.handled, setup=setup,
         investment_report=investment_report, cash_flow=cash_flow,
@@ -351,6 +351,16 @@ def _period_stats(c, period, first, as_of, cash_flow, money_added, period_query)
                       "kind": "money", "empty": "No plan yet", "sub": f"Set a plan for {month}",
                       "href": f"/budget?month={month}"})
     return stats
+
+
+def _welcome(request, c) -> dict:
+    """r60 P1: the greeting for this hour and the name you chose (else the profile's), as phone Home has them."""
+    from lightning.core.dates import now
+    from lightning.ui.phone.screens.home import _greeting, welcome_name
+    session = getattr(request.app.state, "profile_session", None)
+    greeting = _greeting(now().hour)
+    part = "morning" if greeting == "Good morning" else "afternoon" if greeting == "Good afternoon" else "evening"
+    return {"greeting": greeting, "name": welcome_name(c, getattr(session, "name", "") or ""), "part": part}
 
 
 def _period_chip(period, first, as_of) -> str:
