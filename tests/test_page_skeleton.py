@@ -21,7 +21,7 @@ from __future__ import annotations
 import re
 
 import pytest
-from tests.browser_support import chromium_executable, require_chromium
+from tests.browser_support import chromium_executable, require_chromium, fill_new_profile
 
 pytest.importorskip("playwright.sync_api")
 CHROMIUM = chromium_executable()
@@ -92,15 +92,7 @@ def measured(tmp_path_factory):
             page = browser.new_page(viewport={"width": 1366, "height": 768})
             page.goto(host.launch_url)
             page.goto(host.origin + "/profiles/new")
-            page.fill("input[name=name]", "Skeleton")
-            page.fill("input[name=password]", "a dummy skeleton password")
-            page.fill("input[name=confirm]", "a dummy skeleton password")
-            page.fill("input[name=answer]", "Dummy")
-            if page.locator("select[name=question]").count():
-                page.select_option("select[name=question]", index=1)
-            elif page.locator("input[name=question]").count():
-                page.fill("input[name=question]", "Dummy question?")
-            page.click("button[type=submit]")
+            fill_new_profile(page, "Skeleton", "a dummy skeleton password")
             recovery = re.search(r"\d{4}-\d{4}-\d{4}", page.content()).group(0)
             if page.locator("form[action='/profiles/confirm'] input[name=recovery][type=text]").count():
                 page.fill("input[name=recovery]", recovery)

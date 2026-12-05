@@ -79,7 +79,7 @@ async def dashboard(request: Request):
                       extra_currencies=[code for code in held if code != base],
                       currencies_done=c.settings.get("setup_currencies_done") == "1",
                       editing_currencies=request.query_params.get("currencies") == "edit",
-                      sample_stories=sample_stories(WELCOME_SAMPLES))
+                      sample_stories=sample_stories(WELCOME_SAMPLES), welcome=_welcome(request, c))
     # Every position figure comes from one calculation; see lightning/planning/position.py.
     # Your position follows the period too, as of its end (never past today): the cards then agree with the
     # Net worth chart beside them, which ends there (feedback ticket 80, 2026-10-14).

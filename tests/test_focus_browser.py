@@ -3,7 +3,7 @@ import re
 
 import pytest
 
-from tests.browser_support import require_chromium
+from tests.browser_support import require_chromium, fill_new_profile
 
 
 @pytest.fixture(scope="module")
@@ -23,14 +23,7 @@ def focus_page(tmp_path_factory):
                 page.set_default_timeout(5000)
                 page.goto(host.launch_url)
                 page.goto(host.origin + "/profiles/new")
-                for name, value in {"name": "Focus", "password": "dummy focus password", "confirm": "dummy focus password",
-                                    "answer": "Dummy"}.items():
-                    page.locator(f"input[name={name}]").fill(value)
-                if page.locator("select[name=question]").count():
-                    page.select_option("select[name=question]", index=1)
-                else:
-                    page.fill("input[name=question]", "Dummy question?")
-                page.click("button[type=submit]")
+                fill_new_profile(page, "Focus", "dummy focus password")
                 recovery = re.search(r"\d{4}-\d{4}-\d{4}", page.content()).group(0)
                 if page.locator("input[name=recovery][type=text]").count():
                     page.fill("input[name=recovery]", recovery)

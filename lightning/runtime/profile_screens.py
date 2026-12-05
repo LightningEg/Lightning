@@ -74,6 +74,10 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
                       questions=SUGGESTED_QUESTIONS, question="", new_recovery="", locale=locale,
                       profile_currencies=CASH_ASSETS, currency="EGP", legacy="", legacy_found=[],
                       arabic_translations=BROWSER_UI if locale == "ar" else {})
+        if mode == "choose":  # r62 O1: the first screen's Nile follows the hour, as phone Home's does
+            from lightning.core.dates import now
+            from lightning.ui.phone.screens.home import _greeting
+            values["part"] = {"Good morning": "morning", "Good afternoon": "afternoon"}.get(_greeting(now().hour), "evening")
         if mode == "setup" and not context.get("suggestion"):
             values["suggestion"] = suggest_password()
         if mode == "manage":
@@ -189,8 +193,8 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
             pending = session.prepare(str(form.get("name", "")), password, confirm,
                                       str(form.get("question", "")), str(form.get("answer", "")), currency,
                                       legacy_source=legacy_choice(legacy))
-            return page(request, "recovery-key", recovery=pending.recovery, name=pending.paths.profile.name,
-                        chosen_password=chosen, notice="Will create: " + str(pending.paths.db_path))
+            return page(request, "recovery-key", recovery=pending.recovery, name=pending.paths.profile.name, owner=str(form.get("name", "")).strip(),
+                        chosen_password=chosen)  # r62 O3: no file path; the key is the one thing on this page
         return await action(request, "setup", operation, name=str(form.get("name", "")), suggestion=suggestion,
                             question=str(form.get("question", "")), currency=currency, legacy=legacy)
 

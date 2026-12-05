@@ -3905,3 +3905,65 @@ html[data-theme]:not([data-theme="lightning-default"]) .main > .topbar .pc-welco
 .main > .topbar .page-title h1 + .page-hello { margin-inline-start:0; }
 .main > .topbar .page-title:has(.page-hello) h1:not(#_):not(.x_) { display:inline; }
 .main > .topbar .page-hello b { font-weight:800; background:var(--status-fig); -webkit-background-clip:text; background-clip:text; color:transparent; }
+
+/* r62 (owner, 2026-12-05): an error page is a calm card, a felucca drifted off course on the Nile, a plain title, one
+   sentence, Go back first and Home beside it. The drawing is lightning/ui/adrift.py, coloured here from the theme. */
+.main .adrift { width:min(480px, 100%); margin:6vh auto var(--gap-block); padding:28px; border-radius:28px; text-align:center;
+  background:var(--surface); box-shadow:var(--shadow-card); }
+.main .adrift h1 { margin:20px 0 6px; font:800 26px/1.2 var(--display); letter-spacing:-.02em; color:var(--ink); }
+.main .adrift p { margin:0 0 4px; color:var(--ink-2); }
+.main .adrift .adrift-safe { color:var(--muted); font-size:var(--fs-2); }
+.main .adrift-actions { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:22px; }
+.adrift-scene { --sky:var(--azure); --land:var(--ink-2); --orb:var(--surface); display:block; width:100%; height:auto; }
+html[data-theme]:not([data-theme="lightning-default"]) .adrift-scene { --orb:color-mix(in srgb, var(--theme-chart-accent) 62%, var(--surface)); }
+.adrift-scene .sky-a { stop-color:color-mix(in srgb, var(--sky) 14%, var(--surface)); }
+.adrift-scene .sky-b { stop-color:color-mix(in srgb, var(--meadow) 6%, var(--surface)); }
+.adrift-scene .halo { fill:var(--orb); opacity:.5; }
+.adrift-scene .orb { fill:var(--orb); stroke:color-mix(in srgb, var(--land) 25%, transparent); }
+.adrift-scene .far { fill:color-mix(in srgb, var(--land) 14%, color-mix(in srgb, var(--sky) 14%, var(--surface))); }
+.adrift-scene .far-edge { fill:none; stroke:color-mix(in srgb, var(--land) 10%, transparent); stroke-width:1.2; }
+.adrift-scene .water { fill:color-mix(in srgb, var(--azure) 18%, var(--surface)); }
+.adrift-scene .shine { stroke:var(--orb); stroke-width:2; stroke-linecap:round; opacity:.8; }
+.adrift-scene .wake { fill:none; stroke:color-mix(in srgb, var(--azure) 40%, var(--surface)); stroke-width:2; stroke-dasharray:4 6; stroke-linecap:round; }
+.adrift-scene .near { fill:color-mix(in srgb, var(--land) 55%, transparent); }
+.adrift-scene .near .sail { fill:var(--orb); }
+.adrift-scene .mast { stroke:color-mix(in srgb, var(--land) 55%, transparent); stroke-width:2; }
+.adrift-scene .mark { fill:none; stroke:var(--rose); stroke-width:2; stroke-linecap:round; }
+.adrift-scene .palm .trunk { fill:none; stroke:color-mix(in srgb, var(--land) 55%, transparent); stroke-width:3; stroke-linecap:round; }
+.adrift-scene .tilt { transform-box:fill-box; transform-origin:50% 100%; transform:rotate(-9deg); }
+@media (prefers-reduced-motion:no-preference) { .adrift-scene .adrift-boat { animation:adrift 7s ease-in-out infinite alternate; } }
+@keyframes adrift { from { transform:translate(-6px, 0) rotate(-2deg); } to { transform:translate(8px, 2px) rotate(3deg); } }
+html[dir="rtl"] .adrift-scene { transform:scaleX(-1); }
+/* r62 O4 (owner, 2026-12-05): the first home. A greeting over the Nile (the band's scene, r60), the three steps to
+   your first answer with a ring, paired with where your salary lands as icon tiles, never boxes inside the card. */
+.first-home-row { display:grid; grid-template-columns:minmax(0, 5fr) minmax(0, 7fr); gap:var(--gap-block); align-items:start; margin-bottom:var(--gap-block); }
+.first-home-row > .card { margin:0; }
+.first-path-head { display:flex; align-items:center; gap:16px; margin-bottom:18px; }
+.first-path-head h2 { margin:0 0 2px; }
+.first-path-head p { margin:0; }
+.first-ring { width:72px; height:72px; flex:none; transform:rotate(-90deg); }
+.first-ring circle { fill:none; stroke-width:6; }
+.first-ring .track { stroke:color-mix(in srgb, var(--ink-2) 14%, transparent); }
+.first-ring .now { stroke:var(--azure); stroke-linecap:round; }
+.first-ring text { transform:rotate(90deg); transform-origin:32px 32px; fill:var(--ink); font:800 20px/1 var(--display); }
+.first-ring text.of { fill:var(--muted); font:600 9px/1 var(--body, inherit); }
+.first-path { display:grid; gap:4px; margin:0; padding:0; list-style:none; counter-reset:first-step; }
+.first-path li { position:relative; display:grid; gap:2px; padding:12px 0 12px 44px; counter-increment:first-step; }
+.first-path li::before { content:counter(first-step); position:absolute; inset-inline-start:0; top:12px; width:30px; height:30px; display:grid; place-items:center;
+  border-radius:50%; border:1.5px solid color-mix(in srgb, var(--ink-2) 22%, transparent); color:var(--muted); font-weight:800; font-size:13px; }
+.first-path li:not(:last-child)::after { content:""; position:absolute; inset-inline-start:14px; top:46px; bottom:-8px; width:2px; border-radius:2px; background:color-mix(in srgb, var(--ink-2) 12%, transparent); }
+.first-path li b { color:var(--ink-2); }
+.first-path li small { color:var(--muted); }
+.first-path li.is-now::before { border-color:var(--azure); background:var(--azure); color:#fff; }
+.first-path li.is-now b { color:var(--ink); }
+.first-account-card h2 { margin-bottom:2px; }
+html:not(.phone) .main .first-account-choices.setup-list { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:8px; margin-top:16px; }
+.main .account-kind-tile.setup-row { flex-direction:column; align-items:flex-start; gap:10px; padding:16px; border:0; border-radius:18px; }
+.main .account-kind-tile.setup-row:hover { background:color-mix(in srgb, var(--azure) 7%, transparent); color:var(--ink); }
+.main .account-kind-tile.is-first { background:color-mix(in srgb, var(--azure) 9%, transparent); }
+.main .account-kind-tile .setup-icon { width:44px; height:44px; border-radius:14px!important; }
+.main .account-kind-tile .setup-icon svg { width:22px; height:22px; }
+.main .account-kind-tile small { font-size:13px; line-height:1.4; }
+.first-currencies { margin-top:16px; padding-top:14px; border-top:1px solid var(--border); }
+.first-currencies .welcome-currency-done { margin:0; }
+@media (max-width: 1100px) { .first-home-row { grid-template-columns:1fr; } }

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% from "partials/macros.html" import page_header with context %}
+{% from "partials/adrift_card.html" import adrift_card with context %}
+{% set hide_page_header = true %}
 {% block title %}{{ 'Something went wrong'|tr(locale) }}{% endblock %}
-{% block heading %}{{ page_header('Something went wrong'|tr(locale)) }}{% endblock %}
 {% block content %}
-<section class="card"><p>{{ (message or 'Lightning could not open this page. Your records are safe; nothing was changed by this error.')|tr(locale) }}</p><div class="actions"><a class="btn primary" href="{{ request.url.path }}">{{ 'Try again'|tr(locale) }}</a><a class="btn" href="/">{{ 'Back to the dashboard'|tr(locale) }}</a></div></section>
+{% call adrift_card('Something went off course', message or 'Lightning could not open this page.', came_from(request), 'Your records are safe; nothing was changed by this error.') %}<a class="btn" href="{{ request.url.path }}">{{ 'Try again'|tr(locale) }}</a>{% endcall %}
 {% endblock %}
