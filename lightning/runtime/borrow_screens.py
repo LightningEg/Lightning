@@ -114,14 +114,16 @@ def register(app, screens: BorrowScreens) -> None:
 
     @app.post("/profiles/borrowed")
     async def open_borrowed(request: Request):
-        import json as _json
+        from .session import read_slot
         from lightning.security.keys import unwrap_key
         from lightning.sync.copies import CopyRejected
         from lightning.sync.service import LinkDown
         from lightning.sync.state import BorrowerState
-        if session.container:
-            return RedirectResponse("/profiles", 303)
         form = await request.form()
+        copy_open = (session.borrowed is not None and form.get("duplicate") == "pc"
+                     and form.get("id") == session.borrowed.model.profile_id)
+        if session.container and not copy_open:
+            return RedirectResponse("/profiles", 303)
         found = devices.find_borrowed(str(form.get("id", "")))
         if found is None:
             return RedirectResponse("/profiles", 303)
@@ -129,14 +131,29 @@ def register(app, screens: BorrowScreens) -> None:
         attempts = AttemptGuard(node.paths.keys_path.with_name("attempts.json"))
         try:
             attempts.check()
+            document = read_slot(node.paths.keys_path)
             try:
-                key = unwrap_key(_json.loads(node.paths.keys_path.read_text(encoding="utf-8")),
-                                 str(form.get("password", "")))
+                key = unwrap_key(document, str(form.get("password", "")))
             except ValueError as exc:
                 attempts.failed()
                 raise ProfileError("The password is incorrect. It is the profile's password, the same as on "
                                    "the phone.") from exc
             attempts.succeeded()
+            if form.get("duplicate") == "pc":
+                from contextvars import Context
+                from urllib.parse import urlencode
+                from .pc_copy import duplicate
+                try:
+                    # The request memo belongs to the live database and its owning thread.
+                    saved = await asyncio.to_thread(
+                        Context().run, duplicate, node, found.name, session.root, key, document, already_locked=copy_open)
+                except ProfileError:
+                    raise
+                except Exception as exc:
+                    raise ProfileError("Could not create the PC copy. Check the saved file, free space and Lightning version.") from exc
+                if copy_open:
+                    return RedirectResponse("/profiles?pc_copy=ready", 303)
+                return RedirectResponse("/profiles/unlock?" + urlencode({"db": str(saved.db_path)}), 303)
             state = node.model.state
             notice = ""
             if state is BorrowerState.SEALED:
@@ -145,7 +162,7 @@ def register(app, screens: BorrowScreens) -> None:
                 else:
                     node.reopen()
             elif state is BorrowerState.RETURNING:
-                result = await asyncio.to_thread(devices.hand_back_or_seal, node)
+                result = await asyncio.to_thread(devices.hand_back_or_seal, node, key)
                 if result in ("accepted", "handed_back"):
                     return page(request, "choose", notice=f"{found.name} is home on {found.home_name}. Open it "
                                                           "again to borrow it.", profiles=discover_profiles(session.root),
@@ -259,11 +276,13 @@ def register(app, screens: BorrowScreens) -> None:
         if node is None:
             return RedirectResponse("/profiles", 303)
         name, home_name = session.name, session.borrowed_home or "your phone"
+        key = session.sync_key
         session.close()  # the working copy closes before it is frozen and sent
         session.borrowed_home = ""
         app.state.container = None
-        result = await asyncio.to_thread(devices.hand_back_or_seal, node)
+        result = await asyncio.to_thread(devices.hand_back_or_seal, node, key)
         notices = {
+            "local_retry": "The PC could not finish the hand-back file. Close other copies of Lightning, check free space and retry.",
             "accepted": f"{name} is back on {home_name}, with your changes.",
             "received": f"{home_name} has your changes and takes them in when it is unlocked. Until then this PC "
                         "keeps a read-only copy.",

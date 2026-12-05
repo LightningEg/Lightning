@@ -17,6 +17,14 @@ from lightning.core.figures import FIGURES
 from lightning.ui.i18n_system import FULL_MONTHS, MONTHS, SERVER_ONLY, SYSTEM_TEXT, WEEKDAYS
 
 ARABIC_UI = {
+    'The PC could not finish the hand-back file. Close other copies of Lightning, check free space and retry.': 'الكمبيوتر مقدرش يجهز ملف الإرجاع. اقفل النسخ التانية من Lightning واتأكد من المساحة وجرب تاني.',
+    'Your PC copy is ready in Choose a profile.': 'نسخة الكمبيوتر جاهزة في شاشة اختيار الملف.',
+    'Create an independent PC copy': 'إنشاء نسخة مستقلة على الكمبيوتر',
+    'Use the last records saved here to start a separate PC profile. Later changes stay on the device where you make them.': 'ابدأ ملف منفصل على الكمبيوتر من آخر سجلات محفوظة هنا. أي تعديل بعد كده بيفضل على الجهاز اللي عملته عليه.',
+    'The saved copy is missing or damaged.': 'النسخة المحفوظة مفقودة أو تالفة.',
+    'The saved copy does not match this phone profile.': 'النسخة المحفوظة مش مطابقة لملف الموبايل ده.',
+    'No complete local copy is available. Connect to the phone to borrow it first.': 'مفيش نسخة كاملة محفوظة هنا. اتصل بالموبايل واستعر الملف الأول.',
+    'Could not create the PC copy. Check the saved file, free space and Lightning version.': 'تعذر إنشاء نسخة الكمبيوتر. اتأكد من الملف المحفوظ والمساحة المتاحة وإصدار Lightning.',
     'Holdings value change {amount}': 'تغيّر قيمة الاستثمارات {amount}',
     'Annualized return {n}% per year': 'العائد السنوي {n}% في السنة',
     'Includes brokerage cash. External deposits and withdrawals are valued at the close of their recorded day.': 'يشمل رصيد الوساطة النقدي. الإيداعات والسحوبات الخارجية بتتحسب في نهاية يوم تسجيلها.',

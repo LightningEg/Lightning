@@ -362,11 +362,12 @@ def profile_app(credentials: Credentials, root: Path | str | None = None, device
                     session.pending = None
                 if (session.container and time.monotonic() - session.last_activity >= session.idle_seconds
                         and not kept_on()):
-                    borrowed = session.borrowed
+                    borrowed, return_key = session.borrowed, session.sync_key
                     session.close()
                     app.state.container = None
                     if borrowed is not None:  # idle lock: hand back if the phone answers, else seal (review L13)
-                        asyncio.get_running_loop().run_in_executor(None, devices.hand_back_or_seal, borrowed)
+                        # The transfer holds the borrower file lock across the snapshot.
+                        asyncio.get_running_loop().run_in_executor(None, devices.hand_back_or_seal, borrowed, return_key)
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -380,13 +381,13 @@ def profile_app(credentials: Credentials, root: Path | str | None = None, device
                 await expiry
             if gate.outside_task is not None:
                 await gate.outside_task
-            borrowed = session.borrowed
+            borrowed, return_key = session.borrowed, session.sync_key
             session.close()
             app.state.container = None
             if borrowed is not None:
                 # Closing Lightning on the PC: hand back if the phone answers, else keep the lend sealed here.
                 with suppress(Exception):
-                    await asyncio.to_thread(devices.hand_back_or_seal, borrowed)
+                    await asyncio.to_thread(devices.hand_back_or_seal, borrowed, return_key)
             devices.stop()
 
     app.router.lifespan_context = lifespan

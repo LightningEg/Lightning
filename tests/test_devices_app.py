@@ -94,9 +94,25 @@ def test_pair_borrow_edit_hand_back_and_seal_through_the_screens(tmp_path, monke
         assert "did not answer" in sealed.text
         assert "On this PC, not handed back" in pc.get("/profiles").text
         page = pc.get("/profiles/borrowed", params={"id": profile_id})
+        form = {"csrf": token(page.text), "id": profile_id, "duplicate": "pc"}
+        assert pc.post("/profiles/borrowed", data={**form, "password": "incorrect"}).status_code == 400
+        duplicate = pc.post("/profiles/borrowed", data={**form, "password": PASSWORD})
+        assert duplicate.url.path == "/profiles/unlock", duplicate.text[-2000:]
+        selected = duplicate.url.params["db"]
+        pc.post("/profiles/unlock", data={"csrf": token(duplicate.text), "password": PASSWORD, "db": selected})
+        assert "Offline edit" in pc.get("/accounts").text
+        assert add_account(pc, "Only in independent copy").status_code == 200
+        pc.post("/profiles/lock", data={"csrf": token(pc.get("/profiles").text)})
+        page = pc.get("/profiles/borrowed", params={"id": profile_id})
         reopened = pc.post("/profiles/borrowed", data={"csrf": token(page.text), "id": profile_id,
                                                        "password": PASSWORD})
         assert reopened.url.path == "/" and "Offline edit" in pc.get("/accounts").text
+        assert "Only in independent copy" not in pc.get("/accounts").text
+        manage = pc.get("/profiles")
+        assert "Create an independent PC copy" in manage.text
+        copied = pc.post("/profiles/borrowed", data={"id": profile_id, "csrf": token(manage.text),
+                                                     "password": PASSWORD, "duplicate": "pc"})
+        assert "Your PC copy is ready" in copied.text
 
 
 def test_wrong_pc_password_and_wrong_code_are_explained(tmp_path):
