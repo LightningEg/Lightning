@@ -2,6 +2,113 @@
 
 What changed in each version, in plain words. Generated from `ai/changelog/` by `python tools/release_notes.py`; do not edit by hand. The full detail for each version is in the same folder.
 
+## 2.4.0 · 2026-12-05
+
+**Capture**
+
+- One bank message with an impossible time no longer stops Lightning reading your bank SMS.
+- Adding an expense on the phone fits one screen: the keypad sits under the amount, Save is never hidden, and rare fields wait in More options.
+- The expense form opens faster with long payee lists and responds faster when you type or dictate a correction.
+- Lightning can recognize common Egyptian merchants when you bring in a statement.
+- Review suggested categories for your statement and choose which rows to file together.
+
+**Plan**
+
+- On the phone, Fill this month's budget shows every proposed amount again, Compare scenarios and From SMS go back where you came from, and Recurring says what share of your income its bills take.
+- On the phone, Budget's pages come back to Budget, show whole pounds, warn in one colour when spending runs ahead, and keep their explanations behind a question mark.
+- Plan on the phone now counts your gam'eya instalment in what is due before payday, opens a plain Calendar, and gathers what lies ahead in one card.
+- Payday counts money already saved for upcoming bills, and marking a payment unpaid holds across refreshes.
+- Decide how to budget changed income directly on your phone and return to the remaining overage after covering spending.
+- See the exact gap in your plan on PC and phone, and check whether an extra purchase fits.
+- See overdue bills and exact cash shortfalls, and record a checked purchase today or schedule it for later.
+- Check how a purchase affects budgeted spending, savings and scheduled payments, and see when the paying account runs short.
+- See the same purchase advice when you enter a date in day-first format.
+- Bills in Upcoming and the Overview's week now say "Paid 5 Oct" or "Due 20 Oct", and paid ones fade so what is left to pay stands out.
+- Budget now says what happens to money you don't spend, answers "Can I afford this?" and covers an overspend in one tap.
+- Mark a big purchase as a one-off from Budget, paying it from a reserve or keeping it outside this month's plan, so one fridge doesn't wreck the month.
+- When your salary arrives, Budget offers this month's plan and one tap confirms it, no setting to switch on first.
+- On the phone, Budget's category list now adds up to the total above it, and each amount says whether it is left or over.
+- Budget is shorter: repeated cards are gone, the month picker shows just the month, and untouched categories fold away on the phone.
+- Budget now shows what is left in your plan and what is left for everyday side by side, with a "?" that explains both and a button that shows how they add up.
+- Paid foreign bills and income keep their recorded value as exchange rates move.
+- To do opens the same overspend suggestion as Budget, where you can review both limits before confirming a move.
+- Can I afford this shows when your account would run short and how much your plan still needs after a purchase.
+
+**Understand**
+
+- On the PC, Transactions opens on this month's money in and out, notes show in full, and chart months read like Jan 2026.
+- Chart months read as words, like Jan 2026, on the phone too, however long the chart.
+- Budget no longer shows a negative plan when your bills are more than what you planned.
+- On Investments, "See them" under Income collected now lists certificate interest, so its rows add up to the card.
+- On the phone, Investments, Financial health, Zakat and the money report are shorter, colour each bar by what it means, and every page they open has a way back.
+- Overview shows the correct gain after the last debt repayment, and the rounded breakdown adds up on both screens.
+- Overview explains which holdings still count toward a sale, and phone Investments uses the selected currency for the sale estimate.
+- The phone report respects your selected days and explains when missing prices affect your figures.
+- Investments explains measurable returns, historical performance and benchmark shortfalls.
+- Open investment performance below phone holdings to see the return and its coverage.
+- Investment transfers, statement imports and month-end returns now reconcile across brokers and currencies.
+- Investment return details and dividend validation use the profile language.
+- Investment totals and currency attributions reflect the holdings you owned and the valuations available on the date selected.
+- Tap any headline figure to see how it adds up in a pop-up, without the page jumping.
+- On the phone, lines that only repeated a figure or a heading are gone, so each card says something new.
+- Budget plots refund months below zero and opens the transactions behind your biggest spending day.
+- Budget compares spending through the same day and opens each named spending category in the selected month.
+- An Ask AI button on Summary, Spending, Budget, Cash planning, Holdings and Accounts copies one ready-made message for ChatGPT, Gemini or Claude, with your question, your figures and your own categories, payees and bills; on the phone you can send it straight to an AI app.
+
+**Own**
+
+- Correct an account’s starting balance and see its selected currency while setting it up.
+
+**Protect**
+
+- You can make a separate editable PC profile from the last phone records saved on this computer.
+- A phone can resume an interrupted return even when an earlier checkpoint write was cut short.
+- Workbooks exported before remembered payment matches still import into a new profile.
+
+**Everywhere**
+
+- The phone's Money tab opens faster: it reads about a fifth less from your data.
+- On the phone, Accounts, Goals, Gam'eya and Search open on what you need, every page has a way back, and bank logos are clear.
+- On the phone, Settings' pages come back to Settings, and its rows show their figures instead of explanations.
+- On the phone, Home's Pay button reads in dark themes, a job started on Home brings you back to it, and the line under Safe to spend says it is your everyday budget.
+- On the phone, Money shows Reports and Plans with a figure on every row, keeps you in Money when you open a page from it, and lists the accounts you spend from first.
+- On the phone, the status bar now matches the top of each screen, so the clock, battery and notifications are easy to read in every theme.
+
+**Feel**
+
+- On the PC, every page opens on a soft band that leads with its answer in large type, the period is one month button with the other periods inside it, and the Overview greets you by name over a scene of the Nile.
+- When something goes wrong, Lightning now shows a calm page with a drifting felucca, a plain sentence, and Go back and Home buttons, in your language.
+- A new profile on the PC now starts on a friendly welcome over the Nile, takes three short steps, shows your recovery key as a key tag with Copy and Print, and opens on a first home that greets you by name with three steps to your first answer.
+- A Christmas theme with a twinkling garland, a red bow and snow at night, sold on Google Play.
+- On the phone, Home greets you with a scene of the Nile at the hour and your name in Lightning's colours, and Budget, Plan and Add are easier to read.
+- On the phone, tabs and row icons wear a soft blue tint instead of grey.
+- Large imports open sooner, historical valuations take less work, and a second tap while saving a transaction submits it once.
+- Register searches open sooner and scrolling through fresh results is smoother on PC.
+- On the phone, forms show their fields clearly and every page shows its own title again.
+- On the phone, lists, buttons and links that looked unfinished now match the rest of the app.
+- Phone pages are shorter: long explanations now sit behind a small "?" you can tap.
+- Themes drop their grainy texture, and the animated themes now have a soft glow drifting slowly behind the page.
+- Arabic pages spend less time preparing figures on phones and PCs.
+- Home prepares budget alerts faster on phones and PCs.
+- Pages open with less calendar setup, and long tables do less work when fields update.
+- Home and Budget spend less time preparing categories on phones and PCs.
+- Investment previews do less work as you type on phone and PC.
+- Long bank statements open faster on phone and PC, from reviewing possible matches to reopening the receipt.
+- Search opens faster on phone and PC, and moving through command-bar results keeps the highlighted list in place.
+- The phone tab bar moves out of the way when the keyboard opens on Search.
+- Payees open faster on phone and PC, new-name reviews are quicker, and tag searches reuse the same notes.
+- A new profile's empty pages read cleanly, and the phone's plan form fits in Arabic.
+- Phone screens no longer spill past the edge, and popups drop empty cards and repeated lines.
+- Account, certificate, gam'eya and payee pages now show a chart of their money, and lists line up neatly.
+- Long explanations became small step strips, scales and bars, and the payments calendar shows amounts instead of letters.
+- Forms read cleaner, and Arabic transaction rows keep the payee and account apart.
+- Pages are shorter: small settings and empty states no longer take a whole card, and repeated column names are shown once.
+- Overview's sections sit closer together, and the What it is made of legend is one line per kind.
+- Small chips and buttons follow the brand, the Investment planner button is readable again, and lines that only repeated a heading are gone.
+- Open the everyday budget from Home, read precise investment unit prices, and find PC-only tools from your phone.
+- Tables, figures and settings now line up: account columns, investment changes and price totals sit in one column, Watch is no longer coloured as good, and Settings rows are tidier on the computer and the phone.
+- The transactions list shows its amounts on smaller computer screens, and on the phone long names, headline figures, choices and page titles no longer wrap or break out of line.
+
 ## 2.3.3 · 2026-11-27
 
 **Capture**
