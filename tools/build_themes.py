@@ -61,7 +61,7 @@ def worst(p, parts, slot, surface, limits):
 def under_artwork(surface, p, name):
     """The surface under a drawing's lines at their watermark strength: of the drawing's colours (the accent, and any
     p-<key> part), the one that leaves text the least contrast."""
-    if name == "none":
+    if name == "none" or name in CLEAR_OF_TEXT:
         return surface
     marks = [mix(surface, p[key], artwork_alpha(name)) for key in ["accent", *drawing_keys(name)]]
     return min(marks, key=lambda colour: contrast(p["text"], colour))
@@ -171,6 +171,8 @@ def noise(colour, percent, frequency, seed=3, octaves=2, w=240, h=240):
                f"numOctaves='{octaves}' seed='{seed}' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 {r:.3f} 0 0 0 0 {g:.3f} "
                f"0 0 0 0 {b:.3f} 0 0 0 {k} 0'/></filter><rect width='100%' height='100%' filter='url(#n)'/>", w, h)
 
+SNOW = ((22, 30, 2.2, 1), (96, 14, 1.2, .75), (150, 64, 1.8, .9), (58, 92, 1.1, .6), (124, 128, 2.4, 1), (18, 150, 1.3, .7),
+        (88, 168, 1.6, .8))  # x, y, radius, share of the strength
 TEXTURES = {  # each is a list of layers; percent is the strength
     "film": lambda c, pc: [noise(c, pc, ".9", octaves=3, w=200, h=200)],
     "paper": lambda c, pc: [noise(c, pc * .6, ".035 .05", seed=7, octaves=4, w=320, h=320), noise(c, pc * .5, ".9", w=200, h=200)],
@@ -182,6 +184,9 @@ TEXTURES = {  # each is a list of layers; percent is the strength
     "linen": lambda c, pc: [noise(c, pc * .5, ".8 .03", seed=2, w=200, h=200), noise(c, pc * .5, ".03 .8", seed=9, w=200, h=200)],
     "laid": lambda c, pc: [svg(f"<path d='M0 .5H6' stroke='{c}' stroke-opacity='{pc / 100 * 1.4:.3f}'/>", 6, 5),
                             noise(c, pc * .6, ".05 .4", seed=4, octaves=3, w=320, h=320)],
+    # Christmas's snow: seven soft flakes per 180px tile, each at most the strength itself, so text reads as the check says
+    "snow": lambda c, pc: [svg("".join(f"<circle cx='{x}' cy='{y}' r='{r}' fill='{c}' fill-opacity='{pc / 100 * a:.3f}'/>"
+                                       for x, y, r, a in SNOW), 180, 180)],
 }
 # Drawings live as plain SVG files in each theme's asset folder (cosmetics/assets/<theme>/<recipe>.svg): the theme
 # that introduced a recipe keeps its drawing, and every theme may then wear it. The build recolours a drawing in the
@@ -245,7 +250,10 @@ FRIEZE_ALPHA = 70  # a frieze is a painted border: the pigments, softened a litt
 ARTWORK_ALPHA = 12  # artwork is a watermark: fine accent lines at 12%, like the guilloché behind a banknote's text
 # Drawings that sit clear of every reading may show more: the night star ceiling is masked away from the page title
 # (PC) and kept to the foot (phone), and at 12% its small stars vanished (audit 2026-11-02).
-ARTWORK_STRENGTH = {"star-ceiling": 22}
+ARTWORK_STRENGTH = {"star-ceiling": 22, "ribbon-bow": 100}
+# Drawings placed clear of every reading (the bow over the lead card's top edge, in the gap between its halves), so the
+# contrast check does not mix them into the surface under the text: they are a sticker on the edge, not a watermark.
+CLEAR_OF_TEXT = {"ribbon-bow"}
 
 def artwork_alpha(name):
     return ARTWORK_STRENGTH.get(name, ARTWORK_ALPHA)
@@ -274,6 +282,8 @@ def material_values(parts, contract, scheme):
               "m-hi": alpha(light, hi), "m-hi-edge": alpha(light, edge), "m-hi-strong": alpha(light, strong),
               # the palette's own pigments for recipes drawn in them (the header threads); no other part names them
               "m-pigment-hero": p["hero"], "m-pigment-warning": p["warning"]}
+    if parts["header"]["thread"] == "slow-twinkle":  # the glows behind the garland's red baubles
+        values["m-pigment-ornament"] = p["ornament"]
     for kind in sorted({parts[s]["grain"] for s in ("hero", "cards", "overlays")} - {"none"}):
         values[f"m-grain-{kind}"] = ", ".join(TEXTURES[kind](p["text"], limits["grain"][kind]))
     ground = parts["ground"]

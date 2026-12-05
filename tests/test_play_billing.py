@@ -29,7 +29,8 @@ PROFILE = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 class FakePlay:
     def __init__(self, purchases=(), prices=None):
         self.bought, self.list, self.result = [], list(purchases), ""
-        self.price = {"papyrus": "EGP 99.99", "dendera": "EGP 149.99", "nile": "EGP 79.99", "cotton": "EGP 79.99"} \
+        self.price = {"papyrus": "EGP 99.99", "dendera": "EGP 149.99", "nile": "EGP 79.99", "cotton": "EGP 79.99",
+                      "christmas": "EGP 200.00"} \
             if prices is None else prices
 
     def prices(self, ids):
@@ -88,6 +89,17 @@ def test_a_play_purchase_becomes_the_same_signed_licence(store):
     seen = []
     assert entitlements.redeem_play("papyrus", "token-abcdefghijkl", opener=play_answer(store("papyrus"), seen=seen)) == "papyrus"
     assert entitlements.owned() == frozenset({"papyrus"}) and seen[0]["purchase_token"] == "token-abcdefghijkl"
+
+
+def test_christmas_is_the_play_product_christmas_and_its_night_comes_with_it(store):
+    """The owner's Play product id for Christmas is christmas (2026-12-05): the theme carries that id, so Play, the store
+    and the licence name the same thing, and its night mode is worn on the same purchase."""
+    assert "christmas" in entitlements.paid_themes() and "christmas-night" not in entitlements.paid_themes()
+    assert "christmas" in play_store.offers(FakePlay(), [{"id": "christmas", "owned": False}])
+    seen = []
+    assert entitlements.redeem_play("christmas", "token-abcdefghijkl", opener=play_answer(store("christmas"), seen=seen)) == "christmas"
+    assert seen[0]["product_id"] == "christmas"
+    assert entitlements.wearable("christmas") and entitlements.wearable("christmas-night")
 
 
 @pytest.mark.parametrize("status,words", [(410, "refunded"), (409, "5 profiles"), (402, "not finished"),

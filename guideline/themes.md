@@ -21,6 +21,7 @@ Owner, 2026-10-25: five palettes and two textured themes on sale while each is p
 | Papyrus | animated | Nile's seed, texture `papyrus`, one gold thread | dark | 1,000 |
 | Cotton | textured | Paper's seed, texture `cotton` | light | 600 |
 | Dendera | animated | `#f1e6cc` `#1e1a14` `#54483a` `#1f3f8c`, texture `dendera`, one pigment thread | light | 1,000 |
+| Christmas | animated, seasonal | `#FBF7F1` `#10291F` `#4E5D57` `#0A2442`, a garland that twinkles, a ribbon bow; night `#0B2219` `#FFF8F0` `#C3CCC6` `#E9C46A` with snow | light | 1,000 |
 
 **Archived:** Ocean, Tokyo, Dracula, Rose, Synthwave, Phosphor, Amber, Solarized and Moss. They are not sold and not shown, but a member who owns one keeps it, sees it and can wear it. Their seeds stay in `js/forgeeks.js` marked `archived:true` and their tokens stay in `css/forgeeks.css`. To bring one back, take it through section 5 like a new theme, then set `active = true` in a migration and drop `archived:true`.
 
@@ -87,12 +88,12 @@ To change how one part looks in every theme (say, buttons), change that part's r
 
 `js/theme-preview.js` holds the same rule for the previews, and a test keeps the two copies equal.
 
-**App (Parts A and C).** A manifest in `cosmetics/` fills the app's fourteen palette tokens and its parts. It is validated by `js/cosmetic-parts.js` against `cosmetics/slots.json`. The app wears it only when its own registry and acceptance allow; until then the market shows it on drawn PC and phone screens.
+**App (Parts A and C).** A manifest in `cosmetics/` fills the app's fifteen palette tokens (the fifteenth, `ornament`, colours drawings only) and its parts. It is validated by `js/cosmetic-parts.js` against `cosmetics/slots.json`. The app wears it only when its own registry and acceptance allow; until then the market shows it on drawn PC and phone screens.
 
 **The phone's signature (Part C; owner, 2026-11-09).** The phone has no hero card and flat rows, so a paid theme shows there on the surfaces the phone does have, drawn by the app's CSS from the same manifest:
 
 - **Hero band.** A full-width band behind the lead figure (Safe to spend), edge to edge, wears the hero's finish, grain and artwork, with the hero edge as a hairline above and below. Only a hero with a finish or artwork draws one, so palette themes keep the plain ground. The band never moves.
-- **Ambient glow (owner, 2026-11-29).** In the app an animated theme's one continuous motion is a soft accent glow drifting behind the page (70 s, 6%, compositor-only, still under reduced motion); the header thread and the hero edge glint stay in the kit, and no theme wears them in the app. No app theme wears grain: surfaces are the theme's clean colours.
+- **Ambient glow (owner, 2026-11-29).** In the app an animated theme's one continuous motion is a soft accent glow drifting behind the page (70 s, 6%, compositor-only, still under reduced motion); the header thread and the hero edge glint stay in the kit, and no theme wears them in the app. One exception (owner, 2026-12-04): Christmas's one motion is its garland's slow twinkle in the header (10 s, opacity only, softly lit under reduced motion), because the garland is the season. No app theme wears grain: surfaces are the theme's clean colours.
 - **Tab bar.** The active tab takes the theme's active mark and style.
 - **Add.** The Add disc takes the action colour, unless that colour reads as rose or red (money going badly, A03): then it is Ink. Cotton's Add is Ink.
 
@@ -103,8 +104,8 @@ One flow for every theme and every maker, person or AI. Each step names its file
 **The order of care (owner, 2026-10-26): function first, then clarity and polish, then looks.** Texture and motion are welcome, never at the cost of a working screen, speed or a clear reading. When a look and a reading disagree, the reading wins.
 
 1. **Brief.** Fill the brief in the app's `theme-kit/README.md`: id, name, mode (day, night or both), tier, and one sentence on what the theme says. List each reference with its source and licence. References are studied, never shipped: only drawings made for Lightning ship.
-2. **Plan.** Write the plan in `theme-kit/plans/<id>.html` before any code: what each reference gives (a colour, a pattern, an edge, a light, a motion); the seed and each mode's fourteen colours with their contrast; every element's paint, material and motion (the inventory in the kit); which motifs the recipe library already draws and which need a new recipe; the one continuous motion and why it is cheap. Keep layout, sizes, fonts, words and money colours out of the plan: a theme never moves them.
-3. **Seed and palettes.** The seed passes section 2. Each mode's fourteen app colours pass `python tools/build_themes.py --validate <manifest>`, run as soon as the palette exists, not at the end.
+2. **Plan.** Write the plan in `theme-kit/plans/<id>.html` before any code: what each reference gives (a colour, a pattern, an edge, a light, a motion); the seed and each mode's fifteen colours with their contrast; every element's paint, material and motion (the inventory in the kit); which motifs the recipe library already draws and which need a new recipe; the one continuous motion and why it is cheap. Keep layout, sizes, fonts, words and money colours out of the plan: a theme never moves them.
+3. **Seed and palettes.** The seed passes section 2. Each mode's fifteen app colours pass `python tools/build_themes.py --validate <manifest>`, run as soon as the palette exists, not at the end.
 4. **Recipes: reuse first.** Use the library in the kit. A motif it lacks becomes a new recipe, reviewed once, then free for every theme:
    - its drawing is an SVG in `lightning/ui/static/cosmetics/assets/<id>/<recipe>.svg`, in the folder of the theme that introduces it: shapes only, lines in `currentColor` (the accent), a part in another palette colour by `class="p-<key>"`; the build recolours it per theme and inlines it, so nothing is fetched;
    - its name goes on its list in `cosmetics/slots.json` (a finish also gets its lift in `limits`);
