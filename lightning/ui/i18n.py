@@ -2299,6 +2299,8 @@ ARABIC_UI = {
     # IV-12Q2: Compare scenarios and Forecast inputs
     'Scheduled bills, income and certificates only. Cash planning’s lowest point ahead also counts your usual everyday spending, so it is lower.': 'الفواتير والدخل والشهادات المجدولة بس. أقل نقطة قدامك في تخطيط النقد بتحسب كمان إنفاقك اليومي المعتاد، فبتكون أقل.',
     "on your plan’s lowest point": 'على أقل نقطة في خطتك',
+    "on last month": 'عن الشهر اللي فات',
+    "on the period before": 'عن الفترة اللي قبلها',
     'with your plan as it is': 'بخطتك زي ما هي',
     'lowest point': 'أقل نقطة',
     'With this change': 'مع التغيير ده',
@@ -4608,6 +4610,11 @@ def _agree_counts(template: str, values: dict) -> str:
             return "{%s} %s" % (key, plural)
         return "{%s} %s" % (key, lemma)
     return _COUNT_PHRASE.sub(phrase, template)
+
+
+def translate_template(text: str, locale: str = "en") -> str:
+    """The sentence a translation formats, before its values go in: the Arabic entry, else the English text."""
+    return ARABIC_UI.get(str(text), str(text)) if locale == "ar" else str(text)
 
 
 def translate(text: str, locale: str = "en", **values: object) -> str:

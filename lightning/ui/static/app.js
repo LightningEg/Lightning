@@ -2956,7 +2956,8 @@ const initMonthPickers = (root = document) => root.querySelectorAll("[data-month
   if (!monthValue || !form || !/^\d{4}-\d{2}$/.test(currentMonth || "")) return;
   const updateButtons = () => {
     const index = valid(monthValue.value) ? toIndex(monthValue.value) : currentIndex;
-    picker.querySelector('[data-month-shift="1"]').disabled = index >= currentIndex;
+    const next = picker.querySelector('[data-month-shift="1"]');
+    if (next) next.disabled = index >= currentIndex;  // another period (r60) shows its name, with no arrows
   };
   monthValue.addEventListener("input", () => monthValue.setCustomValidity(""));
   monthValue.addEventListener("change", () => {
@@ -3005,9 +3006,16 @@ initMonthPickers();
         + `<div class="month-popup-grid">${MONTHS.map((name, i) => {
           const value = `${year}-${String(i + 1).padStart(2, "0")}`;
           const disabled = max && value > max;
-          return `<button type="button" data-value="${value}" class="${value === input.value ? "selected" : ""}" ${disabled ? "disabled" : ""}>${t(name)}</button>`;
+          const chosen = value === input.value && !input.closest(".is-other");  // another period (r60) chose no month
+          return `<button type="button" data-value="${value}" class="${chosen ? "selected" : ""}" ${disabled ? "disabled" : ""}>${t(name)}</button>`;
         }).join("")}</div>`
         + (input.required || input.closest("[data-month-picker]") ? "" : `<button type="button" class="month-popup-clear" data-value="">${t("Any month")}</button>`);
+      // r60 (owner, 2026-12-05): the header's other periods open from the month, at the picker's top.
+      const choices = [...(input.closest(".site-period-control")?.querySelectorAll("[data-period-choice]") || [])];
+      if (choices.length) {
+        pop.insertAdjacentHTML("afterbegin", `<div class="month-popup-periods">${choices.map((choice) =>
+          `<button type="button" data-period="${choice.value}" class="${choice.classList.contains("selected") ? "selected" : ""}">${choice.textContent}</button>`).join("")}</div>`);
+      }
     };
     render();
     pop.addEventListener("click", (event) => {
@@ -3016,6 +3024,12 @@ initMonthPickers();
       if (!button || button.disabled) return;
       event.preventDefault();
       if (button.dataset.year) { year += Number(button.dataset.year); render(); return; }
+      if (button.dataset.period) {
+        const form = input.closest("form");
+        close();
+        form.requestSubmit(form.querySelector(`[data-period-choice][value="${button.dataset.period}"]`));
+        return;
+      }
       input.value = button.dataset.value;
       input.setCustomValidity("");
       if (anchor !== input && button.dataset.value) anchor.textContent = `${button.textContent} ${year}`;

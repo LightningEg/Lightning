@@ -1129,7 +1129,7 @@ def test_an_early_paid_january_is_not_a_month_that_saved_too_little(mohab):
     # January's pay came on 24 December: the Overview says what happened, and Needs you does not call it
     # a month that missed the savings target (less than half the usual income came in).
     answer = mohab.answers["january_saved"]
-    assert answer.shows("Savings rate 2027-01 — 21,582 more went out than the 1,833 that came in")
+    assert answer.shows("Savings rate — 21,582 more went out than the 1,833 that came in")
     assert not answer.shows("saved less than your target")
 
 
