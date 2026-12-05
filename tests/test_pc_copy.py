@@ -196,3 +196,24 @@ def test_a_newer_schema_is_refused_without_changing_the_working_ledger(tmp_path)
         pc_copy.duplicate(pair.pc, "Budget", root, KEY, DOCUMENT)
     assert not discover_profiles(root)
     assert pair.pc.paths.working_path.read_bytes() == before
+
+
+def test_restart_rebuilds_a_truncated_return_checkpoint_before_accepting(tmp_path):
+    from lightning.sync.copies import sha256_file
+    from lightning.sync.service import derived_id
+
+    pair = Pair(tmp_path)
+    pair.pc.fetch(pair.link, KEY)
+    pair.pc.borrow(pair.link, KEY)
+    pair.pc_edit()
+    pair.bridge.unlocked = False
+    receipt = pair.pc.hand_back(pair.link, KEY)
+    checkpoint_id = derived_id("accepted", receipt.return_id)
+    checkpoint = pair.home.checkpoints / f"{checkpoint_id}.db"
+    checkpoint.write_bytes(b"interrupted checkpoint")
+    pair.bridge.unlocked = True
+    pair.home.recover()
+    assert sha256_file(checkpoint) == receipt.candidate_sha256
+    assert "PC" in counterparties(pair.live)
+    pair.pc.check_return(pair.link)
+    pair.pc.fetch(pair.link, KEY)

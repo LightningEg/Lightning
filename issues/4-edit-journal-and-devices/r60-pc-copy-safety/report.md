@@ -10,6 +10,7 @@ Code: r60
 | Pairing finished before the first download | The PC explains that it needs a complete local copy. After a move from PC to phone it can use the verified original retained on the PC. |
 | PC upgrades with an outstanding checkout | The linked ledger is checked before startup can migrate it. Only the separately staged PC copy migrates. The old working database remains byte-identical. An unknown newer schema fails closed. |
 | Missing or truncated download | Borrow checks the saved bytes before requesting authority. Duplication refuses a missing or damaged checkpoint. |
+| The phone restarts with a truncated checkpoint during a return | Recovery rebuilds and verifies the checkpoint before accepting the return. The PC can borrow again. |
 | Disk fills or the copy process is killed before publication | The chooser exposes no partial profile. A retry publishes an intact one. Abrupt termination can leave an encrypted staging directory outside the chooser. |
 | Latest committed edit still in a SQLite write-ahead log | Both an independent copy and the keyed hand-back snapshot include the edit. The legacy single-file return refuses outstanding sidecars. |
 

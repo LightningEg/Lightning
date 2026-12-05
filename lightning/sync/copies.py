@@ -33,6 +33,15 @@ def fsync_file(path: str | Path) -> None:
         os.fsync(handle.fileno())
 
 
+def fsync_directory(folder: Path) -> None:
+    if os.name != "nt":
+        descriptor = os.open(folder, os.O_RDONLY)
+        try:
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
+
+
 def profile_id_of(db: Database) -> str | None:
     if not db.has_table("profile_identity"):
         return None

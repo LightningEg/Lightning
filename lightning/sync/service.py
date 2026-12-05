@@ -34,7 +34,7 @@ from lightning.database.migrator import BUNDLED_LATEST_VERSION
 from lightning.security.keys import key_id
 
 from .control import ControlStore, Peer, new_id
-from .copies import CHUNK, CopyRejected, content_fingerprint, fsync_file, profile_id_of, sha256_file, verify_copy
+from .copies import CHUNK, CopyRejected, content_fingerprint, fsync_directory, fsync_file, profile_id_of, sha256_file, verify_copy
 from .domain import (MAX_CANDIDATE_BYTES, Accepted, BorrowActivated, BorrowCancel, BorrowGrant, BorrowRequest,
                      Cancelled, Checkpoint, Compatibility, Prefetch, Received, ReturnBegin, ReturnStatus, Status,
                      StatusReply)
@@ -215,6 +215,7 @@ class HomeNode:
                 schema = schema_version(source)
             finally:
                 source.close()
+            fsync_directory(path.parent)
             sha = sha256_file(path)
             current = compatibility(key, schema)
 
@@ -292,6 +293,7 @@ class HomeNode:
                 if sha256_file(partial) != begin.candidate_sha256:
                     raise ProtocolError("BAD_REQUEST", "The copy was damaged on the way. Sending again.")
                 os.replace(partial, target)
+                fsync_directory(target.parent)
             except BaseException:
                 partial.unlink(missing_ok=True)
                 raise
@@ -349,8 +351,17 @@ class HomeNode:
             new_checkpoint = derived_id("accepted", pending.return_id)
             # The accepted copy is also the checkpoint a PC fetches next; copied while it is still immutable.
             checkpoint = self._checkpoint_path(new_checkpoint)
-            if not checkpoint.exists():
-                shutil.copyfile(candidate, checkpoint)
+            if not checkpoint.is_file() or sha256_file(checkpoint) != pending.candidate_sha256:
+                partial = checkpoint.with_suffix(".part")
+                try:
+                    shutil.copyfile(candidate, partial)
+                    fsync_file(partial)
+                    if sha256_file(partial) != pending.candidate_sha256:
+                        raise CopyRejected("The saved copy is missing or damaged.")
+                    os.replace(partial, checkpoint)
+                finally:
+                    partial.unlink(missing_ok=True)
+            fsync_directory(checkpoint.parent)
             try:
                 with promotion_files(self.live.parent) as files:
                     CandidatePromotionService(files, self.store).promote(
@@ -467,6 +478,7 @@ class BorrowerNode:
                 verify_copy(partial, key, pc.profile_id, schema=BUNDLED_LATEST_VERSION)
                 target = self._prefetch_path(header.checkpoint_id)
                 os.replace(partial, target)
+                fsync_directory(target.parent)
             finally:
                 partial.unlink(missing_ok=True)
             self.store.borrower(lambda m: m.prefetched(header.checkpoint_id, header.sha256))
@@ -491,6 +503,8 @@ class BorrowerNode:
                 raise ProtocolError("STALE_AUTHORITY", "Fetch the phone's copy first.")
             base = self._prefetch_path(request.base_checkpoint_id)
             if not base.is_file() or sha256_file(base) != request.base_sha256:
+                if pc.state is BorrowerState.BORROW_PREPARED:
+                    self._abort(link, request)
                 raise CopyRejected("The saved copy is missing or damaged.")
             if pc.state is BorrowerState.PREFETCHED:
                 self.store.borrower(lambda m: m.prepare(request))
@@ -508,6 +522,7 @@ class BorrowerNode:
                 if sha256_file(partial) != request.base_sha256:
                     raise CopyRejected("The saved copy is missing or damaged.")
                 os.replace(partial, working)
+                fsync_directory(working.parent)
             finally:
                 partial.unlink(missing_ok=True)
             self.store.borrower(lambda m: m.granted(grant))
@@ -593,6 +608,7 @@ class BorrowerNode:
                 except BaseException:
                     candidate.unlink(missing_ok=True)
                     raise
+                fsync_directory(candidate.parent)
                 grant = pc.grant
                 begin = ReturnBegin(new_id(), return_id, grant.checkout_id, pc.device_id, grant.lineage_id,
                                     grant.epoch, grant.base_checkpoint_id, sha256_file(candidate), size)

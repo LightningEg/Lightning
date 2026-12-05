@@ -11,12 +11,12 @@ from uuid import uuid4
 from lightning.database.connection import Database
 from lightning.database.migrator import inspect_schema
 from lightning.database.snapshot import snapshot
-from lightning.sync.copies import fsync_file, profile_id_of, sha256_file
+from lightning.sync.copies import fsync_directory, fsync_file, profile_id_of, sha256_file
 from lightning.sync.state import BorrowerState
 
 from .instance import InstanceLock
 from .paths import create_profile
-from .profile_file import _free_name, _fsync_directory
+from .profile_file import _free_name
 from .restore import EncryptedBackupRestorer
 from .session import ProfileError, publish_keys
 
@@ -83,8 +83,8 @@ def duplicate(node, name, root: Path, key, document, *, already_locked=False):
         EncryptedBackupRestorer._verify_file(candidate, key)
         publish_keys(staged, document, replace=False)
         fsync_file(candidate)
-        _fsync_directory(staged.backups_dir)
-        _fsync_directory(staged.data_dir)
+        fsync_directory(staged.backups_dir)
+        fsync_directory(staged.data_dir)
         os.rename(staged.data_dir, target.data_dir)
-        _fsync_directory(root)
+        fsync_directory(root)
         return target
