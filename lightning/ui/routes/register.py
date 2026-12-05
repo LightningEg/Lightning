@@ -562,7 +562,7 @@ def page(request: Request, account_id: int | None, entry: dict | None = None, ed
     if not account:
         now = today()
         first = now.replace(day=1)
-        prev_last = first - timedelta(days=1)
+        prev_last = first - timedelta(days=1)  # not money
         prev_first, prev_day = prev_last.replace(day=1), prev_last.replace(day=min(now.day, prev_last.day))
         this, before = c.reporting.cash_flow(first, now), c.reporting.cash_flow(prev_first, prev_day)
         month_flows = {"in": this.inflows, "out": this.outflows, "in_before": before.inflows, "out_before": before.outflows}

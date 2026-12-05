@@ -54,7 +54,7 @@
 {% else %}
 {% from "partials/macros.html" import page_title %}{# r59 P1: the answer first: this month's money in and out, each against last month by today #}
 {% if month_flows and total_rows %}{% set f = month_flows %}<div class="page-title"><h1>{{ 'Transactions'|tr(locale) }}</h1>
-  <p class="page-status register-lead">{{ 'This month'|tr(locale) }}: <b class="pos">+{{ f['in']|money(False, 0) }}</b> {{ 'in'|tr(locale) }} · <b>{{ f['out']|money(False, 0) }}</b> {{ 'out'|tr(locale) }}</p>
+  <p class="page-status register-lead">{{ 'This month'|tr(locale) }}: <b class="pos">+{{ f['in']|money(False, 0) }}</b> {{ 'in'|tr(locale) }} · <b>{{ f['out']|money(False, 0) }}</b> {{ 'out'|tr(locale) }}.</p>
   <p class="page-sub">{{ 'Last month by today: {a} in · {b} out'|tr(locale, a=f['in_before']|money(False, 0), b=f['out_before']|money(False, 0)) }}{% if held_total %} · {{ fig.held_for_others.label }} {{ held_total|money(False, 0) }}{% endif %}</p></div>
 {% else %}{% set st = page_status.count(total_rows, '1 transaction.', '{n} transactions.', 'No transactions yet.') %}{% set line %}{{ 'Every account'|tr(locale) }} · {{ base }}{% if held_total %} · {{ fig.held_for_others.label }} {{ held_total|money(False, 0) }}{% endif %}{% endset %}{{ page_title('Transactions'|tr(locale), st, sub=line) }}{% endif %}
 {% endif %}

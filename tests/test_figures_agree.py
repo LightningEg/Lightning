@@ -115,7 +115,8 @@ def test_the_investments_lead_parts_add_up_to_portfolio_value(household):
     c, _ = household
     text = _main_text(_client(c, False), "/investments")
     value = _n(re.search(r"Portfolio value (?:[A-Z][a-z]+ \d{4} )?([\d,]+) EGP", text).group(1))
-    cost, gain, valued = re.search(r"Cost ([\d,]+) · Unrealized gain ([+-]?[\d,]+)(?: · Valued by you ([\d,]+))?", text).groups()
+    cost, gain = re.search(r"Cost ([\d,]+)(?: · | )Unrealized gain ([+-]?[\d,]+)", text).groups()
+    valued = (re.search(r"Valued by you ([\d,]+)", text) or [None, None])[1]  # r59 P5: the parts live in How it adds up
     assert abs(_n(cost) + _n(gain) + _n(valued or "0") - value) <= 1  # BT-12AC: what has no cost or price is its own part
 
 
