@@ -2665,8 +2665,8 @@ html[dir="rtl"] .code, html[dir="rtl"] code, html[dir="rtl"] [data-ref], html[di
 .main .register-rows { min-width:880px!important; table-layout:fixed; border-collapse:collapse; }
 .main .register-rows .col-select { width:40px; }
 .main .register-rows .col-date { width:132px; }
-.main .register-rows .col-counterparty { width:32%; }  /* r38: names get the width ("CIB Payroll → Office gam…" was cut) */
-.main .register-rows .col-category { width:17%; }
+.main .register-rows .col-counterparty { width:auto; }  /* r59 P3: the payee takes the spare width; its note sits under it, whole */
+.main .register-rows .col-category { width:22%; }
 .main .register-rows .col-notes { width:auto; min-width:160px; } /* Notes is free text: it takes the spare width (IV-12W) */
 .main .register-rows .col-amount { width:160px; }
 /* r38: Rows per page is one quiet line at the foot of the list, not a full-width field */
@@ -3829,3 +3829,7 @@ html:not(.phone) .main .field:has(> #rate_kind) { grid-column:span 2; }
 
 /* Guideline A11 (owner, 2026-12-03): a paid bill's row is Muted, name and amount; one still to pay stays Ink. */
 .main .compact-row.is-paid, .main .compact-row.is-paid b, .main .week-row.is-paid, .main .week-row.is-paid b { color:var(--muted); }
+
+/* r59 P3 (owner, 2026-12-05): a note shows whole under the payee (wrapping), not cut in a narrow column. */
+.main .register-rows .register-note-line { display:block; white-space:normal; overflow-wrap:anywhere; color:var(--ink-2); }
+.main .register-rows .register-edit-counterparty .register-notes-field { margin-top:4px; }

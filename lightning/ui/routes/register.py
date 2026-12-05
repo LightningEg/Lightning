@@ -556,6 +556,16 @@ def page(request: Request, account_id: int | None, entry: dict | None = None, ed
                 edit_values = dict(edit_original)
     holdings, account_value, account_owned_value, account_held_value = [], None, None, None
     held_total = None if account else c.reporting.money_from_others_total(today())  # the one Held for others figure
+    # r59 P1 (owner, 2026-12-05): every account's register leads with this month's money in and out, each against
+    # last month by the same day, not with a count of rows.
+    month_flows = None
+    if not account:
+        now = today()
+        first = now.replace(day=1)
+        prev_last = first - timedelta(days=1)  # not money
+        prev_first, prev_day = prev_last.replace(day=1), prev_last.replace(day=min(now.day, prev_last.day))
+        this, before = c.reporting.cash_flow(first, now), c.reporting.cash_flow(prev_first, prev_day)
+        month_flows = {"in": this.inflows, "out": this.outflows, "in_before": before.inflows, "out_before": before.outflows}
     account_asset_breakdown = []
     if account:
         holdings, account_value, account_owned_value, account_held_value, account_asset_breakdown = (
@@ -609,7 +619,7 @@ def page(request: Request, account_id: int | None, entry: dict | None = None, ed
         group=c.accounts.reporting_group(account) if account else "",
         account_value=account_value, account_owned_value=account_owned_value,
         account_native_value=_native_value(c, account, account_value),
-        held_total=held_total,
+        held_total=held_total, month_flows=month_flows,
         account_held_value=account_held_value, account_asset_breakdown=account_asset_breakdown,
         holdings=holdings,
         composition=account_composition(account_asset_breakdown, account_value, account_owned_value, account_held_value) if account_asset_breakdown else None,

@@ -143,10 +143,6 @@ async def portfolio(request: Request):
         # what has no cost or market price (a share of a flat) is its own part, not dropped.
         parts = extras["lead_parts"].scaled(extras["lens"]["divisor"])
         value = parts.value
-        part_line = " · ".join(text for text in (
-            " ".join((translate(label("cost"), locale), fmt(parts.cost, 0))) if parts.cost else "",
-            " ".join((translate(label("unrealized_gain"), locale), fmt(parts.unrealized, 0, True))) if parts.cost else "",
-            " ".join((translate(label("valued_by_you"), locale), fmt(parts.valued_by_you, 0))) if parts.valued_by_you else "") if text)
         lead = kpis.card(label("portfolio_value"), value, compare, tone="hold", key="value", chip_=kpis.chip(chip_text),
                          visual=kpis.segments([("Cost", parts.cost, "neutral"), ("Unrealized gain", parts.unrealized, "in"),
                                                ("Valued by you", parts.valued_by_you, "hold")]),
@@ -154,7 +150,12 @@ async def portfolio(request: Request):
                          working=Working("portfolio_value", parts.value, tuple(WorkingRow(name, amount, href) for name, amount, href in (
                              (label("cost"), parts.cost, ""), (label("unrealized_gain"), parts.unrealized, ""),
                              (label("valued_by_you"), parts.valued_by_you, "/settings?section=assets-valuations")) if amount)),
-                         line_=kpis.line(" · ".join(filter(None, (part_line, six, since)))))
+                         # r59 P5 (owner, 2026-12-05): one compared line. The parts open from the figure (the working
+                         # above) and the bar, so they are not repeated in words; the value change is said only when
+                         # it leaves out money you already owned.
+                         line_=kpis.line(" · ".join(filter(None, (
+                             " ".join((translate(label("valued_by_you"), locale), fmt(parts.valued_by_you, 0))) if parts.valued_by_you else "",
+                             six if spark.get("added") else "", since)))))
     status = page_status.investments(investment_report.get("result"), bool(owned_rows), period.key, current)
     divisor = extras["lens"]["divisor"]   # the USD lens shows the allocation card and brokerage cash in dollars too
     lensed = lambda amount: owned.in_lens(amount, divisor)  # noqa: E731

@@ -10,13 +10,13 @@
   <td class="register-edit-date">
     <input id="{{ form_id }}-date" form="{{ form_id }}" type="text" name="date" aria-label="{{ 'Date'|tr(locale) }}" value="{{ v.get('date', '') }}" placeholder="yyyy-mm-dd"
            inputmode="numeric" autocomplete="off" data-smart-date title="yyyy-mm-dd, like 2026-01-31" required class="{{ 'bad' if error_field == 'date' }}">
-    <details class="estimate-date-disclosure"{% if v.get('estimate_date') %} open{% endif %}>
+    {# r59 P2: a new row asks only what it needs; the estimate date stays on an edited row #}{% if is_edit or v.get('estimate_date') %}<details class="estimate-date-disclosure"{% if v.get('estimate_date') %} open{% endif %}>
       <summary>{{ 'Estimate date'|tr(locale) }}</summary>
       <input form="{{ form_id }}" type="date" name="estimate_date" aria-label="{{ 'Count in spending estimates on'|tr(locale) }}" value="{{ v.get('estimate_date') or '' }}">
-    </details>
+    </details>{% endif %}
   </td>
   <td class="register-edit-counterparty">
-    <div class="counterparty-picker"><input form="{{ form_id }}" type="text" name="counterparty" aria-label="{{ 'Payee'|tr(locale) }}" value="{{ v.get('counterparty', '') }}" placeholder="Payee or your account"
+    <div class="counterparty-picker"><input form="{{ form_id }}" type="text" name="counterparty" aria-label="{{ 'Payee'|tr(locale) }}" value="{{ v.get('counterparty', '') }}" placeholder="{{ 'Payee or account'|tr(locale) }}"
              autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-controls="{{ form_id }}-counterparty-results"
              data-counterparty-results="{{ form_id }}-counterparty-results"
              class="counterparty-input {{ 'bad' if error_field in ('counterparty', 'counterparty_review', 'to_account', 'from_account') }}"
@@ -26,10 +26,13 @@
     {% if show_account %}<select form="{{ form_id }}" name="account_id" required class="register-account-picker {{ 'bad' if error_field == 'account' }}" aria-label="{{ 'Account'|tr(locale) }}" data-own-picker>
       <option value="">{{ 'Account…'|tr(locale) }}</option>{% for a in pickers.accounts %}<option value="{{ a.id }}" {{ 'selected' if v.get('account_id') == a.id|string }}>{{ a.label }}</option>{% endfor %}
     </select>{% endif %}
+    <div class="register-notes-field register-edit-notes"><input form="{{ form_id }}" type="text" name="notes" aria-label="{{ 'Notes'|tr(locale) }}" value="{{ v.get('notes', '') }}" placeholder="{{ 'Notes'|tr(locale) }}">
+    <input class="whom-cell is-hidden" form="{{ form_id }}" type="text" name="whom" aria-label="{{ 'Held for'|tr(locale) }}" value="{{ v.get('whom', '') }}"
+           placeholder="Held for (if not you)" list="owner-options" data-own-suggestions></div>
   </td>
   <td class="register-edit-category">
     <div class="category-picker">
-    <input form="{{ form_id }}" type="text" name="category" aria-label="{{ 'Category'|tr(locale) }}" value="{{ v.get('category', '') }}" placeholder="Category — type to search"
+    <input form="{{ form_id }}" type="text" name="category" aria-label="{{ 'Category'|tr(locale) }}" value="{{ v.get('category', '') }}" placeholder="{{ 'Category'|tr(locale) }}"
            autocomplete="off" aria-autocomplete="list" aria-expanded="false"
            aria-controls="{{ form_id }}-category-results" data-category-results="{{ form_id }}-category-results"
            class="category-input {{ 'bad' if error_field == 'category' }}">
@@ -37,10 +40,7 @@
     <div id="{{ form_id }}-category-results" class="category-results" role="listbox" hidden></div>
     </div>
   </td>
-  <td class="register-edit-notes"><div class="register-notes-field"><input form="{{ form_id }}" type="text" name="notes" aria-label="{{ 'Notes'|tr(locale) }}" value="{{ v.get('notes', '') }}" placeholder="Notes">
-    <input class="whom-cell is-hidden" form="{{ form_id }}" type="text" name="whom" aria-label="{{ 'Held for'|tr(locale) }}" value="{{ v.get('whom', '') }}"
-           placeholder="Held for (if not you)" list="owner-options" data-own-suggestions></div></td>
-  <td class="register-edit-amount"><input form="{{ form_id }}" type="text" name="amount" aria-label="{{ 'Amount'|tr(locale) }}" value="{{ v.get('amount', '')|amount_role('field') }}" placeholder="-450 or 1,200"
+  <td class="register-edit-amount"><input form="{{ form_id }}" type="text" name="amount" aria-label="{{ 'Amount'|tr(locale) }}" value="{{ v.get('amount', '')|amount_role('field') }}" placeholder="−450"
              inputmode="decimal" required class="num money-input {{ 'bad' if error_field == 'amount' }}">
     <button form="{{ form_id }}" class="cat-icon register-submit" title="{{ 'Save' if is_edit else 'Add' }}" aria-label="{{ ('Save transaction' if is_edit else 'Add transaction')|tr(locale) }}">{% if is_edit %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12l3 3v13H4V4h1z"/><path d="M8 4v6h8V4M8 20v-6h8v6"/></svg>{% else %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{% endif %}</button></td>
   {% if show_balance %}<td class="register-edit-balance">{% if balance is not none %}{{ balance|amount_role('total') }}{% else %}<span class="muted">—</span>{% endif %}</td>{% endif %}
@@ -52,7 +52,11 @@
 {{ page_header(head.name, head.type_short|tr(locale) ~ (' · ' ~ head.institution if head.institution else '') ~ ' · ' ~ ((pocket_cash|map(attribute='currency')|join(' · ')) if pocket_cash else head.currency), tile=head.institution or head.name, tile_kind='CASH_AT_HAND' if head.cash_at_hand else head.account_type.value, figure=strip) }}
 
 {% else %}
-{% from "partials/macros.html" import page_title %}{% set st = page_status.count(total_rows, '1 transaction.', '{n} transactions.', 'No transactions yet.') %}{% set line %}{{ 'Every account'|tr(locale) }} · {{ base }}{% if held_total %} · {{ fig.held_for_others.label }} {{ held_total|money(False, 0) }}{% endif %}{% endset %}{{ page_title('Transactions'|tr(locale), st, sub=line) }}
+{% from "partials/macros.html" import page_title %}{# r59 P1: the answer first: this month's money in and out, each against last month by today #}
+{% if month_flows and total_rows %}{% set f = month_flows %}<div class="page-title"><h1>{{ 'Transactions'|tr(locale) }}</h1>
+  <p class="page-status register-lead">{{ 'This month'|tr(locale) }}: <b class="pos">+{{ f['in']|money(False, 0) }}</b> {{ 'in'|tr(locale) }} · <b>{{ f['out']|money(False, 0) }}</b> {{ 'out'|tr(locale) }}.</p>
+  <p class="page-sub">{{ 'Last month by today: {a} in · {b} out'|tr(locale, a=f['in_before']|money(False, 0), b=f['out_before']|money(False, 0)) }}{% if held_total %} · {{ fig.held_for_others.label }} {{ held_total|money(False, 0) }}{% endif %}</p></div>
+{% else %}{% set st = page_status.count(total_rows, '1 transaction.', '{n} transactions.', 'No transactions yet.') %}{% set line %}{{ 'Every account'|tr(locale) }} · {{ base }}{% if held_total %} · {{ fig.held_for_others.label }} {{ held_total|money(False, 0) }}{% endif %}{% endset %}{{ page_title('Transactions'|tr(locale), st, sub=line) }}{% endif %}
 {% endif %}
 {% endblock %}
 
@@ -61,7 +65,7 @@
 {% set cashy = account and account.active and kind in ('CASH','BANK') %}
 {% if kind == 'DEPOSIT' %}<a class="btn primary" href="/deposits/{{ account.id }}">{{ 'View CDs'|tr(locale) }}</a>{% endif %}
 {% if kind == 'GAMEYA' %}<a class="btn primary" href="/gameya/{{ account.id }}">{{ 'Open gam\'eya'|tr(locale) }}</a>{% endif %}
-{% if not account %}{% if import_accounts %}<details class="action-menu import-menu"><summary class="btn">{{ 'Import statement'|tr(locale) }}</summary><div>{% for a in import_accounts %}<a href="/accounts/{{ a.id }}/import">{{ a.label }}</a>{% endfor %}</div></details>{% endif %}<a class="btn primary" href="/accounts">{{ 'Choose an account'|tr(locale) }}</a>
+{% if not account %}{% if import_accounts %}<details class="action-menu import-menu"><summary class="btn">{{ 'Import statement'|tr(locale) }}</summary><div>{% for a in import_accounts %}<a href="/accounts/{{ a.id }}/import">{{ a.label }}</a>{% endfor %}</div></details>{% endif %}<label class="btn primary" for="counterparty">{{ 'Add a transaction'|tr(locale) }}</label>
 {% elif cashy %}<a class="btn" href="/accounts/{{ account.id }}/import">{{ 'Import statement'|tr(locale) }}</a><details class="action-menu money-actions"><summary class="btn">{{ 'Money actions'|tr(locale) }}</summary><div><a href="/accounts/{{ account.id }}/convert">{{ 'Convert currency'|tr(locale) }}</a><a data-popup-open href="/accounts/{{ account.id }}/ownership/new">{{ 'Change ownership'|tr(locale) }}</a><a href="/plan/purchases/new" data-popup-open>{{ 'Bought in instalments'|tr(locale) }}</a></div></details>
 {% elif not asset %}<a class="btn" href="/accounts/{{ account.id }}/import">{{ 'Import statement'|tr(locale) }}</a>{% endif %}
 <details class="action-menu"><summary aria-label="{{ 'More actions'|tr(locale) }}" title="{{ 'More actions'|tr(locale) }}">{{ icon_more() }}</summary><div><a href="/activity">{{ 'Review activity'|tr(locale) }}</a>{% if account and account.active and kind == 'BROKERAGE' %}<a data-popup-open href="/accounts/{{ account.id }}/ownership/new">{{ 'Change ownership'|tr(locale) }}</a>{% endif %}{% if account %}{% if kind in ('CASH','BANK','BROKERAGE','GAMEYA') %}<a href="/accounts/{{ account.id }}/reconcile">{{ 'Adjust balance'|tr(locale) }}</a>{% elif kind == 'DEPOSIT' %}<a href="/deposits/{{ account.id }}">{{ 'Update value'|tr(locale) }}</a>{% endif %}<a data-popup-open href="/accounts/{{ account.id }}/edit">{{ 'Edit account'|tr(locale) }}</a>{% if account.active and kind == 'BROKERAGE' %}<a href="/accounts/{{ account.id }}/broker-import">{{ 'Import an Interactive Brokers statement'|tr(locale) }}</a>{% endif %}{% if account.active and kind == 'BROKERAGE' and not account.parent_id %}<form method="post" action="/accounts/{{ account.id }}/pockets" class="pocket-add"><label><span class="sr-only">{{ 'Add a currency'|tr(locale) }}</span><input name="currency" maxlength="3" size="4" placeholder="USD" required></label><button>{{ 'Add currency'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endif %}{% for home in pocket_homes %}<form method="post" action="/accounts/{{ account.id }}/make-pocket"><input type="hidden" name="broker_id" value="{{ home.id }}"><button>{{ 'Make it a pocket of {broker}'|tr(locale, broker=home.name) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endfor %}{% include "partials/account_cash_switch.html" %}{% include "partials/account_cost_method.html" %}{% else %}<a href="/plan/purchases/new" data-popup-open>{{ 'Bought in instalments'|tr(locale) }}</a>{% endif %}<a href="/transactions/deleted">{{ 'Deleted transactions'|tr(locale) }}</a>{% if account %}{% if account.active %}<form method="post" action="/accounts/{{ account.id }}/deactivate"{% if depends and depends.count %} data-confirm-delete="{{ deactivate_warning(depends) }}"{% endif %}><button class="danger-text">{{ 'Deactivate'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% else %}<form method="post" action="/accounts/{{ account.id }}/reactivate"><button>{{ 'Reactivate'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endif %}{% endif %}</div></details>
@@ -77,7 +81,7 @@
 <nav class="plan-tabs-bar pocket-tabs" aria-label="{{ 'Pockets'|tr(locale) }}">{% for p in pocket_cash %}<a class="plan-tab" href="/accounts/{{ p.id }}"{% if p.current %} aria-current="page"{% endif %}><span class="tab-name">{{ p.currency }}</span></a>{% endfor %}</nav>
 {% endif %}
 {% set with_balance = account and not q %}
-{% set ncols = 7 if with_balance else 6 %}
+{% set ncols = 6 if with_balance else 5 %}{# r59 P3: notes sit under the payee, not in a column #}
 
 {% if asset %}{% include 'partials/asset_details.html' %}{% endif %}
 {% if account and account.account_type.value == 'OTHER_ASSET' %}<section class="card" id="estimated-value"><h2>{{ 'Estimated value'|tr(locale) }}</h2><p class="muted small">{{ 'Update an asset you value as a whole, such as your share of a home. The dated estimate changes its value in reports, without changing cash activity.'|tr(locale) }}</p><form method="post" action="/accounts/{{ account.id }}/value" class="row" style="align-items:end"><label class="field">{{ 'As of'|tr(locale) }}<input name="date" value="{{ today }}" type="text" inputmode="numeric" data-smart-date required></label><label class="field">Value ({{ account.currency }})<input name="value" inputmode="decimal" value="{{ manual_asset_value.value|money(False, 2) if manual_asset_value else account_balance|money(False, 2) }}" required></label><button class="btn">{{ 'Update value'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form></section>{% endif %}
@@ -205,8 +209,8 @@
   </div>
   <p class="muted small" id="selection-scope" role="status" aria-live="polite"></p>
   <div class="register-table-scroll"><table class="register-rows">
-    <colgroup><col class="col-select"><col class="col-date"><col class="col-counterparty"><col class="col-category"><col class="col-notes"><col class="col-amount">{% if with_balance %}<col class="col-balance">{% endif %}</colgroup>
-    <thead><tr><th id="select-visible-header" class="select-visible-header" title="Select or clear all visible transactions"><input id="select-visible" type="checkbox" aria-label="Select all visible transactions"></th><th>{{ 'Date'|tr(locale) }}</th><th>{{ 'Who'|tr(locale) }}</th><th>{{ 'Category'|tr(locale) }}</th><th>{{ 'Notes'|tr(locale) }}</th><th class="num">{{ 'Amount'|tr(locale) }} ({{ account.currency if account and account.currency != base else base }})</th>{% if with_balance %}<th class="num register-balance-head">{{ 'Balance'|tr(locale) }} ({{ account.currency }})</th>{% endif %}</tr></thead>
+    <colgroup><col class="col-select"><col class="col-date"><col class="col-counterparty"><col class="col-category"><col class="col-amount">{% if with_balance %}<col class="col-balance">{% endif %}</colgroup>
+    <thead><tr><th id="select-visible-header" class="select-visible-header" title="Select or clear all visible transactions"><input id="select-visible" type="checkbox" aria-label="Select all visible transactions"></th><th>{{ 'Date'|tr(locale) }}</th><th>{{ 'Who'|tr(locale) }}</th><th>{{ 'Category'|tr(locale) }}</th><th class="num">{{ 'Amount'|tr(locale) }} ({{ account.currency if account and account.currency != base else base }})</th>{% if with_balance %}<th class="num register-balance-head">{{ 'Balance'|tr(locale) }} ({{ account.currency }})</th>{% endif %}</tr></thead>
     <tbody>
     {% if (not account or account.active) and (not account or account.account_type.value != 'DEPOSIT') %}<tr class="add-row quick-add-row" id="quick-add">
       <td><svg class="entry-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="sr-only">{{ "New"|tr(locale) }}</span></td>
@@ -231,9 +235,8 @@
         {% set cat = r.type_label if r.type in ('BUY', 'SEL', 'DIV') or r.type_label == 'Ownership change' else r.category_label.split(' › ')[-1] %}
         {% set note_text = (r.notes ~ ((' ' ~ r.description) if r.type == 'TRF' and r.description else ''))|trim %}
         <td class="register-date-cell"><time class="code {{ 'same-day' if r.date == ns.last_date }}">{{ r.date }}</time></td>
-        <td class="register-counterparty-cell"><span class="register-primary-line">{% if r.type == 'TRF' and show_account %}<span class="pill transfer">↔</span>{{ r.account_label }} → {{ r.other_account_label }}{% elif r.type == 'TRF' %}<span class="pill transfer">↔</span>{{ ('From {name}' if r.amount > 0 else 'To {name}')|tr(locale, name=r.other_account_label) }}{% elif r.type == 'CNV' %}<span class="pill transfer">↔</span>{{ r.other_account_label }}{% else %}{{ r.counterparty or r.description or '—' }}{% endif %}</span>{% if r.type == 'CNV' and conversions.get(r.txn_id) %}{% set cv = conversions[r.txn_id] %}<small class="register-subline">{{ cv.sent|money }} {{ cv.sent_currency }} → {{ cv.received|money }} {{ cv.received_currency }}</small>{% elif show_account and r.type != 'TRF' %}<small class="register-subline">{{ r.account_label }}</small>{% endif %}{% if custody_owners.get(r.txn_id) %}<small class="register-subline">Held for {{ custody_owners[r.txn_id] }}</small>{% endif %}</td>
+        <td class="register-counterparty-cell"><span class="register-primary-line">{% if r.type == 'TRF' and show_account %}<span class="pill transfer">↔</span>{{ r.account_label }} → {{ r.other_account_label }}{% elif r.type == 'TRF' %}<span class="pill transfer">↔</span>{{ ('From {name}' if r.amount > 0 else 'To {name}')|tr(locale, name=r.other_account_label) }}{% elif r.type == 'CNV' %}<span class="pill transfer">↔</span>{{ r.other_account_label }}{% else %}{{ r.counterparty or r.description or '—' }}{% endif %}</span>{% if r.type == 'CNV' and conversions.get(r.txn_id) %}{% set cv = conversions[r.txn_id] %}<small class="register-subline">{{ cv.sent|money }} {{ cv.sent_currency }} → {{ cv.received|money }} {{ cv.received_currency }}</small>{% elif show_account and r.type != 'TRF' %}<small class="register-subline">{{ r.account_label }}</small>{% endif %}{% if custody_owners.get(r.txn_id) %}<small class="register-subline">Held for {{ custody_owners[r.txn_id] }}</small>{% endif %}{% if note_text %}<small class="register-subline register-note-line">{{ note_text|tagged }}</small>{% endif %}</td>
         <td class="register-category-cell" title="{{ r.category_label }}">{{ cat or '—' }}</td>
-        <td class="register-notes-cell">{% if note_text %}<span class="register-note" title="{{ note_text }}">{{ note_text|tagged }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
         {# A11: in is green with +, out is ink with −, a transfer has no sign. #}
         <td class="register-row-action">{% if account and account.currency != base and r.currency == account.currency and r.type != 'CNV' %}{# A03 (PC usability audit 2026-11-21): a buy or sale moves money between cash and holdings, so it is never toned as spending or income. ticket 106: a foreign account reads in its own currency; the profile currency is the small line #}<span class="num amount {{ '' if r.type in ('BUY', 'SEL') else r.amount|tone }}">{{ r.amount|amount_role('row', True) }}</span><small class="register-balance">≈ {{ r.amount_base|amount_role('row', True) }} {{ base }}</small>{% else %}<span class="num amount {{ '' if r.type in ('TRF', 'CNV', 'BUY', 'SEL') else r.amount_base|tone }}">{% if r.type == 'TRF' and show_account %}{{ r.amount_base|abs|amount_role('row', False) }}{% else %}{{ r.amount_base|amount_role('row', r.type != 'CNV') }}{% endif %}</span>{% if r.currency != base %}<small class="register-balance">{{ r.currency }} · {{ r.amount|amount_role('row', True) }}</small>{% endif %}{% endif %}<a class="sr-only" href="{{ href }}">{{ 'Edit' if r.type in ('IN','OUT','TRF') else 'Details' }}</a></td>
         {% if with_balance %}<td class="register-balance-cell">{{ r.balance|amount_role('total') }}</td>{% endif %}

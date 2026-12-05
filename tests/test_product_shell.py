@@ -217,7 +217,7 @@ def test_register_is_a_spreadsheet_with_a_balance_column_after_the_amount():
 
     assert '<div class="register-table-scroll"><table class="register-rows">' in register
     for column in ("register-date-cell", "register-counterparty-cell", "register-category-cell",
-                   "register-notes-cell", "register-row-action", "register-balance-cell"):
+                   "register-note-line", "register-row-action", "register-balance-cell"):  # r59 P3: notes under the payee
         assert column in register
     assert register.index("register-row-action") < register.index("register-balance-cell")
     assert "register-meta-line" not in register  # one line per row since 0.5 spreadsheet register
