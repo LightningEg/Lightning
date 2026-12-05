@@ -906,7 +906,7 @@ def route(mohab, key):
 def test_an_empty_lightning_says_where_to_start(mohab):
     answer = mohab.answers["start"]
     assert route(mohab, "start") == ["/"]
-    assert answer.shows("Where do you keep your money?", "Bank account", "Certificates", "Brokerage", "Gold and other things")
+    assert answer.shows("Where does your salary land?", "Bank account", "Certificates", "Brokerage", "Gold and other things")
 
 
 def test_six_accounts_with_their_balances(mohab):

@@ -5,7 +5,7 @@ import re
 
 import pytest
 
-from tests.browser_support import require_chromium
+from tests.browser_support import require_chromium, fill_new_profile
 from tests.test_arabic_no_english import PC_PAGES
 from tools.phone_check import PAGES as PHONE_PAGES
 
@@ -90,14 +90,7 @@ def voice_page(request, tmp_path_factory):
                     page.set_default_timeout(30000)
                     page.goto(host.launch_url)
                     page.goto(host.origin + "/profiles/new")
-                    for name, value in {"name": "Voice sample", "password": "a dummy voice password",
-                                        "confirm": "a dummy voice password", "answer": "Dummy"}.items():
-                        page.locator(f"input[name={name}]").fill(value)
-                    if page.locator("select[name=question]").count():
-                        page.select_option("select[name=question]", index=1)
-                    else:
-                        page.fill("input[name=question]", "Dummy question?")
-                    page.click("form[action='/profiles/new'] button[type=submit]")
+                    fill_new_profile(page, "Voice sample", "a dummy voice password")
                     key = re.search(r"\d{4}-\d{4}-\d{4}", page.content()).group(0)
                     if page.locator("input[name=recovery][type=text]").count():
                         page.fill("input[name=recovery]", key)

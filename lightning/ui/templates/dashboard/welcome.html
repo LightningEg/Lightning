@@ -1,14 +1,45 @@
 {% from "partials/icons.html" import icon_close with context %}
 {% extends "base.html" %}
-{% from "partials/macros.html" import page_header with context %}
 {% block title %}{{ 'Welcome to Lightning'|tr(locale) }}{% endblock %}
-{% block heading %}{{ page_header("Welcome to Lightning"|tr(locale), "Add one account to get started. You can add others whenever you need them."|tr(locale)) }}{% endblock %}
+{# r61 O4 (owner, 2026-12-05): the first home greets you by name over the Nile at this hour, shows the three steps to
+   your first answer with a ring, and asks where your salary lands with the account kinds as icon tiles. #}
+{% block heading %}{% from "partials/macros.html" import page_title %}{% from "partials/welcome_scene.html" import welcome_scene %}{{ welcome_scene(welcome.part, "pc-welcome-scene is-" ~ welcome.part, "pc-welcome-sky") }}{{ page_title('Welcome to Lightning'|tr(locale), 'Three short steps, and Lightning shows what is safe to spend.', hello=welcome) }}{% endblock %}
 {% block content %}
-<section class="card first-account-card">
-  <div class="label">{{ "First step"|tr(locale) }}</div>
-  <h2>{{ "Your currencies"|tr(locale) }}</h2>
+<div class="first-home-row">
+<section class="card first-path-card" aria-labelledby="first-path-heading">
+  <div class="first-path-head">
+    <svg class="first-ring" viewBox="0 0 64 64" role="img" aria-label="{{ 'Step {n} of {total}'|tr(locale, n=1, total=3) }}"><circle class="track" cx="32" cy="32" r="26"/><circle class="now" cx="32" cy="32" r="26" pathLength="3" stroke-dasharray="1 3"/><text x="32" y="30" text-anchor="middle">1</text><text class="of" x="32" y="44" text-anchor="middle">{{ 'of {total}'|tr(locale, total=3) }}</text></svg>
+    <div><h2 id="first-path-heading">{{ 'Your first answer, in three steps'|tr(locale) }}</h2><p class="muted">{{ 'About five minutes. You can stop and come back.'|tr(locale) }}</p></div>
+  </div>
+  <ol class="first-path">
+    <li class="is-now"><b>{{ 'The account your salary lands in'|tr(locale) }}</b><small>{{ 'Your bank, or cash if you are paid in cash'|tr(locale) }}</small></li>
+    <li><b>{{ 'Your salary'|tr(locale) }}</b><small>{{ 'How much, and the day it lands'|tr(locale) }}</small></li>
+    <li><b>{{ 'See what is safe to spend'|tr(locale) }}</b><small>{{ 'Your Overview fills in from there'|tr(locale) }}</small></li>
+  </ol>
+</section>
+<section class="card first-account-card" aria-labelledby="first-account-heading">
+  <h2 id="first-account-heading">{{ "Where does your salary land?"|tr(locale) }}</h2>
+  <p class="muted">{{ "Start with that account. You can add the others whenever you like."|tr(locale) }}</p>
+  <div class="setup-list first-account-choices">
+    {% set icons = {
+      'CASH': '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+      'BANK': '<path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l8 5H4z"/>',
+      'DEPOSIT': '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h4M15 9h2M7 9h4"/>',
+      'BROKERAGE': '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+      'PHYSICAL_ASSET': '<path d="M6 3h12l4 6-10 13L2 9z"/><path d="M2 9h20M12 22 8 9l4-6 4 6-4 13"/>'} %}
+    {% for kind, label, description in [
+      ('BANK','Bank account','A current or savings account, like CIB or NBE'),
+      ('CASH','Cash','A wallet, cash at home, or Vodafone Cash'),
+      ('DEPOSIT','Certificates','A bank’s certificates of deposit'),
+      ('BROKERAGE','Brokerage','Shares and funds, like THNDR'),
+      ('PHYSICAL_ASSET','Gold and other things','A gold ring, a gold pound or another named item')
+    ] %}
+    <a class="setup-row account-kind-tile{{ ' is-first' if loop.first }}" data-popup-open href="/accounts/new?type={{ kind }}"><span class="setup-icon"><svg viewBox="0 0 24 24" aria-hidden="true">{{ icons[kind]|safe }}</svg></span><span><b>{{ label|tr(locale) }}</b><small>{{ description|tr(locale) }}</small></span></a>
+    {% endfor %}
+  </div>
+  <div class="first-currencies">
   {% if currencies_done and not editing_currencies %}
-  <p class="welcome-currency-done"><b>{{ held_currencies|join(' · ') }}</b> <a class="muted small" href="/?currencies=edit">{{ 'Change'|tr(locale) }}</a></p>
+  <p class="welcome-currency-done">{{ "Your currencies"|tr(locale) }}: <b>{{ held_currencies|join(' · ') }}</b> <a class="muted small" href="/?currencies=edit">{{ 'Change'|tr(locale) }}</a></p>
   {% else %}
   <form method="post" action="/setup/currency" class="welcome-currency">
     <div class="field">
@@ -28,27 +59,9 @@
   </form>
   <p class="muted small welcome-currency-note">{{ 'Choose the currency used for totals. You can change it before recording money or exchange rates.'|tr(locale) }}</p>
   {% endif %}
-  <h2>{{ "Where do you keep your money?"|tr(locale) }}</h2>
-  <p class="muted">{{ "Start with the account your salary goes into. Next you can import its statement, so your history is in from day one."|tr(locale) }}</p>
-  <div class="setup-list first-account-choices">
-    {# Lucide icons, 20px, 1.75 stroke (guideline A15), never text symbols. #}
-    {% set icons = {
-      'CASH': '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
-      'BANK': '<path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l8 5H4z"/>',
-      'DEPOSIT': '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15h4M15 9h2M7 9h4"/>',
-      'BROKERAGE': '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
-      'PHYSICAL_ASSET': '<path d="M6 3h12l4 6-10 13L2 9z"/><path d="M2 9h20M12 22 8 9l4-6 4 6-4 13"/>'} %}
-    {% for kind, label, description in [
-      ('BANK','Bank account','A current or savings account, like CIB or NBE'),
-      ('CASH','Cash','A wallet, cash at home, or Vodafone Cash'),
-      ('DEPOSIT','Certificates','A bank’s certificates of deposit'),
-      ('BROKERAGE','Brokerage','Shares and funds, like THNDR'),
-      ('PHYSICAL_ASSET','Gold and other things','A gold ring, a gold pound or another named item')
-    ] %}
-    <a class="setup-row" data-popup-open href="/accounts/new?type={{ kind }}"><span class="setup-icon"><svg viewBox="0 0 24 24" aria-hidden="true">{{ icons[kind]|safe }}</svg></span><span><b>{{ label|tr(locale) }}</b><small>{{ description|tr(locale) }}</small></span><span class="setup-action">{{ 'Add'|tr(locale) }}</span></a>
-    {% endfor %}
   </div>
 </section>
+</div>
 <section class="sample-section">
   <div class="section-head"><div><h2>{{ 'Or explore a sample'|tr(locale) }}</h2></div></div>
   <div class="sample-boxes">

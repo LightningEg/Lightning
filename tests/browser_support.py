@@ -70,3 +70,23 @@ def require_chromium() -> str:
     if not executable:
         browser_missing("Chromium is not installed")
     return executable
+
+
+def fill_new_profile(page, name: str, password: str, answer: str = "Dummy") -> None:
+    """Fill the profile form at /profiles/new and submit it. On the PC it is three short steps (r61 O2: name, password,
+    security question) with Next between them; on the phone it is one form. Leaves the page on the recovery key."""
+    def next_step():
+        button = page.locator("[data-step]:not([hidden]) [data-step-next]")
+        if button.count():
+            button.click()
+    page.fill("input[name=name]", name)
+    next_step()
+    page.fill("input[name=password]", password)
+    page.fill("input[name=confirm]", password)
+    next_step()
+    if page.locator("select[name=question]").count():
+        page.select_option("select[name=question]", index=1)
+    else:
+        page.fill("input[name=question]", "Dummy question?")
+    page.fill("input[name=answer]", answer)
+    page.click("form[action='/profiles/new'] button[type=submit]")

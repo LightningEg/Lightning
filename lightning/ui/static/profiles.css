@@ -351,3 +351,101 @@ html.phone .is-step :is(input[inputmode="decimal"], input[inputmode="numeric"]) 
 .start-helper-icon svg { width: 22px; height: 22px; fill: none; stroke: var(--ink); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 html.phone .start-helper-button { width: 100%; min-height: 48px; border-radius: 14px; }
 html.phone .is-start .form-stack + .form-stack { margin-top: 12px; }
+
+/* r61 (owner, 2026-12-05): onboarding on the PC. O1: a warm first screen, the Nile at this hour over one promise, and
+   three ways in as picture tiles. O2: the profile in three short steps with progress dots. O3: the recovery key as a
+   key tag with Copy and Print. Colours are the brand's own (Part A); the scene is the phone Home's (r58). */
+.is-hello .masthead { border-bottom: 0; }
+.gate-hello { position: relative; overflow: hidden; min-height: 280px; margin: 8px 0 18px; padding: 34px 34px 30px; border-radius: 28px;
+  background: var(--surface); box-shadow: var(--shadow); display: flex; align-items: flex-end; }
+.gate-scene { position: absolute; inset: 0; width: 100%; height: 100%; --sky: var(--azure); --sky-mix: 18%; --orb: #FFF6DC; --land: var(--ink-2); }
+.gate-scene.is-morning { --sky: var(--meadow); --sky-mix: 16%; }
+.gate-scene.is-evening { --sky: var(--nile); --sky-mix: 34%; --orb: #F4EBD0; }
+html[dir="rtl"] .gate-scene { transform: scaleX(-1); }
+.gate-scene .sky-a { stop-color: var(--surface); }
+.gate-scene .sky-b { stop-color: color-mix(in srgb, var(--sky) calc(var(--sky-mix) * .6), var(--surface)); }
+.gate-scene .sky-c { stop-color: color-mix(in srgb, var(--sky) var(--sky-mix), var(--surface)); }
+.gate-scene .halo { fill: var(--orb); opacity: .4; }
+.gate-scene .orb { fill: var(--orb); stroke: color-mix(in srgb, var(--land) 25%, transparent); }
+.gate-scene .stars { fill: var(--orb); stroke: var(--orb); stroke-width: 1.4; stroke-linecap: round; }
+.gate-scene .far { fill: color-mix(in srgb, var(--land) 14%, color-mix(in srgb, var(--sky) var(--sky-mix), var(--surface))); }
+.gate-scene .far-edge { stroke: color-mix(in srgb, var(--land) 10%, transparent); stroke-width: 1.2; fill: none; }
+.gate-scene .water { fill: color-mix(in srgb, var(--azure) 18%, var(--surface)); }
+.gate-scene .shine { stroke: #fff; stroke-width: 2; stroke-linecap: round; opacity: .8; }
+.gate-scene .near { fill: color-mix(in srgb, var(--land) 46%, transparent); }
+.gate-scene .near .sail { fill: #fff; }
+.gate-scene .palm .trunk { fill: none; stroke: color-mix(in srgb, var(--land) 46%, transparent); stroke-width: 3.2; stroke-linecap: round; }
+.gate-scene .palm.is-small .trunk { stroke-width: 2.4; }
+@media (prefers-reduced-motion: no-preference) {
+  .gate-scene .boat { animation: gate-sail 36s ease-in-out infinite alternate; }
+  .gate-scene .boat-bob { transform-box: fill-box; transform-origin: 50% 100%; animation: gate-bob 4s ease-in-out infinite; }
+}
+@keyframes gate-sail { from { transform: translateX(-60px); } to { transform: translateX(40px); } }
+@keyframes gate-bob { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(1.5px) rotate(1deg); } }
+.gate-hello-copy { position: relative; max-width: 440px; padding: 18px 20px; border-radius: 20px; background: rgba(255,255,255,.82); backdrop-filter: blur(6px); }
+.gate-hello h1 { margin: 0 0 6px; color: var(--ink); font: 800 34px/1.1 "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: -.03em; }
+.gate-hello p { margin: 0; color: var(--ink-2); font-size: 15px; }
+.gate-hello .gate-safe { display: flex; align-items: center; gap: 7px; margin-top: 10px; color: var(--muted); font-size: 13px; }
+.gate-safe svg, .gate-tile-art svg, .pw-chip-on svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.gate-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 0 0 18px; }
+.gate-tile { display: flex; flex-direction: column; gap: 6px; min-height: 168px; padding: 20px; border: 1px solid rgba(255,255,255,.94); border-radius: 22px;
+  background: linear-gradient(180deg, #F8FCFA 0%, #EFF8F4 100%); box-shadow: var(--shadow); color: var(--ink); text-decoration: none; transition: transform 140ms ease, box-shadow 140ms ease; }
+.gate-tile:hover { transform: translateY(-2px); text-decoration: none; box-shadow: 0 18px 38px -22px rgba(10,36,66,.5); }
+.gate-tile strong { margin-top: auto; font: 700 17px/1.25 "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: -.01em; }
+.gate-tile span:not(.gate-tile-art) { color: var(--ink-2); font-size: 13px; line-height: 1.45; }
+.gate-tile-art { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px; background: #fff; color: var(--azure); box-shadow: 0 6px 16px -10px rgba(10,36,66,.4); }
+.gate-tile-art svg { width: 24px; height: 24px; }
+.gate-tile.is-main { background: var(--nile); border-color: var(--nile); color: #fff; }
+.gate-tile.is-main span:not(.gate-tile-art) { color: rgba(255,255,255,.82); }
+.gate-tile.is-main .gate-tile-art { background: rgba(255,255,255,.12); color: #fff; box-shadow: none; }
+.gate-quiet { margin: 0 0 8px; color: var(--ink-2); font-size: 13px; }
+.gate-more { margin: 0 0 18px; color: var(--ink-2); }
+.gate-more summary { cursor: pointer; font-weight: 700; font-size: 13px; }
+.gate-more[open] summary { margin-bottom: 12px; }
+@media (max-width: 760px) { .gate-tiles { grid-template-columns: 1fr; } .gate-tile { min-height: 0; } .gate-hello { min-height: 240px; padding: 20px; } }
+
+.step-dots { display: flex; gap: 8px; margin: 0 0 20px; padding: 0; list-style: none; counter-reset: none; }
+.step-dots li { flex: 1; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; font-weight: 700; }
+.step-dots li::after { content: ""; flex: 1; height: 2px; border-radius: 2px; background: var(--line); }
+.step-dots li:last-child::after { display: none; }
+.step-dots b { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--surface); border: 1.5px solid var(--line); color: var(--muted); font-size: 12px; }
+.step-dots li.is-on { color: var(--ink); }
+.step-dots li.is-on b { border-color: var(--nile); background: var(--nile); color: #fff; }
+.step-dots li.is-done b { border-color: var(--meadow); background: var(--meadow); color: #fff; }
+.step-dots li.is-done::after { background: var(--meadow); }
+.setup-steps:not(.is-stepping) .step-dots { display: none; }
+.setup-steps:not(.is-stepping) .step-actions button[type=button] { display: none; }
+.setup-step[hidden] { display: none; }
+.setup-step { display: grid; gap: 14px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.setup-steps:not(.is-stepping) .setup-step + .setup-step { margin-top: 18px; }
+.setup-step legend { padding: 0; margin: 0 0 4px; color: var(--ink); font: 700 20px/1.25 "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: -.015em; }
+.setup-step .pw-hint { margin: 0; color: var(--ink-2); font-size: 13px; }
+.step-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 6px; }
+.step-actions .button { min-width: 120px; }
+.pw-chip { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 14px 16px; border: 1.5px dashed var(--control); border-radius: 16px; background: var(--paper); cursor: pointer; }
+.pw-chip input { position: absolute; opacity: 0; pointer-events: none; }
+.pw-chip-words { color: var(--ink); font: 700 18px/1.4 ui-monospace, "Cascadia Mono", monospace; }
+[data-own-password][hidden] { display: none; }
+.pw-chip-tap { margin-inline-start: auto; color: var(--azure); font-size: 13px; font-weight: 700; }
+.pw-chip-on { display: none; margin-inline-start: auto; align-items: center; gap: 5px; color: var(--meadow); font-size: 13px; font-weight: 700; }
+.pw-chip:has(input:checked) { border-style: solid; border-color: var(--meadow); background: #EAF7F1; }
+.pw-chip:has(input:checked) .pw-chip-tap { display: none; }
+.pw-chip:has(input:checked) .pw-chip-on { display: inline-flex; }
+.pw-chip:has(input:focus-visible) { box-shadow: var(--focus-ring); }
+
+.key-panel .key-tag { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 0 auto 16px; max-width: 420px; padding: 34px 24px 26px;
+  border-radius: 26px 26px 26px 26px; background: var(--nile); color: #fff; box-shadow: 0 22px 40px -24px rgba(10,36,66,.7); }
+.key-tag-hole { position: absolute; top: 12px; width: 16px; height: 16px; border-radius: 50%; background: var(--paper); box-shadow: inset 0 1px 3px rgba(0,0,0,.35); }
+.key-panel .key-tag small { color: rgba(255,255,255,.86); font-size: 13px; font-weight: 700; }
+.key-panel .key-tag .recovery-value { margin: 0; padding: 0; border: 0; background: none; color: #fff; font: 800 30px/1.2 "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: .02em; font-variant-numeric: tabular-nums; direction: ltr; }
+.key-panel .v2-key-actions { max-width: 420px; margin: 0 auto 16px; }
+.key-plain { max-width: 420px; margin: 0 auto 12px; color: var(--ink-2); text-align: center; }
+.key-panel .form-actions { justify-content: center; }
+.key-panel .cancel-form { text-align: center; }
+@media print {
+  body { background: #fff; }
+  body * { visibility: hidden; }
+  .key-tag, .key-tag * { visibility: visible; }
+  .key-tag { position: absolute; inset: 40px auto auto 40px; box-shadow: none; border: 2px solid #0A2442; background: #fff !important; color: #0A2442 !important; }
+  .key-panel .key-tag small, .key-panel .key-tag .recovery-value { color: #0A2442 !important; }
+}

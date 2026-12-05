@@ -3013,8 +3013,17 @@ initMonthPickers();
       // r60 (owner, 2026-12-05): the header's other periods open from the month, at the picker's top.
       const choices = [...(input.closest(".site-period-control")?.querySelectorAll("[data-period-choice]") || [])];
       if (choices.length) {
-        pop.insertAdjacentHTML("afterbegin", `<div class="month-popup-periods">${choices.map((choice) =>
-          `<button type="button" data-period="${choice.value}" class="${choice.classList.contains("selected") ? "selected" : ""}">${choice.textContent}</button>`).join("")}</div>`);
+        const row = document.createElement("div");  // built as nodes: the labels stay text, never HTML
+        row.className = "month-popup-periods";
+        for (const choice of choices) {
+          const item = document.createElement("button");
+          item.type = "button";
+          item.dataset.period = choice.value;
+          if (choice.classList.contains("selected")) item.className = "selected";
+          item.textContent = choice.textContent;
+          row.append(item);
+        }
+        pop.prepend(row);
       }
     };
     render();

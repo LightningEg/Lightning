@@ -3934,3 +3934,36 @@ html[data-theme]:not([data-theme="lightning-default"]) .adrift-scene { --orb:col
 @media (prefers-reduced-motion:no-preference) { .adrift-scene .adrift-boat { animation:adrift 7s ease-in-out infinite alternate; } }
 @keyframes adrift { from { transform:translate(-6px, 0) rotate(-2deg); } to { transform:translate(8px, 2px) rotate(3deg); } }
 html[dir="rtl"] .adrift-scene { transform:scaleX(-1); }
+/* r61 O4 (owner, 2026-12-05): the first home. A greeting over the Nile (the band's scene, r60), the three steps to
+   your first answer with a ring, paired with where your salary lands as icon tiles, never boxes inside the card. */
+.first-home-row { display:grid; grid-template-columns:minmax(0, 5fr) minmax(0, 7fr); gap:var(--gap-block); align-items:start; margin-bottom:var(--gap-block); }
+.first-home-row > .card { margin:0; }
+.first-path-head { display:flex; align-items:center; gap:16px; margin-bottom:18px; }
+.first-path-head h2 { margin:0 0 2px; }
+.first-path-head p { margin:0; }
+.first-ring { width:72px; height:72px; flex:none; transform:rotate(-90deg); }
+.first-ring circle { fill:none; stroke-width:6; }
+.first-ring .track { stroke:color-mix(in srgb, var(--ink-2) 14%, transparent); }
+.first-ring .now { stroke:var(--azure); stroke-linecap:round; }
+.first-ring text { transform:rotate(90deg); transform-origin:32px 32px; fill:var(--ink); font:800 20px/1 var(--display); }
+.first-ring text.of { fill:var(--muted); font:600 9px/1 var(--body, inherit); }
+.first-path { display:grid; gap:4px; margin:0; padding:0; list-style:none; counter-reset:first-step; }
+.first-path li { position:relative; display:grid; gap:2px; padding:12px 0 12px 44px; counter-increment:first-step; }
+.first-path li::before { content:counter(first-step); position:absolute; inset-inline-start:0; top:12px; width:30px; height:30px; display:grid; place-items:center;
+  border-radius:50%; border:1.5px solid color-mix(in srgb, var(--ink-2) 22%, transparent); color:var(--muted); font-weight:800; font-size:13px; }
+.first-path li:not(:last-child)::after { content:""; position:absolute; inset-inline-start:14px; top:46px; bottom:-8px; width:2px; border-radius:2px; background:color-mix(in srgb, var(--ink-2) 12%, transparent); }
+.first-path li b { color:var(--ink-2); }
+.first-path li small { color:var(--muted); }
+.first-path li.is-now::before { border-color:var(--azure); background:var(--azure); color:#fff; }
+.first-path li.is-now b { color:var(--ink); }
+.first-account-card h2 { margin-bottom:2px; }
+html:not(.phone) .main .first-account-choices.setup-list { display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:8px; margin-top:16px; }
+.main .account-kind-tile.setup-row { flex-direction:column; align-items:flex-start; gap:10px; padding:16px; border:0; border-radius:18px; }
+.main .account-kind-tile.setup-row:hover { background:color-mix(in srgb, var(--azure) 7%, transparent); color:var(--ink); }
+.main .account-kind-tile.is-first { background:color-mix(in srgb, var(--azure) 9%, transparent); }
+.main .account-kind-tile .setup-icon { width:44px; height:44px; border-radius:14px!important; }
+.main .account-kind-tile .setup-icon svg { width:22px; height:22px; }
+.main .account-kind-tile small { font-size:13px; line-height:1.4; }
+.first-currencies { margin-top:16px; padding-top:14px; border-top:1px solid var(--border); }
+.first-currencies .welcome-currency-done { margin:0; }
+@media (max-width: 1100px) { .first-home-row { grid-template-columns:1fr; } }
