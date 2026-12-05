@@ -10,6 +10,7 @@ import logging
 from contextlib import contextmanager
 
 import re
+import string
 import secrets
 import time
 from decimal import Decimal, InvalidOperation
@@ -40,7 +41,7 @@ from lightning.transactions.figures import day_nets, group_value_updates
 from lightning.ui import charts, sections
 from lightning.ui.themes import theme_id
 from lightning.ui.entitlements import marketplace_url, owned as owned_themes, store_themes
-from lightning.ui.i18n import BROWSER_UI, _COUNTED, counted, localize_html, localized_figures, translate
+from lightning.ui.i18n import BROWSER_UI, _COUNTED, counted, localize_html, localized_figures, translate, translate_template
 
 UI_DIR = Path(__file__).parent
 templates = Jinja2Templates(directory=str(UI_DIR / "templates"))
@@ -142,6 +143,25 @@ templates.env.filters["amount_role"] = _amount_role
 templates.env.filters["rate"] = _rate
 templates.env.filters["whole"] = lambda value: fmt(Decimal(value), 0)  # half-up like money, never banker's
 templates.env.filters["tr"] = _tr_filter
+
+
+def _status_html(status, locale="en") -> Markup:
+    """The page's answer (A05) with its first figure marked, so the header can show it in the brand gradient (r60)."""
+    if isinstance(status, str):
+        return escape(translate(status, locale))
+    text, values = status["text"], dict(status["values"])
+    words = translate(text, locale, **values)
+    first = next(((field, spec) for _, field, spec, _ in string.Formatter().parse(translate_template(text, locale))
+                  if field and field in values), None)
+    if first:
+        shown = format(values[first[0]], first[1] or "")
+        at = words.find(shown) if shown else -1
+        if at >= 0:
+            return Markup("{}<b class=\"status-fig\">{}</b>{}").format(words[:at], shown, words[at + len(shown):])  # not money: text positions
+    return escape(words)
+
+
+templates.env.filters["status_html"] = _status_html
 # A typed amount in a box (IV-12Q1): "12000", never "12000.000000"; parsing it back gives the same value.
 def _kinds(notes):
     """Freshness notes of one subject by kind, in their order: [(kind, [notes])] (IV-12Q2)."""

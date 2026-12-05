@@ -48,14 +48,19 @@ def test_pc_period_track_submits_months_and_custom_ranges(c, monkeypatch):
                 assert page.locator('.month-popup').is_visible()
                 page.locator('.month-popup [data-value="2026-08"]').click()
                 assert 'month=2026-08' in page.url and 'period=month' in page.url
-                control.locator('[name=period][value=custom]').click()
+                face.click()  # r60 (owner, 2026-12-05): All time, This year and Custom open from the month's picker
+                assert page.locator('.month-popup-periods button').all_inner_texts() == ['All time', 'This year', 'Custom']
+                page.locator('.month-popup-periods [data-period=custom]').click()
+                assert 'period=custom' in page.url
                 control.locator('[name=date_from]').click()
                 page.locator('.month-popup [data-value="2026-07"]').click()
                 control.locator('[name=date_to]').click()
                 page.locator('.month-popup [data-value="2026-09"]').click()
                 control.locator('button.btn[value=custom]').click()
                 assert 'period=custom' in page.url and 'date_from=2026-07' in page.url and 'date_to=2026-09' in page.url
-                control.locator('button[name=period][value=month]').click()
+                control.locator('[data-month-face]').click()  # back to a month from the same picker
+                assert control.locator('[data-month-face]').inner_text().strip() == 'Custom'
+                page.locator('.month-popup [data-value="2026-10"]').click()
                 assert 'period=month' in page.url and 'month=2026-10' in page.url
                 assert control.locator('[data-month-shift="1"]').is_disabled()
                 c.settings.set('locale', 'ar')

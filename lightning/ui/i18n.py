@@ -388,6 +388,7 @@ ARABIC_UI = {
     'Nothing kept this period, so nothing to invest from': 'مفيش حاجة اتحوشت الفترة دي، فمفيش منين تستثمر',
     'Nothing invested yet this period. {sa}: {n}%': 'لسه مفيش استثمار الفترة دي. {sa}: {n}%',
     'Nothing invested yet this period. the period before: {n}%': 'لسه مفيش استثمار الفترة دي. الفترة اللي قبلها: {n}%',
+    'Nothing invested yet this period. last month: {n}%': 'لسه مفيش استثمار الفترة دي. الشهر اللي فات: {n}%',
     'Nothing invested yet this period. nothing before either': 'لسه مفيش استثمار الفترة دي، ولا قبلها كمان',
     '{amt} moved into investments': '{amt} اتنقلوا للاستثمارات',
     '{amt} kept of {x} money in': '{amt} اتحوشوا من {x} فلوس داخلة',
@@ -2299,6 +2300,9 @@ ARABIC_UI = {
     # IV-12Q2: Compare scenarios and Forecast inputs
     'Scheduled bills, income and certificates only. Cash planning’s lowest point ahead also counts your usual everyday spending, so it is lower.': 'الفواتير والدخل والشهادات المجدولة بس. أقل نقطة قدامك في تخطيط النقد بتحسب كمان إنفاقك اليومي المعتاد، فبتكون أقل.',
     "on your plan’s lowest point": 'على أقل نقطة في خطتك',
+    "on last month": 'عن الشهر اللي فات',
+    "Choose a period": 'اختيار فترة',
+    "on the period before": 'عن الفترة اللي قبلها',
     'with your plan as it is': 'بخطتك زي ما هي',
     'lowest point': 'أقل نقطة',
     'With this change': 'مع التغيير ده',
@@ -4608,6 +4612,11 @@ def _agree_counts(template: str, values: dict) -> str:
             return "{%s} %s" % (key, plural)
         return "{%s} %s" % (key, lemma)
     return _COUNT_PHRASE.sub(phrase, template)
+
+
+def translate_template(text: str, locale: str = "en") -> str:
+    """The sentence a translation formats, before its values go in: the Arabic entry, else the English text."""
+    return ARABIC_UI.get(str(text), str(text)) if locale == "ar" else str(text)
 
 
 def translate(text: str, locale: str = "en", **values: object) -> str:

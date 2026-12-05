@@ -322,32 +322,33 @@ def overview(flow, *, period_chip: str, rates: list[Decimal | None], usual: Deci
              invest_before: Decimal | None, before_label: str, money_added: Decimal, forecast, plan: dict | None,
              month: str, savings_href: str, invest_href: str) -> list[dict]:
     """Savings rate against your usual, Investing rate against the period before, Safe to spend against free cash
-    (today only) and Left in plan against the plan. ``flow`` is the period's CashFlow, ``rates`` the recent months'
+    (today only) and Left in plan against the plan. r60 P2 (owner, 2026-12-05): a chip says only what the header does
+    not: Good or Watch, today, Over plan; the period is the header's, so no card repeats it. ``flow`` is the period's CashFlow, ``rates`` the recent months'
     savings rates for the sparkline, ``plan`` BudgetService.plan_summary for ``month``."""
     cards = []
     rate = flow.savings_rate
     if rate is None or flow.inflows <= 0:
         cards.append(card(figure_label("savings_rate"), None, compare(flow.savings_picture_note or "No money in this period"), tone="in", key="savings",
-                          chip_=chip(period_chip), href=savings_href))
+                          href=savings_href))
     elif flow.rate_says_nothing:  # honest numbers (A01): a rate like −1,177% says nothing, the sentence does
         cards.append(card(figure_label("savings_rate"), None,
                           compare(flow.gap_sentence),
                           tone="in" if flow.refunds_beat_spending else "over", key="savings",
-                          chip_=chip(period_chip) if flow.refunds_beat_spending else chip(period_chip, "bad"),
+                          chip_=None if flow.refunds_beat_spending else chip("Watch", "bad"),
                           href=savings_href, line_=line(f"Money out {fmt(flow.outflows, 0)}")))
     elif flow.net < 0:
         cards.append(card("Spent over money in", -flow.net,
                           compare(f"{fmt(-flow.net, 0)} more went out than the {fmt(flow.inflows, 0)} that came in"),
-                          tone="over", key="savings", chip_=chip(period_chip, "bad"), href=savings_href,
+                          tone="over", key="savings", chip_=chip("Watch", "bad"), href=savings_href,
                           line_=line(f"Money out {fmt(flow.outflows, 0)}")))
     else:
         if usual is not None:
             gap = CashFlow.rate_gap(rate, usual)
             savings_compare = compare(f"on your usual {usual:.1f}%", f"{signed_pct(gap)} points", "good" if gap >= 0 else "bad")
             arrow = "up" if gap > 0 else "down" if gap < 0 else None
-            savings_chip = chip(period_chip, "good" if gap >= 0 else "bad", arrow)
+            savings_chip = chip("Good" if gap >= 0 else "Watch", "good" if gap >= 0 else "bad", arrow)
         else:
-            savings_compare, savings_chip = compare("Your first month: nothing to compare yet"), chip(period_chip)
+            savings_compare, savings_chip = compare("Your first month: nothing to compare yet"), None
         cards.append(card(figure_label("savings_rate"), rate, savings_compare, tone="in", key="savings", kind="rate",
                           chip_=savings_chip, visual=spark(rates), href=savings_href, working=flow.savings_rate_working,
                           line_=line(f"{fmt(flow.net, 0)} kept of {fmt(flow.inflows, 0)} money in")))
@@ -375,11 +376,11 @@ def overview(flow, *, period_chip: str, rates: list[Decimal | None], usual: Deci
                         else compare("of the plan used", f"{share_of_plan(used, planned):.0f}%" if planned > 0 else "—"))  # the line names the plan
         cards.append(card(figure_label("left_in_plan"), left if left >= 0 else -left, plan_compare,
                           tone="over" if left < 0 else "out", needs=left < 0, key="plan",
-                          chip_=chip("Over plan", "over") if left < 0 else chip(month), visual=meter(used, planned),
+                          chip_=chip("Over plan", "over") if left < 0 else None, visual=meter(used, planned),
                           line_=line(f"Spent {fmt(used, 0)} of {fmt(planned, 0)} planned"), href=f"/budget?month={month}"))
     else:
         cards.append(card(figure_label("left_in_plan"), None, compare(f"No plan for {month} yet"), tone="out",
-                          key="plan", chip_=chip(month), line_=line(action=f"Set a plan for {month}", href=f"/budget?month={month}"),
+                          key="plan", line_=line(action=f"Set a plan for {month}", href=f"/budget?month={month}"),
                           href=f"/budget?month={month}"))
     return row(cards)
 
@@ -390,16 +391,16 @@ def _investing(flow, invest, invest_before, before_label: str, money_added: Deci
     if invest is not None and invest == 0:
         last = f"{before_label}: {invest_before:.1f}%" if invest_before is not None else "nothing before either"
         return card(label_, None, compare(f"Nothing invested yet this period. {last}"), tone="in", key="investing",
-                    chip_=chip(period_chip), line_=line(action="Plan to invest", href="/investments/planner"), href=href)
+                    line_=line(action="Plan to invest", href="/investments/planner"), href=href)
     if invest is not None and invest_before is not None:
         gap = CashFlow.rate_gap(invest, invest_before)
-        comparison = compare(f"on {before_label} ({invest_before:.1f}%)", f"{signed_pct(gap)} points", "good" if gap >= 0 else "bad")
+        comparison = compare(f"on {before_label}", f"{signed_pct(gap)} points", "good" if gap >= 0 else "bad")
     elif invest is not None:
         comparison = compare(f"Nothing was kept in {before_label} to compare with")
     else:
         comparison = compare("Nothing kept this period, so nothing to invest from")
     added = max(money_added, ZERO)
-    return card(label_, invest, comparison, tone="in", key="investing", kind="rate", chip_=chip(period_chip),
+    return card(label_, invest, comparison, tone="in", key="investing", kind="rate",
                 visual=meter(min(added, flow.net), flow.net) if flow.net > 0 else None,
                 line_=line(f"{fmt(added, 0)} invested of {fmt(flow.net, 0)} kept" if flow.net > 0 else f"{fmt(added, 0)} moved into investments"), href=href)
 

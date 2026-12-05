@@ -133,7 +133,7 @@ def test_overview_invalid_custom_range_keeps_mode_and_dates(client, c):
     response = client.get("/?period=custom&date_from=2026-10&date_to=2026-09")
     assert response.status_code == 200
     assert "The end month must be the same as or after the start month." in response.text
-    assert 'name="period" value="custom" class="period-button selected"' in response.text
+    assert 'name="period" value="custom" class="period-button period-choice selected"' in response.text  # r60: in the month's picker
     assert 'name="date_from" value="2026-10"' in response.text
     assert 'name="date_to" value="2026-09"' in response.text
 
