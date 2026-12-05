@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import asyncio
-import html
 import hmac
 import secrets
 import socket
@@ -58,13 +57,11 @@ def _back_path(request: Request, origin: str) -> str:
     return "/"
 
 
-def refusal_page(text: str, back: str) -> str:
-    """A plain refusal as a calm page with a way back and a way home: the window has no Back button."""
-    text, back = html.escape(text.strip() or "That request could not be completed."), html.escape(back, quote=True)
-    return ("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
-            "<title>Lightning</title><body style='font:16px system-ui;margin:12vh auto;max-width:28rem;padding:0 24px;"
-            "color:#0D2233;background:#F5F8F7'><h1 style='font-size:22px'>That did not go through</h1>"
-            f"<p>{text}</p><p style='display:flex;gap:16px'><a href='{back}'>Go back</a><a href='/'>Home</a></p>")
+def refusal_page(text: str, back: str, locale: str = "en") -> str:
+    """A plain refusal as a calm page with a way back and a way home: the window has no Back button. Since r61 (owner,
+    2026-12-05) it is the felucca adrift, in the language the app last showed (lightning/ui/adrift.py)."""
+    from lightning.ui.adrift import standalone_page
+    return standalone_page(text, back, locale)
 
 
 def request_body_limit(path: str, method: str = "POST") -> int:
@@ -181,7 +178,8 @@ class Guard:
                 held["body"] += message.get("body", b"")
                 if message.get("more_body", False):
                     return
-                page = refusal_page(held["body"].decode("utf-8", "replace"), _back_path(request, cfg.origin)).encode("utf-8")
+                page = refusal_page(held["body"].decode("utf-8", "replace"), _back_path(request, cfg.origin),
+                                    "ar" if request.cookies.get("lightning_lang") == "ar" else "en").encode("utf-8")
                 start = {**held.pop("start"), "headers": [(b"content-type", b"text/html; charset=utf-8"),
                                                           (b"content-length", str(len(page)).encode("ascii"))]}
                 await secured_send(start)

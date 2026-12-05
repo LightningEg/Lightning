@@ -3905,3 +3905,32 @@ html[data-theme]:not([data-theme="lightning-default"]) .main > .topbar .pc-welco
 .main > .topbar .page-title h1 + .page-hello { margin-inline-start:0; }
 .main > .topbar .page-title:has(.page-hello) h1:not(#_):not(.x_) { display:inline; }
 .main > .topbar .page-hello b { font-weight:800; background:var(--status-fig); -webkit-background-clip:text; background-clip:text; color:transparent; }
+
+/* r61 (owner, 2026-12-05): an error page is a calm card, a felucca drifted off course on the Nile, a plain title, one
+   sentence, Go back first and Home beside it. The drawing is lightning/ui/adrift.py, coloured here from the theme. */
+.main .adrift { width:min(480px, 100%); margin:6vh auto var(--gap-block); padding:28px; border-radius:28px; text-align:center;
+  background:var(--surface); box-shadow:var(--shadow-card); }
+.main .adrift h1 { margin:20px 0 6px; font:800 26px/1.2 var(--display); letter-spacing:-.02em; color:var(--ink); }
+.main .adrift p { margin:0 0 4px; color:var(--ink-2); }
+.main .adrift .adrift-safe { color:var(--muted); font-size:var(--fs-2); }
+.main .adrift-actions { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:22px; }
+.adrift-scene { --sky:var(--azure); --land:var(--ink-2); --orb:var(--surface); display:block; width:100%; height:auto; }
+html[data-theme]:not([data-theme="lightning-default"]) .adrift-scene { --orb:color-mix(in srgb, var(--theme-chart-accent) 62%, var(--surface)); }
+.adrift-scene .sky-a { stop-color:color-mix(in srgb, var(--sky) 14%, var(--surface)); }
+.adrift-scene .sky-b { stop-color:color-mix(in srgb, var(--meadow) 6%, var(--surface)); }
+.adrift-scene .halo { fill:var(--orb); opacity:.5; }
+.adrift-scene .orb { fill:var(--orb); stroke:color-mix(in srgb, var(--land) 25%, transparent); }
+.adrift-scene .far { fill:color-mix(in srgb, var(--land) 14%, color-mix(in srgb, var(--sky) 14%, var(--surface))); }
+.adrift-scene .far-edge { fill:none; stroke:color-mix(in srgb, var(--land) 10%, transparent); stroke-width:1.2; }
+.adrift-scene .water { fill:color-mix(in srgb, var(--azure) 18%, var(--surface)); }
+.adrift-scene .shine { stroke:var(--orb); stroke-width:2; stroke-linecap:round; opacity:.8; }
+.adrift-scene .wake { fill:none; stroke:color-mix(in srgb, var(--azure) 40%, var(--surface)); stroke-width:2; stroke-dasharray:4 6; stroke-linecap:round; }
+.adrift-scene .near { fill:color-mix(in srgb, var(--land) 55%, transparent); }
+.adrift-scene .near .sail { fill:var(--orb); }
+.adrift-scene .mast { stroke:color-mix(in srgb, var(--land) 55%, transparent); stroke-width:2; }
+.adrift-scene .mark { fill:none; stroke:var(--rose); stroke-width:2; stroke-linecap:round; }
+.adrift-scene .palm .trunk { fill:none; stroke:color-mix(in srgb, var(--land) 55%, transparent); stroke-width:3; stroke-linecap:round; }
+.adrift-scene .tilt { transform-box:fill-box; transform-origin:50% 100%; transform:rotate(-9deg); }
+@media (prefers-reduced-motion:no-preference) { .adrift-scene .adrift-boat { animation:adrift 7s ease-in-out infinite alternate; } }
+@keyframes adrift { from { transform:translate(-6px, 0) rotate(-2deg); } to { transform:translate(8px, 2px) rotate(3deg); } }
+html[dir="rtl"] .adrift-scene { transform:scaleX(-1); }

@@ -1,5 +1,8 @@
-{# Something went wrong, on the phone (3AY17). #}
+{# Something went wrong, on the phone (3AY17; r61: the felucca card, Go back first). #}
 {% extends "base.html" %}
+{% from "partials/adrift_card.html" import adrift_card with context %}
 {% block title %}{{ 'Something went wrong'|tr(locale) }}{% endblock %}
-{% block heading %}<h1>{{ 'Something went wrong'|tr(locale) }}</h1>{% endblock %}
-{% block content %}<p>{{ (message or 'Lightning could not open this page. Your records are safe; nothing was changed by this error.')|tr(locale) }}</p><a class="btn primary phone-save" href="{{ request.url.path }}">{{ 'Try again'|tr(locale) }}</a><a class="btn phone-save" href="/">{{ 'Home'|tr(locale) }}</a>{% endblock %}
+{% block section_tabs %}{% endblock %}
+{% block content %}
+{% call adrift_card('Something went off course', message or 'Lightning could not open this page.', came_from(request), 'Your records are safe; nothing was changed by this error.') %}<a class="btn" href="{{ request.url.path }}">{{ 'Try again'|tr(locale) }}</a>{% endcall %}
+{% endblock %}
