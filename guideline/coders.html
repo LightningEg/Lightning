@@ -144,7 +144,7 @@ table.t td b{color:var(--ink);font-weight:500}
   <div class="g-head"><div><h2><span class="secnum">D01</span>Pages</h2><p>Coders is a section of its own, with its own top bar. Each page answers one developer's question, and the first screen after the hero answers it.</p></div></div>
   <div class="pagemap">
     <div class="pm"><b>home</b><span>Where can I help? Where we need you and the three steps, then why the code is open and the proof · forgeeks.html</span><div class="q">→ Pick a task</div></div>
-    <div class="pm"><b>contribute</b><span>How do I send a change? Pick it, change it, send it, every click in plain words, then the rules, the team and the reference · forgeeks-guide.html</span><div class="q">→ Pick a task</div></div>
+    <div class="pm"><b>contribute</b><span>How do I send a change? Pick it, change it, send it, every click in plain words, then the rules and what to know before you code · forgeeks-guide.html</span><div class="q">→ Pick a task</div></div>
     <div class="pm"><b>roadmap</b><span>What comes next? M1 core and workflow with the plan codes, M2 Google Play, M3 App Store · forgeeks-roadmap.html</span><div class="q">→ Pick a task</div></div>
   </div>
   <ul class="short">
@@ -239,7 +239,7 @@ table.t td b{color:var(--ink);font-weight:500}
     <div class="n"><b style="font:500 24px/1.15 var(--mono);color:var(--accent);text-transform:uppercase">DON'T TRUST US. RUN IT.</b><small>Accent or uppercase headings, all one weight</small></div>
   </div>
   <ul class="short">
-    <li><b>Section head:</b> a 220px column with the number (<code>01</code>…, <code>M1</code>… on the roadmap, <code>→</code> for a closing aside), the heading beside it and one Dim line under it. On a phone they stack.</li>
+    <li><b>Section head:</b> one column on the page's left edge, like a README (owner, 2026-12-05): the number (<code>01</code>…, <code>M1</code>… on the roadmap, <code>→</code> for a closing aside), the heading under it and one short Dim line under that. Everything in the section starts on the same edge.</li>
     <li>Headings are sentence case and end with a full stop. Only the punch (<code>.hi</code>) is Ink; never colour a heading with Accent.</li>
     <li>The hero H1 sits at the bottom of a full screen; the closing H2 stands alone after a long quiet stretch of field.</li>
   </ul>
@@ -250,11 +250,11 @@ table.t td b{color:var(--ink);font-weight:500}
   <div class="scroll"><table class="t">
     <tr><th>Part</th><th>Rule</th></tr>
     <tr><td><b>Column</b></td><td>min(1180px, 100% − 32px), centred: a 16px gutter on a phone</td></tr>
-    <tr><td><b>Top bar</b></td><td>60px, fixed; turns solid (bg at 94%, a hairline) once you scroll. Under 1300px the section strip sits under it (D09)</td></tr>
+    <tr><td><b>Top bar</b></td><td>60px, fixed; turns solid (bg at 94%, a hairline) once you scroll. Under 1500px the section strip sits under it (D09)</td></tr>
     <tr><td><b>Hero</b></td><td>At least one screen tall, text at the bottom, 120px top padding; a soft floor of bg behind the words</td></tr>
-    <tr><td><b>Section</b></td><td>140px top and bottom; 96px under 820px; 72px under 640px</td></tr>
+    <tr><td><b>Section</b></td><td>72px top and bottom; 56px under 820px; 44px under 640px (owner, 2026-12-05: lighter to read)</td></tr>
     <tr><td><b>Grids</b></td><td>Two columns (1.1fr / .9fr and similar), 3–4 equal cells joined by 1px hairlines, or two or three lanes; one column under 820–900px</td></tr>
-    <tr><td><b>Closing</b></td><td>52vh of open field above it (40vh under 820px, 30vh under 640px), then the footer's four columns</td></tr>
+    <tr><td><b>Closing</b></td><td>34vh of open field above it (26vh under 820px, 22vh under 640px), then the footer's four columns</td></tr>
   </table></div>
   <ul class="short">
     <li>Cells in a grid are joined by 1px hairlines on <code>--line</code>, drawn by each cell (a shadow to its right and below) inside the grid's border, never by a grid background showing through. A box never sits inside another box.</li>
@@ -289,7 +289,7 @@ table.t td b{color:var(--ink);font-weight:500}
     <div class="blk"><b>.cipher</b><span>A row becomes ciphertext, on the secure card (owner, 2026-11-11). One fictional ledger row (Mohab's) stays put while the line under it, the same row on disk, turns into hex a few characters at a time (never the text you are reading), under the <code>PRAGMA key</code> line from <code>lightning/database/connection.py</code>. The bytes are illustrative and say so: SQLCipher encrypts the whole page that holds the row, and every run's bytes differ.</span></div>
     <div class="blk"><b>.layers</b><span>The stack, top to bottom, with a pulse running down its line.</span></div>
     <div class="blk"><b>.gaps · .items</b><span>Ruled lists: a mono tag column, then the line. In .items the first bold is the title; later bold words stay inline. Done items struck through.</span></div>
-    <div class="blk"><b>.steps</b><span>Three or four numbered steps in hairline cells (<code>.steps.three</code> for pick it, change it, send it). The number is the cell's first child; bold words inside stay Ink.</span></div>
+    <div class="blk"><b>.steps</b><span>Three or four numbered steps in hairline cells (<code>.steps.three</code> for pick it, change it, send it, whose top edges fill in turn; <code>.steps.six</code>, two rows of three without the fill, for the ground rules). The number is the cell's first child; bold words inside stay Ink.</span></div>
     <div class="blk"><b>.tracks · .lane</b><span>Two or three lanes (<code>.tracks.three</code>) of .items, each headed by a mono title and a time or note; on a phone the note goes under the title.</span></div>
     <div class="blk"><b>.track · .ms-meter</b><span>Roadmap milestones on one line; the current one glows. A meter for progress.</span></div>
     <div class="blk"><b>.stats</b><span>Two-by-two figures, then a note on how they were measured.</span></div>
@@ -317,7 +317,7 @@ table.t td b{color:var(--ink);font-weight:500}
   <div class="g-head"><div><h2><span class="secnum">D09</span>Navigation</h2><p>The top bar holds the pages; the rail holds this page's sections. Contribute is one tap from anywhere.</p></div></div>
   <ul class="short">
     <li><b>Top bar:</b> the white mark and <code>lightning</code> (home), the crumb <code>~/root/for-geeks</code> with a blinking caret, then the pages in lower case: <code>home</code>, <code>contribute</code>, <code>roadmap</code>, and <code>app</code> (a new tab) from 641px up; the theme chip, source ↗ and the account chip: <code>sign in</code> (a plain link to the account page), or once signed in the avatar and display name, which opens a menu of three folded groups, profile (my profile, settings), market (market, top up wallet) and community (tasks, stories, leaderboard), then sign out; one group opens at a time; ↑ ↓ Home End move, → opens and ← folds a group, Esc closes. The current page is Ink with a <code>›</code> in Accent; a 1px Accent line under the bar shows reading progress. It is written by <code>tools/geeks_shell.py</code>, never by hand.</li>
-    <li><b>Rail:</b> at 1300px and wider, the sections down the left edge under <code>// on this page</code>; the current one is a 28px Accent line. Under 1300px, on phones and laptops, the same links are a strip under the top bar that scrolls sideways; the current section is marked and kept in view. Its words are the section labels (<code>01 / path</code> → <code>path</code>). Hidden over the hero.</li>
+    <li><b>Rail:</b> at 1500px and wider, where the margin holds its labels, the sections down the left edge under <code>// on this page</code>; the current one is a 28px Accent line. Under 1500px, on phones and laptops, the same links are a strip under the top bar that scrolls sideways; the current section is marked and kept in view. Its words are the section labels (<code>01 / path</code> → <code>path</code>). Hidden over the hero.</li>
     <li><b>Same tab inside Coders</b>; a new tab for Normal pages, GitHub and anything outside (<code>target="_blank" rel="noopener"</code>).</li>
     <li><b>Theme picker:</b> a window in the middle of the screen, opened by the chip or <code>T</code>; arrows preview, Enter keeps, Esc restores. The choice is saved as <code>lightning-geeks-theme</code> and applied before first paint.</li>
   </ul>
@@ -344,7 +344,7 @@ table.t td b{color:var(--ink);font-weight:500}
   <ul class="short">
     <li>A skip link first; focus is a 2px Accent outline, offset 3px. Every control works with the keyboard.</li>
     <li>The canvas, grid and scanlines are <code>aria-hidden</code> and ignore the pointer; the terminal has a real input with a label.</li>
-    <li>Breakpoints: 1300 (rail, or the strip under it), 1100, 900, 820, 760 (crumb and theme name go), 640 (app link and source go, sections 72px), 560, 520, 420 (the wordmark goes; the mark stays). At 360px wide nothing scrolls sideways, and the top bar still holds home, contribute, roadmap, the theme chip and the account chip.</li>
+    <li>Breakpoints: 1500 (rail, or the strip under it), 1100, 900, 820, 760 (crumb and theme name go), 640 (app link and source go, sections 44px), 560, 520, 420 (the wordmark goes; the mark stays). At 360px wide nothing scrolls sideways, and the top bar still holds home, contribute, roadmap, the theme chip and the account chip.</li>
     <li>On a phone the terrain is lighter and steady; touch targets are at least 34px, buttons 46px.</li>
   </ul>
 </section>
