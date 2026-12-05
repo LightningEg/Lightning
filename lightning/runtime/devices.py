@@ -341,10 +341,18 @@ class Devices:
             link.timeout = timeout
         return link
 
-    def hand_back_or_seal(self, node: BorrowerNode) -> str:
+    def hand_back_or_seal(self, node: BorrowerNode, key: bytes | None = None) -> str:
         """At close (Lock, Hand back, app exit): hand back when the phone answers, else keep the lend sealed
         here. Returns "accepted", "received" (the phone checks it at its next unlock), "sealed" or "returning"
         (sending started and will be retried)."""
+        from .instance import InstanceAlreadyRunning, InstanceLock
+        try:
+            with InstanceLock(node.paths.lock_path):
+                return self._return_closed_copy(node, key)
+        except InstanceAlreadyRunning:
+            return "local_retry"
+
+    def _return_closed_copy(self, node: BorrowerNode, key: bytes | None) -> str:
         from lightning.sync.domain import Accepted, Status
         state = node.model.state
         if state not in (BorrowerState.BORROWING, BorrowerState.SEALED, BorrowerState.RETURNING):
@@ -359,11 +367,18 @@ class Devices:
             node.seal()
             return "unpaired" if refused.code == "UNAUTHORIZED" else "sealed"
         try:
-            receipt = node.hand_back(self.link(node)) if state is not BorrowerState.RETURNING \
+            receipt = node.hand_back(self.link(node), key) if state is not BorrowerState.RETURNING \
                 else node.check_return(self.link(node))
         except LinkDown:
             return "returning"
-        except ProtocolError:  # taken back, or refused: the copy stays here, read only (review M7)
+        except OSError:
+            # A local write can fail before anything is sent. Keep the lend for a retry.
+            node.seal()
+            return "local_retry"
+        except ProtocolError as exc:
+            if exc.code in ("LOCAL_BUSY", "NO_SPACE"):
+                node.seal()
+                return "local_retry"
             return "refused"
         return "accepted" if isinstance(receipt, Accepted) else "received"
 

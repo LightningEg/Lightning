@@ -78,6 +78,7 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
             values["suggestion"] = suggest_password()
         if mode == "manage":
             values["question"] = session.current_question()
+            values["borrowed_id"] = session.borrowed.model.profile_id if session.borrowed else ""
         if mode == "unlock":
             values["fingerprint"] = fingerprint_offered(str(context.get("selected", "")))
             values["stay_offered"] = kept is not None and kept.available()
@@ -109,7 +110,8 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
     @app.get("/profiles")
     async def profiles(request: Request):
         if session.container:
-            return page(request, "manage")
+            notice = "Your PC copy is ready in Choose a profile." if request.query_params.get("pc_copy") == "ready" else ""
+            return page(request, "manage", notice=notice)
         if session.paths is not None:
             return RedirectResponse("/profiles/checking", 303)
         try:

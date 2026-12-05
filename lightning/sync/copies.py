@@ -33,6 +33,25 @@ def fsync_file(path: str | Path) -> None:
         os.fsync(handle.fileno())
 
 
+def fsync_directory(folder: Path) -> None:
+    if os.name != "nt":
+        descriptor = os.open(folder, os.O_RDONLY)
+        try:
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
+
+
+def publish_replacement(source: Path, target: Path) -> None:
+    """Publish a completed sibling file before its receipt or writable permit."""
+    if os.name == "nt":
+        from lightning.database.promotion_windows import move_write_through
+        move_write_through(source, target, replace=True)
+    else:
+        os.replace(source, target)
+        fsync_directory(target.parent)
+
+
 def profile_id_of(db: Database) -> str | None:
     if not db.has_table("profile_identity"):
         return None
