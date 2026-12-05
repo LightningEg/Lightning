@@ -2,7 +2,7 @@
 
 ## Claimed
 
-Reserved codes: r59 (claude, PC Money pass)
+Reserved codes: none
 
 | Who | Work | Files | Since |
 |---|---|---|---|

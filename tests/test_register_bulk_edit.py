@@ -173,7 +173,7 @@ def test_browser_unselected_edit_does_not_change_selected_rows(register_browser,
     page, host, made = register_browser
     page.locator(f'.transaction-select[value="{made[0].id}"]').check()
     page.locator(f'.transaction-select[value="{made[1].id}"]').check()
-    page.locator(f'tr:has(.transaction-select[value="{made[2].id}"]) .register-notes-cell').click()
+    page.locator(f'tr:has(.transaction-select[value="{made[2].id}"]) .register-category-cell').click()
     page.wait_for_selector("tr.editing")
     page.locator('[form="f-edit"][name="notes"]').fill("separate edit")
     page.locator("#f-edit").evaluate("f => f.requestSubmit()")

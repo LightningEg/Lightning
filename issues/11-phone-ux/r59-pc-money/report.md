@@ -2,7 +2,7 @@
 
 Date: 2026-12-05 · Author/reviewer: Claude
 Repository: app · Reviewed commit: 43c0dec (main after #862)
-Code: r59 · Pillar: understand · Status: waiting for the owner's pick
+Code: r59 · Pillar: understand · Status: built as IV-11AB
 
 The phone has had its rounds ([r50](../r50-money-tab-light-journey/report.md)–[r58](../r58-phone-end-to-end/report.md)); the owner then asked for the same pass on the PC, with its own layout, Money first. This round asks of each screen: would a user like it, and is it easy to use? It covers Transactions, one account, a gam'eya and Investments.
 
@@ -39,3 +39,4 @@ The PC app ran on a dummy profile with the sample household (`/demo`) at 1440 ×
 ## Dated follow-ups
 
 - 2026-12-05: filed; waiting for the owner's pick of P1–P5.
+- 2026-12-05: the owner picked all five and asked for months that read like "Jan 2026": chart months on the PC now read "Oct 2026, Nov, Dec" everywhere. Built as IV-11AB on `claude/pc-money-pass`. Tests: `tests/test_pc_money_pass.py`. Evidence: [pc-money-after.jpg](evidence/pc-money-after.jpg).
