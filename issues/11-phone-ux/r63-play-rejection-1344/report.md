@@ -51,3 +51,13 @@ before resubmitting. Google's policy pages were read through search snippets (su
 the AI's network); quote the Console's own wording to Google.
 
 ## Dated follow-ups
+
+**2026-12-11, the crash found.** The owner's phone: 2.4.0 closes at once ("Something went wrong with Lightning",
+the same screen as Play's evidence). The emulator run of the Play bundle (`android-app.yml` › smoke, run 48775075066)
+reproduced it on Android 16 and passed on Android 14: `FATAL EXCEPTION: main ... Unable to start activity
+MainActivity: NullPointerException ... DecorView.getWindowInsetsController()`. BV-11Q (2.4.0) coloured the status bar
+in `onCreate` before `setContentView`; Android 16's `Window.getInsetsController()` dereferences the not-yet-made decor.
+C0 (high, the cause): fixed in BT-11AE (the bars are coloured after `setContentView`, the decor is made first, and a
+styling failure never closes the app; `tests/test_android_shell.py::test_the_bars_are_coloured_only_once_the_window_has_its_view`).
+C1 to C6 stay fixed as defences.
+

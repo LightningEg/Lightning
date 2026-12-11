@@ -209,3 +209,16 @@ def test_an_error_on_the_screens_thread_goes_back_home_twice_a_minute_at_most():
     handler = crash[crash.index('setDefaultUncaughtExceptionHandler'):crash.index('/** Adds one trace')]
     assert 'thread.getName().startsWith("lightning-")' in handler and 'SafetyNet.take(error)' in handler
     assert handler.index('return;') < handler.index('previous.uncaughtException'), 'only our own threads are survived'
+
+
+def test_the_bars_are_coloured_only_once_the_window_has_its_view():
+    """BT-11AE, r63: the crash Play rejected 1344 for. On Android 16 `Window.getInsetsController()` before
+    `setContentView` dereferenced a decor view that did not exist, so the app closed at every start (the emulator
+    run's log: NullPointerException ... DecorView.getWindowInsetsController()). Android 14 tolerated it."""
+    create = MAIN[MAIN.index('public void onCreate(Bundle state)'):MAIN.index('private void show(FrameLayout frame')]
+    assert create.index('setContentView(frame);') < create.index('systemBars.apply(SystemBars.START, SystemBars.START);')
+    bars = (JAVA / 'SystemBars.java').read_text()
+    paint = bars[bars.index('private void paintBars'):bars.index('/** "rgb(1, 2, 3)"')]
+    assert paint.index('window.getDecorView();') < paint.index('window.getInsetsController()')
+    apply = bars[bars.index('void apply(int top, int bottom)'):bars.index('private void paintBars')]
+    assert 'catch (RuntimeException styling)' in apply, 'the bars are cosmetic: never a reason to close the app'

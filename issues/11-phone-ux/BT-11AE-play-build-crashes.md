@@ -15,8 +15,10 @@ by: Claude
 
 ## Report
 
-Google Play rejected version code 1344 (2.4.0): "The app opens, but it keeps crashing". No stack trace; the suspects,
-ranked, are C1 to C6 of [r63](r63-play-rejection-1344/report.md).
+Google Play rejected version code 1344 (2.4.0): "The app opens, but it keeps crashing". **The cause (found
+2026-12-11):** on Android 16 the status bar was coloured before the window had a view, so the app closed at every
+start (r63 follow-up, C0; reproduced by the emulator run). The other suspects, C1 to C6 of
+[r63](r63-play-rejection-1344/report.md), are fixed as defences.
 
 ## Fix
 

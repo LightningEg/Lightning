@@ -163,7 +163,6 @@ public final class MainActivity extends Activity {
         systemBars = new SystemBars(this);
         fitSystemBars(frame, systemBars);
         frame.setBackground(systemBars.background());  // the app's own background, so the start looks like the app
-        systemBars.apply(SystemBars.START, SystemBars.START);  // dark icons on the light start screen (BV-11Q)
         // The start screen: the lockup (guideline A02, one drawing) over a slim bar that moves while Python starts.
         float dp = getResources().getDisplayMetrics().density;
         LinearLayout splash = new LinearLayout(this);
@@ -189,6 +188,9 @@ public final class MainActivity extends Activity {
         frame.addView(starting, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(frame);
+        // Dark icons on the light start screen (BV-11Q), once the window has its view: before setContentView, Android
+        // 16 closed the app here at every start (BT-11AE, r63: the crash Play rejected 1344 for).
+        systemBars.apply(SystemBars.START, SystemBars.START);
         CrashLog.offer(this);  // BT-11AE: if the app closed by itself last time, offer to send where it stopped
         // Notifications are asked for when the person first turns a reminder on (askForNotifications), not here.
         String files = getFilesDir().getAbsolutePath();
