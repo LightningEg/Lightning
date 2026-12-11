@@ -51,7 +51,7 @@
   </div>
 </section>
 {% if ('bills', false) in s.steps %}<form method="post" action="/start/no-bills" class="phone-first-none"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><button type="submit" class="phone-quiet-button">{{ 'I have no regular bills'|tr(locale) }}</button></form>{% endif %}
-<a class="phone-wide-soft" href="/sms?return_to=%2Fhome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>{{ 'Paste a bank SMS instead'|tr(locale) }}</a>
+<a class="phone-wide-soft" href="/sms?return_to=%2Fhome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>{{ 'Read your bank SMS instead'|tr(locale) }}</a>
 {% else %}
 {# The ladder (owner proposal, 2026-11-25): Cash and banks, then Free cash, then Safe to spend, the answer, in Nile.
    Each step opens its own sheet: the accounts and what counts as cash, then each figure's working, so the three add

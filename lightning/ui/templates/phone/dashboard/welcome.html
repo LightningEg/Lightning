@@ -1,4 +1,6 @@
-{# Welcome on the phone (3AY17): currencies, then where you keep your money, then a sample. #}
+{# Welcome on the phone (3AY17): currencies, then where you keep your money, then bank SMS (IV-11AF: reading them is
+   the core of capture, offered on the first screen; From SMS shows its disclosure before Android's question), then a
+   sample. #}
 {% extends "base.html" %}
 
 {% block title %}{{ 'Welcome to Lightning'|tr(locale) }}{% endblock %}
@@ -40,6 +42,12 @@
     ] %}
     <a class="phone-row" data-popup-open href="/accounts/new?type={{ kind }}"><span>{{ label|tr(locale) }}<small>{{ description|tr(locale) }}</small></span><b>{{ 'Add'|tr(locale) }} {{ chevron() }}</b></a>
     {% endfor %}
+  </div>
+</section>
+<section class="phone-section" id="bank-sms" aria-labelledby="bank-sms-heading">
+  <header class="phone-section-head"><h2 id="bank-sms-heading">{{ 'Record payments without typing'|tr(locale) }}</h2></header>
+  <div class="phone-rows">
+    <a class="phone-row" href="/sms?return_to=%2F"><span>{{ 'Read your bank SMS'|tr(locale) }}<small>{{ 'Each payment, transfer and salary your bank texts you becomes a transaction to check.'|tr(locale) }}</small></span><b>{{ chevron() }}</b></a>
   </div>
 </section>
 <section class="phone-section sample-section" id="samples">
