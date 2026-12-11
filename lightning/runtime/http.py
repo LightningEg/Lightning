@@ -281,9 +281,10 @@ class Host:
     def launch_url(self):
         return f"{self.origin}/__launch?code={self.credentials.launch_code}"
 
-    def start(self):
+    def start(self, timeout: float = 15):
+        """Serve; `timeout` seconds for the first answer (the phone passes more: a slow phone's first start)."""
         self.thread.start()
-        deadline = time.monotonic() + 15
+        deadline = time.monotonic() + timeout
         while not self.server.started:
             if not self.thread.is_alive() or time.monotonic() > deadline:
                 self.stop()

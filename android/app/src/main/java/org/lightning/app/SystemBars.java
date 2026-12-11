@@ -65,7 +65,20 @@ final class SystemBars {
         strips.top = top;
         strips.bottom = bottom;
         strips.invalidateSelf();
+        try {
+            paintBars(top, bottom);
+        } catch (RuntimeException styling) {
+            // The bars' colours are cosmetic: whatever Android says, the app goes on with the bars as they are.
+            android.util.Log.w("Lightning", "The system bars could not be coloured", styling);
+        }
+    }
+
+    /** BT-11AE (r63): Play rejected 1344 because Android 16 closed the app here at every start. Before the window had a
+     *  view, Window.getInsetsController() dereferenced a decor that did not exist yet (Android 14 tolerated it). The
+     *  decor view is made first, so the controller always exists. */
+    private void paintBars(int top, int bottom) {
         Window window = activity.getWindow();
+        window.getDecorView();  // makes the window's view if it does not exist yet
         boolean lightTop = light(top);
         boolean lightBottom = light(bottom);
         if (Build.VERSION.SDK_INT < 35) {

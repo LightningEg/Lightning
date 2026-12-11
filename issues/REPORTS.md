@@ -59,6 +59,7 @@ Audits and reviews of a specific source snapshot. Active work lives in
 | r60 | [The PC Overview and every page's header: would a user like them, and are they easy?](11-phone-ux/r60-pc-overview/report.md) | 2026-12-05 | audit | none |
 | r61 | [PC copies, upgrades and interrupted hand-backs](4-edit-journal-and-devices/r61-pc-copy-safety/report.md) | 2026-12-05 | audit | none |
 | r62 | [Onboarding and error pages on the PC: would a new user like them, and are they easy?](11-phone-ux/r62-onboarding/report.md) | 2026-12-05 | audit | none |
+| r63 | [Google Play rejected version 1344: the crash and the SMS declaration](11-phone-ux/r63-play-rejection-1344/report.md) | 2026-12-11 | audit | 11AE, 11AF |
 
 
 ## Create and maintain a report

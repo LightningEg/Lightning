@@ -65,8 +65,34 @@ def test_phone_app_entry_serves_the_profiles_and_reports_when_it_must_listen(tmp
     try:
         launch = phone.start(str(tmp_path / "files"))
         assert "/__launch?code=" in launch
-        assert phone.start(str(tmp_path / "files")).endswith("/")  # reopening needs no new launch link
+        # BT-11AE: a window rebuilt before it opened the link gets the same link, not a page that refuses it
+        assert phone.start(str(tmp_path / "files")) == launch
+        phone._host.credentials.expires = 0  # expired unused: a fresh single-use link
+        fresh = phone.start(str(tmp_path / "files"))
+        assert "/__launch?code=" in fresh and fresh != launch
+        opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+        assert opener.open(fresh).status == 200  # the window opens it: the profiles page
+        assert phone.start(str(tmp_path / "files")) == phone._host.origin + "/"  # reopening needs no new launch link
         assert phone.background_note() == ""  # nothing paired or lent: the phone may sleep
+    finally:
+        if phone._host is not None:
+            phone._host.stop()
+
+
+def test_two_windows_starting_at_once_share_one_server(tmp_path, monkeypatch):
+    """BT-11AE: a window rebuilt while Python starts calls `start` again; the lock keeps it to one server."""
+    import threading
+    monkeypatch.syspath_prepend(str(ROOT / "android" / "app" / "src" / "main" / "python"))
+    sys.modules.pop("lightning_android", None)
+    phone = importlib.import_module("lightning_android")
+    urls = []
+    try:
+        threads = [threading.Thread(target=lambda: urls.append(phone.start(str(tmp_path / "files")))) for _ in range(3)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(120)
+        assert len(urls) == 3 and len(set(urls)) == 1, urls
     finally:
         if phone._host is not None:
             phone._host.stop()
