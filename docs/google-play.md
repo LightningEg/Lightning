@@ -39,7 +39,7 @@ pasting it in the Console. No narration needed; a caption per step helps.
    the disclosure (3 s): what is read and why comes before any system question.
 3. **Allow.** Tap **Allow reading SMS**; Android's own question appears; tap Allow.
 4. **The feature working.** Finish setup, then open From SMS (long-press the app icon › Bank SMS, or Money ›
-   From SMS). The bank messages appear under *To check*: answer "Which account is each card?", tap
+   Settings › Bank messages). The bank messages appear under *To check*: answer "Which account is each card?", tap
    **Review**, save one, then show that transaction in Activity and in the budget.
 5. **A new message (if possible).** Pay a small amount by card, or wait for the next bank SMS; reopen From SMS: it
    appears without any typing.

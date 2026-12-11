@@ -443,6 +443,10 @@ def test_the_phone_asks_the_sms_provider_for_bank_senders_only():
     "OTP 123456 for EGP 250 card purchase", "Your PIN is 123456 for EGP 250 transaction",
     "رمز التحقق ١٢٣٤٥٦ لعملية بمبلغ ٢٥٠ جم", "كـود التأكيد 123456 لمعاملة 250 جنيه",
     "الرقم السري 123456 لعملية شراء 250 جم", "Your account balance EGP 250. Win a free prize!",
+    "Use 123456 to approve your EGP 250 card purchase.",
+    "Enter 123456 for your EGP 250 transaction", "استخدم ١٢٣٤٥٦ لتأكيد عملية شراء بمبلغ ٢٥٠ جنيه",
+    "أدخل ١٢٣٤٥٦ لإتمام عملية شراء بمبلغ ٢٥٠ جنيه",
+    "Your account statement is ready. Minimum payment EGP 250.",
     "Meeting tomorrow", NBE_BUY + " Verification code 123456",
 ])
 def test_sms_exclusions_precede_review_and_journal(c, sensitive):

@@ -66,6 +66,9 @@ _CLOCK = r"(?:\s*(?:الساع[هة])?\s*(\d{1,2}:\d{2}))?"
 _IGNORE = re.compile(r"(\b(?:o[. -]?t[. -]?p|pin|passcode|password|verification|authentication|cvv|cvc)\b|"
                      r"one[ -]?time|(?:security|confirm(?:ation)?|activation|authori[sz]ation|login|access|validation|verify)[ -]+code|"
                      r"\bcode\b.{0,24}\d{4,8}\b|\b\d{4,8}\b.{0,24}\bcode\b|do not share|never share|"
+                     r"\b(?:use|enter|type|submit)\s*[:\-]?\s*\d{4,8}\b|\bto (?:approve|verify|authorize|confirm)\b|"
+                     r"\b(?:never|do not|don't) disclose\b|(?:استخدم|أدخل|ادخل|اكتب)\s*[:\-]?\s*\d{4,8}\b|"
+                     r"لتأكيد (?:عملية|معاملة|الشراء)|للتحقق من|\bstatement is ready\b|كشف حسابك جاهز|"
                      r"كود|رمز|الرقم\s*السري|كلم[ةه]\s*(?:السر|المرور)|لا\s*تشارك|"
                      r"رفض|مرفوض|لم\s*تتم|declined|was not|unsuccessful|غير\s*ناجح)", re.IGNORECASE)
 BANK_PHONES = {"19666": "CIB", "19623": "NBE"}
