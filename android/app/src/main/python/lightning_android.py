@@ -6,11 +6,14 @@ folder); all are
 excluded from Google backup and device transfer (res/xml/data_extraction_rules.xml). The server keeps running
 while the process lives, so reopening the app does not ask for a new launch link."""
 import os
+import secrets
+import threading
+import time
 from pathlib import Path
 
 _host = None
 _devices = None
-_launched = False
+_start_lock = threading.Lock()  # BT-11AE: a window rebuilt while Python starts must not start a second server
 
 
 def configure_device_credentials():
@@ -25,8 +28,16 @@ def configure_device_credentials():
 
 
 def start(files_dir):
-    """The URL the WebView opens: the single-use launch link the first time, the app itself afterwards."""
-    global _host, _devices, _launched
+    """The URL the WebView opens: the single-use launch link until a window has used it, the app itself afterwards.
+
+    MainActivity calls this on a thread for every new window; the lock makes the first call build the one server and
+    every later call reuse it."""
+    with _start_lock:
+        return _start(files_dir)
+
+
+def _start(files_dir):
+    global _host, _devices
     if _host is None:
         configure_device_credentials()
         from lightning.runtime.app import profile_app
@@ -46,15 +57,25 @@ def start(files_dir):
         from lightning.runtime.outside_copy import OutsideCopy
         outside = None if folder is None else OutsideCopy(folder, files / "outside-copy",
                                                           files / "appdata" / "outside-copy.json")
+        # BT-11AE: a minute for the first answer, as a low-end phone's first start can be slow.
         _host = Host(lambda credentials: profile_app(credentials, files / "Lightning", devices=_devices, phone=True,
                                                      sms=AndroidSms.create(), biometric=fingerprint,
                                                      stay=stay, files=saver,
                                                      recents=AndroidRecents.create(), outside=outside,
-                                                     billing=AndroidBilling.create())).start()
-    if not _launched:
-        _launched = True
-        return _host.launch_url
-    return _host.origin + "/"
+                                                     billing=AndroidBilling.create())).start(timeout=60)
+    return _entry_url(_host)
+
+
+def _entry_url(host):
+    """BT-11AE: a window can close before it opens the launch link (rotated or resized while Python started). The next
+    window then gets the link again, or a fresh one if it expired unused, never a page that refuses it."""
+    credentials = host.credentials
+    if credentials.used:
+        return host.origin + "/"
+    if time.monotonic() >= credentials.expires:
+        credentials.launch_code = secrets.token_urlsafe(32)
+        credentials.expires = time.monotonic() + 120
+    return host.launch_url
 
 
 class AndroidSms:

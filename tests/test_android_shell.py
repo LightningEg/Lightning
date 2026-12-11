@@ -88,7 +88,8 @@ def test_reminders_never_start_the_data_sync_service():
     reminders in the background are a periodic job that reads the due list with the in-memory session."""
     stop = MAIN[MAIN.index('protected void onStop'):MAIN.index('private void checkReminders')]
     assert 'Checking enabled reminders' not in MAIN
-    assert 'if (!note.isEmpty()) {' in stop and stop.index('if (!note.isEmpty()) {') < stop.index('SyncService.class')
+    assert 'if (!note.isEmpty() && !inFront) {' in stop
+    assert stop.index('if (!note.isEmpty() && !inFront) {') < stop.index('SyncService.class')
     assert 'ReminderJobService.schedule(this)' in stop
     start = MAIN[MAIN.index('protected void onStart'):MAIN.index('private void requestJournalSync')]
     assert 'ReminderJobService.cancel(this)' in start
@@ -132,3 +133,60 @@ def test_the_status_and_navigation_bars_wear_the_page_colours():
     finished = MAIN[MAIN.index('public void onPageFinished'):]
     assert finished.index('readBarColours(view)') < finished.index('hideTrouble')
     assert 'evaluateJavascript(SystemBars.READ' in MAIN
+
+
+def test_the_app_does_not_close_when_android_takes_its_parts_away():
+    """BT-11AE (Play rejected 1344, "opens, but keeps crashing"): each way Android can take a part of the app away
+    is handled in place, never by closing the whole app."""
+    # The page's renderer stopped (low memory or a renderer crash): unhandled, Android closes the app.
+    gone = MAIN[MAIN.index('public boolean onRenderProcessGone'):MAIN.index('public void onReceivedError')]
+    assert 'rebuild(view);' in gone and 'return true;' in gone
+    rebuild = MAIN[MAIN.index('private void rebuild(WebView gone)'):MAIN.index('private void noWebView')]
+    assert 'gone.destroy();' in rebuild and '++rebuilds > 3' in rebuild, 'rebuilt a few times a minute, never a loop'
+    # No WebView (updating or turned off): a plain line, not a crash.
+    show = MAIN[MAIN.index('private void show(FrameLayout frame'):MAIN.index('settings.setJavaScriptEnabled')]
+    assert 'catch (RuntimeException missing)' in show and 'noWebView(frame);' in show
+    assert 'isFinishing() || isDestroyed()' in show, 'a window closed while Python started is not built on'
+    # The data-sync service: stopped by a command after its own start, never by stopService's race.
+    start = MAIN[MAIN.index('protected void onStart'):MAIN.index('private void requestJournalSync')]
+    assert 'stopService(' not in MAIN and 'SyncService.stop(this);' in start
+    sync = (JAVA / 'SyncService.java').read_text()
+    command = sync[sync.index('public int onStartCommand'):sync.index('/** Every minute')]
+    assert command.index('STOP.equals(intent.getAction())') < command.index('startForeground(')
+    assert 'catch (RuntimeException refused)' in command and 'stopSelf();' in command
+    assert 'MainActivity.inFront' in sync, 'a start that arrives after the window is back stops itself'
+    # The window's WebView goes with it.
+    destroy = MAIN[MAIN.index('protected void onDestroy'):MAIN.index('private void checkReminders')]
+    assert 'web.destroy();' in destroy
+
+
+def test_each_result_returns_to_its_own_caller():
+    """BT-11AE: two request codes were both 4, so a folder chosen for outside copies went to the file field."""
+    import re
+    codes = {}
+    for source in JAVA.glob('*.java'):
+        for name, value in re.findall(r'static final int (REQUEST_\w+|PERMISSION) = (\d+);', source.read_text()):
+            codes.setdefault(value, []).append(f'{source.stem}.{name}')
+    assert codes and all(len(names) == 1 for names in codes.values()), codes
+
+
+def test_a_crash_leaves_a_trace_the_person_can_send():
+    """BT-11AE: the app class installs the crash log before any window or service; the next start offers it."""
+    manifest = (JAVA.parents[3] / 'AndroidManifest.xml').read_text()
+    assert 'android:name=".LightningApplication"' in manifest
+    app = (JAVA / 'LightningApplication.java').read_text()
+    assert 'extends PyApplication' in app and app.index('CrashLog.install(this)') < app.index('super.onCreate()')
+    crash = (JAVA / 'CrashLog.java').read_text()
+    assert 'getFilesDir()' in crash and 'previous.uncaughtException' in crash, 'kept privately, then Android closes'
+    assert 'CrashLog.offer(this);' in MAIN
+    assert 'java.nio.file' not in crash, 'minSdk 24: java.nio.file is API 26'
+
+
+def test_a_resized_or_restyled_window_is_not_rebuilt():
+    """BT-11AE: a tablet, Chromebook or foldable resize, a font size or a language change keeps the window, so no
+    second start races the first."""
+    manifest = (JAVA.parents[3] / 'AndroidManifest.xml').read_text()
+    changes = manifest.split('android:configChanges="')[1].split('"')[0].split('|')
+    for change in ('orientation', 'screenSize', 'smallestScreenSize', 'screenLayout', 'density', 'fontScale',
+                   'locale', 'layoutDirection', 'uiMode', 'keyboardHidden'):
+        assert change in changes, change

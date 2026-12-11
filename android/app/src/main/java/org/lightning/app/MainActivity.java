@@ -41,6 +41,7 @@ public final class MainActivity extends Activity {
     static volatile String reminderCookie;
     static volatile boolean reminderEnabled;
     static volatile Activity current;  // the open window, for bridges that show system sheets (Play Billing, NF-11B3)
+    static volatile boolean inFront;  // a window is on screen: the data-sync service is not needed (BT-11AE)
     private static final AtomicBoolean journalSyncRunning = new AtomicBoolean();
     private WebView web;
     private final ExpenseSpeech speech = new ExpenseSpeech(this);
@@ -53,7 +54,9 @@ public final class MainActivity extends Activity {
     private boolean openSms;  // a message was shared in before the pages were ready
     private String pendingReminderHref;
     private ValueCallback<Uri[]> pendingFiles;  // a file field waiting for the system's file picker (2F)
-    private static final int REQUEST_FILES = 4;
+    private static final int REQUEST_FILES = 5;  // 4 is BackupFolderBridge.REQUEST_FOLDER: each result to its own caller
+    private int rebuilds;  // pages rebuilt after Android stopped their renderer, in the minute from rebuildsSince
+    private long rebuildsSince;
     private final Handler reminderHandler = new Handler(Looper.getMainLooper());
     private final Handler journalSyncHandler = new Handler(Looper.getMainLooper());
     private final Runnable foregroundJournalSync = new Runnable() {
@@ -151,7 +154,11 @@ public final class MainActivity extends Activity {
         takeShare(getIntent());
         queueReminder(getIntent());
         addShortcuts();
-        WebView.setWebContentsDebuggingEnabled(false);
+        try {
+            WebView.setWebContentsDebuggingEnabled(false);
+        } catch (RuntimeException missing) {
+            // no WebView right now (updating or turned off): show() says so instead of closing the app
+        }
         FrameLayout frame = new FrameLayout(this);
         systemBars = new SystemBars(this);
         fitSystemBars(frame, systemBars);
@@ -182,6 +189,7 @@ public final class MainActivity extends Activity {
         frame.addView(starting, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(frame);
+        CrashLog.offer(this);  // BT-11AE: if the app closed by itself last time, offer to send where it stopped
         // Notifications are asked for when the person first turns a reminder on (askForNotifications), not here.
         String files = getFilesDir().getAbsolutePath();
         new Thread(() -> {
@@ -203,11 +211,20 @@ public final class MainActivity extends Activity {
     }
 
     private void show(FrameLayout frame, String url) {
+        if (isFinishing() || isDestroyed()) return;  // the window closed while Python started: the next one shows
         serverReady = true;
         Uri launch = Uri.parse(url);
         origin = launch.buildUpon().encodedPath("/").clearQuery().fragment(null).build();
         reminderOrigin = origin;
-        web = new WebView(this);
+        try {
+            web = new WebView(this);
+            CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
+        } catch (RuntimeException missing) {
+            // BT-11AE: Android System WebView is updating, turned off or missing; say so rather than close the app
+            web = null;
+            noWebView(frame);
+            return;
+        }
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -216,7 +233,6 @@ public final class MainActivity extends Activity {
         settings.setSupportMultipleWindows(false);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setGeolocationEnabled(false);
-        CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -253,6 +269,17 @@ public final class MainActivity extends Activity {
                 }
                 if (failedNow) failedNow = false;  // the failed load finishing: our screen stays
                 else if (ours(Uri.parse(finishedUrl))) hideTrouble();  // a page loaded: back to the app
+            }
+
+            /** BT-11AE: Android may stop the page's renderer (low memory, or a renderer crash). Unhandled, that closes
+             *  the whole app; handled, the page opens again where it was. */
+            @Override
+            @android.annotation.TargetApi(26)  // Android calls it from 8.0, where RenderProcessGoneDetail exists
+            public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                Log.w("Lightning", "The page's renderer stopped (" + (detail.didCrash() ? "crashed" : "closed by Android")
+                        + "): opening the page again");
+                rebuild(view);
+                return true;
             }
 
             @Override
@@ -295,6 +322,43 @@ public final class MainActivity extends Activity {
             openSms = false;
             web.postDelayed(() -> web.loadUrl(origin.buildUpon().path("/sms").build().toString()), 1500);
         }
+    }
+
+    /** A new WebView in place of one whose renderer stopped, on the page it showed. Three times in a minute at most;
+     *  after that, the "starting again" screen, whose Try again builds it once more. */
+    private void rebuild(WebView gone) {
+        String was = gone.getUrl();
+        if (root != null) root.removeView(gone);
+        gone.destroy();
+        if (web == gone) web = null;
+        if (root == null || origin == null || isFinishing() || isDestroyed()) return;
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (now - rebuildsSince > 60_000) {
+            rebuildsSince = now;
+            rebuilds = 0;
+        }
+        hideTrouble();
+        if (++rebuilds > 3) {
+            showTrouble();
+            return;
+        }
+        show(root, was != null && ours(Uri.parse(was)) ? was : origin.toString());
+    }
+
+    /** No WebView on this phone right now: one plain line, in place of the app closing (BT-11AE). */
+    private void noWebView(FrameLayout frame) {
+        boolean arabic = "ar".equals(getResources().getConfiguration().getLocales().get(0).getLanguage());
+        TextView line = new TextView(this);
+        line.setPadding(48, 48, 48, 48);
+        line.setTextColor(0xFF0D2233);  // Ink
+        line.setTextSize(16);
+        line.setGravity(android.view.Gravity.CENTER);
+        line.setText(arabic
+                ? "لايتنينج محتاج «Android System WebView» علشان يفتح، وهو بيتحدّث أو مقفول دلوقتي. حدّثه أو شغّله من Google Play، وبعدين افتح لايتنينج تاني."
+                : "Lightning needs Android System WebView to open, and it is updating or turned off right now. Update or turn it on in Google Play, then open Lightning again.");
+        frame.removeAllViews();
+        frame.addView(line, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
     }
 
     /** "Share" from the SMS app: the text waits for the Python side, and From SMS opens to read it. */
@@ -426,6 +490,10 @@ public final class MainActivity extends Activity {
         again.setOnClickListener(tap -> {
             hideTrouble();
             if (web != null && origin != null) web.loadUrl(origin.toString());
+            else if (root != null && origin != null) {  // the page was taken down after its renderer stopped
+                rebuilds = 0;
+                show(root, origin.toString());
+            }
         });
         LinearLayout.LayoutParams againAt = new LinearLayout.LayoutParams((int) (200 * dp), (int) (48 * dp));
         againAt.topMargin = (int) (32 * dp);
@@ -466,8 +534,9 @@ public final class MainActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        inFront = true;
         if (serverReady) checkServer("back in front");
-        stopService(new Intent(this, SyncService.class));
+        SyncService.stop(this);  // BT-11AE: a stop the service runs after its own start, never stopService's race
         ReminderJobService.cancel(this);  // the window polls reminders itself while it is open
         if (serverReady) requestJournalSync();
         journalSyncHandler.removeCallbacks(foregroundJournalSync);
@@ -499,13 +568,14 @@ public final class MainActivity extends Activity {
         journalSyncHandler.removeCallbacks(foregroundJournalSync);
         speech.cancel();
         super.onStop();
+        inFront = false;
         new Thread(() -> {
             try {
                 String cookie = reminderCookie;
                 if (reminderEnabled && cookie != null && !cookie.isEmpty()) ReminderJobService.schedule(this);  // IT-11J
                 String note = Python.getInstance().getModule("lightning_android").callAttr("background_note").toString();
                 // The dataSync service only for moving data: a pairing or a lent ledger (Play's policy, IT-11J).
-                if (!note.isEmpty()) {
+                if (!note.isEmpty() && !inFront) {  // back in front already: nothing to keep listening for
                     Intent intent = new Intent(this, SyncService.class).putExtra("note", note);
                     if (Build.VERSION.SDK_INT >= 26) startForegroundService(intent);
                     else startService(intent);
@@ -514,6 +584,19 @@ public final class MainActivity extends Activity {
                 // Without the service the PC hands back the next time Lightning is open here.
             }
         }, "lightning-background").start();
+    }
+
+    /** The window's WebView goes with it (a new window makes its own), so no page keeps running unseen. */
+    @Override
+    protected void onDestroy() {
+        reminderHandler.removeCallbacksAndMessages(null);
+        journalSyncHandler.removeCallbacksAndMessages(null);
+        if (web != null) {
+            if (root != null) root.removeView(web);
+            web.destroy();
+            web = null;
+        }
+        super.onDestroy();
     }
 
     private void checkReminders() {

@@ -5,19 +5,41 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.util.Log;
 import com.chaquo.python.Python;
 
 /** Keeps Lightning listening for the PC while the app is in the background and the ledger is away or a pairing is
  *  open. Shows that it does; stops itself once nothing needs it, or when Android's time limit ends it. */
 public final class SyncService extends Service {
     private static final String CHANNEL = "sync";
+    private static final String STOP = "org.lightning.app.SYNC_STOP";
+    private static volatile boolean running;
     private final Handler handler = new Handler(Looper.getMainLooper());
+
+    /** The window is back (BT-11AE). A stop sent as a command runs after any start already on its way, so the service
+     *  has called startForeground first; stopService could end it before that, which Android punishes by closing the
+     *  app. A start still on its way when this runs stops itself at its first check. */
+    static void stop(Context context) {
+        if (!running) return;
+        try {
+            context.startService(new Intent(context, SyncService.class).setAction(STOP));
+        } catch (RuntimeException refused) {
+            // not allowed now: the service's own check stops it within a minute
+        }
+    }
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        running = true;
+    }
 
     private Notification notification(String text) {
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26
@@ -34,11 +56,23 @@ public final class SyncService extends Service {
             getSystemService(NotificationManager.class).createNotificationChannel(
                     new NotificationChannel(CHANNEL, "Your ledger and your PC", NotificationManager.IMPORTANCE_LOW));
         }
+        if (intent != null && STOP.equals(intent.getAction())) {
+            finish();
+            return START_NOT_STICKY;
+        }
         String note = intent != null && intent.getStringExtra("note") != null ? intent.getStringExtra("note") : "";
-        if (Build.VERSION.SDK_INT >= 29) {
-            startForeground(1, notification(note), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
-        } else {
-            startForeground(1, notification(note));
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                startForeground(1, notification(note), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
+            } else {
+                startForeground(1, notification(note));
+            }
+        } catch (RuntimeException refused) {
+            // BT-11AE: Android refused (a start from the background, or Android 15's daily data-sync time is used up).
+            // The PC hands back the next time Lightning is open here; closing the app would help nobody.
+            Log.w("Lightning", "The data-sync service could not start", refused);
+            stopSelf();
+            return START_NOT_STICKY;
         }
         handler.removeCallbacksAndMessages(null);
         handler.post(this::check);
@@ -56,14 +90,20 @@ public final class SyncService extends Service {
             }
             String text = note;  // reminders are ReminderJobService's (IT-11J): this service only moves data
             handler.post(() -> {
-                if (text.isEmpty()) {
-                    stopSelf();
+                if (text.isEmpty() || MainActivity.inFront) {
+                    finish();
                 } else {
                     getSystemService(NotificationManager.class).notify(1, notification(text));
                     handler.postDelayed(this::check, 60_000);
                 }
             });
         }, "lightning-sync-check").start();
+    }
+
+    private void finish() {
+        handler.removeCallbacksAndMessages(null);
+        stopForeground(STOP_FOREGROUND_REMOVE);
+        stopSelf();
     }
 
     @Override
@@ -73,6 +113,7 @@ public final class SyncService extends Service {
 
     @Override
     public void onDestroy() {
+        running = false;
         handler.removeCallbacksAndMessages(null);
         super.onDestroy();
     }
