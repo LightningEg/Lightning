@@ -3,12 +3,13 @@ from __future__ import annotations
 
 import json
 import hashlib
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from uuid import uuid4
 
 from lightning.bank_import_rows import decode_csv, _date, _amount
-from lightning.sms_imports import parse_sms, fingerprint
+from lightning.core.dates import wall_now
+from lightning.sms_imports import FIRST_LOOK_DAYS, parse_sms, fingerprint, financial_sender
 
 from .codec import JournalError, canonical, digest, origin_id, unpack
 
@@ -92,6 +93,8 @@ class JournalCapture:
             raise JournalError("Allow SMS access on this phone before reading bank messages")
         cursor_name = "sms:" + account
         cursor = self.db.scalar("SELECT value FROM journal_capture_cursor WHERE name=?", (cursor_name,)) or 0
+        if not cursor:
+            cursor = int((wall_now() - timedelta(days=FIRST_LOOK_DAYS)).timestamp() * 1000)
         messages = sorted(source.since(cursor), key=lambda item: item[2])
         if len(messages) > 500:
             cutoff = messages[499][2]
@@ -99,7 +102,14 @@ class JournalCapture:
         staged = []
         with self.db.transaction():
             for sender, text, received in messages:
-                candidate = self.sms(text, sender=sender, received=datetime.fromtimestamp(received / 1000, timezone.utc),
+                if not financial_sender(sender):
+                    cursor = max(cursor, received)
+                    continue
+                try:
+                    when = datetime.fromtimestamp(received / 1000, timezone.utc)
+                except (ValueError, OverflowError, OSError):
+                    continue
+                candidate = self.sms(text, sender=sender, received=when,
                     account=account, category=category, source_id=f"{received}:{fingerprint(text)}")
                 if candidate:
                     staged.append(candidate)

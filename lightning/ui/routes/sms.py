@@ -13,7 +13,7 @@ from lightning.categories.domain import Movement
 from lightning.core.dates import now as app_now
 from lightning.core.errors import LightningError
 from lightning.sms_imports import (MAX_TEXT, SALARY_ENDING, SAVE_MODE_KEY, SAVE_MODES, WALLET_PREFIX,
-                                   _IGNORE as _IGNORE_RE, fingerprint, parse_sms, prefill, wallet_name)
+                                   excluded_sms, fingerprint, parse_sms, prefill, wallet_name)
 
 from ..web import container, redirect, render, settled_save
 
@@ -138,10 +138,15 @@ SETTINGS_SAID = "Android will not ask again: in App info, open Permissions › S
 async def allow(request: Request):
     """After the owner read what is read and why: the phone's own permission question."""
     source = phone_source(request)
-    asked = source.request() if source is not None else None
+    try:
+        asked = source.request() if source is not None else "unavailable"
+    except Exception:  # Android can close the activity between showing the disclosure and tapping Allow.
+        asked = "unavailable"
     form = await request.form()
     said = (SETTINGS_SAID if asked == "settings"  # refused before: Android opened Lightning's App info (r64, 11AI)
             else "Answer the phone's question, then come back here.")
+    if asked == "unavailable":
+        said = "SMS access is unavailable. Reopen Lightning and try again."
     if form.get("return_to") == "/start/phone":  # setup's step 6 (IV-11N2)
         return redirect("/start/phone", said)
     return redirect("/sms", said)
@@ -236,7 +241,9 @@ async def read_one_message(request: Request):
     """Paste bank SMS on the entry sheet (phone roadmap M3): one message read into the sheet's fields, saved nowhere.
     The sheet fills Amount, Counterparty, Date and Money in or out; the person checks them and taps Save."""
     form = await request.form()
-    text = str(form.get("text", ""))[:MAX_TEXT]
+    text = str(form.get("text", ""))
+    if excluded_sms(text):
+        return JSONResponse({"error": "No amount found in this message."}, status_code=422)
     try:
         found = parse_sms(text)
     except ValueError:  # a clock or date the bank wrote wrongly (29:13): nothing to fill in
@@ -247,7 +254,7 @@ async def read_one_message(request: Request):
         # No bank pattern read it: fill what the words still say (amount, day, shop) and ask the person to check
         # the account and who, instead of an error. Only a message with no amount at all is refused.
         loose = prefill(text)
-        if not loose["amount"] or _IGNORE_RE.search(text):
+        if not loose["amount"]:
             return JSONResponse({"error": "No amount found in this message."}, status_code=422)
         return JSONResponse({"amount": f"{Decimal(loose['amount']):.2f}", "counterparty": _payee_name(c, loose["counterparty"]),
                              "date": loose["date"], "kind": loose["kind"], "bank": "", "sure": False,

@@ -457,7 +457,7 @@ public final class MainActivity extends Activity {
     public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(code, permissions, results);
         if (code == ExpenseSpeech.PERMISSION) speech.permission(results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED);
-        if (code == SmsBridge.REQUEST_SMS && web != null && origin != null) {
+        if (code == SmsBridge.REQUEST_SMS && SmsBridge.activity == this && !isFinishing() && web != null && origin != null) {
             web.loadUrl(origin.buildUpon().path("/sms").build().toString());  // read right away, or say why not
         }
     }
@@ -662,6 +662,7 @@ public final class MainActivity extends Activity {
     /** The window's WebView goes with it (a new window makes its own), so no page keeps running unseen. */
     @Override
     protected void onDestroy() {
+        if (SmsBridge.activity == this) SmsBridge.activity = null;
         reminderHandler.removeCallbacksAndMessages(null);
         journalSyncHandler.removeCallbacksAndMessages(null);
         if (web != null) {

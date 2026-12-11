@@ -224,6 +224,11 @@ def test_the_phone_app_asks_then_reads_in_to_review(tmp_path):
         source.request = lambda: "settings"  # refused twice: Android opened App info instead (r64, 11AI)
         again = phone.post("/sms/allow", data={"__session": token(page, "__session")})
         assert "Android will not ask again" in again.text and "Permissions" in again.text
+        def refused():
+            raise RuntimeError("activity destroyed")
+        source.request = refused
+        failed = phone.post("/sms/allow", data={"__session": token(page, "__session")})
+        assert failed.status_code == 200 and "SMS access is unavailable" in failed.text
         source.state = "granted"
         phone.get("/")   # opening Home reads what arrived (3AY6); the waiting message is then a To review card (3AY8)
         review = phone.get("/activity?tab=review").text
@@ -416,25 +421,52 @@ def test_pc_from_sms_links_back_to_accounts(c, setup):
 
 
 def test_the_phone_asks_the_sms_provider_for_bank_senders_only():
-    """NF-11B2: SmsBridge.since() filters people in the provider's query (Play's SMS policy), by the PERSON rule."""
     import sqlite3
-    from lightning.sms_imports import PERSON
+    from lightning.sms_imports import FINANCIAL_SENDERS, financial_sender
+
     java = (Path(__file__).resolve().parents[1]
             / "android/app/src/main/java/org/lightning/app/SmsBridge.java").read_text(encoding="utf-8")
-    since = java[java.index("public static String since"):java.index("static void share")]
-    assert '" > ? AND " + NOT_A_PERSON' in since
-    def value(name, known):  # a Java constant made of "literals" + CONSTANTS, evaluated
-        body = java[java.index(f"String {name} = ") + len(f"String {name} = "):]
-        tokens = re.findall(r'"(?:[^"\\]|\\.)*"|[A-Z_]+', body[:body.index(";")])
-        return "".join(t[1:-1] if t.startswith('"') else known[t] for t in tokens)
-    sql = value("NOT_A_PERSON", {"BARE": value("BARE", {})})
+    sql = java.split('String selection = "')[1].split('"')[0] + ",".join("?" for _ in FINANCIAL_SENDERS) + ")"
+    assert "selection, args" in java and "System.arraycopy(senders, 0, args, 1" in java
     db = sqlite3.connect(":memory:")
-    db.execute("CREATE TABLE inbox (address TEXT)")
-    senders = ["CIB", "NBE", "Banque Misr", "19623", "123456", "+201001234567", "01001234567", "+20 100 123 4567",
-               "1234567", "", None, "QNB-AA", "+12", "12+34567890"]
-    db.executemany("INSERT INTO inbox VALUES (?)", [(a,) for a in senders])
-    kept = [row[0] for row in db.execute(f"SELECT address FROM inbox WHERE {sql}")]
-    assert kept == [a for a in senders if not PERSON.match((a or "").replace(" ", ""))]
+    db.execute("CREATE TABLE inbox (date INTEGER, address TEXT)")
+    good = ["CIB", "nbe", "BanK-AlAhly", "19623", "19666", "VF-Cash"]
+    bad = ["ShopPromo", "CIB-offer", "+20-100-123-4567", "123456", "+201001234567", "", None]
+    db.executemany("INSERT INTO inbox VALUES (1, ?)", [(a,) for a in good + bad])
+    kept = [row[0] for row in db.execute(f"SELECT address FROM inbox WHERE {sql}", (0, *FINANCIAL_SENDERS))]
+    assert kept == good == [a for a in good + bad if financial_sender(a)]
+
+
+@pytest.mark.parametrize("sensitive", [
+    "Your verification code is 123456 for your EGP 250 transaction",
+    "Your security code for card transaction EGP 250 is 123456",
+    "OTP 123456 for EGP 250 card purchase", "Your PIN is 123456 for EGP 250 transaction",
+    "رمز التحقق ١٢٣٤٥٦ لعملية بمبلغ ٢٥٠ جم", "كـود التأكيد 123456 لمعاملة 250 جنيه",
+    "الرقم السري 123456 لعملية شراء 250 جم", "Your account balance EGP 250. Win a free prize!",
+    "Meeting tomorrow", NBE_BUY + " Verification code 123456",
+])
+def test_sms_exclusions_precede_review_and_journal(c, sensitive):
+    from types import SimpleNamespace
+    from lightning.sync.journal.areas.sms import _encode_read
+    from lightning.sms_imports import LAST_READ_KEY, SEEN_KEY
+    stamp = _ms("2026-10-06T11:14")
+    source = FakeSource([("CIB", sensitive, stamp), ("ShopPromo", NBE_BUY, stamp)])
+    source.shared = [sensitive]
+    assert c.sms_imports.read_source(source, now=datetime(2026, 10, 7)) is None
+    assert c.settings.get(LAST_READ_KEY) == str(stamp) and not c.settings.get(SEEN_KEY)
+    assert not c.sms_imports.unread() and not c.sms_imports.waiting()
+    when = datetime(2026, 10, 6)
+    batch = [("CIB", sensitive, when, stamp), ("", sensitive, when), ("Shared", sensitive, when),
+             ("ShopPromo", NBE_BUY, when, stamp), ("NBE", NBE_BUY, when, stamp)]
+    assert _encode_read(SimpleNamespace(c=c), {"messages": batch})["messages"] == [["NBE", NBE_BUY, when.isoformat(), stamp]]
+
+
+def test_legacy_unread_code_is_hidden_and_removed_on_next_read(c):
+    from lightning.sms_imports import UNREAD_KEY
+    c.settings.set(UNREAD_KEY, json.dumps([{"text": "Verification code 123456 for transaction EGP 250"}]))
+    assert not c.sms_imports.unread()
+    c.sms_imports.read([("NBE", NBE_BUY, datetime(2026, 10, 7))])
+    assert "123456" not in c.settings.get(UNREAD_KEY)
 
 
 def test_arabic_decimal_and_thousands_marks_read_as_the_right_amount():
@@ -649,3 +681,26 @@ def test_bank_patterns_never_raise_on_odd_text():
         for _ in range(rng.randint(1, 3)):
             words[rng.randrange(len(words))] = rng.choice(pieces)
         parse_sms(" ".join(words), sender=rng.choice(["NBE", "CIB", "Shared", ""]), received=datetime(2026, 3, 1, 8))
+
+
+def test_a_full_overlap_does_not_starve_new_messages(c):
+    class CappedInbox(FakeSource):
+        def since(self, after_ms):
+            return super().since(after_ms)[:500]
+
+    stamp = _ms("2026-10-06T11:14")
+    inbox = CappedInbox([("NBE", "Security code 123456", stamp + n) for n in range(500)]
+                        + [("Bank-AlAhly", NBE_BUY, stamp + 501)])
+    now = datetime(2026, 10, 7)
+    assert c.sms_imports.read_source(inbox, now) is None
+    assert c.sms_imports.read_source(inbox, now)["waiting"] == 1
+
+
+def test_bad_inbox_dates_do_not_block_the_review(c):
+    from lightning.sms_imports import LAST_READ_KEY
+    c.settings.set(LAST_READ_KEY, str(2**63 - 1))
+    assert c.sms_imports.last_read() is None
+    stamp = _ms("2026-10-06T11:14")
+    inbox = FakeSource([("CIB", NBE_BUY, 2**63 - 1), ("NBE", NBE_BUY, stamp)])
+    assert c.sms_imports.read_source(inbox, datetime(2026, 10, 7))["waiting"] == 1
+    assert c.settings.get(LAST_READ_KEY) == str(stamp)

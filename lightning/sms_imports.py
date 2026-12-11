@@ -63,9 +63,30 @@ _ANY_MONEY = (r"(?:(?P<c1>" + _CUR + "|" + _FOREIGN + r")\s*(?P<n1>[\d,]+(?:\.\d
               + _CUR + "|" + _FOREIGN + "))")
 _ENDING = r"(?:(?:المنتهية|المنتهي)\s*ب[ـ]?|رقم)\s*[*•xX]*\s*(\d{4})"
 _CLOCK = r"(?:\s*(?:الساع[هة])?\s*(\d{1,2}:\d{2}))?"
-_IGNORE = re.compile(r"(OTP|one[- ]time|رمز\s*(?:التحقق|التفعيل|المرور)|كلمة\s*(?:السر|المرور)|"
+_IGNORE = re.compile(r"(\b(?:o[. -]?t[. -]?p|pin|passcode|password|verification|authentication|cvv|cvc)\b|"
+                     r"one[ -]?time|(?:security|confirm(?:ation)?|activation|authori[sz]ation|login|access|validation|verify)[ -]+code|"
+                     r"\bcode\b.{0,24}\d{4,8}\b|\b\d{4,8}\b.{0,24}\bcode\b|do not share|never share|"
+                     r"كود|رمز|الرقم\s*السري|كلم[ةه]\s*(?:السر|المرور)|لا\s*تشارك|"
                      r"رفض|مرفوض|لم\s*تتم|declined|was not|unsuccessful|غير\s*ناجح)", re.IGNORECASE)
 BANK_PHONES = {"19666": "CIB", "19623": "NBE"}
+
+
+# Shared by the Android provider query and the Python boundary. Exact sender IDs only.
+FINANCIAL_SENDERS = (*BANK_PHONES, "CIB", "NBE", "BANK-ALAHLY", "BANKALAHLY", "BANQUE MISR",
+                     "QNB", "QNB-AA", "VF-CASH", "VODAFONE CASH", "VODAFONECASH", "ORANGE CASH",
+                     "ETISALAT CASH", "E& CASH", "WE PAY", "TELDA")
+
+
+def financial_sender(sender: str) -> bool:
+    return bool(sender and sender.isascii() and sender.upper() in FINANCIAL_SENDERS)
+
+
+def excluded_sms(text: str) -> bool:
+    # Check the whole message before any truncation. Ignore Arabic diacritics and formatting controls.
+    if not text or len(text) > MAX_TEXT:
+        return True
+    normalized = re.sub(r"[ـ\u064b-\u065f\u200b-\u200f\u202a-\u202e\ufeff]", "", text)
+    return bool(_IGNORE.search(" ".join(normalized.split())) or is_offer(normalized))
 
 
 @dataclass(frozen=True)
@@ -149,7 +170,7 @@ def parse_sms(text: str, *, sender: str = "", received: datetime | None = None) 
     received = received or app_now()
     body = (text or "").translate(_DIGITS).replace("،", ",")[:MAX_TEXT]  # spaces kept: they bound merchants
     flat = " ".join(body.split())
-    if not flat or _IGNORE.search(flat):
+    if not flat or excluded_sms(text):
         return None
     bank = next((name for phone, name in BANK_PHONES.items() if phone in flat), "")
     bank = bank or next((name for name in BANK_PHONES.values() if sender.upper().startswith(name)), "") \
@@ -252,9 +273,20 @@ def is_offer(text: str) -> bool:
 def looks_like_money(text: str) -> bool:
     """A message the owner should see even when no rule reads it: an amount with a currency, said about an account,
     a card or a wallet, and not an offer. Codes, declined payments, adverts and bundles are not money."""
-    flat = _clean(text or "")
-    return (bool(re.search(_ANY_MONEY, flat)) and not _IGNORE.search(flat)
-            and bool(_ACCOUNTISH.search(flat)) and not _PROMO.search(flat))
+    if excluded_sms(text):
+        return False
+    flat = _clean(text)
+    return bool(re.search(_ANY_MONEY, flat) and _ACCOUNTISH.search(flat))
+
+
+def financial_message(sender: str, text: str, received: datetime) -> bool:
+    """Allow only financial content into a review or a paired profile's command."""
+    if looks_like_money(text):
+        return True
+    try:
+        return parse_sms(text, sender=sender, received=received) is not None
+    except (ValueError, ArithmeticError, IndexError, OverflowError):
+        return False
 
 
 def prefill(text: str) -> dict:
@@ -362,7 +394,17 @@ class SmsImportService:
             value = json.loads(self.settings.get(key) or "null")
         except ValueError:
             return empty
+        if key in (UNREAD_KEY, WAITING_KEY) and isinstance(value, list):
+            # Hide old authentication messages immediately and drop them on the next queue write.
+            return [row for row in value if not row.get("text") or not excluded_sms(row["text"])]
         return value if isinstance(value, type(empty)) else empty
+
+    @staticmethod
+    def can_sync(sender, text, received, *, inbox):
+        """Pasted and shared text have no authenticated sender. Inbox records must match the provider list."""
+        if (inbox or sender not in ("", SHARED)) and not financial_sender(sender):
+            return False
+        return financial_message(sender, text, received)
 
     def endings(self) -> dict[str, int]:
         """Resolve saved account codes and legacy local ids to this database's ids."""
@@ -479,6 +521,9 @@ class SmsImportService:
         quiet = self.quiet_senders()
         shared: set[int] = set()  # rows another app handed in: always reviewed, never saved by themselves (r64)
         for sender, text, received, *extra in messages:
+            if (extra and not financial_sender(sender)) or excluded_sms(text):
+                skipped += 1
+                continue
             fp = fingerprint(text)
             mark = f"{fp}@{extra[0]}" if extra and extra[0] is not None else fp
             if (mark in exact or fp in texts) if mark != fp else (fp in texts or fp in stamped):
@@ -542,16 +587,27 @@ class SmsImportService:
         # The inbox cursor follows actual device receipts, even when the profile's business day is pinned.
         # An explicitly supplied replay/test clock still controls both shared messages and the first look.
         inbox_now = now or wall_now()
-        messages = [(SHARED, text, received_now) for text in source.take_shared() if text and text.strip()]
+        messages = [(SHARED, text, received_now) for text in source.take_shared()
+                    if financial_message(SHARED, text, received_now)]
         newest = None
         if source.permission() == "granted":
             stored = self.settings.get(LAST_READ_KEY)
+            if self.last_read() is None:
+                stored = ""
             after = int(stored) if stored.isdigit() else int((inbox_now - timedelta(days=FIRST_LOOK_DAYS)).timestamp() * 1000)
-            for sender, body, received_ms in source.since(max(0, after - OVERLAP_MS) if stored.isdigit() else after):
-                newest = max(newest or 0, int(received_ms))
-                if not PERSON.match((sender or "").replace(" ", "")):
-                    messages.append((sender or "", body or "", datetime.fromtimestamp(int(received_ms) / 1000),
-                                     int(received_ms)))
+            rows = source.since(max(0, after - OVERLAP_MS) if stored.isdigit() else after)
+            # The bridge caps a page at 500. A busy overlap can otherwise hide every newer receipt forever.
+            if len(rows) == 500 and stored.isdigit() and rows[-1][2] <= after:
+                rows = rows + source.since(after)
+            for sender, body, received_ms in rows:
+                try:
+                    stamp = int(received_ms)
+                    received = datetime.fromtimestamp(stamp / 1000)
+                except (ValueError, TypeError, OverflowError, OSError):
+                    continue
+                newest = max(newest or 0, stamp)
+                if financial_sender(sender) and financial_message(sender, body, received):
+                    messages.append((sender, body, received, stamp))
             if newest is None and not stored.isdigit():
                 newest = after  # the first look found nothing: start from there next time
             if newest is not None and stored.isdigit():
@@ -567,7 +623,10 @@ class SmsImportService:
 
     def last_read(self) -> datetime | None:
         stored = self.settings.get(LAST_READ_KEY)
-        return datetime.fromtimestamp(int(stored) / 1000) if stored.isdigit() else None
+        try:
+            return datetime.fromtimestamp(int(stored) / 1000) if stored.isdigit() else None
+        except (ValueError, OverflowError, OSError):
+            return None
 
     def pending(self) -> tuple[int, int]:
         """(messages waiting for their account, messages no rule could read), in one query, for Needs you."""
