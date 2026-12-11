@@ -19,7 +19,7 @@ no alternative method". Owner, 2026-12-11: fix it and resubmit with the crash fi
 | Is it the core of the app? | Yes. A budget is only as good as the spending it records; reading the bank's SMS is how Lightning records it. It is the first feature in the store listing, the first step offered to a new profile, and a shortcut on the app icon. |
 | Why no other method works | The SMS User Consent and SMS Retriever APIs only deliver a one-time code addressed to the app; they cannot read a bank's payment confirmations. Egyptian banks offer no API to personal-finance apps. If the person refuses the permission, they can still copy one message at a time into the app by hand (paste, or Share from the SMS app): a fallback, so refusing never breaks the app, not a way to keep a budget. |
 | What is read | Messages from senders that are a name or a short code (CIB, NBE, 19623). The query to the SMS provider leaves out every sender that is a phone number, so a person's message never reaches the app (`SmsBridge.java` `NOT_A_PERSON`, tested in `tests/test_sms_imports.py`). Only messages newer than the last read, at most 500 at a time. |
-| Where it goes | Nowhere. Messages are read into the person's encrypted profile on the phone and stay there. Lightning has no account, no server for this, and no analytics. |
+| Where it goes | Only to the person's own devices. Messages are read into the person's encrypted profile on the phone. If the person pairs a PC with the phone (optional), the profile, read messages included, is copied to that PC over an encrypted link; nothing else ever receives them. Lightning has no account, no server for this, and no analytics. |
 | When it is asked | Only after the person opens From SMS, where the disclosure is the first thing on the page, and taps **Allow reading SMS**. |
 | Instructions for the reviewer | Open Lightning › *Create a profile* (any name and password). Setup's last step, *Make this phone quick*, offers **Allow reading SMS**; if setup is skipped, the welcome page's **Read your bank SMS** opens From SMS (so does long-pressing the app icon › Bank SMS). The disclosure is the first thing shown; tap **Allow reading SMS**, then Allow. Messages from a bank's name or short code then appear under *To check*; the reviewer's phone may have none, which is why the video shows real ones. |
 
@@ -27,7 +27,7 @@ The disclosure on screen (English; Arabic in `lightning/ui/i18n*`):
 
 > Lightning reads the SMS your banks send and turns each payment, transfer and salary into a transaction. It reads
 > messages from senders with a name or a short code, like CIB or NBE, never from people's numbers. The messages stay on
-> this phone: nothing is sent anywhere. You choose which payments save automatically. You can undo a saved payment.
+> your own devices, this phone and a PC you pair with it, encrypted: nothing is sent to Lightning or anyone else. You choose which payments save automatically. You can undo a saved payment.
 
 ## SMS: the demo video (60 to 90 seconds)
 
@@ -52,7 +52,7 @@ pasting it in the Console. No narration needed; a caption per step helps.
 
 | Console page | Answer | From |
 |---|---|---|
-| Privacy policy | `https://lightningeg.com/privacy.html` (section 2, *The Lightning App*; Arabic `/ar/privacy.html`). The app links it from Settings › Your data › Privacy. | website `privacy.html`, `entitlements.UPDATE_PATHS` |
+| Privacy policy | `https://lightningeg.com/privacy.html` (section 2, *The Lightning App*; Arabic `/ar/privacy.html`). The app links it from Settings › About and licences › *Read the privacy notice* (opens the browser). | website `privacy.html`, `entitlements.UPDATE_PATHS` |
 | Terms of Service (store settings, App-level trader status) | `https://lightningeg.com/terms.html` (Arabic `/ar/terms.html`). Trader status: yes, it applies to this app (themes are sold). | website `terms.html` |
 | Ads | No ads. | no ad SDK in `build.gradle.kts` |
 | App access | **All or some functionality is restricted.** Give reviewers these steps: open Lightning › *Create a profile*, any name and a password of your choice (write it down) › on the welcome page, under *Or explore a sample*, tap **Mohab · A full year**. Every screen then has a year of dummy data. No login, no account, no code. | `dashboard/welcome.html` |
@@ -73,18 +73,19 @@ pasting it in the Console. No narration needed; a caption per step helps.
 | Encrypted in transit? | **Yes.** Every request is HTTPS; device pairing is pinned TLS. | `entitlements.py`, `market/sources/*`, `sync/journal/discovery.py` |
 | Can people ask for deletion? | **Yes.** Uninstall or clear storage deletes everything on the phone; a purchase record is deleted on request (hello@lightningeg.com). No account exists, so no account-deletion URL is needed. | privacy notice §2 |
 | Financial info › Other financial info | **Collected and shared**, optional, *App functionality*. When the person updates prices, the tickers and fund names they hold go to Yahoo Finance, TradingView and Mubasher. No amounts or names. Declaring it is the safer answer (r29). | `lightning/market/sources/` |
-| Financial info › Purchase history | **Collected, not shared**, required for buying a theme, *App functionality*. The store keeps which theme a Google Play order unlocked (order id and the purchase token's hash only). | website `redeem-play`, `play_purchases` table |
-| Device or other IDs | **Collected, not shared**, required for theme unlocks, *App functionality*. The profile's random id (a UUID made by the app, not a device id) names the profile a purchase unlocks. | `entitlements.profile_id` |
+| Financial info › Purchase history | **Collected, not shared**, optional (only when the person buys a theme), *App functionality*. The store keeps which theme a Google Play order unlocked (order id and the purchase token's hash only). | website `redeem-play`, `play_purchases` table |
+| Device or other IDs | **Collected, not shared**, optional (only when the person unlocks a theme), *App functionality*. The profile's random id (a UUID made by the app, not a device id) names the profile a purchase unlocks. | `entitlements.profile_id` |
 | SMS and call log › SMS | **Not collected.** Read and processed only on the phone (Google's on-device exemption). | `SmsBridge`, `sms_imports.py` |
 | Messages between your devices | **Not declared**: end-to-end encrypted mail through the Cloudflare relay, which cannot read it (Google's end-to-end encryption exemption). | `sync/journal/cloud.py` |
-| Everything else (location, contacts, photos, audio, health, browsing, crash logs, analytics, personal info) | **Not collected.** No analytics or crash SDK. | `build.gradle.kts` |
+| App info and performance › Crash logs | **Collected, not shared**, optional, *App functionality*. Only if, after a crash, the person taps *Send details*: their own email app sends where the app stopped (error kinds and code lines, never messages, amounts or names), the version and the phone model. Nothing is sent by itself; there is no crash SDK. | `CrashLog.java` |
+| Everything else (location, contacts, photos, audio, health, browsing, analytics, personal info) | **Not collected.** No analytics or crash SDK. | `build.gradle.kts` |
 
 ## Foreground service (dataSync)
 
 | Question | Answer |
 |---|---|
 | Type | `dataSync` (`SyncService`, `AndroidManifest.xml`). |
-| What it does | Only while the person has lent the ledger to their PC, or a pairing is open (never for reminders: those are a periodic job, `ReminderJobService`), Lightning keeps listening on the local network for a few minutes so the PC can hand the ledger back; it shows a notification the whole time and stops itself when nothing needs it or Android's time limit ends it. |
+| What it does | Only while the person has lent the ledger to their PC, or a pairing is open (never for reminders: those are a periodic job, `ReminderJobService`), Lightning keeps listening on the local network for **at most 10 minutes after the person leaves the app** so the PC can pair or hand the ledger back; a hand-back that has already arrived keeps it while it is checked, never past 30 minutes. It shows a notification the whole time (asked for when the pairing or the lending starts) and stops itself as soon as nothing needs it, the time is up, or Android's limit ends it. Later hand-backs wait for the next time Lightning is opened (`lightning_android.background_note`, r64). |
 | Why it cannot wait | The hand-back is started by the person on the PC; if the phone stopped listening, the PC's changes could not return until the phone app is opened again. |
 | What the person sees | A notification saying what it waits for ("Waiting for your PC to pair", or where the ledger is) until it ends. |
 
@@ -116,7 +117,7 @@ short description or graphics; "free" is said once, in the full description.
 
 | Field | English | Arabic |
 |---|---|---|
-| App name | Lightning: Budget & Net Worth | لايتنينج: الميزانية وصافي الثروة |
+| App name (30) | Lightning: Budget & Net Worth | لايتنينج: ميزانية وصافي ثروة |
 | Short description (80) | Reads your bank SMS into a budget for Egypt, private on your phone. No account. | بيقرا رسائل البنك ويعمل ميزانيتك لمصر، على موبايلك ومن غير حساب. |
 | Category | Finance | |
 | Contact email | hello@lightningeg.com | |
@@ -128,7 +129,7 @@ short description or graphics; "free" is said once, in the full description.
 Lightning is a personal finance app for salaried people in Egypt. Every account, dollar, certificate and gram of gold, in one place, on your phone. Allow it to read the SMS your banks send, and every card payment, transfer and salary becomes a transaction to check: no typing. No account to create, no ads and no server holding your money data.
 
 YOUR BANK SMS, READ FOR YOU
-• Bank SMS: allow it and Lightning reads the messages your banks send (CIB, NBE and others) and turns each payment, transfer and salary into a transaction you check before it is saved. It reads only senders with a name or short code, never people's numbers, and the messages never leave your phone.
+• Bank SMS: allow it and Lightning reads the messages your banks send (CIB, NBE and others) and turns each payment, transfer and salary into a transaction you check before it is saved. It reads only senders with a name or short code, never people's numbers, and the messages stay on your own devices (this phone, and a PC you pair with it), never sent to us or anyone else.
 • Import bank statement files, or add a transaction in a few taps.
 • Categories and payees are learned once, then suggested.
 
@@ -145,7 +146,7 @@ SEE ALL YOU OWN
 
 PRIVATE BY DESIGN
 • Your data stays in an encrypted profile on your phone. Lightning never receives it.
-• Optional fingerprint unlock. Amounts are hidden in the recent-apps view.
+• Optional fingerprint unlock. Amounts can be hidden in the recent-apps view.
 • Pair the Lightning app on your Windows PC over your own Wi-Fi and use the same ledger on both.
 • Backups you keep, and a recovery key if you forget your password.
 
@@ -163,7 +164,7 @@ Questions or ideas: hello@lightningeg.com
 لايتنينج تطبيق لإدارة فلوسك، معمول للموظفين في مصر. كل حساب ودولار وشهادة وجرام دهب في مكان واحد، على موبايلك. اسمحله يقرا رسائل البنك، وكل دفعة بالكارت وتحويل ومرتب يبقى حركة تراجعها، من غير ما تكتب حاجة. من غير حساب تعمله، ومن غير إعلانات، ومفيش سيرفر شايل بيانات فلوسك.
 
 رسائل البنك، بتتقري لوحدها
-• رسائل البنك: لو سمحت، لايتنينج بيقرا الرسائل اللي بنوكك بتبعتها (CIB وNBE وغيرهم) ويحوّل كل دفعة وتحويل ومرتب لحركة تراجعها قبل ما تتحفظ. بيقرا بس الرسائل اللي جاية من اسم أو رقم مختصر، عمره ما بيقرا رسائل الناس، والرسائل عمرها ما بتخرج من موبايلك.
+• رسائل البنك: لو سمحت، لايتنينج بيقرا الرسائل اللي بنوكك بتبعتها (CIB وNBE وغيرهم) ويحوّل كل دفعة وتحويل ومرتب لحركة تراجعها قبل ما تتحفظ. بيقرا بس الرسائل اللي جاية من اسم أو رقم مختصر، عمره ما بيقرا رسائل الناس، والرسائل بتفضل على أجهزتك إنت (الموبايل ده، وكمبيوتر تربطه بيه)، وعمرها ما بتتبعت لينا ولا لأي حد.
 • استورد ملفات كشف الحساب من البنك، أو ضيف حركة في كام لمسة.
 • الفئات والأسماء بيتعلمها مرة واحدة، وبعد كده بيقترحها.
 
@@ -180,7 +181,7 @@ Questions or ideas: hello@lightningeg.com
 
 خصوصيتك الأول
 • بياناتك بتفضل في بروفايل متشفّر على موبايلك، ولايتنينج عمره ما بيستلمها.
-• فتح بالبصمة لو حبيت، والمبالغ بتستخبى في شاشة التطبيقات الأخيرة.
+• فتح بالبصمة لو حبيت، وتقدر تخبّي المبالغ في شاشة التطبيقات الأخيرة.
 • اربط موبايلك بتطبيق لايتنينج على الكمبيوتر (ويندوز) على الواي فاي بتاعك، واستخدم نفس السجل على الاتنين.
 • نسخ احتياطية معاك إنت، ومفتاح استرجاع لو نسيت كلمة السر.
 

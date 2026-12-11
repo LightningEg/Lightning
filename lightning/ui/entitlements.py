@@ -231,14 +231,14 @@ def redeem(code: str, *, opener=None) -> str:
         raise UnlockError("Open the profile you want to unlock this on, then try again.")
     code = "".join(code.split()).upper()
     if not (8 <= len(code) <= 64):
-        raise UnlockError("Paste the whole code from your account page.")
+        raise UnlockError("Paste the whole code.")  # never names an outside account (Play payments policy, r64)
     if not conf["keys"] or not conf["redeem_url"].startswith("https://"):
         raise UnlockError("Unlocking opens with the next Lightning update.")
     items = [{"item_id": name, "asset_version": version} for name, version in supported.items()]
     body = {"code": code, "items": items, "profile_id": profile}
     return _exchange(conf["redeem_url"], body, profile, {
         409: "This theme already unlocks 5 profiles. Write to hello@lightningeg.com to free one you no longer use.",
-    }, "That code is used or expired. Get a fresh one from your account page.", opener=opener)
+    }, "That code is used or expired. Ask for a fresh one where you got it.", opener=opener)
 
 
 PLAY_PACKAGE = "com.lightningeg"  # the Play build's package name (the GitHub APK is org.lightning.app)
@@ -297,7 +297,7 @@ def link_profile(code: str, *, opener=None) -> int:
         raise UnlockError("Open the profile you want to unlock this on, then try again.")
     code = "".join(code.split()).upper()
     if not (8 <= len(code) <= 64):
-        raise UnlockError("Paste the whole code from your account page.")
+        raise UnlockError("Paste the whole code.")  # never names an outside account (Play payments policy, r64)
     if not conf.get("link_url", "").startswith("https://"):
         raise UnlockError("Unlocking opens with the next Lightning update.")
     answer = _post(conf["link_url"], {"code": code, "profile_id": profile}, {

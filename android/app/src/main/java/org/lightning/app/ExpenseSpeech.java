@@ -80,7 +80,11 @@ final class ExpenseSpeech {
         if (!id.equals(request)) return;
         request = null;
         if (recognizer != null) {
-            recognizer.destroy();
+            try {
+                recognizer.destroy();
+            } catch (RuntimeException gone) {
+                // r64, 11AH: some phones' recognizer service is already gone ("Service not registered")
+            }
             recognizer = null;
         }
         activity.voiceResult(id, text, reason);

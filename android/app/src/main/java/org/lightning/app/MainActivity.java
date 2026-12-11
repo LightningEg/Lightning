@@ -42,6 +42,7 @@ public final class MainActivity extends Activity {
     static volatile boolean reminderEnabled;
     static volatile Activity current;  // the open window, for bridges that show system sheets (Play Billing, NF-11B3)
     static volatile boolean inFront;  // a window is on screen: the data-sync service is not needed (BT-11AE)
+    private boolean forgetHistory;  // r64, 11AH: Home was opened in place of a form's page; clear Back once it shows
     private static final AtomicBoolean journalSyncRunning = new AtomicBoolean();
     private WebView web;
     private final ExpenseSpeech speech = new ExpenseSpeech(this);
@@ -138,7 +139,11 @@ public final class MainActivity extends Activity {
             finish();
             return;
         }
-        JournalSyncScheduler.schedule(this);
+        try {
+            JournalSyncScheduler.schedule(this);
+        } catch (RuntimeException e) {  // r64, 11AH: the window opens without it rather than not at all
+            Log.w("Lightning", "Could not set up the periodic journal job", e);
+        }
         if (Build.VERSION.SDK_INT >= 33) {
             // Predictive Back (enableOnBackInvokedCallback in the manifest): onBackPressed is not called on API 33+.
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
@@ -146,7 +151,11 @@ public final class MainActivity extends Activity {
         }
         SmsBridge.activity = this;
         RecentsBridge.activity = this;
-        RecentsBridge.apply(this);  // Hide in recent apps, on by default (NF-11B6)
+        try {
+            RecentsBridge.apply(this);  // Hide in recent apps, on by default (NF-11B6)
+        } catch (RuntimeException e) {  // r64, 11AH: the window opens without it rather than not at all
+            Log.w("Lightning", "Could not set up Hide in recent apps", e);
+        }
         current = this;
         BiometricBridge.activity = this;
         FileBridge.activity = this;
@@ -238,6 +247,15 @@ public final class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                try {
+                    return route(view, request);
+                } catch (RuntimeException e) {
+                    caught("shouldOverrideUrlLoading", e);
+                    return true;  // nothing opened
+                }
+            }
+
+            private boolean route(WebView view, WebResourceRequest request) {
                 Uri target = request.getUrl();
                 if ("lightning-voice".equals(target.getScheme())) {
                     if (request.isForMainFrame() && request.hasGesture() && view.getUrl() != null
@@ -263,6 +281,18 @@ public final class MainActivity extends Activity {
 
             @Override
             public void onPageFinished(WebView view, String finishedUrl) {
+                try {
+                    finished(view, finishedUrl);
+                } catch (RuntimeException e) {
+                    caught("onPageFinished", e);
+                }
+            }
+
+            private void finished(WebView view, String finishedUrl) {
+                if (forgetHistory && !failedNow && ours(Uri.parse(finishedUrl))) {  // Home, or where it led
+                    forgetHistory = false;
+                    view.clearHistory();  // Home after a form's page: Back now leaves, as from Home (C03.4)
+                }
                 if (ours(Uri.parse(finishedUrl))) {
                     checkReminders();
                     readBarColours(view);
@@ -280,17 +310,32 @@ public final class MainActivity extends Activity {
             public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
                 Log.w("Lightning", "The page's renderer stopped (" + (detail.didCrash() ? "crashed" : "closed by Android")
                         + "): opening the page again");
-                rebuild(view);
+                try {
+                    rebuild(view);
+                } catch (RuntimeException e) {
+                    caught("onRenderProcessGone", e);
+                }
                 return true;
             }
 
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-                if (request.isForMainFrame() && ours(request.getUrl())) {
+                try {
+                    if (!request.isForMainFrame() || !ours(request.getUrl())) return;
                     failedNow = true;
                     view.stopLoading();
+                    if (formAnswer(error)) {
+                        // r64, 11AH: Back reached a page that answered a form (a new profile's recovery key, a wrong
+                        // password); Android keeps no copy of it and will not send the form again. The server is
+                        // fine, so the "starting again" screen would wait for ever: Home instead.
+                        forgetHistory = true;  // else Back from Home would land on that page again
+                        home();
+                        return;
+                    }
                     showTrouble();
                     checkServer("page did not load");
+                } catch (RuntimeException e) {
+                    caught("onReceivedError", e);
                 }
             }
         });
@@ -303,7 +348,7 @@ public final class MainActivity extends Activity {
                 pendingFiles = callback;
                 try {
                     startActivityForResult(params.createIntent(), REQUEST_FILES);
-                } catch (android.content.ActivityNotFoundException none) {
+                } catch (RuntimeException none) {  // no picker on this phone, or it refused: the field stays empty
                     pendingFiles = null;
                     callback.onReceiveValue(null);
                     return false;
@@ -327,6 +372,20 @@ public final class MainActivity extends Activity {
     }
 
     /** SafetyNet: after an error on the screen's thread, the open window goes back to Home (BT-11AE). */
+    /** Chrome's own code calls the WebView callbacks, so an error there would end the app where the safety net cannot
+     *  catch it (r64, 11AH): it is recorded like one the net caught, and the page goes Home. */
+    private void caught(String where, RuntimeException error) {
+        Log.e("Lightning", "Recovered in " + where, error);
+        CrashLog.record(this, Thread.currentThread(), error, "Recovered: " + where);
+        if (root != null) root.post(this::home);
+    }
+
+    /** A main-frame load Android refused because the page answered a form: net::ERR_CACHE_MISS. */
+    static boolean formAnswer(WebResourceError error) {
+        CharSequence what = Build.VERSION.SDK_INT >= 23 ? error.getDescription() : null;
+        return what != null && what.toString().contains("ERR_CACHE_MISS");
+    }
+
     static void backHome() {
         if (current instanceof MainActivity) ((MainActivity) current).home();
     }
@@ -625,11 +684,20 @@ public final class MainActivity extends Activity {
             // NF-3AU4: the daily closed-app job follows the reminder preference the open profile reports.
             if (result.enabled) ClosedReminderJobService.schedule(this);
             else if (result.sessionAvailable) ClosedReminderJobService.cancel(this);
-            if (result.enabled) runOnUiThread(this::askForNotifications);
+            // r64, 11AG: the notification that says the phone is listening for the PC needs this permission too,
+            // so it is asked when a pairing is open or the ledger is lent, while the person is here doing it.
+            String listening = "";
+            try {
+                listening = Python.getInstance().getModule("lightning_android").callAttr("background_note").toString();
+            } catch (Throwable ignored) {
+                // not known now: the next poll asks again
+            }
+            if (result.enabled || !listening.isEmpty()) runOnUiThread(this::askForNotifications);
         }, "lightning-reminders").start();
     }
 
-    /** NF-11B6: Android's notification question in context, once, the first time a reminder is on. */
+    /** NF-11B6: Android's notification question in context, once: the first time a reminder is on, or a pairing or a
+     *  lent ledger needs the listening notification (r64, 11AG). */
     private void askForNotifications() {
         if (Build.VERSION.SDK_INT < 33
                 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return;

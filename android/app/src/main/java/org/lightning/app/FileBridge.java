@@ -59,23 +59,28 @@ public final class FileBridge {
             waiting = null;
         }
         if (file == null) return;
-        boolean saved = false;
-        if (target != null) {
-            try (InputStream in = new FileInputStream(file);
-                 OutputStream out = current.getContentResolver().openOutputStream(target, "w")) {
-                if (out != null) {
-                    byte[] buffer = new byte[64 * 1024];
-                    for (int read; (read = in.read(buffer)) > 0; ) out.write(buffer, 0, read);
-                    saved = true;
+        // r64, 11AH: copied on a worker, so a slow place (a cloud folder) never freezes the screen, and any error from
+        // the place's app says "not saved" instead of closing Lightning.
+        final File kept = file;
+        new Thread(() -> {
+            boolean saved = false;
+            if (target != null) {
+                try (InputStream in = new FileInputStream(kept);
+                     OutputStream out = current.getContentResolver().openOutputStream(target, "w")) {
+                    if (out != null) {
+                        byte[] buffer = new byte[64 * 1024];
+                        for (int read; (read = in.read(buffer)) > 0; ) out.write(buffer, 0, read);
+                        saved = true;
+                    }
+                } catch (IOException | RuntimeException e) {
+                    saved = false;
                 }
-            } catch (IOException | SecurityException e) {
-                saved = false;
             }
-        }
-        file.delete();
-        String said = saved ? (arabic ? "اتحفظ." : "Saved.")
-                : target == null ? (arabic ? "متحفظش." : "Not saved.")
-                : (arabic ? "الملف متحفظش. جرّب مكان تاني." : "Could not save the file. Try another place.");
-        Toast.makeText(current, said, Toast.LENGTH_SHORT).show();
+            kept.delete();
+            String said = saved ? (arabic ? "اتحفظ." : "Saved.")
+                    : target == null ? (arabic ? "متحفظش." : "Not saved.")
+                    : (arabic ? "الملف متحفظش. جرّب مكان تاني." : "Could not save the file. Try another place.");
+            current.runOnUiThread(() -> Toast.makeText(current.getApplicationContext(), said, Toast.LENGTH_SHORT).show());
+        }, "lightning-file-save").start();
     }
 }

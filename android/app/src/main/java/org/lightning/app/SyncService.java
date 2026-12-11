@@ -12,16 +12,20 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 import com.chaquo.python.Python;
 
 /** Keeps Lightning listening for the PC while the app is in the background and the ledger is away or a pairing is
- *  open. Shows that it does; stops itself once nothing needs it, or when Android's time limit ends it. */
+ *  open, for ten minutes after leaving the app (a hand-back already arriving, up to thirty: background_note decides,
+ *  r64 11AG). Shows that it does; stops itself once nothing needs it, or when Android's time limit ends it. */
 public final class SyncService extends Service {
     private static final String CHANNEL = "sync";
     private static final String STOP = "org.lightning.app.SYNC_STOP";
     private static volatile boolean running;
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private long startedAt;
+    private int lastStart;  // the newest start: a stop ends the service only if no newer start is on its way  // when this listening began (elapsed time): background_note ends it after its minutes
 
     /** The window is back (BT-11AE). A stop sent as a command runs after any start already on its way, so the service
      *  has called startForeground first; stopService could end it before that, which Android punishes by closing the
@@ -52,6 +56,7 @@ public final class SyncService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        lastStart = startId;
         if (Build.VERSION.SDK_INT >= 26) {
             getSystemService(NotificationManager.class).createNotificationChannel(
                     new NotificationChannel(CHANNEL, "Your ledger and your PC", NotificationManager.IMPORTANCE_LOW));
@@ -71,9 +76,10 @@ public final class SyncService extends Service {
             // BT-11AE: Android refused (a start from the background, or Android 15's daily data-sync time is used up).
             // The PC hands back the next time Lightning is open here; closing the app would help nobody.
             Log.w("Lightning", "The data-sync service could not start", refused);
-            stopSelf();
+            stopSelfResult(startId);
             return START_NOT_STICKY;
         }
+        if (startedAt == 0) startedAt = SystemClock.elapsedRealtime();
         handler.removeCallbacksAndMessages(null);
         handler.post(this::check);
         return START_NOT_STICKY;
@@ -83,8 +89,9 @@ public final class SyncService extends Service {
     private void check() {
         new Thread(() -> {
             String note;
+            long minutes = (SystemClock.elapsedRealtime() - startedAt) / 60_000;
             try {
-                note = Python.getInstance().getModule("lightning_android").callAttr("background_note").toString();
+                note = Python.getInstance().getModule("lightning_android").callAttr("background_note", minutes).toString();
             } catch (Throwable error) {
                 note = "";
             }
@@ -101,9 +108,10 @@ public final class SyncService extends Service {
     }
 
     private void finish() {
+        startedAt = 0;
         handler.removeCallbacksAndMessages(null);
         stopForeground(STOP_FOREGROUND_REMOVE);
-        stopSelf();
+        stopSelfResult(lastStart);  // r64: a start queued meanwhile keeps it, so it is never ended before startForeground
     }
 
     @Override

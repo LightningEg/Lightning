@@ -57,7 +57,8 @@ dependencies {
 // uses the checked-out sources.
 val sharedPython = layout.buildDirectory.dir("shared-python").get().asFile
 sync {
-    from("../../lightning") { into("lightning"); exclude("**/__pycache__/**") }
+    // The Windows window and its self-updater stay out of the phone (Play's device and network abuse policy, r64).
+    from("../../lightning") { into("lightning"); exclude("**/__pycache__/**", "desktop/**") }
     from("../../tests/fixtures/roundtrip") { into("roundtrip_fixture") }
     into(sharedPython)
 }
