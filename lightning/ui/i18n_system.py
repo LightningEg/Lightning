@@ -1302,6 +1302,7 @@ ROUTES = {
     "Enter a price per unit or the total received.": "لازم كتابة سعر الوحدة أو إجمالي المستلم.",
     "Enter the total received or a price per unit.": "لازم كتابة إجمالي المستلم أو سعر الوحدة.",
     "Answer the phone's question, then come back here.": "جاوب على سؤال الموبايل، وبعدين ارجع هنا.",
+    "Android will not ask again: in App info, open Permissions › SMS › Allow, then come back here.": "أندرويد مش هيسأل تاني: من معلومات التطبيق افتح الأذونات › الرسائل › سماح، وبعدين ارجع هنا.",
     "Check each row, then post them.": "راجع كل صف، وبعدين سجّلهم.",
     "One or more selected value updates no longer exist. Refresh the page and select again.": "واحدة أو أكتر من إعادات التقييم المحددة مبقتش موجودة. لازم تحديث الصفحة والاختيار تاني.",
     "Saved {a}. Ownership in {b} is updated.": "اتحفظ {a}. الملكية في {b} اتحدّثت.",

@@ -221,6 +221,9 @@ def test_the_phone_app_asks_then_reads_in_to_review(tmp_path):
         assert main.index("never from people") < main.index("Allow reading SMS") < main.index('name="messages"')
         phone.post("/sms/allow", data={"__session": token(page, "__session")})
         assert source.asked == 1
+        source.request = lambda: "settings"  # refused twice: Android opened App info instead (r64, 11AI)
+        again = phone.post("/sms/allow", data={"__session": token(page, "__session")})
+        assert "Android will not ask again" in again.text and "Permissions" in again.text
         source.state = "granted"
         phone.get("/")   # opening Home reads what arrived (3AY6); the waiting message is then a To review card (3AY8)
         review = phone.get("/activity?tab=review").text

@@ -97,7 +97,8 @@ class AndroidSms:
         return str(self.bridge.permission())
 
     def request(self):
-        self.bridge.request()
+        """"asked" (the phone's question) or "settings" (Android no longer asks: its App info opened instead)."""
+        return str(self.bridge.request())
 
     def since(self, after_ms):
         import json
@@ -279,21 +280,31 @@ class AndroidBiometric:
         self.bridge.deleteKey(profile_id)
 
 
-def background_note():
-    """What the notification says while the phone must keep listening (pairing, or the ledger is away), or ""
-    when it may sleep."""
-    from lightning.runtime.devices import home_state_line
+LISTEN_MINUTES = 10      # r64, 11AG: after leaving the app, the PC has this long to pair or hand the ledger back
+HAND_BACK_MINUTES = 30   # a hand-back that has arrived keeps the listener while it is checked, then it ends too
 
-    if _devices is None or _devices.server is None:
+
+def background_note(minutes=0):
+    """What the notification says while the phone must keep listening (pairing, or the ledger is away), or ""
+    when it may sleep. `minutes` is how long the listener has run: Play's dataSync type is for a transfer the person
+    is waiting on, so after LISTEN_MINUTES only an arriving hand-back keeps it, and nothing past HAND_BACK_MINUTES.
+    A copy that needs repair has nothing to move. The PC hands back the next time Lightning is open here."""
+    from lightning.runtime.devices import home_state_line
+    from lightning.sync.state import HomeState
+
+    if _devices is None or _devices.server is None or minutes >= HAND_BACK_MINUTES:
         return ""
     desk = _devices.desk
-    if desk is not None and desk.pending is not None and not desk.pending.paired_name:
+    if minutes < LISTEN_MINUTES and desk is not None and desk.pending is not None and not desk.pending.paired_name:
         return "Waiting for your PC to pair"
     for node in _devices.home_nodes():
         try:
+            state = node.model.state
+            if state is HomeState.NEEDS_REPAIR or (minutes >= LISTEN_MINUTES and state is not HomeState.RETURN_RECEIVED):
+                continue
             line = home_state_line(node)
-        except Exception:  # noqa: BLE001 - an unreadable record still needs the listener
-            line = "Checking where your ledger is"
+        except Exception:  # noqa: BLE001 - an unreadable record still needs the listener, for a while
+            line = "Checking where your ledger is" if minutes < LISTEN_MINUTES else ""
         if line:
             return line
     return ""

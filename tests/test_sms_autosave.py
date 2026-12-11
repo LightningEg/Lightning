@@ -221,3 +221,14 @@ def test_phone_links_the_sms_to_the_chosen_entry(c, known):
     phone.post(f"/sms/review/{batch}/{row['_import_row_id']}", data={"link": typed.id, "__session": token})
     assert c.bank_imports.summary(batch)["linked"] == 1
     assert len(_posted(c, account.id)) == 1
+
+
+def test_a_message_another_app_shares_in_waits_for_review(c, known):
+    """r64: any app can hand Lightning a text, so a shared message is never saved by itself, even one a bank
+    pattern reads with a known card ending; the same text from the bank's sender in the inbox still saves."""
+    from lightning.sms_imports import SHARED
+    cib, _ = known
+    result = c.sms_imports.read([(SHARED, NBE_UBER[1], NBE_UBER[2])])
+    assert result["saved"] == 0 and c.sms_imports.saved() == []
+    _, rows = c.bank_imports.preview(result["staged"][cib.id])
+    assert [r["Counterparty"] for r in rows if r["_status"] == "REVIEW"] == ["Uber"]

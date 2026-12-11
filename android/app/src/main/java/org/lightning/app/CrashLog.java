@@ -53,11 +53,31 @@ final class CrashLog {
         try (FileOutputStream out = new FileOutputStream(target, append)) {
             String text = what + "\nLightning " + version + " · Android " + Build.VERSION.RELEASE + " (API "
                     + Build.VERSION.SDK_INT + ") · " + Build.MANUFACTURER + " " + Build.MODEL + "\n" + "Thread: "
-                    + thread.getName() + " · " + new java.util.Date() + "\n\n" + Log.getStackTraceString(error) + "\n\n";
+                    + thread.getName() + " · " + new java.util.Date() + "\n\n" + where(error) + "\n";
             out.write(text.getBytes(StandardCharsets.UTF_8));
         } catch (Throwable ignored) {
             // nothing more can be done while the process ends
         }
+    }
+
+    /** Where it stopped: each error's kind and its frames (Python's too, as Chaquopy adds them), never its
+     *  message, which can hold a value from the person's data (r64: the Data safety answer rests on this). A
+     *  Python error keeps only its type, the word before the colon. */
+    static String where(Throwable error) {
+        StringBuilder out = new StringBuilder();
+        java.util.Set<Throwable> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (Throwable e = error; e != null && seen.add(e); e = e.getCause()) {
+            out.append(e == error ? "" : "Caused by: ").append(e.getClass().getName());
+            String message = e.getMessage();
+            if (e.getClass().getName().startsWith("com.chaquo.python") && message != null) {
+                String kind = message.split(":", 2)[0].trim();
+                if (kind.matches("[A-Za-z_][A-Za-z0-9_.]{0,80}")) out.append(" (").append(kind).append(")");
+            }
+            out.append("\n");
+            StackTraceElement[] frames = e.getStackTrace();
+            for (int i = 0; i < Math.min(frames.length, 40); i++) out.append("\tat ").append(frames[i]).append("\n");
+        }
+        return out.toString();
     }
 
     /** At the next start: "Lightning hit a problem last time. Send the details?" once, then the file is gone. */

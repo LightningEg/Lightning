@@ -39,6 +39,7 @@ SAVED_KEY = "sms_saved"                # the last MAX_SAVED messages that saved 
 SAVE_MODE_KEY = "sms_save_mode"
 SAVE_MODES = ("review", "classified", "known")
 MAX_SAVED = 30
+SHARED = "Shared"  # the sender of a message another app shared in: it can be anyone, so it is reviewed, never auto-saved
 QUIET_AFTER = 2                        # dismissing this many of a sender's unreadable messages quiets it
 MAX_UNREAD = 200
 OVERLAP_MS = 10 * 60 * 1000            # the inbox is re-read this far before the cursor: late arrivals are not lost
@@ -476,6 +477,7 @@ class SmsImportService:
         unread = self._json(UNREAD_KEY, [])
         banks = set(self._json(BANK_SENDERS_KEY, []))
         quiet = self.quiet_senders()
+        shared: set[int] = set()  # rows another app handed in: always reviewed, never saved by themselves (r64)
         for sender, text, received, *extra in messages:
             fp = fingerprint(text)
             mark = f"{fp}@{extra[0]}" if extra and extra[0] is not None else fp
@@ -516,9 +518,11 @@ class SmsImportService:
                 waiting.append(_to_json(found))
             else:
                 by_account.setdefault(account_id, []).append(found)
+                if sender == SHARED:
+                    shared.add(id(found))
         with self.db.transaction():
             transfers = self._pair_transfers(by_account, unread)
-            staged = {account_id: self._stage(account_id, rows, transfers) for account_id, rows in by_account.items()
+            staged = {account_id: self._stage(account_id, rows, transfers, shared) for account_id, rows in by_account.items()
                       if rows}
             saved = self._save_sure(staged)
             self.settings.set(SEEN_KEY, json.dumps(seen[-MAX_SEEN:]))
@@ -538,7 +542,7 @@ class SmsImportService:
         # The inbox cursor follows actual device receipts, even when the profile's business day is pinned.
         # An explicitly supplied replay/test clock still controls both shared messages and the first look.
         inbox_now = now or wall_now()
-        messages = [("Shared", text, received_now) for text in source.take_shared() if text and text.strip()]
+        messages = [(SHARED, text, received_now) for text in source.take_shared() if text and text.strip()]
         newest = None
         if source.permission() == "granted":
             stored = self.settings.get(LAST_READ_KEY)
@@ -811,7 +815,8 @@ class SmsImportService:
                                        "Dismiss it once that transfer is posted; enter it only if it was not one."})
         return paired
 
-    def _stage(self, account_id: int, rows: list[SmsTransaction], transfers: dict[int, str] | None = None) -> int:
+    def _stage(self, account_id: int, rows: list[SmsTransaction], transfers: dict[int, str] | None = None,
+               shared: set[int] = frozenset()) -> int:
         out = io.StringIO()
         writer = csv.writer(out)
         writer.writerow(["Date", "Amount", "Counterparty", "Category", "Notes", "Reference", "Message", "Read", "Foreign", "SMS kind"])
@@ -832,7 +837,7 @@ class SmsImportService:
             elif row.kind == "salary":
                 category = "Salary"
             writer.writerow([row.when[:10], format(row.signed, "f"), counterparty, category, notes, row.reference, row.text,
-                             "sure" if row.sure else "check", row.paid, row.kind])
+                             "sure" if row.sure and id(row) not in shared else "check", row.paid, row.kind])
         batch_id, _ = self.bank_imports.stage(account_id, f"SMS {app_now():%Y-%m-%d %H:%M}",
                                               out.getvalue().encode("utf-8"))
         return batch_id

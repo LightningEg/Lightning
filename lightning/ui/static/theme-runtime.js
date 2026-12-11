@@ -36,8 +36,11 @@
     setTimeout(() => sweep.remove(), 2000);
   }
   // A theme being tried opens the unlock panel and points "See prices" at that theme (an id from the registry only).
+  // In the Play build its Buy row is shown instead, and the code field stays closed (Play's payments policy, r64).
   function showUnlock(id) {
     const meta = themes.find(theme => theme.id === id);
+    const offer = meta && document.querySelector('[data-play-offer="' + meta.id + '"]');  // a registry id: letters and dashes
+    if (offer && offer.scrollIntoView) { offer.scrollIntoView({ block: 'center', behavior: still() ? 'auto' : 'smooth' }); return; }
     const details = document.querySelector('details.theme-unlock');
     if (!meta || !details) return;
     details.open = true;
@@ -81,7 +84,8 @@
         if (version !== writeVersion) return;
         const status = document.querySelector('[data-theme-status]');
         const message = error && error.trying
-          ? 'Trying it for this session. Unlock it below to keep it.'
+          ? (document.querySelector('[data-play-offer]') ? 'Trying it for this session. Buy it below to keep it.'
+            : 'Trying it for this session. Unlock it below to keep it.')
           : 'Theme applied for this session; could not save on this device.';
         if (status) status.textContent = tr(message);
         if (error && error.trying) showUnlock(next);

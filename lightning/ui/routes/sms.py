@@ -131,16 +131,20 @@ async def saving(request: Request):
     return redirect("/sms", "Saved.")
 
 
+SETTINGS_SAID = "Android will not ask again: in App info, open Permissions › SMS › Allow, then come back here."
+
+
 @router.post("/allow")
 async def allow(request: Request):
     """After the owner read what is read and why: the phone's own permission question."""
     source = phone_source(request)
-    if source is not None:
-        source.request()
+    asked = source.request() if source is not None else None
     form = await request.form()
+    said = (SETTINGS_SAID if asked == "settings"  # refused before: Android opened Lightning's App info (r64, 11AI)
+            else "Answer the phone's question, then come back here.")
     if form.get("return_to") == "/start/phone":  # setup's step 6 (IV-11N2)
-        return redirect("/start/phone", "Answer the phone's question, then come back here.")
-    return redirect("/sms", "Answer the phone's question, then come back here.")
+        return redirect("/start/phone", said)
+    return redirect("/sms", said)
 
 
 @router.post("/paste")

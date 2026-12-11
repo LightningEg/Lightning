@@ -76,11 +76,12 @@ def test_settings_offers_hide_in_recent_apps_on_by_default(tmp_path):
 def test_recents_are_blank_and_notifications_are_asked_in_context():
     bridge = (JAVA / 'RecentsBridge.java').read_text()
     assert 'setRecentsScreenshotEnabled(!hide)' in bridge and 'FLAG_SECURE' in bridge
-    assert 'getBoolean(KEY, true)' in bridge  # on by default
+    # on by default from Android 13; before it FLAG_SECURE blacks out screenshots and recordings (owner, r64)
+    assert 'getBoolean(KEY, ON_BY_DEFAULT)' in bridge and 'ON_BY_DEFAULT = Build.VERSION.SDK_INT >= 33;' in bridge
     assert 'RecentsBridge.apply(this)' in MAIN
     create = MAIN[MAIN.index('public void onCreate'):MAIN.index('private void show(')]
     assert 'POST_NOTIFICATIONS' not in create  # never at first start
-    assert 'if (result.enabled) runOnUiThread(this::askForNotifications)' in MAIN
+    assert 'if (result.enabled || !listening.isEmpty()) runOnUiThread(this::askForNotifications)' in MAIN
 
 
 def test_reminders_never_start_the_data_sync_service():
@@ -153,7 +154,7 @@ def test_the_app_does_not_close_when_android_takes_its_parts_away():
     sync = (JAVA / 'SyncService.java').read_text()
     command = sync[sync.index('public int onStartCommand'):sync.index('/** Every minute')]
     assert command.index('STOP.equals(intent.getAction())') < command.index('startForeground(')
-    assert 'catch (RuntimeException refused)' in command and 'stopSelf();' in command
+    assert 'catch (RuntimeException refused)' in command and 'stopSelfResult(startId);' in command
     assert 'MainActivity.inFront' in sync, 'a start that arrives after the window is back stops itself'
     # The window's WebView goes with it.
     destroy = MAIN[MAIN.index('protected void onDestroy'):MAIN.index('private void checkReminders')]
@@ -180,6 +181,9 @@ def test_a_crash_leaves_a_trace_the_person_can_send():
     assert 'getFilesDir()' in crash and 'previous.uncaughtException' in crash, 'kept privately, then Android closes'
     assert 'CrashLog.offer(this);' in MAIN
     assert 'java.nio.file' not in crash, 'minSdk 24: java.nio.file is API 26'
+    # r64: the file the person may email holds where it stopped, never an error's message (it can carry their data)
+    assert 'getStackTraceString' not in crash and '+ where(error) +' in crash and 'getMessage()' in crash
+    assert crash.count('getMessage()') == 1 and 'split(":", 2)[0]' in crash, 'only a Python error kind is kept'
 
 
 def test_a_resized_or_restyled_window_is_not_rebuilt():
@@ -222,3 +226,52 @@ def test_the_bars_are_coloured_only_once_the_window_has_its_view():
     assert paint.index('window.getDecorView();') < paint.index('window.getInsetsController()')
     apply = bars[bars.index('void apply(int top, int bottom)'):bars.index('private void paintBars')]
     assert 'catch (RuntimeException styling)' in apply, 'the bars are cosmetic: never a reason to close the app'
+
+
+def test_back_to_a_form_answer_opens_home_instead_of_waiting():
+    """r64, 11AH: Back onto a page that answered a form (a new profile's recovery key) fails with ERR_CACHE_MISS; the
+    server is fine, so Home opens and Back's history is cleared, instead of "starting again" spinning for ever."""
+    assert 'what.toString().contains("ERR_CACHE_MISS")' in MAIN
+    error = MAIN[MAIN.index('public void onReceivedError('):MAIN.index('public void onReceivedError(') + 1400]
+    assert error.index('if (formAnswer(error))') < error.index('showTrouble();') and 'home();' in error
+    assert 'forgetHistory = true;' in error and 'view.clearHistory();' in MAIN
+
+
+def test_the_webviews_callbacks_never_end_the_app():
+    """r64, 11AH: Chrome calls these from its own code, where the safety net cannot catch; each records and goes Home."""
+    for callback in ('shouldOverrideUrlLoading(', 'onPageFinished(', 'onReceivedError(', 'onRenderProcessGone('):
+        body = MAIN[MAIN.index('public ' + ('boolean ' if 'Url' in callback or 'Render' in callback else 'void ')
+                               + callback):][:1500]
+        assert 'catch (RuntimeException e)' in body and 'caught("' in body, callback
+    assert 'CrashLog.record(this, Thread.currentThread(), error, "Recovered: " + where)' in MAIN
+    files = (JAVA / 'FileBridge.java').read_text()
+    assert '"lightning-file-save"' in files and 'IOException | RuntimeException' in files, 'copied off the screen thread'
+    assert 'catch (RuntimeException gone)' in (JAVA / 'ExpenseSpeech.java').read_text()
+
+
+def test_the_sync_service_stops_only_for_its_newest_start_and_after_its_minutes():
+    """r64, 11AG: a stop never ends a service whose newer start still has to call startForeground; the listener says
+    how long it has run, and background_note ends it."""
+    sync = (JAVA / 'SyncService.java').read_text()
+    assert 'stopSelfResult(lastStart)' in sync and 'lastStart = startId;' in sync
+    assert 'callAttr("background_note", minutes)' in sync and 'SystemClock.elapsedRealtime()' in sync
+    assert '!listening.isEmpty()) runOnUiThread(this::askForNotifications)' in MAIN, 'its notification is asked for'
+
+
+def test_android_stops_asking_for_sms_so_app_info_opens():
+    """r64, 11AI: refused twice, Android answers at once without asking; the button then opens Lightning's App info."""
+    sms = (JAVA / 'SmsBridge.java').read_text()
+    assert 'shouldShowRequestPermissionRationale(Manifest.permission.READ_SMS)' in sms
+    assert 'ACTION_APPLICATION_DETAILS_SETTINGS' in sms and 'return "settings";' in sms
+
+
+def test_the_phone_carries_no_windows_updater():
+    """r64: Play's device and network abuse policy: the Play build holds no self-updating code, and nothing else in
+    Lightning imports the desktop package it leaves out."""
+    gradle = (JAVA.parents[5] / 'build.gradle.kts').read_text()
+    assert 'exclude("**/__pycache__/**", "desktop/**")' in gradle
+    lightning = JAVA.parents[7] / 'lightning'
+    for path in lightning.rglob('*.py'):
+        if 'desktop' not in path.relative_to(lightning).parts:
+            text = path.read_text(encoding='utf-8')
+            assert 'lightning.desktop' not in text and 'from .desktop' not in text and 'from ..desktop' not in text, path

@@ -96,3 +96,31 @@ def test_two_windows_starting_at_once_share_one_server(tmp_path, monkeypatch):
     finally:
         if phone._host is not None:
             phone._host.stop()
+
+
+def test_the_listener_for_the_pc_ends_after_its_minutes(monkeypatch):
+    """r64, 11AG: Play's dataSync type is for a transfer the person waits on. A pairing or a lent ledger keeps the
+    listener ten minutes after leaving the app; a hand-back that has arrived, thirty; a copy needing repair, none."""
+    from types import SimpleNamespace
+
+    import lightning.runtime.devices as devices
+    from lightning.sync.state import HomeState
+    monkeypatch.syspath_prepend(str(ROOT / "android" / "app" / "src" / "main" / "python"))
+    sys.modules.pop("lightning_android", None)
+    phone = importlib.import_module("lightning_android")
+    monkeypatch.setattr(devices, "home_state_line", lambda node: f"line {node.model.state}")
+
+    def with_nodes(*states, pairing=False):
+        pending = SimpleNamespace(paired_name="") if pairing else None
+        nodes = [SimpleNamespace(model=SimpleNamespace(state=s)) for s in states]
+        monkeypatch.setattr(phone, "_devices", SimpleNamespace(server=object(), desk=SimpleNamespace(pending=pending),
+                                                               home_nodes=lambda: nodes))
+
+    with_nodes(pairing=True)
+    assert phone.background_note() == "Waiting for your PC to pair" and phone.background_note(10) == ""
+    with_nodes(HomeState.LENT)
+    assert phone.background_note(9) == "line LENT" and phone.background_note(10) == ""
+    with_nodes(HomeState.NEEDS_REPAIR)
+    assert phone.background_note() == ""  # nothing to move
+    with_nodes(HomeState.RETURN_RECEIVED)
+    assert phone.background_note(29) == "line RETURN_RECEIVED" and phone.background_note(30) == ""

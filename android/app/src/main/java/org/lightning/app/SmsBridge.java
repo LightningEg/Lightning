@@ -36,10 +36,28 @@ public final class SmsBridge {
                 ? "granted" : "not_granted";
     }
 
-    public static void request() {
+    /** The phone's question, or, once Android stops asking (refused twice, or "Don't ask again"), Lightning's App
+     *  info, where SMS is turned on by hand (r64, 11AI: the declaration's reviewer tries refusing). Returns which. */
+    public static String request() {
         Activity current = activity;
-        if (current == null) return;
+        if (current == null) return "unavailable";
+        android.content.SharedPreferences prefs = current.getSharedPreferences("lightning-privacy", Activity.MODE_PRIVATE);
+        boolean askedBefore = prefs.getBoolean("asked_sms", false);
+        if (askedBefore && !current.shouldShowRequestPermissionRationale(Manifest.permission.READ_SMS)) {
+            current.runOnUiThread(() -> {
+                try {
+                    current.startActivity(new android.content.Intent(
+                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            android.net.Uri.fromParts("package", current.getPackageName(), null)));
+                } catch (RuntimeException none) {
+                    current.requestPermissions(new String[]{Manifest.permission.READ_SMS}, REQUEST_SMS);
+                }
+            });
+            return "settings";
+        }
+        prefs.edit().putBoolean("asked_sms", true).apply();
         current.runOnUiThread(() -> current.requestPermissions(new String[]{Manifest.permission.READ_SMS}, REQUEST_SMS));
+        return "asked";
     }
 
     /** The inbox after `afterMs` from senders that are not people, oldest first, as JSON [[sender, body, receivedMs], …]. */

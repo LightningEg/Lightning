@@ -197,3 +197,26 @@ def test_the_play_build_says_one_purchase_covers_every_profile(tmp_path):
         assert "every profile on this Google account wears it" in page
     finally:
         browser.__exit__(None, None, None)
+
+
+def test_a_play_that_does_not_answer_is_said_once(tmp_path):
+    """r64: with no price from Play (products not active for the account, or Play signed out), the reviewer reads one
+    quiet line, not the same sentence under every theme."""
+    browser = _phone(tmp_path, FakePlay(prices={}))
+    try:
+        page = browser.get("/settings").text
+        assert page.count("Google Play is not answering") == 1 and "data-play-offer" not in page
+    finally:
+        browser.__exit__(None, None, None)
+
+
+def test_trying_a_theme_in_the_play_build_points_at_buy_not_a_code():
+    """r64 (Play's payments policy): a paid theme being tried shows its Play Buy row; the unlock-code field, which
+    takes website codes, stays closed, and its error names no outside account."""
+    js = (Path(__file__).parents[1] / "lightning/ui/static/theme-runtime.js").read_text(encoding="utf-8")
+    unlock = js[js.index("function showUnlock("):js.index("function apply(")]
+    assert unlock.index("[data-play-offer=") < unlock.index("details.open = true") and "return; }" in unlock
+    assert "'Trying it for this session. Buy it below to keep it.'" in js
+    source = (Path(__file__).parents[1] / "lightning/ui/entitlements.py").read_text(encoding="utf-8")
+    redeem = source[source.index("def redeem("):source.index("def redeem_play(")]
+    assert "account page" not in redeem, "the code field's answers name no outside account"
