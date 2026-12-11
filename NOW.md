@@ -2,7 +2,7 @@
 
 ## Claimed
 
-Reserved codes: none
+Reserved codes: r64, 11AG, 11AH, 11AI (claude/play-reviewer-audit, the Google-reviewer audit)
 
 | Who | Work | Files | Since |
 |---|---|---|---|
