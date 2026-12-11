@@ -2,6 +2,22 @@
 
 What changed in each version, in plain words. Generated from `ai/changelog/` by `python tools/release_notes.py`; do not edit by hand. The full detail for each version is in the same folder.
 
+## 2.4.1 · 2026-12-11
+
+**Capture**
+
+- A new phone profile is offered to read your bank SMS on its first screen, so payments are recorded without typing.
+
+**Everywhere**
+
+- The phone app no longer closes by itself when the phone is low on memory, the screen is resized or a background sync is cut short; if it ever does, it offers to send us the details next time.
+- If something goes wrong on the phone, Lightning goes back to Home instead of closing, and every Play build is now tried on Android 14 and 16 before it is uploaded.
+- Lightning 2.4 closed at once on Android 16 phones; it opens again.
+
+**Reach**
+
+- The phone app tells you plainly that bank SMS stay on your own devices, never spins for ever after Back, and helps you allow SMS reading after refusing it twice.
+
 ## 2.4.0 · 2026-12-05
 
 **Capture**
