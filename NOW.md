@@ -2,7 +2,7 @@
 
 ## Claimed
 
-Reserved codes: none
+Reserved codes: r63, 11AE, 11AF (Claude, Play rejection of 1344)
 
 | Who | Work | Files | Since |
 |---|---|---|---|
