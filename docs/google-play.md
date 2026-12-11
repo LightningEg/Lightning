@@ -6,18 +6,22 @@ page alone. The plan is NF-11B (done); the audit behind it is
 
 ## SMS: the Permissions Declaration (READ_SMS)
 
-Owner, 2026-11-09: declare it from the first release.
+Owner, 2026-11-09: declare it from the first release. Google rejected the first declaration with version 1344
+(2026-12-11, [r63](../issues/11-phone-ux/r63-play-rejection-1344/report.md)): the video did not show the feature
+working, and our text called paste and Share an alternative, while the exception holds only where "there's currently
+no alternative method". Owner, 2026-12-11: fix it and resubmit with the crash fix (IV-11AF, BT-11AE).
 
 | Console question | Answer |
 |---|---|
 | Permission | `READ_SMS` only. Lightning never sends SMS and does not ask to be the default SMS app. |
-| Core functionality | **SMS-based money management.** |
-| Why the app needs it | Lightning is a personal budget for salaried people in Egypt. Egyptian banks confirm every card payment, transfer and salary by SMS; Lightning reads those confirmations and turns each into a transaction the person checks before it is saved. Without it, every payment is typed by hand. |
-| Is it the core of the app? | Yes. Capturing spending is the core of a budget, and bank SMS are the only record most Egyptian banks send in time. |
+| Core functionality | **SMS-based money management** (track, budget and manage the financial transactions banks confirm by SMS). |
+| Why the app needs it | Lightning is a budget for salaried people in Egypt. Egyptian banks confirm every card payment, transfer and salary by SMS, from a name or a short code (CIB, NBE, 19623); for most of them it is the only record sent on the day. Lightning reads those confirmations and turns each into a transaction the person checks before it is saved, so the budget, Safe to spend and the month's report are right without typing. |
+| Is it the core of the app? | Yes. A budget is only as good as the spending it records; reading the bank's SMS is how Lightning records it. It is the first feature in the store listing, the first step offered to a new profile, and a shortcut on the app icon. |
+| Why no other method works | The SMS User Consent and SMS Retriever APIs only deliver a one-time code addressed to the app; they cannot read a bank's payment confirmations. Egyptian banks offer no API to personal-finance apps. If the person refuses the permission, they can still copy one message at a time into the app by hand (paste, or Share from the SMS app): a fallback, so refusing never breaks the app, not a way to keep a budget. |
 | What is read | Messages from senders that are a name or a short code (CIB, NBE, 19623). The query to the SMS provider leaves out every sender that is a phone number, so a person's message never reaches the app (`SmsBridge.java` `NOT_A_PERSON`, tested in `tests/test_sms_imports.py`). Only messages newer than the last read, at most 500 at a time. |
 | Where it goes | Nowhere. Messages are read into the person's encrypted profile on the phone and stay there. Lightning has no account, no server for this, and no analytics. |
-| When it is asked | Only after the person opens From SMS, where the disclosure is the first thing on the page, and taps **Allow reading SMS**. Saying no leaves the app fully working: paste a message, or Share it to Lightning from the SMS app. |
-| Alternatives considered | SMS User Consent and Retriever APIs read one message addressed to the app (one-time codes) and cannot read a bank's confirmations. Paste and Share are kept as the way in without the permission. |
+| When it is asked | Only after the person opens From SMS, where the disclosure is the first thing on the page, and taps **Allow reading SMS**. |
+| Instructions for the reviewer | Open Lightning › *Create a profile* (any name and password). Setup's last step, *Make this phone quick*, offers **Allow reading SMS**; if setup is skipped, the welcome page's **Read your bank SMS** opens From SMS (so does long-pressing the app icon › Bank SMS). The disclosure is the first thing shown; tap **Allow reading SMS**, then Allow. Messages from a bank's name or short code then appear under *To check*; the reviewer's phone may have none, which is why the video shows real ones. |
 
 The disclosure on screen (English; Arabic in `lightning/ui/i18n*`):
 
@@ -25,16 +29,24 @@ The disclosure on screen (English; Arabic in `lightning/ui/i18n*`):
 > messages from senders with a name or a short code, like CIB or NBE, never from people's numbers. The messages stay on
 > this phone: nothing is sent anywhere. You choose which payments save automatically. You can undo a saved payment.
 
-## SMS: the demo video (about 60 seconds)
+## SMS: the demo video (60 to 90 seconds)
 
-Record on a real phone with the demo household (no real money on screen); upload unlisted to YouTube and paste the link.
+Owner, 2026-12-11: recorded on the owner's phone, which has real CIB and NBE messages, with **the new build** (the
+version code being submitted) in a **new profile**. Blur every amount, balance and card digit before uploading; keep
+the bank's name and the message's shape readable. Upload unlisted to YouTube and open the link signed out before
+pasting it in the Console. No narration needed; a caption per step helps.
 
-1. Open Lightning, then Money, then **From SMS**. Pause on the disclosure at the top (3 s): it is the first thing shown.
-2. Tap **Allow reading SMS**. Android's own question appears; tap Allow.
-3. Back on From SMS, the bank messages from CIB and NBE are read: show "Which account is each card?" and pick one.
-4. Tap **Review**: each message is a row to check. Save one; show it in Activity.
-5. Show the SMS app beside it: a message from a person's number is in the inbox and is not in Lightning.
-6. In Android's settings, take the SMS permission away; back in Lightning, Paste on From SMS still reads a message.
+1. **The inbox first (5 s).** Open the SMS app: a CIB or NBE payment message is there (amounts blurred).
+2. **Into Lightning.** Open Lightning, create a profile and go through setup to *Make this phone quick*. Pause on
+   the disclosure (3 s): what is read and why comes before any system question.
+3. **Allow.** Tap **Allow reading SMS**; Android's own question appears; tap Allow.
+4. **The feature working.** Finish setup, then open From SMS (long-press the app icon › Bank SMS, or Money ›
+   From SMS). The bank messages appear under *To check*: answer "Which account is each card?", tap
+   **Review**, save one, then show that transaction in Activity and in the budget.
+5. **A new message (if possible).** Pay a small amount by card, or wait for the next bank SMS; reopen From SMS: it
+   appears without any typing.
+6. **Saying no.** In Android's settings take the SMS permission away; back in Lightning, From SMS shows the disclosure
+   and **Allow** again, and the rest of the app works.
 
 ## App content
 
@@ -97,13 +109,15 @@ Record on a real phone with the demo household (no real money on screen); upload
 
 Graphics: `python tools/play_listing.py OUT` makes the eight phone slides (1080 x 1920) and the feature graphic (1024 x 500)
 in English and Arabic from Mohab's year, and the 512 px icon (a full square; Play rounds it). Retake them after IV-11E and
-IV-11D change the phone screens. Play's metadata policy: no "free", "best" or other promotional words in the title, icon,
+IV-11D change the phone screens. Bank SMS leads: the first slide, the feature graphic's line, the short
+description and the full description's first section (IV-11AF), as Play wants the permission's feature promoted.
+Play's metadata policy: no "free", "best" or other promotional words in the title, icon,
 short description or graphics; "free" is said once, in the full description.
 
 | Field | English | Arabic |
 |---|---|---|
 | App name | Lightning: Budget & Net Worth | لايتنينج: الميزانية وصافي الثروة |
-| Short description (80) | Budget, spending and net worth for Egypt, private on your phone. No account. | ميزانيتك ومصاريفك وصافي ثروتك لمصر، على موبايلك ومن غير حساب. |
+| Short description (80) | Reads your bank SMS into a budget for Egypt, private on your phone. No account. | بيقرا رسائل البنك ويعمل ميزانيتك لمصر، على موبايلك ومن غير حساب. |
 | Category | Finance | |
 | Contact email | hello@lightningeg.com | |
 | Website | https://lightningeg.com | https://lightningeg.com/ar/ |
@@ -111,17 +125,17 @@ short description or graphics; "free" is said once, in the full description.
 ### Full description (English)
 
 ```text
-Lightning is a personal finance app for salaried people in Egypt. Every account, dollar, certificate and gram of gold, in one place, on your phone. No account to create, no ads and no server holding your money data.
+Lightning is a personal finance app for salaried people in Egypt. Every account, dollar, certificate and gram of gold, in one place, on your phone. Allow it to read the SMS your banks send, and every card payment, transfer and salary becomes a transaction to check: no typing. No account to create, no ads and no server holding your money data.
+
+YOUR BANK SMS, READ FOR YOU
+• Bank SMS: allow it and Lightning reads the messages your banks send (CIB, NBE and others) and turns each payment, transfer and salary into a transaction you check before it is saved. It reads only senders with a name or short code, never people's numbers, and the messages never leave your phone.
+• Import bank statement files, or add a transaction in a few taps.
+• Categories and payees are learned once, then suggested.
 
 KNOW WHAT YOU CAN SPEND
 • Safe to spend: what is left after the bills due before payday, and about how much a day until the next salary.
 • Budget by category, with a pace line that shows each day whether the month is on plan.
 • Every bill, loan payment and subscription ahead, with its date and amount, before payday.
-
-RECORD MONEY QUICKLY
-• Bank SMS: allow it and Lightning reads the messages your banks send (CIB, NBE and others) and turns each payment, transfer and salary into a transaction you check before it is saved. It reads only senders with a name or short code, never people's numbers, and the messages never leave your phone.
-• Import bank statement files, or add a transaction in a few taps.
-• Categories and payees are learned once, then suggested.
 
 SEE ALL YOU OWN
 • Net worth from every account: banks, cash, wallets such as Vodafone Cash, certificates, gold at home and shares.
@@ -146,17 +160,17 @@ Questions or ideas: hello@lightningeg.com
 ### Full description (Arabic)
 
 ```text
-لايتنينج تطبيق لإدارة فلوسك، معمول للموظفين في مصر. كل حساب ودولار وشهادة وجرام دهب في مكان واحد، على موبايلك. من غير حساب تعمله، ومن غير إعلانات، ومفيش سيرفر شايل بيانات فلوسك.
+لايتنينج تطبيق لإدارة فلوسك، معمول للموظفين في مصر. كل حساب ودولار وشهادة وجرام دهب في مكان واحد، على موبايلك. اسمحله يقرا رسائل البنك، وكل دفعة بالكارت وتحويل ومرتب يبقى حركة تراجعها، من غير ما تكتب حاجة. من غير حساب تعمله، ومن غير إعلانات، ومفيش سيرفر شايل بيانات فلوسك.
+
+رسائل البنك، بتتقري لوحدها
+• رسائل البنك: لو سمحت، لايتنينج بيقرا الرسائل اللي بنوكك بتبعتها (CIB وNBE وغيرهم) ويحوّل كل دفعة وتحويل ومرتب لحركة تراجعها قبل ما تتحفظ. بيقرا بس الرسائل اللي جاية من اسم أو رقم مختصر، عمره ما بيقرا رسائل الناس، والرسائل عمرها ما بتخرج من موبايلك.
+• استورد ملفات كشف الحساب من البنك، أو ضيف حركة في كام لمسة.
+• الفئات والأسماء بيتعلمها مرة واحدة، وبعد كده بيقترحها.
 
 اعرف تقدر تصرف كام
 • المتاح للصرف: اللي فاضل بعد الفواتير المستحقة قبل القبض، وحوالي كام في اليوم لحد المرتب الجاي.
 • ميزانية لكل فئة، بخط بيقولك كل يوم الشهر ماشي على الخطة ولا لأ.
 • كل فاتورة وقسط واشتراك جاي، بالتاريخ والمبلغ، قبل القبض.
-
-سجّل فلوسك بسرعة
-• رسائل البنك: لو سمحت، لايتنينج بيقرا الرسائل اللي بنوكك بتبعتها (CIB وNBE وغيرهم) ويحوّل كل دفعة وتحويل ومرتب لحركة تراجعها قبل ما تتحفظ. بيقرا بس الرسائل اللي جاية من اسم أو رقم مختصر، عمره ما بيقرا رسائل الناس، والرسائل عمرها ما بتخرج من موبايلك.
-• استورد ملفات كشف الحساب من البنك، أو ضيف حركة في كام لمسة.
-• الفئات والأسماء بيتعلمها مرة واحدة، وبعد كده بيقترحها.
 
 شوف كل اللي تملكه
 • صافي ثروتك من كل حساباتك: البنوك والكاش والمحافظ زي فودافون كاش والشهادات والدهب اللي في البيت والأسهم.

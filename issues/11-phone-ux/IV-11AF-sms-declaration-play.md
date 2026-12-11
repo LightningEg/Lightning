@@ -5,7 +5,7 @@ look: visual
 pillar: capture
 size: M
 model: opus
-status: new
+status: building
 created: 2026-12-11
 by: Claude
 ---
@@ -20,14 +20,15 @@ video did not prove it end to end, the listing and the app do not lead with it.
 
 ## Fix
 
-- **11AF1 Declaration.** `docs/google-play.md` › SMS: bank SMS reading is the core; paste and Share are a fallback when
+- **11AF1 Declaration (built).** `docs/google-play.md` › SMS: bank SMS reading is the core; paste and Share are a fallback when
   the person refuses, not an alternative. Reviewer instructions give the exact taps.
-- **11AF2 Listing.** The short description and the first bullet and screenshot say the app reads bank SMS
+- **11AF2 Listing (built).** The short description and the first bullet and screenshot say the app reads bank SMS
   (`tools/play_listing.py`), in English and Arabic.
-- **11AF3 In the app.** A new profile is offered SMS reading on its first steps, and the phone Home's link leads to
-  reading, paste second; the disclosure stays the first thing before Android's question. Mohab's steps updated.
+- **11AF3 In the app (built).** Setup's *Make this phone quick* already asks; a profile that skipped setup is offered **Read your
+  bank SMS** on its welcome page, and the phone Home's link reads "Read your bank SMS instead"; the disclosure stays the first thing before Android's question.
 - **11AF4 Video (owner).** The script in `docs/google-play.md`, on the new build, on the owner's phone with real
-  CIB and NBE messages in a sample profile, amounts and card digits blurred; the link checked signed out.
+  CIB and NBE messages in a new profile (setup shows the SMS step; no other money on screen), amounts and card
+  digits blurred; the link checked signed out.
 
 **Done when:** the declaration, listing and in-app offer are merged, the video is uploaded, and Play approves the
 declaration with BT-11AE's build.

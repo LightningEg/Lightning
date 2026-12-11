@@ -26,20 +26,20 @@ sys.path.insert(0, str(ROOT))
 # "best" or other promotional words in the graphics; facts only, true in the app as built.
 SLIDES = {
     "en": [
+        ("/sms", "Bank SMS", "Bank SMS, <span>ready to check.</span>", "Read on your phone. Messages from people are never read."),
         ("/home", "Safe to spend", "Know what you can <span>spend today.</span>", "About 195 a day until payday, after bills."),
         ("/money", "Net worth", "All your money. <span>One clear picture.</span>", "Banks, cash, certificates, gold and shares."),
         ("/budget/flexible", "Budget", "A budget that <span>keeps pace.</span>", "See each day whether the month is on plan."),
-        ("/sms", "Bank SMS", "Bank SMS, <span>ready to check.</span>", "Read on your phone. Messages from people are never read."),
         ("/plan", "Cash planning", "Every bill, <span>before payday.</span>", "Loans, subscriptions and bills, with dates."),
         ("/activity", "Activity", "Every pound, <span>in and out.</span>", "By day, with the account and the category."),
         ("/investments", "Investments", "Shares, funds and gold. <span>One portfolio.</span>", "What changed this month, and why."),
         ("/money/accounts", "Private", "No account. <span>Your data stays yours.</span>", "Encrypted on your phone. No ads, no trackers."),
     ],
     "ar": [
+        ("/sms", "رسائل البنك", "رسائل البنك تبقى <span>حركات تراجعها.</span>", "بتتقري على موبايلك. رسائل الناس عمرها ما بتتقري."),
         ("/home", "المتاح للصرف", "اعرف تقدر تصرف <span>كام النهارده.</span>", "حوالي ١٩٥ في اليوم لحد القبض، بعد الفواتير."),
         ("/money", "صافي ثروتك", "فلوسك كلها. <span>في صورة واحدة.</span>", "البنوك والكاش والشهادات والدهب والأسهم، بالجنيه."),
         ("/budget/flexible", "الميزانية", "ميزانية <span>ماشية مع الشهر.</span>", "كل يوم تعرف الشهر ماشي على الخطة ولا لأ."),
-        ("/sms", "رسائل البنك", "رسائل البنك تبقى <span>حركات تراجعها.</span>", "بتتقري على موبايلك. رسائل الناس عمرها ما بتتقري."),
         ("/plan", "تخطيط النقدية", "كل فاتورة، <span>قبل القبض.</span>", "القروض والاشتراكات والفواتير، بالتاريخ والمبلغ."),
         ("/activity", "النشاط", "كل جنيه، <span>داخل وخارج.</span>", "يوم بيوم، بالحساب والفئة."),
         ("/investments", "الاستثمارات", "كل استثماراتك <span>في محفظة واحدة.</span>", "إيه اللي اتغير الشهر ده، وليه."),
@@ -47,8 +47,8 @@ SLIDES = {
     ],
 }
 FEATURE = {
-    "en": ("All Your Money.", "One Clear Picture.", "Budget, spending and net worth for Egypt. On your phone, not a server."),
-    "ar": ("فلوسك كلها.", "في صورة واحدة.", "ميزانيتك ومصاريفك وصافي ثروتك، على موبايلك ومش على أي سيرفر."),
+    "en": ("All Your Money.", "One Clear Picture.", "Your bank SMS, read into a budget for Egypt. On your phone, not a server."),
+    "ar": ("فلوسك كلها.", "في صورة واحدة.", "رسائل البنك بتتقري وتبقى ميزانيتك، على موبايلك ومش على أي سيرفر."),
 }
 SMS = ("تم خصم 147.87 EGP من بطاقة الخصم المباشر رقم 2093 عند Uber يوم 03/10/26 الساعه 11:13 "
        "المتاح 3512.40EGP للمزيد إتصل ب ١٩٦٢٣")  # one waiting message, so From SMS shows its question

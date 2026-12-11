@@ -242,6 +242,18 @@ def test_skipping_everything_ends_on_the_empty_profiles_page(phone):
     assert "Where do you keep your money?" in page.text and 'id="samples"' in page.text
 
 
+def test_a_new_phone_profile_is_offered_its_bank_sms(phone):
+    """IV-11AF (Play, r63): reading bank SMS is the core of capture, so a profile that skipped setup is offered it on
+    its first screen; From SMS then shows the disclosure before Android's question."""
+    client, _ = phone
+    page = create(client, setup=True)
+    for step in ("account", "salary", "cash", "phone"):
+        page = post(client, "/start/skip", page, step=step)
+    assert 'href="/sms?return_to=%2F"' in page.text and "Read your bank SMS" in page.text
+    assert page.text.index('id="bank-sms"') < page.text.index('id="samples"')
+    assert client.get("/sms?return_to=%2F").status_code == 200
+
+
 def test_a_profile_from_before_setup_keeps_its_three_steps(tmp_path, monkeypatch):
     from datetime import date
     from lightning.ui.phone.screens import home

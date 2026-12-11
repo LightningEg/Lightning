@@ -40,7 +40,7 @@ trace exists for the crash.
 - **Start the crash fix now** (BT-11AE).
 - **Crashes, asked the same day:** an error on the screen's thread goes back to Home, twice a minute at most; the
   Play bundle runs on emulators before each Play upload (BT-11AE step 11AE3).
-- **The video** is recorded on the owner's phone with real CIB and NBE messages, in a sample profile; amounts and card
+- **The video** is recorded on the owner's phone with real CIB and NBE messages, in a new profile so no other money is on screen; amounts and card
   digits are blurred before upload.
 
 ## Validation and limits
