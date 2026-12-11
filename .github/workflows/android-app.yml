@@ -8,10 +8,19 @@ name: Phone app
 
 on:
   workflow_dispatch:
+    inputs:
+      smoke:
+        description: Also run the Play build on Android emulators (about 40 minutes; before a Play upload, BT-11AE)
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       bundle:
         description: Called for the matched builds, so the APK must carry the signing key
+        type: boolean
+        default: false
+      smoke:
+        description: Also run the Play build on Android emulators (the matched builds always do)
         type: boolean
         default: false
     # GitHub requires caller mappings even when values exist only in the signing environment. They are not
@@ -122,6 +131,83 @@ jobs:
           if-no-files-found: error
           overwrite: true
           retention-days: 1
+
+  smoke:
+    # Owner, 2026-12-11 (BT-11AE, r63): before each Play upload the Play bundle itself runs on Android emulators: the
+    # first start, Home and back, rotation, a tablet's screen, display and font size, Arabic and dark mode, the SMS
+    # permission given and taken, a bank SMS, a share, memory pressure, the page renderer killed, the process ended in
+    # the background and 3,000 random taps (packaging/phone_smoke.py). A crash, a freeze or a SafetyNet catch fails
+    # it, and with it the matched builds. The matched builds always run it; by hand, tick "smoke". No secret here: the
+    # bundle is signed with a throwaway key that never leaves the job.
+    name: Run the Play build on Android ${{ matrix.api }}
+    if: inputs.bundle || inputs.smoke
+    needs: apk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 36]  # Android 14, and 16 (Play's target SDK)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.13'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd  # v4
+        with:
+          packages: platform-tools emulator
+      - run: sdkmanager "system-images;android-${{ matrix.api }};google_apis;x86_64"
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # the pin publish-v1.4.2-artifacts.yml uses
+        with:
+          name: play-bundle-unsigned
+          path: ${{ runner.temp }}/bundle
+      - name: The bundle as the phone gets it (one universal APK, a throwaway key)
+        run: |
+          set -euo pipefail
+          curl -sSfL -o "$RUNNER_TEMP/bundletool.jar" \
+            https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar
+          echo "675786493983787ffa11550bdb7c0715679a44e1643f3ff980a529e9c822595c  $RUNNER_TEMP/bundletool.jar" | sha256sum --check --strict
+          python -m pip install --quiet 'cryptography==50.0.2'
+          python tools/android_test_key.py "$RUNNER_TEMP/throwaway" > /dev/null
+          base64 -d "$RUNNER_TEMP/throwaway/ANDROID_TEST_KEYSTORE.txt" > "$RUNNER_TEMP/throwaway.p12"
+          PASS="$(cat "$RUNNER_TEMP/throwaway/ANDROID_TEST_KEYSTORE_PASSWORD.txt")"
+          java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --mode=universal \
+            --bundle "$RUNNER_TEMP/bundle/app-play-release.aab" --output "$RUNNER_TEMP/play.apks" \
+            --ks "$RUNNER_TEMP/throwaway.p12" --ks-pass "pass:$PASS" --key-pass "pass:$PASS" --ks-key-alias lightning-test
+          unzip -o -q "$RUNNER_TEMP/play.apks" universal.apk -d "$RUNNER_TEMP"
+          rm -rf "$RUNNER_TEMP/throwaway" "$RUNNER_TEMP/throwaway.p12"
+      - name: Start the emulator
+        run: |
+          set -euo pipefail
+          echo no | avdmanager create avd -n smoke -k "system-images;android-${{ matrix.api }};google_apis;x86_64" -d pixel_6
+          nohup "$ANDROID_HOME/emulator/emulator" -avd smoke -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -memory 4096 -cores 4 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          adb wait-for-device
+          timeout 900 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = "1" ]; do sleep 5; done' \
+            || { echo "::warning::The emulator did not boot; this says nothing about the app."; tail -50 "$RUNNER_TEMP/emulator.log"; }
+      - name: A reviewer's minutes and a rough week (crash, freeze or SafetyNet catch fails)
+        run: |
+          set +e
+          python packaging/phone_smoke.py "$RUNNER_TEMP/universal.apk" --out "$RUNNER_TEMP/smoke"
+          code=$?
+          [ "$code" = 2 ] && exit 0  # the emulator could not run the app: a warning, already printed
+          exit "$code"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: phone-smoke-android-${{ matrix.api }}  # the device log, screens and screenshots
+          path: ${{ runner.temp }}/smoke
+          if-no-files-found: ignore
+          retention-days: 14
 
   sign:
     # Only here does the signing key exist, beside nothing but the SDK's apksigner and this repository's checks.

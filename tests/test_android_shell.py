@@ -190,3 +190,22 @@ def test_a_resized_or_restyled_window_is_not_rebuilt():
     for change in ('orientation', 'screenSize', 'smallestScreenSize', 'screenLayout', 'density', 'fontScale',
                    'locale', 'layoutDirection', 'uiMode', 'keyboardHidden'):
         assert change in changes, change
+
+
+def test_an_error_on_the_screens_thread_goes_back_home_twice_a_minute_at_most():
+    """BT-11AE (owner, 2026-12-11: "reload Home, limited"): the screen's thread runs inside a loop that catches what
+    escapes a task, logs it and reloads Home; a third error in a minute, an error while Android builds a window or a
+    service, or running out of memory is rethrown, so Android closes the app as before instead of freezing it."""
+    net = (JAVA / 'SafetyNet.java').read_text()
+    assert 'Looper.loop();' in net and 'MainActivity.backHome();' in net and 'CrashLog.record(' in net
+    assert 'if (!take(error)) throw rethrown(error);' in net
+    assert 'MOST = 2;' in net and 'WINDOW = 60_000;' in net
+    assert 'OutOfMemoryError' in net and '"android.app.ActivityThread".equals(type)' in net
+    app = (JAVA / 'LightningApplication.java').read_text()
+    assert app.index('super.onCreate();') < app.index('SafetyNet.install(this);')
+    home = MAIN[MAIN.index('static void backHome()'):MAIN.index('private void rebuild(WebView gone)')]
+    assert 'web.loadUrl(origin.toString())' in home and 'isFinishing() || isDestroyed()' in home
+    crash = (JAVA / 'CrashLog.java').read_text()
+    handler = crash[crash.index('setDefaultUncaughtExceptionHandler'):crash.index('/** Adds one trace')]
+    assert 'thread.getName().startsWith("lightning-")' in handler and 'SafetyNet.take(error)' in handler
+    assert handler.index('return;') < handler.index('previous.uncaughtException'), 'only our own threads are survived'

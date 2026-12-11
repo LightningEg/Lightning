@@ -1,0 +1,49 @@
+"""The emulator run of the Play build (BT-11AE): what it counts as a failure, and that releases run it.
+
+The run itself needs an Android emulator (`.github/workflows/android-app.yml` › smoke); these tests read the parts
+that decide pass or fail.
+"""
+import importlib.util
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location("phone_smoke", ROOT / "packaging" / "phone_smoke.py")
+smoke = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(smoke)
+
+LOG = """\
+12-11 10:00:01.000  1234  1234 E AndroidRuntime: FATAL EXCEPTION: main
+12-11 10:00:01.000  1234  1234 E AndroidRuntime: Process: com.lightningeg, PID: 1234
+12-11 10:00:01.000  1234  1234 E AndroidRuntime: java.lang.IllegalStateException: boom
+12-11 10:00:02.000   900   900 E AndroidRuntime: FATAL EXCEPTION: main
+12-11 10:00:02.000   900   900 E AndroidRuntime: Process: com.android.systemui, PID: 900
+12-11 10:00:03.000   500   520 E ActivityManager: ANR in com.lightningeg (com.lightningeg/org.lightning.app.MainActivity)
+12-11 10:00:04.000  1234  1240 F libc    : Fatal signal 11 (SIGSEGV), code 1 in tid 1240 (lightning-start), pid 1234 (com.lightningeg)
+12-11 10:00:05.000  1234  1234 E Lightning: An error on the screen's thread: back to Home
+12-11 10:00:06.000  1234  1234 W Lightning: The data-sync service could not start
+"""
+
+
+def test_crashes_freezes_and_safety_net_catches_of_lightning_fail_the_run():
+    found = smoke.problems(LOG, "com.lightningeg")
+    assert len(found) == 4, found
+    assert not any("systemui" in line.splitlines()[0] for line in found), "another app's crash is not ours"
+    assert not any("could not start" in line.splitlines()[0] for line in found), "a refused service start is handled"
+
+
+def test_a_clean_log_passes():
+    assert smoke.problems("12-11 10:00:00.000 1 1 I ActivityManager: Start proc com.lightningeg\n", "com.lightningeg") == []
+
+
+def test_the_matched_builds_run_the_play_build_on_emulators_before_any_upload():
+    """Owner, 2026-12-11: before each Play upload. The matched builds call android-app.yml with bundle: true, so the
+    smoke job runs there, and a failure fails the call that the bundle and release jobs need."""
+    android = (ROOT / ".github" / "workflows" / "android-app.yml").read_text(encoding="utf-8")
+    job = android[android.index("\n  smoke:"):android.index("\n  sign:")]
+    assert "if: inputs.bundle || inputs.smoke" in job and "needs: apk" in job
+    assert "name: play-bundle-unsigned" in job and "build-apks --mode=universal" in job
+    assert "sha256sum --check --strict" in job and "secrets." not in job, "a pinned bundletool, a throwaway key"
+    assert "packaging/phone_smoke.py" in job and "api: [34, 36]" in job
+    probe = (ROOT / ".github" / "workflows" / "desktop-probe.yml").read_text(encoding="utf-8")
+    bundle_job = probe[probe.index("\n  bundle:"):probe.index("\n  release:")]
+    assert "needs.phone.result == 'success'" in bundle_job

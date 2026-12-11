@@ -38,6 +38,8 @@ trace exists for the crash.
 
 - **One resubmission:** fix the crash and the SMS declaration, video and listing, then resubmit both together.
 - **Start the crash fix now** (BT-11AE).
+- **Crashes, asked the same day:** an error on the screen's thread goes back to Home, twice a minute at most; the
+  Play bundle runs on emulators before each Play upload (BT-11AE step 11AE3).
 - **The video** is recorded on the owner's phone with real CIB and NBE messages, in a sample profile; amounts and card
   digits are blurred before upload.
 

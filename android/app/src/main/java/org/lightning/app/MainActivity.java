@@ -324,6 +324,18 @@ public final class MainActivity extends Activity {
         }
     }
 
+    /** SafetyNet: after an error on the screen's thread, the open window goes back to Home (BT-11AE). */
+    static void backHome() {
+        if (current instanceof MainActivity) ((MainActivity) current).home();
+    }
+
+    private void home() {
+        if (isFinishing() || isDestroyed() || root == null || origin == null) return;
+        hideTrouble();
+        if (web != null) web.loadUrl(origin.toString());
+        else show(root, origin.toString());
+    }
+
     /** A new WebView in place of one whose renderer stopped, on the page it showed. Three times in a minute at most;
      *  after that, the "starting again" screen, whose Try again builds it once more. */
     private void rebuild(WebView gone) {
