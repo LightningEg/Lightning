@@ -115,6 +115,12 @@ public final class MainActivity extends Activity {
         return "https".equals(uri.getScheme()) && uri.getHost() != null && uri.getUserInfo() == null;
     }
 
+    void voiceState(String id, String state) {
+        if (web == null || web.getUrl() == null || !ours(Uri.parse(web.getUrl()))) return;
+        web.evaluateJavascript("window.lightningVoiceState?.(" + org.json.JSONObject.quote(id)
+                + "," + org.json.JSONObject.quote(state) + ")", null);
+    }
+
     void voiceResult(String id, String text, String reason) {
         if (web == null || web.getUrl() == null || !ours(Uri.parse(web.getUrl()))) return;
         ExpenseSpeech.deliver(web, id, text, reason);
@@ -258,11 +264,13 @@ public final class MainActivity extends Activity {
             private boolean route(WebView view, WebResourceRequest request) {
                 Uri target = request.getUrl();
                 if ("lightning-voice".equals(target.getScheme())) {
-                    if (request.isForMainFrame() && request.hasGesture() && view.getUrl() != null
+                    if (view == web && request.isForMainFrame() && view.getUrl() != null
                             && ours(Uri.parse(view.getUrl()))) {
-                        if ("cancel".equals(target.getHost())) speech.cancel();
-                        else if ("record".equals(target.getHost())) {
-                            speech.start(target.getQueryParameter("id"), target.getQueryParameter("lang"));
+                        String id = target.getQueryParameter("id");
+                        // Closing the sheet can stop its own request. Starting always requires a fresh tap.
+                        if ("cancel".equals(target.getHost())) speech.cancel(id);
+                        else if ("record".equals(target.getHost()) && request.hasGesture()) {
+                            speech.start(id, target.getQueryParameter("lang"));
                         }
                     }
                     return true;
@@ -404,6 +412,7 @@ public final class MainActivity extends Activity {
         if (root != null) root.removeView(gone);
         gone.destroy();
         if (web == gone) web = null;
+        speech.cancel();
         if (root == null || origin == null || isFinishing() || isDestroyed()) return;
         long now = android.os.SystemClock.elapsedRealtime();
         if (now - rebuildsSince > 60_000) {
@@ -670,6 +679,7 @@ public final class MainActivity extends Activity {
             web.destroy();
             web = null;
         }
+        speech.cancel();
         super.onDestroy();
     }
 

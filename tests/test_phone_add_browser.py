@@ -176,3 +176,66 @@ def test_the_keypad_follows_the_amount_and_save_clears_the_tab_bar(phone):
     save = page.locator(".phone-save-bar .phone-save").bounding_box()
     bar = page.locator(".phone-tabbar").bounding_box()
     assert save["y"] + save["height"] <= bar["y"]
+
+
+def test_voice_tap_recovery_and_late_result(phone):
+    """Exercise the real sheet with the native WebView callbacks under test control."""
+    page, host = phone
+    page.goto(host.origin + "/home")
+    page.locator("a.phone-add").tap()
+    page.wait_for_selector("#popup-amount")
+    page.evaluate("""() => {
+        Object.defineProperty(crypto, "randomUUID", {value:undefined});
+        window.lightningVoiceAvailable = true;
+        window.dispatchEvent(new Event("voiceavailable"));
+        document.addEventListener("click", e => {
+            const link = e.target.closest("[data-voice-mic], [data-voice-cancel]");
+            if (!link) return;
+            e.preventDefault();
+            if (link.hasAttribute("data-voice-cancel")) window.cancelledVoice = link.href;
+        });
+    }""")
+    mic = page.locator("[data-voice-mic]")
+    status = page.locator("[data-voice-status]")
+    mic.wait_for()
+    page.clock.install()
+    page.locator("[data-voice-language]").select_option("ar-EG")
+
+    def tap():
+        link = mic.get_attribute("href")
+        assert link.startswith("lightning-voice://record?id=") and link.endswith("&lang=ar-EG")
+        mic.tap()
+        assert "Starting" in status.inner_text()
+        return link.split("id=")[1].split("&")[0]
+
+    first = tap()
+    page.clock.fast_forward(4100)
+    assert "timed out" in status.inner_text()
+    cancelled = tap()
+    mic.tap()
+    page.evaluate("id => lightningVoiceResult(id, '999', '')", cancelled)
+    assert page.input_value("#popup-amount") == ""
+    assert page.evaluate("window.cancelledVoice") == "lightning-voice://cancel?id=" + cancelled
+    assert mic.inner_text() == "Speak expense"
+    second = tap()
+    assert first != second
+    page.evaluate("id => lightningVoiceState(id, 'starting')", second)
+    page.clock.fast_forward(5000)
+    assert "Starting" in status.inner_text()
+    page.evaluate("id => lightningVoiceState(id, 'listening')", second)
+    assert "Listening" in status.inner_text()
+    page.evaluate("id => lightningVoiceResult(id, '999', '')", first)
+    assert page.input_value("#popup-amount") == ""
+    page.clock.fast_forward(33000)
+    assert "timed out" in status.inner_text()
+    for reason, message in [("permission", "microphone"), ("language", "language"),
+                            ("audio", "recording"), ("busy", "busy"), ("unavailable", "settings")]:
+        page.evaluate("([id, reason]) => lightningVoiceResult(id, '', reason)", [tap(), reason])
+        assert message in status.inner_text()
+    last = tap()
+    page.evaluate("id => lightningVoiceState(id, 'processing')", last)
+    assert "Processing" in status.inner_text()
+    page.evaluate("id => lightningVoiceResult(id, '١٥٠', '')", last)
+    assert page.input_value("#popup-amount") == "150"
+    page.clock.fast_forward(33000)
+    assert "timed out" not in status.inner_text()

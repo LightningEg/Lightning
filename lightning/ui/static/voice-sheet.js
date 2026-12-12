@@ -1,7 +1,11 @@
 (() => {
   let active;
+  window.lightningVoiceState = (id, state) => {
+    if (active?.id === id) active.update(state);
+  };
   window.lightningVoiceResult = (id, text, reason) => {
     if (active?.id !== id) return;
+    clearTimeout(active.timer);
     const {receive, unchanged} = active;
     active = null;
     receive(unchanged() ? text : null, reason);
@@ -74,7 +78,7 @@
       return window.lightningVoiceContext({categories, payees, today});
     }
     function receive(text, reason) {
-      mic.textContent = micLabel;
+      arm();
       if (!box.isConnected || box.hidden || box.closest("dialog:not([open])")) return;
       if (text === null) {
         ask();
@@ -82,6 +86,10 @@
       }
       if (!text) {
         const errors = {
+          unavailable: say("On-device speech isn’t available. Check Android speech settings or type the expense.", "التعرّف على الصوت مش متاح. راجع إعدادات الصوت أو اكتب المصروف."),
+          audio: say("Check that microphone access is on and close other recording apps.", "اتأكد إن الميكروفون شغّال واقفل أي تطبيق تاني بيسجّل."),
+          busy: say("Speech recognition is busy. Try again in a moment.", "التعرّف على الصوت مشغول. جرّب كمان شوية."),
+          timeout: say("Voice input timed out. Tap to retry or type the expense.", "انتهى وقت التسجيل. جرّب تاني أو اكتب المصروف."),
           permission: say("Allow microphone access in Android settings, or type the expense.", "اسمح باستخدام الميكروفون من إعدادات أندرويد أو اكتب المصروف."),
           language: say("Choose another speech language or install its offline language pack.", "اختار لغة تانية أو نزّل حزمة اللغة على الجهاز.")
         };
@@ -116,28 +124,67 @@
       }
       ask();
     }
-    mic.addEventListener("click", () => {
+    // Prepare a real link before the tap, including on WebViews without crypto.randomUUID.
+    let nextId;
+    function arm() {
+      nextId = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+        byte => byte.toString(16).padStart(2, "0")).join("");
+      const language = lang.value === "ar-EG" ? "ar-EG" : "en-US";
+      mic.href = "lightning-voice://record?id=" + nextId + "&lang=" + language;
+      mic.textContent = micLabel;
+    }
+    function cancelNative(id) {
+      const link = document.createElement("a");
+      link.dataset.noSwap = "";
+      link.dataset.voiceCancel = "";
+      link.href = "lightning-voice://cancel?id=" + id;
+      link.hidden = true;
+      document.body.append(link);
+      link.click();
+      link.remove();
+    }
+    function stop() {
+      if (active?.receive !== receive) return;
+      const {id, timer} = active;
+      clearTimeout(timer);
+      active = null;
+      arm();
+      status.textContent = prompt;
+      if (follow) ask();
+      cancelNative(id);
+    }
+    arm();
+    lang.addEventListener("change", () => active?.receive === receive ? stop() : arm());
+    box.closest("dialog")?.addEventListener("close", stop, {once:true});
+    mic.addEventListener("click", event => {
       if (active?.receive === receive) {
-        active = null;
-        mic.href = "lightning-voice://cancel";
-        mic.textContent = micLabel;
-        status.textContent = prompt;
-        if (follow) ask();
+        event.preventDefault();
+        stop();
         return;
       }
       if (follow && field(follow).value) ask();
-      const id = crypto.randomUUID();
+      const id = nextId;
       const initial = ["amount", "date", "counterparty", "category_id"].map(name => [name, field(name).value]);
-      active = {id, receive, unchanged: () => initial.every(([name, value]) => field(name).value === value)};
+      const expire = () => {
+        if (active?.id !== id) return;
+        window.lightningVoiceResult(id, "", "timeout");
+        cancelNative(id);
+      };
+      const update = state => {
+        if (state === "listening") status.textContent = say("Listening…", "سامعك…");
+        if (state === "processing") status.textContent = say("Processing speech…", "بنفهم التسجيل…");
+        // Give Android time for permission and recognition only once it acknowledges this tap.
+        clearTimeout(active.timer);
+        active.timer = setTimeout(expire, 32000);
+      };
+      active = {id, receive, update, timer: setTimeout(expire, 4000),
+        unchanged: () => initial.every(([name, value]) => field(name).value === value)};
       mic.textContent = say("Cancel recording", "إلغاء التسجيل");
-      status.textContent = say("Listening…", "سامعك…");
-      const language = lang.value === "ar-EG" ? "ar-EG" : "en-US";
-      mic.href = "lightning-voice://record?id=" + id + "&lang=" + language;
+      status.textContent = say("Starting microphone…", "بنشغّل الميكروفون…");
     });
     form.addEventListener("change", e => {
       if (e.target.name === "kind") {
-        if (active?.receive === receive) active = null;
-        mic.textContent = micLabel;
+        stop();
         follow = "";
         status.textContent = prompt;
         choices.replaceChildren();
