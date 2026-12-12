@@ -108,7 +108,19 @@ const addFlashClose = (flash) => {
   close.addEventListener("click", () => dismissFlash(flash));
   flash.append(close);
 };
+// A message is said once: it leaves the address as soon as it is shown, so closing it (or its timer) is final and a
+// reload, a language switch or Back never brings it again (owner, 2026-12-12). The phone already does this in
+// phone-capture.js; Undo keeps its own token in the address.
+const forgetShownMessage = () => {
+  try {
+    const url = new URL(location.href);
+    if (!url.searchParams.has("msg")) return;
+    url.searchParams.delete("msg");
+    history.replaceState(history.state, "", url.pathname + url.search + url.hash);
+  } catch (_) { /* the address stays as it is */ }
+};
 const initFlashMessages = (root = document, refresh = false) => {
+  if (document.querySelector(".flash:not(.error):not(.device-line)")) forgetShownMessage();
   const flashes = [
     ...(root.matches?.(".flash") ? [root] : []),
     ...root.querySelectorAll(".flash"),

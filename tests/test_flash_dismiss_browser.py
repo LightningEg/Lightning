@@ -54,6 +54,10 @@ def test_a_save_message_with_undo_leaves_after_five_seconds_and_x_closes_it(page
     expect(flash).to_have_count(1)
     flash.locator(".flash-close").click()
     expect(flash).to_have_count(0, timeout=1000)
+    # Owner, 2026-12-12: a closed message stays closed; it has left the address, so a reload does not bring it back.
+    assert "msg=" not in page.url
+    page.reload()
+    expect(page.locator("main > .flash:not(.error):not(.device-line)")).to_have_count(0)
 
 
 @pytest.fixture
