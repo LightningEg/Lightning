@@ -10,6 +10,9 @@ def _encode_read(adapter, values):
     messages = []
     for item in values["messages"]:
         sender, text, received, *extra = item
+        when = received if isinstance(received, datetime) else datetime.fromisoformat(received)
+        if not adapter.c.sms_imports.can_sync(sender, text, when, inbox=bool(extra)):
+            continue
         messages.append([sender, text, received.isoformat() if isinstance(received, datetime) else str(received), *extra])
     return values | {"messages": messages}
 

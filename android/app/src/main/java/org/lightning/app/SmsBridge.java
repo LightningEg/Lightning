@@ -18,68 +18,83 @@ public final class SmsBridge {
     static final int REQUEST_SMS = 2;
     private static final int MAX_MESSAGES = 500;
     static volatile Activity activity;
-    /** The sender with spaces and one leading + taken off (SQLite, run by the SMS provider). */
-    private static final String BARE = "(CASE WHEN substr(replace(coalesce(address, ''), ' ', ''), 1, 1) = '+' "
-            + "THEN substr(replace(coalesce(address, ''), ' ', ''), 2) ELSE replace(coalesce(address, ''), ' ', '') END)";
-    /** Never a person (NF-11B2, Play's SMS policy): the provider leaves out every sender that is a phone number, the
-     *  PERSON rule of lightning/sms_imports.py (^\+?\d{7,}$), so a person's message never reaches the app. Banks
-     *  send from a name (CIB, NBE) or a short code, which pass. */
-    static final String NOT_A_PERSON = "NOT (length(" + BARE + ") >= 7 AND " + BARE + " NOT GLOB '*[^0-9]*')";
     private static final List<String> shared = new ArrayList<>();
 
     private SmsBridge() {}
 
     public static String permission() {
         Activity current = activity;
-        if (current == null) return "unavailable";
+        if (!active(current)) return "unavailable";
         return current.checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED
                 ? "granted" : "not_granted";
+    }
+
+    private static boolean active(Activity current) {
+        return current != null && current == activity && !current.isFinishing() && !current.isDestroyed();
+    }
+
+    private static void ask(Activity current) {
+        if (!active(current)) return;
+        try {
+            current.requestPermissions(new String[]{Manifest.permission.READ_SMS}, REQUEST_SMS);
+            current.getSharedPreferences("lightning-privacy", Activity.MODE_PRIVATE)
+                    .edit().putBoolean("asked_sms", true).apply();
+        } catch (RuntimeException unavailable) {
+            // The window can close while the WebView request is being delivered. Leave Allow available.
+        }
     }
 
     /** The phone's question, or, once Android stops asking (refused twice, or "Don't ask again"), Lightning's App
      *  info, where SMS is turned on by hand (r64, 11AI: the declaration's reviewer tries refusing). Returns which. */
     public static String request() {
         Activity current = activity;
-        if (current == null) return "unavailable";
+        if (!active(current)) return "unavailable";
         android.content.SharedPreferences prefs = current.getSharedPreferences("lightning-privacy", Activity.MODE_PRIVATE);
         boolean askedBefore = prefs.getBoolean("asked_sms", false);
         if (askedBefore && !current.shouldShowRequestPermissionRationale(Manifest.permission.READ_SMS)) {
             current.runOnUiThread(() -> {
+                if (!active(current)) return;
                 try {
                     current.startActivity(new android.content.Intent(
                             android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                             android.net.Uri.fromParts("package", current.getPackageName(), null)));
                 } catch (RuntimeException none) {
-                    current.requestPermissions(new String[]{Manifest.permission.READ_SMS}, REQUEST_SMS);
+                    ask(current);
                 }
             });
             return "settings";
         }
-        prefs.edit().putBoolean("asked_sms", true).apply();
-        current.runOnUiThread(() -> current.requestPermissions(new String[]{Manifest.permission.READ_SMS}, REQUEST_SMS));
+        current.runOnUiThread(() -> ask(current));
         return "asked";
     }
 
-    /** The inbox after `afterMs` from senders that are not people, oldest first, as JSON [[sender, body, receivedMs], …]. */
-    public static String since(long afterMs) {
+    /** The inbox after `afterMs` from supported financial senders, oldest first, as JSON [[sender, body, receivedMs], …]. */
+    public static String since(long afterMs, String[] senders) {
         JSONArray out = new JSONArray();
         Activity current = activity;
-        if (current == null || !"granted".equals(permission())) return out.toString();
+        if (current == null || senders.length == 0 || !"granted".equals(permission())) return out.toString();
         String[] columns = {Telephony.Sms.ADDRESS, Telephony.Sms.BODY, Telephony.Sms.DATE};
+        String[] args = new String[senders.length + 1];
+        args[0] = Long.toString(afterMs);
+        System.arraycopy(senders, 0, args, 1, senders.length);
+        String selection = "date > ? AND address COLLATE NOCASE IN ("
+                + android.text.TextUtils.join(",", java.util.Collections.nCopies(senders.length, "?")) + ")";
         try (Cursor cursor = current.getContentResolver().query(Telephony.Sms.Inbox.CONTENT_URI, columns,
-                Telephony.Sms.DATE + " > ? AND " + NOT_A_PERSON, new String[]{Long.toString(afterMs)}, Telephony.Sms.DATE + " ASC")) {
+                selection, args, Telephony.Sms.DATE + " ASC")) {
             if (cursor == null) return out.toString();
-            while (cursor.moveToNext() && out.length() < MAX_MESSAGES) {
+            while (out.length() < MAX_MESSAGES && cursor.moveToNext()) {
                 JSONArray row = new JSONArray();
                 row.put(cursor.isNull(0) ? "" : cursor.getString(0));
-                row.put(cursor.isNull(1) ? "" : cursor.getString(1));
+                String body = cursor.isNull(1) ? "" : cursor.getString(1);
+                row.put(body.length() <= 1000 ? body : ""); // Keep the date for the cursor, never a partial message.
                 row.put(cursor.getLong(2));
                 out.put(row);
             }
-        } catch (SecurityException refused) {
-            // The permission was taken away meanwhile: nothing to read.
+        } catch (RuntimeException unavailable) {
+            // A revoked permission or a failed provider query must not publish a partial batch.
+            return "[]";
         }
-        return out.toString();
+        return active(current) && "granted".equals(permission()) ? out.toString() : "[]";
     }
 
     static void share(String text) {

@@ -1920,3 +1920,20 @@ html.phone .payday-split-key li { display: flex; flex-direction: column; gap: 1p
 html.phone .payday-split-key span { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--c-ink-2); }
 html.phone .payday-split-key span::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 3px; background: var(--seg); }
 html.phone .payday-split-key b { padding-inline-start: 15px; font-size: 16px; font-weight: 800; color: var(--c-ink); }
+
+/* Keep the merchant and amount on separate lines, even at large Android font scales. */
+html.phone #import-review-form .import-group > summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px 10px;
+}
+html.phone #import-review-form .import-group > summary > .import-group-name,
+html.phone #import-review-form .import-group > summary > .num,
+html.phone #import-review-form .import-group > summary > .status-word {
+  grid-column: 2;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+html.phone #import-review-form .import-group-name > b { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+html.phone #import-review-form .import-group > summary::after { grid-area: 1 / 3; }

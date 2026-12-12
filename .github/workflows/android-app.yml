@@ -136,7 +136,7 @@ jobs:
     # Owner, 2026-12-11 (BT-11AE, r63): before each Play upload the Play bundle itself runs on Android emulators: the
     # first start, Home and back, rotation, a tablet's screen, display and font size, Arabic and dark mode, the SMS
     # permission given and taken, a bank SMS, a share, memory pressure, the page renderer killed, the process ended in
-    # the background and 3,000 random taps (packaging/phone_smoke.py). A crash, a freeze or a SafetyNet catch fails
+    # the background, offline startup and 10,000 random interactions (packaging/phone_smoke.py). A crash, a freeze or a SafetyNet catch fails
     # it, and with it the matched builds. The matched builds always run it; by hand, tick "smoke". No secret here: the
     # bundle is signed with a throwaway key that never leaves the job.
     name: Run the Play build on Android ${{ matrix.api }}
@@ -195,12 +195,7 @@ jobs:
           timeout 900 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = "1" ]; do sleep 5; done' \
             || { echo "::warning::The emulator did not boot; this says nothing about the app."; tail -50 "$RUNNER_TEMP/emulator.log"; }
       - name: A reviewer's minutes and a rough week (crash, freeze or SafetyNet catch fails)
-        run: |
-          set +e
-          python packaging/phone_smoke.py "$RUNNER_TEMP/universal.apk" --out "$RUNNER_TEMP/smoke"
-          code=$?
-          [ "$code" = 2 ] && exit 0  # the emulator could not run the app: a warning, already printed
-          exit "$code"
+        run: python packaging/phone_smoke.py "$RUNNER_TEMP/universal.apk" --out "$RUNNER_TEMP/smoke"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: always()
         with:

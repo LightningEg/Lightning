@@ -2,6 +2,13 @@
 
 What changed in each version, in plain words. Generated from `ai/changelog/` by `python tools/release_notes.py`; do not edit by hand. The full detail for each version is in the same folder.
 
+## 2.4.2 · 2026-12-12
+
+**Capture**
+
+- Lightning skips more English and Arabic approval prompts when reading bank alerts.
+- Lightning filters verification codes and offers from bank SMS and keeps long merchant names clear of amounts on phones.
+
 ## 2.4.1 · 2026-12-11
 
 **Capture**
