@@ -1,6 +1,6 @@
 ---
 title: Phone setup shows instead of tells (six steps, visuals, one style)
-type: improvement
+type: polish
 pillar: feel
 size: L
 model: opus
@@ -12,7 +12,7 @@ skills: add-screen, guideline-audit, arabic-check
 repo: both
 ---
 
-**Why.** The owner (2026-12-12): the six setup steps on the phone are "text walls, no visuals, no simplicity, no visual coherency". Evidence: the owner's PDF of steps 1 to 6 (summarised here); proposal: [mockup](IV-11AJ-evidence/onboarding-redesign.png).
+**Why.** The owner (2026-12-12): the six setup steps on the phone are "text walls, no visuals, no simplicity, no visual coherency". Evidence: the owner's PDF of steps 1 to 6 (summarised here); proposal: [mockup](r65-phone-setup-look/evidence/onboarding-redesign.png), report [r65](r65-phone-setup-look/report.md).
 
 **Found.** Step 1 has 7 fields against C11's "a name and a password, nothing else". Paragraphs of 45 to 80 words on steps 2, 5 and 6. Six different card styles across six steps; a rose-edged box (2) and edge-barred notices ("Salary saved.") break C01's no coloured edges; icon boxes (6) break C01. No Back on steps 2 and 3; titles mix full stops. Step 2 says "this computer" (INBOX line, fixed here). No logo or picture anywhere though 100+ institution logos and the Nile scene exist.
 
