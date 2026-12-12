@@ -2,6 +2,12 @@
 
 What changed in each version, in plain words. Generated from `ai/changelog/` by `python tools/release_notes.py`; do not edit by hand. The full detail for each version is in the same folder.
 
+## 2.4.3 · 2026-12-12
+
+**Feel**
+
+- A message such as how many prices were fetched stays closed once you close it; reloading the page no longer brings it back.
+
 ## 2.4.2 · 2026-12-12
 
 **Capture**
