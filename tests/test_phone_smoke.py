@@ -6,6 +6,8 @@ that decide pass or fail.
 import importlib.util
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("phone_smoke", ROOT / "packaging" / "phone_smoke.py")
 smoke = importlib.util.module_from_spec(spec)
@@ -47,3 +49,11 @@ def test_the_matched_builds_run_the_play_build_on_emulators_before_any_upload():
     probe = (ROOT / ".github" / "workflows" / "desktop-probe.yml").read_text(encoding="utf-8")
     bundle_job = probe[probe.index("\n  bundle:"):probe.index("\n  release:")]
     assert "needs.phone.result == 'success'" in bundle_job
+
+
+def test_monkey_requires_all_events_and_reports_a_crash_or_freeze():
+    smoke.check_monkey("Events injected: 10000\n", smoke.MONKEY_EVENTS)
+    with pytest.raises(AssertionError, match="did not complete"):
+        smoke.check_monkey("Events injected: 9999\n", smoke.MONKEY_EVENTS)
+    with pytest.raises(AssertionError, match="crashed or froze"):
+        smoke.check_monkey("// NOT RESPONDING\nEvents injected: 10000\n", smoke.MONKEY_EVENTS)

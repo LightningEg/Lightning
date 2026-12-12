@@ -10,7 +10,7 @@ renderer killed, the process killed in the background, and minutes of random tap
 
 It fails (exit 1) on a crash, a native crash, a freeze (ANR), a SafetyNet catch (an error the app survived is still a
 bug) or the "could not start" screen. It ends with exit 2, a warning and not a failure, when the emulator itself
-cannot run the app (it would not install or never booted): that says nothing about the app.
+cannot run the app (it would not install or never booted). The release workflow requires successful execution.
 
 The pages themselves are tested in Python on every pull request (tests/test_phone_every_page.py); this tests the
 Android shell around them. The device log, screen dumps and screenshots go to DIR.
@@ -27,6 +27,7 @@ from pathlib import Path
 ACTIVITY = "org.lightning.app.MainActivity"
 BANK_SMS = ("تم خصم 147.87 EGP من بطاقة الخصم المباشر رقم 2093 عند Uber يوم 03/10/26 الساعه 11:13 "
             "المتاح 3512.40EGP للمزيد إتصل ب ١٩٦٢٣")  # dummy, the shape NBE sends
+MONKEY_EVENTS = 10_000
 CRASH = re.compile(r"FATAL EXCEPTION|Fatal signal|ANR in |An error on the screen's thread|A background job stopped")
 
 
@@ -96,6 +97,13 @@ class Run:
 
     def settle(self, seconds: float = 4) -> None:
         time.sleep(seconds)
+
+
+def check_monkey(output: str, events: int) -> None:
+    if "// CRASH" in output or "// NOT RESPONDING" in output:
+        raise AssertionError("monkey: the app crashed or froze\n" + output[-3000:])
+    if not re.search(rf"^Events injected: {events}\s*$", output, re.MULTILINE):
+        raise AssertionError("monkey did not complete the requested events\n" + output[-3000:])
 
 
 def run(apk: Path, package: str, out: Path) -> int:
@@ -175,6 +183,8 @@ def run(apk: Path, package: str, out: Path) -> int:
     r.settle(3)
     renderers = [line.split()[1] for line in shell("ps -A").splitlines()
                  if "sandboxed_process" in line and "webview" in line.lower()]
+    if not renderers:
+        raise CannotRun("no WebView renderer found to stop")
     for pid in renderers:
         shell(f"kill -9 {pid}")
     print(f"     stopped {len(renderers)} renderer process(es)", flush=True)
@@ -191,12 +201,24 @@ def run(apk: Path, package: str, out: Path) -> int:
     r.open()
     r.ready("after-process-death", 300)
 
-    r.note("Random taps, swipes and keys inside Lightning (monkey, 3,000 events)")
+    r.note("Start offline after Android ends the process")
+    adb("shell", "cmd", "connectivity", "airplane-mode", "enable", check=True)
+    try:
+        if shell("settings get global airplane_mode_on").strip() != "1":
+            raise CannotRun("airplane mode did not turn on")
+        adb("shell", "svc", "wifi", "disable", check=True)
+        adb("shell", "am", "force-stop", package, check=True)
+        r.open()
+        r.ready("offline-start", 300)
+    finally:
+        adb("shell", "cmd", "connectivity", "airplane-mode", "disable", check=True)
+        adb("shell", "svc", "wifi", "enable", check=True)
+
+    r.note(f"Random taps, swipes and keys inside Lightning (monkey, {MONKEY_EVENTS:,} events)")
     monkey = shell(f"monkey -p {package} -s 1344 --throttle 150 --pct-syskeys 0 --pct-appswitch 2 "
-                   f"--pct-anyevent 0 -v 3000", timeout=1500)
+                   f"--pct-anyevent 0 -v {MONKEY_EVENTS}", timeout=2700)
     (out / "monkey.txt").write_text(monkey, encoding="utf-8")
-    if "// CRASH" in monkey or "// NOT RESPONDING" in monkey:
-        raise AssertionError("monkey: the app crashed or froze\n" + monkey[-3000:])
+    check_monkey(monkey, MONKEY_EVENTS)
     r.open()
     r.ready("end", 300)
 
