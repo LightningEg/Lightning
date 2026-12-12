@@ -1,4 +1,4 @@
-# Phone setup: six steps of text, no pictures, six styles
+# Phone setup and Add: text walls, no pictures, mixed styles
 
 Date: 2026-12-12 · Author/reviewer: Claude
 Repository: app · Reviewed commit: c52632f
@@ -17,3 +17,14 @@ The owner sent the six phone setup steps (profile, recovery key, first account, 
 ## Proposal
 
 [evidence/onboarding-redesign.png](evidence/onboarding-redesign.png): the same six steps, each with one visual that carries the explanation and about 70% fewer words. The owner's decisions are in [IV-11AJ](../IV-11AJ-visual-setup.md).
+
+## Add (same day)
+
+The owner: the Add popup "feels uncomfortable and not polished" (owner's screenshot, the pre-polish audit of 2026-12-03/04).
+
+- **F6. Add is a page, not a sheet.** Back, search and hide-amounts above it and the tab bar with its + below, while Add is already open.
+- **F7. The keypad dominates.** Raised white tiles and a tall Done take about half the screen; the categories, the "what was it", sit below the fold.
+- **F8. Three actions stack at the foot.** Save, Save and add another, then the tab bar's +.
+- **F9. Mixed shapes.** Pills, a segment, icon chips, tiles and a dark button, each with its own radius; the account is a dropdown (A16: type and pick); Log again names wrap.
+
+Proposal: [evidence/add-redesign.png](evidence/add-redesign.png). Decisions in [IV-11AK](../IV-11AK-add-sheet.md).

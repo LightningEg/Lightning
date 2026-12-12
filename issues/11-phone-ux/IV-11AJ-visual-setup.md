@@ -20,6 +20,7 @@ repo: both
 - Build the full mockup: one visual per step that carries the explanation. 1: a shield, the suggested password as four tappable word chips. 2: "Key + Answer = Back in"; the security question moves here. 3: Bank / Mobile wallet as two tiles, then a logo grid (four lines, then Other, type and pick) and the balance as a 56 amount well. 4: the amount, a tap-a-day calendar, Lands in as chips with the logo. 5: the week as three frames. 6: a sample bank SMS becoming a row; both helpers are switches, the fingerprint password asked in a sheet.
 - Step 5's frames are custom brand drawings in the theme's tokens (like the Nile scene), not emoji.
 - Step 6's SMS notice: three visible points (only bank senders; stays on your devices, encrypted; you approve what saves) and the full current text one tap away before Allow; check against r64 before the Play upload.
+- Ships in one pull request with [IV-11AK](IV-11AK-add-sheet.md) (Add as a bottom sheet).
 - Step 1 keeps currency as a small "Currency: EGP" link that opens the picker.
 - One style for every part: soft wells, white choice tiles, one ✓ line for what was saved, the Primary at the bottom, Back on every step but the first, titles without full stops, subtitles of about eight words.
 
