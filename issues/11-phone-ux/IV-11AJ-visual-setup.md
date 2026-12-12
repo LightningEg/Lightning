@@ -16,13 +16,16 @@ repo: both
 
 **Found.** Step 1 has 7 fields against C11's "a name and a password, nothing else". Paragraphs of 45 to 80 words on steps 2, 5 and 6. Six different card styles across six steps; a rose-edged box (2) and edge-barred notices ("Salary saved.") break C01's no coloured edges; icon boxes (6) break C01. No Back on steps 2 and 3; titles mix full stops. Step 2 says "this computer" (INBOX line, fixed here). No logo or picture anywhere though 100+ institution logos and the Nile scene exist.
 
-**Owner decisions (2026-12-12).**
-- Build the full mockup: one visual per step that carries the explanation. 1: a shield, the suggested password as four tappable word chips. 2: "Key + Answer = Back in"; the security question moves here. 3: Bank / Mobile wallet as two tiles, then a logo grid (four lines, then Other, type and pick) and the balance as a 56 amount well. 4: the amount, a tap-a-day calendar, Lands in as chips with the logo. 5: the week as three frames. 6: a sample bank SMS becoming a row; both helpers are switches, the fingerprint password asked in a sheet.
-- Step 5's frames are custom brand drawings in the theme's tokens (like the Nile scene), not emoji.
-- Step 6's SMS notice: three visible points (only bank senders; stays on your devices, encrypted; you approve what saves) and the full current text one tap away before Allow; check against r64 before the Play upload.
+**Owner decisions (2026-12-12, final: mockup v3, [onboarding-redesign-v3.png](r65-phone-setup-look/evidence/onboarding-redesign-v3.png)).** The owner rejected v1 and v2 ("flat and incohesive"; "people don't want to use your password, they want theirs") and asked for a from-scratch design that makes the process smooth. Kept from v1: the bank logo grid and the tap-a-day calendar.
+1. **Create your profile:** name, then the person's own password in one field with Show and a strength bar (no Confirm field, no suggested words), and an *Unlock with fingerprint* switch on the same screen, so the password is typed once. Currency stays EGP by default, changeable in Settings.
+2. **Save your recovery key:** the key card with *Save or share* and *Copy*; the security question picked from a short list (or *Write my own…*), then the answer.
+3. **Where does your salary land?** Bank / Mobile wallet tiles, the logo grid (four lines, then Other, type and pick), today's balance as an amount well; Skip for now.
+4. **Your salary:** the amount, the usual day on a calendar, Lands in as chips with the logo; No fixed salary.
+5. **Do you carry cash?** Yes / Hardly ever tiles; Yes asks about how much is in it now. The weekly-count story leaves setup (it can come back as a first-week tip).
+6. **Let bank messages log themselves:** a sample SMS turning into a row, two plain points and *Exactly what is read* (the full current text, before the system's question; NF-11B2), then *Allow bank messages* / *Not now*.
+7. **You're set:** the first answer, Safe to spend a day until payday (from the existing service, never computed in the template), with the accounts and salary under it, then *Go to Home*.
 - Ships in one pull request with [IV-11AK](IV-11AK-add-sheet.md) (Add as a bottom sheet).
-- Step 1 keeps currency as a small "Currency: EGP" link that opens the picker.
-- One style for every part: soft wells, white choice tiles, one ✓ line for what was saved, the Primary at the bottom, Back on every step but the first, titles without full stops, subtitles of about eight words.
+- To check while building: the fingerprint switch on step 1 must turn on once the profile exists, without asking for the password again.
 
 **Steps.**
 1. Guideline C11 setup rule (and the C01 exception for setup illustrations) in both repos.
