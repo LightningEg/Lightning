@@ -15,19 +15,17 @@ no alternative method". Owner, 2026-12-11: fix it and resubmit with the crash fi
 |---|---|
 | Permission | `READ_SMS` only. Lightning never sends SMS and does not ask to be the default SMS app. |
 | Core functionality | **SMS-based money management** (track, budget and manage the financial transactions banks confirm by SMS). |
-| Why the app needs it | Lightning is a budget for salaried people in Egypt. Egyptian banks confirm every card payment, transfer and salary by SMS, from a name or a short code (CIB, NBE, 19623); for most of them it is the only record sent on the day. Lightning reads those confirmations and turns each into a transaction the person checks before it is saved, so the budget, Safe to spend and the month's report are right without typing. |
-| Is it the core of the app? | Yes. A budget is only as good as the spending it records; reading the bank's SMS is how Lightning records it. It is the first feature in the store listing, the first step offered to a new profile, and a shortcut on the app icon. |
-| Why no other method works | The SMS User Consent and SMS Retriever APIs only deliver a one-time code addressed to the app; they cannot read a bank's payment confirmations. Egyptian banks offer no API to personal-finance apps. If the person refuses the permission, they can still copy one message at a time into the app by hand (paste, or Share from the SMS app): a fallback, so refusing never breaks the app, not a way to keep a budget. |
-| What is read | Messages from senders that are a name or a short code (CIB, NBE, 19623). The query to the SMS provider leaves out every sender that is a phone number, so a person's message never reaches the app (`SmsBridge.java` `NOT_A_PERSON`, tested in `tests/test_sms_imports.py`). Only messages newer than the last read, at most 500 at a time. |
-| Where it goes | Only to the person's own devices. Messages are read into the person's encrypted profile on the phone. If the person pairs a PC with the phone (optional), the profile, read messages included, is copied to that PC over an encrypted link; nothing else ever receives them. Lightning has no account, no server for this, and no analytics. |
-| When it is asked | Only after the person opens From SMS, where the disclosure is the first thing on the page, and taps **Allow reading SMS**. |
+| Why the app needs it | Lightning reads bank and wallet alerts to track spending and income in a budget. Users review unmatched payments and can control or undo automatic posting. |
+| Is it the core of the app? | SMS-based money management is featured in the store listing, setup and the Bank SMS shortcut. |
+| Why no other method works | SMS Retriever and SMS User Consent cannot import existing bank alert history. Pasting or sharing individual messages requires manual selection. |
+| What is read | With permission, the phone queries supported financial sender IDs and short codes only. The main import starts with 30 days and checks again on Home, Catch up and From SMS. The sender list is in `lightning/sms_imports.py`. The importer filters authentication messages and promotions before review and sync. |
+| Where it goes | Financial messages are processed in the encrypted local profile. If the user pairs a PC, financial message text can sync to it over an encrypted connection. |
+| When it is asked | After the disclosure, when the user taps **Allow reading SMS** in setup or From SMS. |
 | Instructions for the reviewer | Open Lightning › *Create a profile* (any name and password). Setup's last step, *Make this phone quick*, offers **Allow reading SMS**; if setup is skipped, the welcome page's **Read your bank SMS** opens From SMS (so does long-pressing the app icon › Bank SMS). The disclosure is the first thing shown; tap **Allow reading SMS**, then Allow. Messages from a bank's name or short code then appear under *To check*; the reviewer's phone may have none, which is why the video shows real ones. |
 
 The disclosure on screen (English; Arabic in `lightning/ui/i18n*`):
 
-> Lightning reads the SMS your banks send and turns each payment, transfer and salary into a transaction. It reads
-> messages from senders with a name or a short code, like CIB or NBE, never from people's numbers. The messages stay on
-> your own devices, this phone and a PC you pair with it, encrypted: nothing is sent to Lightning or anyone else. You choose which payments save automatically. You can undo a saved payment.
+> Lightning reads the SMS your banks send and turns each payment, transfer and salary into a transaction. It checks messages from supported bank and wallet senders, like CIB or NBE, never from people’s numbers. It checks the past 30 days first, then looks for new payments when you open Home or From SMS. The messages stay on your own devices, this phone and a PC you pair with it, encrypted: nothing is sent to Lightning or anyone else. You choose which payments save automatically. You can undo a saved payment.
 
 ## SMS: the demo video (60 to 90 seconds)
 
@@ -41,7 +39,7 @@ pasting it in the Console. No narration needed; a caption per step helps.
    the disclosure (3 s): what is read and why comes before any system question.
 3. **Allow.** Tap **Allow reading SMS**; Android's own question appears; tap Allow.
 4. **The feature working.** Finish setup, then open From SMS (long-press the app icon › Bank SMS, or Money ›
-   From SMS). The bank messages appear under *To check*: answer "Which account is each card?", tap
+   Settings › Bank messages). The bank messages appear under *To check*: answer "Which account is each card?", tap
    **Review**, save one, then show that transaction in Activity and in the budget.
 5. **A new message (if possible).** Pay a small amount by card, or wait for the next bank SMS; reopen From SMS: it
    appears without any typing.
@@ -75,7 +73,7 @@ pasting it in the Console. No narration needed; a caption per step helps.
 | Financial info › Other financial info | **Collected and shared**, optional, *App functionality*. When the person updates prices, the tickers and fund names they hold go to Yahoo Finance, TradingView and Mubasher. No amounts or names. Declaring it is the safer answer (r29). | `lightning/market/sources/` |
 | Financial info › Purchase history | **Collected, not shared**, optional (only when the person buys a theme), *App functionality*. The store keeps which theme a Google Play order unlocked (order id and the purchase token's hash only). | website `redeem-play`, `play_purchases` table |
 | Device or other IDs | **Collected, not shared**, optional (only when the person unlocks a theme), *App functionality*. The profile's random id (a UUID made by the app, not a device id) names the profile a purchase unlocks. | `entitlements.profile_id` |
-| SMS and call log › SMS | **Not collected.** Read and processed only on the phone (Google's on-device exemption). | `SmsBridge`, `sms_imports.py` |
+| SMS and call log › SMS | Processed on the phone. Optional encrypted paired-PC sync can include financial message text. Verify the applicable Data safety exemption for this transfer before submission. | `SmsBridge`, `sms_imports.py` |
 | Messages between your devices | **Not declared**: end-to-end encrypted mail through the Cloudflare relay, which cannot read it (Google's end-to-end encryption exemption). | `sync/journal/cloud.py` |
 | App info and performance › Crash logs | **Collected, not shared**, optional, *App functionality*. Only if, after a crash, the person taps *Send details*: their own email app sends where the app stopped (error kinds and code lines, never messages, amounts or names), the version and the phone model. Nothing is sent by itself; there is no crash SDK. | `CrashLog.java` |
 | Everything else (location, contacts, photos, audio, health, browsing, analytics, personal info) | **Not collected.** No analytics or crash SDK. | `build.gradle.kts` |

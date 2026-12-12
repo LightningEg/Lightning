@@ -275,3 +275,12 @@ def test_the_phone_carries_no_windows_updater():
         if 'desktop' not in path.relative_to(lightning).parts:
             text = path.read_text(encoding='utf-8')
             assert 'lightning.desktop' not in text and 'from .desktop' not in text and 'from ..desktop' not in text, path
+
+
+def test_sms_permission_stays_with_the_current_window():
+    bridge = (JAVA / "SmsBridge.java").read_text()
+    activity = (JAVA / "MainActivity.java").read_text()
+    assert "if (SmsBridge.activity == this) SmsBridge.activity = null;" in activity
+    assert "current == activity && !current.isFinishing() && !current.isDestroyed()" in bridge
+    assert "if (!active(current)) return;" in bridge
+    assert 'active(current) && "granted".equals(permission()) ? out.toString() : "[]"' in bridge

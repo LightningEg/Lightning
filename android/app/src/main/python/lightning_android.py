@@ -102,8 +102,9 @@ class AndroidSms:
 
     def since(self, after_ms):
         import json
+        from lightning.sms_imports import FINANCIAL_SENDERS
         return [(str(sender), str(body), int(received)) for sender, body, received in
-                json.loads(str(self.bridge.since(int(after_ms))))]
+                json.loads(str(self.bridge.since(int(after_ms), list(FINANCIAL_SENDERS))))]
 
     def take_shared(self):
         import json

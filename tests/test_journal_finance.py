@@ -660,3 +660,26 @@ def test_missing_authority_table_cannot_fall_back_to_a_legacy_writer(devices):
     pc.c.db.execute("DROP TABLE journal_meta")
     with pytest.raises(ReadOnlyCopyError, match="journal runtime"):
         build(pc.c.db.path, key=key)
+
+
+def test_journal_inbox_limits_history_and_filters_before_capture(devices, monkeypatch):
+    from lightning.sync.journal import capture
+
+    _, pc = devices
+    values = groups(pc)
+    service = capture.JournalCapture(pc)
+    now = datetime(2026, 10, 1, 12)
+    monkeypatch.setattr(capture, "wall_now", lambda: now)
+    receipt = "تم خصم 10.00 EGP من بطاقة الخصم المباشر رقم 1234 عند متجر يوم 01/09/26 الساعه 11:13 المتاح 990.00EGP"
+
+    class Inbox:
+        def permission(self):
+            return "granted"
+
+        def since(self, after):
+            assert after == int(datetime(2026, 9, 1, 12).timestamp() * 1000)
+            return [("Unknown", receipt, after + 1), ("CIB", receipt + " OTP 123456", after + 2),
+                    ("NBE", receipt, after + 3)]
+
+    staged = service.read_source(Inbox(), account=values["money"]["account"], category=values["category"]["category"])
+    assert len(staged) == 1 and len(service.waiting()) == 1 and not pc.store.pending()
