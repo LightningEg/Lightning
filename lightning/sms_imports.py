@@ -64,13 +64,13 @@ _ANY_MONEY = (r"(?:(?P<c1>" + _CUR + "|" + _FOREIGN + r")\s*(?P<n1>[\d,]+(?:\.\d
 _ENDING = r"(?:(?:المنتهية|المنتهي)\s*ب[ـ]?|رقم)\s*[*•xX]*\s*(\d{4})"
 _CLOCK = r"(?:\s*(?:الساع[هة])?\s*(\d{1,2}:\d{2}))?"
 _IGNORE = re.compile(r"(\b(?:o[. -]?t[. -]?p|pin|passcode|password|verification|authentication|cvv|cvc)\b|"
-                     r"one[ -]?time|(?:security|confirm(?:ation)?|activation|authori[sz]ation|login|access|validation|verify)[ -]+code|"
+                     r"one[ -]?time|(?:security|confirm(?:ation)?|activation|authori[sz]ation|login|access|validation|verify)[ -]code|"
                      r"\bcode\b.{0,24}\d{4,8}\b|\b\d{4,8}\b.{0,24}\bcode\b|do not share|never share|"
-                     r"\b(?:use|enter|type|submit)\s*[:\-]?\s*\d{4,8}\b|\bto (?:approve|verify|authorize|confirm)\b|"
-                     r"\b(?:never|do not|don't) disclose\b|(?:استخدم|أدخل|ادخل|اكتب)\s*[:\-]?\s*\d{4,8}\b|"
+                     r"\b(?:use|enter|type|submit) ?[:-]? ?\d{4,8}\b|\bto (?:approve|verify|authorize|confirm)\b|"
+                     r"\b(?:never|do not|don't) disclose\b|(?:استخدم|أدخل|ادخل|اكتب) ?[:-]? ?\d{4,8}\b|"
                      r"لتأكيد (?:عملية|معاملة|الشراء)|للتحقق من|\bstatement is ready\b|كشف حسابك جاهز|"
-                     r"كود|رمز|الرقم\s*السري|كلم[ةه]\s*(?:السر|المرور)|لا\s*تشارك|"
-                     r"رفض|مرفوض|لم\s*تتم|declined|was not|unsuccessful|غير\s*ناجح)", re.IGNORECASE)
+                     r"كود|رمز|الرقم ?السري|كلم[ةه] ?(?:السر|المرور)|لا ?تشارك|"
+                     r"رفض|مرفوض|لم ?تتم|declined|was not|unsuccessful|غير ?ناجح)", re.IGNORECASE)
 BANK_PHONES = {"19666": "CIB", "19623": "NBE"}
 
 
