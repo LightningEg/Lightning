@@ -466,7 +466,7 @@ async def new_transaction_popup(request: Request, account_id: int):
               "to_account_id": str(asked.get("to_account_id", "")) if str(asked.get("to_account_id", "")).isdigit() else "",
               "estimate_date": str(asked.get("estimate_date", ""))[:10],
               "notes": str(asked.get("notes", ""))[:200], "repeat": "1" if asked.get("repeat") else "",
-              "sms_fp": str(asked.get("sms_fp", "")) if re.fullmatch(r"[0-9a-f]{32}", str(asked.get("sms_fp", ""))) else "",
+              "sms_fp": str(asked.get("sms_fp", "")) if re.fullmatch(r"[0-9a-f]{32}(?:@[0-9]{1,19})?", str(asked.get("sms_fp", ""))) else "",
               "sms_ending": str(asked.get("sms_ending", "")) if re.fullmatch(r"\d{4}|salary", str(asked.get("sms_ending", ""))) else "",
               "return_to": _safe_return(asked.get("return_to"), f"/accounts/{account_id}")}
     return render(request, "transactions/form_popup.html",

@@ -78,11 +78,13 @@ class InvestmentService:
         self.reporting = reporting
         self.reevaluations = reevaluations
 
+    @request_cached(deep=True)
     def own_liquidation_factors(self) -> dict[int, Decimal]:
         """Factors set on a class itself, keyed by asset-class ID. A class without one inherits."""
         return {int(row["asset_class_id"]): Decimal(str(row["factor"]))
                 for row in self.db.all("SELECT asset_class_id,factor FROM investment_liquidation_factors")}
 
+    @request_cached(deep=True)
     def liquidation_factors(self) -> dict[int, Decimal]:
         """The factor each class uses, keyed by asset-class ID: its own, else its nearest parent's,
         else the 95% default. So a value on Funds applies to every fund left empty."""

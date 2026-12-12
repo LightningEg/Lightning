@@ -122,9 +122,7 @@ class DepositService:
 
     def open_certificates(self):
         """Every certificate still held (not redeemed), oldest maturity first."""
-        rows = self.db.all("SELECT id FROM cd_certificates ORDER BY maturity_date,id")
-        items = (self.repo.get_certificate(int(row["id"])) for row in rows)
-        return [item for item in items if item is not None and not item.redeemed and item.units == Decimal(1)]
+        return [item for item in self.repo.list_certificates() if not item.redeemed and item.units == Decimal(1)]
 
     def attention(self, on: date) -> list[dict]:
         """IV-12J4: Needs you rows for a certificate that matured and is not yet recorded as redeemed, and for one
@@ -465,14 +463,7 @@ class DepositService:
             if funded_e6 < to_e6(terms.principal):
                 continue
             events.extend(self._events(terms, day, horizon))
-        for certificate in self.db.all(
-            "SELECT id,account_id,asset_id,name,start_date,lockup_end_date,maturity_date,principal_e6,annual_rate,"
-            "interest_method,payout_frequency,compounding_frequency,destination_account_id,"
-            "purchase_transaction_id FROM cd_certificates ORDER BY maturity_date,id"
-        ):
-            item = self.repo.get_certificate(int(certificate["id"]))
-            if item is None or item.redeemed or item.units != Decimal(1):
-                continue
+        for item in self.open_certificates():
             events.extend(self._certificate_events(item.terms, day, horizon))
         if self.gameya is not None:
             events.extend(self.gameya.future_events(day, horizon))

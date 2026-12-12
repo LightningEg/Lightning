@@ -129,7 +129,8 @@
           const key = event.target.closest("[data-key]");
           if (!key) return;
           if (key.dataset.key === "done") { showPad(false); amount.blur(); return; }
-          let text = amount.value;
+          // Strip only grouping already validated by the amount formatter.
+          let text = amount.validity.customError ? amount.value : amount.value.replace(/,/g, "");
           if (key.dataset.key === "back") text = text.slice(0, -1);
           else if (key.dataset.key === ".") { if (!text.includes(".")) text = (text || "0") + "."; }
           else if (!(text.includes(".") && text.split(".")[1].length >= 2) && text.replace(/[^0-9]/g, "").length < 12) text += key.dataset.key;

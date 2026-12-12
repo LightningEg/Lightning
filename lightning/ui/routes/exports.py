@@ -59,8 +59,13 @@ async def transactions(request: Request):
     c = container(request)
     ids = _selected(await request.form(), "txn_ids")
     rows = []
+    if any(key > 9_223_372_036_854_775_807 for key in ids):
+        raise NotFoundError("Transaction not found.")
+    transactions = c.transactions.get_many(sorted(ids))
+    if len(transactions) != len(ids):
+        raise NotFoundError("Transaction not found.")
     for txn_id in sorted(ids):
-        txn = c.transactions.get(txn_id)
+        txn = transactions[txn_id]
         for line in sorted(txn.lines, key=lambda item: item.line_no):
             account = c.accounts.get(line.account_id)
             asset = c.assets.get_asset(line.asset_id)

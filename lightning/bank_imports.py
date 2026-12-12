@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
 import hashlib
+from threading import local
 import json
 from decimal import Decimal
 
-from lightning.core.dates import now_iso
+from lightning.core.dates import now_iso, today
 from lightning.core.errors import ConflictError, LightningError, NotFoundError, ValidationError
 from lightning.core.money import from_e6
 
@@ -36,6 +38,7 @@ class BankImportService:
         self.money_from_others = money_from_others
         self.reserves = reserves
         self.rules = rules
+        self._review = local()
         self._poster = ImportPoster(db, accounts, categories, counterparties, transactions, money_from_others, reserves, rules)
 
     def first_pending_review(self):
@@ -202,7 +205,6 @@ class BankImportService:
     def stage(self, account_id: int, filename: str, data: bytes, mapping: dict[str, str] | None = None, invert_amount: bool = False):
         self.accounts.require_usable(account_id)
         digest = hashlib.sha256(data).hexdigest()
-        file_hash = self._claim_file_hash(account_id, digest)
         headers, raw_rows = decode_csv(data)
         header_signature = hashlib.sha256(json.dumps(headers, ensure_ascii=False).encode()).hexdigest()
         saved = self.db.one("SELECT mapping_json,invert_amount FROM bank_import_column_maps WHERE account_id=? AND header_signature=?",
@@ -233,9 +235,10 @@ class BankImportService:
                                    self._other_account_check(target), date_profile)
             for target, rows in routes.items()}
         stored = stored_by_account[account_id]
-        other_hashes = {target: self._claim_file_hash(target, digest) for target in routes if target != account_id}
         now = now_iso()
         with self.db.transaction():
+            file_hash = self._claim_file_hash(account_id, digest)
+            other_hashes = {target: self._claim_file_hash(target, digest) for target in routes if target != account_id}
             canonical_fields = (("Date", *SEPARATE_AMOUNT_FIELDS, *OPTIONAL) if amount_model == "SEPARATE" else (*REQUIRED, *OPTIONAL))
             if mapping and (saved is not None or amount_model in {"SEPARATE", "BALANCE"}
                             or any(mapping.get(key) != key for key in canonical_fields if mapping.get(key)) or invert_amount):
@@ -288,6 +291,29 @@ class BankImportService:
         if not batch:
             raise NotFoundError("Import batch not found.")
         return batch
+
+    def review_page(self, batch_id: int):
+        """One bounded, connection-local display snapshot. Confirmation always rebuilds proposals.
+
+        total_changes catches this connection's edits and data_version catches external commits.
+        Never cache uncommitted data or carry it between profiles or business days.
+        """
+        conn = self.db.conn
+        if conn.in_transaction:
+            return self.review_rows(batch_id)
+
+        def stamp():
+            return batch_id, today(), conn.total_changes, self.db.scalar("PRAGMA data_version")
+
+        key = stamp()
+        cached = getattr(self._review, "last", None)
+        if cached and cached[0] == key and cached[1] is conn:
+            return self.get_batch(batch_id), deepcopy(cached[2])
+        self._review.last = None
+        batch, rows = self.review_rows(batch_id)
+        if batch["status"] != "POSTED" and 100 <= len(rows) <= 5000 and stamp() == key:
+            self._review.last = key, conn, deepcopy(rows)
+        return batch, rows
 
     def review_rows(self, batch_id: int):
         """A pending batch needs proposals. A completed receipt needs only its source rows and links."""

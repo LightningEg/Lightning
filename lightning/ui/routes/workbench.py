@@ -2,6 +2,8 @@
 transaction list (P7). Both reuse the services the per-account pages already use; deletes stay restorable."""
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 
 from fastapi import APIRouter, Request
@@ -16,7 +18,6 @@ from ..web import container, redirect, render, settled_save
 router = APIRouter()
 
 IMPORTABLE = ("BANK", "CASH", "CREDIT_CARD")
-REPLACE_LIMIT = 2000
 FIELDS = ("counterparty", "notes")
 
 
@@ -61,13 +62,22 @@ def _word(find: str) -> re.Pattern:
     return re.compile(rf"(?<!\w){re.escape(find)}(?!\w)", re.I)
 
 
-def matches(c, field: str, find: str, account_id: int | None = None, date_from: str | None = None,
-            date_to: str | None = None) -> list:
-    """Rows of the register the form was sent from (its account and dates) whose field holds the text."""
-    rows, _ = c.transactions.find(TxnFilter(search=find, account_id=account_id, date_from=date_from or None,
-                                            date_to=date_to or None, limit=REPLACE_LIMIT))
+def _plan(c, form, field, find, new):
+    account = str(form.get("account_id", "")).strip()
+    filters = TxnFilter(account_id=int(account) if account.isdigit() else None,
+                        date_from=str(form.get("date_from", "")).strip() or None,
+                        date_to=str(form.get("date_to", "")).strip() or None)
+    chosen = None
+    if "txn_ids" in form:
+        chosen = {int(v) for v in form.getlist("txn_ids") if str(v).isdigit()}
+    if "scope" in form:
+        scope = {int(v) for v in str(form["scope"]).split(",") if v.isdigit()}
+        chosen = scope if chosen is None else chosen & scope
     word = _word(find)
-    return [r for r in rows if word.search(str(getattr(r, field, "") or ""))]
+    rows = {key: text for key, text in c.transactions.editable_text(filters, field, chosen).items()
+            if word.search(text)}
+    stamp = hashlib.sha256(json.dumps([field, find, new, rows]).encode()).hexdigest()
+    return rows, stamp
 
 
 def _replace(text: str, find: str, new: str) -> str:
@@ -76,7 +86,7 @@ def _replace(text: str, find: str, new: str) -> str:
 
 @router.post("/transactions/find-replace")
 async def find_replace(request: Request):
-    """Find text in payees or notes and replace it on every match (up to 2,000), as one bulk edit."""
+    """Find text in payees or notes and replace it on every eligible match, as one bulk edit."""
     c = container(request)
     form = await request.form()
     field = str(form.get("field", "counterparty"))
@@ -85,20 +95,18 @@ async def find_replace(request: Request):
     destination = back if back.startswith("/") and not back.startswith("//") else "/transactions"
     if field not in FIELDS or not find:
         return redirect(destination, "Type the text to find.")
-    account = str(form.get("account_id", "")).strip()
-    rows = matches(c, field, find, int(account) if account.isdigit() else None,
-                   str(form.get("date_from", "")).strip(), str(form.get("date_to", "")).strip())
-    chosen = {int(v) for v in form.getlist("txn_ids") if str(v).isdigit()}
-    if chosen:  # F7 (r24): replace only in the selected rows
-        rows = [row for row in rows if row.id in chosen]
-    if not rows:
-        return redirect(destination, f"No payee or note contains “{find}”.")
-    groups: dict[str, list[int]] = {}
-    for row in rows:
-        groups.setdefault(_replace(str(getattr(row, field) or ""), find, new), []).append(row.id)
     changed = skipped = 0
     try:
         with settled_save(request, c):
+            rows, stamp = _plan(c, form, field, find, new)
+            if ("preview" in form or "require_preview" in form) and form.get("preview") != stamp:
+                raise LightningError("The entries changed. Preview again.")
+            if not rows:
+                raise LightningError(f"No payee or note contains “{find}”.")
+            groups: dict[str, list[int]] = {}
+            word = _word(find)
+            for key, old in rows.items():
+                groups.setdefault(word.sub(lambda _: new, old), []).append(key)
             for value, ids in groups.items():
                 if field == "counterparty" and value and not c.counterparties.resolve(value):
                     c.counterparties.create(value)   # the user typed it on purpose: a new saved payee
@@ -123,15 +131,10 @@ async def find_replace_preview(request: Request):
     chosen = {int(v) for v in form.getlist("txn_ids") if str(v).isdigit()}
     if field not in FIELDS or not find:
         return JSONResponse({"count": 0, "selected": len(chosen), "examples": []})
-    account = str(form.get("account_id", "")).strip()
-    rows = matches(c, field, find, int(account) if account.isdigit() else None,
-                   str(form.get("date_from", "")).strip(), str(form.get("date_to", "")).strip())
-    if chosen:
-        rows = [row for row in rows if row.id in chosen]
+    rows, stamp = _plan(c, form, field, find, new)
     seen, examples = set(), []
-    for row in rows:
-        old = str(getattr(row, field) or "")
+    for old in rows.values():
         if old not in seen and len(examples) < 3:
             seen.add(old)
             examples.append([old, _replace(old, find, new)])
-    return JSONResponse({"count": len(rows), "selected": len(chosen) or len(rows), "examples": examples})
+    return JSONResponse({"preview": stamp, "count": len(rows), "selected": len(chosen) or len(rows), "examples": examples})

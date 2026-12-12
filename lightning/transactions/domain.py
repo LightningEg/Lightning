@@ -111,3 +111,4 @@ class TxnFilter:
     limit: int = 200
     offset: int = 0
     category_labels: dict[int, str] | None = None
+    restorable: bool = False

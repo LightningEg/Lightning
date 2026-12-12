@@ -108,6 +108,8 @@ class SmsTransaction:
     currency: str = ""   # NF-7AK3: the shop's currency when not pounds; `amount` is in it until `read` converts it
     paid: str = ""       # after conversion: what was paid, "USD 12.99"; `amount` is then its pound equivalent
 
+    receipt: str = ""    # distinguishes equal purchases in separate inbox reads
+
     @property
     def inflow(self) -> bool:
         return self.kind in ("transfer_in", "salary", "money_in")
@@ -117,12 +119,12 @@ class SmsTransaction:
         return self.amount if self.inflow else -self.amount
 
 
-def _amount(text: str | None) -> Decimal | None:
+def _amount(text: str | None, *, allow_zero: bool = False) -> Decimal | None:
     try:
         value = Decimal((text or "").replace(",", ""))
     except InvalidOperation:
         return None
-    return value if value > 0 else None
+    return value if value > 0 or (allow_zero and value == 0) else None
 
 
 def _when(day: str | None, clock: str | None, received: datetime, *, month_first: bool = False) -> str:
@@ -181,7 +183,7 @@ def parse_sms(text: str, *, sender: str = "", received: datetime | None = None) 
     # A credit card's "available limit" is what it may still spend, not money held: never read as a balance.
     balance_match = re.search(r"(?:الرصيد\s*المتاح|المتاح|available\s+balance|avl\.?\s*bal\.?|(?<!limit\s)balance)"
                               r"\s*:?\s*" + _AMOUNT, flat, re.IGNORECASE)
-    balance = _amount(balance_match.group(1)) if balance_match else None
+    balance = _amount(balance_match.group(1), allow_zero=True) if balance_match else None
     on = r"(?:في|بتاريخ|يوم)\s*(\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?)" + _CLOCK
 
     # A debit card. CIB: "تم سحب مبلغ EGP 5000.00 من بطاقة الخصم المباشر المنتهية بـ **1234 من <ATM> في
@@ -429,14 +431,15 @@ class SmsImportService:
 
     def mark_seen(self, text_fingerprint: str) -> None:
         """A message entered by hand on the Add sheet is read: the phone's inbox must not offer it again."""
-        if not re.fullmatch(r"[0-9a-f]{32}", text_fingerprint or ""):
+        if not re.fullmatch(r"[0-9a-f]{32}(?:@[0-9]{1,19})?", text_fingerprint or ""):
             return
         seen = self._json(SEEN_KEY, [])
         kept = self._json(UNREAD_KEY, [])
-        left = [m for m in kept if str(m.get("id", "")).split("@")[0] != text_fingerprint]
-        if text_fingerprint not in seen or len(left) != len(kept):
+        left = [m for m in kept if m.get("id") != text_fingerprint]
+        known = text_fingerprint in seen or any(key.startswith(text_fingerprint + "@") for key in seen)
+        if not known or len(left) != len(kept):
             with self.db.transaction():  # a kept message entered by hand leaves From SMS (it said: until you enter it)
-                if text_fingerprint not in seen:
+                if not known:
                     self.settings.set(SEEN_KEY, json.dumps((seen + [text_fingerprint])[-MAX_SEEN:]))
                 if len(left) != len(kept):
                     self.settings.set(UNREAD_KEY, json.dumps(left))
@@ -475,6 +478,15 @@ class SmsImportService:
                                                           or n == (a.institution or "").casefold() for n in names)]
             return of_bank[0] if len(of_bank) == 1 else None  # another bank's card is never guessed as this one
         return bank_accounts[0].id if len(bank_accounts) == 1 else None
+
+    @staticmethod
+    def _remember_balance(stated, account_id, found):
+        if found.balance is None or found.kind == "salary" or re.search(r"limit|الحد", found.text, re.IGNORECASE):
+            return
+        prior = stated.get(str(account_id), {})
+        if found.when >= prior.get("when", prior.get("date", "")):
+            stated[str(account_id)] = {"date": found.when[:10], "when": found.when,
+                                       "balance": format(found.balance, "f")}
 
     def balance_gaps(self) -> list[dict]:
         """Accounts whose ledger balance, on the day of the newest bank message that stated one, differs from it by
@@ -529,7 +541,18 @@ class SmsImportService:
                 continue
             fp = fingerprint(text)
             mark = f"{fp}@{extra[0]}" if extra and extra[0] is not None else fp
-            if (mark in exact or fp in texts) if mark != fp else (fp in texts or fp in stamped):
+            if mark != fp and fp in texts:
+                # A paste accounts for one inbox receipt, not every later purchase with the same text.
+                texts.remove(fp)
+                seen.remove(fp)
+                exact.discard(fp)
+                if mark not in exact:
+                    seen.append(mark)
+                    exact.add(mark)
+                stamped.add(fp)
+                skipped += 1
+                continue
+            if mark in exact or (mark == fp and fp in stamped):
                 skipped += 1
                 continue
             exact.add(mark)
@@ -538,7 +561,7 @@ class SmsImportService:
             try:  # one message the patterns cannot read must never stop every later read (review B1)
                 found = parse_sms(text, sender=sender, received=received)
                 if found is not None:
-                    found = replace(found, text=" ".join(text.split())[:MAX_TEXT])
+                    found = replace(found, text=" ".join(text.split())[:MAX_TEXT], receipt=mark)
                 if found is not None and found.currency:  # NF-7AK3: pounds at the purchase day's rate, dollars kept
                     converted = pounds(self.db, found.currency, found.amount, found.when[:10])
                     # No rate near that day: kept for the person to enter, as before (IV-7AJ).
@@ -558,10 +581,8 @@ class SmsImportService:
                     skipped += 1
                 continue
             account_id = endings.get(found.ending)  # never guessed: the first message of an ending asks once
-            if account_id is not None and found.balance is not None and found.kind != "salary" \
-                    and not re.search(r"limit|الحد", text, re.IGNORECASE):  # a card's available limit is not a balance
-                if found.when[:10] >= stated.get(str(account_id), {}).get("date", ""):
-                    stated[str(account_id)] = {"date": found.when[:10], "balance": format(found.balance, "f")}
+            if account_id is not None:
+                self._remember_balance(stated, account_id, found)
             if account_id is None:
                 waiting.append(_to_json(found))
             else:
@@ -817,7 +838,16 @@ class SmsImportService:
                 rows.setdefault(int(accounts[item["ending"]].id), []).append(_from_json(item))
         rest = [item for item in waiting if item["ending"] not in accounts]
         with self.db.transaction():  # staging and leaving the waiting list commit together
-            batches = {account_id: self._stage(account_id, mine) for account_id, mine in rows.items()}
+            stated = self._json(STATED_KEY, {})
+            for account_id, mine in rows.items():
+                for message in mine:
+                    self._remember_balance(stated, account_id, message)
+            self.settings.set(STATED_KEY, json.dumps(stated))
+            held = self._json(UNREAD_KEY, [])
+            transfers = self._pair_transfers(rows, held)
+            batches = {account_id: self._stage(account_id, mine, transfers)
+                       for account_id, mine in rows.items() if mine}
+            self.settings.set(UNREAD_KEY, json.dumps(held[-MAX_UNREAD:]))
             self.settings.set(ENDINGS_KEY, json.dumps(endings))
             self.settings.set(WAITING_KEY, json.dumps(rest))
         return {ending: batches[int(account.id)] for ending, account in accounts.items() if int(account.id) in batches}
@@ -851,24 +881,75 @@ class SmsImportService:
         as its other side, so it is never posted twice and never dropped unseen. Same amount, at most
         PAIR_MINUTES apart. Returns {id(sending row): receiving account's name}."""
         names = {a.id: a.name for a in self.accounts.list(active_only=True)}
-        arrivals = [(account_id, row) for account_id, rows in by_account.items() for row in rows
-                    if row.kind in ("transfer_in", "money_in")]
+        # Include unposted halves from earlier reads, never rewrite a posted entry.
+        # Keep the original review id for a pending debit. An earlier credit is held
+        # visibly in From SMS and skipped through the normal review operation.
+        prior = {}
+        candidates = {account: list(rows) for account, rows in by_account.items()}
+        kinds = {"transfer_in", "money_in", "transfer_out", "money_out"}
+        if any(row.kind in kinds for rows in by_account.values() for row in rows):
+            for saved in self.db.all(
+                    "SELECT r.id,r.account_id,r.batch_id,r.raw_json FROM bank_import_rows r "
+                    "JOIN bank_import_batches b ON b.id=r.batch_id WHERE b.file_name LIKE 'SMS %' "
+                    "AND r.status='REVIEW' AND b.status='REVIEW' ORDER BY r.id"):
+                record = json.loads(saved["raw_json"])
+                raw, parsed = record["raw"], record["parsed"]
+                if (saved["account_id"] not in names or raw.get("SMS kind") not in kinds
+                        or parsed.get("Category") or not raw.get("SMS time") or parsed.get("_errors")):
+                    continue
+                try:
+                    stamp = datetime.fromisoformat(raw["SMS time"])
+                    if stamp.tzinfo is not None:
+                        continue
+                    old = SmsTransaction(raw["SMS kind"], abs(Decimal(parsed["Amount"])), raw["SMS ending"],
+                                         raw["SMS time"], parsed["Counterparty"], parsed["Reference"])
+                except (KeyError, TypeError, ValueError, InvalidOperation):
+                    continue
+                prior[id(old)] = saved, record
+                candidates.setdefault(saved["account_id"], []).append(old)
+        arrivals = {}
+        departures = {}
+        for account_id, rows in candidates.items():
+            for row in rows:
+                if row.kind in kinds:
+                    sides = arrivals if row.inflow else departures
+                    sides.setdefault(row.amount, []).append((account_id, row))
+
+        def compatible(left_id, left, right_id, right):
+            if left_id == right_id or (id(left) in prior and id(right) in prior):
+                return False
+            gap = datetime.fromisoformat(left.when) - datetime.fromisoformat(right.when)
+            return abs(gap) <= timedelta(minutes=PAIR_MINUTES)
+
         paired: dict[int, str] = {}
-        for account_id, rows in by_account.items():
+        for account_id, rows in candidates.items():
             for row in rows:
                 if row.kind not in ("transfer_out", "money_out"):
                     continue
-                sent = datetime.fromisoformat(row.when)
-                match = next(((other_id, other) for other_id, other in arrivals
-                              if other_id != account_id and other.amount == row.amount and other_id in names
-                              and abs((datetime.fromisoformat(other.when) - sent).total_seconds()) <= PAIR_MINUTES * 60),
-                             None)
-                if match is None:
+                matches = [(key, item) for key, item in arrivals.get(row.amount, ())
+                           if compatible(account_id, row, key, item)]
+                if len(matches) != 1:
                     continue
-                other_id, other = match
-                arrivals.remove(match)
-                by_account[other_id].remove(other)
-                paired[id(row)] = names[other_id]
+                other_id, other = matches[0]
+                # Both directions must have a single answer. Leave ambiguous rows for review.
+                if sum(compatible(key, item, other_id, other) for key, item in departures[row.amount]) != 1:
+                    continue
+                if id(other) in prior:
+                    saved, _ = prior[id(other)]
+                    result = self.bank_imports.confirm(saved["batch_id"], {saved["id"]: {"match": "skip"}})
+                    if result.get("errors"):
+                        continue
+                else:
+                    by_account[other_id].remove(other)
+                if id(row) in prior:
+                    saved, record = prior[id(row)]
+                    parsed = record["parsed"]
+                    parsed.update(Category="Transfer", Counterparty="",
+                                  Notes=parsed["Notes"] + f" · transfer to {names[other_id]}")
+                    self.db.execute("UPDATE bank_import_rows SET raw_json=? WHERE id=? AND status='REVIEW'",
+                                    (json.dumps(record, ensure_ascii=False), saved["id"]))
+                else:
+                    paired[id(row)] = names[other_id]
                 held.append({"id": fingerprint(f"pair {other.ending} {other.amount} {other.when} {other.reference}"),
                              "sender": other.bank, "received": other.when,
                              "text": f"{KIND_NOTES[other.kind]} {format(other.amount, 'f')} into …{other.ending}"
@@ -881,7 +962,8 @@ class SmsImportService:
                shared: set[int] = frozenset()) -> int:
         out = io.StringIO()
         writer = csv.writer(out)
-        writer.writerow(["Date", "Amount", "Counterparty", "Category", "Notes", "Reference", "Message", "Read", "Foreign", "SMS kind"])
+        writer.writerow(["Date", "Amount", "Counterparty", "Category", "Notes", "Reference", "Message",
+                         "Read", "Foreign", "SMS kind", "SMS time", "SMS ending", "SMS receipt"])
         cash = self._cash_account_name()
         for row in sorted(rows, key=lambda r: r.when):
             notes = KIND_NOTES[row.kind] + (f" · {row.place}" if row.place and row.kind != "salary" else "")
@@ -899,7 +981,8 @@ class SmsImportService:
             elif row.kind == "salary":
                 category = "Salary"
             writer.writerow([row.when[:10], format(row.signed, "f"), counterparty, category, notes, row.reference, row.text,
-                             "sure" if row.sure and id(row) not in shared else "check", row.paid, row.kind])
+                             "sure" if row.sure and id(row) not in shared else "check", row.paid, row.kind, row.when,
+                             row.ending, row.receipt])
         batch_id, _ = self.bank_imports.stage(account_id, f"SMS {app_now():%Y-%m-%d %H:%M}",
                                               out.getvalue().encode("utf-8"))
         return batch_id

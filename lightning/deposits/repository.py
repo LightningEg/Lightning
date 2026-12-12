@@ -14,6 +14,7 @@ class DepositRepository:
     def __init__(self, db: Database):
         self.db = db
 
+    @request_cached(deep=True)
     def get(self, account_id: int) -> DepositTerms | None:
         row = self.db.one("SELECT * FROM cd_terms WHERE account_id=?", (account_id,))
         if row is None:
@@ -49,6 +50,7 @@ class DepositRepository:
     def delete(self, account_id: int) -> None:
         self.db.execute("DELETE FROM cd_terms WHERE account_id=?", (account_id,))
 
+    @request_cached(deep=True)
     def owned_balance_e6(self, account_id: int, as_of: str) -> int:
         value = self.db.scalar(
             "SELECT COALESCE(SUM(le.quantity_e6),0) FROM ledger_entries le "
@@ -59,6 +61,7 @@ class DepositRepository:
         )
         return int(value or 0)
 
+    @request_cached
     def owned_cash_deltas_after(self, account_id: int, after: str):
         """Posted, user-owned cash movements after a proposed CD purchase date."""
         return self.db.all(
@@ -96,6 +99,7 @@ class DepositRepository:
              terms.first_date, terms.my_turn, to_e6(terms.payout), str(terms.annual_rate),
              terms.funding_account_id, terms.payout_account_id))
 
+    @request_cached(deep=True)
     def gameya_transfers(self, account_id: int, as_of: str) -> tuple[int, int]:
         """Posted, user-owned transfers into and out of a circle account up to a date: (instalments paid,
         payouts received). Interest and other money in are not transfers and are not counted."""
@@ -119,6 +123,7 @@ class DepositRepository:
         )
         return int(cursor.lastrowid)
 
+    @request_cached(deep=True)
     def get_certificate(self, certificate_id: int) -> Certificate | None:
         row = self.db.one(
             "SELECT cd.*,COALESCE((SELECT SUM(le.quantity_e6) FROM ledger_entries le "
@@ -130,6 +135,7 @@ class DepositRepository:
         )
         return self._certificate(row) if row else None
 
+    @request_cached(deep=True)
     def get_certificate_by_asset(self, asset_id: int) -> Certificate | None:
         row = self.db.one(
             "SELECT cd.*,COALESCE((SELECT SUM(le.quantity_e6) FROM ledger_entries le "
@@ -141,14 +147,16 @@ class DepositRepository:
         )
         return self._certificate(row) if row else None
 
-    def list_certificates(self, account_id: int) -> list[Certificate]:
+    @request_cached(deep=True)
+    def list_certificates(self, account_id: int | None = None) -> list[Certificate]:
         rows = self.db.all(
             "SELECT cd.*,COALESCE((SELECT SUM(le.quantity_e6) FROM ledger_entries le "
             "JOIN transactions t ON t.id=le.transaction_id WHERE t.status='POSTED' AND le.owner_id IS NULL "
             "AND le.account_id=cd.account_id AND le.asset_id=cd.asset_id),0) AS units_e6,"
             "EXISTS(SELECT 1 FROM cd_redemptions r JOIN transactions rt ON rt.id=r.transaction_id "
             "WHERE rt.status='POSTED' AND r.certificate_id=cd.id) AS redeemed "
-            "FROM cd_certificates cd WHERE cd.account_id=? ORDER BY cd.maturity_date,cd.id", (account_id,),
+            "FROM cd_certificates cd " + ("WHERE cd.account_id=? " if account_id is not None else "")
+            + "ORDER BY cd.maturity_date,cd.id", (account_id,) if account_id is not None else (),
         )
         return [self._certificate(row) for row in rows]
 
@@ -164,6 +172,7 @@ class DepositRepository:
              payout_frequency.value, compounding_frequency.value, destination_account_id, certificate_id),
         )
 
+    @request_cached(deep=True)
     def rate_changes(self, certificate_id: int) -> list[tuple[str, Decimal]]:
         """IV-12J4: dated rate changes, oldest first: [(effective date, annual rate)]."""
         return [(row["effective_date"], Decimal(row["annual_rate"])) for row in self.db.all(

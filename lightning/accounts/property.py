@@ -14,6 +14,7 @@ from decimal import Decimal
 from lightning.core.dates import fmt_date, now_iso, parse_date, today
 from lightning.core.errors import ValidationError
 from lightning.core.money import ZERO, check_places, from_e6, to_decimal
+from lightning.core.memo import request_cached
 from lightning.database.connection import Database
 
 PROPERTY_KINDS = ("flat", "house", "land")
@@ -47,6 +48,7 @@ class PropertyBook:
     def __init__(self, db: Database):
         self.db = db
 
+    @request_cached(deep=True)
     def details(self) -> dict[int, dict]:
         """account id -> {kind, purchase_date, purchase_price, contract (bought by instalments)}."""
         return {row["account_id"]: {
