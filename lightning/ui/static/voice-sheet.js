@@ -64,19 +64,6 @@
       button.onclick = () => { choices.replaceChildren(); select(); };
       choices.append(button);
     }
-    function readContext() {
-      const categories = [...field("category_id").options].filter(o => !o.disabled && o.dataset.movement === "OUTFLOW")
-        .map(o => ({label:o.textContent.trim(),value:o.value}));
-      const payees = [...form.querySelectorAll("#popup-counterparties option")].map(o => ({
-        label: o.value,
-        aliases: JSON.parse(o.dataset.aliases || "[]"),
-        defaultCategory: o.dataset.defaultCategory,
-        category: o.dataset.category,
-        history: (o.dataset.history || "").split(",").filter(Boolean)
-      }));
-      const today = box.dataset.voiceToday;
-      return window.lightningVoiceContext({categories, payees, today});
-    }
     function receive(text, reason) {
       arm();
       if (!box.isConnected || box.hidden || box.closest("dialog:not([open])")) return;
@@ -96,7 +83,7 @@
         status.textContent = errors[reason] || say("Couldn’t hear you. Try again or type.", "مسِمعتكش. جرّب تاني أو اكتب المصروف.");
         return;
       }
-      context ||= readContext();
+      context ||= window.lightningExpenseContext(form,box.dataset.voiceToday);
       const draft = window.lightningVoiceParse(text,context);
       choices.replaceChildren();
       const phrases = text.split(/\s+(?:and\s+|و\s*)/iu);
@@ -154,6 +141,7 @@
       cancelNative(id);
     }
     arm();
+    form.addEventListener("lightning:stop-dictation", stop);
     lang.addEventListener("change", () => active?.receive === receive ? stop() : arm());
     box.closest("dialog")?.addEventListener("close", stop, {once:true});
     mic.addEventListener("click", event => {

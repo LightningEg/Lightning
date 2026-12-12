@@ -277,6 +277,19 @@ def phone_router() -> APIRouter:
         from lightning.ui.entry import entry_accounts
         return render_phone(request, "phone/accounts/pick.html", accounts=entry_accounts(container(request)))
 
+    @router.post("/add/preview")
+    async def add_preview(request: Request):
+        """A private, read-only calculation. Keep draft fields out of URLs and caches."""
+        from fastapi.responses import JSONResponse
+        from lightning.core.errors import LightningError
+        from lightning.transactions.capture_preview import preview
+        fields = await request.form()
+        try:
+            hints = preview(container(request), fields)
+        except (LightningError, ValueError, TypeError, KeyError, OverflowError):
+            hints = {}
+        return JSONResponse(hints, headers={"Cache-Control": "no-store"})
+
     @router.get("/add/bills")
     async def add_bills(request: Request):
         """Pay a bill, from the Add sheet (3AY7): what is due, earliest first; a row opens that bill's pay sheet."""

@@ -239,3 +239,40 @@ def test_voice_tap_recovery_and_late_result(phone):
     assert page.input_value("#popup-amount") == "150"
     page.clock.fast_forward(33000)
     assert "timed out" not in status.inner_text()
+
+
+def test_quick_add_share_and_smart_entry_wait_for_save(phone, c):
+    page, host = phone
+    page.set_default_timeout(5000)
+    page.goto(host.origin + "/home")
+    before = c.db.scalar("SELECT COUNT(*) FROM transactions")
+    page.locator("a.phone-add").tap()
+    page.wait_for_selector(".quick-add")
+    assert page.locator("[data-keypad]").is_visible()
+    for key in ("4", "8", "0", ".", "00", "00"):
+        page.locator(f'[data-key="{key}"]').tap()
+    assert page.input_value("#popup-amount") == "480.00"
+    page.locator('[data-tool="split"]').tap()
+    page.locator('[data-step="1"]').tap()
+    page.locator("[data-share-total]").filter(has_text="160.00").wait_for()
+    page.locator("[data-use-tool]").tap()
+    assert page.input_value("#popup-amount") == "160.00"
+    assert page.locator("[data-keypad]").is_visible()
+    page.locator('[data-tool="smart"]').tap()
+    page.fill("[data-smart-text]", "Uber 150 yesterday")
+    page.locator("[data-use-tool]").tap()
+    page.wait_for_selector("[data-add-tool]", state="hidden")
+    assert page.input_value("#popup-amount") == "150"
+    assert page.input_value("#popup-counterparty") == "Uber"
+    # The sample uses more than one category for Uber. Choosing one never posts a payment.
+    choices = page.locator("[data-smart-options] button")
+    assert len(set(choices.all_text_contents())) == 2
+    choices.first.tap()
+    assert page.input_value("#popup-category")
+    assert c.db.scalar("SELECT COUNT(*) FROM transactions") == before
+    assert page.locator(".quick-add").evaluate("el => el.scrollWidth <= el.clientWidth")
+    page.locator('[data-tool="note"]').tap()
+    page.fill("#popup-notes", "Shared ride")
+    page.locator(".phone-save-bar .phone-save").tap()
+    page.wait_for_selector(".phone-flash")
+    assert c.db.scalar("SELECT COUNT(*) FROM transactions") == before + 1

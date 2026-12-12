@@ -374,3 +374,22 @@ def test_a_buy_reads_as_a_move_with_no_sign_and_the_day_agrees(sample_phone):
     money = [number(v) for v in figures if v[0] in "+−"]                  # the rows that moved money in or out carry a sign
     assert len(money) < len(figures)                                          # the buy has none
     assert shown is None or abs(number(shown.group(1)) - sum(money)) < 1   # the buy is in no sum (a day's net is whole EGP)
+
+
+def test_draft_preview_does_not_post_and_checks_the_account_and_date(month):
+    c, accounts, cats = month
+    food = cats["EXP.PERSONAL.FOOD"].id
+    c.budgets.set_budget(food, "2026-09", "5000", schedule=c.schedules.view())
+    client = _phone(c)
+    before = c.db.scalar("SELECT COUNT(*) FROM transactions")
+    fields = dict(account=accounts["cib"].id, amount="300", date="2026-09-10", payee="Carrefour", category=food)
+    response = client.post("/add/preview", data=fields)
+    assert response.headers["cache-control"] == "no-store"
+    result = response.json()
+    assert result["duplicate"] and not result["over"]
+    assert D(result["after"].replace(",", "")) == D("2950")
+    assert not client.post("/add/preview", data=fields | {"date":"2026-09-11"}).json()["duplicate"]
+    assert not client.post("/add/preview", data=fields | {"account":accounts["wallet"].id}).json()["duplicate"]
+    assert client.post("/add/preview", data={"people":3, "amount":"١٠٠"}).json() == {"share":"33.33"}
+    assert client.post("/add/preview", data={"people":0, "amount":"100"}).json() == {}
+    assert c.db.scalar("SELECT COUNT(*) FROM transactions") == before
