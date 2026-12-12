@@ -40,6 +40,8 @@ def create(browser, name="Home", currency="EGP", setup=False):
     if not setup and response.url.path.startswith("/start/"):
         response = browser.post("/start/finish", data={"__session": token(response.text, "__session")})
         assert response.status_code == 200, response.text
+        if response.url.path == "/start/done":   # IV-11AJ: "You're set", then Home
+            response = browser.get("/")
     return response
 
 

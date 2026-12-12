@@ -9,7 +9,7 @@
   <title>{% if mode == 'choose' %}{{ 'Choose a profile'|tr(locale) }}{% elif mode == 'setup' %}{{ 'Create a profile'|tr(locale) }}{% elif mode == 'recovery-key' %}{{ 'Save your recovery key'|tr(locale) }}{% elif mode == 'unlock' %}{{ 'Unlock your profile'|tr(locale) }}{% elif mode == 'recover' %}{{ 'Reset your password'|tr(locale) }}{% elif mode == 'restore' %}{{ 'Restore a backup'|tr(locale) }}{% elif mode == 'open-file' %}{{ 'Open a profile file'|tr(locale) }}{% elif mode == 'resume-restore' %}{{ 'Repair an interrupted restore'|tr(locale) }}{% elif mode == 'repair-restore' %}{{ 'Restore needs checking'|tr(locale) }}{% elif mode == 'manage' %}{{ 'Profile settings'|tr(locale) }}{% elif mode == 'devices' %}{{ 'Devices'|tr(locale) }}{% elif mode in ['connect', 'connected'] %}{{ 'Connect to your phone'|tr(locale) }}{% elif mode == 'borrowed' %}{{ 'Open from your phone'|tr(locale) }}{% elif mode == 'receive' %}{{ 'Bring a profile from your PC'|tr(locale) }}{% elif mode == 'checking' %}{{ 'One moment'|tr(locale) }}{% else %}{{ 'Profiles'|tr(locale) }}{% endif %} · Lightning</title>
   <link rel="icon" type="image/svg+xml" href="/static/lightning-mark.svg">
   <link rel="stylesheet" href="/static/fonts/fonts.css?v=2">
-  <link rel="stylesheet" href="/static/profiles{{ '.rtl' if locale == 'ar' else '' }}.css?v=8">
+  <link rel="stylesheet" href="/static/profiles{{ '.rtl' if locale == 'ar' else '' }}.css?v=9">
 </head>
 <body>
   {# IV-11M8 (mockup v2.0): on the phone, no profile yet is the Welcome screen; creating one is "1 of 2" and "2 of 2". #}
@@ -82,12 +82,12 @@
           <h1 id="page-title">{{ 'Choose a profile'|tr(locale) }}</h1>
           <p>{{ 'Each profile keeps its financial data in a separate database.'|tr(locale) }}</p>
         {% elif mode == 'setup' %}
-          {% if on_phone %}<h1 id="page-title">{{ 'Make it yours.'|tr(locale) }}</h1>
-          <p>{{ 'A name and a password. Your profile is encrypted on this phone.'|tr(locale) }}</p>{% else %}<h1 id="page-title">{{ 'Create a profile'|tr(locale) }}</h1>
+          {% if on_phone %}<h1 id="page-title">{{ 'Create your profile'|tr(locale) }}</h1>
+          <p>{{ 'Encrypted on this phone.'|tr(locale) }}</p>{% else %}<h1 id="page-title">{{ 'Create a profile'|tr(locale) }}</h1>
           <p>{{ 'Three short steps. Your profile is encrypted on this computer.'|tr(locale) }}</p>{% endif %}
         {% elif mode == 'recovery-key' %}
-          {% if on_phone %}<h1 id="page-title">{{ 'Keep your recovery key.'|tr(locale) }}</h1>
-          <p>{{ 'The only way back in if you forget your password.'|tr(locale) }}</p>{% else %}<h1 id="page-title">{{ 'Save your recovery key'|tr(locale) }}</h1>
+          {% if on_phone %}<h1 id="page-title">{{ 'Save your recovery key'|tr(locale) }}</h1>
+          <p>{{ 'With your answer, it opens your profile if you forget the password.'|tr(locale) }}</p>{% else %}<h1 id="page-title">{{ 'Save your recovery key'|tr(locale) }}</h1>
           <p>{{ 'The one way back in if you forget your password.'|tr(locale) }}</p>{% endif %}
         {% elif mode == 'unlock' %}
           <h1 id="page-title">{{ 'Unlock your profile'|tr(locale) }}</h1>
@@ -241,7 +241,20 @@ const use=f.querySelector('[data-use-suggestion]'),own=f.querySelectorAll('[data
 f.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')&&at<steps.length-1){e.preventDefault();if(ok())show(at+1)}});show(0)})();</script>
         </section>
 
-      {% elif mode == 'setup' %}
+      {% elif mode == 'setup' and not legacy %}
+        {# IV-11AJ (owner, 2026-12-12): a name and the person's own password, typed once with Show; fingerprint
+           unlock beside it. The security question waits for step 2, with the recovery key it goes with. #}
+        <form method="post" action="/profiles/new" class="form-stack setup-one" aria-labelledby="page-title">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <div class="field"><label for="profile-name">{{ 'Your name'|tr(locale) }}</label><input id="profile-name" name="name" type="text" value="{{ name }}" required autocomplete="given-name" maxlength="80" spellcheck="false" enterkeyhint="next"></div>
+          <div class="field setup-pw"><label for="new-password">{{ 'Password'|tr(locale) }}</label>
+            <div class="setup-pw-box"><input id="new-password" name="password" type="password" required autocomplete="new-password" data-strength="new-password-strength" enterkeyhint="done"><button type="button" class="setup-pw-show" data-show-password="new-password" aria-pressed="false">{{ 'Show'|tr(locale) }}</button></div>
+            <small id="new-password-strength" class="strength setup-strength" aria-live="polite">{{ 'Any length works. Longer is safer: three or four unrelated words are hard to guess.'|tr(locale) }}</small></div>
+          {% if fingerprint_ready %}<label class="setup-switch"><span class="setup-switch-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 12a3 3 0 0 0-3 3c0 2-1 4-2 5M12 8a7 7 0 0 0-7 7M12 4a11 11 0 0 0-11 11M16 15c0 3-1 5-2 7M20 15a8 8 0 0 0-8-8"/></svg></span><span class="setup-switch-text"><b>{{ 'Unlock with fingerprint'|tr(locale) }}</b><small>{{ 'Instead of typing it each time'|tr(locale) }}</small></span><input type="checkbox" name="fingerprint" value="on" role="switch"{% if fingerprint_on|default(true) %} checked{% endif %}></label>{% endif %}
+          <div class="form-actions"><button class="button button-primary v2-big" type="submit">{{ 'Create profile'|tr(locale) }}{{ chevron() }}</button></div>
+        </form>
+
+      {% elif mode == 'setup' %}{# an old file brought in on the phone keeps the full form #}
         <section class="panel form-panel" aria-labelledby="create-heading">
           <h2 id="create-heading">{{ 'Profile details'|tr(locale) }}</h2>
           <form method="post" action="/profiles/new" class="form-stack">
@@ -278,6 +291,26 @@ f.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')&&
           <form method="post" action="/profiles/cancel" class="cancel-form"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="text-button" type="submit">{{ 'Cancel profile setup'|tr(locale) }}</button></form>
           <script nonce="{{ request.state.csp_nonce|default('') }}">(()=>{const text=()=>document.getElementById('recovery-text').textContent.trim(),T=window.lightningT||(t=>t);document.querySelector('[data-copy-key]').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(text());document.querySelector('[data-copy-label]').textContent=T('Copied')}catch(e){}});document.querySelector('[data-print-key]').addEventListener('click',()=>window.print())})();</script>
         </section>
+
+      {% elif mode == 'recovery-key' and question_step|default(false) %}
+        {# IV-11AJ: the key, Save or share and Copy, then the question that goes with it, picked from a short list. #}
+        <form method="post" action="/profiles/confirm" class="form-stack setup-two" aria-labelledby="page-title">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <div class="recovery-card"><small>{{ 'Recovery key'|tr(locale) }}</small><div class="recovery-value" id="recovery-text" aria-label="{{ 'Recovery key'|tr(locale) }}">{{ recovery }}</div></div>
+          <div class="v2-key-actions"><button type="button" class="button button-secondary" data-share-key data-share-title="{{ 'Lightning recovery key'|tr(locale) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>{{ 'Save or share'|tr(locale) }}</button><button type="button" class="button button-secondary" data-copy-key><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span data-copy-label>{{ 'Copy'|tr(locale) }}</span></button></div>
+          <fieldset class="setup-questions"><legend>{{ 'Security question'|tr(locale) }}</legend>
+            {% set picked = question if question in questions else ('' if not question else '__own') %}
+            {% for item in questions[:2] %}<label class="setup-question"><input type="radio" name="question" value="{{ item }}"{% if picked == item or (not picked and loop.first) %} checked{% endif %}><span>{{ item|tr(locale) }}</span></label>{% endfor %}
+            <label class="setup-question"><input type="radio" name="question" value=""{% if picked == '__own' %} checked{% endif %} data-own-question><span>{{ 'Write my own…'|tr(locale) }}</span></label>
+            <div class="field setup-own-question"><label for="question-own">{{ 'Your question'|tr(locale) }}</label><input id="question-own" name="question_own" type="text" value="{{ question if picked == '__own' else '' }}" maxlength="200" autocomplete="off"></div>
+          </fieldset>
+          <div class="field"><label for="security-answer">{{ 'Answer'|tr(locale) }}</label><input id="security-answer" name="answer" type="text" required autocomplete="off" spellcheck="false" maxlength="200" enterkeyhint="done"><small>{{ 'Capitals and spaces do not matter.'|tr(locale) }}</small></div>
+          <div class="form-actions"><button class="button button-primary v2-big" type="submit">{{ 'Continue'|tr(locale) }}{{ chevron() }}</button></div>
+        </form>
+        <form method="post" action="/profiles/cancel" class="cancel-form"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="text-button" type="submit">{{ 'Cancel profile setup'|tr(locale) }}</button></form>
+        <script nonce="{{ request.state.csp_nonce|default('') }}">(()=>{const text=()=>document.getElementById('recovery-text').textContent.trim(),T=window.lightningT||(t=>t);
+document.querySelector('[data-copy-key]').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(text());document.querySelector('[data-copy-label]').textContent=T('Copied')}catch(e){}});
+document.querySelector('[data-share-key]').addEventListener('click',async(e)=>{const body=text()+'\n';try{if(navigator.share){await navigator.share({title:e.currentTarget.dataset.shareTitle,text:body});return}}catch(err){if(err&&err.name==='AbortError')return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:'text/plain'}));a.download='lightning-recovery-key.txt';document.body.appendChild(a);a.click();a.remove()});})();</script>
 
       {% elif mode == 'recovery-key' %}
         <section class="panel form-panel" aria-labelledby="key-heading">
@@ -603,6 +636,6 @@ f.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')&&
   <script nonce="{{ request.state.csp_nonce|default('') }}">window.LIGHTNING_UI=window.LIGHTNING_UI||{{ arabic_translations|default({})|tojson }};window.lightningT=(text,values)=>{const raw=String(text);let out=window.LIGHTNING_UI[raw];if(!out){for(const [pattern,translated] of Object.entries(window.LIGHTNING_UI)){if(!pattern.includes('{'))continue;const names=[...pattern.matchAll(/\{([a-z_]+)\}/g)].map(m=>m[1]);const parts=pattern.split(/\{[a-z_]+\}/g).map(part=>part.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));const match=new RegExp('^'+parts.join('(.+?)')+'$').exec(raw);if(match){out=translated;names.forEach((name,i)=>out=out.replaceAll(`{${name}}`,match[i+1]));break;}}}out=out||raw;for(const [key,value] of Object.entries(values||{}))out=out.replaceAll(`{${key}}`,String(value));return out;};</script>
   <script nonce="{{ request.state.csp_nonce|default('') }}">document.querySelectorAll("[data-locale-auto]").forEach(control=>control.addEventListener("change",()=>control.form?.requestSubmit()));</script>
   <script src="{{ static_url('app.js') }}" defer></script>
-  <script src="/static/session.js?v=4" defer></script>
+  <script src="/static/session.js?v=5" defer></script>
 </body>
 </html>

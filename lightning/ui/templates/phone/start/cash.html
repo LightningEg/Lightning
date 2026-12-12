@@ -1,34 +1,23 @@
-{# Setup step 5 (IV-11N2; owner, 2026-11-20): a cash wallet is made by default, and how to keep it without logging
-   every small purchase is told as one week's story: count, log the gap once, track on its own only what you follow. #}
+{# Setup step 5 (IV-11N2; redesigned IV-11AJ, owner 2026-12-12): one question, "Do you carry cash?" Yes asks about how
+   much is in the wallet now; Hardly ever makes none. A salary paid in cash needs the wallet, so it asks only how much. #}
 {% extends "phone/start/base.html" %}
-{% block title %}{{ 'Your cash wallet'|tr(locale) }}{% endblock %}
-{% block intro %}<h1 id="page-title">{{ 'Your cash wallet'|tr(locale) }}</h1>
-<p>{{ 'This account is your real wallet: the notes and coins you carry. It does not mean logging every small purchase.'|tr(locale) }}</p>{% endblock %}
+{% block title %}{{ 'Do you carry cash?'|tr(locale) }}{% endblock %}
+{% block intro %}<h1 id="page-title">{{ ('Your cash wallet' if wallet or salary_in_cash else 'Do you carry cash?')|tr(locale) }}</h1>
+<p>{{ 'We keep it as one wallet. No need to log every tea.'|tr(locale) }}</p>{% endblock %}
 {% block content %}
-{% macro story() %}
-<section class="start-story" aria-labelledby="story-heading">
-  <h2 id="story-heading">{{ 'One week with your wallet'|tr(locale) }}</h2>
-  <ol>
-    <li><b>{{ 'Saturday'|tr(locale) }}</b><span>{{ 'You have 2,000 in your wallet. That is the balance you type above.'|tr(locale) }}</span></li>
-    <li><b>{{ 'During the week'|tr(locale) }}</b><span>{{ 'Tea, a microbus, a snack. You pay and move on: nothing to log.'|tr(locale) }}</span></li>
-    <li><b>{{ 'Friday'|tr(locale) }}</b><span>{{ 'Count your wallet: 1,500 left. Log the missing 500 as one expense in a general category, like Other personal. One minute, and your wallet matches.'|tr(locale) }}</span></li>
-  </ol>
-  <p class="start-tip"><b>{{ 'Want to follow one kind of spending?'|tr(locale) }}</b> {{ 'If you want to see what transport costs you, log each ride in Transportation as it happens. Everything else stays in the one weekly sum.'|tr(locale) }}</p>
-  <p class="start-small">{{ 'Cash from an ATM moves here by itself once bank messages are on.'|tr(locale) }}</p>
-</section>
-{% endmacro %}
 {% if wallet %}
-<p class="start-note">{{ '{name} is ready.'|tr(locale, name=wallet.name) }}</p>
-{{ story() }}<form method="post" action="/start/cash"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><div class="form-actions"><button class="button button-primary v2-big" type="submit">{{ 'Continue'|tr(locale) }}{{ chevron() }}</button></div></form>
+<p class="start-made"><span>✓ {{ wallet.name }}</span></p>
+<form method="post" action="/start/cash"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><div class="form-actions"><button class="button button-primary v2-big" type="submit">{{ 'Continue'|tr(locale) }}{{ chevron() }}</button></div></form>
 {% else %}
-<form method="post" action="/start/cash" class="form-stack">
-  <div class="field{{ ' has-error' if error_field == 'opening_balance' }}"><label for="start-cash">{{ 'Cash in your wallet now'|tr(locale) }} ({{ base }}) <small>{{ 'optional'|tr(locale) }}</small></label>
-    <input id="start-cash" name="opening_balance" type="text" inputmode="decimal" value="{{ values.opening_balance }}" autocomplete="off" placeholder="0"></div>
-  {{ story() }}
+<form method="post" action="/start/cash" class="form-stack start-cash">
+  {% if not salary_in_cash %}<fieldset class="start-tiles"><legend class="visually-hidden">{{ 'Do you carry cash?'|tr(locale) }}</legend>
+    <label class="start-tile is-tall"><input type="radio" name="carry" value="yes" checked><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l12-4 2 4"/><circle cx="16" cy="13.5" r="1.2"/></svg><b>{{ 'Yes'|tr(locale) }}</b></label>
+    <label class="start-tile is-tall"><input type="radio" name="carry" value="no"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg><b>{{ 'Hardly ever'|tr(locale) }}</b></label>
+  </fieldset>{% else %}<p class="start-note">{{ 'Your salary arrives in cash, so it needs this wallet.'|tr(locale) }}</p>{% endif %}
+  <div class="field start-amount start-carry{{ ' has-error' if error_field == 'opening_balance' }}"><label for="start-cash">{{ 'About how much is in it now?'|tr(locale) }}</label>
+    <div class="start-amount-box"><input id="start-cash" name="opening_balance" type="text" inputmode="decimal" value="{{ values.opening_balance }}" autocomplete="off" placeholder="0"><span>{{ base }}</span></div></div>
   <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
-  <div class="form-actions"><button class="button button-primary v2-big" type="submit">{{ 'Add my cash wallet'|tr(locale) }}{{ chevron() }}</button></div>
+  <div class="form-actions"><button class="button button-primary v2-big" type="submit">{{ 'Continue'|tr(locale) }}{{ chevron() }}</button></div>
 </form>
-{% if not salary_in_cash %}<form method="post" action="/start/skip" class="start-skip"><input type="hidden" name="step" value="cash"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><button class="text-button" type="submit">{{ 'I never use cash'|tr(locale) }}</button></form>
-{% else %}<p class="start-small">{{ 'Your salary arrives in cash, so it needs this wallet.'|tr(locale) }}</p>{% endif %}
 {% endif %}
 {% endblock %}

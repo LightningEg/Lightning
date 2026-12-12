@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 
 import pytest
-from tests.browser_support import require_chromium, chromium_executable
+from tests.browser_support import require_chromium, chromium_executable, fill_new_profile
 
 pytest.importorskip("playwright.sync_api")
 CHROMIUM = chromium_executable()
@@ -26,15 +26,7 @@ def phone_page(tmp_path_factory):
             page = browser.new_page(viewport={"width": 360, "height": 800}, is_mobile=True, has_touch=True)
             page.goto(host.launch_url)
             page.goto(host.origin + "/profiles/new")
-            page.fill("input[name=name]", "Phone audit")
-            page.fill("input[name=password]", "a dummy phone password")
-            page.fill("input[name=confirm]", "a dummy phone password")
-            page.fill("input[name=answer]", "Dummy")
-            if page.locator("select[name=question]").count():
-                page.select_option("select[name=question]", index=1)
-            elif page.locator("input[name=question]").count():
-                page.fill("input[name=question]", "Dummy question?")
-            page.click("form[action='/profiles/new'] button[type=submit]")
+            fill_new_profile(page, "Phone audit", "a dummy phone password")
             recovery = re.search(r"\d{4}-\d{4}-\d{4}", page.content()).group(0)
             if page.locator("form[action='/profiles/confirm'] input[name=recovery][type=text]").count():
                 page.fill("input[name=recovery]", recovery)

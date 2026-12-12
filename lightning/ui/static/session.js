@@ -126,6 +126,19 @@
       note.textContent = text;
     });
   });
+  // IV-11AJ: Show turns the password into text and back, so a typo shows without a second field.
+  document.querySelectorAll("[data-show-password]").forEach((button) => {
+    const input = document.getElementById(button.dataset.showPassword);
+    if (!input) return;
+    const label = button.textContent;
+    button.addEventListener("click", () => {
+      const showing = input.type === "password";
+      input.type = showing ? "text" : "password";
+      button.setAttribute("aria-pressed", String(showing));
+      button.textContent = showing ? t("Hide") : label;
+      input.focus();
+    });
+  });
   document.querySelectorAll("input[data-use-suggestion]").forEach((box) => {
     const own = document.querySelectorAll("[data-own-password]");
     const sync = () => own.forEach((field) => { field.hidden = box.checked; });

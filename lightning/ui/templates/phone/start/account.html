@@ -1,25 +1,35 @@
-{# Setup step 3 (IV-11N2): the first account: its name, institution and type, and today's balance if known. #}
+{# Setup step 3 (IV-11N2; redesigned IV-11AJ, owner 2026-12-12): where the salary lands. Bank or mobile wallet as two
+   tiles, then the logos to tap (seven, then Other: type and pick), then today's balance. #}
 {% extends "phone/start/base.html" %}
-{% block title %}{{ 'Your first account'|tr(locale) }}{% endblock %}
-{% block intro %}<h1 id="page-title">{{ 'Your first account'|tr(locale) }}</h1>
-<p>{{ 'Start with the account you use most, usually the one your salary lands in. Add the others whenever you like.'|tr(locale) }}</p>{% endblock %}
+{% block title %}{{ 'Where does your salary land?'|tr(locale) }}{% endblock %}
+{% block intro %}<h1 id="page-title">{{ 'Where does your salary land?'|tr(locale) }}</h1>
+<p>{{ 'Start with that one. Add others later.'|tr(locale) }}</p>{% endblock %}
 {% block content %}
-{% if made %}<p class="start-made">{% for a in made %}<span>{{ a.name }}</span>{% endfor %}</p>{% endif %}
-<form method="post" action="/start/account" class="form-stack">
-  <fieldset class="start-kinds"><legend>{{ 'Type'|tr(locale) }}</legend>
-    {% for kind, label, note in kinds %}<label class="start-kind"><input type="radio" name="account_type" value="{{ kind }}"{% if values.account_type == kind %} checked{% endif %}><span><b>{{ label|tr(locale) }}</b><small>{{ note|tr(locale) }}</small></span></label>{% endfor %}
+{% if made %}<p class="start-made">{% for a in made %}<span>✓ {{ a.name }}</span>{% endfor %}</p>{% endif %}
+{% set chosen = values.institution %}
+{% set listed = featured.BANK|map(attribute='value')|list + featured.CASH|map(attribute='value')|list %}
+<form method="post" action="/start/account" class="form-stack start-account">
+  <fieldset class="start-tiles"><legend class="visually-hidden">{{ 'Type'|tr(locale) }}</legend>
+    {% for kind, label, note in kinds %}<label class="start-tile"><input type="radio" name="account_type" value="{{ kind }}"{% if values.account_type == kind %} checked{% endif %}>
+      {% if kind == 'BANK' %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg>{% else %}<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>{% endif %}
+      <b>{{ ('Bank' if kind == 'BANK' else label)|tr(locale) }}</b></label>{% endfor %}
   </fieldset>
-  <div class="field{{ ' has-error' if error_field == 'institution' }}"><label for="start-institution">{{ 'Bank or wallet'|tr(locale) }}</label>
-    <input id="start-institution" name="institution" type="text" value="{{ values.institution }}" list="start-institutions" autocomplete="off" placeholder="{{ 'Type and pick, like CIB'|tr(locale) }}">
+  {% for kind, _, _ in kinds %}
+  <fieldset class="start-logos" data-kind="{{ kind }}"><legend class="visually-hidden">{{ 'Bank or wallet'|tr(locale) }}</legend>
+    {% for item in featured[kind] %}<label class="start-logo" title="{{ item.label }}"><input type="radio" name="institution" value="{{ item.value }}"{% if chosen == item.value %} checked{% endif %}>{% if item.logo %}<img src="{{ item.logo }}" alt="" loading="lazy">{% else %}<span class="start-mono" aria-hidden="true">{{ item.mono }}</span>{% endif %}<span class="visually-hidden">{{ item.label }}</span></label>{% endfor %}
+    <label class="start-logo start-logo-other"><input type="radio" name="institution" value=""{% if chosen and chosen not in listed %} checked{% endif %} data-other>{{ 'Other…'|tr(locale) }}</label>
+  </fieldset>
+  {% endfor %}
+  <div class="field start-other{{ ' has-error' if error_field == 'institution' }}"><label for="start-institution">{{ 'Bank or wallet'|tr(locale) }}</label>
+    <input id="start-institution" name="institution_other" type="text" value="{{ chosen if chosen and chosen not in listed else '' }}" list="start-institutions" autocomplete="off" placeholder="{{ 'Type and pick, like CIB'|tr(locale) }}">
     <datalist id="start-institutions">{% for name in institutions %}<option value="{{ name }}">{% endfor %}</datalist></div>
-  <div class="field{{ ' has-error' if error_field == 'name' }}"><label for="start-name">{{ 'Name'|tr(locale) }} <small>{{ 'optional'|tr(locale) }}</small></label>
-    <input id="start-name" name="name" type="text" value="{{ values.name }}" maxlength="80" autocomplete="off" placeholder="{{ 'Like Salary account'|tr(locale) }}"></div>
-  <div class="field{{ ' has-error' if error_field == 'opening_balance' }}"><label for="start-balance">{{ 'Balance today'|tr(locale) }} ({{ base }}) <small>{{ 'optional'|tr(locale) }}</small></label>
-    <input id="start-balance" name="opening_balance" type="text" inputmode="decimal" value="{{ values.opening_balance }}" autocomplete="off" placeholder="0">
-    <small>{{ 'As your bank app shows it now. Without it, what you can spend starts at zero.'|tr(locale) }}</small></div>
+  <div class="field start-amount{{ ' has-error' if error_field == 'opening_balance' }}"><label for="start-balance">{{ 'Balance today, as your app shows it'|tr(locale) }}</label>
+    <div class="start-amount-box"><input id="start-balance" name="opening_balance" type="text" inputmode="decimal" value="{{ values.opening_balance }}" autocomplete="off" placeholder="0"><span>{{ base }}</span></div></div>
+  <input type="hidden" name="name" value="{{ values.name }}">
   <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
   <div class="form-actions"><button class="button button-primary v2-big" type="submit">{{ 'Add account'|tr(locale) }}{{ chevron() }}</button></div>
 </form>
+<script nonce="{{ request.state.csp_nonce|default('') }}">(()=>{const f=document.querySelector('.start-account');if(!f)return;f.addEventListener('change',e=>{if(e.target.name!=='account_type')return;f.querySelectorAll('.start-logos:not([data-kind="'+e.target.value+'"]) input:checked').forEach(i=>{i.checked=false})})})();</script>
 <form method="post" action="/start/skip" class="start-skip"><input type="hidden" name="step" value="account"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><button class="text-button" type="submit">{{ ('Continue' if made else 'Skip for now')|tr(locale) }}</button></form>
 <p class="start-quiet"><a href="/start/samples">{{ 'Explore a sample instead'|tr(locale) }}</a></p>
 {% endblock %}

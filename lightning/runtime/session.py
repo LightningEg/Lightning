@@ -15,9 +15,9 @@ from lightning.database.currencies import CurrencyRegistry
 from lightning.database.seed import CASH_ASSETS
 from lightning.database.migrator import inspect_schema
 from lightning.database.snapshot import verify_connection
-from lightning.security.keys import (clean_question, create_key_file, key_id, new_data_key, new_recovery_key,
+from lightning.security.keys import (clean_question, complete_key_file, create_key_file, key_id, new_data_key, new_recovery_key,
                                      normalize_answer, normalize_recovery_key, open_with_recovery, proof_kind,
-                                     unwrap_key, validate_key_file, with_password, with_question, with_recovery_key)
+                                     unwrap_key, validate_key_file, with_password, with_question, with_recovery_key, wrap_key)
 
 from .instance import InstanceAlreadyRunning, InstanceLock
 from .paths import ProfilePaths, choose_data_root, create_profile, is_journal_profile, resolve_profile
@@ -194,10 +194,12 @@ class PendingProfile:
     paths: ProfilePaths
     recovery: str
     key: bytes
-    slot: dict          # the whole key file: both locks, the question and the checks
+    slot: dict | None   # the whole key file: both locks, the question and the checks; None until the question is given
     base_currency: str
     expires: float
     legacy_source: Path | None = None   # an old plaintext database to bring in (IT-2C2); opened read only, never changed
+    password_lock: dict | None = None   # the phone's setup (IV-11AJ): the password's lock, made on step 1
+    fingerprint: bool = False           # the phone's setup: turn on fingerprint unlock once the profile exists
 
 
 LEGACY_REFUSED = "This file is not an old Lightning database. Nothing was changed."
@@ -282,7 +284,8 @@ class ProfileSession:
             raise ProfileError("Lock the current profile before choosing another one.")
 
     def prepare(self, name: str, password: str, confirm: str, question: str, answer: str,
-                currency: str = "EGP", legacy_source: Path | None = None) -> PendingProfile:
+                currency: str = "EGP", legacy_source: Path | None = None, *, question_later: bool = False,
+                fingerprint: bool = False) -> PendingProfile:
         self._locked()
         validate_password(password, confirm)
         if legacy_source is not None:
@@ -292,18 +295,39 @@ class ProfileSession:
         currency = currency.strip().upper()
         if not re.fullmatch(r"[A-Z]{3}", currency) or currency not in PROFILE_CURRENCIES:
             raise ProfileError("Choose a currency from the list.")
-        try:
-            question, _ = clean_question(question), normalize_answer(answer)
-        except ValueError as exc:
-            raise _readable(exc) from exc
+        later = question_later and not question and not answer
+        if not later:
+            try:
+                question, _ = clean_question(question), normalize_answer(answer)
+            except ValueError as exc:
+                raise _readable(exc) from exc
         paths = create_profile(name, root=self.root)
         key, recovery = new_data_key(), new_recovery_key()
-        self.pending = PendingProfile(paths, recovery, key, create_key_file(key, password, recovery, question, answer),
-                                      currency, time.monotonic() + 900, legacy_source)
+        if later:
+            self.pending = PendingProfile(paths, recovery, key, None, currency, time.monotonic() + 900, legacy_source,
+                                          password_lock=wrap_key(key, password), fingerprint=fingerprint)
+        else:
+            self.pending = PendingProfile(paths, recovery, key, create_key_file(key, password, recovery, question, answer),
+                                          currency, time.monotonic() + 900, legacy_source)
         # Invalidate confirmation forms from any older setup tab. Otherwise a
         # user could acknowledge key A while the pending database uses key B.
         self.csrf = secrets.token_urlsafe(32)
         return self.pending
+
+    def answer_question(self, question: str, answer: str) -> None:
+        """The phone's setup step 2 (IV-11AJ): the security question and its answer finish the key file whose password
+        lock step 1 made. Asked again (a wrong answer field), it simply replaces the earlier choice."""
+        pending = self.pending
+        if pending is None or time.monotonic() >= pending.expires:
+            self.pending = None
+            raise ProfileError("Setup expired. Create the profile again.")
+        if pending.password_lock is None:
+            return
+        try:
+            question, _ = clean_question(question), normalize_answer(answer)
+        except ValueError as exc:
+            raise _readable(exc) from exc
+        pending.slot = complete_key_file(pending.key, pending.password_lock, pending.recovery, question, answer)
 
     def confirm(self, typed_recovery: str) -> None:
         """Create the profile once its recovery key is typed back, so a copying mistake shows now."""
@@ -318,6 +342,8 @@ class ProfileSession:
             typed = ""
         if not secrets.compare_digest(typed, normalize_recovery_key(pending.recovery)):
             raise ProfileError("That is not the recovery key shown. Check what you wrote down and type it again.")
+        if pending.slot is None:
+            raise ProfileError("Choose a security question and type its answer.")
         paths = pending.paths
         paths.prepare()  # Exclusive directory; never reuse a failed or existing profile.
         lock = InstanceLock(paths.lock_path).acquire()

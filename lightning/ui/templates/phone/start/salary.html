@@ -1,23 +1,23 @@
-{# Setup step 4 (IV-11N2): about how much the salary is, the day it arrives, and where it lands. Cash is offered even
-   with no account yet: the wallet is made in step 5 and the salary is saved with it. #}
+{# Setup step 4 (IV-11N2; redesigned IV-11AJ): about how much, the usual day tapped on a calendar, and where it lands
+   as chips with the account's logo. Cash is offered even with no account yet: the wallet is made in step 5. #}
 {% extends "phone/start/base.html" %}
 {% block title %}{{ 'Your salary'|tr(locale) }}{% endblock %}
 {% block intro %}<h1 id="page-title">{{ 'Your salary'|tr(locale) }}</h1>
-<p>{{ 'Lightning plans until your next payday, so it needs the day and about how much. You still record the salary when it arrives.'|tr(locale) }}</p>{% endblock %}
+<p>{{ 'So Lightning can plan to payday.'|tr(locale) }}</p>{% endblock %}
 {% block content %}
 {% if already %}
 <p class="start-note">{{ 'Your income is already set up. Edit it in Plan › Recurring.'|tr(locale) }}</p>
 <form method="post" action="/start/skip"><input type="hidden" name="step" value="salary"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><div class="form-actions"><button class="button button-primary v2-big" type="submit">{{ 'Continue'|tr(locale) }}{{ chevron() }}</button></div></form>
 {% else %}
 <form method="post" action="/start/salary" class="form-stack">
-  <div class="field{{ ' has-error' if error_field == 'amount' }}"><label for="start-amount">{{ 'About how much arrives each month?'|tr(locale) }} ({{ base }})</label>
-    <input id="start-amount" name="amount" type="text" inputmode="decimal" value="{{ values.amount }}" required autocomplete="off" placeholder="{{ 'Like 30,000'|tr(locale) }}"{{ ' aria-invalid=true' if error_field == 'amount' }}></div>
-  <div class="field{{ ' has-error' if error_field == 'payday' }}"><label for="start-payday">{{ 'Day it arrives'|tr(locale) }}</label>
-    <input id="start-payday" name="payday" type="text" inputmode="numeric" maxlength="2" value="{{ values.payday }}" required autocomplete="off" placeholder="{{ '1 to 31'|tr(locale) }}"{{ ' aria-invalid=true' if error_field == 'payday' }}>
-    <small>{{ 'If it moves a little each month, pick the usual day.'|tr(locale) }}</small></div>
-  <fieldset class="start-kinds{{ ' has-error' if error_field == 'account_id' }}"><legend>{{ 'It lands in'|tr(locale) }}</legend>
-    {% for a in accounts %}<label class="start-kind"><input type="radio" name="account_id" value="{{ a.id }}"{% if values.account_id == a.id|string %} checked{% endif %}><span><b>{{ a.name }}</b></span></label>{% endfor %}
-    <label class="start-kind"><input type="radio" name="account_id" value="cash"{% if values.account_id == 'cash' %} checked{% endif %}><span><b>{{ 'Cash, in hand'|tr(locale) }}</b><small>{{ 'Saved with your cash wallet, next'|tr(locale) }}</small></span></label>
+  <div class="field start-amount{{ ' has-error' if error_field == 'amount' }}"><label for="start-amount">{{ 'About how much a month'|tr(locale) }}</label>
+    <div class="start-amount-box"><input id="start-amount" name="amount" type="text" inputmode="decimal" value="{{ values.amount }}" required autocomplete="off" placeholder="{{ 'Like 30,000'|tr(locale) }}"{{ ' aria-invalid=true' if error_field == 'amount' }}><span>{{ base }}</span></div></div>
+  <fieldset class="start-days{{ ' has-error' if error_field == 'payday' }}"><legend>{{ 'Usual day'|tr(locale) }}</legend>
+    {% for d in range(1, 32) %}<label class="start-day"><input type="radio" name="payday" value="{{ d }}"{% if values.payday == d|string %} checked{% endif %} required><span>{{ d }}</span></label>{% endfor %}
+  </fieldset>
+  <fieldset class="start-chips{{ ' has-error' if error_field == 'account_id' }}"><legend>{{ 'Lands in'|tr(locale) }}</legend>
+    {% for a in accounts %}<label class="start-chip"><input type="radio" name="account_id" value="{{ a.id }}"{% if values.account_id == a.id|string %} checked{% endif %}>{% if a.logo %}<img src="{{ a.logo }}" alt="">{% endif %}<span>{{ a.name }}</span></label>{% endfor %}
+    <label class="start-chip"><input type="radio" name="account_id" value="cash"{% if values.account_id == 'cash' %} checked{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l12-4 2 4"/><circle cx="16" cy="13.5" r="1.2"/></svg><span>{{ 'Cash'|tr(locale) }}</span></label>
   </fieldset>
   <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
   <div class="form-actions"><button class="button button-primary v2-big" type="submit">{{ 'Save salary'|tr(locale) }}{{ chevron() }}</button></div>

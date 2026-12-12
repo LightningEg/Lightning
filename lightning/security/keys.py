@@ -240,11 +240,18 @@ def _check(key: bytes, domain: bytes, value: str) -> str:
 # ------------------------------------------------------------------ the key file
 def create_key_file(key: bytes, password: str, recovery_key: str, question: str, answer: str) -> dict[str, Any]:
     """Both locks, the question and the checks for a data key."""
+    return complete_key_file(key, wrap_key(key, password), recovery_key, question, answer)
+
+
+def complete_key_file(key: bytes, password_lock: dict[str, Any], recovery_key: str, question: str,
+                      answer: str) -> dict[str, Any]:
+    """The key file around a password lock made earlier (wrap_key), so the phone's setup can ask for the password on
+    its first step and the security question on its second without keeping the password in between (IV-11AJ)."""
     question = clean_question(question)
     return {
         "version": 2,
         "key_id": key_id(key),
-        "password": wrap_key(key, password),
+        "password": password_lock,
         "recovery": _lock(key, _recovery_secret(recovery_key, answer), "recovery",
                           RECOVERY_MEMORY_KIB, RECOVERY_ITERATIONS, question.encode("utf-8")),
         "question": question,

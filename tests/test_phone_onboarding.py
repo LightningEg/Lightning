@@ -101,7 +101,8 @@ def test_a_new_phone_profile_goes_on_to_step_three(phone):
     client, app = phone
     page = create(client, setup=True)
     assert page.url.path == "/start/account"
-    assert "3 of 6" in page.text and "Your first account" in page.text
+    assert "3 of 6" in page.text and "Where does your salary land?" in page.text
+    assert page.text.count('class="start-logo"') == 14   # seven banks and seven wallets, as logos, then Other
     assert ask(client, app, lambda c: c.settings.get("phone_start")) == "open"
 
 
@@ -114,7 +115,7 @@ def test_the_whole_setup_bank_salary_cash_then_home(phone):
     bank = ask(client, app, lambda c: next(a for a in c.accounts.list() if a.account_type.value == "BANK"))
     assert bank.institution == "CIB" and bank.name.startswith("CIB")
     page = post(client, "/start/salary", page, amount="30,000", payday="25", account_id=str(bank.id))
-    assert page.url.path == "/start/cash" and "One week with your wallet" in page.text
+    assert page.url.path == "/start/cash" and "Do you carry cash?" in page.text
     income = ask(client, app, lambda c: c.planning.items((PlanKind.INCOME,)))
     assert len(income) == 1 and income[0].account_id == bank.id
     page = post(client, "/start/cash", page, opening_balance="2,000")
@@ -122,7 +123,9 @@ def test_the_whole_setup_bank_salary_cash_then_home(phone):
     wallet = ask(client, app, lambda c: next(a for a in c.accounts.list() if a.cash_at_hand))
     assert wallet.name == "Cash wallet"
     page = post(client, "/start/finish", page)
-    assert page.url.path in ("/", "/home") and ask(client, app, lambda c: c.settings.get("phone_start")) == "done"
+    assert page.url.path == "/start/done" and ask(client, app, lambda c: c.settings.get("phone_start")) == "done"
+    assert "You&#39;re set" in page.text and "Safe to spend" in page.text and "Until payday" in page.text
+    assert 'href="/"' in page.text
     assert ask(client, app, lambda c: c.settings.get("first_day_bills")) == "open"
     assert client.get("/start").url.path in ("/", "/home")   # setup does not come back once done
 
@@ -131,7 +134,7 @@ def test_every_step_can_be_skipped_and_a_cash_salary_waits_for_the_wallet(phone)
     client, app = phone
     page = create(client, setup=True)
     page = post(client, "/start/skip", page, step="account")
-    assert page.url.path == "/start/salary" and "Cash, in hand" in page.text
+    assert page.url.path == "/start/salary" and 'value="cash"' in page.text
     page = post(client, "/start/salary", page, amount="12000", payday="1", account_id="cash")
     assert page.url.path == "/start/cash" and not ask(client, app, lambda c: c.planning.items((PlanKind.INCOME,)))
     assert "I never use cash" not in page.text   # the salary needs the wallet
@@ -140,7 +143,7 @@ def test_every_step_can_be_skipped_and_a_cash_salary_waits_for_the_wallet(phone)
     income = ask(client, app, lambda c: c.planning.items((PlanKind.INCOME,)))
     assert len(income) == 1 and income[0].account_id == wallet.id
     page = post(client, "/start/skip", page, step="phone")
-    assert page.url.path in ("/", "/home") and ask(client, app, lambda c: c.settings.get("phone_start")) == "done"
+    assert page.url.path == "/start/done" and ask(client, app, lambda c: c.settings.get("phone_start")) == "done"
 
 
 def test_a_closed_app_comes_back_to_the_step_it_left(phone):
@@ -191,9 +194,33 @@ def test_every_step_reads_in_arabic(phone, path):
     create_in(client, "ar")   # chosen on Welcome, before the profile exists
     assert ask(client, app, lambda c: c.settings.get("locale")) == "ar"
     text = client.get(path).text
-    body = re.sub(r"<[^>]+>", " ", text.split("<body>", 1)[1])
+    body = re.sub(r"<[^>]+>", " ", re.sub(r"<script.*?</script>", " ", text.split("<body>", 1)[1], flags=re.S))
     english = [w for w in re.findall(r"[A-Za-z]{4,}", body) if w not in ("Lightning", "Vodafone", "InstaPay", "Cash")]
     assert not english, english
+
+
+def test_hardly_ever_cash_passes_the_wallet(phone):
+    client, app = phone
+    page = create(client, setup=True)
+    for step in ("account", "salary"):
+        page = post(client, "/start/skip", page, step=step)
+    page = post(client, "/start/cash", page, carry="no")
+    assert page.url.path == "/start/phone"
+    assert not ask(client, app, lambda c: [a for a in c.accounts.list() if a.cash_at_hand])
+
+
+@pytest.mark.parametrize("locale", ["en", "ar"])
+def test_youre_set_reads_in_both_languages(phone, locale):
+    client, _ = phone
+    create_in(client, locale)
+    for step in ("account", "salary", "cash", "phone"):
+        client.post("/start/skip", data={"__session": session_token(client.get("/").text), "step": step})
+    text = client.get("/start/done").text
+    if locale == "ar":
+        body = re.sub(r"<[^>]+>", " ", text.split("<body>", 1)[1])
+        assert not [w for w in re.findall(r"[A-Za-z]{4,}", body) if w not in ("Lightning", "Home")], body
+    else:
+        assert "You&#39;re set, Home" in text and "Go to Home" in text
 
 
 # ---------------------------------------------------------------- Home's first day after setup (11N3)
@@ -204,7 +231,8 @@ def _set_up(client):
     bank_id = re.search(r'name="account_id" value="(\d+)"', page.text).group(1)
     page = post(client, "/start/salary", page, amount="20,000", payday="1", account_id=bank_id)
     page = post(client, "/start/cash", page, opening_balance="1,500")
-    return post(client, "/start/finish", page)
+    post(client, "/start/finish", page)
+    return client.get("/")
 
 
 def test_after_setup_home_asks_for_bills_and_a_first_payment(phone):
@@ -229,7 +257,8 @@ def test_a_skipped_payday_stays_on_the_first_day(phone):
     for step in ("account", "salary"):
         page = post(client, "/start/skip", page, step=step)
     page = post(client, "/start/cash", page, opening_balance="800")
-    page = post(client, "/start/finish", page)
+    post(client, "/start/finish", page)
+    page = client.get("/")
     assert "Your payday" in page.text and "Your regular bills" in page.text and "0/3" in page.text
     assert "Your salary account" not in page.text   # the cash wallet is an account
 
@@ -239,6 +268,7 @@ def test_skipping_everything_ends_on_the_empty_profiles_page(phone):
     page = create(client, setup=True)
     for step in ("account", "salary", "cash", "phone"):
         page = post(client, "/start/skip", page, step=step)
+    page = client.get("/")
     assert "Where do you keep your money?" in page.text and 'id="samples"' in page.text
 
 
@@ -249,6 +279,7 @@ def test_a_new_phone_profile_is_offered_its_bank_sms(phone):
     page = create(client, setup=True)
     for step in ("account", "salary", "cash", "phone"):
         page = post(client, "/start/skip", page, step=step)
+    page = client.get("/")
     assert 'href="/sms?return_to=%2F"' in page.text and "Read your bank SMS" in page.text
     assert page.text.index('id="bank-sms"') < page.text.index('id="samples"')
     assert client.get("/sms?return_to=%2F").status_code == 200

@@ -1,0 +1,16 @@
+{# You're set (IV-11AJ, owner 2026-12-12): setup ends on the first answer, Safe to spend until payday, read from the
+   forecast Home uses, with the accounts it starts from. Then Home. #}
+{% extends "phone/start/base.html" %}
+{% block title %}{{ "You're set"|tr(locale) }}{% endblock %}
+{% block steps %}{% endblock %}
+{% block intro %}<h1 id="page-title">{% if person %}{{ "You're set, {name}"|tr(locale, name=person) }}{% else %}{{ "You're set"|tr(locale) }}{% endif %}</h1>
+<p>{{ 'Here is your first answer.'|tr(locale) }}</p>{% endblock %}
+{% block content %}
+<section class="start-answer{{ ' is-over' if safe < 0 }}" aria-label="{{ 'Safe to spend'|tr(locale) }}">
+  <small>{{ 'Safe to spend'|tr(locale) }}</small>
+  <b>{{ safe|whole }}</b>
+  {% if until %}<span>{{ 'Until payday, {day}'|tr(locale, day=until|weekday(locale)) }}</span>{% endif %}
+</section>
+{% if rows %}<ul class="start-rows">{% for r in rows %}<li><span>{{ r.name|tr(locale) }}</span><b>{{ r.balance|whole }}</b></li>{% endfor %}</ul>{% endif %}
+<a class="button button-primary v2-big start-home" href="/">{{ 'Go to Home'|tr(locale) }}{{ chevron() }}</a>
+{% endblock %}

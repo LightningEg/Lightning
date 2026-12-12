@@ -25,6 +25,22 @@ PENDING_SALARY = "phone_start_salary"   # a salary paid in cash waits here until
 FIRST_DAY = "first_day_bills"           # "open" after setup: Home's first day asks for bills; "none": no regular bills
 ACCOUNT_KINDS = (("BANK", "Bank account", "Current or savings, like CIB or NBE"),
                  ("CASH", "Mobile wallet", "Like Vodafone Cash or InstaPay"))
+# IV-11AJ (owner, 2026-12-12): step 3 is a grid of logos to tap, seven of each kind, then Other (type and pick).
+FEATURED = {"BANK": ("cib", "nbe", "banque-misr", "qnb", "hsbc", "aaib", "banque-du-caire"),
+            "CASH": ("vodafone-cash", "instapay", "orange-cash", "etisalat-cash", "we-pay", "telda", "fawry")}
+
+
+def _featured(c, locale: str = "en") -> dict:
+    by_code = {i.code: i for i in c.institutions.list() if i.code}
+    name = lambda i: i.arabic_name if locale == "ar" and i.arabic_name else i.label  # noqa: E731
+    return {kind: [{"value": by_code[code].name, "label": name(by_code[code]), "logo": by_code[code].logo_url,
+                    "mono": by_code[code].mono} for code in codes if code in by_code]
+            for kind, codes in FEATURED.items()}
+
+
+def _logo(c, institution: str) -> dict:
+    found = c.institutions.match(institution) if institution else None
+    return {"logo": found.logo_url if found else "", "mono": found.mono if found else ""}
 
 
 def running(c) -> bool:
@@ -103,7 +119,7 @@ def start_router() -> APIRouter:
         return _page(request, "account", status_code, values=values, kinds=ACCOUNT_KINDS, error=error,
                      error_field=error_field, base=c.base_currency,
                      institutions=[row["value"] for row in c.institutions.options()
-                                   if row["group"] in ("Used before", "Institutions")][:60],
+                                   if row["group"] in ("Used before", "Institutions")][:60], featured=_featured(c, c.settings.get("locale") or request.cookies.get("lightning_ui_locale", "en")),
                      made=[a for a in c.accounts.list(active_only=True) if not a.cash_at_hand])
 
     @router.get("/start/account")
@@ -115,10 +131,17 @@ def start_router() -> APIRouter:
         c = container(request)
         form = await request.form()
         values = {k: str(form.get(k, "")).strip() for k in ("name", "institution", "account_type", "opening_balance")}
+        # A logo tapped in the grid, or Other with a name typed and picked.
+        values["institution"] = values["institution"] or str(form.get("institution_other", "")).strip()
         kind = values["account_type"] if values["account_type"] in dict((k, k) for k, _, _ in ACCOUNT_KINDS) else "BANK"
         locale = request.cookies.get("lightning_ui_locale", "en")
         default = translate(dict((k, label) for k, label, _ in ACCOUNT_KINDS)[kind], locale)
-        name = values["name"] or (f"{values['institution']} · {default}" if values["institution"] else default)
+        # The short name people know (CIB, not Commercial International Bank · Bank account).
+        found = c.institutions.match(values["institution"]) if values["institution"] else None
+        name = values["name"] or (found.label if found else values["institution"]) or default
+        taken = {a.name.casefold() for a in c.accounts.list()}
+        if name.casefold() in taken:   # a second account at the same bank: say which kind it is
+            name = f"{name} · {default}"
         try:
             with settled_save(request, c):
                 c.account_flows.open_account(
@@ -136,6 +159,7 @@ def start_router() -> APIRouter:
         c = container(request)
         accounts = [a for a in _salary_accounts(c) if not a.cash_at_hand]
         values = values or {"amount": "", "payday": "", "account_id": str(accounts[0].id) if accounts else "cash"}
+        accounts = [{"id": a.id, "name": a.name, **_logo(c, a.institution or "")} for a in accounts]
         return _page(request, "salary", status_code, values=values, accounts=accounts, error=error,
                      error_field=error_field, base=c.base_currency,
                      already=bool(c.planning.items((PlanKind.INCOME,))))
@@ -178,6 +202,11 @@ def start_router() -> APIRouter:
         form = await request.form()
         values = {"opening_balance": str(form.get("opening_balance", "")).strip()}
         locale = request.cookies.get("lightning_ui_locale", "en")
+        if form.get("carry") == "no" and not c.settings.get(PENDING_SALARY):
+            # "Do you carry cash?" Hardly ever (IV-11AJ): no wallet, on to the last step.
+            with settled_save(request, c):
+                _pass(c, "cash")
+            return redirect("/start/phone")
         try:
             with settled_save(request, c):
                 wallet = _cash_wallet(c)
@@ -218,7 +247,22 @@ def start_router() -> APIRouter:
             c.settings.set(KEY, DONE)
             if c.settings.get(FIRST_DAY) != "none":
                 c.settings.set(FIRST_DAY, OPEN)
-        return redirect("/")
+        return redirect("/start/done")
+
+    @router.get("/start/done")
+    async def done(request: Request):
+        """You're set (IV-11AJ): setup ends on the first answer, Safe to spend until payday, from the same forecast
+        Home reads, with the accounts it starts from. Nothing is worked out here."""
+        from lightning.core.dates import today
+        from lightning.ui.phone.router import render_phone
+        from lightning.ui.phone.screens.home import _cash_accounts, welcome_name
+        c = container(request)
+        day = today()
+        forecast = c.forecaster.forecast(day)   # the forecast Home's Safe to spend comes from
+        rows, _, _ = _cash_accounts(c, c.position.at(day))
+        return render_phone(request, "phone/start/done.html", 200, safe=forecast.safe_to_spend,
+                            until=forecast.next_income_date or "", rows=rows,
+                            person=welcome_name(c, getattr(getattr(request.app.state, "profile_session", None), "name", "") or ""))
 
     @router.post("/start/no-bills")
     async def no_bills(request: Request):

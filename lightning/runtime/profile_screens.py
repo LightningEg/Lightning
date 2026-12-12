@@ -83,6 +83,9 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
         if mode == "manage":
             values["question"] = session.current_question()
             values["borrowed_id"] = session.borrowed.model.profile_id if session.borrowed else ""
+        if mode == "setup" and getattr(request.state, "phone", False):
+            # IV-11AJ: step 1 offers fingerprint unlock beside the password, so the password is typed once.
+            values["fingerprint_ready"] = fingerprint is not None and fingerprint.available()
         if mode == "unlock":
             values["fingerprint"] = fingerprint_offered(str(context.get("selected", "")))
             values["stay_offered"] = kept is not None and kept.available()
@@ -182,13 +185,27 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
     @app.post("/profiles/new")
     async def prepare(request: Request):
         form = await request.form()
+        legacy = str(form.get("legacy", ""))
+        if getattr(request.state, "phone", False) and not legacy:
+            # IV-11AJ (owner, 2026-12-12): on the phone, step 1 is a name and the person's own password, typed once
+            # with Show; the security question waits for step 2, beside the recovery key it goes with.
+            password = str(form.get("password", ""))
+            wants = form.get("fingerprint") == "on" and fingerprint is not None
+            def phone_operation():
+                # A caller that still sends the question with the password (an older form) keeps it here.
+                pending = session.prepare(str(form.get("name", "")), password, str(form.get("confirm", "")) or password,
+                                          str(form.get("question", "")), str(form.get("answer", "")),
+                                          str(form.get("currency", "EGP")), question_later=True, fingerprint=wants)
+                return page(request, "recovery-key", recovery=pending.recovery, name=pending.paths.profile.name,
+                            owner=str(form.get("name", "")).strip(), question_step=pending.password_lock is not None)
+            return await action(request, "setup", phone_operation, name=str(form.get("name", "")),
+                                fingerprint_on=wants)
         suggestion = str(form.get("suggestion", ""))
         # "Use this password" takes the suggested words as the password, typed by nobody.
         chosen = suggestion if form.get("use_suggestion") == "yes" else ""
         password = chosen or str(form.get("password", ""))
         confirm = chosen or str(form.get("confirm", ""))
         currency = str(form.get("currency", "EGP"))
-        legacy = str(form.get("legacy", ""))
         def operation():
             pending = session.prepare(str(form.get("name", "")), password, confirm,
                                       str(form.get("question", "")), str(form.get("answer", "")), currency,
@@ -203,15 +220,28 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
         if session.pending is None:
             return page(request, "setup", error="Setup expired. Create the profile again.", status=400)
         pending = session.pending
+        form = await request.form()
+        question = str(form.get("question", "")).strip() or str(form.get("question_own", "")).strip()
         # Owner, 2026-10-06: the key is shown once and confirmed with a press, not typed back.
         def operation():
+            if pending.password_lock is not None:  # the phone's step 2 (IV-11AJ): the question goes with the key
+                session.answer_question(question, str(form.get("answer", "")))
             session.confirm(pending.recovery)
             # IV-11N2: on the phone a new profile goes on to setup's step 3; an imported old file opens as it is.
             if getattr(request.state, "phone", False) and pending.legacy_source is None:
                 return RedirectResponse("/start", 303)
             return None
-        return await action(request, "recovery-key", operation,
-                            recovery=pending.recovery, name=pending.paths.profile.name if pending.paths.profile else "")
+        result = await action(request, "recovery-key", operation, question=question,
+                              question_step=pending.password_lock is not None,
+                              recovery=pending.recovery, name=pending.paths.profile.name if pending.paths.profile else "")
+        if pending.fingerprint and session.container is not None and fingerprint_possible():
+            # Fingerprint unlock, chosen on step 1, turns on with the new profile's own key: no password typed again.
+            from lightning.security.biometric import ENROL_MESSAGES, Outcome
+            from lightning.ui.web import redirect
+            outcome = await asyncio.to_thread(fingerprint.enrol, session.paths.profile.profile_id, pending.key)
+            if outcome is not Outcome.OK:
+                return redirect("/start", ENROL_MESSAGES[outcome])
+        return result
 
     @app.get("/profiles/open-file")
     async def open_file_page(request: Request):
