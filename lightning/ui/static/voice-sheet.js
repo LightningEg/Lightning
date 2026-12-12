@@ -22,6 +22,11 @@
     const choices = box.querySelector("[data-voice-choices]");
     const prompt = status.textContent;
     const lang = box.querySelector("select");
+    const discard = document.createElement("button");
+    discard.type = "button";
+    discard.className = "phone-chip";
+    discard.textContent = say("Cancel recording", "إلغاء التسجيل");
+    discard.onclick = stop;
     let follow = "";
     let amountQuestion = "";
     let categoryChoices = [];
@@ -114,6 +119,7 @@
     // Prepare a real link before the tap, including on WebViews without crypto.randomUUID.
     let nextId;
     function arm() {
+      discard.remove();
       nextId = Array.from(crypto.getRandomValues(new Uint8Array(16)),
         byte => byte.toString(16).padStart(2, "0")).join("");
       const language = lang.value === "ar-EG" ? "ar-EG" : "en-US";
@@ -146,6 +152,11 @@
     box.closest("dialog")?.addEventListener("close", stop, {once:true});
     mic.addEventListener("click", event => {
       if (active?.receive === receive) {
+        if (active.listening) {
+          // Let the tapped finish link reach Android and retain this request for its result.
+          active.update("processing");
+          return;
+        }
         event.preventDefault();
         stop();
         return;
@@ -159,11 +170,23 @@
         cancelNative(id);
       };
       const update = state => {
-        if (state === "listening") status.textContent = say("Listening…", "سامعك…");
-        if (state === "processing") status.textContent = say("Processing speech…", "بنفهم التسجيل…");
+        if (active.processing) return;
+        active.listening = state === "listening";
+        active.processing = state === "processing";
+        if (active.listening) {
+          status.textContent = say("Listening… Tap stop when done.", "سامعك… اضغط إيقاف لما تخلص.");
+          mic.href = "lightning-voice://finish?id=" + id;
+          mic.textContent = say("Finish dictation", "إنهاء التسجيل");
+          choices.replaceChildren(discard);
+        }
+        if (active.processing) {
+          discard.remove();
+          mic.textContent = say("Cancel recording", "إلغاء التسجيل");
+          status.textContent = say("Processing speech…", "بنفهم التسجيل…");
+        }
         // Give Android time for permission and recognition only once it acknowledges this tap.
         clearTimeout(active.timer);
-        active.timer = setTimeout(expire, 32000);
+        active.timer = setTimeout(expire, active.processing ? 9000 : 32000);
       };
       active = {id, receive, update, timer: setTimeout(expire, 4000),
         unchanged: () => initial.every(([name, value]) => field(name).value === value)};

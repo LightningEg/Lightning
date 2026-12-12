@@ -19,6 +19,7 @@ final class ExpenseSpeech {
     private SpeechRecognizer recognizer;
     private String request;
     private String language;
+    private boolean processing;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable timeout = () -> {
         if (request != null) finish(request, "", "timeout");
@@ -43,6 +44,7 @@ final class ExpenseSpeech {
         if (id == null || !id.matches("[a-zA-Z0-9-]{1,64}")) return;
         cancel();
         request = id;
+        processing = false;
         handler.postDelayed(timeout, 30_000);
         activity.voiceState(id, "starting");
         language = "ar-EG".equals(lang) ? lang : "en-US";
@@ -64,14 +66,14 @@ final class ExpenseSpeech {
             recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(activity);
             recognizer.setRecognitionListener(new RecognitionListener() {
                 private void ready() {
-                    if (id.equals(request)) activity.voiceState(id, "listening");
+                    if (id.equals(request) && !processing) activity.voiceState(id, "listening");
                 }
                 public void onReadyForSpeech(Bundle b) { ready(); }
                 public void onBeginningOfSpeech() { ready(); }
                 public void onRmsChanged(float f) {}
                 public void onBufferReceived(byte[] bytes) {}
                 public void onEndOfSpeech() {
-                    if (id.equals(request)) activity.voiceState(id, "processing");
+                    beginProcessing(id);
                 }
                 public void onPartialResults(Bundle b) {}
                 public void onEvent(int type, Bundle b) {}
@@ -99,6 +101,25 @@ final class ExpenseSpeech {
             finish(id, "", "permission");
         } catch (RuntimeException unavailable) {
             finish(id, "", "unavailable");
+        }
+    }
+
+    private boolean beginProcessing(String id) {
+        if (id == null || !id.equals(request) || recognizer == null || processing) return false;
+        processing = true;
+        handler.removeCallbacks(timeout);
+        handler.postDelayed(timeout, 8_000);
+        activity.voiceState(id, "processing");
+        return true;
+    }
+
+    void finishListening(String id) {
+        if (!beginProcessing(id)) return;
+        try {
+            // Keep the listener alive for the final transcript.
+            recognizer.stopListening();
+        } catch (RuntimeException unavailable) {
+            finish(id, "", "retry");
         }
     }
 

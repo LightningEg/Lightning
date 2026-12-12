@@ -232,8 +232,19 @@ def test_voice_tap_recovery_and_late_result(phone):
                             ("audio", "recording"), ("busy", "busy"), ("unavailable", "settings")]:
         page.evaluate("([id, reason]) => lightningVoiceResult(id, '', reason)", [tap(), reason])
         assert message in status.inner_text()
+    discarded = tap()
+    page.evaluate("id => lightningVoiceState(id, 'listening')", discarded)
+    page.get_by_role("button", name="Cancel recording").tap()
+    assert page.evaluate("window.cancelledVoice") == "lightning-voice://cancel?id=" + discarded
+    stalled = tap()
+    page.evaluate("id => lightningVoiceState(id, 'processing')", stalled)
+    page.clock.fast_forward(9100)
+    assert "timed out" in status.inner_text()
     last = tap()
-    page.evaluate("id => lightningVoiceState(id, 'processing')", last)
+    page.evaluate("id => lightningVoiceState(id, 'listening')", last)
+    assert mic.get_attribute("href") == "lightning-voice://finish?id=" + last
+    mic.tap()
+    page.evaluate("id => lightningVoiceState(id, 'listening')", last)
     assert "Processing" in status.inner_text()
     page.evaluate("id => lightningVoiceResult(id, '١٥٠', '')", last)
     assert page.input_value("#popup-amount") == "150"

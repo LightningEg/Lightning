@@ -269,6 +269,7 @@ public final class MainActivity extends Activity {
                         String id = target.getQueryParameter("id");
                         // Closing the sheet can stop its own request. Starting always requires a fresh tap.
                         if ("cancel".equals(target.getHost())) speech.cancel(id);
+                        else if ("finish".equals(target.getHost())) speech.finishListening(id);
                         else if ("record".equals(target.getHost()) && request.hasGesture()) {
                             speech.start(id, target.getQueryParameter("lang"));
                         }

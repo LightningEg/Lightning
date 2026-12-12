@@ -291,6 +291,7 @@ def test_dictation_requires_a_local_tap_and_releases_the_recognizer():
     route = MAIN[MAIN.index('if ("lightning-voice"'):MAIN.index('if (ours(target))')]
     assert "view == web && request.isForMainFrame()" in route and "ours(Uri.parse(view.getUrl()))" in route
     assert '"record".equals(target.getHost()) && request.hasGesture()' in route
+    assert "speech.finishListening(id)" in route and "recognizer.stopListening()" in voice
     assert "speech.cancel(id)" in route and "id.equals(request)" in voice
     assert "createOnDeviceSpeechRecognizer" in voice and "createSpeechRecognizer(" not in voice
     assert "handler.postDelayed(timeout," in voice and "handler.removeCallbacks(timeout)" in voice
