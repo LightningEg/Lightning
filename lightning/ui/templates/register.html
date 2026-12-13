@@ -164,11 +164,13 @@
     {% if active_view %}<a href="/transactions/views/{{ active_view.id }}/report?account_id={{ view_account_id }}">{{ 'Summary and export'|tr(locale) }}</a><form method="post" action="/transactions/views/{{ active_view.id }}/delete"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><input type="hidden" name="account_id" value="{{ view_account_id }}"><button class="danger-text">{{ 'Delete view'|tr(locale) }}</button></form>{% endif %}
   </div></details>
   <details class="action-menu find-replace"><summary>{{ 'Find and replace'|tr(locale) }}</summary><div class="find-panel">
-    <form method="post" action="/transactions/find-replace" class="field-row" data-confirm-delete="{{ 'Replace this text on every matching row?'|tr(locale) }}">
+    <form method="post" action="/transactions/find-replace" class="field-row" id="replace-all-form">
+        <input type="hidden" name="require_preview" value="1">
       <label>{{ 'In'|tr(locale) }}<select name="field"><option value="counterparty">{{ 'Payee'|tr(locale) }}</option><option value="notes">{{ 'Notes'|tr(locale) }}</option></select></label>
       <label>{{ 'Find'|tr(locale) }}<input name="find" required maxlength="120" value="{{ q }}"></label>
       <label>{{ 'Replace with'|tr(locale) }}<input name="replace" maxlength="120"></label>
       <button class="btn small">{{ 'Replace all'|tr(locale) }}</button>
+      {% if replace_ids is not none %}<input type="hidden" name="scope" value="{{ replace_ids|join(',') }}">{% endif %}
       {% for key, value in (replace_scope or {}).items() if value %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
       <input type="hidden" name="back" value="{{ request.url.path }}{{ '?' ~ request.url.query if request.url.query }}"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
     </form></div></details>{% endif %}
@@ -196,6 +198,7 @@
     {# F7 (r24): text replace limited to the selected rows, with a preview before it runs. #}
     <details class="action-menu replace-selected"><summary id="replace-selected-label">{{ 'Replace text in selected'|tr(locale) }}</summary><div class="find-panel">
       <form method="post" action="/transactions/find-replace" class="field-row" id="replace-selected-form">
+        <input type="hidden" name="require_preview" value="1">
         <label>{{ 'In'|tr(locale) }}<select name="field"><option value="counterparty">{{ 'Payee'|tr(locale) }}</option><option value="notes">{{ 'Notes'|tr(locale) }}</option></select></label>
         <label>{{ 'Find'|tr(locale) }}<input name="find" required maxlength="120"></label>
         <label>{{ 'Replace with'|tr(locale) }}<input name="replace" maxlength="120"></label>

@@ -205,8 +205,9 @@ def test_flash_behavior_covers_errors_popups_and_late_insertions():
     assert "new MutationObserver" in app_js and "characterData: true" in app_js
     assert 'flashObserver.observe(popupFlashRoot,' in app_js
     assert 'flashObserver.observe(document.body' not in app_js
-    assert "initFlashMessages(content, true)" in app_js  # popup responses, including validation errors
-    assert "initFlashMessages(flash, true)" in app_js  # message restored after a popup save
+    popup_js = (ROOT / "lightning/ui/static/popup.js").read_text(encoding="utf-8")
+    assert "initFlashMessages(content, true)" in popup_js  # popup responses, including validation errors
+    assert "initFlashMessages(flash, true)" in popup_js  # message restored after a popup save
     assert ".flash.error { background: var(--rose-soft); color: var(--ink); }" in stylesheet
     assert "@media(prefers-reduced-motion:reduce)" in stylesheet
 

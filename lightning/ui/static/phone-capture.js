@@ -49,6 +49,227 @@
   };
   window.addEventListener("voiceavailable", () => document.querySelectorAll("[data-voice-entry]").forEach(initVoice));
 
+  // Keep a single set of named inputs for manual, spoken and typed entries.
+  function quickAdd(sheet, form, amount, pad, kindNow, showPad) {
+    const ar = document.documentElement.lang.startsWith("ar");
+    const say = (en, arabic) => ar ? arabic : en;
+    const get = selector => form.querySelector(selector);
+    const field = name => form.elements.namedItem(name);
+    const write = (name, value) => {
+      const input = field(name);
+      input.value = value;
+      input.dispatchEvent(new Event(name === "category_id" ? "change" : "input", {bubbles:true}));
+    };
+    const voice = get("[data-voice-entry]");
+    const more = get("[data-more-options]");
+    const panel = get("[data-add-tool]");
+    const text = get("[data-smart-text]");
+    const split = get("[data-split-panel]");
+    const apply = get("[data-use-tool]");
+    const error = get("[data-add-error]");
+    const hint = get("[data-add-hint]");
+    const options = get("[data-smart-options]");
+    const payee = field("counterparty");
+    const category = field("category_id");
+    const recent = get("[data-usual-entries]");
+    const shareText = get("[data-share-total]");
+    const actions = sheet.querySelector(".phone-entry-actions");
+    if (actions && more) more.append(actions);
+    payee.closest(".field").classList.add("add-payee");
+    if (voice) {
+      // Status and language stay accessible while only the mic occupies the amount row at rest.
+      const mic = voice.querySelector("[data-voice-mic]");
+      const status = voice.querySelector("[data-voice-status]");
+      const original = status.textContent;
+      const micLabel = mic.textContent;
+      const language = voice.querySelector("select");
+      const shortLanguage = () => {
+        for (const option of language.options) {
+          option.label = option.value === language.value ? option.value.slice(0,2).toUpperCase() : option.text;
+        }
+      };
+      language.addEventListener("change", shortLanguage);
+      shortLanguage();
+      const paint = () => {
+        voice.classList.toggle("active-voice", status.textContent !== original);
+        voice.classList.toggle("recording", mic.textContent !== micLabel);
+        mic.setAttribute("aria-label", mic.textContent);
+      };
+      new MutationObserver(paint).observe(voice, {subtree:true,childList:true,characterData:true});
+      paint();
+    }
+    const post = async fields => {
+      const body = new URLSearchParams({...fields, __session:field("__session")?.value || ""});
+      const response = await fetch("/add/preview", {method:"POST",body});
+      return response.json();
+    };
+    let tool = "", people = 2, share = "", ticket = 0, version = 0, timer;
+    function closeTool() {
+      ticket++;
+      panel.hidden = true;
+      tool = "";
+      text.disabled = true;
+      showPad(true);
+      sheet.closest(".app-popup-frame")?.scrollTo(0,0);
+    }
+    function update() {
+      const out = kindNow() === "out";
+      const chosen = get('[data-category][aria-pressed="true"]');
+      if (chosen && chosen.offsetWidth && chosen.closest("[data-category-chips]")) {
+        const row = chosen.closest("[data-category-chips]");
+        const bounds = chosen.getBoundingClientRect(), track = row.getBoundingClientRect();
+        if (bounds.right > track.right || bounds.left < track.left) {
+          row.scrollLeft += bounds.left - track.left - (track.width - bounds.width) / 2;
+        }
+      }
+      const smart = out && !!voice;
+      if (!out || category.value || payee.value !== options.dataset.payee) options.hidden = true;
+      get('[data-tool="smart"]').disabled = !smart;
+      if (recent) recent.hidden = !out || !!payee.value;
+      if (tool && !out) closeTool();
+      amount.classList.toggle("long-amount", amount.value.length > 6);
+      const shares = [...form.querySelectorAll('[name="share_amount"], [name="share_person"]')].some(input => input.value);
+      get('[data-tool="split"]').disabled = !out || shares;
+      const stamp = ++version;
+      clearTimeout(timer);
+      hint.hidden = true;
+      hint.textContent = "";
+      const fields = {amount:amount.value, account:sheet.dataset.sourceId, date:field("date").value,
+        payee:payee.value, category:category.value};
+      if (!out || !fields.amount || !fields.date || (!fields.category && !fields.payee)) return;
+      // A claim, someone else's money or a multi-person posting has a different budget basis.
+      if (field("owner_id")?.value || field("paid_for_work")?.checked || field("left_out")?.checked ||
+          field("estimate_date")?.value || shares) fields.category = "";
+      timer = setTimeout(async () => {
+        try {
+          if (!form.isConnected) return;
+          const result = await post(fields);
+          if (version !== stamp || !form.isConnected) return;
+          if (result.duplicate) {
+            hint.textContent = say("Possible duplicate · Same payee, day and amount", "ممكن يكون مكرر · نفس الجهة واليوم والمبلغ");
+          } else if (result.after) {
+            const label = result.over ? say("over", "زيادة") : say("left", "متبقي");
+            hint.textContent = [result.name, result.after, sheet.dataset.currency, label].join(" ");
+          }
+          hint.classList.toggle("warning", !!(result.duplicate || result.over));
+          hint.hidden = !hint.textContent;
+        } catch { /* An unavailable preview never blocks entry. */ }
+      }, 250);
+    }
+    async function divide() {
+      const id = ++ticket;
+      share = "";
+      apply.disabled = true;
+      shareText.textContent = "…";
+      get("[data-count]").textContent = people + say(" people", " أشخاص");
+      get('[data-step="-1"]').disabled = people <= 2;
+      get('[data-step="1"]').disabled = people >= 99;
+      let result;
+      try { result = await post({amount:amount.value,people}); } catch { result = {}; }
+      if (id !== ticket) return;
+      share = result.share;
+      shareText.textContent = share ? share + " " + sheet.dataset.currency : say("Check the amount", "راجع المبلغ");
+      apply.disabled = !share;
+    }
+    async function useTool() {
+      if (tool === "split" && share) {
+        closeTool();
+        write("amount", share);
+      } else if (tool === "smart") {
+        const id = ++ticket;
+        try {
+          await import(voiceAssets.voiceParser);
+          if (ticket !== id || !form.isConnected) return;
+          const context = window.lightningExpenseContext(form, voice.dataset.voiceToday);
+          const draft = window.lightningVoiceParse(text.value, context);
+          if (!draft.amount || draft.amountQuestion || !draft.date) {
+            error.textContent = say("Check the date and enter one EGP amount.", "راجع التاريخ واكتب مبلغ واحد بالجنيه.");
+            return;
+          }
+          closeTool();
+          write("amount", draft.amount);
+          if (draft.dateSpoken) write("date", draft.date);
+          if (draft.payee) write("counterparty", draft.payee);
+          const match = draft.category || (draft.choices.length === 1 ? draft.choices[0].value : "");
+          if (match || draft.payee) write("category_id", match);
+          options.replaceChildren();
+          options.hidden = !!category.value || !draft.choices.length;
+          options.dataset.payee = payee.value;
+          if (!options.hidden) {
+            for (const option of draft.choices) {
+              const choice = document.createElement("button");
+              choice.type = "button";
+              choice.textContent = option.label;
+              choice.addEventListener("click", () => write("category_id", option.value));
+              options.append(choice);
+            }
+          }
+        } catch {
+          error.textContent = say("Use the keypad instead.", "استخدم لوحة الأرقام.");
+        }
+      }
+    }
+    function openTool(name) {
+      if (name === "note") {
+        more.open = true;
+        field("notes").focus();
+        field("notes").scrollIntoView({block:"center"});
+        return;
+      }
+      if (name === "split" && !amount.value) { amount.focus(); amount.reportValidity(); return; }
+      tool = name;
+      form.dispatchEvent(new Event("lightning:stop-dictation"));
+      panel.hidden = false;
+      showPad(false);
+      split.hidden = name !== "split";
+      text.hidden = text.disabled = !split.hidden;
+      error.textContent = "";
+      apply.disabled = false;
+      get(".add-tool-title strong").textContent = split.hidden ? say("Smart entry","إدخال ذكي") : say("Split bill","تقسيم الفاتورة");
+      apply.textContent = split.hidden ? say("Use expense","استخدم المصروف") : say("Use my share","استخدم نصيبي");
+      if (split.hidden) text.focus();
+      else { people = 2; divide(); }
+      panel.scrollIntoView({block:"nearest"});
+    }
+    pad.querySelectorAll("[data-tool]").forEach(button => button.addEventListener("click", () => openTool(button.dataset.tool)));
+    split.querySelectorAll("[data-step]").forEach(button => button.addEventListener("click", () => {
+      people += Number(button.dataset.step);
+      divide();
+    }));
+    text.addEventListener("input", () => { error.textContent = ""; });
+    text.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); useTool(); }
+    });
+    form.addEventListener("submit", event => {
+      if (!tool) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, true);
+    get("[data-more-tools]").addEventListener("click", () => {
+      showPad(false);
+      more.open = true;
+      more.scrollIntoView({block:"nearest"});
+    });
+    get("[data-tool-close]").addEventListener("click", closeTool);
+    apply.addEventListener("click", useTool);
+    amount.addEventListener("input", () => { if (tool === "split") divide(); });
+    amount.addEventListener("focus", () => { if (tool) closeTool(); });
+    form.addEventListener("input", update);
+    form.addEventListener("change", update);
+    // When an amount is already entered, use the shortcut as a payee and category picker.
+    recent?.addEventListener("click", event => {
+      const link = event.target.closest(".phone-log-chip");
+      if (!link || !amount.value) return;
+      event.preventDefault();
+      const query = new URL(link.href).searchParams;
+      write("counterparty", query.get("counterparty"));
+      write("category_id", query.get("category_id"));
+    });
+    sheet.classList.add("quick-add");
+    text.disabled = true;
+    update();
+  }
+
   /* The Add sheet. */
   const initEntry = (root) => {
     root.querySelectorAll(".phone-entry.is-new").forEach((sheet) => {
@@ -109,6 +330,7 @@
            on a tap on the amount, and closes when a chip or any other field is tapped, so Save and the rest move up. */
         const showPad = (on) => { pad.hidden = !on; };
         showPad(true);
+        quickAdd(sheet, form, amount, pad, kindNow, showPad);
         amount.setAttribute("inputmode", "none");  // the keypad is the keyboard; the field still takes typing
         amount.addEventListener("focus", () => showPad(true));
         amount.addEventListener("click", () => showPad(true));
@@ -122,17 +344,21 @@
               && !field.closest("[data-date-chip]")) showPad(false);
         });
         form.addEventListener("click", (event) => {
-          if (event.target === amount || pad.contains(event.target) || event.target.closest("[data-date-chip]")) return;
+          if (event.target === amount || pad.contains(event.target) || event.target.closest("[data-smart-options]") || event.target.closest("[data-date-chip], [data-add-tool], .phone-entry-top, [data-voice-entry]")) return;
           if (event.target.closest("button, a, input, select, textarea, summary, label")) showPad(false);
         });
         pad.addEventListener("click", (event) => {
           const key = event.target.closest("[data-key]");
           if (!key) return;
           if (key.dataset.key === "done") { showPad(false); amount.blur(); return; }
-          let text = amount.value;
+          // Strip only grouping already validated by the amount formatter.
+          let text = amount.validity.customError ? amount.value : amount.value.replace(/,/g, "");
           if (key.dataset.key === "back") text = text.slice(0, -1);
           else if (key.dataset.key === ".") { if (!text.includes(".")) text = (text || "0") + "."; }
-          else if (!(text.includes(".") && text.split(".")[1].length >= 2) && text.replace(/[^0-9]/g, "").length < 12) text += key.dataset.key;
+          else {
+            const next = (text + key.dataset.key).replace(/^0+(?=\d)/, "");
+            if ((next.split(".")[1] || "").length <= 2 && next.replace(/[^0-9]/g, "").length <= 12) text = next;
+          }
           amount.value = text === "0" && key.dataset.key === "0" ? "0" : text;
           amount.dispatchEvent(new Event("input", { bubbles: true }));
         });

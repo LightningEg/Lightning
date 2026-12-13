@@ -38,11 +38,10 @@ def normalize_rows(raw_rows, mapping, amount_model, invert_amount, account_curre
             except ValidationError as exc:
                 raise ValueError(exc.message) from None
             parsed["Date"] = _date(parsed["Date"])
+            if amount_model == "BALANCE" and position == balance_moves.first:
+                raise SkipRow("Opening balance, skipped.")
             parsed["Amount"] = (_separate_amount(parsed["Inflow"], parsed["Outflow"])
                                 if amount_model == "SEPARATE" else _amount(parsed["Amount"]))
-            if amount_model == "BALANCE" and position == balance_moves.first:
-                raise SkipRow("The statement's first balance, not a payment: Lightning keeps the account's "
-                              "opening balance itself.")
             if amount_model != "SEPARATE" and mapping.get("Direction"):
                 parsed["Amount"] = format(abs(Decimal(parsed["Amount"])) * direction_sign(parsed["Direction"]), "f")
             if invert_amount:
@@ -99,13 +98,19 @@ def _balance_moves(raw_rows, mapping, date_profile) -> _Moves:
     balances, days = [], []
     for raw in raw_rows:
         try:
-            balances.append(_decimal_amount(raw.get(mapping.get("Balance", ""), "")))
+            cell = raw.get(mapping.get("Balance", ""), "")
+            balances.append(_decimal_amount(cell) if cell.strip() else None)
         except (ValueError, ArithmeticError):
             balances.append(None)
         try:
             days.append(read_date(raw.get(mapping.get("Date", ""), ""), date_profile))
-        except ValueError:
+        except (ValidationError, ValueError):
             days.append(None)
+    # A gap combines unrelated movements. Refuse the file before staging any inferred amount.
+    if None in balances or None in days:
+        raise ValidationError("Check every date and balance before importing this statement.", "mapping")
+    if days != sorted(days) and days != sorted(days, reverse=True):
+        raise ValidationError("Sort this statement by date before importing balances.", "mapping")
     newest_first = bool(days and days[0] and days[-1] and days[0] > days[-1])
     order = list(range(len(raw_rows)))[::-1] if newest_first else list(range(len(raw_rows)))
     moves = _Moves(["0"] * len(raw_rows))

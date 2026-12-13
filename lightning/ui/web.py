@@ -501,8 +501,16 @@ def _render_page(request, name, status_code, c, total, owned_total, groups, cont
     return response
 
 
+# Serve the window scripts in one request, including on the phone. Each feature
+# declares its setup function, then app.js binds the controls in their original order.
+WINDOW_SCRIPTS = ("money-format.js", "target-save.js", "register-replace.js", "popup.js", "command-bar.js", "app.js")
+_WINDOW_JS = b"\n;\n".join((UI_DIR / "static" / name).read_bytes() for name in WINDOW_SCRIPTS)  # not money: static file paths
+
+
 @functools.lru_cache(maxsize=None)
 def _asset_hash(name: str) -> str:
+    if name == "app.js":
+        return hashlib.sha256(_WINDOW_JS).hexdigest()[:12]
     return hashlib.sha256((UI_DIR / "static" / name).read_bytes()).hexdigest()[:12]  # not money: a path
 
 
@@ -761,6 +769,10 @@ def create_app(c: Container | None = None) -> FastAPI:
         except ValidationError as error:
             return JSONResponse({"error": error.message})
         return JSONResponse({"value": format(value.normalize(), "f")})
+
+    @app.api_route("/static/app.js", methods=["GET", "HEAD"], include_in_schema=False)
+    async def window_script():
+        return Response(_WINDOW_JS, media_type="text/javascript; charset=utf-8")
 
     @app.get("/static/ui-ar.js", include_in_schema=False)
     async def arabic_ui_script():

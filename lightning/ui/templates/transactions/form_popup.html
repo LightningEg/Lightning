@@ -7,6 +7,7 @@
   <p class="muted">{{ 'Record one account activity. Enter a positive amount; choose Money out, Money in, or Transfer.'|tr(locale) }}</p>
   {% if error %}<div class="flash error" role="alert">{{ error|tr(locale) }}</div>{% endif %}
   <form method="post" action="{{ action }}" {% if txn_id %}data-popup-autosave{% endif %}>
+    {% if values.sms_fp %}<input type="hidden" name="sms_fp" value="{{ values.sms_fp }}">{% endif %}
     <input type="hidden" name="return_to" value="{{ return_to }}">
     <input type="hidden" name="early_checked" value="{{ values.early_checked or '' }}">{% if txn_id %}<input type="hidden" name="revision" value="{{ revision }}">{% else %}<input type="hidden" name="submission" value="{{ values.submission or new_submission() }}">{% endif %}
     {% if txn_id %}<input type="hidden" name="account_id" value="{{ values.account_id }}">{% endif %}

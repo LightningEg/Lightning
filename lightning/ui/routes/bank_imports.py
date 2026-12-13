@@ -596,7 +596,7 @@ async def create_counterparty_now(request: Request, account_id: int):
 @router.get("/{account_id:int}/import/{batch_id:int}")
 async def preview(request: Request, account_id: int, batch_id: int):
     c = container(request)
-    batch, rows = c.bank_imports.review_rows(batch_id)
+    batch, rows = c.bank_imports.review_page(batch_id)
     if batch["account_id"] != account_id:
         return redirect(f"/accounts/{account_id}", "Import batch not found for this account.")
     # A bank-SMS batch is a handful of messages: it keeps its rows. A file opens on its questions; "See every row"
@@ -612,7 +612,7 @@ async def more_groups(request: Request, account_id: int, batch_id: int, start: i
     """The next names of a long review, as HTML to append to the form (IT-7AA8). With ``state`` (NF-7AB1) only the
     waiting rows in that state: what one question card shows when it is opened."""
     c = container(request)
-    batch, rows = c.bank_imports.preview(batch_id)
+    batch, rows = c.bank_imports.review_page(batch_id)
     if batch["account_id"] != account_id or batch["status"] == "POSTED":
         return PlainTextResponse("", status_code=404)
     if state:

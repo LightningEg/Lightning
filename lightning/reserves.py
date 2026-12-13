@@ -66,17 +66,19 @@ class CashReserveService:
         rows = self.breakdown_at(as_of)
         return None if rows is None else sum((row["effective_allocated"] for row in rows), ZERO)
 
+    @request_cached
+    def _history_starts(self):
+        return self.db.all("SELECT reserve_id AS id,created_date,MIN(effective_date) AS first_date "
+                           "FROM reserve_allocation_history GROUP BY reserve_id,created_date")
+
     @request_cached(deep=True)
     def breakdown_at(self, as_of: str):
         """Return the reconstructible active assignment for each reserve at a date."""
         rows = []
-        for reserve in self.db.all("SELECT reserve_id AS id,created_date FROM reserve_allocation_history GROUP BY reserve_id,created_date"):
-            created = reserve["created_date"]
-            if created > as_of:
+        for reserve in self._history_starts():
+            if reserve["created_date"] > as_of:
                 continue
-            first = self.db.one("SELECT effective_date FROM reserve_allocation_history WHERE reserve_id=? ORDER BY effective_date,id LIMIT 1",
-                                (reserve["id"],))
-            if not first or first["effective_date"] > as_of:
+            if reserve["first_date"] > as_of:
                 return None
             row = self.db.one("SELECT allocated_e6,status,planned_item_id FROM reserve_allocation_history WHERE reserve_id=? AND effective_date<=? ORDER BY effective_date DESC,id DESC LIMIT 1",
                               (reserve["id"], as_of))

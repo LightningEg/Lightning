@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
 
-from lightning.transactions.domain import TxnFilter, TxnStatus
+from lightning.transactions.domain import TxnFilter
 from lightning.foreign_amounts import ForeignAmounts
 from lightning.transactions.figures import cash_amount
 
@@ -375,12 +375,16 @@ async def saved_register_view_report(request: Request, view_id: int):
 @router.get("/transactions/deleted")
 async def deleted_transactions(request: Request):
     c = container(request)
-    rows, _ = c.transactions.find(TxnFilter(include_void=True, limit=1000))
-    # System revaluations replaced by a recalculation were never deleted by the
-    # user and can't be restored, so they stay out of this list.
-    replaced = c.transactions.replaced_revaluation_ids()
-    deleted = [row for row in rows if row.status == TxnStatus.VOID and row.id not in replaced]
-    return render(request, "transactions/deleted.html", rows=deleted)
+    size = 100
+    try:
+        page = max(1, min(int(request.query_params.get("page", "1")), 1_000_000_000))
+    except ValueError:
+        page = 1
+    rows, total = c.transactions.find(TxnFilter(restorable=True, limit=size, offset=(page - 1) * size))  # not money: row offset
+    if page > 1 and not rows:
+        return redirect(f"/transactions/deleted?page={max(1, (total + size - 1) // size)}", "")  # not money: last page
+    return render(request, "transactions/deleted.html", rows=rows, total=total,
+                  previous=page - 1, following=page + 1 if page * size < total else None)  # not money: page numbers
 
 
 @router.post("/transactions/register")

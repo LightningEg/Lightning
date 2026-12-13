@@ -150,7 +150,11 @@ class ImportProposals:
         exact_links = self._exact_links(batch["account_id"], batch_id, wanted_links)
         open_purchases = functools.cache(ForeignAmounts(self.db).open_on_day)
         suggestions = functools.cache(self.counterparties.suggestions)
-        resolve = functools.cache(self.counterparties.resolve)
+        names = {record["parsed"]["Counterparty"] for _, record in records}
+        if len(names) > 2:  # resolve_many costs two reads irrespective of name count
+            resolve = self.counterparties.resolve_many(names).get
+        else:
+            resolve = functools.cache(self.counterparties.resolve)
         sms_match = functools.cache(self.counterparties.sms_match)
         seen_refs = set()
         # A full-history query: run it at most once per preview, not once per row (7O).
@@ -202,7 +206,8 @@ class ImportProposals:
                     except (ValueError, TypeError, NotFoundError):
                         pass
             parsed["_counterparty_id"] = cp["id"] if cp else None
-            parsed["_suggestions"] = [] if cp else list(suggestions(parsed["Counterparty"]))
+            parsed["_suggestions"] = [] if cp else list(suggestions(
+                parsed["Counterparty"], known_missing=not batch["file_name"].startswith("SMS ")))
             parsed["_reference_duplicate"] = ref_duplicate
             parsed["_repeat_import"] = repeat_import
             parsed["_pending_elsewhere"] = pending_elsewhere.get((parsed.get("Date"), parsed.get("Amount")), "")

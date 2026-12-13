@@ -278,10 +278,10 @@ class CounterpartyService:
             "JOIN counterparties c ON c.id=a.counterparty_id WHERE c.active=1"
         )
 
-    def suggestions(self, value: str, limit: int = 3) -> list[tuple[str, float]]:
+    def suggestions(self, value: str, limit: int = 3, *, known_missing: bool = False) -> list[tuple[str, float]]:
         """Rank likely matches for a human to confirm; suggestions are never auto-merged."""
         key = normalize(value)
-        if len(key) < 3 or self.resolve(value):
+        if len(key) < 3 or (not known_missing and self.resolve(value)):
             return []
         best: dict[str, float] = {}
         for row in self._suggestion_spellings():

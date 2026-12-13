@@ -51,7 +51,7 @@ def _enter_url(c, message: dict) -> str:
     found = prefill(message.get("text", ""))
     values = {"kind": found["kind"], "amount": found["amount"], "date": found["date"] or str(message.get("received", ""))[:10],
               "counterparty": _payee_name(c, found["counterparty"]),
-              "notes": str(message.get("text", ""))[:200], "sms_fp": str(message.get("id", "")).split("@")[0],
+              "notes": str(message.get("text", ""))[:200], "sms_fp": str(message.get("id", "")),
               "return_to": "/sms"}
     return "/accounts/add-transaction?" + urlencode({k: v for k, v in values.items() if v})
 

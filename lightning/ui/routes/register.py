@@ -512,6 +512,7 @@ def page(request: Request, account_id: int | None, entry: dict | None = None, ed
     val_count = c.reporting.register_value_updates(account_id, date_from, date_to)
     # Money in and Money out of what a search, tag or category found (a tag's note and the phone's two tiles).
     matched_flows = None
+    replace_ids = None
     matching_ids = None  # every row a filter found, so "Select all N matching" reaches past this page
     unsorted_ids = c.reporting.register_unsorted(account_id, date_from, date_to) if kind == "unsorted" else set()
     if matched_ids is None and not kind and not (val_count and not show_val):
@@ -521,6 +522,7 @@ def page(request: Request, account_id: int | None, entry: dict | None = None, ed
     elif matched_ids is not None and not kind:
         rows, total_rows, page_number, ids = c.reporting.register_search_page(
             account_id, date_from, date_to, matched_ids, _int(qp.get("page")) or 1, page_size, show_val)
+        replace_ids = ids
         matched_flows = c.reporting.money_in_out(set(ids))
         if page_size < total_rows <= 2000:
             matching_ids = ids
@@ -532,6 +534,7 @@ def page(request: Request, account_id: int | None, entry: dict | None = None, ed
             all_rows = [row for row in all_rows if row.txn_id in unsorted_ids]
         elif kind:
             all_rows = [row for row in all_rows if _row_kind(row) == kind]
+        replace_ids = list(dict.fromkeys(row.txn_id for row in all_rows))
         total_rows = len(all_rows)
         if matched_ids is not None:  # the totals cover exactly the rows counted
             matched_flows = c.reporting.money_in_out({row.txn_id for row in all_rows})
@@ -643,7 +646,7 @@ def page(request: Request, account_id: int | None, entry: dict | None = None, ed
         filter_category=filter_category, category_sheet=category_sheet, filter_tag=filter_tag, tag_flows=tag_flows, matched_flows=matched_flows, matched_net=account_figures.search_net(matched_flows), matching_ids=matching_ids,
         import_accounts=[] if account_id else [a for a in c.accounts.list(active_only=True)
                                                           if a.account_type.value in ("CASH", "BANK") and not a.parent_id],
-        replace_scope={"account_id": account_id or "", "date_from": "" if date_from == FAR_PAST else date_from,
+        replace_ids=replace_ids, replace_scope={"account_id": account_id or "", "date_from": "" if date_from == FAR_PAST else date_from,
                        "date_to": "" if date_to == FAR_FUTURE else date_to},
         date_from=from_query, date_to=to_query, base_url=base_url, keep_qs=urlencode(keep),
         selection_done_qs=urlencode({k: v for k, v in keep.items() if k != "select"}),

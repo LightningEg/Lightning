@@ -2,6 +2,15 @@
 
 What changed in each version, in plain words. Generated from `ai/changelog/` by `python tools/release_notes.py`; do not edit by hand. The full detail for each version is in the same folder.
 
+## 2.5.0 · 2026-12-13
+
+**Capture**
+
+- Speak expense now shows when the microphone is ready and lets you retry if voice input stalls.
+- Enter phone expenses with a number pad, Smart entry or dictation.
+- Tap Stop to finish speaking and review the expense.
+- Lightning keeps repeated bank alerts distinct and asks you to correct unclear amounts before saving.
+
 ## 2.4.2 · 2026-12-12
 
 **Capture**
