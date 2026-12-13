@@ -1,18 +1,19 @@
 import {test, before, after} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash, randomBytes, randomUUID, webcrypto} from 'node:crypto';
-import {Miniflare} from 'miniflare';
+import {Miniflare, convertV4MiniflareOptions} from 'miniflare';
 import {canonical, ProfileMailbox} from './worker.mjs';
 
 const checksum = bytes => createHash('sha256').update(bytes).digest('hex');
 const token = 'test-only-provisioning-token-' + randomBytes(32).toString('hex');
+const journalRuntime = options => new Miniflare(convertV4MiniflareOptions(options));
 let mf;
 before(() => {
-  mf = new Miniflare({modules:true, scriptPath:new URL('./worker.mjs', import.meta.url).pathname,
+  mf = journalRuntime({modules:true, scriptPath:new URL('./worker.mjs', import.meta.url).pathname,
     compatibilityDate:'2026-07-30', durableObjects:{PROFILES:{className:'ProfileMailbox', useSQLite:true}},
     bindings:{PROVISIONING_TOKEN:token, DEPLOYMENT_POLICY:'free-only'}});
 });
-after(async () => { await mf.dispose(); });
+after(async () => { await mf?.dispose(); });
 async function identity() {
   const pair = await webcrypto.subtle.generateKey({name:'ECDSA', namedCurve:'P-256'}, true, ['sign','verify']);
   return {id:randomUUID(), key:pair.privateKey, public:Buffer.from(await webcrypto.subtle.exportKey('raw', pair.publicKey)).toString('hex')};
@@ -211,7 +212,7 @@ test('a successor publishes a fresh initial transport wrap for its new generatio
 });
 test('each profile has a monthly sync allowance; registry calls keep their own', async () => {
   const shared = mf;
-  mf = new Miniflare({modules:true, scriptPath:new URL('./worker.mjs', import.meta.url).pathname,
+  mf = journalRuntime({modules:true, scriptPath:new URL('./worker.mjs', import.meta.url).pathname,
     compatibilityDate:'2026-07-30', durableObjects:{PROFILES:{className:'ProfileMailbox', useSQLite:true}},
     bindings:{PROVISIONING_TOKEN:token, DEPLOYMENT_POLICY:'free-only', MONTHLY_REQUESTS:'3'}});
   try {
@@ -222,5 +223,5 @@ test('each profile has a monthly sync allowance; registry calls keep their own',
     assert.equal((await request(lab,lab.pc,'/authority')).status,200);
     const other = await profile();
     assert.equal((await request(other,other.pc,'/receive')).status,200);
-  } finally { await mf.dispose(); mf = shared; }
+  } finally { await mf?.dispose(); mf = shared; }
 });
