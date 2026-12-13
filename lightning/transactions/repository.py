@@ -209,6 +209,14 @@ class TransactionRepository:
             t.lines = lines[t.id]
         return txns, int(total)
 
+    def editable_text(self, f: TxnFilter):
+        """Project just the editable fields. Apply the same eligibility rules as bulk_update."""
+        clause, params = self._where(f)
+        return self.db.all(
+            f"SELECT t.id, t.counterparty, t.notes FROM transactions t WHERE {clause} "
+            "AND t.type IN ('IN','OUT') AND (SELECT COUNT(*) FROM ledger_entries l "
+            "WHERE l.transaction_id=t.id AND l.category_id IS NOT NULL)=1 ORDER BY t.id", tuple(params))
+
     def ids(self, f: TxnFilter) -> list[int]:
         """The ids `list` would return for the same filter, without building the transactions."""
         clause, params = self._where(f)
@@ -227,7 +235,10 @@ class TransactionRepository:
 
     def _where(self, f: TxnFilter) -> tuple[str, list]:
         where, params = ["1=1"], []
-        if not f.include_void:
+        if f.restorable:
+            where.append("t.status='VOID' AND NOT (t.type='VAL' AND t.source='SYSTEM' AND NOT EXISTS "
+                         "(SELECT 1 FROM reevaluation_account_posts p WHERE p.transaction_id=t.id))")
+        elif not f.include_void:
             where.append("t.status != 'VOID'")
         if f.account_id is not None:
             where.append("EXISTS (SELECT 1 FROM ledger_entries le WHERE le.transaction_id = t.id AND le.account_id = ?)")

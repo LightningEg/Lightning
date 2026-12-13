@@ -968,6 +968,10 @@ class TransactionService:
                                   "WHERE created_at > ? AND status='POSTED' "
                                   "AND type NOT IN ('VAL','OPN')", (moment,)) or 0)
 
+    def editable_text(self, filters: TxnFilter, field: str, chosen: set[int] | None):
+        return {row["id"]: row[field] or "" for row in self.repo.editable_text(filters)
+                if chosen is None or row["id"] in chosen}
+
     def find(self, f: TxnFilter) -> tuple[list[TxnSummary], int]:
         txns, total = self.repo.list(f)
         return [self.summarize(t) for t in txns], total

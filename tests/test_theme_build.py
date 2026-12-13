@@ -433,7 +433,7 @@ def test_phone_answering_motions_are_the_phones_own():
     assert 'translateY(100%)' in sheet and 'scale' not in sheet and 'opacity' not in sheet
     assert 'var(--m-pigment-hero, var(--accent)) 7%' in phone and ':active' in phone
     # An exit needs something to show: the popup keeps its content until it has left, and a swiped sheet closes in one move.
-    app = (ROOT / 'lightning/ui/static/app.js').read_text()
+    app = (ROOT / 'lightning/ui/static/popup.js').read_text()
     assert 'if (reopening || getComputedStyle(dialog).display === "none") content.replaceChildren();' in app
     gestures = (ROOT / 'lightning/ui/static/phone-gestures.js').read_text()
     assert 'if (dialog && dialog.open) frame.style.transform = "";' in gestures

@@ -13,6 +13,7 @@ from lightning.accounts.domain import AccountType
 from lightning.core.dates import fmt_date, parse_date, today, now_iso
 from lightning.counterparties import normalize
 from lightning.core.errors import ConflictError, NotFoundError, ValidationError
+from lightning.core.memo import request_cached
 from lightning.core.money import from_e6, to_e6
 from lightning.core.refs import DocType
 from lightning.core.ledger import Effect
@@ -310,16 +311,24 @@ class DepositReceiptService:
                     issues.append(occurrence)
         return issues
 
+    @request_cached
+    def _receipt_events(self, certificate_id):
+        return {r["event_date"]: r for r in self.db.all(
+            "SELECT * FROM cd_interest_receipt_events WHERE certificate_id=?", (certificate_id,))}
+
     def adjust_events(self, events, as_of=None):
         """Subtract currently valid linked cash from future INTEREST projections; invalid links stay visible to attention()."""
         adjusted = []
         day = parse_date(as_of or today(), "as_of")
+        by_certificate = {}
         for event in events:
             if (getattr(event, "source", "CD") != "CD" or getattr(event, "kind", None) != "INTEREST"
                     or getattr(event, "certificate_id", None) is None):
                 adjusted.append(event)
                 continue
-            row = self._event_row(event.certificate_id, event.date)
+            if event.certificate_id not in by_certificate:
+                by_certificate[event.certificate_id] = self._receipt_events(event.certificate_id)
+            row = by_certificate[event.certificate_id].get(event.date)
             if row is None:
                 adjusted.append(event)
                 continue

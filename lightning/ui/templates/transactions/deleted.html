@@ -1,9 +1,11 @@
 {% extends "base.html" %}
 {% from "partials/macros.html" import page_header with context %}
 {% block title %}Deleted transactions{% endblock %}
-{% block heading %}{{ page_header('Deleted transactions'|tr(locale), page_status.count(rows|length, '1 deleted transaction.', '{n} deleted transactions.', 'Nothing has been deleted.')|status_text) }}{% endblock %}
+{% block heading %}{{ page_header('Deleted transactions'|tr(locale), page_status.count(total, '1 deleted transaction.', '{n} deleted transactions.', 'Nothing has been deleted.')|status_text) }}{% endblock %}
 {% block top_actions %}<a class="btn small" href="/transactions">{{ "Back to transactions"|tr(locale) }}</a>{% endblock %}
 {% block content %}
+{% if previous %}<a class="btn" href="/transactions/deleted?page={{ previous }}">{{ 'Previous'|tr(locale) }}</a>{% endif %}
+{% if following %}<a class="btn" href="/transactions/deleted?page={{ following }}">{{ 'Next'|tr(locale) }}</a>{% endif %}
 <section class="card">
   {% if rows %}
   <table>

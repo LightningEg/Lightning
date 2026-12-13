@@ -24,8 +24,6 @@ code, .code { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px;
 .nav a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .dot { display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--sky-500); flex:none; }
 .eyebrow { color:var(--accent); letter-spacing:.11em; font-size:11px; font-weight:750; }
-.target-add { display:flex; align-items:end; gap:10px; flex-wrap:wrap; padding:14px 0; }
-.target-add .muted { padding-bottom:8px; }
 .planner-mode { display:flex; border:1px solid var(--border); border-radius:8px; padding:2px; margin:0; }
 .planner-mode legend { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
 .planner-mode label { flex:none; min-width:0; cursor:pointer; }
@@ -904,8 +902,6 @@ a.chart-meter:hover { background:var(--hover); }
 .info-tooltip { position:fixed; z-index:var(--z-tooltip); width:260px; max-width:calc(100vw - 24px); max-height:calc(100vh - 24px); overflow:auto; box-sizing:border-box; padding:10px 12px; border-radius:12px; background:var(--action); color:#fff; font:500 13px/1.45 var(--body); text-align:start; box-shadow:var(--shadow-float); white-space:normal; overflow-wrap:anywhere; }
 .targets-table td, .targets-table th { vertical-align:middle; }
 .targets-table tfoot th { border-top:1px solid var(--line); font-weight:700; color:var(--ink); padding-top:10px; }
-.targets .target-add { display:flex; gap:12px; align-items:end; flex-wrap:wrap; margin-top:12px; }
-.targets .target-add select { height:36px!important; min-height:36px!important; }
 .main .key-note { position:relative; overflow:hidden; border:0!important; box-shadow:var(--shadow-card)!important;
   background:linear-gradient(135deg,var(--note-tint) 0%,rgba(255,255,255,.96) 70%)!important; }
 .main .key-note::before { content:""; position:absolute; left:0; top:14px; bottom:14px; width:4px; border-radius:0 4px 4px 0; background:var(--note-edge); }
