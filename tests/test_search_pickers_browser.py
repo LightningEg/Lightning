@@ -39,7 +39,11 @@ def test_scoped_account_category_owner_counterparty_and_instrument_fields(c, set
                 select = page.locator(selector)
                 details = select.locator('xpath=ancestor::details[1]')
                 if details.count() and not details.evaluate('(el)=>el.open'):
-                    details.locator(':scope > summary').click()
+                    tools = page.locator('[data-more-tools]')
+                    if phone and tools.count() and tools.is_visible():
+                        tools.click()  # The new Add keypad hides the closed More options until asked.
+                    else:
+                        details.locator(':scope > summary').click()
                 if phone and selector == 'select[name=category_id]':
                     page.locator('[data-chip-other]').click()
                 input_ = select.locator('..').locator('input[role=combobox]')
