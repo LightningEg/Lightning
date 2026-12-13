@@ -176,3 +176,114 @@ def test_the_keypad_follows_the_amount_and_save_clears_the_tab_bar(phone):
     save = page.locator(".phone-save-bar .phone-save").bounding_box()
     bar = page.locator(".phone-tabbar").bounding_box()
     assert save["y"] + save["height"] <= bar["y"]
+
+
+def test_voice_tap_recovery_and_late_result(phone):
+    """Exercise the real sheet with the native WebView callbacks under test control."""
+    page, host = phone
+    page.goto(host.origin + "/home")
+    page.locator("a.phone-add").tap()
+    page.wait_for_selector("#popup-amount")
+    page.evaluate("""() => {
+        Object.defineProperty(crypto, "randomUUID", {value:undefined});
+        window.lightningVoiceAvailable = true;
+        window.dispatchEvent(new Event("voiceavailable"));
+        document.addEventListener("click", e => {
+            const link = e.target.closest("[data-voice-mic], [data-voice-cancel]");
+            if (!link) return;
+            e.preventDefault();
+            if (link.hasAttribute("data-voice-cancel")) window.cancelledVoice = link.href;
+        });
+    }""")
+    mic = page.locator("[data-voice-mic]")
+    status = page.locator("[data-voice-status]")
+    mic.wait_for()
+    page.clock.install()
+    page.locator("[data-voice-language]").select_option("ar-EG")
+
+    def tap():
+        link = mic.get_attribute("href")
+        assert link.startswith("lightning-voice://record?id=") and link.endswith("&lang=ar-EG")
+        mic.tap()
+        assert "Starting" in status.inner_text()
+        return link.split("id=")[1].split("&")[0]
+
+    first = tap()
+    page.clock.fast_forward(4100)
+    assert "timed out" in status.inner_text()
+    cancelled = tap()
+    mic.tap()
+    page.evaluate("id => lightningVoiceResult(id, '999', '')", cancelled)
+    assert page.input_value("#popup-amount") == ""
+    assert page.evaluate("window.cancelledVoice") == "lightning-voice://cancel?id=" + cancelled
+    assert mic.inner_text() == "Speak expense"
+    second = tap()
+    assert first != second
+    page.evaluate("id => lightningVoiceState(id, 'starting')", second)
+    page.clock.fast_forward(5000)
+    assert "Starting" in status.inner_text()
+    page.evaluate("id => lightningVoiceState(id, 'listening')", second)
+    assert "Listening" in status.inner_text()
+    page.evaluate("id => lightningVoiceResult(id, '999', '')", first)
+    assert page.input_value("#popup-amount") == ""
+    page.clock.fast_forward(33000)
+    assert "timed out" in status.inner_text()
+    for reason, message in [("permission", "microphone"), ("language", "language"),
+                            ("audio", "recording"), ("busy", "busy"), ("unavailable", "settings")]:
+        page.evaluate("([id, reason]) => lightningVoiceResult(id, '', reason)", [tap(), reason])
+        assert message in status.inner_text()
+    discarded = tap()
+    page.evaluate("id => lightningVoiceState(id, 'listening')", discarded)
+    page.get_by_role("button", name="Cancel recording").tap()
+    assert page.evaluate("window.cancelledVoice") == "lightning-voice://cancel?id=" + discarded
+    stalled = tap()
+    page.evaluate("id => lightningVoiceState(id, 'processing')", stalled)
+    page.clock.fast_forward(9100)
+    assert "timed out" in status.inner_text()
+    last = tap()
+    page.evaluate("id => lightningVoiceState(id, 'listening')", last)
+    assert mic.get_attribute("href") == "lightning-voice://finish?id=" + last
+    mic.tap()
+    page.evaluate("id => lightningVoiceState(id, 'listening')", last)
+    assert "Processing" in status.inner_text()
+    page.evaluate("id => lightningVoiceResult(id, '١٥٠', '')", last)
+    assert page.input_value("#popup-amount") == "150"
+    page.clock.fast_forward(33000)
+    assert "timed out" not in status.inner_text()
+
+
+def test_quick_add_share_and_smart_entry_wait_for_save(phone, c):
+    page, host = phone
+    page.set_default_timeout(5000)
+    page.goto(host.origin + "/home")
+    before = c.db.scalar("SELECT COUNT(*) FROM transactions")
+    page.locator("a.phone-add").tap()
+    page.wait_for_selector(".quick-add")
+    assert page.locator("[data-keypad]").is_visible()
+    for key in ("4", "8", "0", ".", "00", "00"):
+        page.locator(f'[data-key="{key}"]').tap()
+    assert page.input_value("#popup-amount") == "480.00"
+    page.locator('[data-tool="split"]').tap()
+    page.locator('[data-step="1"]').tap()
+    page.locator("[data-share-total]").filter(has_text="160.00").wait_for()
+    page.locator("[data-use-tool]").tap()
+    assert page.input_value("#popup-amount") == "160.00"
+    assert page.locator("[data-keypad]").is_visible()
+    page.locator('[data-tool="smart"]').tap()
+    page.fill("[data-smart-text]", "Uber 150 yesterday")
+    page.locator("[data-use-tool]").tap()
+    page.wait_for_selector("[data-add-tool]", state="hidden")
+    assert page.input_value("#popup-amount") == "150"
+    assert page.input_value("#popup-counterparty") == "Uber"
+    # The sample uses more than one category for Uber. Choosing one never posts a payment.
+    choices = page.locator("[data-smart-options] button")
+    assert len(set(choices.all_text_contents())) == 2
+    choices.first.tap()
+    assert page.input_value("#popup-category")
+    assert c.db.scalar("SELECT COUNT(*) FROM transactions") == before
+    assert page.locator(".quick-add").evaluate("el => el.scrollWidth <= el.clientWidth")
+    page.locator('[data-tool="note"]').tap()
+    page.fill("#popup-notes", "Shared ride")
+    page.locator(".phone-save-bar .phone-save").tap()
+    page.wait_for_selector(".phone-flash")
+    assert c.db.scalar("SELECT COUNT(*) FROM transactions") == before + 1

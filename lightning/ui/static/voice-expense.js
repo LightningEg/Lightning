@@ -206,13 +206,28 @@
       amount: price,
       amountQuestion,
       category,
-      choices: cats.length ? cats : history,
+      choices: (cats.length ? cats : history).map(item => {
+        const same = (cats.length ? cats : history).some(other => other !== item && other.label === item.label);
+        return same && item.group ? {...item, label:item.group + " › " + item.label} : item;
+      }),
       dateSpoken: date.spoken,
       payee: payee?.label || "",
       date: date.value,
       multipleAmounts: values.length > 1
     };
   }
+  globalThis.lightningExpenseContext = (form, today) => {
+    const categories = [...form.elements.namedItem("category_id").options].filter(o => !o.disabled && o.dataset.movement === "OUTFLOW")
+      .map(o => ({label:o.textContent.trim(), value:o.value, group:o.closest("optgroup")?.label}));
+    const payees = [...form.querySelectorAll("#popup-counterparties option")].map(o => ({
+      label: o.value,
+      aliases: JSON.parse(o.dataset.aliases || "[]"),
+      defaultCategory: o.dataset.defaultCategory,
+      category: o.dataset.category,
+      history: (o.dataset.history || "").split(",").filter(Boolean)
+    }));
+    return voiceContext({categories, payees, today});
+  };
   globalThis.lightningVoiceContext = voiceContext;
   globalThis.lightningVoiceParse = parse;
 })();

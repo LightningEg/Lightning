@@ -11,7 +11,7 @@
 {% block section_tabs %}{% endblock %}{# Add uses the phone's five-slot bar, with no PC section tabs. #}
 {% block content %}
 {% set fresh = not txn_id and not split_categories %}
-<section class="app-popup-content phone-entry{{ ' is-new' if fresh }}" data-transaction-form data-account-name="{{ account.name }}" data-currency="{{ account.currency }}">
+<section class="app-popup-content phone-entry{{ ' is-new' if fresh }}" data-transaction-form data-source-id="{{ account.id }}" data-account-name="{{ account.name }}" data-currency="{{ account.currency }}">
   <div class="phone-entry-head">
     <h2 data-popup-title class="phone-sheet-title">{{ ('Add' if fresh else title)|tr(locale) }}</h2>
     {% if fresh %}<div class="phone-entry-actions"><button type="button" class="phone-pill phone-sms-paste" data-sms-paste data-sms-url="/sms/read-one" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>{{ 'Paste a bank SMS'|tr(locale) }}</button>
@@ -56,8 +56,30 @@
       {% if error_field == 'amount' %}<small class="field-error">{{ error|tr(locale) }}</small>{% endif %}
     </div>
     {% if fresh %}<div class="phone-keypad" data-keypad hidden role="group" aria-label="{{ 'Amount keypad'|tr(locale) }}">
-      {# IV-11U: 1 2 3 and Delete, then Done down the side so the categories and Save come up; 0 is wide, as on a phone. #}{% macro key(k) %}<button type="button" data-key="{{ k }}">{{ k }}</button>{% endmacro %}{{ key('1') }}{{ key('2') }}{{ key('3') }}<button type="button" data-key="back" aria-label="{{ 'Delete last digit'|tr(locale) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="M17 9.5l-5 5M12 9.5l5 5"/></svg></button>{{ key('4') }}{{ key('5') }}{{ key('6') }}<button type="button" class="phone-key-done" data-key="done">{{ 'Done'|tr(locale) }}</button>{{ key('7') }}{{ key('8') }}{{ key('9') }}<button type="button" class="phone-key-zero" data-key="0">0</button>{{ key('.') }}
-    </div>{% endif %}
+      {% macro key(k) %}<button type="button" data-key="{{ k }}">{{ k }}</button>{% endmacro %}
+      {{ key('1') }}{{ key('2') }}{{ key('3') }}<button type="button" data-key="back" aria-label="{{ 'Delete last digit'|tr(locale) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="M17 9.5l-5 5M12 9.5l5 5"/></svg></button>
+      {{ key('4') }}{{ key('5') }}{{ key('6') }}
+      <button type="button" data-tool="split"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2q0-5 7-5t7 5v2M16 4q6 3 0 7m2 4q4 1 4 6"/></svg>{{ 'قسّم' if locale == 'ar' else 'Split' }}</button>
+      {{ key('7') }}{{ key('8') }}{{ key('9') }}
+      <button type="button" data-tool="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v11l-6 6H4zM14 21v-6h6M8 9h8M8 13h4"/></svg>{{ 'ملاحظة' if locale == 'ar' else 'Note' }}</button>
+      {{ key('.') }}{{ key('0') }}{{ key('00') }}
+      <button type="button" data-tool="smart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2 4 14h7l-1 8 10-12h-7z"/></svg>{{ 'ذكي' if locale == 'ar' else 'Smart' }}</button>
+      <button type="button" data-more-tools>{{ "More options"|tr(locale) }}</button>
+      <button type="button" data-key="done">{{ 'Done'|tr(locale) }}</button>
+    </div>
+    <div class="add-tool" data-add-tool hidden>
+      <div class="add-tool-title"><strong></strong><button type="button" data-tool-close aria-label="{{ 'Close'|tr(locale) }}">×</button></div>
+      <div data-split-panel hidden>
+        <div class="add-share"><span>{{ 'نصيبك' if locale == 'ar' else 'Your share' }}</span><bdi data-share-total aria-live="polite"></bdi></div>
+        <div class="add-count"><button type="button" data-step="-1" aria-label="{{ 'قلّل العدد' if locale == 'ar' else 'Remove person' }}">−</button><span data-count></span><button type="button" data-step="1" aria-label="{{ 'زوّد العدد' if locale == 'ar' else 'Add person' }}">+</button></div>
+      </div>
+      <input type="text" dir="auto" data-smart-text data-keep-text autocomplete="off" enterkeyhint="done" aria-label="{{ 'وصف المصروف' if locale == 'ar' else 'Expense description' }}" placeholder="{{ 'أمس أوبر ١٥٠' if locale == 'ar' else 'Uber 150 yesterday' }}" hidden>
+      <p data-add-error role="status"></p>
+      <button type="button" class="btn primary" data-use-tool></button>
+    </div>
+    <div data-smart-options hidden role="group" aria-label="{{ 'Choose a category'|tr(locale) }}"></div>
+    <div class="phone-draft-hint" data-add-hint role="status" hidden></div>
+    {% endif %}
     <div class="phone-when">
     {% if fresh and entry_accounts|length > 1 %}<div class="field phone-account-field">
       <label for="popup-account"><span data-account-word="from">{{ 'From'|tr(locale) }}</span><span data-account-word="to" hidden>{{ 'Into'|tr(locale) }}</span></label>
@@ -93,7 +115,7 @@
     </div>
     <div class="field money-only {{ 'has-error' if error_field == 'counterparty' }}" {{ 'hidden' if values.kind == 'transfer' }}>
       <label for="popup-counterparty">{{ 'Payee'|tr(locale) }} <span class="muted">{{ "(optional)"|tr(locale) }}</span></label>
-      <input id="popup-counterparty" name="counterparty" value="{{ values.counterparty }}" list="popup-counterparties" data-own-suggestions autocomplete="off" enterkeyhint="next" spellcheck="false">
+      <input id="popup-counterparty" name="counterparty" placeholder="{{ 'Payee'|tr(locale) }}" value="{{ values.counterparty }}" list="popup-counterparties" data-own-suggestions autocomplete="off" enterkeyhint="next" spellcheck="false">
       <datalist id="popup-counterparties">
         {%- for person in counterparties %}
           {%- set learned = counterparty_categories.get(person.name) %}
