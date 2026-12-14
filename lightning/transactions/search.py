@@ -63,6 +63,9 @@ def usual_categories(repo, *, window: int, minimum: int, days: int) -> dict[str,
     for name, seen in tally.items():
         category_id, (count, _) = max(seen.items(), key=lambda kv: (kv[1][0], kv[1][1]))
         total = len(totals[name])
+        # A split can give several categories the same majority. Never choose by database row order.
+        if sum(1 for votes, _ in seen.values() if votes == count) > 1:
+            continue
         if count >= minimum or (2 <= total < window and count == total):
             usual[name] = {"category_id": category_id, "count": count, "total": total}
     return usual

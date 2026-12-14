@@ -413,3 +413,14 @@ def test_category_recovery_needs_no_claim_or_exact_match(c, payments):
     assert (row["paid"], row["returned"], row["net"]) == (1500, 1350, 150)
     assert not c.reimbursements.list_claims()
     assert state(c, account) == before
+
+
+def test_overdue_equal_claims_can_be_reviewed_independently(c, payments):
+    from lightning.workflows.review import ReviewInbox
+
+    account, category, original = payments
+    other = c.transactions.record_outflow("2026-09-10", account.id, "300", category.id, counterparty="Taxi")
+    claims = [c.reimbursements.create_claim(t.id, "300", due_date="2026-09-30") for t in (original, other)]
+    items = [i for i in ReviewInbox(c).items(date(2026, 10, 6)) if i["label"] == "Reimbursement needs review"]
+    assert len({i["review_id"] for i in items}) == 2
+    assert {i["href"] for i in items} == {f"/reimbursements#claim-{claim['id']}" for claim in claims}

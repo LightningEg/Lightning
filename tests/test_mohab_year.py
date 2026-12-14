@@ -150,7 +150,7 @@ class Mohab:
     def track(self, name: str) -> Screen:
         """Cash planning › Recurring › 'Looks recurring' › Track, then Add on the filled-in form."""
         screen = self.b.go("Cash planning", "Recurring")
-        link = next(l for l in screen.links if l.text in ("Track", "Make it a bill")  # the phone's offer card says Make it a bill (IV-11M6)
+        link = next(l for l in screen.links if l.text in ("Track", "Make it a bill", "Track income")
                     and f"name={name.replace(' ', '%20')}&" in l.href)
         self.b.open(link.href)
         return self.b.submit({}, button="Add")

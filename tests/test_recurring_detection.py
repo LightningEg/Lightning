@@ -263,3 +263,24 @@ def test_upgrade_preserves_existing_plans_and_payment_links(tmp_path, monkeypatc
         assert not db.all("PRAGMA foreign_key_check")
     finally:
         db.close()
+
+
+def test_income_offer_opens_the_named_suggestion_on_phone(c, setup, monkeypatch):
+    from lightning.workflows.review import ReviewInbox
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-06")
+    for month in ("07", "08", "09"):
+        c.transactions.record_inflow(f"2026-{month}-10", setup[0]["cib"].id, "7500",
+                                    setup[1]["EXP.WORK.SALARY"].id, counterparty="Payroll")
+    offer = next(i for i in ReviewInbox(c).items(date(2026, 10, 6)) if i["label"] == "Looks recurring")
+    assert offer["glance"]["verb"] == "Track income"
+    app = create_app(c)
+
+    async def phone(scope, receive, send):
+        if scope["type"] == "http":
+            scope.setdefault("state", {})["phone"] = True
+        await app(scope, receive, send)
+
+    with TestClient(phone) as browser:
+        path, anchor = offer["href"].split("#")
+        page = browser.get(path).text
+        assert f'id="{anchor}"' in page and "Track income" in page and "Make it a bill" not in page

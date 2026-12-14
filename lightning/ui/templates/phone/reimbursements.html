@@ -26,7 +26,7 @@
   {% for pair in pairs %}
   <article class="claim-pair">
     <div class="claim-total"><span>{{ pair.category_name|tr(locale) }}</span><bdi>{{ pair.amount|money }} {{ base }}</bdi></div>
-    {% for txn, label, side in [(pair.expense, 'Expense', 'out'), (pair.receipt, 'Money in', 'in')] %}
+    {% for txn, label, side in [(pair.expense, 'Expense', 'out'), (pair.receipt, fig.money_in.label, 'in')] %}
     <a class="claim-side is-{{ side }}" href="/transactions/{{ pair.expense_id if side == 'out' else pair.receipt_id }}">
       <span class="claim-direction" aria-hidden="true">{{ '↗' if side == 'out' else '↙' }}</span>
       <span><small>{{ label|tr(locale) }} · {{ txn.date }}</small><bdi>{{ txn.counterparty or txn.ref }}</bdi></span>

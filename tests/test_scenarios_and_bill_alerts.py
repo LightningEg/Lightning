@@ -159,3 +159,8 @@ def test_scenarios_ask_one_question_at_a_time(c, monkeypatch):  # F10 (r24)
         assert 'name="delay"' in client.get('/plan/scenarios', params={'what': 'income'}).text
         assert 'name="bill_amount"' in client.get('/plan/scenarios', params={'what': 'bill'}).text
         assert 'How this is worked out' in page
+
+
+def test_a_charge_after_a_break_in_the_subscription_is_not_an_increase(c):
+    fixture(c, [100, 100, 100, 150], months=[1, 2, 3, 7])
+    assert not bill_alerts(c, date(2026, 7, 20))
