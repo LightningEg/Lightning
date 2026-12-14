@@ -78,6 +78,7 @@
       }
       if (!text) {
         const errors = {
+          tap: say("Tap the microphone again to start recording.", "اضغط على الميكروفون تاني عشان تبدأ التسجيل."),
           unavailable: say("On-device speech isn’t available. Check Android speech settings or type the expense.", "التعرّف على الصوت مش متاح. راجع إعدادات الصوت أو اكتب المصروف."),
           audio: say("Check that microphone access is on and close other recording apps.", "اتأكد إن الميكروفون شغّال واقفل أي تطبيق تاني بيسجّل."),
           busy: say("Speech recognition is busy. Try again in a moment.", "التعرّف على الصوت مشغول. جرّب كمان شوية."),
@@ -123,14 +124,14 @@
       nextId = Array.from(crypto.getRandomValues(new Uint8Array(16)),
         byte => byte.toString(16).padStart(2, "0")).join("");
       const language = lang.value === "ar-EG" ? "ar-EG" : "en-US";
-      mic.href = "lightning-voice://record?id=" + nextId + "&lang=" + language;
+      mic.href = "/_voice/record?id=" + nextId + "&lang=" + language;
       mic.textContent = micLabel;
     }
     function cancelNative(id) {
       const link = document.createElement("a");
       link.dataset.noSwap = "";
       link.dataset.voiceCancel = "";
-      link.href = "lightning-voice://cancel?id=" + id;
+      link.href = "/_voice/cancel?id=" + id;
       link.hidden = true;
       document.body.append(link);
       link.click();
@@ -175,7 +176,7 @@
         active.processing = state === "processing";
         if (active.listening) {
           status.textContent = say("Listening… Tap stop when done.", "سامعك… اضغط إيقاف لما تخلص.");
-          mic.href = "lightning-voice://finish?id=" + id;
+          mic.href = "/_voice/finish?id=" + id;
           mic.textContent = say("Finish dictation", "إنهاء التسجيل");
           choices.replaceChildren(discard);
         }

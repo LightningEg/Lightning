@@ -2937,7 +2937,7 @@ window.initCommandBar?.();
   document.addEventListener("click", (event) => {
     const anchor = event.target.closest?.("a[href]");
     if (!anchor || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
-        || anchor.target || anchor.hasAttribute("download") || anchor.matches("[data-popup-open]")) return;
+        || anchor.target || anchor.hasAttribute("download") || anchor.matches("[data-popup-open], [data-voice-mic], [data-voice-cancel]")) return;
     const url = new URL(anchor.href, location.href);
     if (!leaves(url) || (url.pathname === location.pathname && url.search === location.search)) return;
     window.setTimeout(() => {

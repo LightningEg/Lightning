@@ -65,8 +65,14 @@ final class ExpenseSpeech {
         try {
             recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(activity);
             recognizer.setRecognitionListener(new RecognitionListener() {
+                private boolean listening;
+
                 private void ready() {
-                    if (id.equals(request) && !processing) activity.voiceState(id, "listening");
+                    if (!id.equals(request) || processing || listening) return;
+                    listening = true;
+                    handler.removeCallbacks(timeout);
+                    handler.postDelayed(timeout, 30_000);
+                    activity.voiceState(id, "listening");
                 }
                 public void onReadyForSpeech(Bundle b) { ready(); }
                 public void onBeginningOfSpeech() { ready(); }
@@ -96,6 +102,9 @@ final class ExpenseSpeech {
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
             intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, language);
             intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
+            // A stalled service must not leave the mic looking busy for the whole recording window.
+            handler.removeCallbacks(timeout);
+            handler.postDelayed(timeout, 8_000);
             recognizer.startListening(intent);
         } catch (SecurityException denied) {
             finish(id, "", "permission");
