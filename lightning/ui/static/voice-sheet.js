@@ -151,6 +151,24 @@
     form.addEventListener("lightning:stop-dictation", stop);
     lang.addEventListener("change", () => active?.receive === receive ? stop() : arm());
     box.closest("dialog")?.addEventListener("close", stop, {once:true});
+    // WebView can drop the compatibility click when the sheet shifts under a finger.
+    // Activate once on a short, stationary touch while the user gesture is still live.
+    let touch, touchTime;
+    mic.addEventListener("touchstart", event => {
+      touchTime = event.timeStamp;
+      touch = event.touches.length === 1 ? event.touches[0] : null;
+    }, {passive:true});
+    mic.addEventListener("touchcancel", () => { touch = null; });
+    mic.addEventListener("touchend", event => {
+      const start = touch;
+      touch = null;
+      const end = event.changedTouches[0];
+      if (!event.isTrusted || !event.cancelable || !start || event.touches.length || event.timeStamp - touchTime > 500 ||
+          start.identifier !== end.identifier ||
+          Math.hypot(end.clientX - start.clientX, end.clientY - start.clientY) > 10) return;
+      event.preventDefault();  // suppress the second click that would cancel the recording
+      mic.click();
+    }, {passive:false});
     mic.addEventListener("click", event => {
       if (active?.receive === receive) {
         if (active.listening) {

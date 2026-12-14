@@ -299,6 +299,8 @@ def test_mic_tap_uses_local_navigation_and_preserves_draft(phone):
     mic.wait_for()
     # A WebView that misses the interception returns 204. Let the actual tap navigate.
     page.route("**/_voice/**", lambda route: route.fulfill(status=204))
+    # Simulate a WebView that drops the touch-generated compatibility click.
+    mic.evaluate("""element => element.addEventListener("touchend", e => e.preventDefault(), {passive:false})""")
     with page.expect_request("**/_voice/record?*") as sent:
         mic.tap()
     assert sent.value.url.startswith(host.origin + "/_voice/record?id=")
