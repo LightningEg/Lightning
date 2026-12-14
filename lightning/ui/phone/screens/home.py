@@ -18,7 +18,7 @@ from lightning.planning import bill_state
 from lightning.planning.domain import PlanKind
 from lightning.transactions.domain import DocType
 from lightning.workflows.review import ReviewInbox
-from lightning.workflows.todo import TodoRow, todo_rows
+from lightning.workflows.todo import TodoRow, split_todos, todo_rows
 
 TODO_SHOWN = 3
 
@@ -66,6 +66,7 @@ class HomeScreen:
     working: object                            # Safe to spend's working (lightning.core.working), for its sheet
     todo: tuple[TodoRow, ...]          # at most TODO_SHOWN
     todo_total: int
+    dismissed_count: int
     latest: tuple                      # register rows, at most LATEST
     spent: Decimal
     left_in_plan: Decimal | None       # None when the month has no plan
@@ -167,7 +168,7 @@ def build(c, day: date, profile_name: str = "") -> HomeScreen:
     away = bill_state.catch_up(c, day, bills)
     last_income = bill_state.last_income_date(c.planning, day)
     paid_today = bool(last_income and (day - parse_date(last_income)).days <= 1)  # not money: income arrived today or yesterday
-    rows = todo_rows(c, day, bills, items, away, paid_today)
+    rows, dismissed = split_todos(c, todo_rows(c, day, bills, items, away, paid_today))
     safe = forecast.safe_to_spend
     until = forecast.next_income_date or ""
     month = month_of(day)
@@ -202,7 +203,7 @@ def build(c, day: date, profile_name: str = "") -> HomeScreen:
                       working=forecast.safe_to_spend_working, free_cash=position.free_cash,
                       free_working=position.free_cash_working,
                       bills=None if first_run else _bills(c, day),
-                      todo=_shown(rows), todo_total=len(rows), latest=latest,
+                      todo=_shown(rows), todo_total=len(rows), dismissed_count=len(dismissed), latest=latest,
                       spent=c.reporting.cash_flow(day.replace(day=1), day).outflows,
                       left_in_plan=plan["left"] if plan else None, month=month, catch_up=away,
                       month_bar=month_bar(plan["planned"], plan["spent"]) if plan else None,

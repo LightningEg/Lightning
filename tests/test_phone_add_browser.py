@@ -287,3 +287,28 @@ def test_quick_add_share_and_smart_entry_wait_for_save(phone, c):
     page.locator(".phone-save-bar .phone-save").tap()
     page.wait_for_selector(".phone-flash")
     assert c.db.scalar("SELECT COUNT(*) FROM transactions") == before + 1
+
+
+def test_phone_review_and_category_return(phone, c):
+    page, host = phone
+    page.set_default_timeout(6000)
+    account = next(x for x in c.accounts.list(active_only=True) if x.account_type.value == "BANK")
+    category = c.categories.get_by_code("EXP.WORK.TRANSPORT")
+    c.transactions.record_outflow("2026-09-10", account.id, "360", category.id)
+    c.transactions.record_inflow("2026-09-15", account.id, "360", category.id)
+    for url in ("/home", "/sms", f"/accounts/{account.id}/import", "/todo", "/reimbursements"):
+        page.goto(host.origin + url)
+        if url == "/todo":
+            page.locator(".todo-item button").first.tap()
+            page.locator(".todo-hidden").wait_for()
+            page.locator(".todo-hidden summary").tap()
+            page.locator(".todo-hidden button").first.tap()
+            page.locator(".todo-hidden").wait_for(state="detached")
+        if url == "/reimbursements":
+            page.locator(".optional-pairs summary").tap()
+            page.locator(".claim-pair").first.wait_for()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), url
+    page.locator(f'.recovery-add[href*="category_id={category.id}&"]').tap()
+    page.wait_for_selector("#popup-amount")
+    assert page.locator("#popup-amount").input_value() == ""
+    assert page.locator("#popup-category").input_value() == str(category.id)

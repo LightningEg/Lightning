@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
+from lightning.planning.salary_day import review_identity
 from lightning.planning.bill_state import BillRow, BillState, CatchUp
 from lightning.workflows.review import consequence_of, group_of
 
@@ -32,6 +33,22 @@ class TodoRow:
     when: str = ""             # others: when or how many, a translatable phrase ("every month", "interest arrived")
     group: str = "review"      # one of GROUPS (IV-11P)
 
+    review_id: str = ""
+
+    @property
+    def key(self):
+        # Bill URLs include the due date. Catch-up follows the last entry, not the running day count.
+        return self.review_id or review_identity(dict(label=self.subject, href=self.href,
+                                                       source_version=(self.since, self.count, self.amount)))
+
+
+def split_todos(c, rows):
+    hidden = set(c.settings.get("phone_hidden_todos").split())
+    visible, dismissed = [], []
+    for row in rows:
+        (dismissed if row.key in hidden else visible).append(row)
+    return visible, dismissed
+
 
 def _group(kind: str, item: dict) -> str:
     """Needs review for every named kind and for any other item that is late, due or not yet matched; the rest are
@@ -42,13 +59,14 @@ def _group(kind: str, item: dict) -> str:
 def _row(kind: str, item: dict) -> TodoRow:
     """An inbox item as one To do row, from its glance (workflows.review.glance); an item without one keeps its label
     and its own action, and "Review" becomes "Open": every row says what happens."""
+    identity = item.get("review_id", "")
     g = item.get("glance")
     if g:
         return TodoRow(kind, g["name"], g["verb"], item["href"], popup=bool(item.get("popup")), amount=g.get("amount"),
-                       count=g.get("n"), since=g.get("sa") or "", when=g.get("when") or "", group=_group(kind, item))
+                       count=g.get("n"), since=g.get("sa") or "", when=g.get("when") or "", group=_group(kind, item), review_id=identity)
     action = item.get("action") or "Open"
     return TodoRow(kind, item["label"], "Open" if action == "Review" else action, item["href"],
-                   popup=bool(item.get("popup")), count=None, group=_group(kind, item))
+                   popup=bool(item.get("popup")), count=None, group=_group(kind, item), review_id=identity)
 
 
 def todo_rows(c, day: date, bills: list[BillRow], inbox_items: list[dict], away: CatchUp,
@@ -62,7 +80,7 @@ def todo_rows(c, day: date, bills: list[BillRow], inbox_items: list[dict], away:
             rows.append(TodoRow("bill", p.item.name, "Pay",
                                 f"/plan/items/{p.item.id}/pay?due={p.due_date}&back=%2F", popup=True,
                                 amount=c.planning.amount_in_base(p, p.still_owed, day), days=r.days_until, late=r.late_days))
-    others = [i for i in inbox_items if not i["label"].startswith(("Bill due:", "Loan payment due:"))]
+    others = [i for i in inbox_items if not i.get("review_only") and not i["label"].startswith(("Bill due:", "Loan payment due:"))]
     payday = [i for i in others if i["href"] == "/payday"]
     others = [i for i in others if i["href"] != "/payday"]
     if payday and paid_today:

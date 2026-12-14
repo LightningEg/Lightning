@@ -298,8 +298,12 @@ class ReviewInbox:
             claims = c.reimbursements.list_claims()
             pairs = c.reimbursements.suggested_pairs(on, claims=claims)
             if pairs:
-                count = len(pairs)
+                tracked = [p for p in pairs if p["claim_id"] is not None]
+                count = len(tracked or pairs)
                 items.append({"label": "Reimbursement receipts to pair",
+                              "review_only": not tracked,
+                              "source_version": [(p["expense_id"], p["receipt_id"], p["claim_id"], str(p["amount"]))
+                                                 for p in tracked or pairs],
                               "detail": f"{count} possible pairs in the original expense category. Review before linking.",
                               "href": "/reimbursements#suggested-pairs", "priority": 2, "action": "Review",
                               "glance": glance("Reimbursement receipts", "Pair", None,

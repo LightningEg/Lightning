@@ -2039,3 +2039,87 @@ html.phone .phone-entry.quick-add .phone-amount-box input:not(#_):not(.x_):not(.
 .quick-add [data-smart-options] { order: 3; display: flex; gap: 6px; padding: 6px; background: var(--v2-wash-info); border-radius: 18px; }
 .quick-add [data-smart-options] button { flex: 1; min-width: 0; border: 0; border-radius: 14px; min-height: 44px; background: var(--v2-card); color: var(--c-ink); font-weight: 700; overflow-wrap: anywhere; }
 .quick-add .phone-form:has([data-smart-options]:not([hidden])) [data-category-chips] { display: none; }
+
+/* Review screens share the list card surface, including older forms without a header. */
+html.phone .phone-content > .phone-section > h2:first-child,
+html.phone .phone-content > .phone-section > .phone-card:first-child > h2:first-child,
+html.phone .phone-content > section.phone-card > .phone-card-title:first-child {
+  margin: 0 -16px 14px; padding: 16px; background: var(--v2-head); border-bottom: 1px solid var(--v2-hair);
+  font-size: 17px; line-height: 1.3; font-weight: 750; overflow-wrap: anywhere;
+}
+html.phone .phone-content > section.card.phone-card,
+html.phone .phone-content #import-review-form > .phone-fields {
+  background: var(--v2-card); border: 1px solid var(--v2-edge); border-radius: 24px;
+  box-shadow: var(--v2-shadow); margin-block: 16px; padding: 0 16px 16px; overflow: clip;
+}
+html.phone .phone-content .phone-section > .phone-card + .phone-card:not(#_) {
+  margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--v2-hair);
+}
+.phone-content :is(.phone-card,.phone-section,.phone-fields) .phone-note { line-height: 1.5; overflow-wrap: anywhere; }
+.phone-content :is(.phone-card,.phone-section,.phone-fields) > .phone-form { margin-block: 12px; }
+.phone-content :is(.phone-card,.phone-section,.phone-fields) summary { min-height: 44px; padding-block: 10px; line-height: 1.45; }
+.phone-content :is(.claim-create,.optional-pairs,.todo-hidden) > summary {
+  font-size: 16px; font-weight: 700; padding-block: 16px; color: var(--c-ink);
+}
+.phone-content :is(.claim-create,.optional-pairs,.todo-hidden)[open] > summary { border-bottom: 1px solid var(--v2-hair); }
+.phone-content .todo-item { display: flex; align-items: center; gap: 4px; border-top: 1px solid var(--v2-hair); }
+.phone-content .todo-item:first-child { border-top: 0; }
+html.phone .phone-content .todo-item .phone-todo-row { flex: 1; min-width: 0; gap: 8px; border: 0; }
+.phone-content .todo-item form { margin: 0; }
+.phone-content .todo-item button {
+  display: grid; place-items: center; min-width: 44px; min-height: 44px; border: 0; color: var(--c-muted);
+  background: transparent; font: inherit; font-size: 13px; font-weight: 700; border-radius: 16px;
+}
+.phone-content .todo-item button:active { background: var(--v2-hero-well); }
+.todo-item button svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.phone-content .todo-history { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 12px; }
+@media (max-width: 380px) {
+  html.phone .phone-content .todo-item .phone-txn-av { display: none; }
+}
+.phone-content .recovery-row, .phone-content .claim-pair { padding-block: 16px; overflow-wrap: anywhere; }
+.recovery-row + .recovery-row, .claim-pair + .claim-pair { border-top: 1px solid var(--v2-hair); }
+.phone-content .recovery-row h3 { margin: 0 0 10px; font-size: 15px; }
+.recovery-row dl { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+.recovery-row dl > div { flex: 1 0 auto; max-width: 100%; }
+.recovery-row dt, .claim-side small, .sms-facts small { display: block; font-size: 13px; color: var(--c-muted); }
+.recovery-row dd { margin: 4px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.recovery-row dl > div:last-child dd { color: var(--c-nile); font-weight: 800; }
+.claim-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; justify-content: space-between; margin-bottom: 8px; }
+.claim-total span { font-size: 14px; color: var(--c-muted); }
+.claim-total bdi { font-size: 20px; font-weight: 800; }
+.phone-content a.claim-side {
+  display: grid; grid-template-columns: 34px minmax(0,1fr) auto; align-items: center; gap: 10px;
+  min-height: 60px; color: var(--c-ink); text-decoration: none; font-size: 15px; font-weight: 700;
+}
+.claim-side small { font-weight: 500; margin-bottom: 3px; }
+.claim-direction { display: grid; place-items: center; border-radius: 50%; height: 34px; background: var(--v2-head-rose); }
+.claim-side.is-in .claim-direction { background: var(--v2-head-green); }
+.claim-pair .phone-suggest-actions { margin: 12px 0 0; }
+.claim-pair .phone-suggest-actions form { width: 100%; }
+.phone-content .claim-pair .phone-suggest-actions .phone-quiet {
+  width: 100%; min-height: 46px; display: flex; justify-content: center; align-items: center; border-radius: 16px;
+  background: var(--v2-mark); color: var(--c-on-nile); text-decoration: none;
+}
+.phone-content .sms-unread { display: grid; gap: 10px; padding-block: 16px; min-width: 0; overflow-wrap: anywhere; }
+.sms-facts { display: grid; gap: 4px; }
+.sms-facts bdi { font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.phone-content .sms-unread-actions { flex-wrap: wrap; margin: 0; }
+.phone-content .sms-unread-actions > * { flex: 1 1 auto; }
+.phone-content .sms-unread .btn { min-height: 44px; width: 100%; white-space: normal; height: auto; }
+.phone-content .sms-unread > details, .phone-content .phone-fields .handoff-row { padding: 0 12px; border-radius: 14px; background: var(--v2-hero-well); }
+.phone-content .phone-fields .handoff-row { margin-block: 12px; padding-block: 10px; }
+html.phone .phone-content #import-review-form > .phone-fields { padding-top: 16px; overflow: visible; }
+html.phone #import-review-form .card-heading { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+html.phone #import-review-form .card-heading h2 { margin: 0; font-size: 18px; }
+html.phone #import-review-form .import-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+html.phone #import-review-form .import-chips .chip { min-height: 44px; white-space: normal; }
+html.phone #import-review-form .import-group { margin-block: 8px; border: 1px solid var(--v2-edge); border-radius: 16px; }
+html.phone #import-review-form .import-group > summary { padding: 12px; border-radius: 16px; background: var(--v2-head); }
+html.phone #import-review-form .import-line { padding: 12px 6px; gap: 10px; }
+html.phone #import-review-form .import-row-note { overflow-wrap: anywhere; line-height: 1.45; }
+
+.phone-content .recovery-add { display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px; }
+.phone-content form[action="/sms/saving"] { display: grid; gap: 12px; padding-block: 16px; }
+.phone-content form[action="/sms/saving"] label { font-weight: 700; font-size: 16px; }
+.phone-content form[action="/sms/saving"] select { min-width: 0; width: 100%; }
+.phone-content .phone-fields .import-file-field + .field { margin-block-start: 16px; }

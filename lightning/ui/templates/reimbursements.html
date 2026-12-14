@@ -3,9 +3,15 @@
 {% block heading %}<h1>{{ 'Reimbursements'|tr(locale) }}</h1>{% endblock %}
 {% block content %}
 {% import "partials/estimate_date.html" as dates with context %}
-<ol class="step-strip"><li><b>1</b>{{ 'Pick the expense you paid for someone'|tr(locale) }}</li><li><b>2</b>{{ 'Say how much comes back'|tr(locale) }}</li><li><b>3</b>{{ 'The repayment, recorded as Money in, lowers that spending'|tr(locale) }}</li></ol>
+<p class="phone-note">{{ 'Record the expense as usual. When money comes back, choose Money in and the same category. You only need a claim to track a specific amount owed.'|tr(locale) }}</p>
 {% if error %}<p class="flash error">{{ error|tr(locale) }}</p>{% endif %}
 
+{% if recoveries %}<section class="card">
+  <h2>{{ 'By expense category'|tr(locale) }} · {{ 'All time'|tr(locale) }} · {{ base }}</h2>
+  <table><thead><tr>{% for label in ['Category', 'Paid', 'Returned', 'Net spent'] %}<th>{{ label|tr(locale) }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for row in recoveries %}<tr><th>{{ row.category_name|tr(locale) }}</th>
+  {% for value in [row.paid, row.returned, row.net] %}<td class="num">{{ value|money }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+</section>{% endif %}
 {% if pairs %}<section class="card" aria-labelledby="suggested-pairs">
   <h2 id="suggested-pairs">{{ 'Possible reimbursement pairs'|tr(locale) }}</h2>
   <p class="muted small">{{ 'Same category and currency, within 90 days. Review the expense and receipt before linking.'|tr(locale) }}</p>

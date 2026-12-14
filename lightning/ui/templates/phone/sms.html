@@ -50,7 +50,7 @@
   <header class="phone-section-head"><h2 id="review-heading">{{ "Waiting for your check"|tr(locale) }}</h2></header>
   {% for b,r in sms_items %}
   <div class="sms-unread">
-    <p><b>{{ r.Amount|money }}</b> · {{ r.Counterparty or r.Notes }} <small>{{ b.account }} · {{ r.Date }}</small></p>
+    <div class="sms-facts"><bdi>{{ r.Amount|money }}</bdi><strong dir="auto">{{ r.Counterparty or r.Notes }}</strong><small>{{ b.account }} · {{ r.Date }}</small></div>
     <details><summary>{{ 'Original message'|tr(locale) }}</summary><p dir="auto">{{ r._message }}</p></details>
     {% if r._link_candidates %}
     <p>{{ 'Is this a payment you already entered?'|tr(locale) }}</p>
