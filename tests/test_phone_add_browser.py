@@ -80,7 +80,7 @@ def test_mohab_dictates_cash_then_confirms_the_amount(phone, c):
     page.wait_for_selector("#popup-amount")
     assert not {"voice-sheet.js", "voice-expense.js"}.intersection(scripts)
     _enable_dictation_stub(page)
-    category_id = page.locator("[data-category-chips] [data-category]:visible").first.get_attribute("data-category")
+    category_id = page.locator('[data-category-chips] [data-chip-kind="out"] [data-category]').first.get_attribute("data-category")
     category = page.locator(f'#popup-category option[value="{category_id}"]').text_content().strip()
     page.evaluate("label => window.testPhrase = label + ' yesterday'", category)
     page.locator("[data-voice-mic]").tap()
@@ -111,7 +111,7 @@ def test_category_choices_survive_an_amount_follow_up(phone):
     _enable_dictation_stub(page)
     page.locator("a.phone-add").tap()
     page.wait_for_selector("#popup-amount")
-    names = page.locator("[data-category-chips] [data-category]:visible").all_text_contents()
+    names = page.locator('[data-category-chips] [data-chip-kind="out"] [data-category]').all_text_contents()
     first, second = [name.strip() for name in names[:2]]
     page.evaluate("text => window.testPhrase = text", f"{first} or {second} yesterday")
     page.locator("[data-voice-mic]").tap()
@@ -199,7 +199,9 @@ def test_voice_tap_recovery_and_late_result(phone):
     status = page.locator("[data-voice-status]")
     mic.wait_for()
     page.clock.install()
+    page.locator("[data-more-tools]").tap()
     page.locator("[data-voice-language]").select_option("ar-EG")
+    page.locator("#popup-amount").tap()
 
     def tap():
         link = mic.get_attribute("href")
@@ -252,7 +254,7 @@ def test_voice_tap_recovery_and_late_result(phone):
     assert "timed out" not in status.inner_text()
 
 
-def test_quick_add_share_and_smart_entry_wait_for_save(phone, c):
+def test_quick_add_share_and_spoken_entry_wait_for_save(phone, c):
     page, host = phone
     page.set_default_timeout(5000)
     page.goto(host.origin + "/home")
@@ -260,7 +262,8 @@ def test_quick_add_share_and_smart_entry_wait_for_save(phone, c):
     page.locator("a.phone-add").tap()
     page.wait_for_selector(".quick-add")
     assert page.locator("[data-keypad]").is_visible()
-    for key in ("4", "8", "0", ".", "00", "00"):
+    assert page.locator('[data-tool="smart"], [data-smart-text]').count() == 0
+    for key in ("4", "8", "0", ".", "0", "0", "0"):
         page.locator(f'[data-key="{key}"]').tap()
     assert page.input_value("#popup-amount") == "480.00"
     page.locator('[data-tool="split"]').tap()
@@ -269,14 +272,13 @@ def test_quick_add_share_and_smart_entry_wait_for_save(phone, c):
     page.locator("[data-use-tool]").tap()
     assert page.input_value("#popup-amount") == "160.00"
     assert page.locator("[data-keypad]").is_visible()
-    page.locator('[data-tool="smart"]').tap()
-    page.fill("[data-smart-text]", "Uber 150 yesterday")
-    page.locator("[data-use-tool]").tap()
-    page.wait_for_selector("[data-add-tool]", state="hidden")
+    _enable_dictation_stub(page)
+    page.evaluate("window.testPhrase = 'Uber 150 yesterday'")
+    page.locator("[data-voice-mic]").tap()
     assert page.input_value("#popup-amount") == "150"
     assert page.input_value("#popup-counterparty") == "Uber"
     # The sample uses more than one category for Uber. Choosing one never posts a payment.
-    choices = page.locator("[data-smart-options] button")
+    choices = page.locator("[data-voice-choices] button")
     assert len(set(choices.all_text_contents())) == 2
     choices.first.tap()
     assert page.input_value("#popup-category")
@@ -287,3 +289,61 @@ def test_quick_add_share_and_smart_entry_wait_for_save(phone, c):
     page.locator(".phone-save-bar .phone-save").tap()
     page.wait_for_selector(".phone-flash")
     assert c.db.scalar("SELECT COUNT(*) FROM transactions") == before + 1
+
+
+def test_phone_review_and_category_return(phone, c):
+    page, host = phone
+    page.set_default_timeout(6000)
+    account = next(x for x in c.accounts.list(active_only=True) if x.account_type.value == "BANK")
+    category = c.categories.get_by_code("EXP.WORK.TRANSPORT")
+    c.transactions.record_outflow("2026-09-10", account.id, "360", category.id)
+    c.transactions.record_inflow("2026-09-15", account.id, "360", category.id)
+    for url in ("/home", "/sms", f"/accounts/{account.id}/import", "/todo", "/reimbursements"):
+        page.goto(host.origin + url)
+        if url == "/todo":
+            page.locator(".todo-item button").first.tap()
+            page.locator(".todo-hidden").wait_for()
+            page.locator(".todo-hidden summary").tap()
+            page.locator(".todo-hidden button").first.tap()
+            page.locator(".todo-hidden").wait_for(state="detached")
+        if url == "/reimbursements":
+            page.locator(".optional-pairs summary").tap()
+            page.locator(".claim-pair").first.wait_for()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), url
+    page.locator(f'.recovery-add[href*="category_id={category.id}&"]').tap()
+    page.wait_for_selector("#popup-amount")
+    assert page.locator("#popup-amount").input_value() == ""
+    assert page.locator("#popup-category").input_value() == str(category.id)
+
+
+def test_dusk_sheet_keeps_the_selected_category_and_amount_in_view(phone):
+    page, host = phone
+    page.goto(host.origin + "/home")
+    _enable_dictation_stub(page)
+    page.locator("a.phone-add").tap()
+    page.locator("[data-voice-mic]").wait_for()
+    page.locator("#popup-counterparty").fill("Uber")
+    summary = page.locator("[data-category-summary]")
+    summary.tap()
+    chip = page.locator('[data-category-chips] [data-category]:visible').first
+    category = chip.get_attribute("data-category")
+    chip.tap()
+    assert page.input_value("#popup-category") == category
+    assert not page.locator("[data-category-chips]").is_visible()
+    page.locator("#popup-amount").tap()
+    for digit in "3601":
+        page.locator(f'[data-key="{digit}"]').tap()
+    page.locator('[data-key="back"]').tap()
+    assert page.input_value("#popup-amount") == "360"
+    assert page.locator(".add-digits button").count() == 12
+    assert page.locator("[data-voice-language]").is_hidden()
+    assert page.locator(".add-payee .inst-well img").is_visible()
+    for width, height in [(320, 640), (390, 844)]:
+        page.set_viewport_size({"width": width, "height": height})
+        page.wait_for_function("w => innerWidth === w", arg=width)
+        assert page.locator(".quick-add").evaluate("el => el.scrollWidth <= el.clientWidth")
+        amount = page.locator("#popup-amount").bounding_box()
+        mic = page.locator("[data-voice-mic]").bounding_box()
+        assert amount["x"] + amount["width"] <= mic["x"]
+        assert abs(amount["y"] + amount["height"]/2 - mic["y"] - mic["height"]/2) < 12
+        assert page.locator("[data-key='1']").bounding_box()["height"] >= 44

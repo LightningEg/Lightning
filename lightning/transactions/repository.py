@@ -371,6 +371,15 @@ class TransactionRepository:
             (since,),
         )
 
+    def has_expense(self, account_id: int, day: str, payee: str, amount) -> bool:
+        """Check a draft against the cash paid on this account, including all parts of a split."""
+        rows = self.db.all(
+            "SELECT t.counterparty, SUM(le.quantity_e6) FROM transactions t "
+            "JOIN ledger_entries le ON le.transaction_id=t.id JOIN financial_assets a ON a.id=le.asset_id "
+            "WHERE t.status='POSTED' AND t.type='OUT' AND t.date=? AND le.account_id=? AND a.is_cash=1 "
+            "GROUP BY t.id", (day, account_id))
+        return any(row[0].strip().casefold() == payee and abs(from_e6(row[1])) == amount for row in rows)
+
     def recent_expense_entries(self, limit: int = 60) -> list:
         """Money-out entries with a payee, newest first, one row per transaction: [{counterparty, account_id,
         category_id, amount_e6, date, id}] (IV-11M4: the Add sheet's Log again chips)."""

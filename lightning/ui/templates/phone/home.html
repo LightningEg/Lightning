@@ -104,9 +104,11 @@
 </nav>
 {% if s.todo %}
 <section class="phone-section is-rose phone-todo" aria-labelledby="todo-heading">
-  <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><span class="phone-head-text"><h2 id="todo-heading">{{ 'To do'|tr(locale) }}</h2><small>{{ ('1 thing needs you' if s.todo_total == 1 else '{n} things need you')|tr(locale, n=s.todo_total) }}</small></span>{% if s.todo_total > s.todo|length %}<a class="phone-quiet" href="/todo">{{ 'All {n}'|tr(locale, n=s.todo_total) }}{{ chevron() }}</a>{% endif %}</header>
+  <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><span class="phone-head-text"><h2 id="todo-heading">{{ 'To do'|tr(locale) }}</h2><small>{{ ('1 thing needs you' if s.todo_total == 1 else '{n} things need you')|tr(locale, n=s.todo_total) }}</small></span>{% if s.todo_total > s.todo|length or s.dismissed_count %}<a class="phone-quiet" href="/todo">{{ 'All {n}'|tr(locale, n=s.todo_total) }}{{ chevron() }}</a>{% endif %}</header>
   <div class="phone-rows">{{ todo_rows(s.todo, '/home') }}</div>
 </section>
+{% elif s.dismissed_count %}
+<a class="phone-quiet todo-history" href="/todo">{{ 'Dismissed reminders'|tr(locale) }} ({{ s.dismissed_count }})</a>
 {% endif %}
 <section class="phone-section phone-latest" aria-labelledby="latest-heading">
   <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span><span class="phone-head-text"><h2 id="latest-heading">{{ 'Latest'|tr(locale) }}</h2><small>{{ 'Spent today {amt}'|tr(locale, amt=s.spent_today|money) }}</small></span><a class="phone-quiet" href="/transactions">{{ 'All'|tr(locale) }}{{ chevron() }}</a></header>

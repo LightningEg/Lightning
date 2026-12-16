@@ -21,7 +21,7 @@
     const micLabel = mic.textContent;
     const choices = box.querySelector("[data-voice-choices]");
     const prompt = status.textContent;
-    const lang = box.querySelector("select");
+    const lang = form.querySelector("[data-voice-language]");
     const discard = document.createElement("button");
     discard.type = "button";
     discard.className = "phone-chip";
@@ -78,14 +78,14 @@
       }
       if (!text) {
         const errors = {
-          unavailable: say("On-device speech isn’t available. Check Android speech settings or type the expense.", "التعرّف على الصوت مش متاح. راجع إعدادات الصوت أو اكتب المصروف."),
+          unavailable: say("On-device speech isn’t available. Check Android speech settings or use the keypad.", "التعرّف على الصوت مش متاح. راجع إعدادات الصوت أو استخدم لوحة الأرقام."),
           audio: say("Check that microphone access is on and close other recording apps.", "اتأكد إن الميكروفون شغّال واقفل أي تطبيق تاني بيسجّل."),
           busy: say("Speech recognition is busy. Try again in a moment.", "التعرّف على الصوت مشغول. جرّب كمان شوية."),
-          timeout: say("Voice input timed out. Tap to retry or type the expense.", "انتهى وقت التسجيل. جرّب تاني أو اكتب المصروف."),
-          permission: say("Allow microphone access in Android settings, or type the expense.", "اسمح باستخدام الميكروفون من إعدادات أندرويد أو اكتب المصروف."),
-          language: say("Choose another speech language or install its offline language pack.", "اختار لغة تانية أو نزّل حزمة اللغة على الجهاز.")
+          timeout: say("Voice input timed out. Tap to retry or use the keypad.", "انتهى وقت التسجيل. جرّب تاني أو استخدم لوحة الأرقام."),
+          permission: say("Allow microphone access in Android settings, or use the keypad.", "اسمح باستخدام الميكروفون من إعدادات أندرويد أو استخدم لوحة الأرقام."),
+          language: say("Choose a speech language in More options or install its offline language pack.", "اختار لغة التسجيل من الخيارات الإضافية أو نزّل حزمة اللغة على الجهاز.")
         };
-        status.textContent = errors[reason] || say("Couldn’t hear you. Try again or type.", "مسِمعتكش. جرّب تاني أو اكتب المصروف.");
+        status.textContent = errors[reason] || say("Couldn’t hear you. Tap to try again.", "مسِمعتكش. جرّب تاني أو استخدم لوحة الأرقام.");
         return;
       }
       context ||= window.lightningExpenseContext(form,box.dataset.voiceToday);

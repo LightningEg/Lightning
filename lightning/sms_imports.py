@@ -401,7 +401,7 @@ class SmsImportService:
             return empty
         if key in (UNREAD_KEY, WAITING_KEY) and isinstance(value, list):
             # Hide old authentication messages immediately and drop them on the next queue write.
-            return [row for row in value if not row.get("text") or not excluded_sms(row["text"])]
+            return [row for row in value if isinstance(row, dict) and (not row.get("text") or not excluded_sms(row["text"]))]
         return value if isinstance(value, type(empty)) else empty
 
     @staticmethod
@@ -653,17 +653,17 @@ class SmsImportService:
             return None
 
     def pending(self) -> tuple[int, int]:
-        """(messages waiting for their account, messages no rule could read), in one query, for Needs you."""
-        rows = {row[0]: row[1] for row in self.db.all("SELECT key, value FROM settings WHERE key IN (?, ?)",
-                                                      (WAITING_KEY, UNREAD_KEY))}
-        counts = []
-        for key in (WAITING_KEY, UNREAD_KEY):
-            try:
-                value = json.loads(rows.get(key) or "[]")
-            except ValueError:
-                value = []
-            counts.append(len(value) if isinstance(value, list) else 0)
-        return counts[0], counts[1]
+        """Only count messages that are visible on the SMS screen."""
+        return len(self._json(WAITING_KEY, [])), len(self.unread())
+
+    def reminder_counts(self, on):
+        """A replacement at the same count must resurface. Keep message content out of review rows."""
+        def summary(rows):
+            version = hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()
+            return len(rows), version
+
+        return (summary(self._json(WAITING_KEY, [])), summary(self.unread()),
+                summary(self._recent_refs(on, 7)))
 
     def quiet_senders(self) -> set[str]:
         """Senders whose unreadable messages are not shown any more: the owner dismissed QUIET_AFTER of them and the
@@ -675,8 +675,11 @@ class SmsImportService:
     def unread(self) -> list[dict]:
         """Messages with an amount that no rule could read, newest first. An offer kept before the offer filter
         (2026-11-01), or a message from a sender quieted since, is left out."""
+        messages = self._json(UNREAD_KEY, [])
+        if not messages:
+            return []
         quiet = self.quiet_senders()
-        return [m for m in reversed(self._json(UNREAD_KEY, []))
+        return [m for m in reversed(messages)
                 if m.get("reason") or (m.get("sender", "") not in quiet and not is_offer(m.get("text", "")))]
 
     def dismiss(self, message_id: str) -> None:
@@ -770,11 +773,14 @@ class SmsImportService:
             "LEFT JOIN transactions t ON t.id=r.transaction_id WHERE b.file_name LIKE 'SMS %' "
             "AND json_extract(r.raw_json,'$.raw.SMS kind') IS NOT NULL)"))
 
-    def saved_recently(self, on, days: int = 7) -> int:
-        """How many saved themselves in the last `days` days: Home's "saved from SMS" line (marked as reviewed, it
-        comes back only when the count changes)."""
+    def _recent_refs(self, on, days):
         since = (on - timedelta(days=days)).isoformat()
-        return sum(1 for item in self._json(SAVED_KEY, []) if str(item.get("at", "")) > since)
+        return [item.get("ref") for item in self._json(SAVED_KEY, [])
+                if isinstance(item, dict) and since < str(item.get("at", "")) <= on.isoformat()]
+
+    def saved_recently(self, on, days: int = 7) -> int:
+        """Messages saved in the last days up to and including the review date."""
+        return len(self._recent_refs(on, days))
 
     def undo_saved(self, ref: str) -> tuple[int, int]:
         """Take back one message that saved itself: its entry is deleted (a link to an entry typed by hand is

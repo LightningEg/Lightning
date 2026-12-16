@@ -169,3 +169,14 @@ def test_review_scores_suggestions_once_and_does_not_settle_payments(c, monkeypa
     response = TestClient(create_app(c)).post("/counterparties", data={"name": "Markett"})
     assert response.status_code == 200 and "Use Market" in response.text
     assert called == ["Markett"] and c.counterparties.resolve("Markett") is None
+
+
+def test_repeated_split_has_no_single_usual_category(c, setup):
+    accounts, cats = setup
+    food = cats["EXP.PERSONAL.FOOD"].id
+    software = cats["EXP.WORK.SOFTWARE"].id
+    for day in ("01", "02", "03"):
+        txn = c.transactions.record_outflow(f"2026-10-{day}", accounts["cib"].id, "100", food,
+                                            counterparty="Mixed shop")
+        c.transactions.update_expense_split(txn.id, [(food, "50"), (software, "50")])
+    assert "Mixed shop" not in c.transactions.usual_categories()

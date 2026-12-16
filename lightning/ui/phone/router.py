@@ -263,6 +263,16 @@ def phone_router() -> APIRouter:
         """The PC's Catch up on late bills (IV-12AA5) is the phone's own Catch up, never PC markup."""
         return redirect("/catch-up")
 
+    @router.post("/todo/visibility")
+    async def todo_visibility(request: Request):
+        from lightning.core.dates import today
+        from lightning.ui.phone.screens.todo import set_dismissed
+        form = await request.form()
+        action = form.get("action")
+        if action in ("dismiss", "restore"):
+            set_dismissed(container(request), today(), form.get("key"), action == "dismiss")
+        return redirect("/home" if form.get("back") == "/home" else "/todo")
+
     @router.get("/todo")
     async def todo(request: Request):
         """To do's See all (3AY14): every row Home's To do would show, in the same order."""

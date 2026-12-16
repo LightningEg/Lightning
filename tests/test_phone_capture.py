@@ -393,3 +393,20 @@ def test_draft_preview_does_not_post_and_checks_the_account_and_date(month):
     assert client.post("/add/preview", data={"people":3, "amount":"١٠٠"}).json() == {"share":"33.33"}
     assert client.post("/add/preview", data={"people":0, "amount":"100"}).json() == {}
     assert c.db.scalar("SELECT COUNT(*) FROM transactions") == before
+
+
+def test_duplicate_hint_checks_busy_days_without_loading_every_transaction(month):
+    from lightning.transactions.capture_preview import preview
+    c, accounts, cats = month
+    bank = accounts["cib"].id
+    for _ in range(65):
+        c.transactions.record_outflow("2026-09-10", bank, "300", cats["EXP.PERSONAL.FOOD"].id,
+                                      counterparty="Other shop")
+    statements = []
+    c.db.conn.set_trace_callback(statements.append)
+    try:
+        result = preview(c, dict(account=bank, amount="300", date="2026-09-10", payee="  CARREFOUR  "))
+    finally:
+        c.db.conn.set_trace_callback(None)
+    assert result == {"duplicate": True}
+    assert len(statements) <= 5
