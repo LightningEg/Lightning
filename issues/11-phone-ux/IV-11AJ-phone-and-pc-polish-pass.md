@@ -8,6 +8,7 @@ model: opus
 status: ready
 created: 2026-12-18
 by: Claude
+github: 889
 ---
 
 # Phone and PC polish pass (r65)
@@ -22,7 +23,8 @@ forms, inner pages lose their ‹, and one name ("Due before payday") holds two 
 
 ## Fix
 
-Five steps, each one pull request, each ending with the owner's look on a phone or PC (the *Phone polish pass* rule:
+Five steps, each one pull request (GitHub #890-#894 under #889). **Each visual step opens on a mockup the owner
+approves before anything is built (owner rule, 2026-12-18).** Each ends with the owner's look on a phone or PC (the *Phone polish pass* rule:
 screenshots in the default theme, one dark theme and Arabic; Mohab passes; A16 holds). The old path keeps working
 until its replacement passes the same tests.
 
