@@ -1,0 +1,72 @@
+---
+title: Pages on the phone and PC look unfinished and cluttered; one structure, one header, one figure per name
+type: polish
+look: visual
+pillar: feel
+size: L
+model: opus
+status: ready
+created: 2026-12-18
+by: Claude
+---
+
+# Phone and PC polish pass (r65)
+
+## Report
+
+The owner: the app is still cluttered and several pages have no styling. [r65](r65-usability-blueprint-review/report.md)
+checked two outside usability reports against the app and swept 141 phone and 207 PC pages on the sample household.
+Only one page falls back to the browser's default styles (`/birdview/class/N`); the rest of "unstyled" is structural:
+85 of 154 phone templates still open on the old big title under the app bar, the PC's section tabs leak onto phone
+forms, inner pages lose their ‹, and one name ("Due before payday") holds two sums.
+
+## Fix
+
+Five steps, each one pull request, each ending with the owner's look on a phone or PC (the *Phone polish pass* rule:
+screenshots in the default theme, one dark theme and Arabic; Mohab passes; A16 holds). The old path keeps working
+until its replacement passes the same tests.
+
+## 11AJ1 Phone structure: no PC tabs, one header, Back and the chosen slot · L
+`phone/base.html` stops including the PC's `partials/section_tabs.html`; a phone tab row comes from the sections
+registry's phone tabs (C03.3) and shows only on a section's own tab pages, never on a form or a detail. The 85
+templates that open on their own `<h1>` and seam move the name into the app bar ("‹ Section  Page", C03.2); forms
+open on their first field, titled with a verb (C09.1). Inner pages that show the brand mark get their ‹. Every page
+keeps its slot chosen (C03.4): Licences and Settings pages under Money, Reimbursements and Spending calendar under
+their section. The transaction detail's app bar names the payee, not the reference, and drops the UTC time; form
+fields prefill whole amounts. `/birdview/class/N` opened as a page gets the base layout. Done when:
+`tools/phone_check.py` passes, a new test fails if any phone page renders `section-tabs` outside a section's tab
+pages or a second `<h1>` under the app bar, and the owner approves the screenshots.
+
+## 11AJ2 Spending journey: Spending, category, merchant, payment, and back · L
+The reports' pilot, inside the guideline. Spending gets four tabs: Spending · Compare · Calendar · Reports. Calendar
+opens on the chosen month with no Show step, the selected day's payments under the grid (beside it on PC), "No
+spending" on an empty day; Age of money moves into Reports. Compare drops the four always-open date fields for the
+period control and a range in its picker, ranks by absolute change and says "New" when the earlier value was zero.
+A category keeps the month it was opened in, lists that month's payments and keeps *Edit limit* as a separate action;
+a merchant shows six comparable months and its payments; Back restores month, filters and scroll. The PC pages here
+and the ones r65 F5 names get the answer-first header (A05). Done when: a browser test walks Spending → Food &
+groceries → a payee → a payment and back twice with the month and scroll kept, on phone and PC. Needs 11AJ1 merged first.
+
+## 11AJ3 Due before payday means one sum · M
+`Due before payday` is `due_before_payday` (bills, loans and gam'eya instalments) on Plan, Money, Bills, Home and both
+payday pages; the bills-only sum is named *Bills and loans* where it is still shown. Figure names in
+`core/figures.py` and the glossary follow (IT-7BB: one name per figure). Done when: a fixture with a bill, a loan and
+a gam'eya instalment before payday shows the same figure on every page that names it (skill `number-audit`).
+
+## 11AJ4 Investments, de-cluttered · M
+Holdings keeps its tabs (Holdings · Planner · Prices · Currencies). Holding detail shows the value once, the quote in
+its currency beside the units, return labelled *since purchase*, and drops the repeated gain and return rows; a
+missing cost never shows as zero. Prices: one heading, the date in the header, each currency beside its field, old
+and new quote together at review. Income (`/investments/report-detail`) leads with its total and date range, newest
+first, references inside the receipt. Planner: one editable amount, why one risk level gets the money, the excluded
+holdings named before review. Done when: the owner approves the screenshots and the planner and targets pages name
+the same holdings. Needs 11AJ1 merged first.
+
+## 11AJ5 The landscape banner, done well · L
+The owner likes the reports' artistic banner but not its execution. First a mockup (phone and PC, default theme, a
+dark theme, Arabic): one landscape per section (the Nile for Home and Add, Cairo for Spending, Giza for Investments)
+drawn in the brand's own palette, the title and figure on the calm side with the scene on the other, two heights
+(overview and form), mirrored in Arabic, legible at 200% text, never behind the privacy eye. After the owner approves,
+A05 and C04.1 change in both repos in the same session (`cmp` passes), then the header partials follow. Done when: the
+guideline copies match and the header test checks both heights. Needs the owner's approval of the mockup, then 11AJ1
+merged first.
