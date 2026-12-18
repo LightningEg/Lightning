@@ -69,7 +69,7 @@ def test_the_hero_is_due_before_payday_and_before_payday_lists_its_bills(c, week
     Safe to spend's home is Home's card (one figure, one home). One window, before payday: no 30-day tiles (IV-11T)."""
     html = week.get("/plan").text
     forecast = c.forecaster.forecast(DAY)
-    due = -dict(forecast.safe_to_spend_parts)[label("payments_before_next_income")]
+    due = -dict(forecast.safe_to_spend_parts)[label("bills_and_loans_before_payday")]
     hero = _hero(html)
     assert "Due before payday" in hero and f"{due:,.0f} <small>EGP</small>" in hero and "Covered." in hero
     assert "30 days" not in hero and 'class="phone-timeline"' in hero
@@ -129,7 +129,7 @@ def test_no_income_date_reads_the_next_three_months_and_nothing_planned_asks_for
     assert "Add your bills, subscriptions, income and loans on Recurring" in _coming(empty)
     _plan(c, rent=("Landlord", "BILL", "12000", "2026-10-10", {}))
     html = _phone(c).get("/plan").text
-    assert "bill" in _coming(html).split("</header>")[0] and 'id="plan-due"' not in html   # the count is the header's (owner, 2026-12-02)
+    assert "payment" in _coming(html).split("</header>")[0] and 'id="plan-due"' not in html   # the count is the header's (owner, 2026-12-02)
     assert 'class="phone-row phone-plan-row' in _coming(html) and "Payday" not in _coming(html)
 
 
@@ -200,7 +200,7 @@ def test_side_income_is_before_the_salary_and_only_bills_are_counted(c, setup, m
     before, after = page.split('id="after-section"')
     assert "Tutoring" in _coming(page) and "Payroll" not in _coming(page)
     assert "Payroll" in after and "Tutoring" not in after
-    assert "1 bill" in _hero(before) and "2 bills" not in _hero(before)
+    assert "1 payment" in _hero(before) and "2 payments" not in _hero(before)
 
 
 def test_cash_after_bills_uses_only_the_unfunded_part_of_a_bill(c, setup, monkeypatch):

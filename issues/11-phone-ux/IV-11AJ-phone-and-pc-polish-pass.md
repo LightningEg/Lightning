@@ -62,8 +62,16 @@ A category keeps the month it was opened in, lists that month's payments and kee
 a merchant shows six comparable months and its payments; Back restores month, filters and scroll. The PC pages here
 and the ones r65 F5 names get the answer-first header (A05). Done when: a browser test walks Spending → Food &
 groceries → a payee → a payment and back twice with the month and scroll kept, on phone and PC. Needs 11AJ1 merged first.
+The owner accepted Spending → category → payment and back as this journey on 2026-12-18; the payee page is left as
+it is.
 
 ## 11AJ3 Due before payday means one sum · M
+Mockup: [11AJ3-due-before-payday.jpg](r65-usability-blueprint-review/mockups/11AJ3-due-before-payday.jpg), approved by
+the owner on 2026-12-18. Built: [11AJ3-built.jpg](r65-usability-blueprint-review/mockups/11AJ3-built.jpg). How: the
+figure `payments_before_next_income` is `CashForecast.due_before_payday`, and the working's bills-only step is the new
+figure `bills_and_loans_before_payday` (*Bills and loans*). Bills and Home's Pay a bill list the gam'eya rows from
+`calendar.gameya_due` (`screens/money.py`), in Plan's Azure; a group holding one says *payments*. The PC card counts
+and dots them (`visuals._gameya_before`). Test: `tests/test_due_before_payday_one_sum.py`.
 `Due before payday` is `due_before_payday` (bills, loans and gam'eya instalments) on Plan, Money, Bills, Home and both
 payday pages; the bills-only sum is named *Bills and loans* where it is still shown. Figure names in
 `core/figures.py` and the glossary follow (IT-7BB: one name per figure). Done when: a fixture with a bill, a loan and

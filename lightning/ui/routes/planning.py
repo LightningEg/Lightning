@@ -132,7 +132,7 @@ async def plan_page(request: Request):
     late = [p for p in next_payments if p.days_late(day) and not p.item.is_income]
     position = c.position.at(day)
     monthly_spending = c.budgets.spending_average(month_of(day)).amount
-    kpi_cards = kpis.cash_plan(forecast, day=day, before=plan["before_income"], late=late,
+    kpi_cards = kpis.cash_plan(forecast, day=day, before=plan["before_income"], gameya=plan["gameya_before"], late=late,
                                late_total=c.planning.still_owed_in_base(late, day),
                                free_then=past[-1][1] if past else None,
                                then=fmt_date(parse_month(past[-1][0])[1]) if past else "",

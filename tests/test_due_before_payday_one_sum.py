@@ -1,0 +1,83 @@
+"""IV-11AJ3 (owner, 2026-12-18): Due before payday is one sum everywhere, the gam'eya included.
+
+A bill, a loan payment and a gam'eya instalment fall before payday. Phone Plan, Bills, Home's Pay a bill sheet, the
+payday plan on both surfaces and the PC Cash planning card all show the same figure, the forecaster's
+``due_before_payday``; the working's bills-only step is named Bills and loans, and the gam'eya is a row beside the
+bills with its own link."""
+from __future__ import annotations
+
+import html as html_lib
+import re
+from datetime import date
+from decimal import Decimal
+
+import pytest
+from fastapi.testclient import TestClient
+
+from lightning.core.figures import label
+from lightning.planning.funding import GAMEYA_BEFORE_PAYDAY
+from lightning.ui.phone.router import mount_phone
+from lightning.ui.web import create_app
+
+DAY = date(2026, 10, 6)
+
+
+@pytest.fixture
+def plan(c, setup, monkeypatch):
+    monkeypatch.setenv("LIGHTNING_TODAY", DAY.isoformat())
+    bank = setup[0]["cib"]
+    c.planning.create(kind="INCOME", name="ACME Egypt", amount="45000", frequency="MONTHLY", start_date="2026-10-25")
+    c.planning.create(kind="BILL", name="Internet", amount="650", frequency="MONTHLY", start_date="2026-10-12")
+    c.planning.create(kind="LOAN", name="Car loan", amount="2500", frequency="MONTHLY", start_date="2026-10-15",
+                      payment_count="12", principal="30000")
+    circle = c.account_flows.open_account("Family gam'eya", "GAMEYA", "2026-10-01", "0")
+    c.gameya.save_terms(circle.id, organiser="Aunt Samia", members=10, installment="1000", first_date="2026-10-20",
+                        my_turn=7, funding_account_id=bank.id, payout_account_id=bank.id)
+    return c, circle
+
+
+def _fig(html: str) -> str:
+    return html_lib.unescape(" ".join(re.sub(r"<[^>]+>", " ", html).split()))
+
+
+def test_the_sum_is_bills_and_loans_plus_the_gameya(plan):
+    c, _ = plan
+    f = c.forecaster.forecast(DAY)
+    parts = dict(f.safe_to_spend_parts)
+    assert -parts[label("bills_and_loans_before_payday")] == f.payments_before_income_total == Decimal("3150")
+    assert -parts[GAMEYA_BEFORE_PAYDAY] == Decimal("1000")
+    assert f.due_before_payday == Decimal("4150")
+    assert label("payments_before_next_income") not in parts  # the working names its parts, not the sum
+
+
+def test_every_page_shows_the_same_due_before_payday(plan):
+    c, circle = plan
+    app = create_app(c)
+    pc = TestClient(create_app(c))
+    mount_phone(app)
+    phone = TestClient(app)
+    want = "4,150"
+
+    bills = _fig(phone.get("/money/bills").text)
+    assert f"{label('payments_before_next_income')} {want}" in bills
+    assert "Family gam'eya" in bills and "Gam'eya" in bills
+    assert "Before payday 3 payments" in bills  # bill, loan and gam'eya; a group of only bills still says bills
+    assert f'href="/gameya/{circle.id}?return_to=' in phone.get("/money/bills").text
+
+    home = phone.get("/home").text
+    sheet = _fig(home.split('phone-quick-bill', 1)[1].split("All bills", 1)[0])
+    assert f"{label('payments_before_next_income')} {want}" in sheet and "Family gam'eya" in sheet
+
+    plan_page = _fig(phone.get("/plan").text)
+    assert f"{want}" in plan_page and "3 payments" in plan_page and "bills ·" not in plan_page
+
+    for page in (pc.get("/payday").text, phone.get("/payday").text):
+        assert f"{label('payments_before_next_income')} {want}" in _fig(page)
+
+    cash = pc.get("/plan").text
+    card = next(part for part in cash.split('class="kpi-card') if label("payments_before_next_income") in part)
+    assert want in _fig(card) and "3 payments before payday" in _fig(card)
+    assert _fig(card).count("Next: Internet") == 1
+    assert label("bills_and_loans_before_payday") in _fig(cash)  # the working's step
+
+
