@@ -29,6 +29,7 @@ screenshots in the default theme, one dark theme and Arabic; Mohab passes; A16 h
 until its replacement passes the same tests.
 
 ## 11AJ1 Phone structure: no PC tabs, one header, Back and the chosen slot · L
+Mockup: [11AJ1-phone-structure.jpg](r65-usability-blueprint-review/mockups/11AJ1-phone-structure.jpg).
 `phone/base.html` stops including the PC's `partials/section_tabs.html`; a phone tab row comes from the sections
 registry's phone tabs (C03.3) and shows only on a section's own tab pages, never on a form or a detail. The 85
 templates that open on their own `<h1>` and seam move the name into the app bar ("‹ Section  Page", C03.2); forms
