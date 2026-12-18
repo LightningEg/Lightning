@@ -17,10 +17,10 @@ from conftest import *  # noqa: F401,F403  (fixtures)
 INNER = ("/plan/items/4/edit", "/plan/purchases/new", "/payday", "/accounts/1/convert", "/accounts/new",
          "/accounts/1/edit", "/accounts/1/reconcile", "/rules/new", "/transactions/10", "/investments/new?kind=buy",
          "/investments/assets/new", "/budget/fill", "/settings/licences", "/exports/all", "/catch-up",
-         "/spending/calendar", "/reimbursements", "/analysis/category/11")
+         "/reimbursements", "/analysis/category/11")
 # A section's own tab pages keep their row.
 TAB_PAGES = ("/plan", "/plan/recurring", "/plan/loans", "/plan/reserves", "/investments/planner",
-             "/investments/prices", "/accounts/currencies", "/birdview/expenses", "/reports")
+             "/investments/prices", "/accounts/currencies", "/birdview/expenses", "/spending/calendar", "/reports")
 
 
 @pytest.fixture
@@ -83,7 +83,7 @@ def test_back_goes_to_the_page_above():
             self.app = type("A", (), {"state": type("S", (), {})()})()
     assert _phone_back(R("/plan")) == "" and _phone_back(R("/home")) == ""
     assert _phone_back(R("/transactions/10")) == "/activity"
-    assert _phone_back(R("/spending/calendar")) == "/birdview/expenses"
+    assert _phone_back(R("/spending/calendar")) == "/money"  # IV-11AJ2: a Spending tab, as Compare and Reports
 
 
 def test_prefill_drops_only_a_trailing_zero_fraction():

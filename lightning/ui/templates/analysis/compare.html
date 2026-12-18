@@ -1,18 +1,22 @@
 {% extends "base.html" %}
 {% block title %}{{ 'Compare periods'|tr(locale) }}{% endblock %}
+{% from "partials/macros.html" import period_control with context %}
+{% block period %}{{ period_control("/spending/compare", period, month, this_month, date_from, date_to) }}{% endblock %}
+{% block top_actions %}<a class="btn" href="/spending/compare?{{ keep_qs }}&amp;format=csv">{{ 'Export CSV'|tr(locale) }}</a>{% endblock %}
 {% block heading %}{% from "partials/macros.html" import page_title %}{{ page_title('Compare periods'|tr(locale), status, '{sa} to {sb}'|tr(locale, sa=fmt_date(a[0]), sb=fmt_date(a[1]))) }}{% endblock %}
 {% block content %}
 {% include "partials/work_claim_period.html" %}
 {% from "partials/charts.html" import lead_card %}{% call lead_card(lead, base) %}
-<form class="compare-picker" method="get" action="/spending/compare">
-  <div class="segmented" role="group" aria-label="{{ 'Preset'|tr(locale) }}">
-    {% for k, label in (('month','Month'),('quarter','Quarter'),('year','Year')) %}<a class="btn small{{ ' is-on' if kind == k }}" href="/spending/compare?preset={{ k }}&amp;by={{ by }}">{{ label|tr(locale) }}</a>{% endfor %}
+{# IV-11AJ2 (approved mockup 2026-12-18): the period control at the top sets the period; two matching rows of choices
+   say what it is compared with and by what. A custom range is in the control's picker. #}
+<div class="compare-picker">
+  <div class="segmented" role="group" aria-label="{{ 'Compare with'|tr(locale) }}">
+    {% for k, label in (('month','Month'),('quarter','Quarter'),('year','Year')) %}<a class="btn small{{ ' is-on' if kind == k }}" href="/spending/compare?{{ urlencode(dict(choice, preset=k)) }}"{% if kind == k %} aria-current="true"{% endif %}>{{ label|tr(locale) }}</a>{% endfor %}
   </div>
-  <fieldset><legend>{{ 'This period'|tr(locale) }}</legend><input type="date" name="a_from" value="{{ fmt_date(a[0]) }}"> <input type="date" name="a_to" value="{{ fmt_date(a[1]) }}"></fieldset>
-  <fieldset><legend>{{ 'Against'|tr(locale) }}</legend><input type="date" name="b_from" value="{{ fmt_date(b[0]) }}"> <input type="date" name="b_to" value="{{ fmt_date(b[1]) }}"></fieldset>
-  <label>{{ 'By'|tr(locale) }}<select name="by"><option value="category" {{ 'selected' if by == 'category' }}>{{ 'Category'|tr(locale) }}</option><option value="payee" {{ 'selected' if by == 'payee' }}>{{ 'Payee'|tr(locale) }}</option></select></label>
-  <div class="actions"><button class="btn primary">{{ 'Compare'|tr(locale) }}</button><a class="btn" href="/spending/compare?{{ keep_qs }}&amp;format=csv">{{ 'Export CSV'|tr(locale) }}</a></div>
-</form>
+  <div class="segmented" role="group" aria-label="{{ 'By'|tr(locale) }}">
+    {% for k, label in (('category','By category'),('payee','By payee')) %}<a class="btn small{{ ' is-on' if by == k }}" href="/spending/compare?{{ urlencode(dict(choice, by=k)) if kind != 'custom' else keep_qs|replace('by=' ~ by, 'by=' ~ k) }}"{% if by == k %} aria-current="true"{% endif %}>{{ label|tr(locale) }}</a>{% endfor %}
+  </div>
+</div>
 {% endcall %}
 
 {% from "partials/charts.html" import diverging %}
@@ -27,7 +31,7 @@
       <td>{% if by == 'category' and r.id %}<a href="/analysis/category/{{ r.id }}">{{ r.name }}</a>{% else %}<a href="/analysis/payee?name={{ r.name|urlencode }}">{{ r.name }}</a>{% endif %}</td>
       <td class="num">{{ r.a|money }}</td><td class="num">{{ r.b|money }}</td>
       <td class="num {{ 'is-up' if r.diff > 0 else ('is-down' if r.diff < 0 else '') }}">{{ r.diff|money(signed=true) }}</td>
-      <td class="num muted">{{ (r.pct ~ '%') if r.pct is not none else '—' }}</td></tr>{% endfor %}</tbody>
+      <td class="num muted">{{ (r.pct ~ '%') if r.pct is not none else ('New'|tr(locale) if r.a > 0 else '—') }}</td></tr>{% endfor %}</tbody>
     <tfoot><tr><th>{{ 'Total'|tr(locale) }}</th><th class="num">{{ total_a|money }}</th><th class="num">{{ total_b|money }}</th><th class="num">{{ total_diff|money(signed=true) }}</th><th></th></tr></tfoot>
   </table></div>{% endif %}</details>
 </section>

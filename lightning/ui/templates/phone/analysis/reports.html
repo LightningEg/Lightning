@@ -1,10 +1,15 @@
-{# Reports on the phone (3AY17): the report figures as rows, then saved views; export and print stay on the PC. #}
+{# Reports on the phone (3AY17): Age of money leads (IV-11AJ2, from the old calendar page), the report figures as rows
+   (cards[0] is the PC's Age of money card), then saved views; export and print stay on the PC. #}
 {% extends "base.html" %}
+{% from "phone/partials/tip.html" import tip with context %}
 {% block title %}{{ 'Reports'|tr(locale) }}{% endblock %}
 {% block heading %}<h1>{{ 'Reports'|tr(locale) }}</h1>{% endblock %}
 {% block content %}
-<div class="phone-rows">{% for k in cards %}{% set href = k.href or (k.line.href if k.line else '') %}<{{ 'a' if href else 'div' }} class="phone-row"{% if href %} href="{{ href }}"{% endif %}><span>{{ k.label }}{% if k.compare and k.compare.text %}<small>{% if k.compare.figure %}<span>{{ k.compare.figure }}</span> {% endif %}<span>{{ k.compare.text }}</span></small>{% endif %}</span><b>{% if k.value is none %}—{% elif k.kind == 'rate' %}{{ '%.0f'|format(k.value) }}%{% elif k.kind == 'count' %}{{ k.value }}{% else %}<bdi class="fig">{{ k.value|money(k.signed, 0) }}</bdi>{% endif %}</b></{{ 'a' if href else 'div' }}>{% endfor %}
-<a class="phone-row" href="/spending/calendar"><span>{{ 'Age of money and spending calendar'|tr(locale) }}</span><b>{{ chevron() }}</b></a></div>
+<section class="phone-hero has-seam" aria-labelledby="lead-heading"><div id="lead-heading" class="phone-hero-label" role="heading" aria-level="2">{{ fig.age_of_money.label }} {{ tip('Cash is consumed oldest first. Transfers preserve age. Opening cash has unknown age; investment purchases are not spending samples. This is past cash timing, not how long your money will last.'|tr(locale)) }}</div>
+  <div class="phone-lead">{% if age.days is not none %}{{ age.days|money }} <small>{{ 'days'|tr(locale) }}</small>{% else %}—{% endif %}</div>
+  <p class="phone-hero-line">{% if age.days is none %}{{ 'Unavailable until the sampled spending has known cash dates.'|tr(locale) }}{% else %}{{ 'Amount-weighted age of cash used by your last {count} payments in the profile currency.'|tr(locale, count=age.payments) }}{% if age.previous_days is not none %} {{ 'Previous sample: {days} days.'|tr(locale, days=age.previous_days|money) }}{% endif %}{% endif %}</p></section>
+<div class="phone-rows">{% for k in cards[1:] %}{% set href = k.href or (k.line.href if k.line else '') %}<{{ 'a' if href else 'div' }} class="phone-row"{% if href %} href="{{ href }}"{% endif %}><span>{{ k.label }}{% if k.compare and k.compare.text %}<small>{% if k.compare.figure %}<span>{{ k.compare.figure }}</span> {% endif %}<span>{{ k.compare.text }}</span></small>{% endif %}</span><b>{% if k.value is none %}—{% elif k.kind == 'rate' %}{{ '%.0f'|format(k.value) }}%{% elif k.kind == 'count' %}{{ k.value }}{% else %}<bdi class="fig">{{ k.value|money(k.signed, 0) }}</bdi>{% endif %}</b></{{ 'a' if href else 'div' }}>{% endfor %}
+</div>
 <section class="phone-section" aria-labelledby="views-head"><header class="phone-section-head"><h2 id="views-head">{{ 'Saved views'|tr(locale) }}</h2></header>
   {% if views %}<div class="phone-rows">{% for v in views %}<a class="phone-row" href="/transactions/views/{{ v.id }}/report"><span>{{ v.name }}</span><b>{{ chevron() }}</b></a>{% endfor %}</div>
   {% else %}<p class="phone-note">{{ 'No saved views yet.'|tr(locale) }} {{ 'Save a filter on Transactions to see it here.'|tr(locale) }}</p>{% endif %}</section>

@@ -17,6 +17,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from lightning.core.dates import add_months, fmt_date, parse_date, parse_month, month_of, today
 from lightning.core.errors import LightningError
 from lightning.core.money import ZERO, fmt
+from lightning.core.figures import FIGURES
 from lightning.reporting.period_compare import CompareTotals, compare_rows, item_trend
 
 from .. import kpis, visuals
@@ -51,20 +52,41 @@ def preset_periods(kind: str, now: date | None = None) -> tuple[tuple[date, date
     return (first, now), (back, min(add_months(now, -1), first - timedelta(days=1)))  # not money
 
 
-def _periods(request: Request) -> tuple[str, tuple[date, date], tuple[date, date]]:
+def _periods(request: Request, c=None) -> tuple[str, tuple[date, date], tuple[date, date], str]:
+    """The two periods to compare and the month the period control shows (IV-11AJ2). Month · Quarter · Year compare the
+    chosen month's month, quarter or year to date with the same days before; the control's Custom range compares the
+    range with the same number of days just before it. The four dates of older links still work."""
     qp = request.query_params
     kind = str(qp.get("preset", "") or "month")
-    a, b = preset_periods(kind if kind in ("month", "quarter", "year") else "month")
+    kind = kind if kind in ("month", "quarter", "year") else "month"
+    this_month = month_of(today())
+    month = str(qp.get("month", "") or this_month)
+    try:
+        _, month_end = parse_month(month)
+    except LightningError:
+        month = this_month
+        _, month_end = parse_month(month)
+    now = parse_date(today())
+    a, b = preset_periods(kind, min(month_end, now))
     try:
         if qp.get("a_from") and qp.get("a_to") and qp.get("b_from") and qp.get("b_to"):
             a = (parse_date(qp["a_from"]), parse_date(qp["a_to"]))
             b = (parse_date(qp["b_from"]), parse_date(qp["b_to"]))
             kind = "custom"
+        elif qp.get("period") == "ytd":
+            kind, month = "year", this_month
+            a, b = preset_periods("year", now)
+        elif qp.get("period") == "custom" and qp.get("date_from") and qp.get("date_to") and c is not None:
+            from lightning.ui import spending_page
+            chosen = spending_page.period_of(c, qp)
+            start, end = parse_date(fmt_date(chosen.start)), parse_date(fmt_date(chosen.end))
+            span = (end - start).days  # not money
+            a, b, kind = (start, end), (start - timedelta(days=span + 1), start - timedelta(days=1)), "custom"  # not money
     except (LightningError, ValueError):
         pass
     a = (min(a), max(a))
     b = (min(b), max(b))
-    return kind, a, b
+    return kind, a, b, month
 
 
 # ---- figures ---------------------------------------------------------------------------------------------
@@ -139,7 +161,7 @@ def _csv(filename: str, headings: tuple, rows: list[tuple]) -> Response:
 @router.get("/spending/compare")
 async def compare_page(request: Request):
     c = container(request)
-    kind, a, b = _periods(request)
+    kind, a, b, month = _periods(request, c)
     by = "payee" if request.query_params.get("by") == "payee" else "category"
     rows = compare(c, a, b, by)
     totals = CompareTotals.of(rows)
@@ -149,6 +171,9 @@ async def compare_page(request: Request):
                     ("item", f"{fmt_date(a[0])} to {fmt_date(a[1])}", f"{fmt_date(b[0])} to {fmt_date(b[1])}", "difference"),
                     [(r["name"], str(r["a"]), str(r["b"]), str(r["diff"])) for r in rows])
     keep = {"a_from": fmt_date(a[0]), "a_to": fmt_date(a[1]), "b_from": fmt_date(b[0]), "b_to": fmt_date(b[1]), "by": by}
+    # IV-11AJ2: the period control's state, and the query the Month · Quarter · Year and By choices keep
+    period = "custom" if kind == "custom" else "ytd" if request.query_params.get("period") == "ytd" else "month"
+    choice = {"preset": kind if kind != "custom" else "month", "by": by, "month": month}
     diff, against = totals.diff, {"sa": fmt_date(b[0]), "sb": fmt_date(b[1])}
     # the page's answer in words, under its title (A05)
     status = (f"Money out is the same as {against['sa']} to {against['sb']}." if diff == ZERO else
@@ -163,7 +188,9 @@ async def compare_page(request: Request):
                                   "bad" if diff > 0 else "good" if diff < 0 else "plain"), tone="out")
     return render(request, "analysis/compare.html", work_claims=c.reimbursements.work_period(*a), lead=lead, moved=moved, rows=rows, kind=kind, by=by, a=a, b=b, status=status,
                   total_a=total_a, total_b=total_b, total_diff=diff,
-                  keep_qs=urlencode(keep), base=c.base_currency, fmt_date=fmt_date)
+                  keep_qs=urlencode(keep), base=c.base_currency, fmt_date=fmt_date, month=month,
+                  this_month=month_of(today()), period=period, date_from=fmt_date(a[0]), date_to=fmt_date(a[1]),
+                  choice=choice, urlencode=urlencode)
 
 
 def _item(c, kind: str, request: Request, item_id: int | None):
@@ -237,22 +264,58 @@ async def reports_page(request: Request):
                                     "bad" if p["diff"] > 0 else "good" if p["diff"] < 0 else "plain"),
                        tone="out", visual=kpis.meter(p["total_a"], p["total_b"]) if p["total_b"] else None,
                        href=f"/spending/compare?preset={p['kind']}") for p in presets]
-    return render(request, "analysis/reports.html", presets=presets, cards=cards, views=views, base=c.base_currency, fmt_date=fmt_date)
+    # IV-11AJ2: Age of money moved here from the calendar; on the PC it leads the row of cards.
+    age = c.reporting.cash_age(today())
+    age_card = kpis.card(FIGURES["age_of_money"].label, None if age.days is None else age.days.quantize(Decimal(1)),
+                         kpis.compare("Unavailable until the sampled spending has known cash dates." if age.days is None else
+                                      f"over your last {age.payments} payments" +
+                                      (f" · {fmt(age.previous_days, 0)} days before" if age.previous_days is not None else "")),
+                         tone="hold", kind="days", href="")
+    return render(request, "analysis/reports.html", presets=presets, cards=[age_card, *cards], views=views,
+                  base=c.base_currency, fmt_date=fmt_date, age=age)
 
 
 @router.get("/spending/calendar")
 async def spending_calendar_page(request: Request):
+    """The Calendar tab (IV-11AJ2): the month from the period control, a heat grid of its days, and the chosen day's
+    payments. A month in the past opens on its first day with spending; this month opens on today."""
+    from lightning.core.dates import WEEK_STARTS
+    from lightning.ui.date_text import day_text
+    from .. import status as page_status
+    from ..web import ui_locale
     c = container(request)
-    month = request.query_params.get('month', month_of(today()))
+    this_month = month_of(today())
+    month = request.query_params.get('month', this_month)
     try:
         first, last = parse_month(month)
     except LightningError:
-        first, last = parse_month(month_of(today()))
-        month = month_of(today())
+        month = this_month
+        first, last = parse_month(month)
     rows = c.reporting.spending_calendar(first, last)
     by_date = {row["date"]: row for row in rows}
-    weeks = [[None if d.month != first.month else by_date.get(str(d), {"date": str(d), "amount": ZERO, "transactions": 0})
-              for d in week] for week in calendar.Calendar().monthdatescalendar(first.year, first.month)]
+    empty = lambda d: {"date": str(d), "amount": ZERO, "transactions": 0}  # noqa: E731
+    weeks = [[None if d.month != first.month else by_date.get(str(d), empty(d)) for d in week]
+             for week in calendar.Calendar().monthdatescalendar(first.year, first.month)]
+    tiles = [[None if d.month != first.month else {**by_date.get(str(d), empty(d)), "weekday": d.strftime("%a"), "n": d.day}
+              for d in week]
+             for week in calendar.Calendar(WEEK_STARTS).monthdatescalendar(first.year, first.month)]
     steps = dict(zip([row["date"] for row in rows], visuals.heat_steps([row["amount"] for row in rows])))
-    return render(request, "analysis/calendar.html", month=month, weeks=weeks, steps=steps,
-                  days=rows, age=c.reporting.cash_age(today()))
+    now = today()
+    upto = last if month != this_month else parse_date(now)
+    spent = [row for row in rows if row["amount"] > ZERO and row["date"] <= str(upto)]
+    biggest = max(spent, key=lambda row: row["amount"]) if spent else None
+    day = request.query_params.get("day", "")
+    if not (day[:7] == month and re.fullmatch(r"\d{4}-\d{2}-\d{2}", day)):
+        day = str(now) if month == this_month else (spent[0]["date"] if spent else str(first))
+    payments, day_total = c.reporting.day_payments(day)
+    for row in payments:
+        row["category"] = c.categories.get(row["category_id"]).name if row["category_id"] else ""
+        row["account"] = c.accounts.get(row["account_id"]).name if row.get("account_id") else ""
+    locale = ui_locale()
+    days = (upto - first).days + 1  # not money: days in the month so far
+    status = page_status.spending_calendar(len(spent), days, biggest["amount"] if biggest else ZERO,
+                                           day_text(biggest["date"], locale) if biggest else "")
+    return render(request, "analysis/calendar.html", month=month, this_month=this_month, period="month",
+                  date_from=fmt_date(first), date_to=fmt_date(last), weeks=weeks, tiles=tiles, steps=steps, days=rows,
+                  day=day, payments=payments, day_total=day_total, status=status,
+                  today=str(now), base=c.base_currency)
