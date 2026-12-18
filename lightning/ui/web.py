@@ -141,6 +141,13 @@ templates.env.filters["money"] = _money
 templates.env.filters["counted"] = counted
 templates.env.filters["amount_role"] = _amount_role
 templates.env.filters["rate"] = _rate
+def _prefill(value) -> str:
+    """A field's starting amount without a trailing ".00" (IV-11AJ1, A16: whole EGP); piastres stay as they are."""
+    text = "" if value is None else str(value)
+    return text[:-3] if re.fullmatch(r"[-\u2212]?[\d,]+\.00", text) else text
+
+
+templates.env.filters["prefill"] = _prefill
 templates.env.filters["whole"] = lambda value: fmt(Decimal(value), 0)  # half-up like money, never banker's
 templates.env.filters["tr"] = _tr_filter
 
@@ -339,6 +346,46 @@ def _back_url(request) -> str:
 
 
 templates.env.globals["back_url"] = _back_url
+
+# IV-11AJ1 (C03.2, C03.4): on the phone every page below a slot's top has ‹. Tops: the slots and Plan's tabs.
+_PHONE_TOPS = frozenset({"/", "/home", "/budget", "/budget/flexible", "/plan", "/plan/recurring", "/plan/loans",
+                         "/plan/reserves", "/money", "/accounts", "/search"})
+_PHONE_BACK = {"/spending/calendar": "/birdview/expenses", "/reimbursements": "/activity",
+               "/investments/gold/new": "/investments", "/transactions/deleted": "/activity",
+               "/sms": "/money", "/todo": "/home", "/catch-up": "/home", "/needs-you": "/home"}
+
+
+def _phone_back(request) -> str:
+    """Where ‹ goes on a phone page that names no way back: the tab the page belongs to, and for a section's
+    own tab pages under Money, Money. Empty on a slot's top page and in the profile and setup flows."""
+    path = request.url.path
+    if path in _PHONE_TOPS or path.startswith(("/profiles", "/setup", "/__")):
+        return ""
+    if path in _PHONE_BACK:
+        return _PHONE_BACK[path]
+    if path.startswith("/transactions/"):
+        return "/activity"
+    here = sections.for_request(request)
+    section, tab = here["section"], here["tab"]
+    if tab is None:
+        return ""
+    target = urlsplit(tab.href).path
+    if target == path:  # a section's own tab page (Investments, Spending): Money opened it
+        return "" if section and section.key in ("budget", "plan") else "/money"
+    return "/money" if target == "/accounts" else tab.href  # the phone's account list is Money (C03.1)
+
+
+_LEAD_H1 = re.compile(r"^\s*<h1\b[^>]*>(.*?)</h1>", re.S)
+
+
+def _lead_h1(html) -> str:
+    """The text of the <h1> a page's heading block opens on, or "" (IV-11AJ1: the name moves to the app bar)."""
+    found = _LEAD_H1.match(str(html or ""))
+    return Markup(found.group(1)).striptags() if found else ""
+
+
+templates.env.globals["phone_back"] = _phone_back
+templates.env.filters["lead_h1"] = _lead_h1
 templates.env.globals["sections_for"] = sections.for_request
 
 

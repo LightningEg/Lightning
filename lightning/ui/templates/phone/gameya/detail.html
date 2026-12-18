@@ -70,7 +70,7 @@
     <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
   </form>{% endif %}
   <form method="post" action="/gameya/{{ account.id }}/instalment" class="phone-form"><input type="hidden" name="submission" value="{{ new_submission() }}">
-    <div class="field phone-amount"><label for="i-amount">{{ 'Amount'|tr(locale) }} ({{ account.currency }})</label><input id="i-amount" name="amount" value="{{ prefill.instalment_amount }}" inputmode="decimal" required enterkeyhint="next"></div>
+    <div class="field phone-amount"><label for="i-amount">{{ 'Amount'|tr(locale) }} ({{ account.currency }})</label><input id="i-amount" name="amount" value="{{ (prefill.instalment_amount)|prefill }}" inputmode="decimal" required enterkeyhint="next"></div>
     <div class="field"><label for="i-date">{{ 'Date'|tr(locale) }}</label><input id="i-date" name="date" type="text" value="{{ prefill.instalment_date }}" placeholder="yyyy-mm-dd" data-smart-date required enterkeyhint="done"></div>
     <div class="field"><label for="i-from">{{ 'Paid from'|tr(locale) }}</label><select id="i-from" name="account_id" data-own-picker required>{{ account_options(prefill.instalment_from) }}</select></div>
     <button class="btn primary phone-save">{{ 'Record instalment'|tr(locale) }}</button>
@@ -85,7 +85,7 @@
   <p class="phone-note">{{ 'Record it when the pot reaches you. Taking it before you have paid in everything leaves you owing the circle, and that is counted in What you owe.'|tr(locale) }}</p>
   {% if error and error_form == 'payout' %}<div class="flash error" role="alert">{{ error|tr(locale) }}</div>{% endif %}
   <form method="post" action="/gameya/{{ account.id }}/payout" class="phone-form">
-    <div class="field phone-amount"><label for="p-amount">{{ 'Amount'|tr(locale) }} ({{ account.currency }})</label><input id="p-amount" name="amount" value="{{ prefill.payout_amount }}" inputmode="decimal" required enterkeyhint="next"></div>
+    <div class="field phone-amount"><label for="p-amount">{{ 'Amount'|tr(locale) }} ({{ account.currency }})</label><input id="p-amount" name="amount" value="{{ (prefill.payout_amount)|prefill }}" inputmode="decimal" required enterkeyhint="next"></div>
     <div class="field"><label for="p-date">{{ 'Date'|tr(locale) }}</label><input id="p-date" name="date" type="text" value="{{ prefill.payout_date }}" placeholder="yyyy-mm-dd" data-smart-date required enterkeyhint="done"></div>
     <div class="field"><label for="p-into">{{ 'Received in'|tr(locale) }}</label><select id="p-into" name="account_id" data-own-picker required>{{ account_options(prefill.payout_into) }}</select></div>
     <button class="btn {{ 'primary' if not progress.next_index }} phone-save">{{ 'Record payout'|tr(locale) }}</button>

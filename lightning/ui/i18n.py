@@ -17,6 +17,8 @@ from lightning.core.figures import FIGURES
 from lightning.ui.i18n_system import FULL_MONTHS, MONTHS, SERVER_ONLY, SYSTEM_TEXT, WEEKDAYS
 
 ARABIC_UI = {
+    'Spent {date}': 'اتصرفت {date}',
+    'Received {date}': 'وصلت {date}',
     'The PC could not finish the hand-back file. Close other copies of Lightning, check free space and retry.': 'الكمبيوتر مقدرش يجهز ملف الإرجاع. اقفل النسخ التانية من Lightning واتأكد من المساحة وجرب تاني.',
     'Your PC copy is ready in Choose a profile.': 'نسخة الكمبيوتر جاهزة في شاشة اختيار الملف.',
     'Create an independent PC copy': 'إنشاء نسخة مستقلة على الكمبيوتر',

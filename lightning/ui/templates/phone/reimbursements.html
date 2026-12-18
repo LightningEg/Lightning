@@ -15,7 +15,7 @@
     <b>{{ pair.amount|money }} {{ base }}</b>
   </div><div class="phone-suggest-actions">
     {% if pair.claim_id %}<form method="post" action="/reimbursements/{{ pair.claim_id }}/pair">
-      <input type="hidden" name="receipt_id" value="{{ pair.receipt_id }}"><input type="hidden" name="amount" value="{{ pair.amount }}">
+      <input type="hidden" name="receipt_id" value="{{ pair.receipt_id }}"><input type="hidden" name="amount" value="{{ (pair.amount)|prefill }}">
       <button class="phone-quiet">{{ 'Confirm pair'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
     </form>{% else %}<a class="phone-quiet" href="{{ pair.review_url }}">{{ 'Review pair'|tr(locale) }}</a>{% endif %}
   </div>{% endfor %}</div>
