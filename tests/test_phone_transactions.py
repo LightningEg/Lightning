@@ -130,11 +130,12 @@ def test_a_search_makes_the_line_that_of_what_it_found(month):
     assert "−1,200" in line and ">0<" in line
 
 
-def test_the_tab_has_no_back_link_but_an_accounts_page_has(month):
+def test_the_register_and_an_accounts_page_both_have_a_way_back(month):
+    """IV-11AJ1 (C03.1): the register opens from Money, so it says ‹ Money and its own name."""
     c, accounts, _ = month
     phone = _phone(c)
     tab = phone.get(REGISTER).text
-    assert 'class="phone-back"' not in tab and 'class="phone-appbar-title"' in tab   # the mark and the page's name
+    assert 'class="phone-back" href="/money"' in tab and 'class="phone-appbar-title"' in tab
     assert 'class="phone-back" href="/accounts"' in phone.get(f"/accounts/{accounts['cib'].id}").text
 
 

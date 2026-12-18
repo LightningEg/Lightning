@@ -19,7 +19,7 @@
   <p class="phone-note">{{ "Lightning proposes a limit for each category from what you spent; change any before saving."|tr(locale) }}</p>
   <form method="post" action="/budget/setup?month={{ plan.month }}" class="phone-form"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
   {% for group, items in plan.first %}<div class="phone-rows"><div class="phone-row"><span><b>{{ group|tr(locale) }}</b></span></div>{% for category_id, name, amount in items %}
-    <label class="phone-row phone-limit"><span>{{ name|tr(locale) }}</span><input name="suggest_{{ category_id }}" value="{{ amount|money(False,2) }}" inputmode="decimal" aria-label="{{ 'Budget for {name}: an amount, or a percentage of average monthly income'|tr(locale, name=name) }}" enterkeyhint="done"></label>{% endfor %}</div>{% endfor %}
+    <label class="phone-row phone-limit"><span>{{ name|tr(locale) }}</span><input name="suggest_{{ category_id }}" value="{{ (amount|money(False,2))|prefill }}" inputmode="decimal" aria-label="{{ 'Budget for {name}: an amount, or a percentage of average monthly income'|tr(locale, name=name) }}" enterkeyhint="done"></label>{% endfor %}</div>{% endfor %}
   <button class="btn primary phone-save">{{ 'Create plan'|tr(locale) }}</button></form>
 </section>{% endif %}
 {% if not plan.first %}{% for group, rows in plan.groups %}<section class="phone-section" aria-labelledby="plan-g{{ loop.index }}">

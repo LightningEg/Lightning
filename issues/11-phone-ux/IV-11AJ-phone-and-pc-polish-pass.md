@@ -29,7 +29,11 @@ screenshots in the default theme, one dark theme and Arabic; Mohab passes; A16 h
 until its replacement passes the same tests.
 
 ## 11AJ1 Phone structure: no PC tabs, one header, Back and the chosen slot · L
-Mockup: [11AJ1-phone-structure.jpg](r65-usability-blueprint-review/mockups/11AJ1-phone-structure.jpg).
+Mockup: [11AJ1-phone-structure.jpg](r65-usability-blueprint-review/mockups/11AJ1-phone-structure.jpg), approved by the owner on
+2026-12-18 with the transaction named by its kind (*Money out*, *Money in*). Built: [11AJ1-built.jpg](r65-usability-blueprint-review/mockups/11AJ1-built.jpg)
+(English and Arabic). How: `phone/base.html` gives ‹ to every page below a slot's top (`web._phone_back`), names the page
+from its own `<h1>` (`lead_h1`), keeps the gear for a tab's own page; `partials/section_tabs.html` shows a row only on its
+tab pages; `|prefill` drops a trailing .00 from form amounts; titles wrap to two lines, and under 360px ‹ drops its word.
 `phone/base.html` stops including the PC's `partials/section_tabs.html`; a phone tab row comes from the sections
 registry's phone tabs (C03.3) and shows only on a section's own tab pages, never on a form or a detail. The 85
 templates that open on their own `<h1>` and seam move the name into the app bar ("‹ Section  Page", C03.2); forms
