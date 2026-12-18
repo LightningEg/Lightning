@@ -42,12 +42,12 @@ def test_a_dollar_bill_and_a_part_paid_instalment_give_one_due_before_payday(c, 
     before = {p.item.name: p for p in f.payments_before_income}
     assert {"Cloud storage", "Phone instalments"} <= set(before)
     assert before["Phone instalments"].still_owed == 1000
-    total = -dict(f.safe_to_spend_parts)[label("payments_before_next_income")]
+    total = -dict(f.safe_to_spend_parts)[label("bills_and_loans_before_payday")]
     assert f.payments_before_income_total == total
     assert total == c.planning.still_owed_in_base(f.payments_before_income, day)
     assert total > sum(p.still_owed for p in f.payments_before_income)  # 20 USD is worth more than 20 EGP
 
-    assert visuals.cash_plan(c, f, day)["before_total"] == total  # the stat and the chart
+    assert visuals.cash_plan(c, f, day)["before_total"] == f.due_before_payday  # the stat and the chart (IV-11AJ3)
     with TestClient(create_app(c)) as browser:
         cards = _cards(browser.get("/plan").text)
         desktop = browser.get("/payday").text
@@ -58,7 +58,7 @@ def test_a_dollar_bill_and_a_part_paid_instalment_give_one_due_before_payday(c, 
         cloud = page.split("Cloud storage", 1)[1].split("</b>", 1)[0]
         assert f"{converted:,.0f} EGP" in cloud
     due = next(card for card in cards if label("payments_before_next_income") in card)
-    assert f"{total:,.0f}" in due
+    assert f"{f.due_before_payday:,.0f}" in due
 
 
 def test_home_bills_due_show_the_outstanding_amount_in_profile_currency(c, monkeypatch):

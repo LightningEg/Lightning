@@ -544,7 +544,7 @@ class CashForecaster:
             rest += row.target_saving * share
         spending, goals = spending.quantize(Decimal("0.01")), goals.quantize(Decimal("0.01"))
         emergency, rest = emergency.quantize(Decimal("0.01")), rest.quantize(Decimal("0.01"))
-        bills_part = (label("payments_before_next_income"), -bills)
+        bills_part = (label("bills_and_loans_before_payday"), -bills)
         circle_part = ("Gam'eya instalments before next income", -instalments)
         parts = [(label("free_cash"), free), (label("income_before_payday"), income_before), bills_part, ("Bill cash already set aside", saved_for_bills), circle_part,
                  (label("left_in_plan_after_bills"), -spending), (label("saving_for_goals"), -goals),
