@@ -45,6 +45,15 @@ fields prefill whole amounts. `/birdview/class/N` opened as a page gets the base
 pages or a second `<h1>` under the app bar, and the owner approves the screenshots.
 
 ## 11AJ2 Spending journey: Spending, category, merchant, payment, and back · L
+Mockup: [11AJ2-spending-journey.jpg](r65-usability-blueprint-review/mockups/11AJ2-spending-journey.jpg), approved by
+the owner on 2026-12-18 once the PC Compare choices were two matching rows (Month · Quarter · Year, By category · By
+payee) and Export CSV moved into the header; phone day tiles carry a dot on spending days. Built:
+[11AJ2-built.jpg](r65-usability-blueprint-review/mockups/11AJ2-built.jpg). How: `sections.py` adds the Calendar tab
+(`Tab.short` names Compare on the phone); `routes/analysis.py` reads the month from the period control and `?day=` for
+the chosen day (`reporting.day_payments`), and Compare reads month, preset and the control's custom range; Age of money
+is a card on Reports (`kind="days"`). A category opened from Spending carries `return_to`: its payment says ‹ Category,
+both keep Money chosen, and `phone-nav.js` reopens a page reached by ‹ where it was scrolled to. Tests:
+`tests/test_spending_journey_browser.py`, `test_cash_analytics.py`, `test_pc_analysis.py`, `test_phone_compare_dates_browser.py`.
 The reports' pilot, inside the guideline. Spending gets four tabs: Spending · Compare · Calendar · Reports. Calendar
 opens on the chosen month with no Show step, the selected day's payments under the grid (beside it on PC), "No
 spending" on an empty day; Age of money moves into Reports. Compare drops the four always-open date fields for the

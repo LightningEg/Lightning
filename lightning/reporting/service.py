@@ -860,9 +860,15 @@ class ReportingService:
         for row in self._spending(date_from, date_to):
             entry = by_txn.setdefault(row["transaction_id"], {"id": row["transaction_id"], "date": row["date"],
                                                               "ref": row["ref"], "counterparty": row["counterparty"] or row["description"] or "",
-                                                              "category_id": row["category_id"], "value": ZERO})
+                                                              "category_id": row["category_id"], "account_id": row["account_id"],
+                                                              "value": ZERO})
             entry["value"] += row["value"]
         return sorted((e for e in by_txn.values() if e["value"] > ZERO), key=lambda e: -e["value"])[:limit]
+
+    def day_payments(self, day) -> tuple[list[dict], Decimal]:
+        """One day's payments, biggest first, and what they add up to (IV-11AJ2, Spending's Calendar tab)."""
+        rows = self.largest_payments(day, day, 10 ** 6)
+        return rows, sum((row["value"] for row in rows), ZERO)
 
     def spending_vs_usual(self, date_from, date_to, months: int = 3, history: int = 6, depth: int = 2) -> list[dict]:
         """Each category's spending in the period against its usual month: the average of the

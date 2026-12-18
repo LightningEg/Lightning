@@ -350,7 +350,7 @@ templates.env.globals["back_url"] = _back_url
 # IV-11AJ1 (C03.2, C03.4): on the phone every page below a slot's top has ‹. Tops: the slots and Plan's tabs.
 _PHONE_TOPS = frozenset({"/", "/home", "/budget", "/budget/flexible", "/plan", "/plan/recurring", "/plan/loans",
                          "/plan/reserves", "/money", "/accounts", "/search"})
-_PHONE_BACK = {"/spending/calendar": "/birdview/expenses", "/reimbursements": "/activity",
+_PHONE_BACK = {"/reimbursements": "/activity",
                "/investments/gold/new": "/investments", "/transactions/deleted": "/activity",
                "/sms": "/money", "/todo": "/home", "/catch-up": "/home", "/needs-you": "/home"}
 

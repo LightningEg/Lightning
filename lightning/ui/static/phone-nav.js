@@ -90,7 +90,31 @@
   // The place on the page, noted as it scrolls: reading scrollY as the page leaves would force a layout (IT-3AO3).
   let scrolled = 0;
   window.addEventListener("scroll", () => { scrolled = window.scrollY; }, { passive: true });
+  // IV-11AJ2: each page's place by its own address (not a sheet's address over it), so ‹ back to a page, even by a
+  // fresh load, opens it where it was left: Spending's month and scroll after a category and its payment.
+  const PLACES = "lightning-places", BACK_TO = "lightning-back-to";
+  let pageUrl = here();
+  const notePlace = () => {
+    try {
+      const places = JSON.parse(sessionStorage.getItem(PLACES) || "{}");
+      delete places[pageUrl];
+      places[pageUrl] = scrolled;
+      const keys = Object.keys(places);
+      keys.slice(0, Math.max(0, keys.length - 20)).forEach((key) => delete places[key]);
+      sessionStorage.setItem(PLACES, JSON.stringify(places));
+    } catch (error) { /* private mode: the page opens at the top */ }
+  };
+  const backTo = (url) => { try { sessionStorage.setItem(BACK_TO, url.pathname + url.search); } catch (error) { /* top */ } };
+  const placeOnBack = () => {  // the place to open this page at when ‹ brought it, else null
+    try {
+      if (sessionStorage.getItem(BACK_TO) !== here()) return null;
+      sessionStorage.removeItem(BACK_TO);
+      const top = JSON.parse(sessionStorage.getItem(PLACES) || "{}")[here()];
+      return typeof top === "number" ? top : null;
+    } catch (error) { return null; }
+  };
   const keepScroll = () => {
+    notePlace();
     try { history.replaceState({ ...(history.state || {}), lightningScroll: scrolled }, ""); } catch (error) { /* full */ }
   };
 
@@ -142,6 +166,8 @@
     const main = document.querySelector("main.phone-content");
     run.forEach(runAgain);
     document.dispatchEvent(new CustomEvent("lightning:page", { detail: { root: main } }));
+    pageUrl = here();
+    scroll = placeOnBack() ?? scroll;
     window.scrollTo({ top: scroll, behavior: "instant" });
     scrolled = scroll;
     if (!main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1");
@@ -168,6 +194,7 @@
       swap(url.href, { push: floor(target) });
       return;
     }
+    if (link.matches(".phone-back")) backTo(url);
     swap(url.href);
   });
 
@@ -212,6 +239,6 @@
   if ("scrollRestoration" in history) history.scrollRestoration = "manual";
   // Leaving the app's page for good (a full load) keeps the place to come back to.
   window.addEventListener("pagehide", keepScroll);
-  const back = history.state?.lightningScroll;
+  const back = placeOnBack() ?? history.state?.lightningScroll;
   if (back) requestAnimationFrame(() => { window.scrollTo({ top: back, behavior: "instant" }); scrolled = back; });
 })();

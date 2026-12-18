@@ -1179,6 +1179,7 @@ button.is-busy::after { content: ""; display: inline-block; width: 14px; height:
 .needs-item > .needs-link > span { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .needs-item > .needs-link > b { flex: none; white-space: nowrap; }
 .phone-segment-4 { grid-template-columns: repeat(4, 1fr); }
+.phone-segment.phone-segment-by { grid-template-columns: repeat(2, 1fr); }  /* IV-11AJ2: By category · By payee */
 html.phone :is(.counterparty-results, .category-results) { min-width: 0; max-width: calc(100vw - 32px); box-sizing: border-box; }
 /* Upcoming (NF-7AR3): today and the next 13 days, seven to a row; marks as on the PC (style.css .pay-mark). */
 .phone .phone-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
@@ -1193,6 +1194,10 @@ html.phone :is(.counterparty-results, .category-results) { min-width: 0; max-wid
 .phone .phone-strip-marks { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; }
 .phone .phone-strip-marks .pay-mark { width: 9px; height: 9px; border-radius: 3px; }
 .phone .phone-upcoming + .phone-section .is-short, .phone .phone-rows b.is-late { color: var(--rose); }
+/* Spending's Calendar tab (IV-11AJ2): the month as tiles, a rose dot on each day with spending (A03 money out). */
+.phone .phone-month .phone-strip-day { min-height: 56px; }
+.phone .phone-strip-blank { min-height: 56px; }
+.phone .phone-strip-marks .spend-mark { width: 6px; height: 6px; border-radius: 999px; background: var(--rose); }
 .phone-payday-strip { margin: 12px 0 0; padding: 10px 14px; border-radius: 14px; background: var(--c-well); }
 
 /* ===== Phone design v2.0 (owner mockup, 2026-11-14; IV-11M1). Later rules win; tokens only, so every theme

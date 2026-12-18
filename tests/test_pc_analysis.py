@@ -92,3 +92,16 @@ def test_compare_export_keeps_negative_differences_as_numbers():
     from lightning.ui.routes.analysis import _csv
     body = _csv("x.csv", ("Name", "Change"), [("=cmd", "-200.00")]).body.decode("utf-8-sig")
     assert body.splitlines()[1] == "'=cmd,-200.00"
+
+
+def test_compare_takes_the_period_control_and_marks_a_new_row(c):
+    """IV-11AJ2: no date fields; the control's custom range is compared with as many days just before it, the month
+    choices keep the chosen month, and a row that was zero before says New."""
+    _spend(c)
+    client = TestClient(create_app(c))
+    page = client.get("/spending/compare?by=payee&period=custom&date_from=2026-12-01&date_to=2026-12-31").text
+    assert 'type="date"' not in page and "site-period-control" in page
+    assert "Carrefour" in page and ">New<" in page  # Spinneys: nothing in November
+    assert "b_from=2026-10-31&amp;b_to=2026-11-30" in page  # against the 31 days just before
+    page = client.get("/spending/compare?preset=quarter&month=2026-11").text
+    assert "month=2026-11" in page and 'aria-current="true">Quarter' in page
