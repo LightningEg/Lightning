@@ -245,6 +245,21 @@ templates.env.filters["day_label"] = _day_label
 templates.env.filters["dict_day"] = lambda values, locale=None: {
     k: (day_text(v, _locale(locale)) if k == "date" and v else v) for k, v in values.items()}
 templates.env.filters["day"] = lambda value, locale=None: day_text(value, _locale(locale))
+
+
+_HERO_OPEN = re.compile(r'<(section|a|div)\b[^>]*\bclass="phone-hero\b[^"]*"[^>]*>')
+
+
+def _with_landscape(html, scene):
+    """IV-11AJ5 (C04.1): put the section's landscape inside the page's first hero card, if it has one."""
+    found = _HERO_OPEN.search(str(html))
+    if not found:
+        return html
+    text = str(html)
+    return Markup(text[:found.end()] + str(scene) + text[found.end():])  # not money: string positions
+
+
+templates.env.filters["with_landscape"] = _with_landscape
 templates.env.filters["weekday"] = lambda value, locale=None: weekday_text(value, _locale(locale))
 templates.env.filters["month"] = lambda value, locale=None: month_text(value, _locale(locale))
 templates.env.filters["month_short"] = lambda value, locale=None: month_short(value, _locale(locale))

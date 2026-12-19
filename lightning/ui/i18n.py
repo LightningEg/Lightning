@@ -1641,6 +1641,7 @@ ARABIC_UI = {
     'Prices for another day': 'أسعار يوم تاني',
     'Show the split': 'اعرض التقسيم',
     'Split like what you own now': 'مقسّم زي اللي عندك دلوقتي',
+    'Where should new money go?': 'الفلوس الجديدة تروح فين؟',
     '{weight}% of what you own ({value}), so {weight}% of the new money': '{weight}% من اللي تملكه ({value})، فبياخد {weight}% من الفلوس الجديدة',
     'Now {weight}% ({value}), target {target}%': 'دلوقتي {weight}% ({value})، والهدف {target}%',
     'Counted: the {amt} you own across {n} investments. Units you hold for others and property are not counted.': 'المحسوب: {amt} تملكها في {n} استثمارات. الوحدات اللي ماسكها لغيرك والعقارات مش محسوبة.',

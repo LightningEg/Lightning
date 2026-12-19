@@ -46,7 +46,7 @@
 </header>
 <main class="main phone-content">
   {% if request.state.device_line|default('') %}<div class="flash device-line" role="status"><span>{{ request.state.device_line|tr(locale, request.state.device_line_values) }}</span>{% if request.state.device_action == 'hand-back' %}<form method="post" action="/sync/hand-back"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><button class="btn primary" type="submit">{{ 'Hand back'|tr(locale) }}</button></form>{% elif request.state.device_action == 'take-back' %}<a class="btn" href="/profiles/devices">{{ 'Devices'|tr(locale) }}</a>{% endif %}</div>{% endif %}
-  <div class="phone-header">{% block heading %}{% endblock %}</div>
+  {% set scene = {'spending': 'cairo', 'investments': 'giza'}.get(here.section.key) if here.section else None %}{% if scene %}{% from "partials/landscape.html" import landscape %}{% set head_html = self.heading()|with_landscape(landscape(scene, 'landscape phone-landscape')) %}{% if 'phone-landscape' in head_html %}{% set scene = None %}{% endif %}<div class="phone-header">{{ head_html }}</div>{% else %}<div class="phone-header">{% block heading %}{% endblock %}</div>{% endif %}
   <div class="phone-page-actions">{% block period %}{% endblock %}{% block top_actions %}{% endblock %}</div>
   {# IV-11W (r55 P1): a page Budget opens comes back to Budget, so it shows none of the PC's section tabs #}
   {% block section_tabs %}{% if not (back and back.startswith('/budget')) %}{% include "partials/section_tabs.html" %}{% endif %}{% endblock %}
@@ -54,7 +54,7 @@
   {% if msg or (action_history and (action_history.undo or action_history.redo)) %}<div{% if not msg %} hidden{% endif %} class="flash phone-flash" role="status" aria-live="polite" aria-atomic="true"><span>{{ (msg or '')|tr(locale) }}</span>{% include "partials/history.html" %}</div>{% endif %}
   {% if error and not hide_global_error|default(false) %}<div class="flash error" role="alert" aria-live="assertive" aria-atomic="true">{{ error|tr(locale) }}</div>{% endif %}
   {% include "partials/checked_history.html" %}
-  {% block content %}{% endblock %}
+  {# IV-11AJ5: Spending and Investments open on a hero that carries their landscape (C04.1), once per page #}{% if scene %}{{ self.content()|with_landscape(landscape(scene, 'landscape phone-landscape')) }}{% else %}{% block content %}{% endblock %}{% endif %}
 </main>
 <nav class="phone-tabbar" aria-label="{{ 'Sections'|tr(locale) }}">
   {# Phone v2.0 (owner, 2026-11-14, IV-11M): Home, Budget, Add, Plan, Money. Plan is Cash planning; Activity, To review,

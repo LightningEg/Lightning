@@ -1,3 +1,4 @@
+import re
 from decimal import Decimal
 
 from fastapi.testclient import TestClient
@@ -31,7 +32,7 @@ def test_expense_category_filter_applies_to_total_and_monthly_trend(c, setup):
     assert said('<p class="page-dates"><b><bdi dir="ltr">2026-10-01</bdi> to <bdi dir="ltr">2026-11-30</bdi></b></p>') in page.text
     assert "2026-10" in page.text and "2026-11" in page.text
     assert "150" in page.text and "100" in page.text
-    assert "650" not in page.text  # November's unfiltered total
+    assert "650" not in re.sub(r"\?v=[0-9a-f]+", "", page.text)  # November's unfiltered total (asset hashes aside)
 
 
 def test_empty_spending_period_keeps_its_dates_in_the_header(c):
