@@ -41,3 +41,10 @@ Mockup: [small-elements.jpg](r65-usability-blueprint-review/mockups/small-elemen
 - 11AK2 Spending, Budget and Plan pages, file by file. Done when: no `phone-note` there states a figure or a help line.
 - 11AK3 Investments, Accounts, Gam'eya and Reserves. Same done-when.
 - 11AK4 Settings, import and the rest; other small simplifications found on the way. Same done-when, and Mohab passes.
+
+Built (2026-12-19): [11AK-built.jpg](r65-usability-blueprint-review/mockups/11AK-built.jpg). How: `partials/charts.html`
+`marked_spark` and `charts.sparkline`'s `low`; `partials/facts.html` `fact_row`, `empty_card`, `good_line`; help moved
+into the existing `phone/partials/tip.html`. Applied on Financial health, Money, Home, Bills, Plan, Recurring, Loans,
+Coming up, Budget, Holding, Gam'eya, Reserves, Currencies, Change ownership, Settings, Ask AI, Payees, Rules, Import,
+Compare, Reports, Activity, Catch up, Reimbursements, Held for others and physical accounts. Notes that stay are short
+field hints, dates and statuses. Tests: `tests/test_small_elements.py`.
