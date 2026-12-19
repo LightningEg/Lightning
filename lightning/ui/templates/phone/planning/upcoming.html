@@ -29,7 +29,7 @@
   <p class="phone-note"><a href="/plan/upcoming.ics" download>{{ 'Save the next three months to your calendar'|tr(locale) }}</a></p>
 </section>
 {% else %}
-<p class="phone-note">{{ 'Nothing is planned for this month. Add your rent, bills, subscriptions or a loan, and each one appears on the day it is due.'|tr(locale) }}</p>
+{% from "partials/facts.html" import empty_card with context %}{{ empty_card('calendar', 'Nothing is planned for this month.'|tr(locale), 'Add your rent, bills, subscriptions or a loan, and each one appears on the day it is due.'|tr(locale)) }}
 <a class="btn primary phone-save" data-popup-open href="/plan/items/new?kind=BILL">{{ 'Add recurring item'|tr(locale) }}</a>
 {% endif %}
 {% endblock %}
