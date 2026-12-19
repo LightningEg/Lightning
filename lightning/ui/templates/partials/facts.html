@@ -4,3 +4,13 @@
 {% macro fact_row(figure, words, href=None, icon='bulb', tone='') -%}
 <{{ 'a' if href else 'p' }} class="fact-row{{ ' tone-' ~ tone if tone }}"{% if href %} href="{{ href }}"{% endif %}><span class="fact-tile" aria-hidden="true">{{ note_icon(icon) }}</span><span class="fact-text"><b><bdi class="fig">{{ figure }}</bdi></b> {{ words }}</span>{% if href %}<span class="fact-chevron" aria-hidden="true">{{ chevron() }}</span>{% endif %}</{{ 'a' if href else 'p' }}>
 {%- endmacro %}
+
+{# IV-11AK1: an empty card says what is missing in one bold line and one short sentence, with one way to fill it. #}
+{% macro empty_card(icon, line, sentence='', action='', href='') -%}
+<div class="empty-card"><span class="fact-tile" aria-hidden="true">{{ note_icon(icon) }}</span><b>{{ line }}</b>{% if sentence %}<p>{{ sentence }}</p>{% endif %}{% if href %}<a class="btn" href="{{ href }}">{{ action }}</a>{% endif %}</div>
+{%- endmacro %}
+
+{# IV-11AK1: good news is one Positive tick line, not a grey note. #}
+{% macro good_line(text) -%}
+<p class="good-line"><span class="good-tick" aria-hidden="true">{{ note_icon('check') }}</span><span>{{ text }}</span></p>
+{%- endmacro %}
