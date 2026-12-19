@@ -28,7 +28,7 @@ def pc(tmp_path, monkeypatch):
 
 
 def _topbar(html: str) -> str:
-    start = html.index('<div class="topbar">')
+    start = html.index('<div class="topbar')
     return html[start:html.index('<div class="actions page-controls">', start)]
 
 
