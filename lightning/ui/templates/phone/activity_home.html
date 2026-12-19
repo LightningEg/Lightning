@@ -10,7 +10,7 @@
   <a class="phone-chip{{ ' is-chosen' if s.tab == 'review' }}" role="tab" aria-selected="{{ 'true' if s.tab == 'review' else 'false' }}" href="/activity?tab=review"><span>{{ 'To review'|tr(locale) }}</span>{% if s.review_total %}<b>{{ s.review_total }}</b>{% endif %}</a>
 </div>
 {% if s.tab == 'all' and s.ledger_empty %}
-<p class="phone-note">{{ 'No transactions yet.'|tr(locale) }}</p>
+{% from "partials/facts.html" import fact_row, empty_card, good_line with context %}{{ empty_card('wallet', 'No transactions yet.'|tr(locale), '', 'Add a transaction'|tr(locale), '/add-transaction') }}
 <a class="btn primary phone-save" href="/add-transaction" data-popup-open>{{ 'Add transaction'|tr(locale) }}</a>
 <a class="btn phone-save" href="/import">{{ 'Import a statement'|tr(locale) }}</a>
 {% elif s.tab == 'all' %}
@@ -44,6 +44,6 @@
   <div class="phone-rows">{% for n in s.up_next %}<a class="phone-row" href="/activity?tab=review&amp;i={{ (s.index + loop.index) % s.review_total }}"><span>{{ n.title|tr(locale) if n.kind in ('other', 'interest', 'sms') else n.title }}{% if n.day %}<small>{{ n.day }}</small>{% endif %}</span>{% if n.amount is not none %}<b><bdi class="fig">{{ n.amount|money }}</bdi></b>{% endif %}</a>{% endfor %}</div>
 </section>{% endif %}
 {% else %}
-<section class="phone-section"><h2>{{ 'All sorted'|tr(locale) }}</h2><p class="phone-note">{{ 'Nothing in Activity needs you.'|tr(locale) }}</p></section>
+<section class="phone-section"><h2>{{ 'All sorted'|tr(locale) }}</h2>{% from "partials/facts.html" import fact_row, empty_card, good_line with context %}{{ good_line('Nothing in Activity needs you.'|tr(locale)) }}</section>
 {% endif %}
 {% endblock %}

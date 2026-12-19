@@ -23,7 +23,7 @@
 
 <section class="phone-section" aria-labelledby="new-claim-title"><article class="card phone-card">
   <h2 id="new-claim-title" class="phone-card-title">{{ 'Add an expense claim'|tr(locale) }}</h2>
-  {% if not expenses %}<p class="phone-note">{{ 'No posted owned expenses are currently available for a claim.'|tr(locale) }}</p>{% else %}
+  {% if not expenses %}{% from "partials/facts.html" import fact_row, empty_card, good_line with context %}{{ empty_card('wallet', 'No posted owned expenses are currently available for a claim.'|tr(locale)) }}{% else %}
   <form method="post" action="/reimbursements" class="phone-form">
     <div class="field"><label for="claim-expense">{{ 'Expense'|tr(locale) }}</label><select id="claim-expense" name="transaction_id" data-own-picker required>
       <option value="">{{ 'Choose a posted expense'|tr(locale) }}</option>
