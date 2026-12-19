@@ -256,7 +256,7 @@ def _with_landscape(html, scene):
     if not found:
         return html
     text = str(html)
-    return Markup(text[:found.end()] + str(scene) + text[found.end():])
+    return Markup(text[:found.end()] + str(scene) + text[found.end():])  # not money: string positions
 
 
 templates.env.filters["with_landscape"] = _with_landscape

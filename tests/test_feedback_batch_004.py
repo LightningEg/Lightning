@@ -14,7 +14,7 @@ def test_undo_is_a_header_icon_with_a_shortcut():
     base = (ROOT / "lightning/ui/templates/base.html").read_text(encoding="utf-8")
     header = (ROOT / "lightning/ui/templates/partials/page_header.html").read_text(encoding="utf-8")  # IV-12Y3
     assert '{% include "partials/page_header.html" %}' in base and 'partials/history.html' not in base
-    top = header[header.index('<div class="topbar">'):header.index('{{ header_actions }}')]
+    top = header[header.index('<div class="topbar'):header.index('{{ header_actions }}')]
     assert 'partials/history.html' in top and header.count('partials/history.html') == 1
     history = (ROOT / "lightning/ui/templates/partials/history.html").read_text(encoding="utf-8")
     assert 'icon-btn history-btn' in history and "Ctrl+Z" in history and "btn small" not in history
