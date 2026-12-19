@@ -3971,3 +3971,13 @@ html:not(.phone) .main .first-account-choices.setup-list { display:grid; grid-te
 .first-currencies { margin-top:16px; padding-top:14px; border-top:1px solid var(--border); }
 .first-currencies .welcome-currency-done { margin:0; }
 @media (max-width: 1100px) { .first-home-row { grid-template-columns:1fr; } }
+
+/* IV-11AJ4: one price field a row, its currency beside it. */
+.price-field { display:inline-flex; align-items:center; gap:6px; }
+.price-field input { min-width:0; width:120px; }
+.price-date { display:inline-block; margin-inline-start:auto; }
+.price-date[open] input { width:130px; margin-inline-end:6px; }
+/* IV-11AJ4: the monthly tick sits under the amount, box and words on one line. */
+.planner-popup-form > label.check-row:not(#_) { grid-column:1 / -1; display:flex; align-items:center; gap:8px; font-weight:600; justify-self:start; }
+.planner-popup-form > label.check-row input { width:18px; height:18px; margin:0; accent-color:var(--brand-ink, currentColor); }
+.price-total { margin-top:4px; } .price-total summary { cursor:pointer; }

@@ -1079,7 +1079,7 @@ def test_a_dividend_is_listed_under_dividends_collected(mohab):
 
 
 def test_the_dividends_list_says_how_much(mohab):
-    assert mohab.answers["dividend"].shows("300.00")
+    assert mohab.answers["dividend"].shows("300")  # IV-11AJ4: whole EGP, as the approved mockup shows
 
 
 def test_a_reimbursed_work_expense_leaves_no_spending(mohab):
@@ -1470,10 +1470,12 @@ def test_a_monthly_investing_goal_is_kept(mohab):
     screen = mohab.answers["invest_monthly"].screen
     assert any("month" in name for form in screen.forms for name in form.fields)
     mohab.b.open(screen.path)
-    mohab.b.submit({"amount": "3000", "monthly_goal": "3000"}, button="Show suggested split")
-    saved = mohab.b.open(screen.path)
-    assert any(value == "3000" for form in saved.forms for name, value in form.fields.items()
-               if name == "monthly_goal")
+    # IV-11AJ4: one amount; "Invest this every month" makes it the goal, and the planner opens on it.
+    mohab.b.submit({"amount": "3000", "every_month": "1"}, button="Show the split")
+    saved = mohab.b.open("/investments/planner")
+    assert any(name == "amount" and value == "3000" for form in saved.forms for name, value in form.fields.items())
+    assert saved.shows("Invest this every month")
+    assert any(form.multi.get("every_month") == ["1"] for form in saved.forms)  # the box stays ticked
 
 
 def test_selected_rows_can_be_edited_together(mohab):

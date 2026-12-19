@@ -168,6 +168,11 @@ def by_class(rows: list[dict], class_of: dict) -> dict[str, Decimal]:
     return totals
 
 
+def bucket_total(values: dict) -> Decimal:
+    """What the risk levels hold together: the planner's "Counted" figure (IV-11AJ4)."""
+    return sum(values.values(), ZERO)
+
+
 def suggested_total(rows: list[dict]) -> Decimal:
     """The planner rows' suggested amounts added up."""
     return sum((r["suggested"] for r in rows), ZERO)
@@ -209,6 +214,12 @@ def values_by_bucket(rows, bucket_of) -> dict:
             continue
         values[bucket_of(row)] += row.value
     return values
+
+
+def investment_holdings(rows) -> list:
+    """IV-11AJ4 (owner, 2026-12-18: investments only): the owned holdings Planner and Targets both count. Things you
+    own outside investing (the OTHER class: a flat, a car) stay in What you own, not here; cash in a deposit counts."""
+    return [row for row in rows if (row.class_code or "").split(".")[0] != "OTHER"]
 
 
 def holdings_by_level(rows, preferences: dict) -> dict[str, list[dict]]:

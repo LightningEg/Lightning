@@ -113,7 +113,9 @@ def test_browser_selection_range_clear_and_cancel(register_browser):
     assert page.locator("#selection-count").inner_text() == "3 selected"
     page.locator("tr.editing [data-cancel]").evaluate("a => a.click()")
     page.wait_for_selector("tr.editing", state="detached")
-    assert page.locator(".transaction-select:checked").count() == 3
+    from playwright.sync_api import expect
+    # Cancel refreshes the rows; the stored selection ticks them again a moment later, so wait for it, never read once.
+    expect(page.locator(".transaction-select:checked")).to_have_count(3)
     page.reload()
     assert page.locator(".transaction-select:checked").count() == 3
     page.locator("#clear-selected").click()
