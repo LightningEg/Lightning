@@ -2,7 +2,7 @@
    every figure against its limit (a row; its sheet holds the numbers), then the savings rate over time. The presenter
    (phone/presenters/health.py) adds the investing rate to Saving. #}
 {% extends "base.html" %}
-{% from 'partials/charts.html' import sparkline %}
+{% from 'partials/charts.html' import sparkline, marked_spark with context %}
 {% from "phone/partials/sheet.html" import sheet with context %}
 {% block title %}{{ 'Financial health'|tr(locale) }}{% endblock %}
 {% block heading %}<h1>{{ 'Limits'|tr(locale) }}</h1>{% endblock %}
@@ -35,12 +35,11 @@
 {# Months before the first one with a rate say nothing ("Unavailable" four times); the list starts at the first known month. #}
 {% set known = namespace(first=trends|length) %}{% for month in trends %}{% if known.first == trends|length and (month.gap or month.savings_rate is not none) %}{% set known.first = loop.index0 %}{% endif %}{% endfor %}
 {% set drawn = savings_spark.points and values|reject('none')|list|length >= 3 %}
-<section class="phone-section" aria-labelledby="health-over-time-heading"><header class="phone-section-head"><h2 id="health-over-time-heading">{{ fig.savings_rate.label }} {{ 'over time'|tr(locale) }}</h2>{% if known.first < trends|length - 1 %}<span>{{ trends[known.first].month }} · {{ trends[-1].month }}</span>{% endif %}</header>
-  {# IV-11Y (r56 F2): the summary line leads only above a drawn line; with fewer months the rows say it once. #}
-  {% if sm and drawn %}<p><b>{{ '%.1f'|format(sm.last) }}%</b> <span class="phone-note">{{ 'in {month}'|tr(locale, month=sm.last_month) }}{% if sm.low_month != sm.last_month %} · {{ 'lowest {value}% in {month}'|tr(locale, value='%.1f'|format(sm.low), month=sm.low_month) }}{% endif %}</span></p>{% endif %}
+<section class="phone-section" aria-labelledby="health-over-time-heading"><header class="phone-section-head"><h2 id="health-over-time-heading">{{ fig.savings_rate.label }}</h2>{% if known.first < trends|length - 1 %}<span class="phone-chip">{{ trends[known.first].month }} – {{ trends[-1].month }}</span>{% endif %}</header>
+  {# IV-11AK1 (owner, 2026-12-19): the line marks its latest and lowest months; no sentence above it says the same. #}
   {# IV-11R (r50 F9): a line of two points says nothing; it is drawn from three completed months, the rows say the rest. #}
-  {% if drawn %}<div class="health-spark">{{ sparkline(savings_spark, 'in', fig.savings_rate.label ~ ' ' ~ 'over six completed months'|tr(locale)) }}</div>{% endif %}
-  <div class="phone-rows">{% for month in trends[known.first:]|reverse %}<div class="phone-row"><span>{{ month.month }}</span><b>{% if month.gap %}{{ month.gap }}{% elif month.savings_rate is none %}{{ 'Unavailable'|tr(locale) }}{% else %}{{ '%.1f'|format(month.savings_rate) }}%{% endif %}</b></div>{% endfor %}</div>
+  {% if drawn %}{{ marked_spark(savings_spark, fig.savings_rate.label ~ ' ' ~ 'over six completed months'|tr(locale), '%.1f'|format(sm.last) ~ '%', sm.last_month, '%.1f'|format(sm.low) ~ '%', sm.low_month) }}{% endif %}
+  {% if drawn %}<details class="phone-more"><summary>{{ 'Show the months'|tr(locale) }}</summary>{% endif %}<div class="phone-rows">{% for month in trends[known.first:]|reverse %}<div class="phone-row"><span>{{ month.month }}</span><b>{% if month.gap %}{{ month.gap }}{% elif month.savings_rate is none %}{{ 'Unavailable'|tr(locale) }}{% else %}{{ '%.1f'|format(month.savings_rate) }}%{% endif %}</b></div>{% endfor %}</div>{% if drawn %}</details>{% endif %}
 </section>
 {# IV-11R (r50): looking at another day is a quiet control at the end, not a lone chip above the answer. #}
 <form class="phone-as-of" method="get" action="/financial-health"><label class="phone-chip is-chosen">{{ 'As of'|tr(locale) }} {{ as_of_iso }}<input type="date" data-native-date name="as_of" value="{{ as_of_iso }}" max="{{ today_iso }}" aria-label="{{ 'As of'|tr(locale) }}"></label><noscript><button class="btn">{{ 'Show'|tr(locale) }}</button></noscript></form>

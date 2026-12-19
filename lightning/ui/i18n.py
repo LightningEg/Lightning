@@ -1751,6 +1751,8 @@ ARABIC_UI = {
     'Today': 'النهارده',
     'Yesterday': 'امبارح',
     'Latest': 'الأحدث',
+    'Lowest': 'الأقل',
+    'Show the months': 'اعرض الشهور',
     'See all transactions': 'شوف كل المعاملات',
     'All': 'الكل',
     'All time': 'كل الوقت',
