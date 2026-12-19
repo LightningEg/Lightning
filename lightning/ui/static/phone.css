@@ -2061,6 +2061,14 @@ html.phone .phone-entry.quick-add .phone-amount-box input:not(#_):not(.x_):not(.
 /* IV-11AJ5 (owner, 2026-12-19; C04.1): Spending and Investments heroes carry their landscape in place of the marks. */
 html.phone .phone-content .phone-hero:has(> .phone-landscape) { isolation: isolate; }
 html.phone .phone-content .phone-hero:has(> .phone-landscape)::before { content: none; }
-html.phone .phone-content .phone-hero > .phone-landscape { position: absolute; z-index: -1; inset-block-start: 0; inset-inline-end: 0; width: 58%; height: 136px; /* the top corner, where the marks were: clear of legends and wells */
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 46%); mask-image: linear-gradient(90deg, transparent, #000 46%); }
+html.phone .phone-content .phone-hero > .phone-landscape { position: absolute; z-index: -1; inset-block-start: 0; inset-inline-end: 0; width: 48%; height: 96px; /* the top corner beside the figure, ending above the lines under it */
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 46%), linear-gradient(0deg, transparent, #000 30%); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent, #000 46%), linear-gradient(0deg, transparent, #000 30%); mask-composite: intersect; }
 html[dir="rtl"].phone .phone-content .phone-hero > .phone-landscape { transform: scaleX(-1); }
+/* IV-11AJ5 (C04.1): a form page in Spending or Investments opens on a 116px band with its scene and one line. */
+html.phone .phone-content .phone-hero.phone-band { min-height: 116px; display: flex; flex-direction: column; justify-content: flex-end; gap: 0; }
+html.phone .phone-content .phone-hero.phone-band > .phone-landscape { height: 116px; width: 52%; }
+html.phone .phone-content .phone-band .phone-band-line { margin: 0; max-width: 60%; font-weight: 600; color: var(--ink); }
+html.phone .phone-content .phone-band .phone-as-of { margin: 0; }
+/* A tick and its words sit on one line in every phone form (IV-11AJ4 Planner). */
+html.phone .phone-content .phone-form label.check-row { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; text-align: start; gap: 10px; }
+html.phone .phone-content .phone-form label.check-row input { margin: 0; }

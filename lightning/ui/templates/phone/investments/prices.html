@@ -5,7 +5,7 @@
 {% from "phone/partials/sheet.html" import sheet with context %}
 {% block title %}Investment prices{% endblock %}
 {% block phone_back %}<a class="phone-back" href="/investments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Investments'|tr(locale) }}</span></a>{% endblock %}
-{% block heading %}<h1>{{ 'Prices'|tr(locale) }}</h1><form class="phone-as-of prices-as-of" method="get" action="/investments/prices"><label class="phone-chip is-chosen">{{ ('Prices today'|tr(locale) if day|day('en') == 'Today' else 'As of {day}'|tr(locale, day=day|day(locale))) }}<input type="date" data-native-date name="date" value="{{ day }}" max="{{ today_iso }}" aria-label="{{ 'As of'|tr(locale) }}"></label><noscript><button class="btn">{{ 'Show'|tr(locale) }}</button></noscript></form>{% endblock %}
+{% block heading %}<h1>{{ 'Prices'|tr(locale) }}</h1><section class="phone-hero phone-band"><form class="phone-as-of prices-as-of" method="get" action="/investments/prices"><label class="phone-chip is-chosen">{{ ('Prices today'|tr(locale) if day|day('en') == 'Today' else 'As of {day}'|tr(locale, day=day|day(locale))) }}<input type="date" data-native-date name="date" value="{{ day }}" max="{{ today_iso }}" aria-label="{{ 'As of'|tr(locale) }}"></label><noscript><button class="btn">{{ 'Show'|tr(locale) }}</button></noscript></form></section>{% endblock %}
 {% block content %}{% set session = request.state.session_token|default('') %}
 {% if pending %}
 <form method="post" class="phone-form phone-section" autocomplete="off" id="missing">

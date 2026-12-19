@@ -3,7 +3,7 @@
 {% extends "base.html" %}
 {% block title %}Investment plan helper{% endblock %}
 {% block phone_back %}<a class="phone-back" href="/investments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Investments'|tr(locale) }}</span></a>{% endblock %}
-{% block heading %}<h1>{{ "Planner"|tr(locale) }}</h1>{% endblock %}
+{% block heading %}<h1>{{ "Planner"|tr(locale) }}</h1><section class="phone-hero phone-band"><p class="phone-band-line">{{ "Where should new money go?"|tr(locale) }}</p></section>{% endblock %}
 {% block content %}
 <form method="post" action="/investments/planner" data-popup-return="popup" class="phone-form">
   <label>{{ "Amount in EGP"|tr(locale) }}<input autofocus name="amount" type="text" inputmode="decimal" class="money-input" autocomplete="off" value="{{ amount }}" required></label>

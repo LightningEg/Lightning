@@ -104,3 +104,12 @@ drawn in the brand's own palette, the title and figure on the calm side with the
 A05 and C04.1 change in both repos in the same session (`cmp` passes), then the header partials follow. Done when: the
 guideline copies match and the header test checks both heights. Needs the owner's approval of the mockup, then 11AJ1
 merged first.
+
+Mockup: [11AJ5-landscape-banner.jpg](r65-usability-blueprint-review/mockups/11AJ5-landscape-banner.jpg), approved by the
+owner on 2026-12-19, with the Prices day made one chip that opens the date picker (C04.6). Built:
+[11AJ5-built.jpg](r65-usability-blueprint-review/mockups/11AJ5-built.jpg). How: `partials/landscape.html` draws the
+Cairo and Giza scenes from theme tokens only; `partials/page_header.html` puts one at the end of the PC band
+(`.topbar.has-landscape`), and the phone base places it inside the first `.phone-hero` once per page (filter
+`with_landscape` in `web.py`), 96px in the hero's top corner, 116px in the `.phone-band` that opens Prices and Planner.
+The Overview keeps its Nile scene; the Nile on Add is not built. Tests: `test_page_header.py`,
+`test_phone_investments.py` (the scene once per page, mirrored in Arabic CSS).
