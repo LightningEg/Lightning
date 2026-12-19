@@ -506,12 +506,11 @@ def test_holding_page_tells_the_journey_of_one_asset(c, setup, monkeypatch):
     assert [t["kind"] for t in j["trades"]] == ["Bought"]
     page = TestClient(create_app(c)).get(f"/investments/holding/{comi.id}?account={thndr}&date=2027-03-31")
     assert page.status_code == 200
-    assert 'class="chart-plan is-reference"' in page.text
-    assert 'class="chart-key chart-key-plan is-reference"' in page.text
+    assert 'class="chart-plan is-reference"' not in page.text  # IV-11AJ4: Value against cost replaces the price chart
     import re
     worst = re.search(r'<span>Worst month</span><b class="([^"]*)">([^<]+)</b>', page.text)
     assert worst and 'neg' not in worst.group(1) and '−11.1%' in worst.group(2)
-    for question in ("Is it making money?", "How bumpy has it been?", "How it went", "Fall from its high"):
+    for question in ("How bumpy has it been?", "How it went", "Trades and payouts", "Fall from its high"):
         assert question in page.text
 
 
@@ -610,7 +609,7 @@ def test_planner_warns_about_partial_targets_and_preserves_saved_weights(inv):
     assert response.status_code == 200
     assert "Suggestions scale them to 100%" in response.text
     assert "Suggested allocation" in response.text
-    assert "Target 100" in response.text
+    assert "target 100" in response.text
     assert c.investments.target_weights() == {"High risk": D("70")}
 
 
@@ -698,7 +697,8 @@ def test_planner_without_targets_splits_by_the_current_mix(inv):
     assert c.investments.target_weights() == {}
     page = TestClient(create_app(c)).get("/investments/planner?amount=4000").text
     assert 'value="4000"' in page  # the Overview passes its free cash
-    assert "By your current mix" in page and "Set target allocation first" not in page
+    assert "Split like what you own now" in page and "Set target allocation first" not in page
+    assert 'name="mode"' not in page  # the gap modes only matter with targets (IV-11AJ4)
     assert "3,000" in page and "1,000" in page  # 75% and 25% of 4,000, to the classes it holds
 
 
@@ -747,7 +747,8 @@ def test_planner_splits_new_money_by_risk_level(c):
     detail = page.split('<div class="planner-popup-rows">', 1)[1]
     assert [detail.index(f'data-planner-bucket="{name}"') for name in ("Low risk", "Medium risk", "High risk")] == \
         sorted(detail.index(f'data-planner-bucket="{name}"') for name in ("Low risk", "Medium risk", "High risk"))
-    assert 'name="amount"' in page and 'name="monthly_goal"' in page and 'name="mode"' in page
+    assert 'name="amount"' in page and 'name="every_month"' in page and 'name="mode"' in page
+    assert 'name="monthly_goal"' not in page  # one amount (IV-11AJ4)
 
 
 @pytest.mark.parametrize('values', [
@@ -781,4 +782,4 @@ def test_phone_planner_shows_every_risk_level_and_the_controls(c):
     assert all(f'data-planner-bucket="{name}"' in phone_rows for name in names)
     assert 'planner-other' not in phone_rows  # three levels never need an Other row
     assert all(f'data-planner-bucket="{name}"' in desktop for name in names)
-    assert all(f'name="{field}"' in phone and f'name="{field}"' in desktop for field in ('amount', 'monthly_goal', 'mode'))
+    assert all(f'name="{field}"' in phone and f'name="{field}"' in desktop for field in ('amount', 'every_month', 'mode'))

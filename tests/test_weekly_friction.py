@@ -37,7 +37,7 @@ def test_holding_page_acts_with_its_account_and_asset(c, setup):
     for kind in ("buy", "sell", "dividend"):
         assert f"/investments/new?kind={kind}&amp;account={accounts['thndr'].id}&amp;asset={asset.id}" in page
     assert f"#asset-{asset.id}" in page and "Buy more" in page
-    assert "holding-few-months" in page and "How bumpy" not in page  # X-5: one month, no history to draw
+    assert "How bumpy" not in page  # X-5: one month, no history to draw (IV-11AJ4: and no sentence about it)
 
 
 def test_an_overspend_is_a_budget_suggestion_instead_of_a_separate_needs_you_row(c, setup):

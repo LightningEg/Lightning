@@ -78,6 +78,16 @@ payday pages; the bills-only sum is named *Bills and loans* where it is still sh
 a gam'eya instalment before payday shows the same figure on every page that names it (skill `number-audit`).
 
 ## 11AJ4 Investments, de-cluttered · M
+Mockup: [11AJ4-investments.jpg](r65-usability-blueprint-review/mockups/11AJ4-investments.jpg), approved by the owner
+on 2026-12-18. Built: [11AJ4-built.jpg](r65-usability-blueprint-review/mockups/11AJ4-built.jpg). Owner decision
+(2026-12-18): Planner and Targets count investments only; property and other owned assets (the family flat) stay in
+What you own. How: both read `_investment_rows` (`owned.investment_holdings` drops class `OTHER`) and print the same
+*Counted* line; the Planner's tick *Invest this every month* replaces the separate goal field. The holding page has
+two cards (*Total return* only when sales or payouts make it differ); free cash and the risk-free rate are collapsed
+and reached from More actions. *Old and new quote together* is a *was* beside a price that changed that day (the
+online update saves directly, with no review step). Kept against the mockup, so nothing is lost: a fund or share can
+still be valued by its total (folded under *Have the total instead?*), and *Each purchase* shows one purchase in another
+currency, where its pound cost explains the return (BT-12AN). Tests: `tests/test_planner_targets_same_holdings.py`.
 Holdings keeps its tabs (Holdings · Planner · Prices · Currencies). Holding detail shows the value once, the quote in
 its currency beside the units, return labelled *since purchase*, and drops the repeated gain and return rows; a
 missing cost never shows as zero. Prices: one heading, the date in the header, each currency beside its field, old
