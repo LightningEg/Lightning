@@ -8,7 +8,7 @@
 {% if error %}<div class="flash error" role="alert">{{ error|tr(locale) }}</div>{% endif %}
 {% if done is defined %}
 <section class="phone-section"><header class="phone-section-head"><h2>{{ 'Your data is in'|tr(locale) }}</h2></header>
-  <p>{{ '{a} accounts, {c} categories and {e} entries were added.'|tr(locale, a=done.accounts|selectattr('status', 'equalto', 'new')|list|length, c=done.categories|selectattr('status', 'equalto', 'new')|list|length, e=done.entries|selectattr('status', 'equalto', 'new')|list|length) }}</p>
+  {% from "partials/facts.html" import good_line with context %}{{ good_line('{a} accounts, {c} categories and {e} entries were added.'|tr(locale, a=done.accounts|selectattr('status', 'equalto', 'new')|list|length, c=done.categories|selectattr('status', 'equalto', 'new')|list|length, e=done.entries|selectattr('status', 'equalto', 'new')|list|length)) }}
   {% if done.skipped %}<p class="phone-note">{{ '{n} rows could not be placed. They are listed on the Not imported sheet of your file.'|tr(locale, n=done.skipped|length) }}</p>{% endif %}
   <p class="phone-note">{{ 'Your file now holds every code. Keep it: later you can add rows by code or by name, and uploading it again adds nothing twice.'|tr(locale) }}</p>
   <a class="btn primary phone-save" href="/exports/starter/result/{{ token }}">{{ 'Download your workbook with codes'|tr(locale) }}</a><a class="btn phone-save" href="/money/accounts">{{ 'Open Accounts'|tr(locale) }}</a></section>
