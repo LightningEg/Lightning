@@ -40,5 +40,5 @@
     <div class="phone-row"><span>{{ fig.realized_fx_gain.label }}</span><b>{{ gain(other.realized) }}</b></div>
     <div class="phone-row"><span>{{ fig.spread_paid.label }}</span><b>{{ other.spread|money(False, 0) }}</b></div>
   </div></section>{% endif %}
-{% else %}<section class="card phone-card"><p class="phone-note">{{ 'No accounts use another currency yet.'|tr(locale) }}</p><a class="btn primary phone-save" href="/accounts/new">{{ 'Add an account'|tr(locale) }}</a></section>{% endif %}
+{% else %}<section class="card phone-card">{% from "partials/facts.html" import empty_card with context %}{{ empty_card('wallet', 'No accounts use another currency yet.'|tr(locale)) }}<a class="btn primary phone-save" href="/accounts/new">{{ 'Add an account'|tr(locale) }}</a></section>{% endif %}
 {% endblock %}

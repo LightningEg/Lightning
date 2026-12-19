@@ -61,7 +61,7 @@ Audits and reviews of a specific source snapshot. Active work lives in
 | r62 | [Onboarding and error pages on the PC: would a new user like them, and are they easy?](11-phone-ux/r62-onboarding/report.md) | 2026-12-05 | audit | none |
 | r63 | [Google Play rejected version 1344: the crash and the SMS declaration](11-phone-ux/r63-play-rejection-1344/report.md) | 2026-12-11 | audit | 11AE, 11AF |
 | r64 | [The Play build read as a Google reviewer would](11-phone-ux/r64-google-reviewer-audit/report.md) | 2026-12-11 | audit | none |
-| r65 | [Two outside usability reports, checked against the app, and the polish plan](11-phone-ux/r65-usability-blueprint-review/report.md) | 2026-12-18 | review | 11AJ |
+| r65 | [Two outside usability reports, checked against the app, and the polish plan](11-phone-ux/r65-usability-blueprint-review/report.md) | 2026-12-18 | review | none |
 
 
 ## Create and maintain a report

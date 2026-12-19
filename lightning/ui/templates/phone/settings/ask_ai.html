@@ -7,8 +7,7 @@
 {% block heading %}<h1>{{ 'Ask an AI'|tr(locale) }}</h1>{% endblock %}
 {% block content %}
 <section class="phone-section" data-ask-ai>
-  <p class="phone-note">{{ ai_period.start_text }} to {{ ai_period.end_text }} · {{ ai_preview.transactions }} {{ 'transactions'|tr(locale) }}</p>
-  <p class="phone-note">{{ 'One paste for the AI tool you use: your question, Lightning’s words, these dates’ figures, your categories, payees, bills and accounts. Lightning sends nothing.'|tr(locale) }}</p>
+  <p class="phone-note">{{ ai_period.start_text }} to {{ ai_period.end_text }} · {{ ai_preview.transactions }} {{ 'transactions'|tr(locale) }} {% from "phone/partials/tip.html" import tip with context %}{{ tip('One paste for the AI tool you use: your question, Lightning’s words, these dates’ figures, your categories, payees, bills and accounts. Lightning sends nothing.'|tr(locale)) }}</p>
   {{ ask_ai_form({'preset': 'review', 'presets': ai_presets, 'sizes': ai_sizes, 'period': ai_period.key, 'month': ai_month, 'date_from': ai_period.start_text, 'date_to': ai_period.end_text}, phone=true) }}
 </section>
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('ask-ai.js') }}" defer></script>

@@ -38,8 +38,7 @@
 
 {% if not terms %}
 <section class="card phone-card" aria-labelledby="setup-heading">
-  <h2 id="setup-heading" class="phone-card-title">{{ 'Set up your circle'|tr(locale) }}</h2>
-  <p class="phone-note">{{ 'Everyone pays the same instalment each month and one member takes the pot. Saving the terms posts nothing.'|tr(locale) }}</p>
+  <h2 id="setup-heading" class="phone-card-title">{{ 'Set up your circle'|tr(locale) }} {{ tip('Everyone pays the same instalment each month and one member takes the pot. Saving the terms posts nothing.'|tr(locale)) }}</h2>
   {% if error and error_form == 'terms' %}<div class="flash error" role="alert">{{ error|tr(locale) }}</div>{% endif %}
   {{ terms_form('Save terms') }}
 </section>
@@ -51,11 +50,11 @@
     <div class="phone-row"><span>{{ 'Next instalment'|tr(locale) }}</span><b>{% if progress.next_date %}{{ progress.next_date }} · {{ terms.installment|money(False, 0) }}{% else %}{{ 'All recorded'|tr(locale) }}{% endif %}</b></div>
     <div class="phone-row"><span>{{ 'Your turn'|tr(locale) }}</span><b>{{ progress.payout_date }} · {{ terms.payout|money(False, 0) }}{% if progress.payouts %} · {{ 'received'|tr(locale) }}{% endif %}</b></div>
   </div>
-  {% if progress.due_count %}<p class="phone-note">{{ 'Instalments due (not recorded)'|tr(locale) }}: {{ progress.due_count }} · {{ progress.due_amount|money }} {{ account.currency }}</p>{% endif %}
-  {% if progress.payout_due %}<p class="phone-note">{{ 'Payout due to you (not recorded)'|tr(locale) }}: {{ terms.payout|money }} {{ account.currency }} · {{ progress.payout_date }}</p>{% endif %}
+  {% if progress.due_count %}{% from "partials/facts.html" import fact_row, good_line with context %}{{ fact_row(progress.due_amount|money ~ ' ' ~ account.currency, 'Instalments due (not recorded)'|tr(locale) ~ ' · ' ~ progress.due_count, None, 'calendar') }}{% endif %}
+  {% if progress.payout_due %}{% from "partials/facts.html" import fact_row, good_line with context %}{{ fact_row(terms.payout|money ~ ' ' ~ account.currency, 'Payout due to you (not recorded)'|tr(locale) ~ ' · ' ~ progress.payout_date, None, 'wallet') }}{% endif %}
   {% if progress.overdue %}<p class="phone-note">{{ 'An instalment is past its date and not recorded yet.'|tr(locale) }}</p>{% endif %}
   {% if progress.all_recorded and not progress.finished %}<p class="phone-note">{{ 'Everything is recorded, but the balance is not zero. Record the difference, such as a fee, in this account.'|tr(locale) }}</p>{% endif %}
-  {% if progress.finished %}<p class="phone-note">{{ 'This circle is finished. It no longer appears in your forecast.'|tr(locale) }}</p>{% endif %}
+  {% if progress.finished %}{% from "partials/facts.html" import fact_row, good_line with context %}{{ good_line('This circle is finished. It no longer appears in your forecast.'|tr(locale)) }}{% endif %}
 </section>
 
 {% if progress.next_index %}
@@ -81,8 +80,7 @@
 
 {% if not progress.payouts %}
 <section class="card phone-card" id="record-payout" aria-labelledby="payout-heading">
-  <h2 id="payout-heading" class="phone-card-title">{{ 'Record payout'|tr(locale) }}</h2>
-  <p class="phone-note">{{ 'Record it when the pot reaches you. Taking it before you have paid in everything leaves you owing the circle, and that is counted in What you owe.'|tr(locale) }}</p>
+  <h2 id="payout-heading" class="phone-card-title">{{ 'Record payout'|tr(locale) }} {{ tip('Record it when the pot reaches you. Taking it before you have paid in everything leaves you owing the circle, and that is counted in What you owe.'|tr(locale)) }}</h2>
   {% if error and error_form == 'payout' %}<div class="flash error" role="alert">{{ error|tr(locale) }}</div>{% endif %}
   <form method="post" action="/gameya/{{ account.id }}/payout" class="phone-form">
     <div class="field phone-amount"><label for="p-amount">{{ 'Amount'|tr(locale) }} ({{ account.currency }})</label><input id="p-amount" name="amount" value="{{ (prefill.payout_amount)|prefill }}" inputmode="decimal" required enterkeyhint="next"></div>

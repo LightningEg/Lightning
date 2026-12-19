@@ -8,7 +8,7 @@
 {% block heading %}<h1>{{ account.name }}</h1><p class="phone-note">{{ account.currency }} · {{ account.type_label|tr(locale) }}</p>{% endblock %}
 {% block content %}{% set session = request.state.session_token|default('') %}
 {{ hero('In this account'|tr(locale), total, (fig.what_you_own.label ~ ' ' ~ owned|money(False,0)) if held else '', unit=account.currency) }}
-{% if held %}<p class="phone-note">{{ 'Held for others'|tr(locale) }} <bdi class="fig">{{ held|money(False,0) }}</bdi></p>{% endif %}
+{% if held %}{% from "partials/facts.html" import fact_row, empty_card, good_line with context %}{{ fact_row(held|money(False, 0), 'held for others'|tr(locale), '/money-from-others?return_to=/accounts/' ~ account.id, 'people') }}{% endif %}
 <a class="btn primary phone-save" href="/investments/gold/new">{{ 'Add gold'|tr(locale) }}</a>
 <section class="phone-section" id="physical-items" aria-labelledby="pa-items"><header class="phone-section-head"><h2 id="pa-items">{{ 'Physical items'|tr(locale) }}</h2></header>
   <p class="phone-note">{{ 'Value uses matching-karat price per gram or a dated manual valuation.'|tr(locale) }}</p>

@@ -12,6 +12,6 @@
 </div>
 <section class="phone-section" aria-labelledby="views-head"><header class="phone-section-head"><h2 id="views-head">{{ 'Saved views'|tr(locale) }}</h2></header>
   {% if views %}<div class="phone-rows">{% for v in views %}<a class="phone-row" href="/transactions/views/{{ v.id }}/report"><span>{{ v.name }}</span><b>{{ chevron() }}</b></a>{% endfor %}</div>
-  {% else %}<p class="phone-note">{{ 'No saved views yet.'|tr(locale) }} {{ 'Save a filter on Transactions to see it here.'|tr(locale) }}</p>{% endif %}</section>
+  {% else %}{% from "partials/facts.html" import fact_row, empty_card with context %}{{ empty_card('chart', 'No saved views yet.'|tr(locale), 'Save a filter on Transactions to see it here.'|tr(locale), 'Transactions'|tr(locale), '/transactions') }}{% endif %}</section>
 <a class="btn phone-save" href="/exports/all">{{ 'Export all data (CSV or Excel)'|tr(locale) }}</a>
 {% endblock %}

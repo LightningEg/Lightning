@@ -18,7 +18,7 @@
       <a class="btn phone-save" data-popup-open href="/accounts/{{ row.account_id }}/transaction/new?kind=out&amp;{{ q }}">{{ 'Spend for them'|tr(locale) }}</a>{% endif %}
       <a class="btn phone-save" data-popup-open href="/accounts/{{ row.account_id }}/transaction/new?kind=in&amp;notes={{ 'Received to hold'|tr(locale)|urlencode }}&amp;{{ q }}">{{ 'Receive more'|tr(locale) }}</a>
     {% endcall %}{% else %}<div class="phone-row">{{ r }}</div>{% endif %}{% endfor %}</div>
-  {% else %}<p class="phone-note">{{ "No cash is held for others."|tr(locale) }}</p>{% endif %}
+  {% else %}{% from "partials/facts.html" import fact_row, empty_card, good_line with context %}{{ empty_card('people', "No cash is held for others."|tr(locale)) }}{% endif %}
 </section>
 {% if investments %}<section class="phone-section" aria-labelledby="mfo-inv"><header class="phone-section-head"><h2 id="mfo-inv">{{ 'Investments'|tr(locale) }}</h2></header>
   <div class="phone-rows">{% for row in investments %}<div class="phone-row"><span>{{ row.asset_name }}<small>{{ row.owner }} · {{ row.account_name }} · <span>{{ row.units|units_of(row.unit) }}</span></small></span><b><bdi class="fig">{{ row.value|money if row.value is not none else '—' }}</bdi></b></div>{% endfor %}</div></section>
