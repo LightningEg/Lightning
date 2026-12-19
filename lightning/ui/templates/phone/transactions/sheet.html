@@ -42,7 +42,7 @@
 
   <div class="phone-txn-rows">
     {% if not chips %}<a class="phone-txn-line" data-popup-open href="/transactions/{{ txn.id }}/sheet{{ back_q }}{{ sort_q }}&change=1">
-      <span class="phone-txn-line-body"><small>{{ 'Category'|tr(locale) }}</small><b>{% if kind == 'move' %}{{ 'Transfer'|tr(locale) }}{% elif category %}{{ category_path }}{% else %}{{ 'Split'|tr(locale) }}{% endif %}</b></span>
+      <span class="phone-txn-line-body"><small>{{ 'Category'|tr(locale) }}</small><b>{% if kind == 'move' %}{{ 'Transfer'|tr(locale) }}{% elif category %}{{ category.name|tr(locale) }}{% else %}{{ 'Split'|tr(locale) }}{% endif %}</b></span>
       {% if plan %}<span class="phone-txn-line-side{{ ' is-over' if plan.over }}">{% if plan.over %}{{ 'Over by {amt}'|tr(locale, amt=(-plan.left)|amount_role('total')) }}{% else %}{{ '{left} left after this'|tr(locale, left=plan.left|amount_role('total')) }}{% endif %}</span>{% endif %}
       <span class="phone-txn-line-go">{{ chevron() }}</span></a>{% endif %}
     <a class="phone-txn-line" data-popup-open href="{{ edit_url }}">
