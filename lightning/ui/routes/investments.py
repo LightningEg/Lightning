@@ -21,7 +21,6 @@ from urllib.parse import urlencode
 from ..web import container, redirect, render, ui_locale, settled_save
 from ..i18n import currency_label, translate
 from ..date_text import day_text
-from .. import status as page_status
 from ...investments import benchmark as risk_free, events, owned, views as holding_views
 from ...assets.catalog import instruments
 from ..periods import parse_period
