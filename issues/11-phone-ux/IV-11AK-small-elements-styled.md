@@ -8,6 +8,7 @@ model: opus
 status: building
 created: 2026-12-19
 by: Claude
+github: 901
 ---
 
 # Small elements, styled (follows IV-11AJ)
