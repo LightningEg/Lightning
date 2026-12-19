@@ -900,7 +900,7 @@ async def prices(request: Request, error: str = ""):
                      "certificate_href": (f"/deposits/{certificate.terms.account_id}#certificate-{certificate.terms.id}"
                                           if certificate else "/investments/certificate")})
     rows.sort(key=lambda r: (r["held"] is None, r["asset"].name))
-    return render(request, "investments/prices.html", rows=rows, day=day, error=error,
+    return render(request, "investments/prices.html", rows=rows, day=day, error=error, today_iso=fmt_date(today()),
                   pending=c.reevaluations.pending_prices(), market=_followed(c), fails=live_prices.failures(c))
 
 

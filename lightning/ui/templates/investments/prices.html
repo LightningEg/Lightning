@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "partials/macros.html" import page_header with context %}
 {% block title %}Investment prices{% endblock %}
-{% block heading %}{% from "partials/macros.html" import page_title %}{{ page_title('Prices'|tr(locale), page_status.count(pending|length, '1 price is waiting for you.', '{n} prices are waiting for you.', 'Every holding has a price.'), dates=(('Prices today'|tr(locale) if day|day('en') == 'Today' else 'As of {day}'|tr(locale, day=day|day(locale))))) }}{% endblock %}
+{% block heading %}{% from "partials/macros.html" import page_title %}{{ page_title('Prices'|tr(locale), page_status.count(pending|length, '1 price is waiting for you.', '{n} prices are waiting for you.', 'Every holding has a price.')) }}{# C04.6: the day is one chip that opens the date picker #}<form class="phone-as-of prices-as-of" method="get" action="/investments/prices"><label class="phone-chip is-chosen">{{ ('Prices today'|tr(locale) if day|day('en') == 'Today' else 'As of {day}'|tr(locale, day=day|day(locale))) }}<input type="date" data-native-date name="date" value="{{ day }}" max="{{ today_iso }}" aria-label="{{ 'As of'|tr(locale) }}"></label><noscript><button class="btn">{{ 'Show'|tr(locale) }}</button></noscript></form>{% endblock %}
 {# IV-11AJ4: Update prices is the page's main action; the date is in the header and the files sit behind one row. #}
 {% block top_actions %}<form method="post" action="/investments/prices/online"><button class="btn primary" data-busy="Fetching prices…">{{ 'Update prices'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endblock %}
 {% block content %}
@@ -71,6 +71,6 @@
   </table>
   <p class="muted small">{{ 'Quantities and total values cover all accounts, including units held for others.'|tr(locale) }}</p>
   <div class="actions mt-card"><button class="btn primary">{{ 'Save prices'|tr(locale) }}</button><a class="btn" href="/investments">{{ 'Cancel'|tr(locale) }}</a>
-    <details class="price-date"><summary class="muted small">{{ 'Prices for another day'|tr(locale) }}</summary><label for="date" class="sr-only">{{ 'As of'|tr(locale) }}</label><input type="text" id="date" name="date" value="{{ day }}" placeholder="yyyy-mm-dd" inputmode="numeric" autocomplete="off" data-smart-date required> <button class="btn small" formmethod="get" formaction="/investments/prices" formnovalidate>{{ 'Show'|tr(locale) }}</button></details></div>
+<input type="hidden" name="date" value="{{ day }}"></div>
 <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
 {% endblock %}
