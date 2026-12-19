@@ -46,3 +46,39 @@ def test_held_for_others_is_a_fact_row_that_opens_its_page(phone):
     row = re.search(r'<a class="fact-row" href="/money-from-others\?return_to=/money">.*?</a>', html, re.S)
     assert row and re.search(r'<b><bdi class="fig">[\d,]+</bdi></b> held for others', row.group(0))
     assert "Includes" not in row.group(0) and 'class="fact-chevron"' in row.group(0)
+
+
+def test_the_transaction_sheet_names_the_category_alone(phone):
+    html = phone.get("/transactions/7/sheet").text
+    body = html[html.index("<small>Category</small>"):]
+    assert body.split("</b>")[0].endswith("<b>Food &amp; groceries")  # A16: no "L1 › L2"
+
+
+@pytest.fixture(scope="module")
+def pc(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("small_elements_pc")
+    cfg = Credentials("http://127.0.0.1:9865")
+    app = profile_app(cfg, folder / "docs", devices=Devices(folder / "app", port=0))
+    with TestClient(app, base_url=cfg.origin, headers={"Origin": cfg.origin}) as browser:
+        browser.get("/__launch", params={"code": cfg.launch_code})
+        create(browser)
+        page = browser.get("/")
+        browser.post("/sample/mohab-2026", data={"__session": token(page.text, "__session")})
+        yield browser
+
+
+def test_a_sheet_opened_by_its_address_gets_the_page_frame(pc):
+    direct = pc.get("/budget/category/5/sheet", params={"month": "2026-12"}).text
+    head = direct[direct.index('<div class="topbar'):direct.index('<div class="topbar-main">') + 300]
+    assert 'href="/budget?month=2026-12"' in head and "<h1>Food &amp; groceries</h1>" in head
+    assert 'id="app-popup-title"' not in direct  # one title, in the header
+    popup = pc.get("/budget/category/5/sheet", params={"month": "2026-12"}, headers={"X-Lightning-Popup": "1"}).text
+    assert 'id="app-popup-title">Food &amp; groceries</h2>' in popup and "<h1>Food" not in popup
+    assert 'class="btn page-back"' not in popup
+
+
+def test_a_bill_sheet_opened_by_its_address_goes_back_to_recurring(pc):
+    page = pc.get("/plan/recurring").text
+    href = re.search(r'href="(/plan/items/\d+/sheet)[^"]*"', page).group(1)
+    direct = pc.get(href).text
+    assert 'class="btn page-back" href="/plan/recurring"' in direct and 'id="app-popup-title"' not in direct

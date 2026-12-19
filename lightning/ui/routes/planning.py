@@ -626,7 +626,7 @@ async def item_sheet(request: Request, item_id: int):
     paid = [p for p in reversed(payments) if p.status == PaymentStatus.PAID][:3]
     back = str(request.query_params.get("back", "/plan/recurring"))
     back = back if back.startswith("/") and not back.startswith("//") else "/plan/recurring"
-    return render(request, "planning/item_sheet.html", r=row, paid=paid, back=back,
+    return render(request, "planning/item_sheet.html", r=row, paid=paid, back=back, sheet_back=back,
                   late={(p.due_date): p.days_late(day) for p in row["due"]})
 
 
