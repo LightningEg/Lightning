@@ -3177,6 +3177,8 @@ ARABIC_UI = {
     'Where cash is heading': 'النقدية رايحة فين',
     'Each month ahead': 'كل شهر جاي',
     'Estimates: money in, money out, what is left': 'تقديرات الفلوس الداخلة والخارجة والمتبقية',
+    'Nothing planned yet': 'مفيش حاجة متخططة لسه',
+    'Add your salary and bills to see where your cash is heading.': 'أضف مرتبك وفواتيرك عشان تعرف النقدية رايحة فين.',
     'Add your salary and bills to see where your cash is heading. With nothing planned Lightning would only be guessing.': 'أضف مرتبك وفواتيرك عشان تعرف النقدية رايحة فين. من غير خطة، Lightning هيكون بيخمّن بس.',
     'What is promised': 'الالتزامات الجاية',
     'Other than loan payments': 'غير أقساط القروض',
