@@ -2,7 +2,7 @@
 
 Date: 2026-12-18 · Author/reviewer: Claude
 Repository: app · Reviewed commit: dbc7eab469d7523a31119357c5d6e800251232e1
-Code: r65 · Pillar: feel · Status: plan filed as IV-11AJ
+Code: r65 · Pillar: feel · Status: built as IV-11AJ (merged #896–#900); small elements follow in IV-11AK
 
 ## Scope and method
 
