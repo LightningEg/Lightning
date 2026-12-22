@@ -17,6 +17,14 @@ from lightning.core.figures import FIGURES
 from lightning.ui.i18n_system import FULL_MONTHS, MONTHS, SERVER_ONLY, SYSTEM_TEXT, WEEKDAYS
 
 ARABIC_UI = {
+    'Which expenses can I claim?': 'إيه المصاريف اللي أقدر أطالب بيها؟',
+    'By expense category': 'حسب فئة المصروف',
+    'Net spent': 'صافي المصروف',
+    'Record money back': 'سجّل فلوس رجعت',
+    'Record the expense as usual. When money comes back, choose Money in and the same category. You only need a claim to track a specific amount owed.': 'سجّل المصروف عادي. لما الفلوس ترجع، اختار فلوس داخلة ونفس الفئة. اعمل مطالبة بس لو عايز تتابع مبلغ محدد ليك.',
+    'Show optional matches': 'عرض المطابقات الاختيارية',
+    'Dismissed reminders': 'التذكيرات المخفية',
+    'Dismissing a reminder only hides it from To do.': 'إخفاء التذكير بيشيله من قائمة المهام بس.',
     'Spent {date}': 'اتصرفت {date}',
     'Received {date}': 'وصلت {date}',
     'The PC could not finish the hand-back file. Close other copies of Lightning, check free space and retry.': 'الكمبيوتر مقدرش يجهز ملف الإرجاع. اقفل النسخ التانية من Lightning واتأكد من المساحة وجرب تاني.',
@@ -175,7 +183,7 @@ ARABIC_UI = {
     'Connect with an address and code': 'اتصل بعنوان وكود',
     'Set up nearby pairing': 'جهّز الاقتران بالأجهزة القريبة',
     'Set up device editing once to find nearby devices automatically.': 'فعّل التعديل من الأجهزة مرة واحدة عشان تلاقي الأجهزة القريبة تلقائيًا.',
-    'On the device with your profile, open Profile settings, Edit from your devices, then Devices.': 'على الجهاز اللي عليه ملفك، افتح إعدادات الملف، ثم التعديل من أجهزتك، وبعدها الأجهزة.',
+    'On the device with your profile, open Profile settings, Edit on your phone and PC, then Devices.': 'على الجهاز اللي عليه ملفك، افتح إعدادات الملف، ثم التعديل من أجهزتك، وبعدها الأجهزة.',
     'Pair your phone or PC': 'اربط موبايلك أو الكمبيوتر',
     "Budget for {name}: an amount, or a percentage of average monthly income": "ميزانية {name}: مبلغ أو نسبة من متوسط الدخل الشهري",
 
@@ -973,9 +981,9 @@ ARABIC_UI = {
     'Same Wi-Fi; keep this page open. New digits appear after a wrong try.': 'نفس الواي فاي، وسيب الصفحة دي مفتوحة. بعد أي محاولة غلط بيظهر رقمين جداد.',
     'The PC does not find this phone?': 'الكمبيوتر مش لاقي الموبايل ده؟',
     'The PC finds this phone on the same Wi-Fi; you type two digits. It can then borrow your records, edit them and hand them back. One device edits at a time.': 'الكمبيوتر بيلاقي الموبايل ده على نفس الواي فاي، وانت بتكتب رقمين بس. بعدها يقدر يستعير السجل ويعدّله ويرجّعه. جهاز واحد بس بيعدّل في نفس الوقت.',
-    'Edit from your devices': 'التعديل من أجهزتك',
+    'Edit on your phone and PC': 'عدّل من الموبايل والكمبيوتر',
     'On the phone: Profile settings, Devices, Pair a PC. It shows two digits; type them here. The profile then opens here with its own password.': 'على الموبايل: إعدادات الملف، الأجهزة، اربط كمبيوتر. هيعرض رقمين؛ اكتبهم هنا. بعدها الملف بيتفتح هنا بكلمة مروره.',
-    'Using Edit from your devices? Find your phone or PC': 'بتستخدم التعديل من أجهزتك؟ دوّر على موبايلك أو الكمبيوتر',
+    'Using Edit on your phone and PC? Find your phone or PC': 'بتعدّل من الموبايل والكمبيوتر؟ دوّر على موبايلك أو الكمبيوتر',
     'Move {name} to your phone': 'انقل {name} لموبايلك',
     "The phone becomes this profile’s home and this PC borrows it from there. On the phone, open Lightning and choose Bring a profile from your PC. It shows two digits; type them here.": 'الموبايل هيبقى المكان الأساسي للملف ده والكمبيوتر ده هيستعيره منه. على الموبايل افتح Lightning واختار «هات ملف من الكمبيوتر». هيعرض رقمين؛ اكتبهم هنا.',
     'This PC can now borrow your records from the phone, one device editing at a time.': 'الكمبيوتر ده يقدر دلوقتي يستعير السجل من الموبايل، وجهاز واحد بس بيعدّل في نفس الوقت.',
@@ -1601,7 +1609,9 @@ ARABIC_UI = {
     'Bill reserve updated.': 'اتحدّث ربط الفاتورة بالمبلغ المحجوز.',
     'Saved for this bill: {amount} {currency} in {name}.': 'محجوز للفاتورة دي: {amount} {currency} في {name}.',
     'Bill cash already set aside': 'مبلغ الفواتير المحجوز بالفعل',
+    'Bills paid from money kept apart': 'فواتير بتتدفع من الفلوس المحجوزة على جنب',
     'Bills and loan payments from Free cash': 'الفواتير وأقساط القروض من النقدية المتاحة',
+    '{amount} paid from money kept apart': '{amount} بتتدفع من الفلوس المحجوزة على جنب',
     '{amount} already covered by reserves': '{amount} مغطاة بالفعل من المبالغ المحجوزة',
     'Choose an active project reserve.': 'اختيار مبلغ محجوز نشط لهدف.',
     'Choose an active bill or subscription.': 'اختيار فاتورة أو اشتراك نشط.',
@@ -2317,6 +2327,7 @@ ARABIC_UI = {
     'Tick a category to leave it out of the budget, its averages and the forecast.': 'علّم على الفئة عشان تطلّعها من الميزانية ومتوسطاتها والتوقع.',
     'The same as': 'زي',
     # IV-12Q4: Recurring
+    '{amount} a month': '{amount} في الشهر',
     'About {amount} a month': 'حوالي {amount} في الشهر',
     # IV-12Q3: Change limit, Fill this month, Carryover
     'Spent this month': 'المصروف الشهر ده',
@@ -3107,6 +3118,30 @@ ARABIC_UI = {
     'Hold money': 'احتفظ بالفلوس',
     'Type and pick a saved person': 'كتابة واختيار شخص محفوظ',
     'Add investment': 'أضف استثمار',
+    'Add the dollar rate': 'ضيف سعر الدولار',
+    'Add the {currency} rate': 'ضيف سعر {currency}',
+    'Add the missing rates': 'ضيف أسعار الصرف الناقصة',
+    'Add the missing prices': 'ضيف الأسعار الناقصة',
+    'Add a trade': 'سجّل صفقة',
+    'to see this month’s result': 'عشان تشوف نتيجة الشهر ده',
+    'to see the result': 'عشان تشوف النتيجة',
+    'No dollar rate yet, so its {base} value is unknown': 'لسه مفيش سعر للدولار، فقيمته بـ {base} مش معروفة',
+    'No {currency} rate yet, so its {base} value is unknown': 'لسه مفيش سعر {currency}، فقيمته بـ {base} مش معروفة',
+    'A price is missing, so its {base} value is unknown': 'فيه سعر ناقص، فقيمته بـ {base} مش معروفة',
+    'Income this year': 'دخل السنة دي',
+    'More about it': 'تفاصيل أكتر عنه',
+    'Ups and downs, risk, free cash': 'الطلوع والنزول، المخاطرة، الكاش المتاح',
+    'Ups and downs, against the risk-free rate, planning, free cash': 'الطلوع والنزول، مقارنة بالعائد الخالي من المخاطر، التخطيط، الكاش المتاح',
+    'price missing': 'سعر ناقص',
+    'prices missing': 'أسعار ناقصة',
+    'fees, price, held for, notes': 'الرسوم، السعر، لحساب مين، ملاحظات',
+    'price, held for, notes': 'السعر، لحساب مين، ملاحظات',
+    'held for, notes': 'لحساب مين، ملاحظات',
+    'What it is and what you paid': 'هو إيه ودفعت كام',
+    'Not filled in yet': 'لسه متكتبش',
+    'Purchases and sales': 'الشرا والبيع',
+    'What your bank shows': 'اللي بيقوله البنك',
+    'Never checked with the bank': 'متراجعتش مع البنك قبل كده',
     'What is it?': 'إيه هو؟',
     'Stock or fund': 'سهم أو صندوق',
     'Shares and funds you buy through a broker': 'أسهم وصناديق بتشتريها عن طريق شركة سمسرة',
@@ -3706,7 +3741,7 @@ ARABIC_UI = {
     'Add to assigned cash': 'أضف للنقدية المخصصة',
     'Goal still needs': 'المتبقي للهدف',
     'Confirm cash assignments': 'أكد تخصيص النقدية',
-    'Cash available to assign': 'النقدية المتاحة للتخصيص',
+    'Cash to share out': 'فلوس تتوزع',
     'Cash assignments saved.': 'اتحفظ تخصيص النقدية.',
     'No cash to assign.': 'مفيش نقدية للتخصيص.',
     'Turn on cash funding': 'شغّل تخصيص النقدية',
@@ -4743,10 +4778,19 @@ def translate_template(text: str, locale: str = "en") -> str:
     return ARABIC_UI.get(str(text), str(text)) if locale == "ar" else str(text)
 
 
+def _one_of(template: str, values: dict) -> str:
+    """English for a count of one: "{n} days" with n=1 reads "1 day", wherever the sentence is written."""
+    ones = {key for key, value in values.items() if value == 1 or value == "1"}
+    if not ones:
+        return template
+    return _COUNT_NOUN.sub(lambda m: "{%s} %s%s" % (m.group(1), m.group(2), _SINGULARS[m.group(3)])
+                           if m.group(1) in ones else m.group(0), template)
+
+
 def translate(text: str, locale: str = "en", **values: object) -> str:
     value = str(text)
     if locale != "ar":
-        return value.format(**values) if values else value
+        return _one_of(value, values).format(**values) if values else value
     counts = dict(values)
     if values:  # a system name passed in (an asset class, a category) is shown in Arabic; a typed name has no entry
         values = {k: _translate_text(v) if isinstance(v, str) else v for k, v in values.items()}

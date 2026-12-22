@@ -1,50 +1,17 @@
+{# Reimbursements on the phone (IV-11AM3): what the page is for, one button to add, then what is still owed, possible
+   refunds, and what came back. A claim's receipts, dates and actions open under its row. #}
 {% extends "base.html" %}
+{% from "phone/partials/tip.html" import tip with context %}
+{% from "partials/rows.html" import row_icon, name_icon, section_head with context %}
 {% block title %}{{ 'Reimbursements'|tr(locale) }}{% endblock %}
 {% block heading %}<h1>{{ 'Reimbursements'|tr(locale) }}</h1>{% endblock %}
 {% block content %}
 {% import "partials/estimate_date.html" as dates with context %}
-<p class="phone-note">{{ 'Record repayments as Money in using the original expense category. They reduce spending in that category; linking a receipt only tracks what is still owed.'|tr(locale) }}</p>
-{% if error %}<p class="flash error">{{ error|tr(locale) }}</p>{% endif %}
-
-{% if pairs %}<section class="phone-section" aria-labelledby="suggested-pairs">
-  <h2 id="suggested-pairs">{{ 'Possible reimbursement pairs'|tr(locale) }}</h2>
-  <p class="phone-note">{{ 'Same category and currency, within 90 days. Review the expense and receipt before linking.'|tr(locale) }}</p>
-  <div class="phone-rows">{% for pair in pairs %}<div class="phone-row phone-suggest">
-    <span><a href="/transactions/{{ pair.expense_id }}">{{ pair.expense.counterparty or pair.expense.ref }} · {{ pair.expense.date }}</a>
-      <small>{{ pair.category_name|tr(locale) }} · <a href="/transactions/{{ pair.receipt_id }}">{{ pair.receipt.counterparty or pair.receipt.ref }} · {{ pair.receipt.date }}</a>{% if pair.ambiguous %} · {{ 'Several possible matches'|tr(locale) }}{% endif %}</small></span>
-    <b>{{ pair.amount|money }} {{ base }}</b>
-  </div><div class="phone-suggest-actions">
-    {% if pair.claim_id %}<form method="post" action="/reimbursements/{{ pair.claim_id }}/pair">
-      <input type="hidden" name="receipt_id" value="{{ pair.receipt_id }}"><input type="hidden" name="amount" value="{{ (pair.amount)|prefill }}">
-      <button class="phone-quiet">{{ 'Confirm pair'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
-    </form>{% else %}<a class="phone-quiet" href="{{ pair.review_url }}">{{ 'Review pair'|tr(locale) }}</a>{% endif %}
-  </div>{% endfor %}</div>
-</section>{% endif %}
-
-<section class="phone-section" aria-labelledby="new-claim-title"><article class="card phone-card">
-  <h2 id="new-claim-title" class="phone-card-title">{{ 'Add an expense claim'|tr(locale) }}</h2>
-  {% if not expenses %}{% from "partials/facts.html" import fact_row, empty_card, good_line with context %}{{ empty_card('wallet', 'No posted owned expenses are currently available for a claim.'|tr(locale)) }}{% else %}
-  <form method="post" action="/reimbursements" class="phone-form">
-    <div class="field"><label for="claim-expense">{{ 'Expense'|tr(locale) }}</label><select id="claim-expense" name="transaction_id" data-own-picker required>
-      <option value="">{{ 'Choose a posted expense'|tr(locale) }}</option>
-      {% for expense in expenses %}{% set txn = expense.transaction %}<option value="{{ txn.id }}" {{ 'selected' if values.transaction_id == txn.id|string }}>{{ txn.date }} · {{ txn.counterparty or txn.description or txn.ref }} · {{ expense.max_amount|money }} {{ base }}{% if expense.suggested %} · {{ 'Suggested category'|tr(locale) }}{% endif %}</option>{% endfor %}
-    </select></div>
-    <p class="phone-note">{{ 'Category settings only suggest expenses. Claims cannot exceed the original owned expense. Link refunds or repayments explicitly so each receipt reduces the claim once.'|tr(locale) }}</p>
-    <div class="field"><label for="claim-expected">{{ 'Expected reimbursement'|tr(locale) }} ({{ base }})</label><input id="claim-expected" type="text" name="expected" value="{{ values.expected }}" inputmode="decimal" required enterkeyhint="done"></div>
-    <div class="field"><label for="claim-payer">{{ 'Payer'|tr(locale) }}</label><select id="claim-payer" name="payer_id" data-own-picker><option value="">{{ 'Optional'|tr(locale) }}</option>{% for party in counterparties %}<option value="{{ party.id }}" {{ 'selected' if values.payer_id == party.id|string }}>{{ party.name }}</option>{% endfor %}</select></div>
-    <div class="field"><label for="claim-due-date">{{ 'Due date'|tr(locale) }}</label><input id="claim-due-date" type="date" name="due_date" value="{{ values.due_date }}"></div>
-    <button class="btn primary phone-save">{{ 'Create claim'|tr(locale) }}</button>
-    <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
-  </form>
-  {% endif %}
-</article></section>
-
-<section class="phone-section" aria-label="{{ 'Expense claims'|tr(locale) }}">
-  <h2>{{ 'Expense claims'|tr(locale) }}</h2>
-  {% if not claims %}<p class="empty">{{ 'No reimbursement claims yet.'|tr(locale) }}</p>{% else %}
-  {% for claim in claims %}<article class="card phone-card" id="claim-{{ claim.id }}">
-    <h3 class="phone-card-title">{% if claim.expense %}<a href="/transactions/{{ claim.expense.id }}">{{ claim.expense.counterparty or claim.expense.description or claim.expense.ref }}</a>{% else %}{{ 'Expense unavailable'|tr(locale) }}{% endif %}</h3>
-    {% if claim.expense %}<p class="phone-note">{{ claim.expense.ref }} · {{ claim.expense.date }}</p>{% endif %}
+{% macro claim_row(claim) %}{% set who = claim.expense.counterparty or claim.expense.description or claim.expense.ref if claim.expense else 'Expense unavailable'|tr(locale) %}
+  <details class="icon-fold claim-row" id="claim-{{ claim.id }}"{{ ' open' if claim.issues or (pick_receipt and claim.outstanding > 0) }}><summary class="phone-row">{{ name_icon(claim.category_id, who) }}<span>{{ who }}<small>{% if claim.expense %}{{ claim.expense.date }}{% endif %}{% if claim.payer_name %} · {{ claim.payer_name }}{% endif %}</small>
+    <span class="row-meter" aria-hidden="true"><i style="width:{{ '%.0f'|format(claim.meter.width) }}%"></i></span><small>{{ '{a} of {b} came back'|tr(locale, a=claim.received|money(False, 0), b=claim.expected|money(False, 0)) }}</small></span><b>{{ chevron() }}</b></summary>
+  <div class="claim-body">
+    {% if claim.expense %}<p class="phone-note"><a href="/transactions/{{ claim.expense.id }}">{{ claim.expense.ref }}</a> · {{ claim.expense.date }}</p>{% endif %}
     <div class="phone-rows">
       <div class="phone-row"><span>{{ 'Payer'|tr(locale) }}</span><b>{{ claim.payer_name or '—' }}</b></div>
       <div class="phone-row"><span>{{ 'Due date'|tr(locale) }}</span><b>{{ claim.due_date or '—' }}</b></div>
@@ -55,20 +22,51 @@
     </div>
     {% if claim.issues %}<p class="flash">{% for issue in claim.issues %}{{ issue|tr(locale) }}{% if not loop.last %}<br>{% endif %}{% endfor %}</p>{% endif %}
 {% if claim.record_receipt_url %}<p><a class="phone-quiet" data-popup-open href="{{ claim.record_receipt_url }}">{{ 'Record repayment in the same category'|tr(locale) }}</a><small class="phone-note">{{ 'Use this only if the repayment is not recorded yet. Otherwise link its existing receipt.'|tr(locale) }}</small></p>{% endif %}
-    <h4>{{ 'Receipts'|tr(locale) }}</h4>
+    <h3>{{ 'Receipts'|tr(locale) }}</h3>
     {% for receipt in claim.receipts %}<div class="phone-row"><span>{% if receipt.receipt_id %}<a href="/transactions/{{ receipt.receipt_id }}">{{ receipt.ref or ('Receipt ' ~ receipt.receipt_id) }}</a>{% else %}{{ 'Deleted receipt'|tr(locale) }}{% endif %}<small>{{ receipt.counted|money }} {{ base }}{% if receipt.issue %} · {{ receipt.issue|tr(locale) }}{% endif %}</small></span>{% if claim.expense and not claim.paid_for_work %}<details class="phone-more"><summary>{{ 'Estimate date'|tr(locale) }} · {{ (receipt.estimate_date_override or claim.automatic_date)|day(locale) }}</summary>
         <form method="post" action="/reimbursements/receipts/{{ receipt.id }}/estimate-date">{{ dates.field(receipt.estimate_date_override, claim.automatic_date) }}
           <button class="btn small">{{ 'Save'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
         </form></details>{% endif %}<form method="post" action="/reimbursements/{{ claim.id }}/receipts/{{ receipt.id }}/unlink"><button class="btn small">{{ 'Unlink'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form></div>{% else %}<p class="phone-note">{{ 'No receipts linked'|tr(locale) }}</p>{% endfor %}
     {% if receipts and claim.outstanding > 0 and not claim.issues %}<form method="post" action="/reimbursements/{{ claim.id }}/receipts" class="phone-form">
-      <div class="field"><label for="receipt-{{ claim.id }}">{{ 'Link a receipt'|tr(locale) }}</label><select id="receipt-{{ claim.id }}" name="receipt_id" data-own-picker required><option value="">{{ 'Choose an owned inflow'|tr(locale) }}</option>{% for receipt in receipts %}{% set txn = receipt.transaction %}<option value="{{ txn.id }}">{{ txn.date }} · {{ txn.counterparty or txn.description or txn.ref }} · {{ receipt.amount|money }} {{ base }}</option>{% endfor %}</select></div>
-      <div class="field"><label for="receipt-amount-{{ claim.id }}">{{ 'Receipt amount'|tr(locale) }} ({{ base }})</label><input id="receipt-amount-{{ claim.id }}" type="text" name="amount" inputmode="decimal" value="{{ claim.outstanding|money(False, 2) }}" required enterkeyhint="done"></div>
+      <div class="field"><label for="receipt-{{ claim.id }}">{{ 'Link a receipt'|tr(locale) }}</label><select id="receipt-{{ claim.id }}" name="receipt_id" data-own-picker required><option value="">{{ 'Choose an owned inflow'|tr(locale) }}</option>{% for receipt in receipts %}{% set txn = receipt.transaction %}<option value="{{ txn.id }}" {{ 'selected' if pick_receipt == txn.id|string }}>{{ txn.date }} · {{ txn.counterparty or txn.description or txn.ref }} · {{ receipt.amount|money }} {{ base }}</option>{% endfor %}</select></div>
+      {% set picked = receipts|selectattr('transaction.id', 'equalto', pick_receipt|int)|list %}
+      <div class="field"><label for="receipt-amount-{{ claim.id }}">{{ 'Receipt amount'|tr(locale) }} ({{ base }})</label><input id="receipt-amount-{{ claim.id }}" type="text" name="amount" inputmode="decimal" value="{{ ([claim.outstanding, picked[0].amount]|min if picked else claim.outstanding)|money(False, 2) }}" required enterkeyhint="done"></div>
       {% if not claim.paid_for_work %}{{ dates.options(none, claim.automatic_date) }}{% endif %}
-          <button class="btn primary">{{ 'Link receipt'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
+          <button class="btn primary phone-save">{{ 'Link receipt'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
     </form>{% endif %}
     {% include "partials/work_claim_actions.html" %}
-        <form method="post" action="/reimbursements/{{ claim.id }}/delete" data-confirm-delete="{{ 'Delete this claim and its receipt links?'|tr(locale) }}"><button class="btn danger">{{ 'Delete claim'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
-  </article>{% endfor %}
+        <form method="post" action="/reimbursements/{{ claim.id }}/delete" data-confirm-delete="{{ 'Delete this claim and its receipt links?'|tr(locale) }}"><button class="btn danger phone-save">{{ 'Delete claim'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
+  </div></details>{% endmacro %}
+{% if error %}<p class="flash error">{{ error|tr(locale) }}</p>{% endif %}
+<section class="phone-section"><div class="phone-row">{{ row_icon('people') }}<span>{{ 'Paid for someone?'|tr(locale) }}<small>{{ 'Track what they still owe you.'|tr(locale) }} {{ tip('Record repayments as Money in using the original expense category. They reduce spending in that category; linking a receipt only tracks what is still owed.'|tr(locale)) }}</small></span></div></section>
+<details class="open-form" id="new-claim"{{ ' open' if error or values.transaction_id }}><summary class="btn primary phone-save"><span aria-hidden="true">+</span> {{ 'Add money you’re owed'|tr(locale) }}</summary>
+<section class="phone-section" aria-labelledby="new-claim-title"><h2 id="new-claim-title">{{ 'Money you’re owed'|tr(locale) }}</h2>
+  {% if not expenses %}{% from "partials/facts.html" import fact_row, empty_card, good_line with context %}{{ empty_card('wallet', 'No posted owned expenses are currently available for a claim.'|tr(locale)) }}{% else %}
+  <form method="post" action="/reimbursements" class="phone-form">
+    <div class="field"><label for="claim-expense">{{ 'What you paid for'|tr(locale) }}</label><select id="claim-expense" name="transaction_id" data-own-picker required>
+      <option value="">{{ 'Choose a posted expense'|tr(locale) }}</option>
+      {% for expense in expenses %}{% set txn = expense.transaction %}<option value="{{ txn.id }}" {{ 'selected' if values.transaction_id == txn.id|string }}>{{ txn.date }} · {{ txn.counterparty or txn.description or txn.ref }} · {{ expense.max_amount|money }} {{ base }}{% if expense.suggested %} · {{ 'Suggested category'|tr(locale) }}{% endif %}</option>{% endfor %}
+    </select></div>
+    <div class="field"><label for="claim-expected">{{ 'How much they owe you'|tr(locale) }} ({{ base }}) {{ tip('Category settings only suggest expenses. Claims cannot exceed the original owned expense. Link refunds or repayments explicitly so each receipt reduces the claim once.'|tr(locale)) }}</label><input id="claim-expected" type="text" name="expected" value="{{ values.expected }}" inputmode="decimal" required enterkeyhint="done"></div>
+    <div class="field"><label for="claim-payer">{{ 'Who owes you'|tr(locale) }}</label><select id="claim-payer" name="payer_id" data-own-picker><option value="">{{ 'Optional'|tr(locale) }}</option>{% for party in counterparties %}<option value="{{ party.id }}" {{ 'selected' if values.payer_id == party.id|string }}>{{ party.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="claim-due-date">{{ 'Due date'|tr(locale) }}</label><input id="claim-due-date" type="date" name="due_date" value="{{ values.due_date }}"></div>
+    <button class="btn primary phone-save">{{ 'Save'|tr(locale) }}</button>
+    <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
+  </form>
   {% endif %}
-</section>
+</section></details>
+<section class="phone-section" aria-labelledby="claims-waiting">{{ section_head('claims-waiting', 'Waiting to come back'|tr(locale), ('{amt} {cur} is owed to you'|tr(locale, amt=owed|money(False, 0), cur=base)) if waiting else 'Nothing is owed to you'|tr(locale), 'clock') }}
+  {% if waiting %}<div class="phone-rows">{% for claim in waiting %}{{ claim_row(claim) }}{% endfor %}</div>{% else %}<p class="phone-note">{{ 'New ones show here with how much has come back.'|tr(locale) }}</p>{% endif %}</section>
+{% if pairs %}<section class="phone-section" aria-labelledby="suggested-pairs">{{ section_head('suggested-pairs', 'Is this a refund?'|tr(locale), 'Same category, within 90 days'|tr(locale), 'swap') }}
+  <div class="phone-rows">{% for pair in pairs %}{% set who = pair.expense.counterparty or pair.expense.ref %}<div class="phone-row">{{ name_icon(pair.category_id, who) }}<span>{{ who }}
+      <small><b><bdi class="fig">{{ pair.amount|money(False, 0) }}</bdi></b> · {{ 'Paid'|tr(locale) }} <a href="/transactions/{{ pair.expense_id }}">{{ pair.expense.date|day(locale) }}</a> · {{ 'Came back'|tr(locale) }} <a href="/transactions/{{ pair.receipt_id }}">{{ pair.receipt.date|day(locale) }}</a>{% if pair.receipt.counterparty and pair.receipt.counterparty != who %} · {{ pair.receipt.counterparty }}{% endif %}{% if pair.ambiguous %} · {{ 'Several possible matches'|tr(locale) }}{% endif %}</small></span>
+    {% if pair.claim_id %}<form method="post" action="/reimbursements/{{ pair.claim_id }}/pair"><input type="hidden" name="receipt_id" value="{{ pair.receipt_id }}"><input type="hidden" name="amount" value="{{ (pair.amount)|prefill }}"><button class="row-act is-main">{{ 'Yes, link it'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% else %}<a class="row-act is-main" href="{{ pair.review_url }}">{{ 'Check'|tr(locale) }}</a>{% endif %}</div>{% endfor %}</div>
+</section>{% endif %}
+{% if recoveries %}<section class="phone-section" aria-labelledby="recovery-totals">{{ section_head('recovery-totals', 'By expense category'|tr(locale), 'All time'|tr(locale), 'pie') }}
+  <div class="phone-rows">{% for row in recoveries %}<div class="phone-row">{{ name_icon(row.category_id, row.name|tr(locale)) }}<span>{{ row.name|tr(locale) }}
+      <small>{% if row.group %}{{ row.group|tr(locale) }} · {% endif %}{{ '{a} of {b} came back'|tr(locale, a=row.returned|money(False, 0), b=row.paid|money(False, 0)) }}</small></span>
+    {% if row.active %}<a class="row-act recovery-add" data-popup-open aria-label="{{ 'Record money back'|tr(locale) }}: {{ row.category_name|tr(locale) }}" href="/accounts/add-transaction?kind=in&amp;category_id={{ row.category_id }}&amp;return_to=%2Freimbursements">{{ 'Record'|tr(locale) }}</a>{% endif %}</div>{% endfor %}</div>
+</section>{% endif %}
+{% if paid_back %}<section class="phone-section" aria-labelledby="claims-done">{{ section_head('claims-done', 'Paid back'|tr(locale), ('1 finished' if paid_back|length == 1 else '{n} finished')|tr(locale, n=paid_back|length), 'check') }}
+  <div class="phone-rows">{% for claim in paid_back %}{{ claim_row(claim) }}{% endfor %}</div></section>{% endif %}
 {% endblock %}

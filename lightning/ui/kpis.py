@@ -37,8 +37,9 @@ def chip(text: str, tone: str = "quiet", arrow: str | None = None) -> dict:
     return {"text": text, "tone": tone, "arrow": arrow}
 
 
-def compare(text: str, figure: str = "", tone: str = "plain") -> dict:
-    return {"figure": figure, "tone": tone, "text": text}
+def compare(text: str, figure: str = "", tone: str = "plain", action: str = "", href: str = "") -> dict:
+    """``action`` with ``href`` is a link before the words: what to do when there is nothing to compare yet."""
+    return {"figure": figure, "tone": tone, "text": text, "action": action, "href": href}
 
 
 def line(text: str = "", action: str = "", href: str = "", popup: bool = False) -> dict:
@@ -140,7 +141,7 @@ def budget_month(e, *, over: list[dict], check, raise_offer: dict | None, move: 
         # the printed equation; the figures come from EverydayBudget, nothing is added up here.
         left_compare = compare(f"of {fmt(e.planned, 0)} planned")
         pair = {"key": "everyday-left", "fig": "everyday_left", "label": figure_label("everyday_left"),
-                "value": e.everyday_left, "working": e.everyday_left_working, "tip": PAIR_TIP, "kind": "money", "signed": False, "tone": "in",
+                "value": e.everyday_left, "working": e.everyday_left_working(), "tip": PAIR_TIP, "kind": "money", "signed": False, "tone": "in",
                 "compare": (compare(f"about {fmt(e.per_day, 0)} a day for {counted(e.days_left, 'day', 'days')}")
                             if e.everyday_left > 0 else compare("bills take the rest"))}
         left_line = line(f"{fmt(e.left, 0)} − {fmt(e.bills_to_pay, 0)} bills still to pay = {fmt(e.everyday_left, 0)}")
@@ -244,7 +245,7 @@ def cash_plan(f, *, day: date, before: list, late: list, gameya: tuple = (), lat
     else:
         safe_compare = compare("No free cash today")
     saving = f.taken_off(*(figure_label(k) for k in ("saving_for_goals", "emergency_top_up", "savings_target_rest")))
-    due = f.taken_off(figure_label("bills_and_loans_before_payday"), figure_label("bill_reserve_coverage"),
+    due = f.taken_off(figure_label("bills_and_loans_before_payday"), figure_label("bill_reserve_coverage"), figure_label("kept_apart_bills"),
                       "Gam'eya instalments before next income")
     cards = [card(figure_label("safe_to_spend"), f.safe_to_spend, safe_compare, tone="hold" if f.safe_to_spend >= 0 else "over",
                   key="safe", chip_=chip("today"),
@@ -483,7 +484,7 @@ def recurring(*, monthly_out: Decimal, fixed, limit: Decimal | None, band: str |
     and what is due now. ``fixed`` is FinancialHealth's fixed_costs_to_income ratio."""
     # the period is the chip (A08.1), not a line under the card that says only "a month"
     cards = [card("Bills and subscriptions", monthly_out, compare(f"{fmt(a_year(monthly_out), 0)} a year"), tone="out",
-                  chip_=chip("a month"), href="#recurring-totals", key="bills")]
+                  chip_=chip("a month"), href="#recurring-list", key="bills")]
     pct = fixed.percent
     text, tone = _BAND_CHIP.get(band, ("", "quiet"))
     cards.append(card(figure_label(fixed.key), pct,
@@ -531,7 +532,7 @@ def currencies(totals: dict, *, start: str, end: str) -> list[dict]:
 
 # ── Fund your payday plan (IV-12Q1) ───────────────────────────────────────────────────────────────────────────
 def payday(allocation: dict) -> tuple[dict, dict | None]:
-    """The Lead (Cash available to assign, against what stays unassigned) and the bar that splits it in four."""
+    """The Lead (Cash to share out, against what stays unassigned) and the bar that splits it in four."""
     pr = allocation["proposal"]
     available, left = pr["available_before"], pr["unassigned"]
     if available is None:

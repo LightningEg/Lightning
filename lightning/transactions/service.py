@@ -17,7 +17,7 @@ from lightning.assets.service import AssetService
 from lightning.categories.domain import Direction, Movement
 from lightning.categories.service import CategoryService
 from lightning.counterparties import CounterpartyService
-from lightning.core.dates import fmt_date, parse_date, today
+from lightning.core.dates import entry_date, fmt_date, parse_date, today
 from lightning.core.errors import LightningError, NotFoundError, ValidationError
 from lightning.core.ledger import Effect, PostingLine, split_line_e6, validate_posting
 from lightning.core.money import ONE, ZERO, check_places, fmt, from_e6, to_decimal, to_e6
@@ -26,7 +26,7 @@ from lightning.database.audit import AuditLog
 from lightning.database.connection import Database
 from lightning.fx import MISSING_DAYS, rate_for
 
-from . import conversion, search, submissions
+from . import conversion, known_balance, search, submissions
 from .balances import BalanceChecks
 from .domain import Transaction, TxnFilter, TxnSource, TxnStatus, TxnSummary
 from .repository import TransactionRepository
@@ -70,36 +70,44 @@ class TransactionService:
     # ======================================================================
     def record_inflow(self, date: str, account_id: int, amount, category_id: int, description: str = "",
                       counterparty: str = "", notes: str = "", source: TxnSource = TxnSource.MANUAL,
-                      allow_system_category: bool = False, owner_id: int | None = None) -> Transaction:
-        """Money in: salary, interest, a gift. Money back in an expense category is a refund."""
+                      allow_system_category: bool = False, owner_id: int | None = None,
+                      allow_archived_category: bool = False) -> Transaction:
+        """Money in: salary, interest, a gift. Money back in an expense category is a refund.
+        ``allow_archived_category``: a bill, loan or balance check set up before its category was archived."""
         category = self.categories.get(category_id) if category_id is not None else None
         if category is not None and category.movement == Movement.OUTFLOW and not category.is_system:
             # The register and import already record it this way; the account form now does too.
             return self.record_refund(date, account_id, amount, category_id, description=description,
                                       counterparty=counterparty, notes=notes, source=source, owner_id=owner_id)
-        day, lines = self._money_lines(Movement.INFLOW, date, account_id, amount, category_id, allow_system_category)
+        day, lines = self._money_lines(Movement.INFLOW, date, account_id, amount, category_id, allow_system_category,
+                                       allow_archived_category)
         lines = [replace(line, owner_id=owner_id) for line in lines]
         return self._create(DocType.IN, day, lines, description, counterparty, notes, source)
 
     def record_outflow(self, date: str, account_id: int, amount, category_id: int, description: str = "",
                        counterparty: str = "", notes: str = "", source: TxnSource = TxnSource.MANUAL,
-                       allow_system_category: bool = False, owner_id: int | None = None) -> Transaction:
-        """Money out: groceries, fees, tax. On a credit card this increases what you owe."""
-        day, lines = self._money_lines(Movement.OUTFLOW, date, account_id, amount, category_id, allow_system_category)
+                       allow_system_category: bool = False, owner_id: int | None = None,
+                       allow_archived_category: bool = False) -> Transaction:
+        """Money out: groceries, fees, tax. On a credit card this increases what you owe.
+        ``allow_archived_category``: as in record_inflow."""
+        day, lines = self._money_lines(Movement.OUTFLOW, date, account_id, amount, category_id, allow_system_category,
+                                       allow_archived_category)
         lines = [replace(line, owner_id=owner_id) for line in lines]
         return self._create(DocType.OUT, day, lines, description, counterparty, notes, source)
 
     def record_refund(self, date: str, account_id: int, amount, category_id: int, description: str = "",
                       counterparty: str = "", notes: str = "", source: TxnSource = TxnSource.MANUAL,
-                      owner_id: int | None = None) -> Transaction:
-        """Money returned for a purchase; record it against the original expense category."""
+                      owner_id: int | None = None, allow_archived_category: bool = False) -> Transaction:
+        """Money returned for a purchase; record it against the original expense category.
+        ``allow_archived_category``: the refund names a purchase whose category was archived since."""
         account = self.accounts.require_usable(account_id)
         self._refuse_physical_asset(account)
         day = self._check_date(date)
         asset = self.assets.cash_asset(account.currency)
         value = self._positive_amount(amount, asset.quantity_decimals)
         category_obj = self.categories.get(category_id)
-        category = self.categories.require(category_id, Movement.OUTFLOW, allow_system=category_obj.is_system)
+        category = self.categories.require(category_id, Movement.OUTFLOW, allow_system=category_obj.is_system,
+                                           allow_inactive=allow_archived_category)
         if category.movement != Movement.OUTFLOW:
             raise ValidationError("Choose an expense category for a refund.", "category")
         if category.code == "EXP.SYSTEM.CUSTODY":
@@ -205,9 +213,10 @@ class TransactionService:
         day = self._check_date(date)
         cash = self.assets.cash_asset(account.currency)
         value = self._positive_amount(amount, cash.quantity_decimals)
-        category = self.categories.require(category_id, Movement.OUTFLOW)
+        category = self.categories.require(category_id, Movement.OUTFLOW, allow_inactive=txn_id is not None
+                                           and self._already_in(self.get(txn_id), category_id))
         if category.code == "EXP.SYSTEM.CUSTODY":
-            raise ValidationError("Choose the expense category Dad paid for.", "category")
+            raise ValidationError(f"Choose the expense category {person['name']} paid for.", "category")
         custody = self.categories.get_by_code("EXP.SYSTEM.CUSTODY")
         lines = [
             PostingLine.cash(account.id, cash.id, -value, Effect.OUTFLOW, category.id,
@@ -421,7 +430,8 @@ class TransactionService:
         asset = self.assets.cash_asset(account.currency)
         value = self._positive_amount(amount, asset.quantity_decimals)
         category_obj = self.categories.get(category_id)
-        category = self.categories.require(category_id, Movement.OUTFLOW, allow_system=category_obj.is_system)
+        category = self.categories.require(category_id, Movement.OUTFLOW, allow_system=category_obj.is_system,
+                                           allow_inactive=self._already_in(current, category_id))
         if category.movement != Movement.OUTFLOW:
             raise ValidationError("Choose an expense category for a refund.", "category")
         if category.code == "EXP.SYSTEM.CUSTODY":
@@ -617,13 +627,16 @@ class TransactionService:
         Called by the workflow layer when an account is opened or edited.
         """
         account = self.accounts.get(account_id)
-        day = parse_date(date, "opening_date")
+        day = entry_date(date, "opening_date")
         asset = self.assets.cash_asset(account.currency)
         amount = check_places(to_decimal(amount, "opening_balance"), asset.quantity_decimals, "opening_balance")
         existing_id = self.repo.opening_txn_id(account_id)  # the cash opening balance
         with self.db.transaction():
             if amount == ZERO:
                 if existing_id:
+                    current = self.get(existing_id)
+                    if known_balance.remembers(current) and self.opening_balance(account_id) == ZERO:
+                        return current  # nothing typed anew: the account starts at nothing and keeps the typed balance
                     self.void(existing_id, "Opening balance set to zero")
                 return None
             lines = [PostingLine.cash(account.id, asset.id, amount, Effect.OPENING,
@@ -631,6 +644,11 @@ class TransactionService:
             validate_posting(lines)  # _create/_update check owner balances, excluding the opening being replaced
             if existing_id:
                 current = self.get(existing_id)
+                if (current.date, self.opening_balance(account_id)) == (fmt_date(day), amount) \
+                        and all(ln.owner_id == owner_id for ln in current.lines):
+                    lines = list(current.lines)  # nothing typed anew: what known_balance remembers stays
+                elif known_balance.remembers(current):
+                    return known_balance.retype(self, current, account_id, amount, fmt_date(day), lines)
                 return self._update(current, day, lines, current.description, "", current.notes)
             return self._create(DocType.OPN, day, lines, f"Opening balance — {account.name}", "", "",
                                 TxnSource.SYSTEM)
@@ -658,12 +676,17 @@ class TransactionService:
             raise ValidationError("This cost is split with others; change it from the split itself.")
         movement = Movement.INFLOW if current.type == DocType.IN else Movement.OUTFLOW
         category = self.categories.get(category_id)
-        unchanged_category = any(line.category_id == category_id for line in current.lines)
+        unchanged_category = self._already_in(current, category_id)
         day, lines = self._money_lines(movement, date, account_id, amount, category_id,
                                        allow_system_category=category.is_system,
                                        allow_inactive_category=unchanged_category)
         lines = [replace(line, owner_id=owner_id) for line in lines]
         return self._update(current, day, lines, description, counterparty, notes)
+
+    @staticmethod
+    def _already_in(txn: Transaction, category_id: int) -> bool:
+        """An edit may keep the category the entry already has, even archived since; only a new choice must be active."""
+        return any(line.category_id == category_id for line in txn.lines)
 
     def update_metadata(self, txn_id: int, date: str, counterparty: str = "", notes: str = "") -> Transaction:
         """Edit transaction details without rebuilding or changing its ledger lines."""
@@ -735,7 +758,8 @@ class TransactionService:
             amount = check_places(to_decimal(raw_amount, "split_amount"), asset.quantity_decimals, "split_amount")
             if amount <= ZERO:
                 raise ValidationError("Each split amount must be greater than zero.", "split_amount")
-            category = self.categories.require(category_id, Movement.OUTFLOW)
+            category = self.categories.require(category_id, Movement.OUTFLOW,
+                                               allow_inactive=self._already_in(current, category_id))
             if category.movement != Movement.OUTFLOW:
                 raise ValidationError("Choose an expense category for each split row.", "split_category_id")
             if category.code == "EXP.SYSTEM.CUSTODY":
@@ -815,6 +839,7 @@ class TransactionService:
             return t
         with self.db.transaction():
             self.repo.set_status(t.id, TxnStatus.VOID)
+            self._keep_known_balances(t)
             custody_keys = self._affected_owner_keys(t.lines, force_brokerage_cash=t.type == DocType.BUY,
                                                       validate_all_cash=self._is_ownership_transaction(t))
             if custody_keys:
@@ -848,6 +873,7 @@ class TransactionService:
                         self.db.execute("UPDATE reevaluation_periods SET source_hash='' WHERE date>"
                                         "(SELECT date FROM reevaluation_periods WHERE id=?)", (post["period_id"],))
                 self.repo.set_status(txn.id, TxnStatus.VOID)
+                self._keep_known_balances(txn)
                 self.audit.record("transaction", txn.id, "void", f"Deleted by user: {txn.ref}")
             custody_keys = {key for txn in pending
                             for key in self._affected_owner_keys(txn.lines, force_brokerage_cash=txn.type == DocType.BUY,
@@ -896,6 +922,7 @@ class TransactionService:
                                              force_brokerage_cash=t.type == DocType.BUY)
             self._refuse_cash_below_zero(t.lines, t.date, t)
             self.repo.set_status(t.id, TxnStatus.POSTED)
+            self._keep_known_balances(t)
             self._check_holdings(t.lines)
             self.check_reserve_links([t.id])
             self.audit.record("transaction", t.id, "restore", f"Restored {t.ref}")
@@ -1133,7 +1160,20 @@ class TransactionService:
                 header.counterparty = canonical["name"]
             txn_id = self.repo.insert(header, lines, canonical["id"] if canonical else None)
             self._check_holdings(lines)
+            if doc_type != DocType.OPN:
+                known_balance.hold_all(self, lines)
         return self.get(txn_id)
+
+    def _keep_known_balances(self, txn: Transaction) -> None:
+        if txn.type != DocType.OPN:
+            known_balance.hold_all(self, txn.lines)
+
+    def keep_balances_known_before(self, txn_ids: list[int]) -> None:
+        """Entries just read from bank SMS: an account whose starting balance is newer than one of them already had it
+        taken off, so its balance stays and the starting balance moves (lightning/transactions/known_balance.py)."""
+        lines = [line for txn_id in txn_ids for line in self.get(txn_id).lines]
+        for account_id in sorted({line.account_id for line in lines}):
+            known_balance.hold(self, account_id, saved=tuple(txn_ids))
 
     @staticmethod
     def _same_posting(current: Transaction, day, lines) -> bool:
@@ -1169,7 +1209,9 @@ class TransactionService:
             raise ValidationError("Reopen this loan payment before changing its amount, date, account or category.")
 
     def _update(self, current: Transaction, day, lines: list[PostingLine], description: str, counterparty: str,
-                notes: str, validate_all_cash: bool = False) -> Transaction:
+                notes: str, validate_all_cash: bool = False, moves_history: bool = False) -> Transaction:
+        """``moves_history``: a starting balance moved by known_balance. Days before the typed one may lack messages, so
+        they are not held to "never below zero", as any imported history; the typed day onwards does not change."""
         with self.db.transaction():
             self._check_line_identity(lines)
             self._refuse_linked_loan_edit(current, day, lines)
@@ -1181,7 +1223,8 @@ class TransactionService:
                                          extra_keys=self._affected_owner_keys(current.lines + list(lines),
                                              force_brokerage_cash=current.type == DocType.BUY,
                                              validate_all_cash=validate_all_cash))
-            self._refuse_cash_below_zero(lines, day, current)
+            if not moves_history:
+                self._refuse_cash_below_zero(lines, day, current)
             updated = replace(
                 current, date=fmt_date(day), description=(description or "").strip(),
                 counterparty=(counterparty or "").strip(), notes=(notes or "").strip(),
@@ -1207,6 +1250,8 @@ class TransactionService:
                         if same_posting and old["cleared"]:
                             self.db.execute("UPDATE ledger_entries SET cleared=1 WHERE id=?", (new["id"],))
             self._check_holdings(list(current.lines) + list(lines))
+            if current.type != DocType.OPN:
+                known_balance.hold_all(self, list(current.lines) + list(lines))
             after = self.get(current.id)
             self.audit.record("transaction", current.id, "edit", f"Edited {current.ref}",
                               before=self._snapshot(current), after=self._snapshot(after))
@@ -1301,7 +1346,7 @@ class TransactionService:
                 raise ValidationError(f"{label} has already paid you its pot.")
 
     def _check_date(self, date: str):
-        day = parse_date(date)
+        day = entry_date(date)
         if day > today():
             raise ValidationError(
                 f"{fmt_date(day)} is in the future. Record transactions on or after the day they happen.", "date")

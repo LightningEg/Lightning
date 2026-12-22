@@ -21,7 +21,7 @@ no alternative method". Owner, 2026-12-11: fix it and resubmit with the crash fi
 | What is read | With permission, the phone queries supported financial sender IDs and short codes only. The main import starts with 30 days and checks again on Home, Catch up and From SMS. The sender list is in `lightning/sms_imports.py`. The importer filters authentication messages and promotions before review and sync. |
 | Where it goes | Financial messages are processed in the encrypted local profile. If the user pairs a PC, financial message text can sync to it over an encrypted connection. |
 | When it is asked | After the disclosure, when the user taps **Allow reading SMS** in setup or From SMS. |
-| Instructions for the reviewer | Open Lightning › *Create a profile* (any name and password). Setup's last step, *Make this phone quick*, offers **Allow reading SMS**; if setup is skipped, the welcome page's **Read your bank SMS** opens From SMS (so does long-pressing the app icon › Bank SMS). The disclosure is the first thing shown; tap **Allow reading SMS**, then Allow. Messages from a bank's name or short code then appear under *To check*; the reviewer's phone may have none, which is why the video shows real ones. |
+| Instructions for the reviewer | Open Lightning › *Create a profile* (any name and password). Setup's last step, *Make this phone quick*, offers **Allow reading SMS**; if setup is skipped, the welcome page's **Read your bank SMS** opens From SMS (so does long-pressing the app icon › Bank SMS). The disclosure is the first thing shown; tap **Allow reading SMS**, then Allow. Messages from a bank's name or short code then appear in the *to check* list; the reviewer's phone may have none, which is why the video shows real ones. |
 
 The disclosure on screen (English; Arabic in `lightning/ui/i18n*`):
 
@@ -39,8 +39,8 @@ pasting it in the Console. No narration needed; a caption per step helps.
    the disclosure (3 s): what is read and why comes before any system question.
 3. **Allow.** Tap **Allow reading SMS**; Android's own question appears; tap Allow.
 4. **The feature working.** Finish setup, then open From SMS (long-press the app icon › Bank SMS, or Money ›
-   Settings › Bank messages). The bank messages appear under *To check*: answer "Which account is each card?", tap
-   **Review**, save one, then show that transaction in Activity and in the budget.
+   Settings › Bank messages). The bank messages appear as one list, *to check*: tap one, choose which account the
+   card is and a category, tap **Save, next**, then show that transaction in Activity and in the budget.
 5. **A new message (if possible).** Pay a small amount by card, or wait for the next bank SMS; reopen From SMS: it
    appears without any typing.
 6. **Saying no.** In Android's settings take the SMS permission away; back in Lightning, From SMS shows the disclosure
@@ -115,8 +115,8 @@ short description or graphics; "free" is said once, in the full description.
 
 | Field | English | Arabic |
 |---|---|---|
-| App name (30) | Lightning: Budget & Net Worth | لايتنينج: ميزانية وصافي ثروة |
-| Short description (80) | Reads your bank SMS into a budget for Egypt, private on your phone. No account. | بيقرا رسائل البنك ويعمل ميزانيتك لمصر، على موبايلك ومن غير حساب. |
+| App name (30; owner, 2026-12-22) | Lightning: Budget & Expenses | لايتنينج: مصاريف وميزانية |
+| Short description (80) | Track expenses and budget from bank SMS. Made for Egypt, private, no account. | مصاريفك وميزانيتك من رسائل البنك، على موبايلك ومن غير حساب. |
 | Category | Finance | |
 | Contact email | hello@lightningeg.com | |
 | Website | https://lightningeg.com | https://lightningeg.com/ar/ |

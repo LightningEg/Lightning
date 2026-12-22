@@ -28,7 +28,8 @@ def _phone_cash(c, f, next_payments, late, position, day) -> dict:
     # hero's figure and the list, and "you keep" adds up.
     gameya_part = f.taken_off(GAMEYA_BEFORE_PAYDAY)
     due = f.due_before_payday
-    from_free_cash = f.taken_off(label("bills_and_loans_before_payday"), label("bill_reserve_coverage"), GAMEYA_BEFORE_PAYDAY)
+    from_free_cash = f.taken_off(label("bills_and_loans_before_payday"), label("bill_reserve_coverage"),
+                                 label("kept_apart_bills"), GAMEYA_BEFORE_PAYDAY)
     keep = f.free_cash_after(from_free_cash)
     covered = from_free_cash == ZERO or keep >= ZERO
     as_of = day.isoformat()

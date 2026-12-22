@@ -1,36 +1,14 @@
-<section id="interest-receipts" class="card cd-interest-receipts" aria-labelledby="interest-receipts-title">
-  <h2 id="interest-receipts-title">{{ 'Expected interest receipts'|tr(locale) }}</h2>
-  {% if interest_receipts %}
-  {% if suggestions %}<form method="post" action="/deposits/{{ account.id }}/interest/match-all" class="actions"><button class="btn">{{ 'Match all suggested'|tr(locale) }} ({{ suggestions }})</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endif %}
-    {% for event in interest_receipts %}
-    <article class="cd-interest-receipt">
-      <h3>{{ event.certificate_name }} · {{ event.event_date }}</h3>
-      {# owner, 2026-11-29: confirmed of expected as a bar, the figures beside it, not a sentence #}<div class="receipt-meter"><span class="cd-term-track"><i style="width:{{ '%.1f'|format((event.received / event.expected * 100) if event.expected else 0) }}%"></i></span><small>{{ 'Confirmed'|tr(locale) }} <b>{{ event.received|money }}</b> {{ 'of'|tr(locale) }} {{ event.expected|money }} {{ account.currency }}</small></div>
-      {% for receipt in event.receipts %}
-      <div class="row"><span>{{ receipt.date }} · {{ receipt.ref }} · {{ receipt.amount|money }} {{ account.currency }}</span>
-        <form method="post" action="/deposits/{{ account.id }}/certificates/{{ event.certificate_id }}/interest/{{ event.event_date }}/remove"><input type="hidden" name="transaction_id" value="{{ receipt.transaction_id }}"><button class="btn small">{{ 'Remove match'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
-      </div>
-      {% endfor %}
-      {% for issue in event.attention %}
-      <div class="error" role="alert">{{ 'Needs attention'|tr(locale) }} · {{ issue.reason }}
-        <form method="post" action="/deposits/{{ account.id }}/certificates/{{ event.certificate_id }}/interest/{{ event.event_date }}/remove"><input type="hidden" name="transaction_id" value="{{ issue.transaction_id }}"><button class="btn small">{{ 'Remove outdated match'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
-      </div>
-      {% endfor %}
-      {% if event.remaining > 0 and event.candidates %}
-      {# 3S4: each payout folds to one line, its suggested receipt, so nine payouts are not nine lists of ten #}
-      {% set pick = event.candidates|selectattr('suggested')|first %}
-      <details class="cd-receipt-match"><summary>{% if pick %}{{ 'Suggested'|tr(locale) }}: {{ pick.date }} · {{ pick.amount|money }} {{ account.currency }}{% else %}{{ 'Choose a receipt'|tr(locale) }}{% endif %} · {{ ('1 receipt' if event.candidates|length == 1 else '{n} receipts')|tr(locale, n=event.candidates|length) }}</summary>
-      <form method="post" action="/deposits/{{ account.id }}/certificates/{{ event.certificate_id }}/interest/{{ event.event_date }}/confirm" class="stack">
-        <fieldset><legend>{{ 'Select one or more posted bank receipts'|tr(locale) }}</legend>
-          {% set likely = event.candidates|selectattr('plausible')|list %}{% set others = event.candidates|rejectattr('plausible')|list %}
-          {% for receipt in likely %}<label class="row"><input type="checkbox" name="transaction_ids" value="{{ receipt.id }}"{% if receipt.suggested %} checked{% endif %}><span>{{ receipt.date }} · {{ receipt.ref }} · {{ receipt.description or 'Money in' }} · {{ receipt.amount|money }} {{ account.currency }}{% if receipt.suggested %} · <b>{{ 'Suggested'|tr(locale) }}</b>{% endif %}</span></label>{% endfor %}
-          {% if not likely %}<p class="muted">{{ 'No receipt looks like this payout.'|tr(locale) }}</p>{% endif %}
-          {% if others %}<details><summary>{{ 'Show all receipts'|tr(locale) }} ({{ others|length }})</summary>{% for receipt in others %}<label class="row"><input type="checkbox" name="transaction_ids" value="{{ receipt.id }}"{% if receipt.suggested %} checked{% endif %}><span>{{ receipt.date }} · {{ receipt.ref }} · {{ receipt.description or 'Money in' }} · {{ receipt.amount|money }} {{ account.currency }}{% if receipt.suggested %} · <b>{{ 'Suggested'|tr(locale) }}</b>{% endif %}</span></label>{% endfor %}</details>{% endif %}
-        </fieldset>
-        <button class="btn">{{ 'Confirm selected receipts'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
-      </form></details>
-      {% elif event.remaining > 0 %}<p class="muted">{{ 'No unassigned posted bank receipts in the payout account.'|tr(locale) }}</p>{% endif %}
-    </article>
-    {% endfor %}
-  {% else %}<p class="empty">{{ 'No past scheduled interest payouts.'|tr(locale) }}</p>{% endif %}
+{# IV-11AM1: the phone's interest rows in the PC's card: Confirm sends the payment found, the row opens the choice. #}
+{% import "partials/interest_receipts.html" as interest with context %}
+{% set waiting = interest_receipts|rejectattr('remaining', 'le', 0)|list %}{% set settled = interest_receipts|selectattr('remaining', 'le', 0)|list %}
+{% set many = interest_receipts|map(attribute='certificate_id')|unique|list|length > 1 %}
+<section id="interest-receipts" class="card interest-card" aria-labelledby="interest-receipts-title">
+  <div class="card-lead"><div><h2 id="interest-receipts-title">{{ 'Interest to confirm'|tr(locale) }}</h2>
+    <p class="muted">{% if interest_receipts %}{{ interest.summary(waiting) }}{% if waiting %}. {{ 'Confirming links each one to its bank payment. Nothing is recorded twice.'|tr(locale) }}{% endif %}{% else %}{{ 'No past scheduled interest payouts.'|tr(locale) }}{% endif %}</p></div>
+    {{ interest.confirm_all() }}</div>
+  {% for event in waiting + settled %}{% set found = event.remaining > 0 and event.suggested %}
+  <details class="cd-interest-receipt icon-fold"><summary>{{ interest.icon(event) }}<span class="row-who">{{ interest.title(event, many) }}<small>{{ interest.state(event) }}</small></span><b><bdi class="fig">{{ event.expected|money(False, 0) }}</bdi></b>
+    {% if found %}<button class="btn small" form="{{ interest.form_id(event) }}">{{ 'Confirm'|tr(locale) }}</button>{% elif event.remaining > 0 and event.candidates %}<span class="btn small">{{ 'Choose payment'|tr(locale) }}</span>{% endif %}<span class="fact-chevron" aria-hidden="true">{{ chevron() }}</span></summary>
+    <div class="icon-fold-body">{{ interest.body(event) }}</div></details>
+  {% endfor %}
 </section>

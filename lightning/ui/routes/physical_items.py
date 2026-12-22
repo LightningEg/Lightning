@@ -9,6 +9,7 @@ from lightning.accounts import totals as account_totals
 from lightning.core.dates import fmt_date, today
 from lightning.core.errors import LightningError
 from lightning.core.money import ZERO, from_e6, to_decimal
+from lightning.core.refs import DocType
 
 from ..web import container, redirect, render, settled_save
 
@@ -94,8 +95,9 @@ def account_page(request: Request, account_id: int):
         for row in c.physical_items.trade_details_for_account(account_id)}
     return render(request, "physical_account.html", account=account, items=items, gram_rows=gram_rows,
                   other_holdings=other_holdings, total=total, owned=owned, held=account_totals.held_for_others(total, owned),
-                  account_asset_breakdown=c.reporting.account_asset_class_breakdown(account_id, today()),
-                  rows=rows, trade_details=trade_details, counterparties=c.counterparties.list_active(),
+                  rows=[r for r in rows if r.type != DocType.VAL],
+                  updates=sorted((r for r in rows if r.type == DocType.VAL), key=lambda r: r.date, reverse=True),
+                  trade_details=trade_details, counterparties=c.counterparties.list_active(),
                   references=_references(c, account), cash_accounts=c.accounts.list(active_only=True))
 
 
@@ -258,7 +260,8 @@ def _price_reference(c, karat: int):
 def _gold_form(request: Request, values: dict, error: LightningError | None = None, status: int = 200):
     c = container(request)
     cash = [a for a in c.accounts.list(active_only=True)
-            if a.account_type in (AccountType.BANK, AccountType.CASH, AccountType.CASH_AT_HAND)]
+            if a.account_type in (AccountType.BANK, AccountType.CASH, AccountType.CASH_AT_HAND)
+            and a.currency == c.base_currency]  # the gold is priced in the profile's currency
     return render(request, "investments/add_gold.html", status_code=status, values=values, cash_accounts=cash,
                   kinds=GOLD_KINDS, error=error.message if error else "", error_field=(error.field or "") if error else "")
 
@@ -275,6 +278,8 @@ async def create_gold(request: Request):
     form = await request.form()
     keys = ("kind", "name", "weight", "karat", "pieces", "total", "workmanship", "date", "paid_from", "notes")
     values = {key: str(form.get(key, "")).strip() for key in keys}
+    if form.get("paid_how") == "owned":  # the phone asks this first; the account field stays filled behind it
+        values["paid_from"] = "owned"
     try:
         karat = int(values["karat"])
         if values["kind"] not in GOLD_KINDS:

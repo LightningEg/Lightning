@@ -32,7 +32,10 @@
   let redirecting = false;
   let healthRequest = null;
   let leaving = false;
-  window.addEventListener("beforeunload", () => { leaving = true; });
+  window.addEventListener("beforeunload", () => {
+    // A microphone command is a link Android answers without leaving the page: the lock must keep watching it.
+    if (Date.now() - (window.lightningVoiceCommand || 0) > 1000) leaving = true;
+  });
   window.addEventListener("pagehide", () => { leaving = true; });
 
   const lockAndRedirect = () => {

@@ -56,7 +56,7 @@ def test_a_dollar_bill_and_a_part_paid_instalment_give_one_due_before_payday(c, 
     converted = c.planning.amount_in_base(before["Cloud storage"], before["Cloud storage"].still_owed, day)
     for page in (desktop, mobile):
         cloud = page.split("Cloud storage", 1)[1].split("</b>", 1)[0]
-        assert f"{converted:,.0f} EGP" in cloud
+        assert f"{converted:,.0f}" in cloud and "20<" not in cloud  # pounds, not the 20 dollars; the phone names EGP once, on top
     due = next(card for card in cards if label("payments_before_next_income") in card)
     assert f"{f.due_before_payday:,.0f}" in due
 

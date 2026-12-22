@@ -6,6 +6,7 @@ import functools
 import hashlib
 import json
 import re
+from collections import defaultdict, deque
 from decimal import Decimal
 
 from lightning.bank_import_rows import is_balance_row, is_internal, split_category_path
@@ -166,6 +167,7 @@ class ImportProposals:
             parsed["_message"] = str(raw.get("Message", ""))[:1000]  # a bank SMS row keeps its message (IV-3AU)
             # NF-7AK3: "USD 12.99" paid, Amount its pounds; only SMS batches write the column (a file's own is not read).
             parsed["_foreign"] = str(raw.get("Foreign", ""))[:40] if batch["file_name"].startswith("SMS ") else ""
+            parsed["_sms_kind"] = str(raw.get("SMS kind") or "") if batch["file_name"].startswith("SMS ") else ""
             ref_duplicate = bool(row["bank_reference"] and (row["bank_reference"] in seen_refs or (
                 row["bank_reference"] in self._seen["references"] if self._seen is not None else self.db.scalar(
                 "SELECT 1 FROM bank_import_rows r JOIN bank_import_batches b ON b.id=r.batch_id "
@@ -488,7 +490,7 @@ class ImportProposals:
         """IT-7Z3: a movement another app wrote as two lines ("Ownership to you" and "Ownership from Mama": the same
         day, opposite amounts, the same first word of the note). The later line is offered as skipped, pointing at the
         first, so the movement is posted once. Returns {row id: line of its partner}."""
-        seen: dict[tuple, tuple[int, int]] = {}
+        unmatched = defaultdict(deque)
         out: dict[int, int] = {}
         for source, record in rows:
             parsed = record["parsed"]
@@ -501,12 +503,15 @@ class ImportProposals:
                 amount = Decimal(parsed["Amount"])
             except ArithmeticError:
                 continue
-            key = (parsed["Date"], abs(amount), words[0])
-            partner = seen.get(key)
-            if partner and partner[0] != (1 if amount > 0 else -1) and source["id"] not in out:
-                out[source["id"]] = partner[1]
-            elif not partner:
-                seen[key] = (1 if amount > 0 else -1, int(parsed.get("_line") or source["row_number"]))
+            if not amount.is_finite() or not amount:
+                continue
+            key = (parsed["Date"], words[0])
+            # Repeated equal transfers are distinct. Consume each opposite leg once, in file order.
+            opposite = unmatched.get((key, -amount))
+            if opposite:
+                out[source["id"]] = opposite.popleft()
+            else:
+                unmatched[key, amount].append(int(parsed.get("_line") or source["row_number"]))
         return out
 
     def _split_path(self, parsed) -> None:

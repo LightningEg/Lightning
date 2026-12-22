@@ -80,7 +80,7 @@ def test_mohab_dictates_cash_then_confirms_the_amount(phone, c):
     page.wait_for_selector("#popup-amount")
     assert not {"voice-sheet.js", "voice-expense.js"}.intersection(scripts)
     _enable_dictation_stub(page)
-    category_id = page.locator("[data-category-chips] [data-category]:visible").first.get_attribute("data-category")
+    category_id = page.locator('[data-category-chips] [data-chip-kind="out"] [data-category]').first.get_attribute("data-category")
     category = page.locator(f'#popup-category option[value="{category_id}"]').text_content().strip()
     page.evaluate("label => window.testPhrase = label + ' yesterday'", category)
     page.locator("[data-voice-mic]").tap()
@@ -111,7 +111,7 @@ def test_category_choices_survive_an_amount_follow_up(phone):
     _enable_dictation_stub(page)
     page.locator("a.phone-add").tap()
     page.wait_for_selector("#popup-amount")
-    names = page.locator("[data-category-chips] [data-category]:visible").all_text_contents()
+    names = page.locator('[data-category-chips] [data-chip-kind="out"] [data-category]').all_text_contents()
     first, second = [name.strip() for name in names[:2]]
     page.evaluate("text => window.testPhrase = text", f"{first} or {second} yesterday")
     page.locator("[data-voice-mic]").tap()
@@ -199,11 +199,13 @@ def test_voice_tap_recovery_and_late_result(phone):
     status = page.locator("[data-voice-status]")
     mic.wait_for()
     page.clock.install()
+    page.locator("[data-more-tools]").tap()
     page.locator("[data-voice-language]").select_option("ar-EG")
+    page.locator("#popup-amount").tap()
 
     def tap():
         link = mic.get_attribute("href")
-        assert link.startswith("lightning-voice://record?id=") and link.endswith("&lang=ar-EG")
+        assert link.startswith("/_voice/record?id=") and link.endswith("&lang=ar-EG")
         mic.tap()
         assert "Starting" in status.inner_text()
         return link.split("id=")[1].split("&")[0]
@@ -215,7 +217,7 @@ def test_voice_tap_recovery_and_late_result(phone):
     mic.tap()
     page.evaluate("id => lightningVoiceResult(id, '999', '')", cancelled)
     assert page.input_value("#popup-amount") == ""
-    assert page.evaluate("window.cancelledVoice") == "lightning-voice://cancel?id=" + cancelled
+    assert page.evaluate("window.cancelledVoice") == host.origin + "/_voice/cancel?id=" + cancelled
     assert mic.inner_text() == "Speak expense"
     second = tap()
     assert first != second
@@ -228,21 +230,21 @@ def test_voice_tap_recovery_and_late_result(phone):
     assert page.input_value("#popup-amount") == ""
     page.clock.fast_forward(33000)
     assert "timed out" in status.inner_text()
-    for reason, message in [("permission", "microphone"), ("language", "language"),
+    for reason, message in [("tap", "again"), ("permission", "microphone"), ("language", "language"),
                             ("audio", "recording"), ("busy", "busy"), ("unavailable", "settings")]:
         page.evaluate("([id, reason]) => lightningVoiceResult(id, '', reason)", [tap(), reason])
         assert message in status.inner_text()
     discarded = tap()
     page.evaluate("id => lightningVoiceState(id, 'listening')", discarded)
     page.get_by_role("button", name="Cancel recording").tap()
-    assert page.evaluate("window.cancelledVoice") == "lightning-voice://cancel?id=" + discarded
+    assert page.evaluate("window.cancelledVoice") == host.origin + "/_voice/cancel?id=" + discarded
     stalled = tap()
     page.evaluate("id => lightningVoiceState(id, 'processing')", stalled)
     page.clock.fast_forward(9100)
     assert "timed out" in status.inner_text()
     last = tap()
     page.evaluate("id => lightningVoiceState(id, 'listening')", last)
-    assert mic.get_attribute("href") == "lightning-voice://finish?id=" + last
+    assert mic.get_attribute("href") == "/_voice/finish?id=" + last
     mic.tap()
     page.evaluate("id => lightningVoiceState(id, 'listening')", last)
     assert "Processing" in status.inner_text()
@@ -252,7 +254,7 @@ def test_voice_tap_recovery_and_late_result(phone):
     assert "timed out" not in status.inner_text()
 
 
-def test_quick_add_share_and_smart_entry_wait_for_save(phone, c):
+def test_quick_add_share_and_spoken_entry_wait_for_save(phone, c):
     page, host = phone
     page.set_default_timeout(5000)
     page.goto(host.origin + "/home")
@@ -260,7 +262,8 @@ def test_quick_add_share_and_smart_entry_wait_for_save(phone, c):
     page.locator("a.phone-add").tap()
     page.wait_for_selector(".quick-add")
     assert page.locator("[data-keypad]").is_visible()
-    for key in ("4", "8", "0", ".", "00", "00"):
+    assert page.locator('[data-tool="smart"], [data-smart-text]').count() == 0
+    for key in ("4", "8", "0", ".", "0", "0", "0"):
         page.locator(f'[data-key="{key}"]').tap()
     assert page.input_value("#popup-amount") == "480.00"
     page.locator('[data-tool="split"]').tap()
@@ -269,14 +272,13 @@ def test_quick_add_share_and_smart_entry_wait_for_save(phone, c):
     page.locator("[data-use-tool]").tap()
     assert page.input_value("#popup-amount") == "160.00"
     assert page.locator("[data-keypad]").is_visible()
-    page.locator('[data-tool="smart"]').tap()
-    page.fill("[data-smart-text]", "Uber 150 yesterday")
-    page.locator("[data-use-tool]").tap()
-    page.wait_for_selector("[data-add-tool]", state="hidden")
+    _enable_dictation_stub(page)
+    page.evaluate("window.testPhrase = 'Uber 150 yesterday'")
+    page.locator("[data-voice-mic]").tap()
     assert page.input_value("#popup-amount") == "150"
     assert page.input_value("#popup-counterparty") == "Uber"
     # The sample uses more than one category for Uber. Choosing one never posts a payment.
-    choices = page.locator("[data-smart-options] button")
+    choices = page.locator("[data-voice-choices] button")
     assert len(set(choices.all_text_contents())) == 2
     choices.first.tap()
     assert page.input_value("#popup-category")
@@ -287,3 +289,179 @@ def test_quick_add_share_and_smart_entry_wait_for_save(phone, c):
     page.locator(".phone-save-bar .phone-save").tap()
     page.wait_for_selector(".phone-flash")
     assert c.db.scalar("SELECT COUNT(*) FROM transactions") == before + 1
+
+
+def test_phone_review_and_category_return(phone, c):
+    page, host = phone
+    page.set_default_timeout(6000)
+    account = next(x for x in c.accounts.list(active_only=True) if x.account_type.value == "BANK")
+    category = c.categories.get_by_code("EXP.WORK.TRANSPORT")
+    c.transactions.record_outflow("2026-09-10", account.id, "360", category.id)
+    c.transactions.record_inflow("2026-09-15", account.id, "360", category.id)
+    for url in ("/home", "/sms", f"/accounts/{account.id}/import", "/todo", "/reimbursements"):
+        page.goto(host.origin + url)
+        if url == "/todo":
+            page.locator(".todo-item button").first.tap()
+            page.locator(".todo-hidden").wait_for()
+            page.locator(".todo-hidden summary").tap()
+            page.locator(".todo-hidden button").first.tap()
+            page.locator(".todo-hidden").wait_for(state="detached")   # no eval: the page's own policy refuses it
+            page.locator(".todo-item").first.wait_for()
+        if url == "/reimbursements":
+            page.locator("section[aria-labelledby=suggested-pairs] .row-act").first.wait_for()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), url
+    claim = next(x["id"] for x in c.reimbursements.list_claims())
+    page.goto(host.origin + "/todo")
+    page.goto(host.origin + f"/reimbursements#claim-{claim}")                  # a link to one claim opens that claim
+    page.locator(f"#claim-{claim}[open] .claim-body").wait_for()
+    page.set_viewport_size({"width": 320, "height": 640})
+    name = page.locator("section[aria-labelledby=recovery-totals] .phone-row > span:not(.row-ic)").first
+    assert name.bounding_box()["width"] >= 100                                 # the button leaves the name its room
+    page.locator(f'.recovery-add[href*="category_id={category.id}&"]').tap()
+    page.wait_for_selector("#popup-amount")
+    assert page.locator("#popup-amount").input_value() == ""
+    assert page.locator("#popup-category").input_value() == str(category.id)
+
+
+def test_dusk_sheet_keeps_the_selected_category_and_amount_in_view(phone):
+    page, host = phone
+    page.goto(host.origin + "/home")
+    _enable_dictation_stub(page)
+    page.locator("a.phone-add").tap()
+    page.locator("[data-voice-mic]").wait_for()
+    page.locator("#popup-counterparty").fill("Uber")
+    summary = page.locator("[data-category-summary]")
+    summary.tap()
+    chip = page.locator('[data-category-chips] [data-category]:visible').first
+    category = chip.get_attribute("data-category")
+    chip.tap()
+    assert page.input_value("#popup-category") == category
+    assert not page.locator("[data-category-chips]").is_visible()
+    page.locator("#popup-amount").tap()
+    for digit in "3601":
+        page.locator(f'[data-key="{digit}"]').tap()
+    page.locator('[data-key="back"]').tap()
+    assert page.input_value("#popup-amount") == "360"
+    assert page.locator(".add-digits button").count() == 12
+    assert page.locator("[data-voice-language]").is_hidden()
+    assert page.locator(".add-payee .inst-well img").is_visible()
+    for width, height in [(320, 640), (390, 844)]:
+        page.set_viewport_size({"width": width, "height": height})
+        page.wait_for_function("w => innerWidth === w", arg=width)
+        assert page.locator(".quick-add").evaluate("el => el.scrollWidth <= el.clientWidth")
+        amount = page.locator("#popup-amount").bounding_box()
+        mic = page.locator("[data-voice-mic]").bounding_box()
+        assert amount["x"] + amount["width"] <= mic["x"]
+        assert abs(amount["y"] + amount["height"]/2 - mic["y"] - mic["height"]/2) < 12
+        assert page.locator("[data-key='1']").bounding_box()["height"] >= 44
+
+
+def test_mic_tap_uses_local_navigation_and_preserves_draft(phone):
+    page, host = phone
+    page.goto(host.origin + "/home")
+    page.evaluate("window.lightningVoiceAvailable = true")
+    page.locator("a.phone-add").tap()
+    page.locator('[data-key="5"]').first.tap()
+    mic = page.locator("[data-voice-mic]")
+    mic.wait_for()
+    # A WebView that misses the interception returns 204. Let the actual tap navigate.
+    page.route("**/_voice/**", lambda route: route.fulfill(status=204))
+    # Simulate a WebView that drops the touch-generated compatibility click.
+    mic.evaluate("""element => element.addEventListener("touchend", e => e.preventDefault(), {passive:false})""")
+    with page.expect_request("**/_voice/record?*") as sent:
+        mic.tap()
+    assert sent.value.url.startswith(host.origin + "/_voice/record?id=")
+    assert sent.value.is_navigation_request()
+    status = page.locator("[data-voice-status]")
+    assert status.is_visible() and "Starting" in status.inner_text()
+    status.filter(has_text="timed out").wait_for(timeout=7000)
+    assert page.input_value("#popup-amount") == "5"
+    assert mic.is_visible()
+
+
+def _speech(page):
+    """Android's side under test control: every command is answered 204, as the app does, and noted."""
+    page.set_default_timeout(5000)
+    page.evaluate("window.lightningVoiceAvailable = true; window.dispatchEvent(new Event('voiceavailable'))")
+    commands = []
+    page.route("**/_voice/**", lambda route: (commands.append(route.request.url.split("/_voice/")[1]), route.fulfill(status=204)))
+
+    def press(then, *args):
+        mic = page.locator("[data-voice-mic]")
+        link = mic.get_attribute("href").split("id=")[1].split("&")[0]
+        mic.tap()
+        for call in then:
+            page.evaluate(call, [link, *args])
+        return page.locator("[data-voice-status]").inner_text()
+    return press, commands
+
+
+LISTEN = "([id]) => lightningVoiceState(id, 'listening')"
+HEAR = "([id, text]) => lightningVoiceResult(id, text, '')"
+
+
+@pytest.mark.parametrize("locale, sentence", [("en", "150 pounds, fuel, yesterday"), ("ar", "١٥٠ جنيه، بنزين، امبارح")])
+def test_the_sentence_to_say_shows_until_it_works_and_again_after_a_miss(phone, c, locale, sentence):
+    page, host = phone
+    c.settings.set("locale", locale)
+    page.goto(host.origin + "/home")
+    page.locator("a.phone-add").tap()
+    page.wait_for_selector("#popup-amount")
+    press, _ = _speech(page)
+    page.locator("[data-voice-mic]").wait_for()
+    assert not page.get_by_text(sentence).is_visible()                       # nothing is baked into the sheet
+    today = page.input_value("#popup-date")
+    assert sentence in press([LISTEN])                                       # the first time, once the mic is on
+    page.evaluate("text => { const id = new URL(document.querySelector('[data-voice-mic]').href).searchParams.get('id');"
+                  " lightningVoiceResult(id, text, ''); }", sentence)
+    assert page.input_value("#popup-amount") == "150" and page.input_value("#popup-date") < today
+    chosen = page.locator("#popup-category option:checked")
+    assert chosen.inner_text().strip() in ("Transportation", "المواصلات")    # the taught sentence fills a new profile
+    assert sentence not in press([LISTEN])                                   # it worked: not shown again
+    page.locator("[data-voice-mic]").tap()
+    page.evaluate("() => { const id = new URL(document.querySelector('[data-voice-mic]').href).searchParams.get('id');"
+                  " lightningVoiceResult(id, '', 'silence'); }")
+    assert sentence in page.locator("[data-voice-status]").inner_text()      # a miss: the sentence is back
+    assert sentence in press([LISTEN])
+
+
+def test_a_missing_language_offers_its_download_and_the_other_one(phone):
+    page, host = phone
+    page.goto(host.origin + "/home")
+    page.locator("a.phone-add").tap()
+    page.wait_for_selector("#popup-amount")
+    press, commands = _speech(page)
+    page.locator("[data-voice-mic]").wait_for()
+    page.locator("#popup-counterparty").fill("Uber")                         # the keypad steps aside for More options
+    page.locator("[data-more-options] > summary").tap()
+    page.locator("[data-voice-language]").select_option("ar-EG")
+    said = press(["([id]) => lightningVoiceResult(id, '', 'download')"])
+    assert "Arabic speech isn’t on this phone yet" in said
+    page.get_by_role("button", name="Download Arabic").tap()
+    page.wait_for_timeout(100)
+    assert commands[-1].startswith("download?id=") and commands[-1].endswith("&lang=ar-EG")
+    fetched = commands[-1].split("id=")[1].split("&")[0]
+    page.evaluate("id => lightningVoiceState(id, 'download-ready')", fetched)
+    assert "Arabic is ready" in page.locator("[data-voice-status]").inner_text()
+    press(["([id]) => lightningVoiceResult(id, '', 'language')"])
+    page.get_by_role("button", name="Speak English").tap()
+    assert page.locator("[data-voice-language]").input_value() == "en-US"
+
+
+def test_a_mic_tap_does_not_look_like_leaving_the_page(phone):
+    """Its link asks Android something and stays here: no "Opening…" waiting behind the sheet, and the lock keeps watch."""
+    page, host = phone
+    page.goto(host.origin + "/home")
+    page.locator("a.phone-add").tap()
+    page.wait_for_selector("#popup-amount")
+    press, commands = _speech(page)
+    page.locator("[data-voice-mic]").wait_for()
+    press([LISTEN])
+    page.wait_for_timeout(600)
+    assert commands and commands[0].startswith("record?")
+    assert not page.evaluate("[...document.querySelectorAll('.busy-text')].some(e => e.getClientRects().length)")
+    page.unroute("**/_voice/**")
+    page.route("**/profiles/health", lambda route: route.fulfill(json={"locked": True}))
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    # The answer stays "locked", so the page it goes to checks again and moves again: arriving is the evidence, not its load.
+    page.wait_for_url("**/profiles", wait_until="commit")

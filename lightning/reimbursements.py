@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 from decimal import Decimal
 
-from lightning.core.dates import estimate_date_override, now_iso, today
+from lightning.core.dates import entry_date, estimate_date_override, now_iso, today
 from lightning.core.errors import ConflictError, NotFoundError, ValidationError
 from lightning.core.money import check_places, from_e6, to_decimal, to_e6
 from lightning.core.refs import parse_row_id
@@ -17,6 +17,13 @@ from lightning.database.connection import Database
 from lightning.database.currencies import minor_units
 from lightning.database.settings import SettingsStore
 from lightning.transactions.refunds import linked_refunds_sql
+
+PAIR_WITHIN_DAYS = 90  # how long after an expense its repayment is still offered as a pair
+
+
+def still_owed(claims: list[dict]) -> Decimal:
+    """What these claims together still wait for."""
+    return sum((claim["outstanding"] for claim in claims), Decimal(0))
 
 
 class ReimbursementService:
@@ -153,11 +160,12 @@ class ReimbursementService:
                                       "amount_e6": amount_e6, "eligible": amount_e6 > 0}
         return result
 
-    def eligible_expenses(self) -> list[dict]:
+    def eligible_expenses(self, transaction_ids: list[int] | None = None) -> list[dict]:
+        """Posted expenses with something left to claim, or only the ones named."""
         claimed = {int(row["expense_id"]) for row in self.db.all(
             "SELECT expense_id FROM reimbursement_claims WHERE expense_id IS NOT NULL")}
         expenses = []
-        for transaction_id, info in self._expense_capacities().items():
+        for transaction_id, info in self._expense_capacities(transaction_ids).items():
             if transaction_id in claimed:
                 continue
             if info["eligible"]:
@@ -244,6 +252,26 @@ class ReimbursementService:
                 receipts.append(info)
         return receipts
 
+    def category_recoveries(self, on: date) -> list[dict]:
+        """Actual owned cash by expense category. Claims never change these posted totals."""
+        rows = self.db.all("""
+            SELECT le.category_id, c.active, MAX(le.date) AS latest,
+                   SUM(CASE WHEN le.amount_base_e6 < 0 THEN -le.amount_base_e6 ELSE 0 END) AS paid,
+                   SUM(CASE WHEN le.amount_base_e6 > 0 THEN le.amount_base_e6 ELSE 0 END) AS returned
+            FROM ledger_entries le JOIN transactions t ON t.id = le.transaction_id
+            JOIN categories c ON c.id = le.category_id
+            JOIN financial_assets a ON a.id = le.asset_id
+            WHERE t.status = 'POSTED' AND le.date <= ? AND le.owner_id IS NULL AND a.is_cash = 1
+              AND le.effect IN ('INFLOW', 'OUTFLOW') AND c.movement = 'OUTFLOW' AND c.is_system = 0
+              AND c.code != 'EXP.SYSTEM.CUSTODY'
+            GROUP BY le.category_id
+            HAVING returned > 0 OR c.scope = 'WORK' OR c.default_reimbursable = 1
+            ORDER BY latest DESC, le.category_id
+        """, (on.isoformat(),))
+        return [{"category_id": row["category_id"], "active": bool(row["active"]), "paid": from_e6(row["paid"]),
+                 "returned": from_e6(row["returned"]), "net": from_e6(row["paid"] - row["returned"])}
+                for row in rows]
+
     def suggested_pairs(self, as_of: date | None = None, *, claims: list[dict] | None = None) -> list[dict]:
         """Reviewable same-category pairs, never automatic settlements or ledger changes.
 
@@ -253,28 +281,43 @@ class ReimbursementService:
         """
         on = as_of or today()
         claims = self.list_claims() if claims is None else claims
-        # Only one owned cash line: split categories/ownership need manual review.
-        facts = {int(row["transaction_id"]): dict(row) for row in self.db.all(
-            "SELECT le.transaction_id,le.category_id,c.name category_name,"
-            "ac.currency FROM ledger_entries le JOIN financial_assets a ON a.id=le.asset_id "
-            "JOIN categories c ON c.id=le.category_id JOIN accounts ac ON ac.id=le.account_id "
-            "WHERE a.is_cash=1 AND le.owner_id IS NULL AND c.movement='OUTFLOW' AND c.is_system=0 "
-            "AND NOT EXISTS (SELECT 1 FROM money_from_others m WHERE m.transaction_id=le.transaction_id) "
-            "AND (SELECT COUNT(*) FROM ledger_entries x WHERE x.transaction_id=le.transaction_id)=1")}
         settled = {int(row["transaction_id"]) for row in self.db.all(
             "SELECT transaction_id FROM planned_payments WHERE transaction_id IS NOT NULL "
             "UNION SELECT transaction_id FROM loan_extra_payments WHERE transaction_id IS NOT NULL")}
+        receipts = [receipt for receipt in self.available_receipts()
+                    if receipt["transaction_id"] not in settled and receipt["transaction"]["date"] <= on.isoformat()]
+        if not receipts:
+            return []
+        dates = [receipt["transaction"]["date"] for receipt in receipts]
+        earliest = (date.fromisoformat(min(dates)) - timedelta(days=PAIR_WITHIN_DAYS)).isoformat()
+        # Only one owned cash line: split categories/ownership need manual review.
+        facts = {int(row["transaction_id"]): dict(row) for row in self.db.all(
+            "SELECT le.transaction_id,le.category_id,c.name category_name,t.date,"
+            "ac.currency FROM transactions t JOIN ledger_entries le ON le.transaction_id=t.id "
+            "JOIN financial_assets a ON a.id=le.asset_id "
+            "JOIN categories c ON c.id=le.category_id JOIN accounts ac ON ac.id=le.account_id "
+            "WHERE t.date BETWEEN ? AND ? AND a.is_cash=1 AND le.owner_id IS NULL AND c.movement='OUTFLOW' AND c.is_system=0 "
+            "AND NOT EXISTS (SELECT 1 FROM money_from_others m WHERE m.transaction_id=le.transaction_id) "
+            "AND (SELECT COUNT(*) FROM ledger_entries x WHERE x.transaction_id=le.transaction_id)=1",
+            (earliest, max(dates)))}
         by_category: dict[int, list[dict]] = {}
         by_amount: dict[tuple[int, int], list[dict]] = {}
-        for receipt in self.available_receipts():
-            tid = receipt["transaction_id"]
-            fact = facts.get(tid)
-            if fact and tid not in settled and receipt["transaction"]["date"] <= on.isoformat():
+        for receipt in receipts:
+            fact = facts.get(receipt["transaction_id"])
+            if fact:
                 by_category.setdefault(fact["category_id"], []).append(receipt)
                 by_amount.setdefault((fact["category_id"], receipt["amount_e6"]), []).append(receipt)
+        # Every page's alerts ask this, so only an expense that can pair is measured: one in a receipt's category,
+        # paid on its day or up to the limit before it.
+        taken = {receipt["transaction_id"] for receipt in receipts}
+        near = [tid for tid, fact in facts.items() if tid not in taken and any(
+            0 <= (date.fromisoformat(receipt["transaction"]["date"]) - date.fromisoformat(fact["date"])).days <= PAIR_WITHIN_DAYS
+            for receipt in by_category.get(fact["category_id"], ()))]
+        if not near:
+            return []
         expenses = [{"expense_id": info["transaction_id"], "expense": info["transaction"],
                      "outstanding": info["max_amount"], "id": None, "payer_id": None, "issues": []}
-                    for info in self.eligible_expenses()]
+                    for info in self.eligible_expenses(near if len(near) <= 900 else None)]  # SQLite limits a list
         expenses.extend(claim for claim in claims if claim["outstanding"] > 0 and not claim["issues"])
         pairs = []
         for claim in expenses:
@@ -283,7 +326,7 @@ class ReimbursementService:
             if not fact or not claim["expense"]:
                 continue
             first = date.fromisoformat(claim["expense"]["date"])
-            last = first + timedelta(days=90)
+            last = first + timedelta(days=PAIR_WITHIN_DAYS)
             candidates = (by_category.get(fact["category_id"], []) if claim["id"] is not None else
                           by_amount.get((fact["category_id"], to_e6(claim["outstanding"])), []))
             for receipt in candidates:
@@ -331,8 +374,8 @@ class ReimbursementService:
             raise ValidationError("Enter an expected amount greater than zero.", "expected")
         if due_date:
             try:
-                parsed_date = date.fromisoformat(str(due_date))
-            except (TypeError, ValueError):
+                parsed_date = entry_date(date.fromisoformat(str(due_date)))
+            except (TypeError, ValueError, ValidationError):
                 raise ValidationError("Enter a valid due date.", "due_date") from None
             if str(due_date) != parsed_date.isoformat():
                 raise ValidationError("Enter a valid due date.", "due_date")

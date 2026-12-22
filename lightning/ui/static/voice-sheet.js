@@ -1,7 +1,11 @@
 (() => {
-  let active;
+  let active, fetching;
+  const LEARNT = "lightning-voice-learnt";  // the sentence is shown until it has worked once on this phone
+  const learnt = () => { try { return !!localStorage.getItem(LEARNT); } catch (_) { return false; } };
+  const learn = () => { try { localStorage.setItem(LEARNT, "1"); } catch (_) { /* shown again next time */ } };
   window.lightningVoiceState = (id, state) => {
     if (active?.id === id) active.update(state);
+    else if (fetching?.id === id) fetching.update(state);
   };
   window.lightningVoiceResult = (id, text, reason) => {
     if (active?.id !== id) return;
@@ -21,12 +25,15 @@
     const micLabel = mic.textContent;
     const choices = box.querySelector("[data-voice-choices]");
     const prompt = status.textContent;
-    const lang = box.querySelector("select");
+    const lang = form.querySelector("[data-voice-language]");
     const discard = document.createElement("button");
     discard.type = "button";
     discard.className = "phone-chip";
     discard.textContent = say("Cancel recording", "إلغاء التسجيل");
     discard.onclick = stop;
+    const example = say("150 pounds, fuel, yesterday", "١٥٠ جنيه، بنزين، امبارح");
+    const spoken = () => lang.value === "ar-EG" ? say("Arabic", "العربي") : say("English", "الإنجليزي");
+    let missed = false;  // the last try was not understood: the next one shows the sentence again
     let follow = "";
     let amountQuestion = "";
     let categoryChoices = [];
@@ -78,19 +85,39 @@
       }
       if (!text) {
         const errors = {
-          unavailable: say("On-device speech isn’t available. Check Android speech settings or type the expense.", "التعرّف على الصوت مش متاح. راجع إعدادات الصوت أو اكتب المصروف."),
+          tap: say("Tap the microphone again to start recording.", "اضغط على الميكروفون تاني عشان تبدأ التسجيل."),
+          download: say(`${spoken()} speech isn’t on this phone yet.`, `الكلام ب${spoken()} لسه مش على الموبايل ده.`),
+          downloading: say(`Android is still downloading ${spoken()} speech. Try again in a few minutes.`, `أندرويد لسه بينزّل ${spoken()}. جرّب كمان كام دقيقة.`),
+          service: say("The phone’s speech service stopped. Tap to try again.", "خدمة الصوت على الموبايل وقفت. اضغط وجرّب تاني."),
+          unavailable: say("On-device speech isn’t available. Check Android speech settings or use the keypad.", "التعرّف على الصوت مش متاح. راجع إعدادات الصوت أو استخدم لوحة الأرقام."),
           audio: say("Check that microphone access is on and close other recording apps.", "اتأكد إن الميكروفون شغّال واقفل أي تطبيق تاني بيسجّل."),
           busy: say("Speech recognition is busy. Try again in a moment.", "التعرّف على الصوت مشغول. جرّب كمان شوية."),
-          timeout: say("Voice input timed out. Tap to retry or type the expense.", "انتهى وقت التسجيل. جرّب تاني أو اكتب المصروف."),
-          permission: say("Allow microphone access in Android settings, or type the expense.", "اسمح باستخدام الميكروفون من إعدادات أندرويد أو اكتب المصروف."),
-          language: say("Choose another speech language or install its offline language pack.", "اختار لغة تانية أو نزّل حزمة اللغة على الجهاز.")
+          timeout: say("Voice input timed out. Tap to retry or use the keypad.", "انتهى وقت التسجيل. جرّب تاني أو استخدم لوحة الأرقام."),
+          permission: say("Allow microphone access in Android settings, or use the keypad.", "اسمح باستخدام الميكروفون من إعدادات أندرويد أو استخدم لوحة الأرقام."),
+          language: say(`This phone can’t understand ${spoken()} offline. Choose another language or type.`, `الموبايل ده مش بيفهم ${spoken()} من غير إنترنت. اختار لغة تانية أو استخدم لوحة الأرقام.`)
         };
-        status.textContent = errors[reason] || say("Couldn’t hear you. Try again or type.", "مسِمعتكش. جرّب تاني أو اكتب المصروف.");
+        missed = !errors[reason];
+        status.textContent = errors[reason] || (follow ? say("Didn’t catch that. Try again or type.", "مسِمعتكش. جرّب تاني أو اكتب.")
+          : say(`Didn’t catch that. Say: ${example}`, `مسِمعتكش. قول: ${example}`));
+        choices.replaceChildren();
+        if (reason === "download") choice(say(`Download ${spoken()}`, `نزّل ${spoken()}`), fetchLanguage);
+        if (reason === "download" || reason === "language") {
+          const other = [...lang.options].find(option => !option.selected);
+          choice(other.value === "ar-EG" ? say("Speak Arabic", "اتكلم عربي") : say("Speak English", "اتكلم إنجليزي"), () => {
+            lang.value = other.value;
+            lang.dispatchEvent(new Event("change", {bubbles:true}));
+            status.textContent = say("Tap the microphone.", "اضغط على الميكروفون.");
+          });
+        }
         return;
       }
       context ||= window.lightningExpenseContext(form,box.dataset.voiceToday);
       const draft = window.lightningVoiceParse(text,context);
       choices.replaceChildren();
+      if (!follow) {
+        missed = !draft.amount && !draft.amountQuestion;
+        if (draft.amount && (draft.category || draft.payee || draft.choices.length)) learn();
+      }
       const phrases = text.split(/\s+(?:and\s+|و\s*)/iu);
       const change = /(?:change|back|باقي|الباقي|الباقى|رجعلي|خدت)/i.test(text);
       if (!follow && !change && draft.amountQuestion === "multiple" && draft.multipleAmounts && phrases.length > 1 && phrases.every(p => {
@@ -118,23 +145,37 @@
     }
     // Prepare a real link before the tap, including on WebViews without crypto.randomUUID.
     let nextId;
+    const language = () => lang.value === "ar-EG" ? "ar-EG" : "en-US";  // only ever one of the two, never the field's text
     function arm() {
       discard.remove();
       nextId = Array.from(crypto.getRandomValues(new Uint8Array(16)),
         byte => byte.toString(16).padStart(2, "0")).join("");
-      const language = lang.value === "ar-EG" ? "ar-EG" : "en-US";
-      mic.href = "lightning-voice://record?id=" + nextId + "&lang=" + language;
+      mic.href = "/_voice/record?id=" + nextId + "&lang=" + language();
       mic.textContent = micLabel;
     }
-    function cancelNative(id) {
+    function command(name, id, query = "") {
       const link = document.createElement("a");
       link.dataset.noSwap = "";
-      link.dataset.voiceCancel = "";
-      link.href = "lightning-voice://cancel?id=" + id;
+      link.dataset[name === "cancel" ? "voiceCancel" : "voiceDownload"] = "";
+      link.href = "/_voice/" + name + "?id=" + id + query;
       link.hidden = true;
       document.body.append(link);
+      window.lightningVoiceCommand = Date.now();
       link.click();
       link.remove();
+    }
+    const cancelNative = id => command("cancel", id);
+    function fetchLanguage() {
+      const id = nextId;
+      const name = spoken();
+      const states = {
+        "download-started": say(`Android is downloading ${name}. Try the mic in a few minutes.`, `أندرويد بينزّل ${name}. جرّب الميكروفون كمان كام دقيقة.`),
+        "download-ready": say(`${name} is ready. Tap the microphone.`, `${name} جاهز. اضغط على الميكروفون.`),
+        "download-failed": say(`Couldn’t download ${name}. Look for speech recognition in Android settings.`, `${name} منزلش. دوّر على التعرّف على الصوت في إعدادات أندرويد.`)
+      };
+      fetching = {id, update: state => { if (box.isConnected && !active && states[state]) status.textContent = states[state]; }};
+      arm();
+      command("download", id, "&lang=" + language());
     }
     function stop() {
       if (active?.receive !== receive) return;
@@ -150,7 +191,26 @@
     form.addEventListener("lightning:stop-dictation", stop);
     lang.addEventListener("change", () => active?.receive === receive ? stop() : arm());
     box.closest("dialog")?.addEventListener("close", stop, {once:true});
+    // WebView can drop the compatibility click when the sheet shifts under a finger.
+    // Activate once on a short, stationary touch while the user gesture is still live.
+    let touch, touchTime;
+    mic.addEventListener("touchstart", event => {
+      touchTime = event.timeStamp;
+      touch = event.touches.length === 1 ? event.touches[0] : null;
+    }, {passive:true});
+    mic.addEventListener("touchcancel", () => { touch = null; });
+    mic.addEventListener("touchend", event => {
+      const start = touch;
+      touch = null;
+      const end = event.changedTouches[0];
+      if (!event.isTrusted || !event.cancelable || !start || event.touches.length || event.timeStamp - touchTime > 500 ||
+          start.identifier !== end.identifier ||
+          Math.hypot(end.clientX - start.clientX, end.clientY - start.clientY) > 10) return;
+      event.preventDefault();  // suppress the second click that would cancel the recording
+      mic.click();
+    }, {passive:false});
     mic.addEventListener("click", event => {
+      window.lightningVoiceCommand = Date.now();
       if (active?.receive === receive) {
         if (active.listening) {
           // Let the tapped finish link reach Android and retain this request for its result.
@@ -162,6 +222,7 @@
         return;
       }
       if (follow && field(follow).value) ask();
+      if (!follow) choices.replaceChildren();
       const id = nextId;
       const initial = ["amount", "date", "counterparty", "category_id"].map(name => [name, field(name).value]);
       const expire = () => {
@@ -174,8 +235,9 @@
         active.listening = state === "listening";
         active.processing = state === "processing";
         if (active.listening) {
-          status.textContent = say("Listening… Tap stop when done.", "سامعك… اضغط إيقاف لما تخلص.");
-          mic.href = "lightning-voice://finish?id=" + id;
+          status.textContent = !follow && (missed || !learnt()) ? say(`Listening… Say: ${example}`, `سامعك… قول: ${example}`)
+            : say("Listening… Tap stop when done.", "سامعك… اضغط إيقاف لما تخلص.");
+          mic.href = "/_voice/finish?id=" + id;
           mic.textContent = say("Finish dictation", "إنهاء التسجيل");
           choices.replaceChildren(discard);
         }

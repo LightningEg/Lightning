@@ -30,6 +30,10 @@ def phone(tmp_path, monkeypatch):
     c.db.close()
 
 
+def _text(html: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", html))
+
+
 def test_the_net_worth_sheet_has_its_parts_then_dollars_and_gold_and_the_line_shows_once(phone):
     html = phone.get("/money").text
     sheet = html[html.index('phone-rung is-safe'):]   # Net worth, the ladder's last step (owner, 2026-11-25)
@@ -41,13 +45,13 @@ def test_the_net_worth_sheet_has_its_parts_then_dollars_and_gold_and_the_line_sh
 
 def test_an_account_asks_the_bank_first_and_yes_closes_the_question(phone):
     html = phone.get("/accounts/1").text
-    asked = re.search(r'Does CIB say ([\d,.]+) EGP\?', html)
+    asked = re.search(r'Does CIB say ([\d,.]+)\?', _text(html))   # IV-11AL3: one line; pounds need no "EGP"
     balance = re.search(r'name="balance" value="([^"]+)"', html).group(1)
     assert asked and 'href="/accounts/1/reconcile?date=2026-11-11"' in html   # Fix it opens Adjust balance
     done = phone.post("/accounts/1/reconcile/close", data={"date": "2026-11-11", "balance": balance,
                                                              "return_to": "/accounts/1"}, follow_redirects=False)
     assert done.headers["location"].startswith("/accounts/1?")
-    assert 'id="bank-check-heading"' not in phone.get("/accounts/1").text
+    assert "bank-check" in html and "bank-check" not in phone.get("/accounts/1").text
 
 
 def test_the_older_phone_overview_is_gone():

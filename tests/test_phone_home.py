@@ -43,6 +43,8 @@ def test_an_empty_profile_is_the_first_run_with_no_hero(tmp_path, monkeypatch):
     c = build(tmp_path / "empty.db")
     screen = home.build(c, date(2026, 10, 4))
     assert screen.state == "first_run" and screen.safe is None
+    c.account_flows.open_account("CIB Current", "BANK", "2026-10-04", "15000")
+    assert dict(home.build(c, date(2026, 10, 4)).steps) == {"account": True, "payday": False, "payment": False}
     c.db.close()
 
 
@@ -356,3 +358,26 @@ def test_certificate_interest_reads_as_the_job_in_plain_words(sample):
     assert rows and all(r.action in ("Confirm", "Check") and "interest" in r.when and "match" not in r.when for r in rows)
     for r in rows:
         assert translate(r.when, "ar") != r.when and translate(r.action, "ar") != r.action
+
+
+def test_dismiss_and_restore_todos_without_changing_entries(c, monkeypatch):
+    from lightning.ui.phone.screens.todo import build as todo
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-04")
+    load_mohab_2026(c)
+    day = date(2026, 10, 4)
+    app = create_app(c)
+    mount_phone(app)
+    client = TestClient(app)
+    count = c.db.scalar("SELECT COUNT(*) FROM transactions")
+    initial = todo(c, day).rows
+    assert initial
+    for row in initial:
+        response = client.post("/todo/visibility", data={"action": "dismiss", "key": row.key, "back": "/home"})
+        assert response.status_code == 200
+    assert not home.build(c, day).todo and not todo(c, day).rows
+    assert "Dismissed reminders" in response.text
+    assert todo(c, day).dismissed == initial
+    response = client.post("/todo/visibility", data={"action": "restore", "key": initial[0].key})
+    assert response.status_code == 200
+    assert home.build(c, day).todo == (initial[0],)
+    assert c.db.scalar("SELECT COUNT(*) FROM transactions") == count

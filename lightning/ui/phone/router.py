@@ -238,6 +238,39 @@ def phone_router() -> APIRouter:
             return redirect(f"/transactions/{txn_id}")   # the app's own redirect: a local path only
         return render_phone(request, "phone/transactions/sheet.html", **sheet.sheet_context(request, c, txn))
 
+    @router.get("/sms/item/{key}")
+    async def sms_item(request: Request, key: str):
+        """One bank message's own sheet (owner, 2026-12-22): what it was, and the one thing Lightning needs to file it."""
+        from lightning.ui import sms_queue
+        c = container(request)
+        found = sms_queue.items(c)
+        item = sms_queue.find(found, key)
+        if item is None:
+            return redirect("/sms", "This message is no longer waiting.")
+        return render_phone(request, "phone/sms_item.html",
+                            **sms_queue.sheet(c, found, item, new=bool(request.query_params.get("new"))))
+
+    @router.post("/sms/item/{key}")
+    async def save_sms_item(request: Request, key: str):
+        """File one message from its sheet, then open the next one still to check."""
+        from lightning.ui import sms_queue
+        from lightning.ui.web import settled_save
+        c = container(request)
+        form = await request.form()
+        done = sms_queue.answer(c, key, form, lambda: settled_save(request, c))
+        if not done.error:
+            return redirect(done.href, done.msg)
+        found = sms_queue.items(c)
+        item = sms_queue.find(found, done.item["key"])
+        if item is None:
+            return redirect("/sms", done.error)
+        return render_phone(request, "phone/sms_item.html", 400, error=done.error, hide_global_error=True,
+                            **sms_queue.sheet(c, found, item, new=bool(form.get("new")), form=form))
+
+    @router.get("/sms/checked")
+    async def sms_checked(request: Request):
+        return render_phone(request, "phone/sms_checked.html")
+
     @router.get("/birdview/expenses")
     async def spending(request: Request):
         from lightning.ui.phone.screens import spending as screen
@@ -262,6 +295,16 @@ def phone_router() -> APIRouter:
     async def plan_catch_up(request: Request):
         """The PC's Catch up on late bills (IV-12AA5) is the phone's own Catch up, never PC markup."""
         return redirect("/catch-up")
+
+    @router.post("/todo/visibility")
+    async def todo_visibility(request: Request):
+        from lightning.core.dates import today
+        from lightning.ui.phone.screens.todo import set_dismissed
+        form = await request.form()
+        action = form.get("action")
+        if action in ("dismiss", "restore"):
+            set_dismissed(container(request), today(), form.get("key"), action == "dismiss")
+        return redirect("/home" if form.get("back") == "/home" else "/todo")
 
     @router.get("/todo")
     async def todo(request: Request):

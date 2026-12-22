@@ -4,17 +4,16 @@ from __future__ import annotations
 
 import re
 from decimal import Decimal
-from urllib.parse import urlencode
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
-from lightning.categories.domain import Movement
 from lightning.core.dates import now as app_now
 from lightning.core.errors import LightningError
 from lightning.sms_imports import (MAX_TEXT, SALARY_ENDING, SAVE_MODE_KEY, SAVE_MODES, WALLET_PREFIX,
                                    excluded_sms, fingerprint, parse_sms, prefill, wallet_name)
 
+from .. import sms_queue
 from ..web import container, redirect, render, settled_save
 
 router = APIRouter(prefix="/sms")
@@ -45,17 +44,6 @@ def _payee_name(c, label: str) -> str:
     return party["name"] if party else label
 
 
-def _enter_url(c, message: dict) -> str:
-    """Add, filled from a kept message as far as it can be read: the amount, its day and which way it went, with the
-    message itself in Notes. Saving it takes the message off From SMS."""
-    found = prefill(message.get("text", ""))
-    values = {"kind": found["kind"], "amount": found["amount"], "date": found["date"] or str(message.get("received", ""))[:10],
-              "counterparty": _payee_name(c, found["counterparty"]),
-              "notes": str(message.get("text", ""))[:200], "sms_fp": str(message.get("id", "")),
-              "return_to": "/sms"}
-    return "/accounts/add-transaction?" + urlencode({k: v for k, v in values.items() if v})
-
-
 def _page(request, c, **context):
     source = phone_source(request)
     try:
@@ -68,7 +56,7 @@ def _page(request, c, **context):
                if str(b["file_name"]).startswith("SMS ")]
     # Every ending not known yet is asked in one form, each with the account it most likely is already chosen.
     waiting = [g | {"guess": c.sms_imports.guess(g["ending"], g.get("banks", []))} for g in c.sms_imports.waiting()]
-    unread = [m | {"enter": _enter_url(c, m)} for m in c.sms_imports.unread()]
+    unread = [m | {"enter": sms_queue.enter_url(c, m)} for m in c.sms_imports.unread()]
     codes = {a.code: a.name for a in c.accounts.list()}
     saved = [m | {"amount": Decimal(m["amount"]), "account": codes.get(m.get("account"), "")} for m in c.sms_imports.saved()]
     if any(m["amount"] > 0 for m in saved):
@@ -88,36 +76,11 @@ async def sms_page(request: Request):
     return _page(request, c)
 
 
-@router.post("/review/{batch_id:int}/{row_id:int}")
-async def review_message(request: Request, batch_id: int, row_id: int):
-    c = container(request)
-    form = await request.form()
-    try:
-        with settled_save(request, c):
-            batch, rows = c.bank_imports.preview(batch_id)
-            row = next((r for r in rows if r["_import_row_id"] == row_id and r["_status"] == "REVIEW"), None)
-            if not batch["file_name"].startswith("SMS ") or not row or not row["_message"]:
-                return redirect("/sms", "This message is no longer waiting.")
-            link = str(form.get("link") or "")
-            if link and any(str(item["id"]) == link for item in row["_link_candidates"]):
-                decision = {"match": f"link:{link}"}
-            elif not link and row["_quick_purchase"]:
-                party = c.counterparties.get(int(form["payee"]))
-                category = int(form["category"])
-                if not party or not party["active"] or category not in {cat.id for cat in c.categories.pickable(Movement.OUTFLOW)}:
-                    raise ValueError
-                decision = {"match": "new", "category_id": category, "counterparty_id": party["id"],
-                            "counterparty": party["name"]}
-                if form.get("remember") == "on":
-                    decision["remember_sms_category"] = True
-            else:
-                return redirect(f"/accounts/{batch['account_id']}/import/{batch_id}", "Check this message before posting.")
-            result = c.bank_imports.confirm(batch_id, {row_id: decision})
-            if result["errors"]:
-                return redirect("/sms", next(iter(result["errors"].values())))
-    except (LightningError, ValueError, KeyError) as exc:
-        return redirect("/sms", getattr(exc, "message", "") or "Choose a payee and category.")
-    return redirect("/sms", "Saved.")
+@router.get("/checked")
+@router.get("/item/{key}")
+async def item_sheet(request: Request, key: str = ""):
+    """A message's sheet and the end of the list are the phone's (the phone router answers first): here the page opens."""
+    return redirect("/sms")
 
 
 @router.post("/saving")
@@ -201,6 +164,8 @@ async def undo_saved(request: Request):
             account_id, batch_id = c.sms_imports.undo_saved(str(form.get("ref", ""))[:40])
     except LightningError as exc:
         return redirect("/sms", exc.message)
+    if form.get("return_to") == "/sms":  # the phone's list: the message is a row there again
+        return redirect("/sms", "Undone. It waits for your check.")
     return redirect(f"/accounts/{account_id}/import/{batch_id}", "Undone. It waits for your check.")
 
 

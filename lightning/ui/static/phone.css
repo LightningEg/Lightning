@@ -13,6 +13,7 @@ html.phone { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transp
 /* 3BG3: no selected buttons or tab labels from a long press, and a pressed state instead of the browser's tap flash. */
 html.phone .phone-tabbar, html.phone button, html.phone .btn, html.phone summary { -webkit-user-select: none; user-select: none; }
 html.phone :is(a, button, summary):active { opacity: .7; }
+html.phone details:is(.phone-period-sheet, .phone-sheet-row)[open] > summary:active { opacity: 1; }  /* fading it drops the dimmed page behind the header, and a tap there no longer closed the sheet */
 /* 3BG2 (C05.1): a link you tap in Settings is a 44 px row. */
 html.phone .settings-row a.settings-name:not(#_), html.phone .settings-row .btn:not(#_), html.phone .settings-more > summary:not(#_), html.phone .settings-advanced > summary:not(#_), html.phone .phone-period-now:not(#_) { display: inline-flex; align-items: center; height: auto; min-height: 44px; }
 html.phone, .phone-body { max-width: 100%; overflow-x: clip; }
@@ -31,6 +32,10 @@ html.phone, .phone-body { max-width: 100%; overflow-x: clip; }
 /* Four tools (search, hide amounts, Ask AI, the tab's gear) close up so the last never spills past a 360px screen;
    each keeps its 44px target (C05) */
 .phone-appbar-icons:has(> :nth-child(4)) { gap: 0; margin-right: -12px; }
+/* With four tools the back shows its chevron alone, so a long title (Investments) stays on one line at 360px */
+html.phone .phone-appbar:has(.phone-appbar-icons > :nth-child(4)) .phone-back > span:not(#_) { display: none; }
+html.phone .phone-appbar:has(.phone-appbar-icons > :nth-child(4)) .phone-back:not(#_) { min-width: 0; margin-inline-end: -6px; }
+html.phone .phone-appbar:has(.phone-appbar-icons > :nth-child(4)) .phone-appbar-title:not(#_) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .phone-icon { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0;
   border: 0; border-radius: 999px; background: transparent; color: var(--c-ink); cursor: pointer; }
 .phone-icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -475,6 +480,38 @@ a.phone-bar-row, a.phone-group-head { color: inherit; text-decoration: none; } /
 .sms-unread p { margin: 0 0 4px; overflow-wrap: anywhere; }
 .sms-unread-actions { display: flex; gap: 8px; margin-top: 8px; }
 .sms-unread-actions form { margin: 0; }
+/* From SMS as one list (owner, 2026-12-22): how many to check, then one card of rows; everything else is behind ⋯. */
+.sms-list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 0; }
+.sms-list-head h2 { margin: 0; font: 700 20px/1.2 var(--display, inherit); letter-spacing: -.02em; color: var(--c-ink); }
+.phone .sms-list-head .phone-more-menu > div:not(#_) { left: auto; right: 0; } /* opens toward the page */
+.phone-txn-rows.sms-list { margin-top: 12px; }
+.sms-list .phone-txn-line-body b { order: 0; }
+.sms-list-amount { flex: none; font-size: 15.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sms-list-amount.pos, .sms-sheet-amount.pos { color: var(--v2-good); }
+.sms-list > .phone-sheet-row + .phone-sheet-row > summary, .sms-list > .phone-sheet-row:not(:first-child) > summary { border-top: 1px solid var(--v2-hair); }
+.phone-sheet-row > summary.is-menu-only { display: none; } /* opened from ⋯ only */
+/* A message's sheet: the amount, one question as chips, one Primary, and the quiet pair under it. */
+.sms-sheet-amount:not(#_) { margin: 0; padding-inline-end: 48px; font: 800 34px/1.1 var(--display, inherit); letter-spacing: -.03em; color: var(--c-ink); }
+.sms-sheet-amount.pos:not(#_) { color: var(--v2-good); }
+.sms-sheet-amount small { font: 700 14px/1 var(--body, inherit); letter-spacing: 0; color: var(--c-muted); }
+.sms-ask { min-width: 0; margin: 0 0 16px; padding: 0; border: 0; }
+.sms-ask legend { margin: 0 0 8px; padding: 0; font-size: 14px; font-weight: 700; color: var(--c-ink); }
+.sms-chips .phone-chip:not(#_) { position: relative; min-height: 44px; border: 1px solid var(--v2-edge); background: var(--v2-card); color: var(--c-ink); }
+.sms-chips .phone-chip:has(input:checked):not(#_) { border-color: var(--c-ink); background: var(--c-ink); color: var(--v2-card); }
+.sms-chips .phone-chip:has(input:focus-visible):not(#_) { outline: 2px solid var(--c-nile); outline-offset: 2px; }
+.sms-chips input:not(#_) { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
+.sms-more:not(#_) { display: none; margin-top: 12px; }
+.sms-ask:has(input[value="more"]:checked) .sms-more:not(#_) { display: block; }
+.sms-move { margin: 0 0 16px; font-size: 17px; font-weight: 700; color: var(--c-ink); }
+.sms-links { display: grid; gap: 8px; }
+.sms-links .btn:not(#_) { display: flex; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; text-align: start; }
+.sms-links .btn small { display: block; font-weight: 600; color: var(--c-muted); }
+.sms-message { margin: 12px 0; padding: 12px 14px; border-radius: 14px; background: var(--c-well); font-size: 14px; overflow-wrap: anywhere; }
+.sms-quiet { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; margin: 8px 0 0; }
+.sms-quiet form { margin: 0; }
+.sms-quiet details > summary { display: flex; align-items: center; min-height: 48px; font-weight: 700; color: var(--c-ink); cursor: pointer; list-style: none; text-decoration: underline; text-underline-offset: 3px; }
+.sms-quiet details > summary::-webkit-details-marker { display: none; }
+.sms-quiet details[open] { flex: 1 1 100%; }
 
 /* C04.5 and C05.3: one Secondary, then ⋯ for the rest; the menu's rows are 48 to touch. */
 .phone .phone-more-menu { align-self: center; }
@@ -1160,6 +1197,7 @@ button.is-busy::after { content: ""; display: inline-block; width: 14px; height:
 :is(.phone-flow-bar i, .phone-key).tone-fixed-income { background: var(--class-fixed-income); } /* IV-11AJ4: Low risk was grey */
 :is(.phone-flow-bar i, .phone-key).tone-gold { background: var(--class-gold); }
 :is(.phone-flow-bar i, .phone-key).tone-equity { background: var(--class-equity); }
+:is(.phone-flow-bar i, .phone-key).tone-property { background: var(--class-property); }
 :is(.phone-flow-bar i, .phone-key).tone-other { background: var(--class-other); }
 .licence-rows .phone-row > b { max-width: 55%; white-space: normal; text-align: end; font-size: 13px; font-weight: 600; }
 
@@ -1874,7 +1912,7 @@ html.phone .licence-parts > summary.phone-row { min-height: 52px; border-top: 0;
 html.phone .licence-parts > summary::-webkit-details-marker { display: none; }
 html.phone .licence-rows .phone-row > b:not(#_) { max-width: 55%; white-space: normal; text-align: end; overflow-wrap: anywhere; }
 /* Reserves › Could also use: the label over what it holds, one row that opens (no line starting with a dot). */
-html.phone .emergency-liquidity-context > summary:not(#_) { display: flex; flex-direction: column; gap: 2px; min-height: 48px; padding: 10px 0; border-top: 1px solid var(--v2-edge); }
+html.phone .phone-content .emergency-liquidity-context > summary:not(#_) { list-style: none; border-top: 1px solid var(--v2-hair); cursor: pointer; } html.phone .phone-content .emergency-liquidity-context > summary:not(#_)::after, html.phone .phone-content .emergency-liquidity-context > summary::-webkit-details-marker { display: none; }
 html.phone .emergency-liquidity-context > summary b { color: var(--c-ink); font-size: 14px; }
 html.phone .emergency-liquidity-context .elc-sep { display: none; }
 /* A "?" is a 44 px target (C05.1); the drawn circle stays 20 px and the extra space overlaps its neighbours, not the line. */
@@ -1950,65 +1988,100 @@ html.phone #import-review-form .import-group-name > b { min-width: 0; white-spac
 html.phone #import-review-form .import-group > summary::after { grid-area: 1 / 3; }
 
 /* Add only. Keep edit sheets and the no-script form on their original layout. */
-.phone .phone-sheet:has(.quick-add) { border-radius: 30px 30px 0 0; background: var(--v2-card); }
+.phone .app-popup.phone-sheet:has(.quick-add) { border-radius: 28px 28px 0 0; background: var(--v2-card); }
 .phone .phone-sheet:has(.quick-add) .app-popup-frame {
-  background: linear-gradient(180deg, transparent, var(--v2-card) 48%), var(--v2-hero);
+  background: var(--v2-card);
   scrollbar-width: none;
 }
 .quick-add .phone-entry-head, .quick-add .add-payee > label, .quick-add [data-category-field] > label,
 .quick-add .phone-usual .phone-field-label { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
-.quick-add .phone-form { margin: 0; display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 8px 0; align-items: center; }
+.phone-sheet .phone-entry.quick-add { margin-inline: -16px; padding-inline: 16px; }
+.quick-add .phone-form { isolation: isolate; margin: 0; display: grid; grid-template-columns: minmax(0,1fr) auto 41%; gap: 8px 0; align-items: center; }
 .quick-add .phone-form > * { grid-column: 1 / -1; min-width: 0; }
 .quick-add .phone-form > [hidden], .quick-add [hidden]:not(#_) { display: none; }
 .quick-add .phone-entry-top { grid-row: 1; }
 .app-popup .quick-add .phone-entry-top { padding-inline-end: 46px; }
-.quick-add .phone-segment:not(#_) { gap: 0; padding: 3px; border-radius: 26px; background: var(--v2-hero-well); }
-.quick-add .phone-segment span { border-radius: 22px; font-size: 13px; min-height: 38px; color: var(--c-ink); padding: 0 5px; }
-.quick-add .phone-segment input:checked + span { color: var(--v2-card); background: var(--c-ink); }
-.quick-add .phone-form .phone-amount { grid-column: 1; grid-row: 2; min-height: 65px; justify-content: center; }
+/* The illustration follows the two header rows. Voice prompts and validation
+   stay on the plain sheet, even when the user changes the text size. */
+.quick-add .phone-form:has(.long-amount) { grid-template-columns: minmax(0,1fr) auto 0; }
+.quick-add .phone-form:has(.long-amount)::before { background-size: 0, cover; }
+.quick-add .phone-form::before {
+  content: ""; grid-area: 1 / 1 / 3 / -1; align-self: stretch; z-index: -1; pointer-events: none;
+  margin: -26px -16px 0;
+  background: url("nile-dusk.svg") right 0 bottom -16px / auto min(90%, 44vw) no-repeat, linear-gradient(110deg,#0a2442,#0a484c);
+}
+.quick-add .phone-segment:not(#_) { gap: 0; padding: 0; background: transparent; }
+.quick-add .phone-segment span { border-radius: 0; font-size: 13px; min-height: 44px; color: white; padding: 0 2px; }
+.quick-add .phone-segment input:checked + span { color: white; background: transparent; box-shadow: inset 0 -3px #ffa7c1; }
+html[dir="rtl"] .quick-add .phone-form::before { transform: scaleX(-1); }
+.quick-add .phone-form .phone-amount { grid-column: 1; grid-row: 2; min-height: clamp(98px,15vh,130px); padding-bottom: 34px; justify-content: center; }
+.quick-add .phone-form .phone-amount-box:not(#_):not(#_), .quick-add .phone-amount-box .phone-amount-unit { color: white; }
+html[dir="rtl"] .phone-entry.quick-add.is-new .phone-amount-box { justify-content: flex-end; }
+.quick-add .phone-form .phone-amount-box input::placeholder { opacity: 1; }
 .phone-entry.quick-add.is-new .phone-amount-box { justify-content: flex-start; }
 .quick-add .phone-amount-sign { display: none; }
 html.phone .phone-entry.quick-add .phone-amount-box input:not(#_):not(.x_):not(.y_) {
-  font-size: clamp(38px, 12vw, 54px) !important; color: var(--c-ink); max-width: calc(100% - 55px); text-align: start;
+  font-size: clamp(36px, calc(18vw - 16px), 58px) !important; color: inherit; max-width: calc(100% - 42px); text-align: start;
 }
 .quick-add [data-voice-entry] { display: contents; }
-.quick-add [data-voice-entry] [data-voice-mic] { grid-column: 3; grid-row: 2; background: var(--v2-mark); color: var(--c-on-nile);
+.quick-add [data-voice-entry] [data-voice-mic] { grid-column: 2; grid-row: 2; margin-bottom: 34px; background: #ffffff12; color: white;
   border-radius: 50%; height: 46px; width: 46px; display: grid; place-items: center; padding: 0; font-size: 0;
-  box-shadow: 0 0 0 4px var(--v2-hero-well), var(--v2-shadow); }
+  box-shadow: 0 0 0 1px #ffffffa6, var(--v2-shadow); }
 .quick-add [data-voice-mic]::before { content: ""; display: block; width: 24px; height: 24px; background: currentColor;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' d='M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 11a7 7 0 0 0 14 0M12 18V22M9 22H15'/%3E%3C/svg%3E") center/contain no-repeat; }
 .quick-add [data-voice-entry] > :not([data-voice-mic]) { grid-column: 1/-1; }
-.quick-add .phone-form [data-voice-entry] select[data-voice-language]:not(#_) {
-  grid-column: 2; grid-row: 2; width: 76px; margin-inline-end: 8px; padding-inline: 8px 20px; min-height: 40px;
-  border: 1px solid var(--v2-edge); border-radius: 22px; font-size: 13px; font-weight: 700; background-color: var(--v2-hero-well);
-}
+.quick-add:not(:has([data-voice-entry]:not([hidden]))) .speech-setting { display: none; }
 .quick-add [data-voice-entry]:not(.active-voice) [data-voice-status], .quick-add [data-voice-choices]:empty,
-.quick-add [data-popup-status]:empty, .quick-add [data-add-error]:empty { display: none; }
-.quick-add .phone-when { order: 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); background: var(--v2-card);
-  border: 1px solid var(--v2-edge); border-radius: 0 0 19px 19px; margin-top: -9px; gap: 0; }
+.quick-add [data-popup-status]:empty { display: none; }
+.quick-add .phone-when { order: 2; display: grid; grid-template-columns: 1fr 1fr; padding-block: 3px;
+  border-block: 1px solid var(--v2-edge); margin-top: -8px; gap: 0; }
 .quick-add .phone-when > * { min-width: 0; justify-content: center; }
-.quick-add .phone-when > * + * { border-inline-start: 1px solid var(--v2-edge); }
-.quick-add .phone-when .phone-account-chip, .quick-add .phone-when .phone-date-chip { width: 100%; }
+.quick-add .phone-when .phone-account-chip { display: flex; align-items: center; gap: 6px; width: 100%; }
+.quick-add .phone-when .inst-tile { width: 30px; height: 30px; flex: none; box-shadow: none; }
+.quick-add .phone-when .phone-date-chip { margin-inline-start: auto; }
 .quick-add .phone-when .phone-account-chip select:not(#_), .quick-add .phone-when .phone-date-chip:not(#_) {
-  font-size: 13px; border: 0; text-overflow: ellipsis; text-align: center; background-color: transparent; }
-.quick-add .add-payee, .quick-add .phone-form > .transfer-only { order: 1; padding: 4px 12px; background: var(--v2-card); border: 1px solid var(--v2-edge); border-radius: 19px 19px 0 0; }
-.quick-add .add-payee input:not(#_) { background: transparent; border: 0; font-weight: 700; min-height: 44px; }
+  font-size: 14px; border: 0; text-overflow: ellipsis; background-color: transparent; padding-inline-start: 2px; }
+.quick-add .phone-when .phone-date-chip:not(#_) { justify-content: end; padding-inline-end: 0; }
+.quick-add .phone-form .add-payee { order: 1; display: flex; flex-flow: row wrap; align-items: center; gap: 9px; min-height: 60px; margin-block-start: -12px; }
+.quick-add .phone-form > .transfer-only { order: 1; }
+.quick-add .add-payee .counterparty-picker { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; }
+.quick-add .add-payee .counterparty-picker input:not(#_) { background: transparent; padding-inline: 0; border: 0; font: 750 19px var(--display); min-height: 44px; text-overflow: ellipsis; }
+.quick-add .add-payee .counterparty-picker .inst-well { position: static; transform: none; flex: none; width: 42px; height: 42px; display: grid; place-items: center; overflow: hidden;
+  border-radius: 12px; font: 750 18px var(--display); background: var(--action); color: var(--on-action); }
+.quick-add .add-payee .counterparty-picker .inst-well[hidden] { display: none; }
+.quick-add .add-payee .inst-well:has(img) { background: var(--v2-card); }
+.quick-add .add-payee .inst-well img { width: 100%; height: 100%; object-fit: contain; }
+.quick-add .add-payee .inst-well:has(img[src$="/uber.svg"]) { background: #101317; }
+.quick-add .add-payee .inst-well img[src$="/uber.svg"] { filter: brightness(0) invert(1); width: 76%; }
+.quick-add button.category-summary { display: flex; align-items: center; gap: 6px; max-width: 48%; min-height: 44px;
+  padding: 0; border: 0; background: transparent; color: var(--c-ink); font: 700 14px var(--body); }
+.quick-add .category-summary span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.quick-add .category-summary svg { flex: none; width: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; }
 .quick-add [data-category-field] { order: 3; }
+.quick-add [data-category-field]:not(.is-expanded):not(.has-error) { display: none; }
 .quick-add .phone-cat-chips[data-category-chips] { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; }
 .quick-add .phone-cat-chips .phone-chip:not(#_) { flex: none; min-height: 40px; padding: 0 12px; font-size: 13px; }
 .quick-add .phone-usual, .quick-add .phone-draft-hint, .quick-add .phone-sms-status { order: 4; }
 .quick-add .phone-log-chip { min-height: 42px; padding: 4px 8px; font-size: 12px; background: var(--v2-card); border: 1px solid var(--v2-edge); }
 .quick-add .phone-keypad, .quick-add .add-tool { order: 5; }
-.quick-add .phone-keypad { margin: 0; gap: 6px; grid-template-columns: repeat(3,minmax(0,1fr)) minmax(60px,.8fr); }
-.quick-add .phone-keypad button { height: 48px; background: var(--v2-card); border-radius: 15px; font: 700 23px var(--display); }
-.quick-add .phone-keypad button:nth-child(4n) { background: var(--v2-wash-info); flex-direction: column; gap: 2px; font: 700 12px var(--body); }
+.quick-add .phone-keypad { display: block; margin: 0; }
+.quick-add .add-actions { display: flex; justify-content: space-between; gap: 4px; }
+html[dir="rtl"] .quick-add .add-actions { direction: rtl; }
+.quick-add .add-actions button { min-width: 44px; height: auto; min-height: 44px; padding: 0 5px; background: transparent; color: var(--c-ink); border: 0; font: 700 13px var(--body); }
+.quick-add .add-actions button:disabled { opacity: .5; }
+.quick-add .add-digits {
+  display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); overflow: hidden; border-radius: 18px;
+  background: var(--v2-edge); border: 1px solid var(--v2-edge); gap: 1px;
+}
+.quick-add .add-digits button {
+  height: clamp(44px,7vh,60px); border: 0; border-radius: 0; font: 700 28px var(--display);
+  background: color-mix(in srgb, var(--v2-card) 94%, var(--v2-good)); color: var(--c-ink);
+}
 .quick-add .phone-keypad button:active { background: var(--v2-tab-pill); }
-.quick-add .phone-keypad svg { width: 18px; height: 18px; }
-.quick-add .phone-keypad button:disabled { opacity: .45; }
-.quick-add .phone-keypad :is([data-key="done"],[data-more-tools]) { grid-column: span 2; min-height: 36px; height: 36px; font: 700 13px var(--body); background: var(--v2-pill); }
+.quick-add .phone-keypad svg { width: 24px; height: 24px; }
 .quick-add .phone-more, .quick-add [data-popup-status] { order: 6; }
 .quick-add .phone-save-bar { order: 7; margin-top: 0; padding-top: 6px; }
-.quick-add .phone-save-bar .phone-save:not(#_) { border-radius: 28px; min-height: 50px; }
+html.phone .quick-add .phone-form .phone-save-bar .phone-save:not(#_):not(#_) { border-radius: 16px; min-height: 54px; }
 .quick-add .phone-entry-actions { margin-block: 10px; }
 .quick-add .phone-entry-actions svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .quick-add .phone-draft-hint { background: var(--v2-wash-good); color: var(--v2-good); padding: 11px 14px; font-size: 13px; font-weight: 700; border-radius: 16px; }
@@ -2019,33 +2092,105 @@ html.phone .phone-entry.quick-add .phone-amount-box input:not(#_):not(.x_):not(.
 .quick-add .add-share bdi { font: 800 30px var(--display); }
 .quick-add .add-tool button:not(.primary) { border-radius: 50%; width: 44px; height: 44px; padding: 0; border: 0; background: var(--v2-card); color: var(--c-ink); font-size: 22px; }
 .quick-add .add-tool .primary { margin-top: 10px; width: 100%; }
-.quick-add .add-tool input { width: 100%; }
 @media (max-height: 740px) {
   .quick-add .phone-form { row-gap: 5px; }
-  .quick-add .phone-keypad { row-gap: 4px; }
-  .quick-add .add-payee { padding-block: 0; }
+  .quick-add .phone-form .add-payee { min-height: 50px; margin-block-start: -8px; }
   .quick-add .phone-when .phone-date-chip:not(#_), .quick-add .phone-when .phone-account-chip select:not(#_) { min-height: 42px; }
   .phone .phone-sheet:has(.quick-add), .phone .phone-sheet:has(.quick-add) .app-popup-frame { max-height: calc(var(--vv-h, 100vh) - 8px); }
-  .quick-add .phone-keypad button:not([data-key="done"]) { height: 44px; }
+  .quick-add .add-digits button { height: 44px; }
   .quick-add .phone-when { margin-top: -6px; }
-  .quick-add .phone-form .phone-amount { min-height: 50px; }
+  .quick-add .phone-form .phone-amount { min-height: 96px; padding-bottom: 28px; }
+  .quick-add [data-voice-entry] [data-voice-mic] { margin-bottom: 28px; }
 }
 
-.phone .phone-sheet:has(.quick-add) .app-popup-close { top: 25px; }
+.phone .phone-sheet:has(.quick-add) .app-popup-close { top: 25px; background: transparent; color: white; }
+.phone .phone-sheet:has(.quick-add) .app-popup-close svg { stroke: currentColor; }
+.quick-add .phone-form::after { content: ""; order: 1; grid-area: 3 / 1 / 4 / -1; height: 22px; margin: -30px -16px -22px;
+  background: var(--v2-card); border-radius: 22px 22px 0 0; pointer-events: none; }
+.quick-add .phone-entry-top, .quick-add .phone-amount, .quick-add [data-voice-mic] { z-index: 1; }
+.phone .phone-sheet:has(.quick-add) .phone-grabber { position: relative; z-index: 1; background: #ffffff57; }
 .quick-add .phone-form:has(.add-tool:not([hidden])) :is(.phone-save-bar,.phone-more,.phone-usual,[data-add-hint]) { display: none; }
 .quick-add .phone-form:has(.phone-keypad:not([hidden])) > .phone-more:not([open]) { display: none; }
+.quick-add .phone-form:has(.active-voice) .add-payee { margin-block-start: 0; }
+.quick-add .phone-form:has(.phone-keypad:not([hidden])) .phone-draft-hint:not(.warning),
 .quick-add .phone-form:has(.phone-keypad:not([hidden])) .phone-save-again { display: none; }
 
 .quick-add .phone-entry-actions { justify-content: center; }
 .quick-add .phone-save-bar { margin: 0; padding-inline: 0; padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
 .phone .phone-sheet:has(.quick-add) .app-popup-frame { padding-bottom: 0; }
 .quick-add .recording [data-voice-mic]::before { mask: none; height: 15px; width: 15px; border-radius: 3px; }
-.quick-add .phone-amount-box input.long-amount:not(#_):not(#_) { font-size: 26px !important; }
+.quick-add .phone-amount-box input.compact-amount:not(#_):not(#_) { font-size: clamp(20px, calc(14vw - 24px), 36px) !important; }
+.quick-add .phone-amount-box input.long-amount:not(#_):not(#_) { font-size: clamp(19px, 6vw, 26px) !important; }
 .quick-add .phone-form:has([data-add-tool]:not([hidden])) [data-voice-entry] { display: none; }
-.quick-add .add-payee .counterparty-picker { display: flex; align-items: center; gap: 8px; }
-.quick-add .add-payee .counterparty-picker::before { content: ""; flex: 0 0 30px; height: 30px; border-radius: 11px;
-  background: var(--v2-tab-pill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 8h16l1 13H3zM8 11V7a4 4 0 0 1 8 0v4' fill='none' stroke='%23097852' stroke-width='1.9' stroke-linecap='round'/%3E%3C/svg%3E") center/18px no-repeat; }
 .quick-add .add-payee .counterparty-picker input { min-width: 0; }
+
+
+/* Review screens share the list card surface, including older forms without a header. */
+html.phone .phone-content > .phone-section > h2:first-child,
+html.phone .phone-content > .phone-section > .phone-card:first-child > h2:first-child,
+html.phone .phone-content > section.phone-card > .phone-card-title:first-child {
+  margin: 0 -16px 14px; padding: 16px; background: var(--v2-head); border-bottom: 1px solid var(--v2-hair);
+  font-size: 17px; line-height: 1.3; font-weight: 750; overflow-wrap: anywhere;
+}
+html.phone .phone-content > section.card.phone-card,
+html.phone .phone-content #import-review-form > .phone-fields {
+  background: var(--v2-card); border: 1px solid var(--v2-edge); border-radius: 24px;
+  box-shadow: var(--v2-shadow); margin-block: 16px; padding: 0 16px 16px; overflow: clip;
+}
+html.phone .phone-content .phone-section > .phone-card + .phone-card:not(#_) {
+  margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--v2-hair);
+}
+.phone-content :is(.phone-card,.phone-section,.phone-fields) .phone-note { line-height: 1.5; overflow-wrap: anywhere; }
+.phone-content :is(.phone-card,.phone-section,.phone-fields) > .phone-form { margin-block: 12px; }
+.phone-content :is(.phone-card,.phone-section,.phone-fields) summary { min-height: 44px; padding-block: 10px; line-height: 1.45; }
+.phone-content .todo-hidden > summary {
+  font-size: 16px; font-weight: 700; padding-block: 16px; color: var(--c-ink);
+}
+.phone-content .todo-hidden[open] > summary { border-bottom: 1px solid var(--v2-hair); }
+.phone-content .todo-item { display: flex; align-items: center; gap: 4px; border-top: 1px solid var(--v2-hair); }
+.phone-content .todo-item:first-child { border-top: 0; }
+html.phone .phone-content .todo-item .phone-todo-row { flex: 1; min-width: 0; gap: 8px; border: 0; }
+.phone-content .todo-item form { margin: 0; }
+.phone-content .todo-item button {
+  display: grid; place-items: center; min-width: 44px; min-height: 44px; border: 0; color: var(--c-muted);
+  background: transparent; font: inherit; font-size: 13px; font-weight: 700; border-radius: 16px;
+}
+.phone-content .todo-item button:active { background: var(--v2-hero-well); }
+.todo-item button svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.phone-content .todo-history { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 12px; }
+@media (max-width: 380px) {
+  html.phone .phone-content .todo-item .phone-txn-av { display: none; }
+}
+.phone-content .sms-unread { display: grid; gap: 10px; padding-block: 16px; min-width: 0; overflow-wrap: anywhere; }
+.phone-content .sms-unread-actions { flex-wrap: wrap; margin: 0; }
+.phone-content .sms-unread-actions > * { flex: 1 1 auto; }
+.phone-content .sms-unread .btn { min-height: 44px; width: 100%; white-space: normal; height: auto; }
+.phone-content .sms-unread > details, .phone-content .phone-fields .handoff-row { padding: 0 12px; border-radius: 14px; background: var(--v2-hero-well); }
+.phone-content .phone-fields .handoff-row { margin-block: 12px; padding-block: 10px; }
+html.phone .phone-content #import-review-form > .phone-fields { padding-top: 16px; overflow: visible; }
+html.phone #import-review-form .card-heading { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+html.phone #import-review-form .card-heading h2 { margin: 0; font-size: 18px; }
+html.phone #import-review-form .import-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+html.phone #import-review-form .import-chips .chip { min-height: 44px; white-space: normal; }
+html.phone #import-review-form .import-group { margin-block: 8px; border: 1px solid var(--v2-edge); border-radius: 16px; }
+html.phone #import-review-form .import-group > summary { padding: 12px; border-radius: 16px; background: var(--v2-head); }
+html.phone #import-review-form .import-line { padding: 12px 6px; gap: 10px; }
+html.phone #import-review-form .import-row-note { overflow-wrap: anywhere; line-height: 1.45; }
+
+.phone-content .phone-fields .import-file-field + .field { margin-block-start: 16px; }
+
+/* Keep the exact suggestion visible below the sticky toolbar after opening a reminder. */
+.phone-content :is(.phone-suggest, .phone-card, .import-line, #suggested-pairs):target {
+  scroll-margin-block-start: 88px;
+  outline: 2px solid var(--v2-mark);
+  outline-offset: -2px;
+}
+html.phone .search-answer-hero .search-answer-rows li > span { min-width: 0; overflow-wrap: anywhere; }
+html.phone .search-answer-hero .search-answer-rows a {
+  display: flex; align-items: center; min-height: 44px; color: var(--c-ink);
+  text-decoration: underline; text-underline-offset: 3px;
+}
+html.phone .search-answer-hero .search-answer-rows li { padding-block: 6px; }
 
 .quick-add [data-smart-options] { order: 3; display: flex; gap: 6px; padding: 6px; background: var(--v2-wash-info); border-radius: 18px; }
 .quick-add [data-smart-options] button { flex: 1; min-width: 0; border: 0; border-radius: 14px; min-height: 44px; background: var(--v2-card); color: var(--c-ink); font-weight: 700; overflow-wrap: anywhere; }
@@ -2072,3 +2217,124 @@ html.phone .phone-content .phone-band .phone-as-of { margin: 0; }
 /* A tick and its words sit on one line in every phone form (IV-11AJ4 Planner). */
 html.phone .phone-content .phone-form label.check-row { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; text-align: start; gap: 10px; }
 html.phone .phone-content .phone-form label.check-row input { margin: 0; }
+
+/* IV-11AL: sub-pages without the clutter. */
+.phone-reg-find { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; }
+.phone-reg-find .phone-reg-search { flex: 1; min-width: 0; margin: 0; }
+main:has(.phone-acct-hero) .phone-reg-find .phone-period-sheet { flex: none; }
+.phone-reg-find .phone-period-now { min-height: 44px; background: var(--c-well); }
+.phone-reg-views:not(#_) { position: absolute; }  /* takes no line of its own: only its sheet shows */
+html.phone main .phone-period-panel { text-align: start; }
+html.phone main .phone-period-sheet[open] > .phone-period-now:not(#_)::before { content: "" !important; width: auto; height: auto; opacity: 1; background: rgba(13, 34, 51, .35); -webkit-mask: none; mask: none; }  /* the dimmed page, tapped to close */
+.phone-reg-views > .phone-period-now:not(#_)::after { display: none; }  /* opened from the ⋯ menu or a button: no chevron of its own */
+.bank-check { flex-wrap: wrap; }
+.bank-check .fact-tile svg { width: 18px; height: 18px; }
+.bank-check .fact-text { flex: 1 1 120px; }
+.bank-check form { display: contents; }
+.bank-check .phone-chip { min-height: 44px; border: 0; background: var(--c-surface); }
+.bank-check .phone-chip.is-chosen { background: var(--c-nile); }
+html.phone .phone-recurring-row small .is-due { color: var(--negative); font-weight: 700; }
+.phone-more-what { margin-inline-start: 8px; color: var(--c-muted); font: 500 13px/1.3 var(--body); }
+.phone-after-list { margin-top: 20px; }
+.phone-trade .investment-entry-card { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.phone-trade .investment-segment { display: flex; flex-wrap: wrap; width: 100%; height: auto; border-radius: 20px; }
+main:has(.phone-acct-hero) .phone-page-actions > .btn.primary { flex: 1; min-height: 48px; }
+main:has(.phone-acct-hero) .phone-page-actions:has(> .btn.primary) { margin: 14px 0; flex-wrap: nowrap; }
+.phone-trade .form-grid, .phone-trade .investment-row { grid-template-columns: minmax(0, 1fr); }
+.phone-sheet-panel h3 { margin: 20px 0 8px; font: 700 15px/1.3 var(--body); }
+.phone-sheet-panel #asset-details { padding: 0; border: 0; background: none; box-shadow: none; }
+.phone-sheet-panel #asset-details > h2, .phone-sheet-panel #asset-details > h2 + .asset-rows:has(> :nth-child(2):last-child) { display: none; }  /* the sheet names it; nothing is filled in to list */
+/* The ⋯ menu beside a button opens toward the page, never past its edge, and scrolls above the tab bar when it is long. */
+.phone main:has(.phone-acct-hero) .phone-page-actions .phone-more-menu:not(:first-child) > div:not(#_) { left: auto; right: 0; max-height: 48vh; overflow-y: auto; }
+
+/* IV-11AM (owner, 2026-12-22): a card keeps its padding whatever it starts or ends with. A header row and list rows
+   bring their own; anything else (a form, a heading, text, a button) gets the card's 16px. */
+html.phone .phone-content .phone-section:has(> :where(form, p, h2, h3, ul, dl, fieldset, label, article, .field, .btn, .actions, .phone-actions, .flash, .empty-card, .row-ic):where(:first-child)) { padding-top: 16px; }
+html.phone .phone-content .phone-section:has(> :where(form, p, h2, h3, ul, dl, fieldset, label, article, .field, .btn, .actions, .phone-actions, .flash, .empty-card, .good-line, .phone-pair, .phone-wells, .phone-more):where(:last-child)) { padding-bottom: 16px; }
+html.phone .phone-content .phone-section > :is(form, p, .btn, .phone-note):last-child { margin-bottom: 0; }
+html.phone .phone-content .phone-section > h2:first-child, html.phone .phone-content .phone-form > h2:first-child { margin: 0 0 4px; font: 700 18px/1.25 var(--display, inherit); letter-spacing: -.02em; }
+html.phone .phone-content .phone-section > .phone-section-head + :is(form, .phone-note, .field, .btn) { margin-top: 12px; }
+
+/* Icon rows: the icon, the words, then the figure or the action. */
+html.phone .row-ic { width: 40px; height: 40px; background: var(--v2-wash-info); color: var(--v2-info); }
+html.phone .row-ic.is-good { background: var(--phone-in-wash); color: var(--v2-good); }
+html.phone .row-ic.is-bad { background: var(--phone-out-wash); color: var(--phone-rose-text); }
+html.phone .row-ic.is-plain { background: var(--v2-wash-flat); color: var(--c-ink-2); }
+html.phone .phone-content .phone-row > .row-ic:not(#_) { flex: none; display: grid; }
+html.phone .phone-content .phone-row > .row-ic + span:not(#_) { flex: 1; min-width: 0; font-weight: 600; }
+html.phone .phone-content .phone-row > .row-ic + span > small { font-weight: 500; }
+html.phone .phone-content .icon-fold { border-top: 1px solid var(--v2-hair); } html.phone .phone-content .icon-fold:first-child { border-top: 0; }
+html.phone .phone-content .icon-fold > summary.phone-row:not(#_) { border-top: 0; list-style: none; }
+html.phone .icon-fold-body { padding: 0 0 14px 52px; }
+.pick-amount { display: flex; gap: 8px; } .pick-amount input[type="text"] { flex: 1; min-width: 0; min-height: 44px; } .pick-amount .btn { min-height: 44px; }
+html.phone .phone-content .choice-form fieldset > legend:not(#_) { margin: 0; font: 700 18px/1.25 var(--display, inherit); color: var(--c-ink); }
+html.phone .phone-content .choice-form .choices { grid-template-columns: minmax(0, 1fr); }
+html.phone .phone-content .choice-form .choice:not(#_) { flex-direction: row; background: var(--c-well); }
+html.phone .phone-content .choice-form .choice:has(input:checked):not(#_) { background: var(--v2-card); border-color: var(--c-ink); }
+html.phone .phone-content .choice-form .choice input:not(#_) { width: 20px; height: 20px; min-height: 0; }
+html.phone .file-drop { align-items: stretch; } html.phone .phone-content .file-drop-box:not(#_) { display: flex; min-height: 0; border: 1.5px dashed var(--c-muted); background: var(--c-well); }
+.file-drop-after { text-align: center; }
+/* What left and what arrived, side by side; two buttons side by side. */
+.swap-pair { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; } .swap-pair .phone-well { background: var(--c-well); } .swap-pair .phone-well small { font: 600 12px/1 var(--body); }
+.phone-pair { display: flex; flex-direction: row-reverse; gap: 10px; margin-top: 14px; } .phone-pair > * { flex: 1; min-width: 0; margin: 0; } html.phone .phone-content .phone-pair .phone-save:not(#_) { width: 100%; margin: 0; }
+html.phone .phone-content .phone-pair > p { flex: 1 1 100%; } .phone-pair:has(> p) { flex-wrap: wrap; }
+.empty-page { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+html.phone .phone-content .empty-page:not(#_) { padding: 32px 20px; } html.phone .empty-page > .row-ic { width: 60px; height: 60px; margin-bottom: 6px; } html.phone .empty-page > .row-ic svg { width: 28px; height: 28px; }
+html.phone .phone-content .empty-page h2:not(#_) { margin: 0; font: 700 18px/1.25 var(--display, inherit); } .empty-page p { margin: 0; color: var(--c-muted); font-size: 14px; line-height: 1.45; }
+html.phone .phone-content > :is(.phone-section, .phone-page-actions) + .card:not(#_) { margin-top: 16px; }
+html.phone .phone-content .phone-section-head + .phone-facts > div:first-child, html.phone .phone-content .phone-section > .phone-sheet-row:first-child > summary.phone-row { border-top: 0; }
+/* The one thing a row does, as a soft chip the whole row answers to; a late bill says how late in rose. */
+.row-act { flex: none; display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; background: var(--c-well); color: var(--c-ink); font: 600 13px/1 var(--body); }
+html.phone .phone-content .phone-row > .row-act:not(#_) { flex: none; display: inline-flex; flex-direction: row; justify-content: center; }
+.phone-row small b { font-weight: 700; color: var(--c-ink); }
+.late-pill { align-self: flex-start; margin-top: 4px; padding: 3px 9px; border-radius: 999px; background: var(--phone-out-wash); color: var(--phone-rose-text); font: 700 12px/1.3 var(--body); font-style: normal; }
+html.phone .phone-content .needs-item > .needs-link:has(> .row-ic) { flex-wrap: nowrap; justify-content: flex-start; min-height: 60px; }
+html.phone .phone-content .needs-item > .needs-link > .row-ic + span { flex: 1 1 0; min-width: 0; } html.phone .phone-content .needs-item > .needs-link > :is(.row-ic, .row-act):not(#_) { flex: none; flex-direction: row; align-items: center; justify-content: center; }
+.search-pill input[type="search"] { border-radius: 999px; } html.phone .phone-content .search-pill:not(#_):not(#_) { padding: 0; border: 0; background: none; box-shadow: none; } html.phone .phone-content .search-pill input:not(#_):not(#_) { min-height: 48px; padding: 0 18px; border-radius: 999px; background: var(--v2-card); box-shadow: 0 1px 2px var(--v2-hair); }
+html.phone .phone-content .list-count { margin: 10px 0 0; }
+.row-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 0; padding-bottom: 14px; } html.phone .phone-content .row-acts .btn:not(#_) { min-height: 44px; margin: 0; padding: 0 14px; font-size: 14px; } .row-acts .btn:not(.primary) { background: var(--c-well); border-color: transparent; }
+html.phone .phone-content .rule-row > .phone-row:not(#_) { border-top: 0; } html.phone .phone-content .rule-add:not(#_) { margin-top: 16px; }
+html.phone .phone-content a.rule-row:not(#_) { display: block; padding: 6px 16px 16px; color: inherit; text-decoration: none; }
+.rule-when { display: block; margin: 2px 0 6px; color: var(--c-muted); font: 500 13px/1.4 var(--body); } .rule-parts { display: flex; flex-wrap: wrap; gap: 8px; } .rule-parts .phone-chip { min-height: 34px; font-size: 13px; background: var(--c-well); border: 0; }
+
+/* IV-11AM3: forms in cards, two short fields side by side, one main button under them. */
+html.phone .phone-content .form-cards > .phone-section:first-of-type { margin-top: 12px; } html.phone .phone-content .form-cards > .phone-save { margin-top: 12px; }
+html.phone .phone-content .form-cards > .phone-section { padding: 16px; } .form-cards > .phone-section > * + * { margin-top: 14px; }
+.field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .field-pair.is-wide-first { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); } .field-pair .field { min-width: 0; margin: 0; }
+html.phone .phone-content .phone-field-label { display: block; margin: 0 0 6px; font: 600 13px/1.3 var(--body); color: var(--c-ink-2); }
+html.phone .phone-content .phone-segment[data-three] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.form-cards .when-buying { display: none; } .form-cards:has(input[name="paid_how"][value="buy"]:checked) .when-buying { display: block; }
+.swap-down { display: flex; justify-content: center; } html.phone .swap-down .row-ic { width: 32px; height: 32px; }
+html.phone .phone-content .your-rate:not(#_) { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 14px 0 0; padding: 12px; border-radius: 16px; background: var(--c-well); text-align: center; color: var(--c-ink); }
+.your-rate b { font: 700 18px/1.3 var(--body); font-variant-numeric: tabular-nums; } .your-rate small { color: var(--c-muted); font-size: 13px; }
+.row-act.is-main, html.phone .phone-content .phone-row .row-act.is-main:not(#_) { background: var(--c-nile); color: var(--c-on-nile); border: 0; } button.row-act { min-height: 40px; cursor: pointer; }
+.text-type summary { font-size: 13px; color: var(--c-muted); }
+.check-hero { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center; } .check-hero > p { grid-column: 1 / -1; } html.phone .check-hero > .row-ic { width: 52px; height: 52px; }
+.phone-as-of .row-act { position: relative; } .phone-as-of .row-act input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+.open-form > summary { list-style: none; } .open-form > summary::-webkit-details-marker { display: none; } html.phone .phone-content .open-form > summary.btn:not(#_) { display: flex; justify-content: center; gap: 8px; width: 100%; margin-top: 12px; } html.phone .phone-content .open-form[open] > summary.btn:not(#_) { display: none; }
+.row-meter { display: block; height: 8px; margin: 8px 0 2px; border-radius: 999px; background: var(--v2-wash-flat); overflow: hidden; } .row-meter > i { display: block; height: 100%; border-radius: inherit; background: var(--v2-good); }
+.claim-body { padding-bottom: 16px; } .claim-body > form { margin-top: 10px; }
+.circle-steps { display: flex; gap: 4px; margin: 12px 0 0; } .circle-steps > i { flex: 1; min-width: 4px; height: 8px; border-radius: 999px; background: var(--v2-hair); } .circle-steps > .is-paid { background: var(--c-azure, var(--v2-info)); } .circle-steps > .is-turn { box-shadow: 0 0 0 2px var(--v2-good); } .circle-steps > .is-turn.is-paid { background: var(--v2-good); box-shadow: none; }
+.fund-line { display: flex; align-items: baseline; justify-content: space-between; margin: 14px 0 0; } .fund-line b { font: 700 22px/1.2 var(--display, inherit); color: var(--c-ink); } .fund-line small { color: var(--c-muted); font-size: 13px; }
+html.phone .phone-content .fund-next:not(#_) { display: block; margin: 14px 0 6px; padding: 14px; border-radius: 18px; background: var(--v2-wash-info); } .fund-next > b { display: block; font: 700 15px/1.3 var(--body); color: var(--c-ink); } .fund-next > small { display: block; margin-top: 2px; font-size: 13px; color: var(--c-ink-2); }
+.fund-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } html.phone .phone-content .fund-acts .btn:not(#_) { width: auto; min-height: 44px; margin: 0; padding: 0 14px; font-size: 14px; } .fund-more > summary { list-style: none; display: inline-flex; } .fund-more > summary::-webkit-details-marker { display: none; } .fund-more[open] { flex: 1 1 100%; } .fund-more > div { margin-top: 10px; } .refill-manual { display: flex; gap: 8px; } .refill-manual input { flex: 1; min-width: 0; }
+html.phone .phone-content .phone-section > .phone-rows > :first-child:not(#_), html.phone .phone-content .phone-section > .phone-rows > .phone-sheet-row:first-child > summary:not(#_), html.phone .phone-content .phone-section > .phone-row:first-child:not(#_), html.phone .phone-content .phone-section > .phone-rows > :first-child > .phone-sheet-row:first-child > summary:not(#_) { border-top: 0; }
+html.phone .phone-content .phone-section > .phone-note + :is(form, .btn, .file-drop-box, .phone-rows) { margin-top: 12px; } html.phone .phone-content .phone-section > .file-drop-box ~ .phone-save:not(#_) { margin-top: 12px; }
+html.phone .phone-content .phone-section.phone-form:has(> .phone-section-head:first-child):not(#_) { padding-top: 0; }
+html.phone .phone-content .open-form > summary.btn.primary:not(#_) { color: var(--c-on-nile) !important; } html.phone .phone-content .open-form > summary:not(#_)::after, html.phone .phone-content .fund-more > summary:not(#_)::after { display: none; }
+html.phone .phone-content .phone-hero.check-hero:not(#_) { display: grid; } .check-hero > .row-ic + div { min-width: 0; }
+a.row-act, html.phone .phone-content .phone-row > a.row-act { text-decoration: none; }
+html.phone .phone-content .text-type > summary:not(#_) { font: 500 13px/1.35 var(--body); color: var(--c-muted) !important; } html.phone .phone-content .fund-more > summary.btn:not(#_) { display: inline-flex; width: auto; }
+html.phone .phone-content .form-cards .field { margin: 0; gap: 6px; } .form-cards > .phone-section > .phone-field-label + * { margin-top: 0; } .field-pair .field:has(> .sr-only) { gap: 0; } html.phone .form-cards .sr-only { margin: -1px; }
+html.phone .phone-content .import-drop .text-type > summary:not(#_):not(.x_) { padding-block: 8px; }
+html.phone .phone-content .phone-section > .phone-more:last-child:not(#_) { margin-bottom: 0; padding-bottom: 6px; }
+/* Rows at a card's own edge get 4 px more than rows between hairlines, so a two-line row never sits on it (IV-11AM4). */
+html.phone .phone-content .phone-section > .phone-rows:first-child:not(#_) { padding-top: 4px; } html.phone .phone-content .phone-section > .phone-rows:not(:has(~ :not(script, input))):not(#_) { padding-bottom: 4px; }
+html.phone .phone-content .phone-section > .phone-row:only-child:not(#_) { padding-block: 12px; }
+html.phone .phone-content [id^="certificate-"].phone-section:not(#_) { padding-block: 12px; }
+@media (max-width: 380px) { html.phone .phone-content .phone-row .price-field input:not(#_) { width: 6.6rem; padding-inline: 10px; } }
+html.phone .phone-content .phone-rows.phone-section:not(#_) { padding-block: 4px; }
+/* A theme's wash can be a light tint on a dark card: the icon circle and the late mark take their wash from their own colour. */
+html[data-theme]:not([data-theme="lightning-default"]).phone .row-ic.is-good { background: color-mix(in srgb, var(--v2-good) 16%, transparent); }
+html[data-theme]:not([data-theme="lightning-default"]).phone :is(.row-ic.is-bad, .late-pill) { color: var(--theme-expense, var(--phone-rose-text)); background: color-mix(in srgb, var(--theme-expense, var(--phone-rose-text)) 16%, transparent); }
+html.phone .phone-content .phone-sheet-row > summary.is-menu-only:not(#_):not(.x_) { display: none; }

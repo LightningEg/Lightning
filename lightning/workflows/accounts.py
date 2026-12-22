@@ -8,8 +8,9 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from lightning.accounts.domain import Account, INVESTMENT_ACCOUNT_TYPES
+from lightning.accounts.domain import Account, AccountType, INVESTMENT_ACCOUNT_TYPES
 from lightning.accounts.service import AccountService
+from lightning.accounts.valuations import kind_from_name
 from lightning.core.errors import ConflictError, ValidationError
 from lightning.core.dates import fmt_date, parse_date, today
 from lightning.core.money import ZERO, fmt, to_decimal
@@ -56,6 +57,9 @@ class AccountWorkflows:
                                            institution=institution, currency=currency, code=code,
                                            last4=last4, notes=notes)
             self.transactions.set_opening_balance(account.id, amount, fmt_date(balance_day), owner_id)
+            kind = kind_from_name(account.name) if account.account_type == AccountType.OTHER_ASSET else None
+            if kind:
+                self.accounts.save_other_asset_details(account, kind, None, None, None)
         return account
 
     def update_account(self, account_id: int, name: str, account_type: str, opening_date: str,

@@ -218,8 +218,8 @@ def values_by_bucket(rows, bucket_of) -> dict:
 
 def investment_holdings(rows) -> list:
     """IV-11AJ4 (owner, 2026-12-18: investments only): the owned holdings Planner and Targets both count. Things you
-    own outside investing (the OTHER class: a flat, a car) stay in What you own, not here; cash in a deposit counts."""
-    return [row for row in rows if (row.class_code or "").split(".")[0] != "OTHER"]
+    own outside investing (OTHER and REAL_ESTATE: a flat, land, a car) stay in What you own, not here; cash in a deposit counts."""
+    return [row for row in rows if (row.class_code or "").split(".")[0] not in ("OTHER", "REAL_ESTATE")]
 
 
 def holdings_by_level(rows, preferences: dict) -> dict[str, list[dict]]:

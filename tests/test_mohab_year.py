@@ -150,7 +150,7 @@ class Mohab:
     def track(self, name: str) -> Screen:
         """Cash planning › Recurring › 'Looks recurring' › Track, then Add on the filled-in form."""
         screen = self.b.go("Cash planning", "Recurring")
-        link = next(l for l in screen.links if l.text in ("Track", "Make it a bill")  # the phone's offer card says Make it a bill (IV-11M6)
+        link = next(l for l in screen.links if l.text in ("Track", "Make it a bill", "Track income")
                     and f"name={name.replace(' ', '%20')}&" in l.href)
         self.b.open(link.href)
         return self.b.submit({}, button="Add")
@@ -209,6 +209,11 @@ class Mohab:
             screen = self.b.go("Cash planning", "Recurring")
             at = screen.html.find(f">{name}<")
             due = re.search(r'href="(/plan/items/\d+/pay\?due=[^"]+)"[^>]*>\d+ due<', screen.html[at:]) if at >= 0 else None
+            row = screen.html[at:].split("</a>", 1)[0] if at >= 0 else ""
+            if not due and re.search(r">\d+ due<", row):   # the phone (IV-11AL4): the row says it, its sheet marks it paid
+                sheet = re.findall(r'href="(/plan/items/\d+/sheet[^"]*)"', screen.html[:at])[-1]
+                due = re.search(r'href="(/plan/items/\d+/pay\?due=[^"]+)"', self.b.open(sheet.replace("&amp;", "&")).html)
+                assert due, f"{name}'s sheet offers no way to mark it paid"
             if not due:
                 return screen
             popup = self.b.open(due.group(1).replace("&amp;", "&"))
@@ -1516,7 +1521,7 @@ def test_a_fund_can_be_valued_by_its_total(mohab):
 
 def test_other_investments_are_in_the_investment_analysis(mohab):
     assert route(mohab, "flat") == ["/", "/investments"]
-    assert mohab.answers["flat"].shows("Other Investments", "400,000")
+    assert mohab.answers["flat"].shows("Real estate", "400,000")  # named, not lost under Other Investments (owner, 2026-12-22)
     # Recording the flat is not growth: the investments line and the net worth chart both say so.
     assert re.search(r"Holdings value change .*?excluding 400,000 you already owned", mohab.answers["flat"].screen.text)
     assert mohab.answers["flat_jump"].shows("2027-09 includes 400,000 of opening balances: yours before, so not a change.")

@@ -18,7 +18,7 @@
   {% if asset.loan.equity is not none %}<div class="compact-row"><span>{{ "Value less what is left to pay"|tr(locale) }}</span><b class="{{ 'neg' if asset.loan.equity < 0 else '' }}">{{ asset.loan.equity|money(True, 0) }} {{ account.currency }}</b></div>{% endif %}{% endif %}
   {% else %}<p class="muted">{{ "Say what this is, what you paid and when, and which loan paid for it."|tr(locale) }}</p>{% endif %}
 </div>
-<p class="asset-actions"><a class="btn primary{{ ' phone-save' if phone }}" href="#estimated-value">{{ "Update value"|tr(locale) }}</a>{% if asset.property %} <a class="btn{{ ' phone-save' if phone }}" href="#property-income">{{ "Record rent or a cost"|tr(locale) }}</a>{% endif %}</p>
+<p class="asset-actions">{% if not phone %}<a class="btn primary" href="#estimated-value">{{ "Update value"|tr(locale) }}</a>{% endif %}{# IV-11AL3: on the phone the page's own button does it #}{% if asset.property %} <a class="btn{{ ' phone-save' if phone }}" href="#property-income">{{ "Record rent or a cost"|tr(locale) }}</a>{% endif %}</p>
 {% if asset.history|length > 1 %}<table class="plain-table"><thead><tr><th>{{ "As of"|tr(locale) }}</th><th class="num">{{ "Value"|tr(locale) }}</th><th class="num">{{ "Change"|tr(locale) }}</th></tr></thead><tbody>
 {% for row in asset.history %}<tr><td>{{ row.date }}</td><td class="num">{{ row.value|money(places=0) }}</td><td class="num{{ ' is-negative' if row.change is not none and row.change < 0 }}">{{ row.change|money(True, 0) if row.change is not none else '—' }}</td></tr>{% endfor %}</tbody></table>{% endif %}
 {% if asset.property %}{% set prop = asset.property %}

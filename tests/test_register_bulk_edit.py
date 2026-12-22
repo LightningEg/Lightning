@@ -278,8 +278,8 @@ def test_browser_phone_bulk_delete_asks_with_count_and_keeps_selection(rows, loc
             page.locator('#phone-bulk button[formaction="/transactions/bulk-delete"]').click()
             dialog = page.locator("dialog.ask-dialog")
             dialog.wait_for()
-            dialog.locator('[data-ask="yes"]').click()
-            page.wait_for_url("**/*msg=*")
+            with page.expect_navigation(url="**/*msg=*"):  # waiting first: the page takes msg= off its own address
+                dialog.locator('[data-ask="yes"]').click()
             assert all(c.transactions.get(t.id).is_void for t in made)
             with page.expect_navigation(wait_until="domcontentloaded"):
                 page.locator('form[action="/history/undo"] button').click()
@@ -288,8 +288,8 @@ def test_browser_phone_bulk_delete_asks_with_count_and_keeps_selection(rows, loc
             page.locator("#phone-select-visible").check()
             category = cats["EXP.WORK.SOFTWARE"].id
             page.locator('#phone-bulk select[name="category_id"]').evaluate('(el, value) => el.value = value', str(category))
-            page.locator('#phone-bulk button:not([formaction])').click()
-            page.wait_for_url("**/*msg=*")
+            with page.expect_navigation(url="**/*msg=*"):  # waiting first: the page takes msg= off its own address
+                page.locator('#phone-bulk button:not([formaction])').click()
             assert page.locator("dialog.ask-dialog").count() == 0
             assert all(any(line.category_id == category for line in c.transactions.get(t.id).lines) for t in made)
             browser.close()

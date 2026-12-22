@@ -396,6 +396,18 @@ if (popupFlashRoot) {
 // at the top of the page instead, or inside the open window when the field is in one (a modal window hides the page).
 const pickerHome = (input) => input.closest("#app-popup-content") || input.closest("dialog") || document.body;
 const pinFixed = (list, left, top) => { list.style.left = `${left}px`; list.style.top = `${top}px`; };
+const placePicker = (input, list) => {
+  if (list.hidden) return;
+  const rect = input.getBoundingClientRect();
+  const width = Math.min(Math.max(230, rect.width), innerWidth - 16);
+  const below = Math.max(0, innerHeight - rect.bottom - 12);
+  const above = Math.max(0, rect.top - 12);
+  const upward = below < Math.min(280, list.scrollHeight) && above > below;
+  const height = Math.min(280, upward ? above : below);
+  list.style.width = `${width}px`;
+  list.style.maxHeight = `${Math.max(48, height)}px`;
+  pinFixed(list, Math.max(8, Math.min(rect.left, innerWidth - width - 8)), upward ? Math.max(8, rect.top - Math.min(list.scrollHeight, height) - 4) : rect.bottom + 4);
+};
 // The server uses the same Python matcher as Search and History. Only enabled options from
 // this field are sent; ranking cannot add an account, change ownership or choose a value.
 const pickerKind = (name = "") => /owner|whom|custody/.test(name) ? "Person" : /category/.test(name) ? "Category" : /asset|instrument/.test(name) ? "Investment" : /account/.test(name) ? "Account" : /reserve/.test(name) ? "Reserve" : "Counterparty";
@@ -550,19 +562,7 @@ const initOwnDataPickers = (root = document) => {
   // delete; categories show under their L1 as a header (never "L1 › L2"); focus lists every choice.
   const groupOf = (option) => option.parentElement?.tagName === "OPTGROUP" ? option.parentElement.label : "";
   const shown = () => { const option = select.selectedOptions[0]; return option && option.value !== "" ? option.textContent.trim() : ""; };
-  const place = () => {
-    if (list.hidden) return;
-    const rect = input.getBoundingClientRect();
-    const width = Math.min(Math.max(230, rect.width), innerWidth - 16);
-    const below = Math.max(0, innerHeight - rect.bottom - 12);
-    const above = Math.max(0, rect.top - 12);
-    const upward = below < Math.min(280, list.scrollHeight) && above > below;
-    const height = Math.min(280, upward ? above : below);
-    list.style.width = `${width}px`;
-    list.style.maxHeight = `${Math.max(48, height)}px`;
-    pinFixed(list, Math.max(8, Math.min(rect.left, innerWidth - width - 8)), upward ? Math.max(8, rect.top - Math.min(list.scrollHeight, height) - 4) : rect.bottom + 4);
-  };
-  const picker = {wrapper, list, close, place};
+  const picker = {wrapper, list, close, place: () => placePicker(input, list)};
   const render = async (all = false) => {
     activatePicker(picker);
     const version = ++searchVersion;
@@ -599,7 +599,7 @@ const initOwnDataPickers = (root = document) => {
       list.append(add);
     }
     if (!matches.length && !select.dataset.addHref) { close(); return; }
-    list.hidden = false; place(); input.setAttribute("aria-expanded", "true"); active = -1;
+    list.hidden = false; picker.place(); input.setAttribute("aria-expanded", "true"); active = -1;
   };
   input.value = shown();
   input.disabled = select.disabled;
@@ -661,7 +661,7 @@ find("input[data-own-suggestions][list]").forEach((input) => {
     input.removeAttribute("aria-activedescendant");
     active = -1;
   };
-  const picker = {wrapper, list, close};
+  const picker = {wrapper, list, close, place: () => placePicker(input, list)};
   // An option may carry a tile (data-mono / data-logo), a group heading (data-group) and search words
   // (data-label, data-search). data-allow-add on the input offers `+ Add "typed"` for a value not listed.
   const allowAdd = input.hasAttribute("data-allow-add");
@@ -695,13 +695,12 @@ find("input[data-own-suggestions][list]").forEach((input) => {
     if (!wellTile) return;
     const typed = input.value.trim();
     const found = rowsOf().find((row) => row.value.toLocaleLowerCase() === typed.toLocaleLowerCase() || (row.label && row.label.toLocaleLowerCase() === typed.toLocaleLowerCase()));
-    const fresh = makeTile(found ? found.mono : (typed ? monogram(typed) : ""), found ? found.logo : "", "inst-well");
+    const fresh = makeTile(found?.mono || (typed ? monogram(typed) : ""), found ? found.logo : "", "inst-well");
     wellTile.replaceWith(fresh); wellTile = fresh; wellTile.hidden = !typed;
   };
   const render = async () => {
     activatePicker(picker);
     const version = ++searchVersion;
-    const rect = input.getBoundingClientRect();
     const query = input.value.trim();
     const seen = new Set();
     const candidates = [...suggested(), ...rowsOf()].filter((row) => {
@@ -759,9 +758,7 @@ find("input[data-own-suggestions][list]").forEach((input) => {
       });
       list.append(add);
     } else if (!matches.length) { close(); return; }
-    list.style.width = `${Math.max(230, rect.width)}px`;
-    list.hidden = false; input.setAttribute("aria-expanded", "true"); active = -1;
-    pinFixed(list, Math.max(8, rect.left), rect.bottom + 4);
+    list.hidden = false; picker.place(); input.setAttribute("aria-expanded", "true"); active = -1;
   };
   input.addEventListener("input", () => { setPick(""); syncTile(); }); input.addEventListener("change", syncTile); syncTile();
   // r39: a field focused as the form opens (autofocus) waits for typing; its list would cover the form on load.
@@ -2937,7 +2934,7 @@ window.initCommandBar?.();
   document.addEventListener("click", (event) => {
     const anchor = event.target.closest?.("a[href]");
     if (!anchor || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
-        || anchor.target || anchor.hasAttribute("download") || anchor.matches("[data-popup-open]")) return;
+        || anchor.target || anchor.hasAttribute("download") || anchor.matches("[data-popup-open], [data-voice-mic], [data-voice-cancel], [data-voice-download]")) return;
     const url = new URL(anchor.href, location.href);
     if (!leaves(url) || (url.pathname === location.pathname && url.search === location.search)) return;
     window.setTimeout(() => {
@@ -2956,7 +2953,7 @@ window.initCommandBar?.();
     if (a && (a.hasAttribute("download") || /^\/(exports|samples)\//.test(new URL(a.href, location.href).pathname))) downloading = Date.now();
   }, true);
   window.addEventListener("beforeunload", () => {
-    if (Date.now() - downloading < 2000) return;
+    if (Date.now() - downloading < 2000 || Date.now() - (window.lightningVoiceCommand || 0) < 1000) return;
     window.clearTimeout(slow);
     slow = window.setTimeout(() => show("Opening…"), 300);
     safety = window.setTimeout(reset, 20000);

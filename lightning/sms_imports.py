@@ -84,12 +84,34 @@ def financial_sender(sender: str) -> bool:
     return bool(sender and sender.isascii() and sender.upper() in FINANCIAL_SENDERS)
 
 
+# A bank's own warning at the end of a payment message: "Never share your OTP", "لا تشارك الرقم السري مع أحد".
+# These read text whose spaces are already single, so one literal space is enough (and a long run cannot slow them).
+_ADVICE = re.compile(r"(?:^|(?<=[.!,،؛;])) ?(?:please |برجاء )?(?:never|do not|don't|لا ?(?:تشارك|تفصح|تعطي?|ترسل)|عدم ?(?:مشاركة|الإفصاح))"
+                     r"\b[^.!؛;\d]*(?:[.!؛;]|$)", re.IGNORECASE)
+_DONE = re.compile(r"\bcard\b.{0,40}?\bwas (?:charged|used for|debited)|تم ?(?:سحب|خصم|شراء|إضافة|اضافة|تنفيذ)", re.IGNORECASE)
+_SHOP_SITE = re.compile(r"(?:(?<=\bat )|(?<=\bin )|(?<=عند )|(?<=لدى ))www\.", re.IGNORECASE)
+
+
+def _payment_part(flat: str) -> str:
+    """A payment that already happened, without the bank's warning after it and with a shop's "www." read as its name.
+    A message that could still carry a code comes back whole: a number nothing explains, or no finished payment."""
+    if not _DONE.search(flat):
+        return flat
+    kept = " ".join(_ADVICE.sub(" ", flat).split())
+    plain = re.sub(r"\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?|\d{1,2}:\d{2}|" + _ANY_MONEY.replace("(?P<c1>", "(?:").replace("(?P<n1>", "(?:")
+                   .replace("(?P<n2>", "(?:").replace("(?P<c2>", "(?:") + "|" + _ENDING
+                   + r"|(?:ending|no\.?)\s*(?:with|in)?\s*[*xX•]*\s*\d{4}|[*xX•]+\s*\d{4}|" + "|".join(BANK_PHONES), " ",
+                   kept.translate(_DIGITS), flags=re.IGNORECASE)
+    return flat if re.search(r"\d{4,}", plain) else _SHOP_SITE.sub("", kept)
+
+
 def excluded_sms(text: str) -> bool:
     # Check the whole message before any truncation. Ignore Arabic diacritics and formatting controls.
     if not text or len(text) > MAX_TEXT:
         return True
     normalized = re.sub(r"[ـ\u064b-\u065f\u200b-\u200f\u202a-\u202e\ufeff]", "", text)
-    return bool(_IGNORE.search(" ".join(normalized.split())) or is_offer(normalized))
+    checked = _payment_part(" ".join(normalized.split()))
+    return bool(_IGNORE.search(checked) or is_offer(checked))
 
 
 @dataclass(frozen=True)
@@ -316,7 +338,7 @@ def prefill(text: str) -> dict:
             date = _when(day.group(1), day.group(2), app_now())[:10]
         except ValueError:
             date = ""
-    place = re.search(r"(?:عند|لدى|\bat)\s+(.+?)(?=\s+(?:يوم|في|on|بتاريخ|\d)|$)", flat)
+    place = re.search(r"(?:عند|لدى|\bat)\s+(.+?)(?=\s+(?:يوم|في|on|using|with your|بتاريخ|\d)|$)", flat)
     return {"amount": amount, "kind": "in" if inflow else "out", "currency": currency, "date": date,
             "counterparty": _place(place.group(1)) if place else ""}
 
@@ -364,7 +386,7 @@ def _general(flat: str, received: datetime, balance: Decimal | None, bank: str,
     if amount is None:
         return None
     day = re.search(r"(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})(?:\D{0,12}?(\d{1,2}:\d{2}))?", flat)
-    place = re.search(r"(?:عند|لدى|\bat|(?:الى|إلى)\s*التاجر)\s+(.+?)(?=\s+(?:يوم|في|on|using|بتاريخ|\d)|\.|$)", flat)
+    place = re.search(r"(?:عند|لدى|\bat|(?:الى|إلى)\s*التاجر)\s+(.+?)(?=\s+(?:يوم|في|on|using|with your|بتاريخ|\d)|\.|$)", flat)
     return SmsTransaction("money_in" if in_word else "money_out", amount, key,
                           _when(day.group(1) if day else None, day.group(2) if day else None, received),
                           place.group(1).strip() if place else "", balance=balance, bank=bank, sure=False)
@@ -401,7 +423,7 @@ class SmsImportService:
             return empty
         if key in (UNREAD_KEY, WAITING_KEY) and isinstance(value, list):
             # Hide old authentication messages immediately and drop them on the next queue write.
-            return [row for row in value if not row.get("text") or not excluded_sms(row["text"])]
+            return [row for row in value if isinstance(row, dict) and (not row.get("text") or not excluded_sms(row["text"]))]
         return value if isinstance(value, type(empty)) else empty
 
     @staticmethod
@@ -455,6 +477,16 @@ class SmsImportService:
             if item.get("bank"):
                 group["banks"].add(str(item["bank"]))
         return [dict(g, kinds=sorted(g["kinds"]), banks=sorted(g["banks"])) for g in groups.values()]
+
+    def waiting_messages(self) -> list[dict]:
+        """The same messages one by one, each with its signed amount and a key that names it until its account is said."""
+        found = []
+        for item in self._json(WAITING_KEY, []):
+            message = _from_json(item)
+            named = "\0".join(str(item.get(part, "")) for part in ("text", "when", "amount", "receipt"))
+            found.append(item | {"key": hashlib.sha256(named.encode("utf-8")).hexdigest()[:20],
+                                 "signed": message.signed, "inflow": message.inflow})
+        return found
 
     def choices(self) -> list:
         """The accounts an ending can be: active EGP bank accounts first, then wallets (a bank's card is never cash
@@ -653,17 +685,17 @@ class SmsImportService:
             return None
 
     def pending(self) -> tuple[int, int]:
-        """(messages waiting for their account, messages no rule could read), in one query, for Needs you."""
-        rows = {row[0]: row[1] for row in self.db.all("SELECT key, value FROM settings WHERE key IN (?, ?)",
-                                                      (WAITING_KEY, UNREAD_KEY))}
-        counts = []
-        for key in (WAITING_KEY, UNREAD_KEY):
-            try:
-                value = json.loads(rows.get(key) or "[]")
-            except ValueError:
-                value = []
-            counts.append(len(value) if isinstance(value, list) else 0)
-        return counts[0], counts[1]
+        """Only count messages that are visible on the SMS screen."""
+        return len(self._json(WAITING_KEY, [])), len(self.unread())
+
+    def reminder_counts(self, on):
+        """A replacement at the same count must resurface. Keep message content out of review rows."""
+        def summary(rows):
+            version = hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()
+            return len(rows), version
+
+        return (summary(self._json(WAITING_KEY, [])), summary(self.unread()),
+                summary(self._recent_refs(on, 7)))
 
     def quiet_senders(self) -> set[str]:
         """Senders whose unreadable messages are not shown any more: the owner dismissed QUIET_AFTER of them and the
@@ -675,8 +707,11 @@ class SmsImportService:
     def unread(self) -> list[dict]:
         """Messages with an amount that no rule could read, newest first. An offer kept before the offer filter
         (2026-11-01), or a message from a sender quieted since, is left out."""
+        messages = self._json(UNREAD_KEY, [])
+        if not messages:
+            return []
         quiet = self.quiet_senders()
-        return [m for m in reversed(self._json(UNREAD_KEY, []))
+        return [m for m in reversed(messages)
                 if m.get("reason") or (m.get("sender", "") not in quiet and not is_offer(m.get("text", "")))]
 
     def dismiss(self, message_id: str) -> None:
@@ -770,11 +805,14 @@ class SmsImportService:
             "LEFT JOIN transactions t ON t.id=r.transaction_id WHERE b.file_name LIKE 'SMS %' "
             "AND json_extract(r.raw_json,'$.raw.SMS kind') IS NOT NULL)"))
 
-    def saved_recently(self, on, days: int = 7) -> int:
-        """How many saved themselves in the last `days` days: Home's "saved from SMS" line (marked as reviewed, it
-        comes back only when the count changes)."""
+    def _recent_refs(self, on, days):
         since = (on - timedelta(days=days)).isoformat()
-        return sum(1 for item in self._json(SAVED_KEY, []) if str(item.get("at", "")) > since)
+        return [item.get("ref") for item in self._json(SAVED_KEY, [])
+                if isinstance(item, dict) and since < str(item.get("at", "")) <= on.isoformat()]
+
+    def saved_recently(self, on, days: int = 7) -> int:
+        """Messages saved in the last days up to and including the review date."""
+        return len(self._recent_refs(on, days))
 
     def undo_saved(self, ref: str) -> tuple[int, int]:
         """Take back one message that saved itself: its entry is deleted (a link to an entry typed by hand is

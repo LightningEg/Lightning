@@ -7,6 +7,7 @@ says what is missing.
 """
 from __future__ import annotations
 
+import re
 from decimal import Decimal
 
 from lightning.budgeting.domain import over_plan_by
@@ -116,6 +117,26 @@ def investments(result: Decimal | None, has_holdings: bool, period_key: str, cur
     if result > ZERO:
         return sentence("Your holdings grew {amt} " + when + ".", amt=fmt(result, 0))
     return sentence("Your holdings lost {amt} " + when + ".", amt=fmt(-result, 0))
+
+
+_NO_RATE = re.compile(r"^No ([A-Z]{3})/[A-Z]{3} rate")
+
+
+def result_gap(missing: list[dict], period_key: str, current: bool) -> dict | None:
+    """What to add before a result can be worked out, as one link and the words after it (IV-11AL2): the exchange rate
+    when only that is missing, else the missing prices. ``missing`` is the investment report's own list."""
+    if not missing:
+        return None
+    rates = [_NO_RATE.match(item["reason"]) for item in missing]
+    codes = {found.group(1) for found in rates if found}
+    if all(rates) and len(codes) == 1:
+        code = codes.pop()
+        action = "Add the dollar rate" if code == "USD" else "Add the {currency} rate"
+        out = {"action": action, "values": {"currency": code}, "href": "/settings?section=currencies&tab=rates"}
+    else:
+        out = {"action": "Add the missing rates" if all(rates) else "Add the missing prices", "values": {},
+               "href": "/settings?section=currencies&tab=rates" if all(rates) else "/investments/prices"}
+    return {**out, "text": "to see this month’s result" if period_key == "month" and current else "to see the result"}
 
 
 def spending(total: Decimal, prior: Decimal | None, prior_label: str, period_key: str, current: bool) -> dict:

@@ -10,7 +10,7 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
-from lightning.accounts.domain import DEFAULT_CASH_CLASS, OFFERED_TYPES, SIDEBAR_GROUPS, TYPE_LABELS
+from lightning.accounts.domain import AccountType, DEFAULT_CASH_CLASS, OFFERED_TYPES, SIDEBAR_GROUPS, TYPE_LABELS
 from lightning.accounts import totals as account_totals
 from lightning.core.dates import fmt_date, parse_date, today
 from lightning.core.errors import LightningError, ValidationError
@@ -304,7 +304,8 @@ async def pick_account_for_entry(request: Request):
 async def new_account(request: Request):
     values = {"account_type": request.query_params.get("type", "BANK"), "opening_balance": "",
               "currency": container(request).base_currency,
-              "opening_balance_date": today().isoformat(), "institution": "", "owner_id": ""}
+              "opening_balance_date": today().isoformat(), "institution": "", "owner_id": "",
+              "return_to": request.query_params.get("return_to", "")}  # a page that could not go on without an account
     return render(request, "accounts/form.html", **_form_context(request, values))
 
 
@@ -312,7 +313,7 @@ async def new_account(request: Request):
 async def create_account(request: Request):
     c = container(request)
     form = await request.form()
-    values = {k: str(form.get(k, "")) for k in FIELDS}
+    values = {k: str(form.get(k, "")) for k in (*FIELDS, "return_to")}
     try:
         # The internal start date is intentionally not shown: users can enter their first
         # transaction on its real date, including history predating account setup.
@@ -330,7 +331,7 @@ async def create_account(request: Request):
     _remember_institution(c, values["institution"])
     if account.account_type.value == "GAMEYA":  # its terms are the next step (lightning/ui/routes/gameya.py)
         return redirect(f"/gameya/{account.id}", f"Account {account.label} is ready. Enter the circle’s terms.")
-    return redirect(f"/accounts/{account.id}?welcome=1", f"Account {account.label} is ready.")
+    return redirect(values["return_to"] or f"/accounts/{account.id}?welcome=1", f"Account {account.label} is ready.")
 
 
 @router.get("/{account_id:int}")
@@ -423,12 +424,15 @@ def _transaction_popup_context(request, account, values, action, error=None, txn
     c = container(request)
     counterparties = c.counterparties.list_active()
     split_available = account.account_type.value in ("BANK", "CASH") and account.currency == c.base_currency
+    pickable = c.categories.pickable(keep=(values.get("category_id"),) if txn_id else ())
     return dict(account=account, values=values, action=action, txn_id=txn_id, hide_global_error=True,
                 title="Edit transaction" if txn_id else "Add transaction",
                 revision=values.get("revision", c.transactions.revision(txn_id)) if txn_id else "",
-                accounts=c.accounts.list(active_only=True),
-                categories=[cat for cat in c.categories.pickable()],
-                category_names={cat.id: c.categories.display_name(cat.id) for cat in c.categories.pickable()},
+                # A certificate is bought on its own page, never by a transfer: only an old one keeps it as its choice.
+                accounts=[a for a in c.accounts.list(active_only=True) if a.account_type != AccountType.DEPOSIT
+                          or str(a.id) in (str(values.get("to_account_id", "")), str(account.id))],
+                categories=pickable,
+                category_names={cat.id: c.categories.display_name(cat.id) for cat in pickable},
                 category_parent_names={cat.id: cat.name for cat in c.categories.tree() if cat.depth == 1},
                 counterparties=counterparties,
                 counterparty_categories=register.categories_for_parties(c, {row["name"]: row for row in counterparties}),

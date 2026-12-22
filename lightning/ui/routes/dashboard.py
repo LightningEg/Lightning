@@ -527,7 +527,7 @@ async def needs_you_state(request: Request):
     if asked.startswith("/budget?month=") and "//" not in asked:  # NF-12AL3: Dismiss on Budget's card returns there
         back = asked
     try:
-        ReviewInbox(container(request)).decide(str(form.get("identity", "")),
+        ReviewInbox(container(request)).decide_all([str(v) for v in form.getlist("identity")] or [""],
             str(form.get("action", "")), today(), str(form.get("until", "")))
     except LightningError as exc:
         return redirect(back, exc.message)

@@ -30,9 +30,9 @@ CLASS_TONES = [("CASH", "cash"),
                ("DEPOSIT", "deposits"), ("GAMEYA", "deposits"), ("FUND.MONEY_MARKET", "money-market"), ("FUND.FIXED_INCOME", "fixed-income"),
                ("GOLD", "gold"), ("FUND.GOLD", "gold-fund"),
                ("STOCK", "equity"), ("FUND", "equity-fund"), ("FUND.EQUITY", "equity-fund"),
-               ("OTHER", "other"), ("FUND.OTHER", "other-fund")]
+               ("REAL_ESTATE", "property"), ("OTHER", "other"), ("FUND.OTHER", "other-fund")]
 TONE_ORDER = ["cash", "deposits", "money-market", "fixed-income", "gold", "gold-fund",
-              "equity", "equity-fund", "other", "other-fund"]  # checked with the palette validator
+              "equity", "equity-fund", "property", "other", "other-fund"]  # checked with the palette validator
 
 
 def class_tone(code: str) -> str:

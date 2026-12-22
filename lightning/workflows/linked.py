@@ -128,7 +128,7 @@ class LinkedSections:
                 or not self.db.has_table("reimbursement_claims"):
             return offer
         if txn.type.value == "OUT":
-            found = next((e for e in service.eligible_expenses() if e["transaction_id"] == txn.id), None)
+            found = next((e for e in service.eligible_expenses([txn.id]) if e["transaction_id"] == txn.id), None)
             if found and found.get("suggested"):
                 offer["create"] = found["max_amount"]
         elif any(r["transaction_id"] == txn.id for r in service.available_receipts()):

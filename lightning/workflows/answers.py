@@ -9,14 +9,16 @@ Anything else returns None, and the search page shows today's results.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
+from heapq import nlargest
 from urllib.parse import urlencode
 
 from lightning.core.dates import fmt_date
 from lightning.core.matching import fold_search_text
 from lightning.core.money import ZERO
 from lightning.core.periods import Period, month, read_period
-from lightning.transactions.domain import TxnFilter
 from lightning.transactions.tags import normalize as normal_tag
 
 ROWS = 5
@@ -45,16 +47,36 @@ def answer(c, text: str, today: date) -> dict | None:
         return None
     name, total, rows, count, link = found
     now, then = total(period), total(before)
-    largest = sorted(rows, key=lambda row: abs(row.amount), reverse=True)[:ROWS]
     # A16 ("L1 › L2"): the answer is headed by the category's own name, not its path.
     return {"name": name.split(" › ")[-1], "period": _period_label(period), "before_label": _period_label(before),
-            "total": now, "before": then, "change": now - then, "count": count, "rows": largest,
+            "total": now, "before": then, "change": now - then, "count": count, "rows": rows, "currency": c.base_currency,
             "href": "/transactions?" + urlencode(link | {"date_from": fmt_date(period.start),
                                                          "date_to": fmt_date(period.end)})}
 
 
-def _between(period: Period) -> dict:
-    return {"date_from": fmt_date(period.start), "date_to": fmt_date(period.end)}
+@dataclass(frozen=True)
+class Payment:
+    id: int
+    date: str
+    counterparty: str
+    description: str
+    amount: Decimal
+
+
+def _payments(c, period, matches):
+    """Rank the matching share in base currency across the full period, once per purchase.
+    Refunds reduce the reported net total but are not themselves purchases.
+    """
+    amounts, details = {}, {}
+    for line in c.reporting.spending_lines(period.start, period.end):
+        if matches(line):
+            key = line["transaction_id"]
+            amounts[key] = amounts.get(key, ZERO) + line["value"]
+            details[key] = line
+    payments = [key for key, value in amounts.items() if value > ZERO]
+    largest = nlargest(ROWS, payments, key=lambda key: (amounts[key], details[key]["date"], key))
+    return [Payment(key, details[key]["date"], details[key]["counterparty"],
+                    details[key]["description"], -amounts[key]) for key in largest], len(payments)
 
 
 def _category(c, subject: str, period: Period):
@@ -64,13 +86,13 @@ def _category(c, subject: str, period: Period):
     if not category:
         return None
     cat = category[1]
-    ids = [cat.id] + [child.id for child in c.categories.descendants(cat.id)]
+    ids = {cat.id, *(child.id for child in c.categories.descendants(cat.id))}
 
     def total(p: Period):
         spent = c.reporting.money_out_by_category(p.start, p.end)
         return sum((spent.get(i, ZERO) for i in ids), ZERO)
 
-    rows, count = c.transactions.find(TxnFilter(category_ids=ids, limit=500, **_between(period)))
+    rows, count = _payments(c, period, lambda row: row["category_id"] in ids)
     return c.categories.display_name(cat.id), total, rows, count, {"category_id": cat.id}
 
 
@@ -86,11 +108,8 @@ def _account(c, subject: str, period: Period):
     def total(p: Period):
         return dict(c.reporting.spending_by_account(p.start, p.end)).get(acc.id, ZERO)
 
-    spent = {row["transaction_id"] for row in c.reporting.spending_lines(period.start, period.end)
-             if row["account_id"] == acc.id}
-    found, _ = c.transactions.find(TxnFilter(account_id=acc.id, limit=500, **_between(period)))
-    rows = [row for row in found if row.id in spent and row.amount < 0]
-    return acc.name, total, rows, len(rows), {"account_id": acc.id}
+    rows, count = _payments(c, period, lambda row: row["account_id"] == acc.id)
+    return acc.name, total, rows, count, {"account_id": acc.id}
 
 
 def _payee(c, subject: str, period: Period):
@@ -104,9 +123,8 @@ def _payee(c, subject: str, period: Period):
     def total(p: Period):
         return dict(c.reporting.spending_by_counterparty(p.start, p.end)).get(name, ZERO)
 
-    found, _ = c.transactions.find(TxnFilter(search=name, limit=500, **_between(period)))
-    rows = [row for row in found if fold_search_text(row.counterparty) == fold_search_text(name) and row.amount < 0]
-    return name, total, rows, len(rows), {"q": name}
+    rows, count = _payments(c, period, lambda row: (row["counterparty"] or row["description"] or "No counterparty").strip() == name)
+    return name, total, rows, count, {"q": name}
 
 
 def _tag(c, subject: str, period: Period):
@@ -120,6 +138,5 @@ def _tag(c, subject: str, period: Period):
         return sum((row["value"] for row in c.reporting.spending_lines(p.start, p.end)
                     if row["transaction_id"] in ids), ZERO)
 
-    found, _ = c.transactions.find(TxnFilter(limit=500, **_between(period)))
-    rows = [row for row in found if row.id in ids and row.amount < 0]
-    return f"#{tag}", total, rows, len(rows), {"tag": tag}
+    rows, count = _payments(c, period, lambda row: row["transaction_id"] in ids)
+    return f"#{tag}", total, rows, count, {"tag": tag}

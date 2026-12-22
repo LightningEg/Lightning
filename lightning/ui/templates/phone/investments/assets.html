@@ -5,7 +5,7 @@
 {% block heading %}<h1>{{ 'Financial assets'|tr(locale) }}</h1>{% endblock %}
 {% block content %}
 {% if rows %}<div class="phone-rows">{% for r in rows %}{% set a = r.asset %}
-  <a class="phone-row{{ ' is-muted' if not a.active }}" href="/investments/assets/{{ a.id }}/edit"><span>{{ a.name }}<small>{{ a.ticker }}{% if a.exchange %} · {{ a.exchange }}{% endif %}{% if r.class %} · {{ r.class.name|tr(locale) }}{% endif %}{% if not a.active %} · {{ 'Hidden'|tr(locale) }}{% endif %}</small></span><b>{{ chevron() }}</b></a>{% endfor %}
+  <a class="phone-row{{ ' is-muted' if not a.active }}" href="/investments/assets/{{ a.id }}/edit"><span>{{ a.name }}{# IV-11AL2: a symbol only where it trades under one; the app's own code (NBE-3-YEAR-CERTIFICATE-1) says nothing #}<small>{{ [a.ticker if a.exchange, a.exchange, r.class.name|tr(locale) if r.class, 'Hidden'|tr(locale) if not a.active]|select|join(' · ') }}</small></span><b>{{ chevron() }}</b></a>{% endfor %}
 </div>{% else %}<p class="phone-note">{{ "Nothing yet. Add a stock, a fund or gold, or record a trade in a brokerage account."|tr(locale) }}</p>{% endif %}
-<a class="btn primary phone-save" href="/investments/assets/new">{{ "Add an investment"|tr(locale) }}</a>
+<a class="btn primary phone-save phone-after-list" href="/investments/assets/new">{{ "Add an investment"|tr(locale) }}</a>
 {% endblock %}

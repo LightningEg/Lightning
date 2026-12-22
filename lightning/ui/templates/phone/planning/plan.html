@@ -132,7 +132,7 @@
       {% if f.first_short_month %}<p class="flash error">{{ 'Runs short in {month}: the month ends below your reserves'|tr(locale, month=f.first_short_month.month) }}</p>{% endif %}
       {{ trend(p.heading, 'Free cash at past month ends, then the forecast', 'Plan', 180) }}
       <div class="phone-rows">{% for r in p.flows %}
-        <div class="phone-row"><span>{{ r.month }}<small>{{ 'In {a} · out {b}'|tr(locale, a=r.in|money, b=r.out|money) }}{% if r.estimated %} · {{ 'income is an average'|tr(locale) }}{% endif %}{% if r.reserved_bills %} · {{ '{amount} already covered by reserves'|tr(locale, amount=r.reserved_bills|money) }}{% endif %}</small></span><b class="{{ 'pos' if r.net > 0 else ('neg' if r.net < 0 else '') }}">{{ r.net|money(True) }}</b></div>
+        <div class="phone-row"><span>{{ r.month }}<small>{{ 'In {a} · out {b}'|tr(locale, a=r.in|money, b=r.out|money) }}{% if r.estimated %} · {{ 'income is an average'|tr(locale) }}{% endif %}{% if r.reserved_bills %} · {{ '{amount} already covered by reserves'|tr(locale, amount=r.reserved_bills|money) }}{% endif %}{% if r.kept_apart_bills %} · {{ '{amount} paid from money kept apart'|tr(locale, amount=r.kept_apart_bills|money) }}{% endif %}</small></span><b class="{{ 'pos' if r.net > 0 else ('neg' if r.net < 0 else '') }}">{{ r.net|money(True) }}</b></div>
       {% endfor %}</div>
     {% endcall %}
     {% if has_accounts %}<a class="phone-row" href="/plan/scenarios?what=purchase&amp;return_to=%2Fplan"><span>{{ 'Can I afford it?'|tr(locale) }}</span><span class="phone-chevron" aria-hidden="true">{{ chevron() }}</span></a>{% endif %}

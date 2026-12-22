@@ -18,7 +18,7 @@ from lightning.planning import bill_state
 from lightning.planning.domain import PlanKind
 from lightning.transactions.domain import DocType
 from lightning.workflows.review import ReviewInbox
-from lightning.workflows.todo import TodoRow, todo_rows
+from lightning.workflows.todo import TodoRow, split_todos, todo_rows
 
 TODO_SHOWN = 3
 
@@ -66,6 +66,7 @@ class HomeScreen:
     working: object                            # Safe to spend's working (lightning.core.working), for its sheet
     todo: tuple[TodoRow, ...]          # at most TODO_SHOWN
     todo_total: int
+    dismissed_count: int
     latest: tuple                      # register rows, at most LATEST
     spent: Decimal
     left_in_plan: Decimal | None       # None when the month has no plan
@@ -138,7 +139,7 @@ def _bills(c, day: date):
     return bills_page(c, day)
 
 
-def _first_steps(c, has_rows: bool, has_payment: bool) -> tuple:
+def _first_steps(c, has_payment: bool) -> tuple:
     """The first day's steps as (key, done). Without the phone's setup (IV-11N2): the salary account, the payday, the
     first payment. After it: whatever setup skipped (account, payday), then the regular bills and the first payment
     (owner, 2026-11-20); bills are done by adding one or by "I have no regular bills"."""
@@ -146,7 +147,7 @@ def _first_steps(c, has_rows: bool, has_payment: bool) -> tuple:
     payday = bool(c.planning.items((PlanKind.INCOME,)))
     after_setup = c.settings.get("first_day_bills") or ""
     if not after_setup:
-        return (("account", account), ("payday", payday), ("payment", has_rows))
+        return (("account", account), ("payday", payday), ("payment", has_payment))
     bills = after_setup == "none" or bool(c.planning.items((PlanKind.BILL, PlanKind.SUBSCRIPTION)))
     steps = [("account", account)] if not account else []
     steps += [("payday", payday)] if not payday else []  # not money: steps
@@ -167,7 +168,7 @@ def build(c, day: date, profile_name: str = "") -> HomeScreen:
     away = bill_state.catch_up(c, day, bills)
     last_income = bill_state.last_income_date(c.planning, day)
     paid_today = bool(last_income and (day - parse_date(last_income)).days <= 1)  # not money: income arrived today or yesterday
-    rows = todo_rows(c, day, bills, items, away, paid_today)
+    rows, dismissed = split_todos(c, todo_rows(c, day, bills, items, away, paid_today))
     safe = forecast.safe_to_spend
     until = forecast.next_income_date or ""
     month = month_of(day)
@@ -178,10 +179,10 @@ def build(c, day: date, profile_name: str = "") -> HomeScreen:
     everyday = c.forecaster.everyday(month, day) if plan else None
     per_day = everyday.per_day if everyday else None
     next_month = (day.replace(day=28) + timedelta(days=4)).replace(day=1)  # not money
-    recent, total, _ = c.reporting.register_page(None, "1900-01-01", "9999-12-31", 1, 30)
+    recent, _, _ = c.reporting.register_page(None, "1900-01-01", "9999-12-31", 1, 30)
     latest = tuple([r for r in recent if r.type != DocType.VAL][:LATEST])
-    # After setup an opening balance is not a payment: the first payment is the first row of real money.
-    steps = _first_steps(c, bool(total), any(r.type not in (DocType.OPN, DocType.VAL) for r in recent))
+    # An opening balance is not a payment: the first payment is the first row of real money.
+    steps = _first_steps(c, any(r.type not in (DocType.OPN, DocType.VAL) for r in recent))
     if _first_run(c, steps):
         state = "first_run"
     elif away.away:
@@ -202,7 +203,7 @@ def build(c, day: date, profile_name: str = "") -> HomeScreen:
                       working=forecast.safe_to_spend_working, free_cash=position.free_cash,
                       free_working=position.free_cash_working,
                       bills=None if first_run else _bills(c, day),
-                      todo=_shown(rows), todo_total=len(rows), latest=latest,
+                      todo=_shown(rows), todo_total=len(rows), dismissed_count=len(dismissed), latest=latest,
                       spent=c.reporting.cash_flow(day.replace(day=1), day).outflows,
                       left_in_plan=plan["left"] if plan else None, month=month, catch_up=away,
                       month_bar=month_bar(plan["planned"], plan["spent"]) if plan else None,

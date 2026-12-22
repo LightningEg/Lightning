@@ -4,7 +4,7 @@
 {% block title %}{{ ('Edit account' if account else 'New account')|tr(locale) }}{% endblock %}
 {% block heading %}<h1>{{ ('Edit account' if account else 'Add an account')|tr(locale) }}</h1>{% endblock %}
 {% block content %}
-<form method="post" class="phone-form phone-fields" data-popup-return="response">
+<form method="post" class="phone-form phone-fields" data-popup-return="response">{% if values.return_to %}<input type="hidden" name="return_to" value="{{ values.return_to }}">{% endif %}
   <div class="phone-fields">
     <div class="field {{ 'has-error' if error_field == 'institution' }}">
       <label for="institution">{{ 'Institution'|tr(locale) }}</label>

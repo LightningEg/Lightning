@@ -108,4 +108,4 @@ def test_receipt_confirmation_page_shows_the_reconciled_occurrence(c, setup):
     receipt = _receipt(c, accounts["cib"].id, "10", event_date, cats["EXP.INVEST.INTEREST"].id)
     c.deposit_receipts.confirm(certificate.terms.id, event_date, [receipt.id])
     response = TestClient(create_app(c)).get(f"/deposits/{accounts['cd'].id}")
-    assert response.status_code == 200 and "Expected interest receipts" in response.text
+    assert response.status_code == 200 and f"interest-{certificate.terms.id}-{event_date}" not in response.text and "/remove" in response.text

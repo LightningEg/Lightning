@@ -92,5 +92,5 @@ def test_an_empty_ledger_offers_add_and_import_instead_of_zeros(tmp_path):
     app = create_app(build(tmp_path / "e.db"))
     mount_phone(app)
     page = TestClient(app).get("/activity").text
-    assert "No transactions yet." in page and 'href="/add-transaction"' in page and 'href="/import"' in page
+    assert "No transactions yet." in page and 'href="/accounts/add-transaction"' in page and 'href="/import"' in page
     assert "phone-flow-wells" not in page

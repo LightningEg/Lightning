@@ -51,7 +51,7 @@ def test_the_hero_leads_and_the_stepper_sits_under_it(phone):
     assert "Portfolio value" in html and re.search(r'class="phone-lead">[\d,]+ <small>EGP</small>', html)
     assert re.search(r'class="phone-hero-line"><b class="is-(good|bad)">[+−][\d,]+ this month\.</b> Prices as of', html)
     assert 'class="phone-alloc-bar"' in html and 'class="phone-alloc-legend"' in html  # the allocation bar with its legend
-    assert 'href="/investments/prices">Update prices<' in html and 'href="/investments/new?kind=buy">Record a buy<' in html
+    assert 'href="/investments/prices">Update prices<' in html and 'data-popup-open href="/investments/add">Add investment<' in html  # IV-11AL2: every kind, not only a buy
     assert "Rebalancing and the planner are best on your PC." not in html   # IV-11Y (r56): the planner works here
     assert 'class="phone-kpis"' not in html and "<table" not in html  # no tiles, no table
     assert html.count('class="phone-page-actions"') == 1 and "phone-period" not in html.split('class="phone-page-actions"')[1].split("</div>")[0]
@@ -105,8 +105,11 @@ def test_every_part_of_the_old_page_is_still_here(phone):
     for marker in ('id="alloc-heading"', 'id="income-heading"', "Brokerage cash", "Holdings after sale",
                    "Locked certificate", "See them"):
         assert marker in html
-    # IV-11M8 (mockup v2.0): no tab strip; Prices sits in Holdings' header, the planner and Currencies are two quiet links
-    assert ">Planner<" in html and ">Prices " in html and 'href="/accounts/currencies"' in html
+    # IV-11AL2 (owner, 2026-12-22): the tab strip is back and is their one home; no link repeats it under the page
+    strip = html.split('class="phone-actions-pair"')[0]
+    for path in ("/investments/planner", "/investments/prices", "/accounts/currencies"):
+        assert f'href="{path}' in strip, path
+    assert "phone-more-links" not in html
 
 
 def test_a_month_before_any_holding_keeps_its_stepper(phone):

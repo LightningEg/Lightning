@@ -4,52 +4,57 @@
 {% from "partials/macros.html" import amount, category_options with context %}
 {% from "partials/linked.html" import touched_panel, refund_panel, suggested_links with context %}
 {% from "phone/partials/sheet.html" import sheet with context %}
+{% from "partials/rows.html" import row_icon with context %}
 {% block title %}{{ txn.ref }}{% endblock %}
 {% block heading %}<h1>{{ ('Refund' if txn.type.value == 'IN' and lines and lines[0].effect == 'OUTFLOW' else summary.type_label)|tr(locale) }}</h1>
 <p class="phone-note">{# IV-11AJ1: the kind names the page; the reference is a row below #}{% if estimate_shifts %}{{ 'Posting date'|tr(locale) }} {{ txn.date }}{% elif txn.type.value == 'OUT' %}{{ 'Spent {date}'|tr(locale, date=txn.date) }}{% elif txn.type.value in ('IN', 'DIV') %}{{ 'Received {date}'|tr(locale, date=txn.date) }}{% else %}{{ txn.date }}{% endif %}{% if txn.source == 'SYSTEM' %} · {{ 'System-generated'|tr(locale) }}{% endif %}{% if txn.is_void %} · {{ 'deleted'|tr(locale) }}{% endif %}</p>{% endblock %}
 {% block content %}
 {% set session = request.state.session_token|default('') %}
 <section class="phone-section" aria-labelledby="txn-what">
-  <header class="phone-section-head"><h2 id="txn-what">{% if txn.description or summary.counterparty %}{{ txn.description or summary.counterparty }}{% else %}{{ txn.type_label|tr(locale) }}{% endif %}</h2></header>
+{% if txn.type == 'CNV' %}{# IV-11AM1: a conversion reads as what it did: what left, what arrived, then the rate and what it cost. #}
+  <h2 id="txn-what">{{ 'You changed {a} to {b}'|tr(locale, a=summary.currency, b=summary.to_currency) }}</h2>
+  <div class="swap-pair"><div class="phone-well"><span>{{ summary.account_label }}</span><b class="fig">−{{ summary.amount|money }} <small>{{ summary.currency }}</small></b></div>
+    {{ row_icon('swap', 'plain') }}<div class="phone-well"><span>{{ summary.to_account_label }}</span><b class="fig pos">+{{ summary.to_amount|money }} <small>{{ summary.to_currency }}</small></b></div></div>
+{% else %}  <header class="phone-section-head"><h2 id="txn-what">{% if txn.description or summary.counterparty %}{{ txn.description or summary.counterparty }}{% else %}{{ txn.type_label|tr(locale) }}{% endif %}</h2></header>
+{% endif %}
   <dl class="phone-facts">
-    <div><dt>{{ 'Amount'|tr(locale) }}</dt><dd>{% if txn.type == 'CNV' %}<bdi class="fig">{{ summary.amount|money }} {{ summary.currency }} → {{ summary.to_amount|money }} {{ summary.to_currency }}</bdi>{% elif txn.type == 'TRF' %}<bdi class="fig">{{ summary.amount|money }} {{ summary.currency }}</bdi>{% else %}{{ amount(summary.amount, summary.currency, True) }}{% endif %}</dd></div>
+    {% if txn.type != 'CNV' %}<div><dt>{{ 'Amount'|tr(locale) }}</dt><dd>{% if txn.type == 'TRF' %}<bdi class="fig">{{ summary.amount|money }} {{ summary.currency }}</bdi>{% else %}{{ amount(summary.amount, summary.currency, True) }}{% endif %}</dd></div>{% endif %}
     {% if txn.type in ('TRF', 'CNV') %}
-    <div><dt>{{ 'From'|tr(locale) }}</dt><dd>{{ summary.account_label }}</dd></div>
-    <div><dt>{{ 'To'|tr(locale) }}</dt><dd>{{ summary.to_account_label }}</dd></div>
-    {% if conversion %}<div><dt>{{ 'Rate'|tr(locale) }}</dt><dd><bdi class="fig">1 {{ conversion.quote_base }} = {{ conversion.rate }} {{ conversion.quote_quote }}</bdi></dd></div>
+    {% if txn.type == 'TRF' %}<div><dt>{{ 'From'|tr(locale) }}</dt><dd>{{ summary.account_label }}</dd></div>
+    <div><dt>{{ 'To'|tr(locale) }}</dt><dd>{{ summary.to_account_label }}</dd></div>{% endif %}
+    {% if conversion %}<div><dt>{{ 'Rate'|tr(locale) }}</dt><dd><bdi class="fig">1 {{ conversion.quote_base }} = {{ conversion.rate|typed }} {{ conversion.quote_quote }}</bdi></dd></div>
     {% if conversion.fee %}<div><dt>{{ 'Fee'|tr(locale) }}</dt><dd><bdi class="fig">{{ conversion.fee|money }} {{ conversion.sent_currency }}</bdi></dd></div>{% endif %}
-    {% if conversion_spread is not none %}<div><dt>{{ 'Spread paid'|tr(locale) }}</dt><dd><bdi class="fig">{{ conversion_spread|money }} {{ base }}</bdi></dd></div>{% endif %}{% endif %}
+    {# The spread is the market value sent less the market value received: above zero the bank kept it, below you came out ahead. #}
+    {% if conversion_spread %}<div><dt>{{ ('Lost to the bank’s rate' if conversion_spread > 0 else 'Gained on the bank’s rate')|tr(locale) }}</dt><dd><bdi class="fig">{{ conversion_spread|abs|money }} {{ base }}</bdi></dd></div>{% endif %}{% endif %}
     {% else %}
     <div><dt>{{ 'Account'|tr(locale) }}</dt><dd>{{ summary.account_label }}</dd></div>
     {% if summary.category_label %}<div><dt>{{ 'Category'|tr(locale) }}</dt><dd>{{ summary.category_label.split(' › ')|map('tr', locale)|join(' · ') }}</dd></div>{% endif %}
     {% endif %}
-    {% for effect in cash_effects %}<div><dt>Effect · {{ effect.owner }}</dt><dd>Cash in {{ effect.account }} {{ 'increases' if effect.quantity > 0 else 'decreases' }} by {{ effect.quantity|abs|amount_role('row') }} {{ effect.currency }}</dd></div>{% endfor %}
     {% if txn.counterparty %}<div><dt>{{ 'Payee'|tr(locale) }}</dt><dd>{% if touched.counterparty %}<a href="/counterparties/{{ touched.counterparty.id }}">{{ txn.counterparty }}</a>{% else %}{{ txn.counterparty }}{% endif %}</dd></div>{% endif %}
     {% for owner in touched.owners %}<div><dt>{{ 'Held for'|tr(locale) }}</dt><dd><a href="/counterparties/{{ owner.id }}">{{ owner.name }}</a></dd></div>{% endfor %}
     {% for part in estimate_shifts %}<div><dt>{{ 'Estimate date'|tr(locale) }}</dt><dd><time datetime="{{ part.effective_date }}">{{ part.effective_date|day(locale) }}</time> · {{ part.amount|abs|money }} {{ base }}</dd></div>{% endfor %}
       {% if foreign %}<div><dt>{{ 'Paid in'|tr(locale) }}</dt><dd><bdi class="fig">{{ foreign.label }}</bdi> · {{ ("the bank’s pound debit" if foreign.settled else "pounds at the day’s rate until the bank’s debit")|tr(locale) }}</dd></div>{% endif %}
     {% if txn.notes %}<div><dt>{{ 'Notes'|tr(locale) }}</dt><dd>{{ txn.notes|tagged }}</dd></div>{% endif %}
     <div><dt>{{ 'Reference'|tr(locale) }}</dt><dd><bdi dir="ltr">{{ txn.ref }}</bdi></dd></div>
-    <div><dt>{{ 'Recorded'|tr(locale) }}</dt><dd><time datetime="{{ txn.created_at }}">{{ recorded_at[:16] }}</time>{% if txn.updated_at != txn.created_at %} · {{ 'Updated'|tr(locale) }} <time datetime="{{ txn.updated_at }}">{{ updated_at[:16] }}</time>{% endif %}</dd></div>
   </dl>
     {% import "partials/estimate_date.html" as dates with context %}{{ dates.edit_entry(txn, estimate_date, revision) }}
-  {% if not txn.is_void %}
+  {% if not txn.is_void %}<div class="phone-pair">
     {% if txn.source == 'SYSTEM' %}<p class="phone-note">{{ 'Deleting this value update removes its effect from the account.'|tr(locale) }}</p>
     {% elif txn.type == 'CNV' %}<a class="btn primary phone-save" href="/transactions/{{ txn.id }}/convert/edit">{{ 'Edit'|tr(locale) }}</a>
     {% elif is_ownership %}<a class="btn primary phone-save" data-popup-open href="/transactions/{{ txn.id }}/ownership/edit">{{ 'Edit'|tr(locale) }}</a>
     {% elif txn.type in ('BUY', 'SEL', 'DIV') or (txn.type == 'OPN' and lines[0].asset != 'CASH:' ~ base) %}<a class="btn primary phone-save" href="/investments/{{ txn.id }}/edit">{{ 'Edit'|tr(locale) }}</a>
     {% elif txn.type == 'OPN' %}<a class="btn primary phone-save" href="/accounts/{{ lines[0].account_id }}/edit">{{ 'Change opening balance'|tr(locale) }}</a>
     {% else %}<a class="btn primary phone-save" data-popup-open href="/transactions/{{ txn.id }}/edit-popup">{{ 'Edit'|tr(locale) }}</a>{% endif %}
-    {% if txn.type != 'OPN' %}<form method="post" action="/transactions/{{ txn.id }}/delete" data-confirm-delete class="phone-form"><button class="btn danger phone-save">{{ 'Delete'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ session }}"></form>{% endif %}
+    {% if txn.type != 'OPN' %}<form method="post" action="/transactions/{{ txn.id }}/delete" data-confirm-delete class="phone-form"><button class="btn danger phone-save">{{ 'Delete'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ session }}"></form>{% endif %}</div>
   {% elif replaced_revaluation %}<p class="phone-note">{{ 'Replaced by a newer revaluation; nothing to restore.'|tr(locale) }}</p>
   {% else %}<form method="post" action="/transactions/{{ txn.id }}/restore" class="phone-form"><button class="btn phone-save">{{ 'Restore'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ session }}"></form>{% endif %}
 </section>
-{{ touched_panel(touched, txn, base) }}
-{{ refund_panel(refund, txn, base) }}
+{% if txn.type != 'CNV' %}{{ touched_panel(touched, txn, base) }}
+{% endif %}{{ refund_panel(refund, txn, base) }}
 {% if review and (review.can_recategorize or review.planned_choices or review.reserve_choices) %}{{ suggested_links(review, base) }}{% endif %}
 <div class="phone-rows phone-section">
 {% if can_split and not txn.is_void %}
-  {% set row %}<span>{{ 'Expense categories'|tr(locale) }}<small>{{ split_lines|length or 1 }}</small></span><b>{{ chevron() }}</b>{% endset %}
+  {% set row %}{{ row_icon('price', 'plain') }}<span>{{ 'Expense categories'|tr(locale) }}<small>{{ split_lines|length or 1 }}</small></span><b>{{ chevron() }}</b>{% endset %}
   {% call sheet('Expense categories'|tr(locale), row) %}
   <p class="phone-note">Split the total across categories. The amounts must add up to {{ abs(summary.amount)|money }} {{ summary.currency }}. Refunds should be entered as money in under the original expense category.</p>
   <form method="post" action="/transactions/{{ txn.id }}/split" id="expense-split-form" class="phone-form">
@@ -63,7 +68,7 @@
   {% endcall %}
 {% endif %}
 {% if txn.type.value == 'OUT' and not txn.is_void %}
-  {% set row %}<span>{{ 'Assign payment to a reserve'|tr(locale) }}</span><b>{{ chevron() }}</b>{% endset %}
+  {% set row %}{{ row_icon('shield', 'plain') }}<span>{{ 'Assign payment to a reserve'|tr(locale) }}</span><b>{{ chevron() }}</b>{% endset %}
   {% call sheet('Assign payment to a reserve'|tr(locale), row) %}
   <p class="phone-note">{{ 'Link this payment to the plan it covers. Its amount will stop counting as cash still set aside, while the project keeps its progress. Repeating projects advance when linked payments reach the target. Matching payments are suggested for your confirmation in the account transaction list.'|tr(locale) }}</p>
   {% if reserves %}<form method="post" action="/transactions/{{ txn.id }}/reserve" class="phone-form">
@@ -73,13 +78,17 @@
   <input type="hidden" name="__session" value="{{ session }}"></form>{% else %}<p class="phone-note">{{ 'Create a reserve before assigning payments to one.'|tr(locale) }}</p>{% endif %}
   {% endcall %}
 {% endif %}
-  {% set row %}<span>{{ 'History'|tr(locale) }}<small>{{ history|length }}</small></span><b>{{ chevron() }}</b>{% endset %}
+  {% set row %}{{ row_icon('clock', 'plain') }}<span>{{ 'History'|tr(locale) }}<small>{{ 'Recorded'|tr(locale) }} {{ recorded_at[:16] }}{% if history %} · {{ ('1 change' if history|length == 1 else '{n} changes')|tr(locale, n=history|length) }}{% endif %}</small></span><b>{{ chevron() }}</b>{% endset %}
   {% call sheet('History'|tr(locale), row) %}
+  <p class="phone-note">{{ 'Recorded'|tr(locale) }} <time datetime="{{ txn.created_at }}">{{ recorded_at[:16] }}</time>{% if txn.updated_at != txn.created_at %} · {{ 'Updated'|tr(locale) }} <time datetime="{{ txn.updated_at }}">{{ updated_at[:16] }}</time>{% endif %}</p>
   {% if history %}<div class="phone-rows">{% for h in history %}<div class="phone-row"><span>{{ h.summary or h.action }}<small>{{ h.at }}</small></span></div>{% endfor %}</div>
   {% else %}<p class="phone-note">{{ 'No changes since it was recorded.'|tr(locale) }}</p>{% endif %}
   {% endcall %}
-  {% set row %}<span>{{ 'How this transaction affects balances'|tr(locale) }}</span><b>{{ chevron() }}</b>{% endset %}
-  {% call sheet('How this transaction affects balances'|tr(locale), row) %}
+  {% set row %}{{ row_icon('invest') }}<span>{{ 'What this changed'|tr(locale) }}<small>{{ 'Each account and category it moved'|tr(locale) }}</small></span><b>{{ chevron() }}</b>{% endset %}
+  {% call sheet('What this changed'|tr(locale), row) %}
+  {% if txn.type == 'CNV' %}{{ touched_panel(touched, txn, base) }}{% endif %}
+  {% if cash_effects %}<div class="phone-rows">{% for effect in cash_effects %}<div class="phone-row"><span>{{ effect.account }}{% if effect.owner != 'you' %}<small>{{ 'Held for'|tr(locale) }} {{ effect.owner }}</small>{% endif %}</span><b class="{{ 'pos' if effect.quantity > 0 }}"><bdi class="fig">{{ effect.quantity|money(True) }} {{ effect.currency }}</bdi></b></div>{% endfor %}</div>
+  <h3>{{ 'How this transaction affects balances'|tr(locale) }}</h3>{% endif %}
   <div class="phone-rows">{% for l in lines %}<div class="phone-row"><span>{{ l.account }}<small><bdi dir="ltr">{{ l.ref }}</bdi> · {{ {'INFLOW': 'Money in', 'OUTFLOW': 'Money out', 'INTERNAL': 'Internal', 'OPENING': 'Opening', 'REVALUATION': 'Revaluation'}.get(l.effect, l.effect)|tr(locale) }}{% if l.category %} · {{ l.category.split(' › ')|map('tr', locale)|join(' · ') }}{% endif %}</small></span><b><bdi class="fig">{{ l.amount_base|money(True) }}</bdi></b></div>{% endfor %}</div>
   {% endcall %}
 </div>

@@ -9,11 +9,13 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Request
 
 from lightning.categories.domain import Direction, Movement
+from lightning.categories.service import NOT_OFFERED
 from lightning.core.dates import WEEK_STARTS, fmt_date, month_of, parse_month, today
 from lightning.core.errors import LightningError, ValidationError
 from lightning.core.figures import label
 from lightning.core.money import ZERO, fmt, to_decimal
 from lightning.core.plural import counted
+from lightning.core.refs import parse_row_id
 from lightning.planning.domain import (FREQUENCY_LABELS, KIND_LABELS, RECURRING_KINDS, WEEKEND_MOVE_LABELS, Frequency,
                                        PaymentStatus, PlanKind, WeekendMove)
 from lightning.planning.afford import plan_tradeoff
@@ -41,11 +43,12 @@ TABS = (("plan", "Plan", "/plan"), ("upcoming", "Upcoming", "/plan/upcoming"), (
         ("loans", "Loans", "/plan/loans"), ("reserves", "Reserves", "/plan/reserves"))
 
 
-def _category_options(c, movement: Movement) -> list[dict]:
+def _category_options(c, movement: Movement, keep=None) -> list[dict]:
+    """The categories a planned item can use; ``keep`` is the one it has, offered even after it is archived."""
     by_id = {cat.id: cat for cat in c.categories.tree()}
     options = []
     for cat in by_id.values():
-        if not cat.active or cat.is_system or cat.depth != 2 or (cat.movement != movement and cat.direction != Direction.BOTH):
+        if not (str(cat.id) == str(keep) or cat.active and cat.code not in NOT_OFFERED) or cat.is_system or cat.depth != 2 or (cat.movement != movement and cat.direction != Direction.BOTH):
             continue
         parent = by_id.get(cat.parent_id)
         options.append({"id": cat.id, "label": f"{parent.name} › {cat.name}" if parent else cat.name})
@@ -144,7 +147,7 @@ async def plan_page(request: Request):
     # Needs you rows under it, each with Mark paid.
     lead = next((k for k in kpi_cards if k["key"] == "safe"), None)
     kpi_cards = [k for k in kpi_cards if k["key"] != "safe"]
-    needs = [{"label": f"{p.item.name} is late", "detail": f"Due {p.due_date} · {fmt(c.planning.amount_in_base(p, p.still_owed, day), 0)} · {p.days_late(day)} days late",
+    needs = [{"label": f"{p.item.name} is late", "detail": f"Due {p.due_date} · {fmt(c.planning.amount_in_base(p, p.still_owed, day), 0)} · {counted(p.days_late(day), 'day', 'days')} late",
               "href": f"/plan/items/{p.item.id}/pay?due={p.due_date}&back=%2Fplan", "popup": True, "action": "Mark paid"}
              for p in late]
     if len(late) >= CATCH_UP_FROM:
@@ -254,12 +257,14 @@ async def recurring_page(request: Request):
     fixed_tiles = [_ratio_tile(fixed, fmt_date(day),
                                f"{fmt(fixed.part, 0)} a month of {fmt(fixed.whole or ZERO, 0)} income · bills, subscriptions and loans",
                                "Set your income categories to measure it" if fixed.part else "No bills, subscriptions or loans yet",
-                               "#recurring-totals")]
+                               "#recurring-list")]
     monthly_in = totals.income_a_month
     # IV-12Q4: each row of the one list carries its share bar and its month (worked out in planning/totals.py).
     shares = totals.share_bars()
     for r in rows:
         r["share"], r["a_month"] = shares[r["item"].id], a_month(r["per_year"])
+        # The phone leads with what is really paid; a bill that is not monthly adds its month beside it (owner, 2026-12-22).
+        r["amount_base"] = c.planning.amount_in_base(r["item"], r["item"].amount, day)
     bill_bars = charts.bars([{"label": r["item"].name, "value": a_month(r["per_year"]),
                               "note": r["item"].kind_label + (" · " + r["category"] if r["category"] else "")}  # not money
                              for r in rows if not r["item"].is_income])
@@ -513,7 +518,7 @@ def _item_form(request: Request, c, values: dict, item=None, error: str = "", er
                   frequencies=[(f.value, FREQUENCY_LABELS[f]) for f in Frequency],
                   weekend_moves=[(m.value, WEEKEND_MOVE_LABELS[m]) for m in WeekendMove],
                   accounts=accounts, matching_open=_matching_open(values, kind, error_field),
-                  categories=_category_options(c, movement), counterparties=c.counterparties.list_active(),
+                  categories=_category_options(c, movement, values.get("category_id") if item else None), counterparties=c.counterparties.list_active(),
                   error=error, error_field=error_field, back=back, form_action=form_action,
                   promotion=promotion, promotion_currency=promotion["currency"] if promotion else None,
                   amount_currency=selected_account.currency if selected_account else c.transactions.base_currency)
@@ -760,7 +765,7 @@ async def pay_form(request: Request, item_id: int, error: str = ""):
     c = container(request)
     item = c.planning.get(item_id)
     due = str(request.query_params.get("due", ""))
-    payment = next((p for p in c.planning.payments(item, due or fmt_date(today()), today()) if p.due_date == due), None)
+    payment = c.planning.scheduled_payment(item, due, today())
     if not payment:
         return redirect("/plan", "That payment is not on the schedule.")
     exact = c.planning.candidates(payment, any_account=True)  # a person reviews: any cash account counts
@@ -771,8 +776,8 @@ async def pay_form(request: Request, item_id: int, error: str = ""):
     effects = _payment_effects(c, item, payment, min(payment.due_date, fmt_date(today()))) if payment.outstanding else None
     return render(request, "planning/pay.html", item=item, payment=payment, effects=effects, has_match=bool(exact_open),
                   exact=[r for r in exact if r["id"] not in linked], others=[r for r in others if r["id"] not in linked][:8],
-                  categories=_category_options(c, Movement.INFLOW if item.is_income else Movement.OUTFLOW),
-                  accounts=_paying_accounts(c), currency=currency, bill_reserve=c.reserves.bill_reserve(item.id),
+                  categories=_category_options(c, Movement.INFLOW if item.is_income else Movement.OUTFLOW, item.category_id),
+                  accounts=[a for a in _paying_accounts(c) if a.currency == currency], currency=currency, bill_reserve=c.reserves.bill_reserve(item.id),
                   back=str(request.query_params.get("back", "/plan")), today=fmt_date(today()), error=error)
 
 
@@ -787,10 +792,11 @@ async def settle_payment(request: Request, item_id: int):
     try:
         with settled_save(request, container(request)):
             if action == "link":
-                c.planning.mark_paid(item_id, due, int(str(form.get("transaction_id", "0"))))
+                c.planning.mark_paid(item_id, due, parse_row_id(str(form.get("transaction_id", "")), "transaction_id",
+                                                                "Choose a posted, owned transaction for this account and payment."))
                 message = f"{item.name} · {due} marked paid."
             elif action == "record":
-                due_payment = next((p for p in c.planning.payments(item, due, today()) if p.due_date == due), None)
+                due_payment = c.planning.scheduled_payment(item, due, today())
                 if due_payment and due_payment.outstanding and not form.get("different_payment") and any(
                         r["id"] not in c.planning.linked_transaction_ids()
                         for r in c.planning.candidates(due_payment, any_account=True)):
@@ -816,8 +822,8 @@ async def settle_payment(request: Request, item_id: int):
                 message = (f"{item.name} · {due} moved to the end of the loan." if item.kind == PlanKind.LOAN
                            else f"{item.name} · {due} skipped.")
             elif action == "reopen":
-                was_skipped = any(p.due_date == due and p.status == PaymentStatus.SKIPPED
-                                  for p in c.planning.payments(item, due, today()))
+                payment = c.planning.scheduled_payment(item, due, today())
+                was_skipped = payment is not None and payment.status == PaymentStatus.SKIPPED
                 c.planning.reopen(item_id, due)
                 message = f"{item.name} · {due} is " + ("back on the schedule." if was_skipped else "unpaid again.")
             else:
@@ -905,7 +911,10 @@ async def forecast_inputs(request: Request):
     from .. import status
     notes = c.freshness.for_forecast(day)
     groups = _input_groups(notes)
-    return render(request, "planning/inputs.html", notes=notes, groups=groups, as_of=day,
+    # IV-11AL4: an account never checked is one list with its count; what is old or missing leads.
+    never = [group for group in groups if all(note.kind == "no_check" for note in group[1])]
+    return render(request, "planning/inputs.html", notes=notes, groups=groups, as_of=day, never_checked=never,
+                  to_fix=[group for group in groups if group not in never],
                   status=status.forecast_inputs(len(groups)),
                   note_days=lambda note: c.freshness.days_old(note, day))
 

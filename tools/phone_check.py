@@ -63,6 +63,28 @@ CLIPPED = """() => {
 }"""
 
 
+# IV-11AM4: a white card keeps its words and controls off its edge. `.phone-section` once had a card's look with no
+# padding of its own, so a card without a header ("New SMS payments") drew its button against the border.
+CRAMPED = """() => {
+  const found = new Set(), near = 10;
+  for (const card of document.querySelectorAll('.phone-section, .phone-card')) {
+    const c = card.getBoundingClientRect();
+    if (!c.width || !c.height || /^rgba\\(.*, 0\\)$|^transparent$/.test(getComputedStyle(card).backgroundColor)) continue;
+    const skip = e => e.closest('[hidden], script, style, option, datalist, template, svg, .sr-only, .info-tip, dialog')
+      || !e.checkVisibility({visibilityProperty: true, opacityProperty: true}) || e.closest('.phone-section, .phone-card') !== card;
+    const see = (r, what) => { if (!r.width || !r.height) return;
+      const gaps = {top: r.top - c.top, bottom: c.bottom - r.bottom, left: r.left - c.left, right: c.right - r.right};
+      for (const side in gaps) if (gaps[side] < near && gaps[side] > -4)
+        found.add(`"${what.trim().replace(/\\s+/g, ' ').slice(0, 30)}" is ${Math.round(gaps[side])}px from the ${side} of its card`); };
+    const words = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+    for (let n; (n = words.nextNode());) { if (!n.textContent.trim() || skip(n.parentElement)) continue;
+      const range = document.createRange(); range.selectNodeContents(n); see(range.getBoundingClientRect(), n.textContent); }
+    for (const e of card.querySelectorAll('button, .btn, input:not([type=hidden]), select, textarea'))
+      if (!skip(e) && !e.matches('.phone-row')) see(e.getBoundingClientRect(), e.textContent || e.name || e.tagName);
+  }
+  return [...found].slice(0, 10);
+}"""
+
 # 3BG1: no arrow is drawn as a text glyph (it points backwards in Arabic); the SVG chevron is flipped by the stylesheet.
 GLYPH = """() => [...document.querySelectorAll('body *')].filter(el => el.checkVisibility() && !['SCRIPT', 'STYLE'].includes(el.tagName) &&
   [...el.childNodes].some(n => n.nodeType === Node.TEXT_NODE && /^\\s*[›‹]\\s*$/.test(n.textContent)))
@@ -215,6 +237,8 @@ def run(shots: Path | None = None, *, arabic: bool = False, theme: str = "", onl
                             short = page.evaluate(SHORT)
                             if short:
                                 problems.append(f"{width} {path}: links under 44 px tall {short[:6]}")
+                        for cramped in page.evaluate(CRAMPED):
+                            problems.append(f"{width} {path}: {cramped}")
                         clipped = page.evaluate(CLIPPED)
                         if clipped:
                             problems.append(f"{width} {path}: clipped past viewport {clipped}")

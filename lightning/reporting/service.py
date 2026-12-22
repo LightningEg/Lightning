@@ -55,6 +55,8 @@ class Group:
     id: int | None = None  # set for account rows in the sidebar
     institution: str = ""  # the account's institution, for its tile in the sidebar
     kind: str = ""  # the account's type (CASH_AT_HAND for cash at hand), for its tile's icon
+    native_cash: Decimal | None = None  # its cash in its own currency, only when its value cannot be known (no rate or price)
+    currency: str = ""
 
 
 @dataclass
@@ -1095,8 +1097,12 @@ class ReportingService:
             group = groups.setdefault(name, Group(name, name, ZERO))
             group.value += value
             group.children.append(Group(account.code, account.name, value, id=account.id, institution=account.institution or "",
-                                        kind="CASH_AT_HAND" if account.cash_at_hand else account.account_type.value))
+                                        kind="CASH_AT_HAND" if account.cash_at_hand else account.account_type.value,
+                                        currency=account.currency))
         order = list(dict.fromkeys(SIDEBAR_GROUPS.values()))
+        for group in groups.values():
+            for row in group.children:
+                row.native_cash = self.cash_when_unvalued(row.id, nw.as_of)
         gross_total = sum((value for account, value in nw.by_account if account.active), ZERO)
         return gross_total, nw.what_you_own, sorted(groups.values(), key=lambda g: order.index(g.code))
 
@@ -1153,6 +1159,14 @@ class ReportingService:
         """Cash plus holdings at market value."""
         holdings, _ = self.holdings(as_of)
         return sum((h.value or ZERO for h in holdings if h.account.id == account_id), ZERO)
+
+    def cash_when_unvalued(self, account_id: int, as_of: date | str) -> Decimal | None:
+        """The account's cash in its own currency when a rate or price is missing for something it holds, so its value
+        cannot be known (IV-11AL1): account_value counts that part as nothing, and a screen must not print it as 0.
+        None when everything it holds has a value."""
+        if any(h.account.id == account_id and h.quantity and h.value is None for h in self.holdings(as_of)[0]):
+            return self.account_balance(account_id, as_of)
+        return None
 
     @staticmethod
     def balances_total(balances: list[Decimal]) -> Decimal:

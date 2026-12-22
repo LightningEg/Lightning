@@ -5,7 +5,10 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
+import re
 import pytest
+
+from lightning.core.errors import ConflictError
 
 NBE_UBER = ("NBE", "تم خصم 147.87 EGP من بطاقة الخصم المباشر رقم 2093 عند Uber                  Dow يوم 06/10/26 "
                    "الساعه 11:13 المتاح 3512.40", datetime(2026, 10, 6, 11, 13))
@@ -120,7 +123,7 @@ def test_phone_saving_modes_with_a_top_up(c, known):
     assert client.post("/sms/read-one", data={"text": message}).json()["counterparty"] == "Vodafone"
     for mode, amount, expected in [("review", "51.00", 0), ("classified", "52.00", 0), ("known", "53.00", 1)]:
         page = client.post("/sms/saving", data={"mode": mode})
-        assert f'value="{mode}" selected' in page.text
+        assert re.search(rf'value="{mode}"[^>]* checked', page.text)
         result = c.sms_imports.read([(sender, message.replace("147.87", amount), when)])
         assert result["saved"] == expected
         row = c.bank_imports.preview(result["staged"][cib.id])[1][0]
@@ -172,8 +175,8 @@ def test_two_saved_payees_in_a_bank_label_wait_for_review(c, known):
     assert result["saved"] == 0
 
 
-def test_phone_remembers_one_purchase_label_and_shows_which_rows_it_covers(c, known):
-    from test_phone_capture import _phone
+def test_one_remembered_purchase_label_covers_its_other_messages(c, known):
+    """A decision to remember a label (older versions' From SMS, still replayed by a paired device) keeps its meaning."""
     account, transport = known
     c.settings.set("sms_save_mode", "review")
     party = c.counterparties.create("Mobile Company")
@@ -187,19 +190,15 @@ def test_phone_remembers_one_purchase_label_and_shows_which_rows_it_covers(c, kn
     batch, first = read("TERMINAL TOP UP", "50.00")
     second, _ = read("terminal top up", "75.00")
     other, _ = read("TERMINAL HANDSET", "600.00")
-    phone = _phone(c)
-    page = phone.get("/sms").text
-    assert "Other matching messages" in page and "75.00" in page
-    route = f"/sms/review/{batch}/{first['_import_row_id']}"
-    import re
-    token = re.search(r'name="__session" value="([^"]*)"', page).group(1)
-    data = {"payee": party, "category": transport.id, "remember": "on", "__session": token}
-    assert phone.post(route, data=data).status_code == 200
+    decision = {"match": "new", "category_id": transport.id, "counterparty_id": party, "counterparty": "Mobile Company",
+                "remember_sms_category": True}
+    assert not c.bank_imports.confirm(batch, {first["_import_row_id"]: decision})["errors"]
     assert c.bank_imports.preview(batch)[1][0]["_status"] == "POSTED"
     pending = c.bank_imports.preview(second)[1][0]
     assert (pending["_counterparty_id"], pending["_category_id"], pending["_status"]) == (party, transport.id, "REVIEW")
     assert c.bank_imports.preview(other)[1][0]["_counterparty_id"] is None
-    phone.post(route, data=data)
+    with pytest.raises(ConflictError):
+        c.bank_imports.confirm(batch, {first["_import_row_id"]: decision})
     assert c.bank_imports.summary(batch)["posted"] == 1
     c.settings.set("sms_save_mode", "classified")
     _, future = read("TERMINAL TOP UP", "80.00")
@@ -215,10 +214,11 @@ def test_phone_links_the_sms_to_the_chosen_entry(c, known):
     batch = c.sms_imports.read([NBE_UBER])["staged"][account.id]
     row = c.bank_imports.preview(batch)[1][0]
     phone = _phone(c)
-    page = phone.get("/sms").text
+    sheet = f"/sms/item/r{batch}-{row['_import_row_id']}"
+    page = phone.get(sheet).text
     assert "Is this a payment you already entered?" in page
     token = re.search(r'name="__session" value="([^"]*)"', page).group(1)
-    phone.post(f"/sms/review/{batch}/{row['_import_row_id']}", data={"link": typed.id, "__session": token})
+    phone.post(sheet, data={"link": typed.id, "__session": token})
     assert c.bank_imports.summary(batch)["linked"] == 1
     assert len(_posted(c, account.id)) == 1
 
@@ -232,3 +232,20 @@ def test_a_message_another_app_shares_in_waits_for_review(c, known):
     assert result["saved"] == 0 and c.sms_imports.saved() == []
     _, rows = c.bank_imports.preview(result["staged"][cib.id])
     assert [r["Counterparty"] for r in rows if r["_status"] == "REVIEW"] == ["Uber"]
+
+
+def test_replacement_sms_returns_even_if_count_is_unchanged(c, known):
+    import json
+    from lightning.sms_imports import SAVED_KEY, UNREAD_KEY, WAITING_KEY
+    from lightning.workflows.review import ReviewInbox
+
+    on = date(2026, 10, 6)
+    def identities(ref):
+        for key in (SAVED_KEY, UNREAD_KEY, WAITING_KEY):
+            c.settings.set(key, json.dumps([{"ref": ref, "at": on.isoformat()}]))
+        return {item["review_id"] for item in ReviewInbox(c).items(on) if item["href"].startswith("/sms")}
+    first = identities("A")
+    assert len(first) == 3
+    assert first == identities("A")
+    assert first.isdisjoint(identities("B"))
+    assert c.sms_imports.saved_recently(date(2026, 10, 5)) == 0

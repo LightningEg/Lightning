@@ -31,6 +31,7 @@ from ...investments.report import (PLANNER_MODES, explain_period, build_investme
 from .. import charts, kpis, status as page_status
 from lightning.core.figures import label
 from lightning.core.plural import counted
+from lightning.investments.service import PRICE_REFERENCE_CODES
 from lightning.market.packs import chosen, read_zip
 from lightning.market.update import DEFAULT_URL, update_packs
 from lightning.workflows import live_prices, investment_prices
@@ -125,11 +126,13 @@ async def portfolio(request: Request):
     result, value, current = extras["hero_result"], extras["hero_value"], period.end >= today_date
     chip_text = {"month": period.start_text[:7], "ytd": "Year to date", "all": "All time"}.get(
         period.key, f"{period.start_text} to {period.end_text}")
+    locale = c.settings.get("locale")
+    gap = page_status.result_gap(investment_report.get("missing", []), period.key, current) if result is None else None
     lead = None
     if value is not None and (extras["holding_groups"] or period_activity):
         compare = (kpis.compare(label("result"), fmt(result, 0, True), "good" if result >= 0 else "bad") if result is not None
+                   else kpis.compare(translate(gap["text"], locale), action=translate(gap["action"], locale, **gap["values"]), href=gap["href"]) if gap
                    else kpis.compare("A dated price is missing, so the result is unavailable"))
-        locale = c.settings.get("locale")
         ret = p.display_return if not p.has_other_owners else None
         spark, change = extras["value_spark"], extras["hero_change"]
         six = (translate("Holdings value change {amount}", locale, amount=fmt(change, 0, True))
@@ -168,7 +171,7 @@ async def portfolio(request: Request):
                              for item in position.locked_holdings]}
     if divisor != 1:
         extras["biggest"] = {**extras["biggest"], "rows": [{**r, "value": owned.in_lens(r["value"], divisor)} for r in extras["biggest"]["rows"]]}
-    return render(request, "investments/index.html", p=p, asset_class_rows=own.asset_class_rows, **extras, lead=lead, status=status,
+    return render(request, "investments/index.html", p=p, asset_class_rows=own.asset_class_rows, **extras, lead=lead, status=status, result_gap=gap,
                   contributors=contributors, contributor_remainder=remainder,
                   explain=explain_period(investment_report, period.start_text, period.end_text),
                   pos=position, notes=notes, investment_donut=visuals.holdings_donut(position, divisor=divisor), allocation=allocation,
@@ -578,8 +581,9 @@ async def save_asset_plan(request: Request,asset_id:int):
 # -- trades -------------------------------------------------------------------
 def _tradable_assets(c, keep: str = ""):
     """What the trade form can take: not a price reference, a certificate or a physical item (each has its own door)."""
-    return [a for a in c.assets.investments(active_only=True)
-            if str(a.id) == keep or not a.code.startswith(("REF:", "CD:", "OTH:ITEM-"))]
+    offered = c.investments.tradable()
+    kept = [a for a in c.assets.investments() if str(a.id) == keep and a.id not in {o.id for o in offered}]
+    return offered + kept  # not money: two lists
 
 
 def _cash_accounts(c, keep: str = ""):
@@ -700,10 +704,10 @@ def _first_cd_portfolio(c):
 
 @router.get("/certificate")
 async def add_certificate(request: Request):
-    """The certificate door: an existing CD portfolio opens; none yet asks for the bank and opens one on the way."""
+    """The certificate door: an existing CD portfolio opens on its form; none yet asks for the bank and opens one on the way."""
     cd = _first_cd_portfolio(container(request))
     if cd:
-        return redirect(f"/accounts/{cd.id}")
+        return redirect(f"/deposits/{cd.id}?add=1#buy-certificate")
     return render(request, "investments/add_certificate.html", bank="", error="")
 
 
@@ -719,7 +723,7 @@ async def create_certificate_portfolio(request: Request):
             account = c.account_flows.open_account(f"{bank} CD", "DEPOSIT", today().isoformat(), "0", institution=bank)
     except LightningError as exc:
         return render(request, "investments/add_certificate.html", status_code=400, bank=bank, error=exc.message)
-    return redirect(f"/accounts/{account.id}", f"Opened {bank} CD. Add the certificate here.")
+    return redirect(f"/deposits/{account.id}?add=1", f"Opened {bank} CD. Add the certificate here.")
 
 
 @router.get("/new")
@@ -762,6 +766,8 @@ async def edit_trade(request: Request, txn_id: int):
     found = c.investments.values_of(txn_id)
     if not found.get("kind") or (txn.type == DocType.OPN and "asset_id" not in found):
         return redirect(f"/transactions/{txn_id}", "This is not an investment transaction.")
+    if found.get("asset_id") and c.assets.get_asset(int(found["asset_id"])).code.startswith("CD:"):
+        return redirect(f"/deposits/{found['account_id']}", "A certificate is changed on its own page.")
     values.update({k: ("" if v is None else str(v)) for k, v in found.items()})
     owner = c.money_from_others.investment_transaction_owner(txn_id)
     party = c.counterparties.resolve(owner) if owner else None
@@ -791,8 +797,13 @@ async def update_trade(request: Request, txn_id: int):
 def _asset_form(request: Request, values: dict, asset=None, error: LightningError | None = None, status=200):
     c = container(request)
     from lightning.market.iso import offered_venues, venue_name
+    classes = c.assets.investment_classes()
+    if asset is not None and asset.asset_class_id not in {k.id for k in classes}:
+        # A certificate's own type is not one you create here: offer only it, or the list's first type would be saved.
+        kept = c.assets.get_class(asset.asset_class_id)
+        classes = [{"code": kept.code, "name": kept.name, "depth": 0}]
     return render(request, "investments/asset_form.html", status_code=status, values=values, asset=asset,
-                  classes=c.assets.investment_classes(), venues=offered_venues(c.base_currency), error=error.message if error else "",
+                  classes=classes, venues=offered_venues(c.base_currency), error=error.message if error else "",
                   error_field=(error.field or "") if error else "",
                   catalogue=[{**row, "exchange": venue_name(row.get("mic"))} for row in instruments()] if asset is None else [])
 
@@ -861,7 +872,7 @@ async def list_assets(request: Request):
     c = container(request)
     classes = {k.id: k for k in c.assets.list_classes()}
     rows = [{"asset": a, "class": classes.get(a.asset_class_id)} for a in c.assets.list_assets()
-            if not a.is_cash and not a.code.startswith(("OTH:ITEM-", "REF:"))]  # not physical items or price references
+            if not a.is_cash and a.code not in PRICE_REFERENCE_CODES and not a.code.startswith("OTH:ITEM-")]  # not physical items or price references
     rows.sort(key=lambda r: (not r["asset"].active, r["class"].sort_order if r["class"] else 99, r["asset"].name.casefold()))
     return render(request, "investments/assets.html", rows=rows)
 
@@ -878,7 +889,7 @@ async def prices(request: Request, error: str = ""):
     portfolio = c.investments.portfolio(day, include_returns=False)
     held = investment_prices.holding_totals(portfolio)
     rows = []
-    for asset in c.assets.investments(active_only=True):
+    for asset in c.investments.in_use():
         valuation = c.reporting.value_of(asset.id, 1, day)
         derived = (c.reporting.valuer.reference_price(asset.id, day)  # PR-2: a karat priced from another by purity
                    if valuation.price is None and getattr(asset.exposure, "value", asset.exposure) == "GOLD"
@@ -1080,7 +1091,7 @@ async def import_price_csv(request: Request):
     if not upload or not getattr(upload, "filename", ""):
         return redirect("/investments/prices", "Choose a CSV file first.")
     try:
-        rows = read_prices(await upload.read(), c.assets.investments(active_only=True), fmt_date(today()))
+        rows = read_prices(await upload.read(), c.investments.in_use(), fmt_date(today()))
         with settled_save(request, c):
             for asset_id, day, price in rows.matched:
                 c.assets.set_price(asset_id, day, price)
@@ -1124,5 +1135,5 @@ async def save_prices(request: Request):
 @router.get("/reevaluations")
 async def reevaluations_page(request: Request):
     c = container(request)
-    return render(request, "investments/reevaluations.html", rows=c.reevaluations.history(),
+    return render(request, "investments/reevaluations.html", rows=c.reevaluations.history(), days=c.reevaluations.moved_by_day(),
                   pending=c.reevaluations.pending_prices())

@@ -46,7 +46,7 @@ _TABLE = [
      "Amount-weighted days from receipt to use of owned cash, consumed oldest first, over the last ten cash expense transactions in profile currency. Unknown opening cash makes the sample unavailable. This is historical timing, not a runway estimate."),
     ("lowest_scheduled_cash", "Lowest scheduled cash",
      "The lowest projected day-end owned cash balance from confirmed cash and scheduled payments. Excludes variable spending and savings goals; reserves remain in cash. Missing FX makes it unavailable."),
-    ("cash_available_to_assign", "Cash available to assign",
+    ("cash_available_to_assign", "Cash to share out",
      "Actual owned liquid cash left after reserves and funded spending. The payday proposal shares it out in four parts that add up to it: Bills protected (bills, loan payments and gam'eya instalments due before payday that those funds do not cover), To your plan, Emergency and goals, Left unassigned. Missing FX makes it unavailable; expected income never contributes.",
      ""),
     ("funded_spending_left", "Spending money left this month",
@@ -110,9 +110,12 @@ _TABLE = [
     ("bill_reserve_coverage", "Bill cash already set aside",
      "Saved cash in a reserve explicitly linked to a bill, covering its earliest unpaid payments once. "
      "Added back when those payments are deducted, because Reserves already holds the same cash."),
+    ("kept_apart_bills", "Bills paid from money kept apart",
+     "Unpaid bills whose own account is kept apart (a dollar or broker account), up to the cash that account holds. "
+     "Added back when those bills are deducted, because Free cash already leaves that cash out."),
     ("free_cash", "Free cash", "Money available after reserves and bills due. Includes cash in spendable accounts "
      "and the share of investments you have chosen to redeem if needed.",
-     "Cash you own − Kept apart + Counted as cash − Reserves − Bills due + Bill cash already set aside"),
+     "Cash you own − Kept apart + Counted as cash − Reserves − Bills due + Bill cash already set aside + Bills paid from money kept apart"),
     ("portfolio_value", "Portfolio value", "Holdings value under the name the Investments tab uses: everything "
      "you own that is not cash. Cash waiting in a brokerage account counts in Cash you own (owner decisions "
      "2026-10-04).", "Holdings value"),
@@ -270,7 +273,7 @@ _TABLE = [
      "your next payday arrives (the salary itself ends the window and is not counted). It is shown with the payday "
      "date, how payday was chosen (salary, highest recurring income or estimated) and each expected income with its "
      "amount and date. It was called Safe to spend until 2026-11-18; the formula has not changed.",
-     "Free cash + Income before payday − Due before payday + Bill cash already set aside − Budget until payday − Saving for goals − Emergency fund top-up − Rest of savings target"),
+     "Free cash + Income before payday − Due before payday + Bill cash already set aside + Bills paid from money kept apart − Budget until payday − Saving for goals − Emergency fund top-up − Rest of savings target"),
     ("bills_inside_the_plan", "Bills inside the plan",
      "This month's scheduled bills, due or upcoming, in a category that has a budget. They are part of that budget."),
     ("left_in_plan_after_bills", "Budget until payday",
@@ -341,6 +344,7 @@ _SOURCES = {
     "kept_apart": (LEDGER, "lightning.reporting.service.ReportingService.owned_cash_kept_apart"),
     "counted_as_cash": (LEDGER, f"{P}.counted_as_cash"),
     "bill_reserve_coverage": (PLAN, "lightning.planning.service.PlanningService.bill_reserve_coverage"),
+    "kept_apart_bills": (PLAN, "lightning.planning.kept_apart.kept_apart_bills"),
     "free_cash": (BOTH, f"{P}.free_cash"),
     "portfolio_value": (LEDGER, f"{P}.portfolio_value"),
     "valued_by_you": (LEDGER, "lightning.planning.investment_figures.LeadParts"),
