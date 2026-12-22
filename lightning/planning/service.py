@@ -149,7 +149,7 @@ class PlanningService:
         """Prefill a monthly plan from one posted cash transaction, using its account currency."""
         txn = self.transactions.get(transaction_id)
         if txn.is_void or txn.type.value not in {"IN", "OUT"}:
-            raise ValidationError("Only a posted cash income or expense can be turned into a plan.")
+            raise ValidationError("Only money in or money out can become a plan.")
         receipt_link = self.db.one(
             "SELECT 1 FROM cd_interest_receipt_links WHERE transaction_id=? LIMIT 1", (transaction_id,))
         if receipt_link:
@@ -504,7 +504,7 @@ class PlanningService:
         txn = self.repo.payment_transaction(transaction_id, item.is_income, None,  # a person may pick any cash account
                                            item.category_id, item.counterparty_id, currency)
         if not txn:
-            raise ValidationError("Choose a posted, owned transaction for this account and payment.")
+            raise ValidationError("Choose one of your own payments from this account.")
         if abs((date.fromisoformat(txn["date"]) - due).days) > max(item.match_window_days, 45):
             raise ValidationError("That transaction is too far from the scheduled payment date.")
         expected = scheduled.still_owed if scheduled.outstanding else scheduled.amount

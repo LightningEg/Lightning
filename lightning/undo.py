@@ -181,7 +181,7 @@ class UndoService:
                 where = " AND ".join(f"{_name(key)} IS ?" for key in keys)
                 current = self.db.one(f"SELECT * FROM {_name(table)} WHERE {where}", params)
                 if (dict(current) if current else None) != expected:
-                    raise ValidationError("This action has changed since it was saved and cannot be undone safely.")
+                    raise ValidationError("This entry changed after you saved it, so it can't be undone.")
             for record in records:
                 before = json.loads(record["before_json"]) if record["before_json"] else None
                 after = json.loads(record["after_json"]) if record["after_json"] else None
@@ -196,7 +196,7 @@ class UndoService:
                 if current_data != expected and current_data == target:
                     continue  # a recorded child deletion already ran through its parent
                 if current_data != expected:
-                    raise ValidationError("This action has changed since it was saved and cannot be undone safely.")
+                    raise ValidationError("This entry changed after you saved it, so it can't be undone.")
                 if target is None:
                     self.db.execute(f"DELETE FROM {_name(table)} WHERE {where}", params)
                 elif expected is None:

@@ -32,7 +32,7 @@ def _allocate(c, reserve_id: int, amount: str):
     assigned = c.reserves.cash_summary(cash)["allocated"]
     next_effective = effective_after(value, current["spent"])
     if would_exceed_cash(assigned, current["effective_allocated"], next_effective, cash):
-        raise LightningError("Reserves cannot be more than the cash you own.")
+        raise LightningError("You can't set aside more than the cash you have.")
     return c.reserves.allocate(reserve_id, value)
 
 
@@ -134,12 +134,12 @@ def _match_criteria(form):
     if not selected or selected == {"none"}:
         return (None, None, None)
     if not selected <= {"account", "counterparty", "category"}:
-        raise LightningError("Choose valid matching criteria.")
+        raise LightningError("Choose what to match by.")
     ids = []
     for kind in ("counterparty", "category", "account"):
         value = str(form.get(kind + "_id", ""))
         if kind in selected and (not value.isdigit() or int(value) <= 0):
-            raise LightningError("Choose a value for every selected matching criterion.")
+            raise LightningError("Choose a value for each match you ticked.")
         ids.append(int(value) if kind in selected else None)
     return tuple(ids)
 
@@ -176,7 +176,7 @@ async def save_emergency_fund(request: Request):
         value = to_decimal(amount, "allocated")
         old_effective = existing["effective_allocated"] if existing else ZERO
         if would_exceed_cash(assigned, old_effective, value, c.reporting.owned_liquid_cash(today())):
-            raise LightningError("Reserves cannot be more than the cash you own.")
+            raise LightningError("You can't set aside more than the cash you have.")
         with settled_save(request, container(request)):
             reserve = c.reserves.set_emergency_fund(amount, salary_target)
     except LightningError as exc:

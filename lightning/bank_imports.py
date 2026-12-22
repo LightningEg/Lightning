@@ -219,7 +219,7 @@ class BankImportService:
         amount_model = str(mapping.get("amount_model") or
                            ("SEPARATE" if any(mapping.get(key) for key in SEPARATE_AMOUNT_FIELDS) else "SINGLE"))
         if amount_model not in {"SINGLE", "SEPARATE", "BALANCE"}:
-            raise ValidationError("Choose one amount column or separate inflow/outflow columns.", "mapping")
+            raise ValidationError("Choose one amount column, or one for money in and one for money out.", "mapping")
         missing = [key for key in (("Date", *SEPARATE_AMOUNT_FIELDS) if amount_model == "SEPARATE"
                                    else ("Date", "Balance") if amount_model == "BALANCE" else REQUIRED)
                    if mapping.get(key) not in headers]

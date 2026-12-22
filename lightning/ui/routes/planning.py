@@ -793,7 +793,7 @@ async def settle_payment(request: Request, item_id: int):
         with settled_save(request, container(request)):
             if action == "link":
                 c.planning.mark_paid(item_id, due, parse_row_id(str(form.get("transaction_id", "")), "transaction_id",
-                                                                "Choose a posted, owned transaction for this account and payment."))
+                                                                "Choose one of your own payments from this account."))
                 message = f"{item.name} · {due} marked paid."
             elif action == "record":
                 due_payment = c.planning.scheduled_payment(item, due, today())

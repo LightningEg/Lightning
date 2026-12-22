@@ -17,13 +17,13 @@ function bindReplacement(form, selected) {
       const response = await fetch(form.action + "/preview", { method: "POST", body });
       if (!response.ok) throw new Error();
       const plan = await response.json();
-      if (snapshot().toString() !== body.toString()) return await notice(t("The entries changed. Preview again."));
+      if (snapshot().toString() !== body.toString()) return await notice(t("The entries changed. Check them again."));
       if (!plan.count) return await notice(t("Nothing to replace"));
       const title = selected ? t("Replace in {count} of {selected} selected rows?", plan)
         : t("Replace in {count} matching rows?", plan);
       const examples = plan.examples.map(([from, to]) => `${from || "—"} → ${to || "—"}`).join("\n");
       if (!await window.ask({ title, message: examples, ok: t("Replace"), tone: "warn" })) return;
-      if (snapshot().toString() !== body.toString()) return await notice(t("The entries changed. Preview again."));
+      if (snapshot().toString() !== body.toString()) return await notice(t("The entries changed. Check them again."));
       body.set("preview", plan.preview);
       const post = document.createElement("form");
       post.method = "post";

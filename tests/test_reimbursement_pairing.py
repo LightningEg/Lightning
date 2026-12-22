@@ -236,7 +236,7 @@ def test_changed_suggestion_is_refused_before_linking(c, payments):
             f"/reimbursements/{claim['id']}/pair",
             data={"receipt_id": incoming.id, "amount": str(pair["amount"])},
         )
-        assert response.status_code == 400 and "suggested pair changed" in response.text
+        assert response.status_code == 400 and "two entries changed" in response.text
     assert not c.reimbursements.list_claims()[0]["receipts"]
 
 
