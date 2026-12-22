@@ -349,6 +349,10 @@ class DepositService:
             raise ValidationError("Annual rate must be between 0 and 100 percent.", "annual_rate")
         with self.db.transaction():
             self.repo.set_rate_change(certificate_id, fmt_date(day), rate)
+            # A payout matched before the new rate was typed kept the old rate's amount, and asked for the difference for good.
+            for event in self._certificate_events(terms, day, parse_date(terms.maturity_date)):
+                if event.kind == "INTEREST" and event.amount > ZERO:
+                    self.repo.expect_receipt(certificate_id, event.date, event.amount)
 
     def redeem(self, certificate_id: int, date_value, proceeds, destination_account_id: int):
         """Record the actual whole-CD redemption amount supplied from the bank statement."""

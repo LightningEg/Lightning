@@ -185,6 +185,11 @@ class DepositRepository:
             "ON CONFLICT(certificate_id,effective_date) DO UPDATE SET annual_rate=excluded.annual_rate,"
             "updated_at=CURRENT_TIMESTAMP", (certificate_id, effective_date, str(annual_rate)))
 
+    def expect_receipt(self, certificate_id: int, event_date: str, amount: Decimal) -> None:
+        """The payout already matched on this date is now expected to pay this much."""
+        self.db.execute("UPDATE cd_interest_receipt_events SET expected_amount_e6=? WHERE certificate_id=? AND event_date=?",
+                        (to_e6(amount), certificate_id, event_date))
+
     def record_redemption(self, transaction_id: int, certificate_id: int, destination_account_id: int) -> None:
         # A voided redemption no longer redeems; the new one replaces its row, so restoring the old one is a
         # plain sale the holding check refuses (audit 2026-10-26).

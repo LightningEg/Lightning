@@ -265,10 +265,14 @@ class DepositReceiptService:
         row = self._event_row(certificate.terms.id, event_date)
         if row is None:
             raise NotFoundError("That receipt confirmation is no longer available.")
-        deleted = self.db.execute("DELETE FROM cd_interest_receipt_links WHERE event_id=? AND transaction_id=?",
-                                  (row["id"], int(text)))
-        if deleted.rowcount != 1:
-            raise NotFoundError("That receipt confirmation is no longer available.")
+        with self.db.transaction():
+            deleted = self.db.execute("DELETE FROM cd_interest_receipt_links WHERE event_id=? AND transaction_id=?",
+                                      (row["id"], int(text)))
+            if deleted.rowcount != 1:
+                raise NotFoundError("That receipt confirmation is no longer available.")
+            # With nothing matched, the payout is expected at the certificate's terms as they are now.
+            self.db.execute("DELETE FROM cd_interest_receipt_events WHERE id=? AND id NOT IN "
+                            "(SELECT event_id FROM cd_interest_receipt_links)", (row["id"],))
 
     def expected_past(self, account_id: int, as_of=None) -> list[dict]:
         day = parse_date(as_of or today(), "as_of")

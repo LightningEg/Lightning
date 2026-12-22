@@ -110,3 +110,21 @@ def test_match_all_is_one_undoable_action(c, setup):
     group = c.undo.available()["undo"]
     c.undo.replay(expected_id=group["id"])
     assert c.db.scalar("SELECT COUNT(*) FROM cd_interest_receipt_links") == 0
+
+
+def test_a_new_rate_reaches_the_payouts_already_matched(c, setup):
+    """The bank cut the rate to 11% from October. Matched payouts kept 1,833.33 and Needs you asked for the difference."""
+    accounts, _, certificate, nbe, _ = _scenario(c, setup)
+    cid, cd = certificate.terms.id, accounts["cd"].id
+    for txn in nbe[1:]:
+        c.db.execute("UPDATE ledger_entries SET quantity_e6=916670000 WHERE transaction_id=?", (txn.id,))
+    for day, txn in (("2026-10-01", nbe[0]), ("2026-11-01", nbe[1]), ("2026-12-01", nbe[2])):
+        c.deposit_receipts.confirm(cid, day, [txn.id], "2026-12-31")
+    owed = lambda: [(o["event_date"], round(o["remaining"], 2)) for o in c.deposit_receipts.expected_past(cd, "2026-12-31")]
+    assert owed() == [("2026-10-01", 0), ("2026-11-01", Decimal("916.66")), ("2026-12-01", Decimal("916.66"))]
+
+    c.deposits.set_rate_change(cid, "2026-10-01", "11")
+
+    assert owed() == [("2026-10-01", 0), ("2026-11-01", 0), ("2026-12-01", 0)]
+    c.deposit_receipts.remove(cid, "2026-12-01", nbe[2].id)
+    assert owed()[-1] == ("2026-12-01", Decimal("916.67"))
