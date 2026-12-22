@@ -644,9 +644,16 @@ class PlanningService:
             self.repo.settle(item.id, due, "SKIPPED", None, ZERO)
 
     def reopen(self, item_id: int, due_date: str) -> None:
-        self.get(item_id)
+        item = self.get(item_id)
+
+        def paid():
+            return {p.due_date for p in self.payments(item, "2999-12-31") if p.status == PaymentStatus.PAID} - {due_date}
         with self.db.transaction():
+            before = paid() if item.kind == PlanKind.LOAN else set()
             self.repo.reopen(item_id, due_date)
+            if before and before - paid():
+                # A skipped loan payment moved to the end; taking it back removes that last one, and what paid it.
+                raise ValidationError("The payment that took this one's place at the end of the loan is already recorded. Reopen that one first.")
 
     def suggestions(self, as_of: date | None = None) -> list[dict]:
         """Payments that look monthly in the last six months and aren't planned yet.

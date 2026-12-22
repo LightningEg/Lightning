@@ -21,7 +21,9 @@ def adjusted_payments(payments, terms, extras):
             last = live[-1]
             last_amount = total - sum((payments[i].amount for i in live[:-1]), ZERO)
             payments[last] = replace(payments[last], amount_override=last_amount)
-    for extra in extras:
+    # Money that names its instalment first: an early payment dated before it would otherwise take that instalment's
+    # balance too, and the money that settled it counted for nothing (a loan paid in full still owed 95.24).
+    for extra in sorted(extras, key=lambda row: not row["due_date"]):
         if extra["due_date"]:
             payments = [replace(p, status=PaymentStatus.PAID,
                                 paid_amount=(p.paid_amount or ZERO) + from_e6(extra["principal_e6"]),
