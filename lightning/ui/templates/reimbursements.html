@@ -1,33 +1,15 @@
 {% extends "base.html" %}
+{% from "partials/macros.html" import page_header with context %}
 {% block title %}{{ 'Reimbursements'|tr(locale) }}{% endblock %}
-{% block heading %}<h1>{{ 'Reimbursements'|tr(locale) }}</h1>{% endblock %}
+{% block heading %}{{ page_header('Reimbursements'|tr(locale)) }}{% endblock %}
+{% block top_actions %}{% if not (adding or error or values.transaction_id) %}<a class="btn primary" href="/reimbursements?new=1#new-claim-title">{{ 'Someone owes me'|tr(locale) }}</a>{% endif %}{% endblock %}
 {% block content %}
 {% import "partials/estimate_date.html" as dates with context %}
-<p class="phone-note">{{ 'Record the expense as usual. When money comes back, choose Money in and the same category. You only need a claim to track a specific amount owed.'|tr(locale) }}</p>
-{% if error %}<p class="flash error">{{ error|tr(locale) }}</p>{% endif %}
-
-{% if recoveries %}<section class="card">
-  <h2>{{ 'By expense category'|tr(locale) }} · {{ 'All time'|tr(locale) }} · {{ base }}</h2>
-  <table><thead><tr>{% for label in ['Category', 'Paid', 'Returned', 'Net spent'] %}<th>{{ label|tr(locale) }}</th>{% endfor %}</tr></thead>
-  <tbody>{% for row in recoveries %}<tr><th>{{ row.category_name|tr(locale) }}</th>
-  {% for value in [row.paid, row.returned, row.net] %}<td class="num">{{ value|money }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
-</section>{% endif %}
-{% if pairs %}<section class="card" aria-labelledby="suggested-pairs">
-  <h2 id="suggested-pairs">{{ 'Possible reimbursement pairs'|tr(locale) }}</h2>
-  <p class="muted small">{{ 'Same category and currency, within 90 days. Review the expense and receipt before linking.'|tr(locale) }}</p>
-  <div class="compact-list">{% for pair in pairs %}<div class="compact-row">
-    <span><a href="/transactions/{{ pair.expense_id }}">{{ pair.expense.counterparty or pair.expense.ref }} · {{ pair.expense.date }}</a>
-      <small>{{ pair.category_name|tr(locale) }} · <a href="/transactions/{{ pair.receipt_id }}">{{ pair.receipt.counterparty or pair.receipt.ref }} · {{ pair.receipt.date }}</a>{% if pair.ambiguous %} · {{ 'Several possible matches'|tr(locale) }}{% endif %}</small></span>
-    <b>{{ pair.amount|money }} {{ base }}</b>
-    {% if pair.claim_id %}<form method="post" action="/reimbursements/{{ pair.claim_id }}/pair">
-      <input type="hidden" name="receipt_id" value="{{ pair.receipt_id }}"><input type="hidden" name="amount" value="{{ pair.amount }}">
-      <button class="btn small">{{ 'Confirm pair'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
-    </form>{% else %}<a class="btn small" href="{{ pair.review_url }}">{{ 'Review pair'|tr(locale) }}</a>{% endif %}
-  </div>{% endfor %}</div>
-</section>{% endif %}
-
+{% from "partials/rows.html" import row_icon, name_icon with context %}
+{# NF-12AT: what needs linking comes first, beside what came back; the form for money someone owes opens from its button. #}
+{% if adding or error or values.transaction_id %}
 <section class="card" aria-labelledby="new-claim-title">
-  <div class="section-head"><div><h2 id="new-claim-title">{{ 'Add an expense claim'|tr(locale) }}</h2></div></div>
+  <div class="section-head"><div><h2 id="new-claim-title">{{ 'Money you’re owed'|tr(locale) }}</h2></div></div>
   {% if not expenses %}<p class="muted">{{ 'No posted owned expenses are currently available for a claim.'|tr(locale) }}</p>{% else %}
   <form method="post" action="/reimbursements" class="stack">
     <label>{{ 'Expense'|tr(locale) }}<select name="transaction_id" data-own-picker required>
@@ -44,10 +26,18 @@
   </form>
   {% endif %}
 </section>
-
-<section class="card data-panel" aria-labelledby="claims-title">
-  <div class="section-head"><div><h2 id="claims-title">{{ 'Expense claims'|tr(locale) }}</h2></div></div>
-  {% if not claims %}<p class="muted">{{ 'No reimbursement claims yet.'|tr(locale) }}</p>{% else %}
+{% endif %}
+{% set settled = claims|selectattr('outstanding', 'equalto', 0)|rejectattr('issues')|list %}
+{% if not_linked or came_back or settled %}<div class="pays-back-two">
+{% if not_linked %}<section class="card" id="suggested-pairs" aria-labelledby="link-back"><h2 id="link-back">{{ 'Link money back'|tr(locale) }} · {{ not_linked|length }}</h2>
+  <div class="pays-back-rows">{% for back in not_linked %}<div class="pays-back-row">{{ row_icon('in', 'good') }}<span>{{ back.who }}<small>{{ back.date|day(locale) }} · {{ back.category|tr(locale) }}</small></span><b class="num">{{ back.amount|amount_role('total') }}</b>
+    <a class="btn small" data-popup-open href="/paybacks/{{ back.id }}?return_to=%2Freimbursements">{{ 'Choose'|tr(locale) }}</a></div>{% endfor %}</div></section>{% endif %}
+{% if came_back or settled %}<section class="card" aria-labelledby="claims-done"><h2 id="claims-done">{{ 'Paid back'|tr(locale) }} · {{ came_back|length + settled|length }}</h2>
+  <div class="pays-back-rows">{% for claim in settled %}{% set who = claim.expense.counterparty or claim.expense.description or claim.expense.ref if claim.expense else 'Expense unavailable'|tr(locale) %}<a class="pays-back-row" href="#claim-{{ claim.id }}">{{ row_icon('check', 'good') }}<span>{{ who }}<small>{% if claim.expense %}{{ claim.expense.date|day(locale) }}{% endif %}{% if claim.payer_name %} · {{ claim.payer_name }}{% endif %}</small></span><b class="num">{{ claim.received|amount_role('total') }}</b></a>{% endfor %}
+  {% for link in came_back %}<a class="pays-back-row" data-popup-open href="/paybacks/{{ link.payment_id }}?return_to=%2Freimbursements">{{ name_icon(link.category_id, link.who) }}<span>{{ link.who }}<small>{{ link.date|day(locale) }}{% if link.payer %} · {{ link.payer }}{% endif %}</small></span><b class="num">{{ link.amount|amount_role('total') }}</b></a>{% endfor %}</div></section>{% endif %}
+</div>{% endif %}
+{# Claims still waiting are in view; when all are settled the table folds away (Paid back links open it). #}
+{% if claims %}<details class="card data-panel claims-fold" id="claims"{{ ' open' if settled|length < claims|length or pick_receipt }}><summary><h2 id="claims-title">{{ 'Expense claims'|tr(locale) }} · {{ claims|length }}</h2></summary>
   <div class="table-wrap"><table>
     <thead><tr><th>{{ 'Expense'|tr(locale) }}</th><th>{{ 'Payer'|tr(locale) }}</th><th>{{ 'Due date'|tr(locale) }}</th><th class="num">{{ 'Expected'|tr(locale) }}</th><th class="num">{{ 'Received'|tr(locale) }}</th><th class="num">{{ 'Outstanding'|tr(locale) }}</th><th>{{ 'Receipts'|tr(locale) }}</th><th></th></tr></thead>
     <tbody>{% for claim in claims %}<tr id="claim-{{ claim.id }}">
@@ -73,6 +63,12 @@
       </td>
     </tr>{% endfor %}</tbody>
   </table></div>
-  {% endif %}
-</section>
+</details>{% endif %}
+
+{% if recoveries %}<section class="card">
+  <h2>{{ 'By expense category'|tr(locale) }} · {{ 'All time'|tr(locale) }} · {{ base }}</h2>
+  <table><thead><tr>{% for label in ['Category', 'Paid', 'Returned', 'Net spent'] %}<th>{{ label|tr(locale) }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for row in recoveries %}<tr><th>{{ row.category_name|tr(locale) }}</th>
+  {% for value in [row.paid, row.returned, row.net] %}<td class="num">{{ value|money }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+</section>{% endif %}
 {% endblock %}

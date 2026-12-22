@@ -212,6 +212,27 @@ def test_the_pc_popup_says_what_is_missing_and_fills_a_learned_category(pc_page)
     page.get_by_text("Corner Kiosk").first.wait_for()  # the saved row is on the page
 
 
+def test_the_pc_popup_lists_what_money_in_pays_back(pc_page):
+    """NF-12AT: after the 31.50 kiosk expense above, money in under its category offers it; the ticked one is linked on save."""
+    page, origin = pc_page
+    _open_entry_sheet(page, origin)
+    assert not page.locator("dialog [data-pays-back]").is_visible()
+    page.fill("dialog input[name=amount]", "31.50")
+    page.fill("dialog input[name=counterparty]", "Corner Kiosk")
+    page.locator("dialog .counterparty-option", has_text="Corner Kiosk").first.click()
+    assert not page.locator("dialog [data-pays-back]").is_visible()          # money out pays nothing back
+    page.locator("dialog .planner-mode-seg label", has_text="Money in").click()
+    row = page.locator("dialog .pays-back-list label", has_text="Corner Kiosk").first
+    row.wait_for()
+    row.click()
+    page.locator("dialog [data-pays-line]", has_text="Corner Kiosk").wait_for()
+    page.click("dialog button[type=submit]")
+    page.wait_for_selector("dialog[open]", state="detached")
+    page.wait_for_load_state("networkidle")   # the page behind refreshes after a save
+    page.goto(origin + "/reimbursements")
+    page.locator("a.pays-back-row", has_text="Corner Kiosk").wait_for()
+
+
 def test_phone_date_uses_picker_without_typing_hint(phone_page, pc_page):
     page, origin = phone_page
     _open_entry_sheet(page, origin)

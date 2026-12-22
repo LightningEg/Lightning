@@ -117,6 +117,7 @@
 <button id="page-jump" class="page-jump" type="button" hidden aria-label="Go to end of page" title="Go to end of page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6M6 4l6 6 6-6M5 20h14"/></svg></button>
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('arabic-numbers.js') }}"></script>
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('info-tips.js') }}"></script>
+<script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('pays-back.js') }}"></script>
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('app.js') }}"></script>
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('ai-handoff.js') }}" defer></script>
 <script nonce="{{ request.state.csp_nonce|default('') }}">(()=>{const nav=document.querySelector('.nav'),btn=nav&&nav.querySelector('[data-nav-fold-toggle]');if(!btn)return;const apply=folded=>{nav.classList.toggle('nav-folded',folded);btn.setAttribute('aria-expanded',String(!folded));const l=window.lightningT(folded?'Show menu':'Hide menu');btn.setAttribute('aria-label',l);btn.title=l};let saved=false;try{saved=localStorage.getItem('lightning-nav-folded')==='1'}catch(e){}apply(saved);btn.addEventListener('click',()=>{const f=!nav.classList.contains('nav-folded');apply(f);try{localStorage.setItem('lightning-nav-folded',f?'1':'0')}catch(e){}})})();</script>

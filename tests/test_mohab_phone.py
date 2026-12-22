@@ -228,12 +228,6 @@ class PhoneMohab(Mohab):
                 return re.search(r"/transactions/(\d+)", href).group(1)
         raise AssertionError(f"No row for {party} in {account}")
 
-    def link_money_back(self):
-        """Reimbursements › Link money back: Choose opens the category's unpaid expenses, the likely one ticked; Save (NF-12AT)."""
-        self.b.open("/reimbursements")
-        self.notes["repayment_review"] = self.b.click("Choose")
-        self.notes["claim_linked"] = self.b.submit(button="Save")
-
     def fix_amount(self, account, party, amount):
         """Tap the row; change the amount in its sheet."""
         self.b.open(f"/transactions/{self.transaction_id(account, party)}/edit-popup?return_to=/")

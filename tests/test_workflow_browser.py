@@ -106,8 +106,7 @@ def test_workflow_pages_render_fit_and_keep_interactions_usable(c, setup, phone)
 
             # Verify the owned-record picker remains usable and posts a real selected value.
             page.goto(origin + "/reimbursements", wait_until="networkidle")
-            if phone:
-                page.get_by_text("Someone owes me").click()  # the form opens from its button (IV-11AM3)
+            page.get_by_text("Someone owes me").click()  # the form opens from its button (IV-11AM3, NF-12AT)
             picker = page.locator('.counterparty-picker input[role="combobox"]').first
             picker.fill("Browser grocery")
             choice = page.locator('.counterparty-results [role="option"]').filter(has_text="Browser grocery").first
