@@ -232,3 +232,18 @@ def test_upload_accepts_several_lightning_csv_files(c, setup):
     response = asyncio.run(upload_files())
     assert response.status_code == 303 and f"/accounts/{cib}/import/" in response.headers["location"]
     assert {row["file_name"] for row in c.bank_imports.waiting(cib)} == {"first.csv", "second.csv"}
+
+
+def test_transfer_export_pairs_each_line_only_once():
+    from lightning.bank_import_proposals import ImportProposals
+
+    def paired(amounts):
+        return ImportProposals._paired_rows([
+            ({"id": i, "row_number": i}, {"parsed": {"Date": "2026-10-02", "Amount": str(amount),
+                                                     "Notes": "Transfer"}})
+            for i, amount in enumerate(amounts, 1)
+        ])
+
+    assert paired([-50, 50, 50]) == {2: 1}
+    assert paired([50, 50, -50, -50, -50]) == {3: 1, 4: 2}
+    assert paired([-50, 50, -50, 50]) == {2: 1, 4: 3}

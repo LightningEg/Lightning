@@ -232,3 +232,20 @@ def test_a_message_another_app_shares_in_waits_for_review(c, known):
     assert result["saved"] == 0 and c.sms_imports.saved() == []
     _, rows = c.bank_imports.preview(result["staged"][cib.id])
     assert [r["Counterparty"] for r in rows if r["_status"] == "REVIEW"] == ["Uber"]
+
+
+def test_replacement_sms_returns_even_if_count_is_unchanged(c, known):
+    import json
+    from lightning.sms_imports import SAVED_KEY, UNREAD_KEY, WAITING_KEY
+    from lightning.workflows.review import ReviewInbox
+
+    on = date(2026, 10, 6)
+    def identities(ref):
+        for key in (SAVED_KEY, UNREAD_KEY, WAITING_KEY):
+            c.settings.set(key, json.dumps([{"ref": ref, "at": on.isoformat()}]))
+        return {item["review_id"] for item in ReviewInbox(c).items(on) if item["href"].startswith("/sms")}
+    first = identities("A")
+    assert len(first) == 3
+    assert first == identities("A")
+    assert first.isdisjoint(identities("B"))
+    assert c.sms_imports.saved_recently(date(2026, 10, 5)) == 0

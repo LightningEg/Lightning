@@ -130,6 +130,7 @@ PHONE_READING = {
     'Your income': 'دخلك',
     'No category': 'من غير فئة',
     'Top up': 'كمّله',
+    'Track income': 'تابع الدخل',
     'Make it a bill': 'خليها فاتورة',
     'Finish': 'كمّل',
     'Plan less': 'خطط أقل',

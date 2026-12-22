@@ -17,10 +17,9 @@ from lightning.core.memo import request_cached
 
 from lightning.accounts.domain import AccountType
 from lightning.core.dates import fmt_date, month_of
-from lightning.core.money import ZERO, fmt
+from lightning.core.money import ZERO, fmt, from_e6
 from lightning.planning.domain import PlanKind
 from lightning.planning.salary_day import review_identity, salary_review
-from lightning.transactions.domain import TxnFilter
 from lightning.workflows.market_prices import missing_prices
 
 
@@ -263,7 +262,6 @@ class ReviewInbox:
                 (on.isoformat(), on.isoformat(), on.isoformat())):
             if any(alert["plan_id"] == changed["id"] for alert in intelligence):
                 continue
-            from lightning.core.money import from_e6
             currency = c.accounts.get(changed["account_id"]).currency if changed["account_id"] else c.base_currency
             items.append({"label": f"{changed['name']} was paid at a different amount",
                           "detail": f"Latest payment {fmt(from_e6(changed['paid_e6']), 0)} {currency}; "
@@ -300,18 +298,25 @@ class ReviewInbox:
             claims = c.reimbursements.list_claims()
             pairs = c.reimbursements.suggested_pairs(on, claims=claims)
             if pairs:
-                count = len(pairs)
+                tracked = [p for p in pairs if p["claim_id"] is not None]
+                count = len(tracked or pairs)
                 items.append({"label": "Reimbursement receipts to pair",
+                              "review_only": not tracked,
+                              "source_version": [(p["expense_id"], p["receipt_id"], p["claim_id"], str(p["amount"]))
+                                                 for p in tracked or pairs],
                               "detail": f"{count} possible pairs in the original expense category. Review before linking.",
                               "href": "/reimbursements#suggested-pairs", "priority": 2, "action": "Review",
                               "glance": glance("Reimbursement receipts", "Pair", None,
                                                "1 to pair" if count == 1 else "{n} to pair", count)})
             for claim in claims:
                 if claim["issues"] or (claim["outstanding"] and claim["due_date"] and claim["due_date"] <= on.isoformat()):
+                    expense = dict(claim["expense"] or {})
+                    subject = claim.get("payer_name") or expense.get("counterparty") or expense.get("ref") or "Reimbursement"
                     items.append({"label": "Reimbursement needs review",
-                                  "detail": f"{fmt(claim['outstanding'], 0)} {c.base_currency} outstanding.",
-                                  "href": "/reimbursements", "priority": 1,
-                                  "glance": glance("Reimbursement", "Check", claim["outstanding"], "outstanding")})
+                                  "source_version": (claim["due_date"], claim["issues"], str(claim["outstanding"])),
+                                  "detail": f"{subject} · {fmt(claim['outstanding'], 0)} {c.base_currency} outstanding.",
+                                  "href": f"/reimbursements#claim-{claim['id']}", "priority": 1,
+                                  "glance": glance(subject, "Check", claim["outstanding"], "outstanding")})
         forecast = self.forecast = c.forecaster.forecast(on)  # the Overview's Safe to spend card reads it too
         # A dated daily forecast takes precedence over its monthly summary: the summary can hide which
         # day or account runs short, and would duplicate a more useful warning.
@@ -411,12 +416,13 @@ class ReviewInbox:
         from lightning.workflows.weekly import WeeklyReview
         items = []
         for offer in self.c.planning.suggestions(on):
-            currency = (self.c.accounts.get(offer["account_id"]).currency
-                        if offer.get("account_id") else self.c.base_currency)
+            currency = offer.get("currency") or self.c.base_currency
+            verb = "Track income" if offer.get("kind") == "INCOME" else "Make it a bill"
             items.append({"label": "Looks recurring",
                           "detail": f"{offer['name']} · {fmt(offer['amount'], 0)} {currency} · {offer['months']} months · last {offer['last_date']}.",
-                          "href": "/plan/recurring#recurring-suggest", "action": "Track", "priority": 2,
-                          "glance": glance(offer["name"], "Make it a bill", offer["amount"], "every month"),
+                          "href": "/plan/recurring#" + offer.get("anchor", "recurring-suggest"),
+                          "action": "Track", "priority": 2,
+                          "glance": glance(offer["name"], verb, offer["amount"], "every month"),
                           "source_version": str(offer["counterparty_id"])})
         for offer in WeeklyReview(self.c).rule_offers():
             items.append({"label": "Make a rule",
@@ -676,24 +682,23 @@ class ReviewInbox:
     def _sms(self, on: date) -> list[dict]:
         """Bank SMS waiting on the owner before they reach a review: an account to choose, or words to read."""
         found = []
-        count, unread = self.c.sms_imports.pending()
+        (count, waiting_id), (unread, unread_id), (saved, saved_id) = self.c.sms_imports.reminder_counts(on)
         if count:
-            found.append({"label": "Bank SMS need their account",
+            found.append({"label": "Bank SMS need their account", "source_version": waiting_id,
                           "detail": f"{_plural(count, 'message waits', 'messages wait')} until you say which account "
-                                    "they belong to.", "href": "/sms", "action": "Choose the account", "priority": 1,
+                                    "they belong to.", "href": "/sms#endings-heading", "action": "Choose the account", "priority": 1,
                           "glance": glance("Bank SMS", "Choose", None, "1 needs an account" if count == 1 else "{n} need an account", count)})
         if unread:
-            found.append({"label": "Bank SMS kept for you",
+            found.append({"label": "Bank SMS kept for you", "source_version": unread_id,
                           "detail": f"{_plural(unread, 'message waits', 'messages wait')}: unread, or the other side "
-                                    "of a transfer. Enter or dismiss.", "href": "/sms", "action": "Look at them", "priority": 2,
+                                    "of a transfer. Enter or dismiss.", "href": "/sms#unread-heading", "action": "Look at them", "priority": 2,
                           "glance": glance("Bank SMS", "Enter", None, "1 kept for you" if unread == 1 else "{n} kept for you", unread)})
-        saved = self.c.sms_imports.saved_recently(on)
         if saved:  # NF-7AO2: what saved itself is seen and can be undone; marked as reviewed, it returns with the next one
-            found.append({"label": "Saved from SMS",
+            found.append({"label": "Saved from SMS", "source_version": saved_id,
                           "detail": f"{_plural(saved, 'bank message', 'bank messages')} Lightning was sure about "
                                     "saved themselves this week. Look at them, or undo any.",
                           "href": "/sms#saved", "action": "Undo", "priority": 2, "consequence": "cleanup",
-                          "glance": glance("Bank SMS", "Undo", None, "1 saved from SMS" if saved == 1 else "{n} saved from SMS", saved)})
+                          "glance": glance("Bank SMS", "Review", None, "1 saved from SMS" if saved == 1 else "{n} saved from SMS", saved)})
         return found
 
     def _sms_balances(self) -> list[dict]:
@@ -739,10 +744,15 @@ class ReviewInbox:
         for code, one, many in (("EXP.UNACCOUNTED", "payment has no category", "payments have no category"),
                                 ("INC.UNACCOUNTED", "incoming amount has no category", "incoming amounts have no category")):
             category = self.c.categories.get_by_code(code)
-            rows, total = self.c.transactions.find(TxnFilter(category_ids=[category.id], limit=500))
+            # Count each document once. Only its unclassified lines belong in the amount.
+            rows = self.c.db.all(
+                "SELECT t.id, t.updated_at, SUM(CASE WHEN a.currency=? THEN ABS(l.quantity_e6) ELSE 0 END) "
+                "FROM transactions t JOIN ledger_entries l ON l.transaction_id=t.id "
+                "JOIN accounts a ON a.id=l.account_id WHERE l.category_id=? AND t.status='POSTED' "
+                "GROUP BY t.id ORDER BY t.id", (self.c.base_currency, category.id))
+            total = len(rows)
             if total:
-                # NF-7AN: "3 to sort · 410": what is waiting, in the profile's currency (another currency is its own).
-                waiting = sum((abs(row.amount) for row in rows if row.currency == self.c.base_currency), ZERO)
+                waiting = from_e6(sum(row[2] for row in rows))
                 found.append({"label": _plural(total, one, many).capitalize(),
                               "detail": "Choose a category for each, so the budget and reports count it.",
                               "href": f"/transactions?category_id={category.id}",
@@ -750,9 +760,5 @@ class ReviewInbox:
                               "glance": glance("No category", "Sort", waiting or None,
                                                ("1 payment" if total == 1 else "{n} payments") if code.startswith("EXP")
                                                else ("1 amount in" if total == 1 else "{n} amounts in"), total),
-                              "source_version": sha256(json.dumps([tuple(row) for row in self.c.db.all(
-                                  "SELECT DISTINCT t.id,t.updated_at FROM transactions t JOIN ledger_entries l "
-                                  "ON l.transaction_id=t.id WHERE l.category_id=? AND t.status='POSTED' ORDER BY t.id",
-                                  (category.id,))]).encode()).hexdigest()})
+                              "source_version": sha256(json.dumps([tuple(row[:2]) for row in rows]).encode()).hexdigest()})
         return found
-

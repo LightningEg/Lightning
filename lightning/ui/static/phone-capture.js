@@ -20,7 +20,7 @@
   });
   /* An address that names a sheet opens it (Home's Undo goes to From SMS, Saved for you). */
   if (/^#[\w-]+$/.test(location.hash)) {
-    const named = document.querySelector(`details.phone-sheet-row${location.hash}`);
+    const named = document.querySelector(`details:is(.phone-sheet-row, .claim-row)${location.hash}`);
     if (named) named.open = true;
   }
 
@@ -54,7 +54,7 @@
   };
   window.addEventListener("voiceavailable", () => document.querySelectorAll("[data-voice-entry]").forEach(initVoice));
 
-  // Keep a single set of named inputs for manual, spoken and typed entries.
+  // Keep a single set of named inputs for manual and spoken entries.
   function quickAdd(sheet, form, amount, pad, kindNow, showPad) {
     const ar = document.documentElement.lang.startsWith("ar");
     const say = (en, arabic) => ar ? arabic : en;
@@ -68,33 +68,33 @@
     const voice = get("[data-voice-entry]");
     const more = get("[data-more-options]");
     const panel = get("[data-add-tool]");
-    const text = get("[data-smart-text]");
     const split = get("[data-split-panel]");
     const apply = get("[data-use-tool]");
-    const error = get("[data-add-error]");
     const hint = get("[data-add-hint]");
-    const options = get("[data-smart-options]");
     const payee = field("counterparty");
     const category = field("category_id");
     const recent = get("[data-usual-entries]");
     const shareText = get("[data-share-total]");
     const actions = sheet.querySelector(".phone-entry-actions");
     if (actions && more) more.append(actions);
+    if (recent) more.append(recent);
+    const summary = get("[data-category-summary]");
+    const categoryField = get("[data-category-field]");
+    const categoryLabel = summary.querySelector("span");
+    const placeholder = categoryLabel.textContent;
+    function expandCategory(open) {
+      summary.setAttribute("aria-expanded", String(open));
+      categoryField.classList.toggle("is-expanded", open);
+    }
+    summary.addEventListener("click", () => expandCategory(!categoryField.classList.contains("is-expanded")));
     payee.closest(".field").classList.add("add-payee");
+    payee.closest(".field").append(summary);
     if (voice) {
-      // Status and language stay accessible while only the mic occupies the amount row at rest.
+      // Keep the live status and accessible name in sync with Android recording.
       const mic = voice.querySelector("[data-voice-mic]");
       const status = voice.querySelector("[data-voice-status]");
       const original = status.textContent;
       const micLabel = mic.textContent;
-      const language = voice.querySelector("select");
-      const shortLanguage = () => {
-        for (const option of language.options) {
-          option.label = option.value === language.value ? option.value.slice(0,2).toUpperCase() : option.text;
-        }
-      };
-      language.addEventListener("change", shortLanguage);
-      shortLanguage();
       const paint = () => {
         voice.classList.toggle("active-voice", status.textContent !== original);
         voice.classList.toggle("recording", mic.textContent !== micLabel);
@@ -113,11 +113,15 @@
       ticket++;
       panel.hidden = true;
       tool = "";
-      text.disabled = true;
       showPad(true);
       sheet.closest(".app-popup-frame")?.scrollTo(0,0);
     }
-    function update() {
+    function update(event) {
+      summary.hidden = kindNow() === "transfer";
+      categoryLabel.textContent = category.value ? category.selectedOptions[0].textContent.trim() : placeholder;
+      if (event?.target === category || event?.target.name === "kind") expandCategory(false);
+      if (event?.target === amount && !category.value && !payee.value) expandCategory(!!amount.value);
+      if (event?.target === payee && payee.value) expandCategory(false);
       const out = kindNow() === "out";
       const chosen = get('[data-category][aria-pressed="true"]');
       if (chosen && chosen.offsetWidth && chosen.closest("[data-category-chips]")) {
@@ -127,11 +131,10 @@
           row.scrollLeft += bounds.left - track.left - (track.width - bounds.width) / 2;
         }
       }
-      const smart = out && !!voice;
-      if (!out || category.value || payee.value !== options.dataset.payee) options.hidden = true;
-      get('[data-tool="smart"]').disabled = !smart;
       if (recent) recent.hidden = !out || !!payee.value;
       if (tool && !out) closeTool();
+      // Keep the mic steady as digits are added. Only very long amounts need the entire row.
+      amount.classList.toggle("compact-amount", amount.value.length > 3);
       amount.classList.toggle("long-amount", amount.value.length > 6);
       const shares = [...form.querySelectorAll('[name="share_amount"], [name="share_person"]')].some(input => input.value);
       get('[data-tool="split"]').disabled = !out || shares;
@@ -176,42 +179,10 @@
       shareText.textContent = share ? share + " " + sheet.dataset.currency : say("Check the amount", "راجع المبلغ");
       apply.disabled = !share;
     }
-    async function useTool() {
+    function useTool() {
       if (tool === "split" && share) {
         closeTool();
         write("amount", share);
-      } else if (tool === "smart") {
-        const id = ++ticket;
-        try {
-          await import(voiceAssets.voiceParser);
-          if (ticket !== id || !form.isConnected) return;
-          const context = window.lightningExpenseContext(form, voice.dataset.voiceToday);
-          const draft = window.lightningVoiceParse(text.value, context);
-          if (!draft.amount || draft.amountQuestion || !draft.date) {
-            error.textContent = say("Check the date and enter one EGP amount.", "راجع التاريخ واكتب مبلغ واحد بالجنيه.");
-            return;
-          }
-          closeTool();
-          write("amount", draft.amount);
-          if (draft.dateSpoken) write("date", draft.date);
-          if (draft.payee) write("counterparty", draft.payee);
-          const match = draft.category || (draft.choices.length === 1 ? draft.choices[0].value : "");
-          if (match || draft.payee) write("category_id", match);
-          options.replaceChildren();
-          options.hidden = !!category.value || !draft.choices.length;
-          options.dataset.payee = payee.value;
-          if (!options.hidden) {
-            for (const option of draft.choices) {
-              const choice = document.createElement("button");
-              choice.type = "button";
-              choice.textContent = option.label;
-              choice.addEventListener("click", () => write("category_id", option.value));
-              options.append(choice);
-            }
-          }
-        } catch {
-          error.textContent = say("Use the keypad instead.", "استخدم لوحة الأرقام.");
-        }
       }
     }
     function openTool(name) {
@@ -226,14 +197,10 @@
       form.dispatchEvent(new Event("lightning:stop-dictation"));
       panel.hidden = false;
       showPad(false);
-      split.hidden = name !== "split";
-      text.hidden = text.disabled = !split.hidden;
-      error.textContent = "";
-      apply.disabled = false;
-      get(".add-tool-title strong").textContent = split.hidden ? say("Smart entry","إدخال ذكي") : say("Split bill","تقسيم الفاتورة");
-      apply.textContent = split.hidden ? say("Use expense","استخدم المصروف") : say("Use my share","استخدم نصيبي");
-      if (split.hidden) text.focus();
-      else { people = 2; divide(); }
+      get(".add-tool-title strong").textContent = say("Split bill","تقسيم الفاتورة");
+      apply.textContent = say("Use my share","استخدم نصيبي");
+      people = 2;
+      divide();
       panel.scrollIntoView({block:"nearest"});
     }
     pad.querySelectorAll("[data-tool]").forEach(button => button.addEventListener("click", () => openTool(button.dataset.tool)));
@@ -241,10 +208,6 @@
       people += Number(button.dataset.step);
       divide();
     }));
-    text.addEventListener("input", () => { error.textContent = ""; });
-    text.addEventListener("keydown", e => {
-      if (e.key === "Enter") { e.preventDefault(); useTool(); }
-    });
     form.addEventListener("submit", event => {
       if (!tool) return;
       event.preventDefault();
@@ -271,7 +234,6 @@
       write("category_id", query.get("category_id"));
     });
     sheet.classList.add("quick-add");
-    text.disabled = true;
     update();
   }
 
@@ -285,7 +247,8 @@
       const select = form.querySelector('select[name="category_id"]');
       const chips = sheet.querySelector("[data-category-chips]");
       const kindNow = () => (form.querySelector('[name="kind"]:checked') || {}).value || "out";
-      initVoice(form.querySelector("[data-voice-entry]"));
+      const voiceEntry = form.querySelector("[data-voice-entry]");
+      initVoice(voiceEntry);
       let openOther = false;
       const sync = () => {
         const kind = kindNow();
@@ -349,7 +312,9 @@
               && !field.closest("[data-date-chip]")) showPad(false);
         });
         form.addEventListener("click", (event) => {
-          if (event.target === amount || pad.contains(event.target) || event.target.closest("[data-smart-options]") || event.target.closest("[data-date-chip], [data-add-tool], .phone-entry-top, [data-voice-entry]")) return;
+          // A chosen voice option removes itself before this event bubbles.
+          if (event.target === amount || pad.contains(event.target) || event.composedPath().includes(voiceEntry)
+              || event.target.closest("[data-date-chip], [data-add-tool], .phone-entry-top")) return;
           if (event.target.closest("button, a, input, select, textarea, summary, label")) showPad(false);
         });
         pad.addEventListener("click", (event) => {
@@ -418,6 +383,8 @@
         if (!event.target.closest("[data-category-field]") || !select) return;
         select.setCustomValidity(t("Choose a category."));  // our own words, not the browser's "Choose an option from the list"
         openOther = true;
+        sheet.querySelector("[data-category-field]").classList.add("is-expanded");
+        sheet.querySelector("[data-category-summary]").setAttribute("aria-expanded", "true");
         sync();
       }, true);
       sync();

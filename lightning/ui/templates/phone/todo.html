@@ -6,7 +6,7 @@
 {% block phone_back %}<a class="phone-back" href="/home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Home'|tr(locale) }}</span></a><span class="phone-appbar-title">{{ 'To do'|tr(locale) }}</span>{% endblock %}
 {% block heading %}<section class="phone-hero" aria-labelledby="todo-lead"><div id="todo-lead" class="phone-hero-label" role="heading" aria-level="2">{{ 'To do'|tr(locale) }}</div>
 <div class="phone-lead">{{ screen.rows|length }} <small>{{ ('thing needs you' if screen.rows|length == 1 else 'things need you')|tr(locale) }}</small></div>
-<p class="phone-hero-line">{% if screen.rows %}{{ 'Each row does its job in one tap.'|tr(locale) }}{% else %}<b class="is-good">{{ 'All done.'|tr(locale) }}</b> {{ 'Nothing to do today.'|tr(locale) }}{% endif %}</p></section>{% endblock %}
+<p class="phone-hero-line">{% if screen.rows or screen.dismissed %}{{ 'Dismissing a reminder only hides it from To do.'|tr(locale) }}{% else %}<b class="is-good">{{ 'All done.'|tr(locale) }}</b> {{ 'Nothing to do today.'|tr(locale) }}{% endif %}</p></section>{% endblock %}
 {% block content %}
 {# IV-11P: Needs review first, Suggestions below; the lead's count above is every row of both (A09.2). #}
 {% set review = screen.rows|selectattr('group', 'equalto', 'review')|list %}
@@ -26,5 +26,11 @@
   {{ todo_rows(offers) }}
   </div>
 </section>
+{% endif %}
+{% if screen.dismissed %}
+<details class="phone-section phone-todo todo-hidden">
+  <summary>{{ 'Dismissed reminders'|tr(locale) }} ({{ screen.dismissed|length }})</summary>
+  {{ todo_rows(screen.dismissed, restore=True) }}
+</details>
 {% endif %}
 {% endblock %}

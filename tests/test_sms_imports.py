@@ -392,6 +392,8 @@ def test_offers_kept_before_the_filter_leave_the_list(c, setup):
             {"id": "bank", "sender": "NBE", "text": SAMPLES["unreadable"][0], "received": "2026-10-07T13:00"}]
     c.settings.set(UNREAD_KEY, _json.dumps(kept))
     assert [m["id"] for m in c.sms_imports.unread()] == ["bank"]
+    assert c.sms_imports.pending() == (0, 1)
+    assert c.sms_imports.reminder_counts(datetime(2026, 10, 31).date())[1][0] == 1
 
 
 def test_dismissing_two_from_a_sender_quiets_it_but_never_a_bank(c, setup):

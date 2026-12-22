@@ -66,6 +66,16 @@ def test_unclaimed_same_category_pair_is_suggested_without_creating_money_or_cla
     )
 
 
+def test_phone_only_prompts_for_explicit_claims(c, payments):
+    from lightning.ui.phone.screens.todo import build
+
+    receipt(c, payments)
+    day = date(2026, 10, 6)
+    assert not any(r.href.endswith("#suggested-pairs") for r in build(c, day).rows)
+    c.reimbursements.create_claim(payments[2].id, "1200")
+    assert any(r.href.endswith("#suggested-pairs") for r in build(c, day).rows)
+
+
 def test_partial_receipts_leave_remainder_and_annotation_can_be_undone(c, payments):
     incoming = receipt(c, payments, "600")
     claim = c.reimbursements.create_claim(payments[2].id, "1200")
@@ -179,6 +189,10 @@ def test_review_prefills_claim_then_confirms_existing_pair_on_pc_and_phone(
             == 303
         )
         claim = c.reimbursements.list_claims()[0]
+        picked = browser.get(f"/reimbursements?receipt_id={incoming.id}").text
+        assert ('id="claims-waiting"' if phone else 'id="claims-title"') in picked  # where From SMS links to
+        assert not phone or f'id="claim-{claim["id"]}" open' in picked               # its receipt picker is in sight
+        assert f'<option value="{incoming.id}" selected>' in picked
         (pair,) = pairs(c)
         response = browser.post(
             f"/reimbursements/{claim['id']}/pair",
@@ -386,3 +400,28 @@ def test_sample_uber_and_employer_repayment_are_found_without_a_prebuilt_claim(
     assert [
         tuple(row) for row in c.db.all("SELECT * FROM ledger_entries ORDER BY id")
     ] == before
+
+
+def test_category_recovery_needs_no_claim_or_exact_match(c, payments):
+    account, category, _ = payments
+    c.transactions.record_outflow("2026-09-10", account.id, "300", category.id)
+    receipt(c, payments, "100")
+    receipt(c, payments, "1250", day="2026-10-01")
+    receipt(c, payments, "30", day="2026-10-06")
+    before = state(c, account)
+    rows = c.reimbursements.category_recoveries(date(2026, 10, 5))
+    row = next(item for item in rows if item["category_id"] == category.id)
+    assert (row["paid"], row["returned"], row["net"]) == (1500, 1350, 150)
+    assert not c.reimbursements.list_claims()
+    assert state(c, account) == before
+
+
+def test_overdue_equal_claims_can_be_reviewed_independently(c, payments):
+    from lightning.workflows.review import ReviewInbox
+
+    account, category, original = payments
+    other = c.transactions.record_outflow("2026-09-10", account.id, "300", category.id, counterparty="Taxi")
+    claims = [c.reimbursements.create_claim(t.id, "300", due_date="2026-09-30") for t in (original, other)]
+    items = [i for i in ReviewInbox(c).items(date(2026, 10, 6)) if i["label"] == "Reimbursement needs review"]
+    assert len({i["review_id"] for i in items}) == 2
+    assert {i["href"] for i in items} == {f"/reimbursements#claim-{claim['id']}" for claim in claims}

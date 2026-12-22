@@ -17,8 +17,13 @@ def _context(request: Request, error: str = "", values: dict | None = None):
     c = container(request)
     claims = c.reimbursements.list_claims()
     pairs = c.reimbursements.suggested_pairs(claims=claims)
+    pairs.sort(key=lambda pair: pair["claim_id"] is None)
+    recoveries = c.reimbursements.category_recoveries(today())
     category_names = {category_id: c.categories.display_name(category_id)
-                      for category_id in {pair["category_id"] for pair in pairs}}
+                      for category_id in {pair["category_id"] for pair in (*pairs, *recoveries)}}
+    for row in recoveries:
+        row["category_name"] = category_names[row["category_id"]]
+        row["group"], _, row["name"] = row["category_name"].rpartition(" › ")  # a list never says "L1 › L2" (A16)
     for pair in pairs:
         pair["category_name"] = category_names[pair["category_id"]]
         pair["review_url"] = "/reimbursements?" + urlencode({
@@ -28,7 +33,7 @@ def _context(request: Request, error: str = "", values: dict | None = None):
         if claim["expense"]:
             claim["automatic_date"] = c.budgets.estimate_date(claim["expense_id"]) or claim["expense"]["date"]
         claim["record_receipt_url"] = _receipt_entry(c, claim)
-    return {"claims": claims, "pairs": pairs,
+    return {"claims": claims, "pairs": pairs, "recoveries": recoveries,
             "expenses": c.reimbursements.eligible_expenses(),
             "receipts": c.reimbursements.available_receipts(),
             "counterparties": c.counterparties.list_active(),

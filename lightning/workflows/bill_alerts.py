@@ -1,6 +1,6 @@
 """Conservative, evidence-backed bill warnings; detection never changes money or plans."""
 from collections import defaultdict
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from hashlib import sha256
 import json
@@ -50,8 +50,7 @@ def bill_alerts(c, on):
         if not variable and not stable:
             continue
         # Monthly history must establish a cadence, not just several isolated purchases.
-        from datetime import date
-        gaps = [(date.fromisoformat(b['date']) - date.fromisoformat(a['date'])).days for a,b in zip(history, history[1:])]
+        gaps = [(date.fromisoformat(b['date']) - date.fromisoformat(a['date'])).days for a, b in zip(history, history[1:] + current[:1])]
         if not all(21 <= gap <= 40 for gap in gaps):
             continue
         candidates = []

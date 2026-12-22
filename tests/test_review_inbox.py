@@ -96,3 +96,20 @@ def test_the_sort_them_out_link_says_the_register_is_filtered(c, setup):
     page = TestClient(create_app(c)).get(f"/transactions?category_id={spent.id}").text
     assert f"Only {c.categories.display_name(spent.id)} · 1 transaction" in page
     assert '<a class="btn small" href="/transactions">Clear</a>' in page
+
+
+def test_all_uncategorized_entries_count_toward_the_amount(c, setup):
+    cib = setup[0]["cib"].id
+    spent = c.categories.get_by_code("EXP.UNACCOUNTED")
+    with c.db.transaction():
+        for _ in range(501):
+            c.transactions.record_outflow("2026-10-02", cib, "2", spent.id, allow_system_category=True)
+    statements = []
+    c.db.conn.set_trace_callback(statements.append)
+    try:
+        item, = ReviewInbox(c)._uncategorized()
+    finally:
+        c.db.conn.set_trace_callback(None)
+    assert item["glance"]["n"] == 501
+    assert item["glance"]["amount"] == 1002
+    assert len(statements) <= 6
