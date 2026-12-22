@@ -930,6 +930,12 @@ class BudgetService:
             return f"{period}-month average" + (f" (currently {fmt(amount)})" if amount is not None else "")
         return f"{fmt(amount)} fixed" if amount is not None else "No resolved monthly amount"
 
+    def _estimate_tree(self, category_id: int, children: dict[int, list[int]], one_offs: set[int]) -> set[int]:
+        """A category and its subcategories, as its averages count them: without those outside the budget (``one_offs``),
+        unless the category itself is."""
+        tree = {category_id} | self._descendant_ids(category_id, children)
+        return tree if category_id in one_offs else tree - one_offs
+
     @staticmethod
     def _descendant_ids(category_id: int, children: dict[int, list[int]]) -> set[int]:
         descendants: set[int] = set()
@@ -1175,7 +1181,7 @@ class BudgetService:
         key = (category_id, months)
         if key in cache:
             return cache[key]
-        tree = {category_id} | self._descendant_ids(category_id, children)
+        tree = self._estimate_tree(category_id, children, self.one_off_ids())
         cache[key] = self._tree_average(tree, self._completed_months(month, months),
                                         full=self._full_window(month, months))[0]
         return cache[key]
@@ -1320,10 +1326,10 @@ class BudgetService:
         _, children = self._outflow_children()
         six = self._completed_months(month, 6)
         full3, full6 = self._full_window(month, 3), self._full_window(month, 6)
-        averages = {}
+        averages, one_offs = {}, self.one_off_ids()
         for section in view.sections:
             for line in section.lines:
-                tree = {line.category_id} | self._descendant_ids(line.category_id, children)
+                tree = self._estimate_tree(line.category_id, children, one_offs)
                 average3, observed3 = self._tree_average(tree, six[:3], full=full3)
                 average6, observed6 = self._tree_average(tree, six, full=full6)
                 averages[line.category_id] = {"average3": average3, "observed3": observed3, "full3": full3,

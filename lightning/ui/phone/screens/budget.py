@@ -114,6 +114,7 @@ def build(c, day: date, month: str = "") -> BudgetScreen:
             rows.append(CategoryRow(line.category_id, line.name, limit, spent, gap, share,
                                     state != "past" and kind in ("over", "ahead"), kind, line.one_off))
     rows.sort(key=lambda r: (r.left, r.name.casefold()))
+    parents = {cat.id: cat.parent_id for cat in c.categories.tree()}
     needs = [r for r in rows if r.attention]
     shown_needs = tuple(needs[:ATTENTION])
     listed = tuple(r for r in rows if r not in shown_needs)     # a category is never listed twice
@@ -125,7 +126,7 @@ def build(c, day: date, month: str = "") -> BudgetScreen:
                         e.spent_less_pace if state == "current" else None, e.per_day,
                         shown_needs, max(len(needs) - ATTENTION, 0), listed, planned, paid, count,  # not money
                         raise_offer,
-                        month_bar(e.everyday_plan, e.everyday_spent), spend_donut(rows, e.everyday_spent),
+                        month_bar(e.everyday_plan, e.everyday_spent), spend_donut(rows, e.everyday_spent, parents),
                         working=e.everyday_left_working("/money/bills"),
                         payday=budget_step(c, day) if state == "current" else None,
                         everyday_plan=e.everyday_plan, everyday_spent=e.everyday_spent, days_left=e.days_left,
@@ -186,12 +187,20 @@ def month_bar(plan: Decimal, spent: Decimal) -> dict | None:
             "w_over": float(part_over / whole * 100)}  # not money
 
 
-def spend_donut(rows: list[CategoryRow], spent: Decimal) -> dict | None:
+def spend_donut(rows: list[CategoryRow], spent: Decimal, parents: dict[int, int | None]) -> dict | None:
     """IV-11D5, BV-12O: where the month went. Since BV-12AP the rows are each category's everyday part (bills sit in
     Fixed bills and savings), so the slices add up to Everyday spending, which the view names; any spending they leave
-    out joins Other."""
-    slices = [{"label": r.name, "value": r.spent, "category_id": r.category_id} for r in rows]
-    rest = spent_outside(spent, [r.spent for r in rows])
+    out joins Other. A row holds its subcategories' spending, so one listed under it with a limit of its own comes out
+    of its slice."""
+    value = {r.category_id: r.spent for r in rows}
+    for r in rows:
+        above = parents.get(r.category_id)
+        while above is not None and above not in value:
+            above = parents.get(above)
+        if above is not None:
+            value[above] -= r.spent
+    slices = [{"label": r.name, "value": value[r.category_id], "category_id": r.category_id} for r in rows]
+    rest = spent_outside(spent, value.values())
     if rest > 0:
         slices.append({"label": "Other", "value": rest, "other": True})
     d = ranked_donut(slices)
