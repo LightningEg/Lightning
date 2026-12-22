@@ -209,6 +209,11 @@ class Mohab:
             screen = self.b.go("Cash planning", "Recurring")
             at = screen.html.find(f">{name}<")
             due = re.search(r'href="(/plan/items/\d+/pay\?due=[^"]+)"[^>]*>\d+ due<', screen.html[at:]) if at >= 0 else None
+            row = screen.html[at:].split("</a>", 1)[0] if at >= 0 else ""
+            if not due and re.search(r">\d+ due<", row):   # the phone (IV-11AL4): the row says it, its sheet marks it paid
+                sheet = re.findall(r'href="(/plan/items/\d+/sheet[^"]*)"', screen.html[:at])[-1]
+                due = re.search(r'href="(/plan/items/\d+/pay\?due=[^"]+)"', self.b.open(sheet.replace("&amp;", "&")).html)
+                assert due, f"{name}'s sheet offers no way to mark it paid"
             if not due:
                 return screen
             popup = self.b.open(due.group(1).replace("&amp;", "&"))

@@ -22,22 +22,32 @@
 {% set q = '&account=' ~ h.account_id ~ '&asset=' ~ h.asset_id %}
 <a class="btn primary phone-save" data-popup-open href="/investments/new?kind=buy{{ q }}">{{ 'Buy more'|tr(locale) }}</a>
 {% if j.value_cost and not j.value_cost.too_short %}<section class="phone-section phone-chart-card" aria-label="{{ 'Value against cost'|tr(locale) }}">{{ area_trend(j.value_cost, 'Value against cost'|tr(locale)) }}</section>{% endif %}
-<section class="phone-section" aria-labelledby="h-trades">
-  <header class="phone-section-head"><h2 id="h-trades">{{ 'Trades and payouts'|tr(locale) }}</h2></header>
-  <div class="phone-rows">{% for t in j.trades[:5] %}<div class="phone-row"><span>{{ t.kind }}<small>{{ t.date }}{% if t.units %} · {{ ('+' if t.units > 0 else '') ~ (t.units|units) }}{% endif %}</small></span><b><bdi class="fig">{{ t.amount|money }}</bdi></b></div>{% else %}<p class="phone-note">{{ 'No trades yet.'|tr(locale) }}</p>{% endfor %}
-  {% if j.trades|length > 5 %}{% set row %}<span>{{ 'All trades'|tr(locale) }}<small>{{ j.trades|length }}</small></span><b>{{ chevron() }}</b>{% endset %}{% call sheet('Trades and payouts'|tr(locale), row) %}<div class="phone-rows">{% for t in j.trades %}<div class="phone-row"><span>{{ t.kind }}<small>{{ t.date }}{% if t.units %} · {{ ('+' if t.units > 0 else '') ~ (t.units|units) }}{% endif %} · {{ 'Held'|tr(locale) }} {{ t.held|units }}</small></span><b><bdi class="fig">{{ t.amount|money }}</bdi></b></div>{% endfor %}</div>{% endcall %}{% endif %}
-  </div>
-</section>
 <div class="phone-rows phone-section">
+  {% if j.trades %}{% set last = j.trades[0] %}{% set row %}<span>{{ 'Trades and payouts'|tr(locale) }}<small>{{ j.trades|length }} · {{ last.kind|tr(locale)|lower }} {{ last.date|day(locale) }}</small></span><b>{{ chevron() }}</b>{% endset %}
+  {% call sheet('Trades and payouts'|tr(locale), row) %}<div class="phone-rows">{% for t in j.trades %}<div class="phone-row"><span>{{ t.kind|tr(locale) }}<small>{{ t.date }}{% if t.units %} · {{ ('+' if t.units > 0 else '') ~ (t.units|units) }}{% endif %} · {{ 'Held'|tr(locale) }} {{ t.held|units }}</small></span><b><bdi class="fig">{{ t.amount|money }}</bdi></b></div>{% endfor %}</div>{% endcall %}{% endif %}
   <a class="phone-row" data-popup-open href="/investments/new?kind=sell{{ q }}"><span>{{ 'Sell'|tr(locale) }}</span><b>{{ chevron() }}</b></a>
   <a class="phone-row" data-popup-open href="/investments/new?kind=dividend{{ q }}"><span>{{ 'Record a dividend'|tr(locale) }}</span><b>{{ chevron() }}</b></a>
   <a class="phone-row" href="/investments/prices?date={{ day }}#asset-{{ h.asset_id }}"><span>{{ 'Update price'|tr(locale) }}</span><b>{{ chevron() }}</b></a>
-  {% if cash_item %}{% set row %}<span>{{ 'Count in free cash'|tr(locale) }}<small>{{ cash_preview }}</small></span><b>{{ chevron() }}</b>{% endset %}
-  {% call sheet('Count in free cash'|tr(locale), row) %}{% include "partials/holding_cash.html" %}{% endcall %}{% endif %}
-  {% if not h.has_other_owners and (h.flows or []) %}
-  {% set row %}<span>{{ 'Against the risk-free rate'|tr(locale) }}{% if bench and bench.shortfall is not defined %}<small class="{{ bench.gap|tone }}">{{ bench.gap|money(True) }} {{ base }}</small>{% endif %}</span><b>{{ chevron() }}</b>{% endset %}
-  {% call sheet('Against the risk-free rate'|tr(locale), row) %}
-  <p class="phone-note" id="risk-free">{{ 'The same money on the same dates, if it had earned a T-bill or certificate rate you type.'|tr(locale) }}</p>
+  {# One purchase repeats the cards, except in another currency, where its pound cost and return still explain it. #}{% if (purchases|length + sales|length) > 1 or (j.currency and purchases) %}
+  {% set row %}<span>{{ 'Each purchase'|tr(locale) }}<small>{{ purchases|length + sales|length }}</small></span><b>{{ chevron() }}</b>{% endset %}
+  {% call sheet('Each purchase'|tr(locale), row) %}<div class="phone-rows">
+    {% for p in purchases %}<div class="phone-row"><span>{{ 'Bought'|tr(locale) }} {{ p.opened }}<small>{{ p.units|units }} · {{ 'Cost'|tr(locale) }} {{ p.cost|money }}{% if p.cagr is not none %} · {{ p.cagr|signed_pct }}% {{ 'Per year'|tr(locale) }}{% endif %}</small></span><b>{{ p.roi|signed_pct ~ '%' if p.roi is not none else '—' }}</b></div>{% endfor %}
+    {% for s in sales %}<div class="phone-row"><span>{{ 'Sold'|tr(locale) }} {{ s.sold }}<small>{{ 'Bought'|tr(locale) }} {{ s.opened }} · {{ s.units|units }} · {{ 'Gain'|tr(locale) }} {{ s.gain|money }}</small></span><b>{{ s.roi|signed_pct ~ '%' if s.roi is not none else '—' }}</b></div>{% endfor %}
+  </div>{% endcall %}{% endif %}
+  {# IV-11AL2: four rows read once in a while share one sheet. #}
+  {% set moves = (j.up or 0) + (j.down or 0) %}
+  {% set row %}<span>{{ 'More about it'|tr(locale) }}<small>{{ 'Ups and downs, risk, free cash'|tr(locale) }}</small></span><b>{{ chevron() }}</b>{% endset %}
+  {% call sheet('More about it'|tr(locale), row) %}
+  {% if not j.flat and moves >= 3 %}<h3>{{ 'How bumpy has it been?'|tr(locale) }}</h3>
+  <dl class="phone-facts">
+    <div><dt>{{ 'Months up · down'|tr(locale) }}</dt><dd>{{ j.up or 0 }} · {{ j.down or 0 }}</dd></div>
+    {% if j.best %}<div><dt>{{ 'Best month'|tr(locale) }} · {{ j.best[0] }}</dt><dd>{{ j.best[1]|signed_pct }}%</dd></div>{% endif %}
+    {% if j.worst and (not j.best or j.best[0] != j.worst[0]) %}<div><dt>{{ 'Worst month'|tr(locale) }} · {{ j.worst[0] }}</dt><dd>{{ j.worst[1]|signed_pct }}%</dd></div>{% endif %}
+    <div><dt>{{ 'Typical move'|tr(locale) }}</dt><dd>{% if j.typical is not none %}±{{ '%.1f'|format(j.typical) }}%{% else %}—{% endif %}</dd></div>
+    {% if j.max_drawdown is not none %}<div><dt>{{ 'Fall from its high'|tr(locale) }}</dt><dd>{{ '%.1f'|format(j.max_drawdown)|replace('-', '−') }}%</dd></div>{% endif %}
+  </dl>{% endif %}
+  {% if not h.has_other_owners and (h.flows or []) %}<h3 id="risk-free">{{ 'Against the risk-free rate'|tr(locale) }}</h3>
+  <p class="phone-note">{{ 'The same money on the same dates, if it had earned a T-bill or certificate rate you type.'|tr(locale) }}</p>
   {% if bench and bench.shortfall is defined %}<p>{{ "Benchmark withdrawal shortfall"|tr(locale) }} · {{ bench.day }} · {{ bench.shortfall|money }} {{ base }}</p>{% elif bench %}<dl class="phone-facts">
     <div><dt>{{ ('Ahead of the risk-free rate' if bench.gap >= 0 else 'Behind the risk-free rate')|tr(locale) }}</dt><dd class="{{ bench.gap|tone }}"><bdi class="fig">{{ bench.gap|money(True) }}</bdi></dd></div>
     <div><dt>{{ 'Yearly, against the risk-free rate'|tr(locale) }}</dt><dd>{% if bench.rate is not none and xirr_pct is not none %}{{ (xirr_pct - bench.rate * 100)|signed_pct }} {{ 'percentage points per year'|tr(locale) }}{% else %}—{% endif %}</dd></div></dl>
@@ -49,28 +59,13 @@
   <form method="post" action="/investments/risk-free-rate" class="phone-form"><input type="hidden" name="return_to" value="{{ back_to }}"><input type="hidden" name="__session" value="{{ session }}">
     <label>{{ 'From'|tr(locale) }}<input type="date" name="day" value="{{ day }}" required></label>
     <label>{{ 'Yearly return (%)'|tr(locale) }}<input name="percent" inputmode="decimal" placeholder="27.5" required></label>
-    <button class="btn primary phone-save">{{ 'Save rate'|tr(locale) }}</button></form>
-  {% endcall %}{% endif %}
-  {% set moves = (j.up or 0) + (j.down or 0) %}
-  {% if not j.flat and moves >= 3 %}
-  {% set row %}<span>{{ 'How bumpy has it been?'|tr(locale) }}<small>{{ 'Months up · down'|tr(locale) }} {{ j.up or 0 }} · {{ j.down or 0 }}</small></span><b>{{ chevron() }}</b>{% endset %}
-  {% call sheet('How bumpy has it been?'|tr(locale), row) %}<dl class="phone-facts">
-    {% if j.best %}<div><dt>{{ 'Best month'|tr(locale) }} · {{ j.best[0] }}</dt><dd>{{ j.best[1]|signed_pct }}%</dd></div>{% endif %}
-    {% if j.worst and (not j.best or j.best[0] != j.worst[0]) %}<div><dt>{{ 'Worst month'|tr(locale) }} · {{ j.worst[0] }}</dt><dd>{{ j.worst[1]|signed_pct }}%</dd></div>{% endif %}
-    <div><dt>{{ 'Typical move'|tr(locale) }}</dt><dd>{% if j.typical is not none %}±{{ '%.1f'|format(j.typical) }}%{% else %}—{% endif %}</dd></div>
-    {% if j.max_drawdown is not none %}<div><dt>{{ 'Fall from its high'|tr(locale) }}</dt><dd>{{ '%.1f'|format(j.max_drawdown)|replace('-', '−') }}%</dd></div>{% endif %}
-  </dl>{% endcall %}
-  {% endif %}
-  {# One purchase repeats the cards, except in another currency, where its pound cost and return still explain it. #}{% if (purchases|length + sales|length) > 1 or (j.currency and purchases) %}
-  {% set row %}<span>{{ 'Each purchase'|tr(locale) }}<small>{{ purchases|length + sales|length }}</small></span><b>{{ chevron() }}</b>{% endset %}
-  {% call sheet('Each purchase'|tr(locale), row) %}<div class="phone-rows">
-    {% for p in purchases %}<div class="phone-row"><span>{{ 'Bought'|tr(locale) }} {{ p.opened }}<small>{{ p.units|units }} · {{ 'Cost'|tr(locale) }} {{ p.cost|money }}{% if p.cagr is not none %} · {{ p.cagr|signed_pct }}% {{ 'Per year'|tr(locale) }}{% endif %}</small></span><b>{{ p.roi|signed_pct ~ '%' if p.roi is not none else '—' }}</b></div>{% endfor %}
-    {% for s in sales %}<div class="phone-row"><span>{{ 'Sold'|tr(locale) }} {{ s.sold }}<small>{{ 'Bought'|tr(locale) }} {{ s.opened }} · {{ s.units|units }} · {{ 'Gain'|tr(locale) }} {{ s.gain|money }}</small></span><b>{{ s.roi|signed_pct ~ '%' if s.roi is not none else '—' }}</b></div>{% endfor %}
-  </div>{% endcall %}{% endif %}
-  {% if asset %}{% set row %}<span>{{ 'Planning'|tr(locale) }}<small>{{ bucket|tr(locale) if bucket else '' }}{% if horizon %} · {{ horizon|tr(locale) }}{% endif %}</small></span><b>{{ chevron() }}</b>{% endset %}
-  {% call sheet('Planning'|tr(locale), row) %}{% from "phone/partials/tip.html" import tip with context %}
+    <button class="btn primary phone-save">{{ 'Save rate'|tr(locale) }}</button></form>{% endif %}
+  {% if cash_item %}<h3>{{ 'Count in free cash'|tr(locale) }}</h3>{% include "partials/holding_cash.html" %}{% endif %}
+  {% if asset %}<h3>{{ 'Planning'|tr(locale) }}</h3>
+  {% from "phone/partials/tip.html" import tip with context %}
   <form method="post" action="/investments/asset-plan/{{ asset.id }}" class="phone-form"><label>{{ 'Risk level'|tr(locale) }} {{ tip('Risk level decides which target this holding counts toward.'|tr(locale)) }}<select name="allocation_bucket">{% for option in allocation_classes %}<option value="{{ option }}" {% if bucket==option %}selected{% endif %}>{{ option|tr(locale) }}{{ (' (' ~ ('its class'|tr(locale)) ~ ')') if option==default_risk }}</option>{% endfor %}</select></label><label>{{ 'Horizon'|tr(locale) }} {{ tip('Horizon is your intended holding period: Short up to 1 year, Medium over 1 through 5 years, Long over 5 years. Edits save when you change them.'|tr(locale)) }}<select name="investment_horizon"><option value="">{{ 'Unassigned'|tr(locale) }}</option>{% for option in ['Short','Medium','Long'] %}<option value="{{ option }}" {% if horizon==option %}selected{% endif %}>{{ option|tr(locale) }}</option>{% endfor %}</select></label><button class="btn primary phone-save">{{ 'Save'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ session }}"></form>
-  <dl class="phone-facts"><div><dt>{{ 'Exposure'|tr(locale) }}</dt><dd>{{ h.exposure|tr(locale) }}</dd></div><div><dt>{{ fig.realized_gain.label }}</dt><dd class="{{ period_realized|tone }}"><bdi class="fig">{{ period_realized|money(True) }}</bdi></dd></div><div><dt>{{ fig.dividends_and_interest.label }}</dt><dd><bdi class="fig">{{ period_dividends|money }}</bdi></dd></div></dl>{% endcall %}{% endif %}
+  <dl class="phone-facts"><div><dt>{{ 'Exposure'|tr(locale) }}</dt><dd>{{ h.exposure|tr(locale) }}</dd></div><div><dt>{{ fig.realized_gain.label }}</dt><dd class="{{ period_realized|tone }}"><bdi class="fig">{{ period_realized|money(True) }}</bdi></dd></div><div><dt>{{ fig.dividends_and_interest.label }}</dt><dd><bdi class="fig">{{ period_dividends|money }}</bdi></dd></div></dl>{% endif %}
+  {% endcall %}
 </div>
 {% if h.price_source=='COST' %}<p class="phone-note">{{ 'No market valuation is available for this date; current value is shown at cost.'|tr(locale) }}</p>{% endif %}
 {% endblock %}

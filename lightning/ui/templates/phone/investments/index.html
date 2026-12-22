@@ -8,14 +8,14 @@
 {% from "partials/charts.html" import trend %}
 {% from "partials/macros.html" import period_control with context %}
 {% block title %}Investments{% endblock %}
-{# IV-11M8 (mockup v2.0): the hero holds Portfolio value, the verdict and the allocation bar with its legend; the tab strip is gone
-   (Prices from Holdings, the planner is best on a PC). #}
-{% block section_tabs %}{% endblock %}
+{# IV-11M8 (mockup v2.0): the hero holds Portfolio value, the verdict and the allocation bar with its legend. IV-11AL2 (owner,
+   2026-12-22): the tab strip is back under it, so no link to Prices, the planner or Currencies repeats below. #}
 {% block heading %}<h1>{{ 'Investments'|tr(locale) }}</h1>{% if accounts and invest_phone and (holding_groups or period_activity) %}{% set ph = invest_phone %}
 <section class="phone-hero has-seam" aria-labelledby="lead-heading">
   <div id="lead-heading" class="phone-hero-label" role="heading" aria-level="2">{{ fig.portfolio_value.label }}{% if period.end_text != today %} <span>{{ "As of {date}"|tr(locale, date=period.end_text) }}</span>{% endif %}</div>
   <div class="phone-lead">{{ ph.value|money }} <small>{{ lens.code }}</small></div>
   {% if ph.verdict %}<p class="phone-hero-line"><b class="is-{{ ph.verdict.tone }}">{{ ph.verdict.text }}</b> {{ "Prices as of {date}."|tr(locale, date=period.end_text) }}</p>
+  {% elif result_gap %}<p class="phone-hero-line"><a class="phone-hero-link" href="{{ result_gap.href }}">{{ result_gap.action|tr(locale, **result_gap['values']) }} {{ result_gap.text|tr(locale) }}</a></p>
   {% else %}<p class="phone-hero-line">{{ ph.line.text|tr(locale, **ph.line['values'])|keep_dates }}</p>{% endif %}
   {% if investment_donut.segments %}<div class="phone-alloc"><div class="phone-alloc-bar" role="img" aria-label="{{ 'By asset class'|tr(locale) }}">{% for s in investment_donut.segments %}<i class="tone-{{ s.tone }}" style="flex-grow:{{ '%.2f'|format(s.share) }}"></i>{% endfor %}</div>
     <ul class="phone-alloc-legend">{% for s in investment_donut.segments %}<li><i class="tone-{{ s.tone }}" aria-hidden="true"></i>{{ s.label }} {{ '%.0f'|format(s.share) }}%</li>{% endfor %}</ul></div>{% endif %}
@@ -36,12 +36,12 @@
     {% set _ = parts.append(r.units|units_of(h.unit)) %}
   {% endif %}
   {% set pct = (r.gain_pct|signed_pct) ~ '%' if r.gain_pct is not none and (r.priced or not r.balance) else '' %}
-  <a class="phone-txn phone-invest-row" href="{{ ('/accounts/' ~ r.account_id) if r.balance else ('/investments/holding/' ~ h.asset_id ~ '?account=' ~ h.account_id ~ '&date=' ~ end ~ '&start=' ~ start) }}">{{ arrow('invest') }}
+  <a class="phone-txn phone-invest-row" href="{{ ('/accounts/' ~ r.account_id) if r.balance else ('/investments/holding/' ~ h.asset_id ~ '?account=' ~ h.account_id ~ '&date=' ~ end ~ '&start=' ~ start) }}">{{ arrow('invest', r.mark) }}
     <span class="phone-txn-who"><b>{{ name }}</b><small>{{ parts|join(' · ') }}</small></span>
     <span class="phone-txn-amount"><b>{{ r.value|money if r.value is not none else 'Unavailable'|tr(locale) }}</b>{% if pct %}<small class="{{ 'is-good' if r.gain_pct > 0 else 'is-bad' if r.gain_pct < 0 }}">{{ pct }}</small>{% endif %}</span></a>
 {% endmacro %}
 {% block content %}
-{% if accounts %}<div class="phone-actions-pair"><a class="phone-pill" href="/investments/prices">{{ 'Update prices'|tr(locale) }}</a><a class="phone-pill is-strong" href="/investments/new?kind=buy">{{ 'Record a buy'|tr(locale) }}</a></div>{% endif %}
+{% if accounts %}<div class="phone-actions-pair"><a class="phone-pill" href="/investments/prices">{{ 'Update prices'|tr(locale) }}</a><a class="phone-pill is-strong" data-popup-open href="/investments/add">{{ 'Add investment'|tr(locale) }}</a></div>{% endif %}
 {% if period_error %}<p class="flash error">{{ period_error }}</p>{% endif %}
 {% if not accounts %}
 <section class="card phone-card"><p class="phone-note">{{ "Investments live in a brokerage account or a physical asset account."|tr(locale) }}</p><a class="btn primary phone-save" href="/accounts/new?type=BROKERAGE">{{ "Add a brokerage account"|tr(locale) }}</a></section>
@@ -57,8 +57,7 @@
 {% endif %}
 
 <section class="phone-section" aria-labelledby="holdings-heading">
-  <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="6"/><path d="M18.1 10.4A6 6 0 1 1 10.4 18M7 6h1v4M16.7 13.9l.7.7-2.8 2.8"/></svg></span><span class="phone-head-text"><h2 id="holdings-heading">{{ 'Holdings'|tr(locale) }}</h2><small>{{ ('{n} asset' if ph.count == 1 else '{n} assets')|tr(locale, n=ph.count) }}</small></span><a class="phone-quiet" href="/investments/prices">{{ 'Prices'|tr(locale) }} {{ chevron() }}</a></header>
-  <div class="phone-rows">{% include "phone/investments/_add_sheet.html" %}</div>
+  <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="6"/><path d="M18.1 10.4A6 6 0 1 1 10.4 18M7 6h1v4M16.7 13.9l.7.7-2.8 2.8"/></svg></span><span class="phone-head-text"><h2 id="holdings-heading">{{ 'Holdings'|tr(locale) }}</h2><small>{{ ('{n} asset' if ph.count == 1 else '{n} assets')|tr(locale, n=ph.count) }}</small></span></header>
   {% if ph.expanded %}
   <div class="phone-invest-views" role="group" aria-label="{{ 'Group holdings'|tr(locale) }}">{% for key, text in views.items() %}<a class="phone-invest-chip{{ ' is-chosen' if key == view }}" href="{{ view_links[key] }}#holdings-heading">{{ text|tr(locale) }}</a>{% endfor %}</div>
   {% for g in holding_groups %}
@@ -72,29 +71,28 @@
   {% endif %}
   {% if ph.more %}<a class="phone-row phone-see-all" href="{{ ph.fewer_link if ph.expanded else ph.all_link }}"><span>{{ ('Show fewer' if ph.expanded else 'See all')|tr(locale) }}</span><b>{{ chevron() }}</b></a>{% endif %}
 </section>
-{% include "phone/investments/_performance.html" %}
-
-
-{{ period_control("/investments", period.key, period.start_text[:7], this_month, period.start_text, period.end_text) }}
-{% include "phone/investments/_explain.html" %}
+{# IV-11AL2: with no result there is nothing to step through or explain; both come back once the price or rate is
+   there. A past period keeps the stepper, so there is always a way back to this month. #}
+{% if not result_gap or period.end_text != today or period.key != 'month' %}{{ period_control("/investments", period.key, period.start_text[:7], this_month, period.start_text, period.end_text) }}{% endif %}
+{% if not result_gap %}{% include "phone/investments/_explain.html" %}{% endif %}
 {# IV-11Y (r56 F1): a missing price is said by the hero and behind the result's "?", not a third time here. #}
 
 {# Owner 2026-11-06: after the holdings, so the working list starts on the first screen. No chart until there are two months of history (3AN9): a card that only says "not enough history" is a wall of nothing #}
 
 
-<section class="phone-section" aria-labelledby="alloc-heading">
+{% if allocation.cash is not none and investment_report.value is not none %}<section class="phone-section" aria-labelledby="alloc-heading">
   <header class="phone-section-head"><h2 id="alloc-heading">{{ "If you sold today"|tr(locale) }}</h2><span>{{ period.end_text }}</span></header>
   {# IV-11R (r50 F11): the split by class is the hero's bar; the donut drew the same three shares again. #}
   <div class="phone-rows">
     {% for item in allocation.locked %}<div class="phone-row locked-row"><span>{{ "Locked certificate"|tr(locale) }} · {{ item.asset }} <small>{{ "not counted until {date}"|tr(locale, date=item.locked_until) }}</small></span><b class="muted">{{ item.value|money }}</b></div>{% endfor %}
-    <div class="phone-row"><span>{{ fig.brokerage_cash.label }}</span><b>{{ allocation.cash|money if allocation.cash is not none else 'Unavailable' }}</b></div>
-    <div class="phone-row"><span>{{ fig.holdings_after_sale.label }}</span><b>{{ allocation.after_sale|money if investment_report.value is not none else 'Unavailable' }}</b></div>
+    <div class="phone-row"><span>{{ fig.brokerage_cash.label }}</span><b>{{ allocation.cash|money }}</b></div>
+    <div class="phone-row"><span>{{ fig.holdings_after_sale.label }}</span><b>{{ allocation.after_sale|money }}</b></div>
   </div>
   {# Biggest holdings left: the holdings rows above are its one home (guideline 3.33, A09.2). #}
-</section>
+</section>{% endif %}
 
 <section class="phone-section" aria-labelledby="income-heading">
-  <header class="phone-section-head"><h2 id="income-heading">{{ "Income collected (dividends and interest)"|tr(locale) }}</h2><span>{{ ytd_year }} so far</span></header>
+  <header class="phone-section-head"><h2 id="income-heading">{{ "Income this year"|tr(locale) }}</h2></header>
   <article class="card phone-card">
     {% set paid = ytd_dividends.rows|rejectattr('header')|list if ytd_dividends and ytd_dividends.rows else [] %}
     {# IV-11Y (r56 F1): one payer is a row, not a chart of one bar. #}
@@ -117,6 +115,5 @@
   </article>
 </section>
 {% endif %}
-<p class="phone-more-links"><a class="phone-quiet" href="/investments/planner">{{ 'Planner'|tr(locale) }}</a><a class="phone-quiet" href="/accounts/currencies">{{ 'Currencies'|tr(locale) }}</a></p>
 {% endif %}
 {% endblock %}

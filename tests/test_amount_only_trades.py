@@ -152,6 +152,8 @@ def test_desktop_amount_only_sale_records_eleven_units(c, book, tmp_path):
                 page = browser.new_page(viewport={'width': 1366, 'height': 768})
                 page.goto(host.origin + f'/accounts/{broker.id}')
                 form = page.locator('.investment-entry-form')
+                expect(form).to_be_hidden()   # IV-11AL3: it opens from its button
+                page.get_by_role('link', name='Add a trade').click()
                 form.get_by_role('button', name='Sell', exact=True).click()
                 form.get_by_role('searchbox', name='Investment', exact=True).fill('Amount fund')
                 page.get_by_role('option', name='Amount fund', exact=False).click()

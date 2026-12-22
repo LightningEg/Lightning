@@ -125,11 +125,13 @@ async def portfolio(request: Request):
     result, value, current = extras["hero_result"], extras["hero_value"], period.end >= today_date
     chip_text = {"month": period.start_text[:7], "ytd": "Year to date", "all": "All time"}.get(
         period.key, f"{period.start_text} to {period.end_text}")
+    locale = c.settings.get("locale")
+    gap = page_status.result_gap(investment_report.get("missing", []), period.key, current) if result is None else None
     lead = None
     if value is not None and (extras["holding_groups"] or period_activity):
         compare = (kpis.compare(label("result"), fmt(result, 0, True), "good" if result >= 0 else "bad") if result is not None
+                   else kpis.compare(translate(gap["text"], locale), action=translate(gap["action"], locale, **gap["values"]), href=gap["href"]) if gap
                    else kpis.compare("A dated price is missing, so the result is unavailable"))
-        locale = c.settings.get("locale")
         ret = p.display_return if not p.has_other_owners else None
         spark, change = extras["value_spark"], extras["hero_change"]
         six = (translate("Holdings value change {amount}", locale, amount=fmt(change, 0, True))
@@ -168,7 +170,7 @@ async def portfolio(request: Request):
                              for item in position.locked_holdings]}
     if divisor != 1:
         extras["biggest"] = {**extras["biggest"], "rows": [{**r, "value": owned.in_lens(r["value"], divisor)} for r in extras["biggest"]["rows"]]}
-    return render(request, "investments/index.html", p=p, asset_class_rows=own.asset_class_rows, **extras, lead=lead, status=status,
+    return render(request, "investments/index.html", p=p, asset_class_rows=own.asset_class_rows, **extras, lead=lead, status=status, result_gap=gap,
                   contributors=contributors, contributor_remainder=remainder,
                   explain=explain_period(investment_report, period.start_text, period.end_text),
                   pos=position, notes=notes, investment_donut=visuals.holdings_donut(position, divisor=divisor), allocation=allocation,
@@ -1124,5 +1126,5 @@ async def save_prices(request: Request):
 @router.get("/reevaluations")
 async def reevaluations_page(request: Request):
     c = container(request)
-    return render(request, "investments/reevaluations.html", rows=c.reevaluations.history(),
+    return render(request, "investments/reevaluations.html", rows=c.reevaluations.history(), days=c.reevaluations.moved_by_day(),
                   pending=c.reevaluations.pending_prices())

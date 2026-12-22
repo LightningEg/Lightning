@@ -397,6 +397,17 @@ class ReevaluationService:
                              for key in ("units_e6", "price_e6", "value_base_e6", "return_base_e6")}
                 for row in rows]
 
+    def moved_by_day(self) -> list[dict]:
+        """The updates that changed a value, by date with each date's total: what waits for a price is counted once
+        above the list, and a zero says nothing (IV-11AL2)."""
+        days: dict[str, dict] = {}
+        for row in self.history():
+            if row["return_base_e6"]:
+                day = days.setdefault(row["date"], {"date": row["date"], "total": Decimal(0), "rows": []})
+                day["total"] += row["return_base_e6"]
+                day["rows"].append(row)
+        return list(days.values())
+
     def history_for_period(self, start: str, end: str,
                            opening_positions: set[tuple[int, int]] | None = None) -> list[dict]:
         """All owned checkpoints in a period plus the last prior checkpoint per opening holding."""
