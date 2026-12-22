@@ -22,7 +22,7 @@
     {% call sheet('Bills'|tr(locale), row('bill', 'bad', 'Bills'|tr(locale), pr.bills), id='payday-bills') %}<div class="phone-rows">
       {% for b in a.bills %}<div class="phone-row">{{ row_icon({'LOAN': 'loan', 'SUBSCRIPTION': 'repeat'}.get(b.kind, 'bill'), 'bad') }}<span>{{ b.name }}<small>{{ b.date|day(locale) }}</small></span><b><bdi class="fig">{{ b.amount|money(places=0) }}</bdi></b></div>{% endfor %}
       {% if a.gameya %}<div class="phone-row">{{ row_icon('people', 'bad') }}<span>{{ "Gam'eya"|tr(locale) }}</span><b><bdi class="fig">{{ a.gameya|money(places=0) }}</bdi></b></div>{% endif %}
-      {% if a.bills_funded %}<div class="phone-row">{{ row_icon('check', 'good') }}<span>{{ 'Already shared out'|tr(locale) }}</span><b><bdi class="fig">−{{ a.bills_funded|money(places=0) }}</bdi></b></div>{% endif %}
+      {% if a.bills_funded %}<div class="phone-row">{{ row_icon('check', 'good') }}<span>{{ 'Already set aside'|tr(locale) }}</span><b><bdi class="fig">−{{ a.bills_funded|money(places=0) }}</bdi></b></div>{% endif %}
       {% if not a.bills and not a.gameya %}<div class="phone-row">{{ row_icon('check', 'good') }}<span>{{ 'Nothing is due before payday.'|tr(locale) }}</span></div>{% endif %}</div>{% endcall %}
     {% call sheet('Your budget'|tr(locale), row('pie', 'info', 'Your budget'|tr(locale), pr.to_plan), id='payday-budget') %}
       {% for r in a.rows %}{{ box(r.name, 'category_' ~ r.id, r.suggested, '{amt} left in your budget'|tr(locale, amt=r.target|money(places=0))) }}{% endfor %}

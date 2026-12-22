@@ -136,7 +136,7 @@ ARABIC_UI = {
     'Free to spend': 'متاح للصرف',
     'Share it out': 'وزّع الفلوس',
     'Use these amounts': 'استخدم المبالغ دي',
-    'Already shared out': 'اتوزّع قبل كده',
+    'Already set aside': 'متحوّش قبل كده',
     'Set a budget': 'حدّد ميزانية',
     'Stop sharing out': 'وقّف التوزيع',
     'Add money': 'زوّد فلوس',

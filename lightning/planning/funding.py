@@ -58,6 +58,7 @@ class CashFundingService:
         through = parse_date(payday) - timedelta(days=1) if payday else day  # not money: the day before payday
         bill_coverage = self.planning.bill_reserve_coverage(day, through)
         apart = kept_apart_bills(self.planning, self.reporting, day, through)
+        owed_in_base = {}
         for payment in self.planning.all_payments(through, day):
             if not payment.outstanding or payment.item.is_income:
                 continue
@@ -67,6 +68,7 @@ class CashFundingService:
                 missing.add(account.currency)
             amount = (payment.still_owed * rate.rate).quantize(Decimal("0.000001")) if rate else ZERO
             key = (payment.item.id, payment.due_date)
+            owed_in_base[key] = amount
             due.append((payment, max(amount - bill_coverage.get(key, ZERO) - apart.get(key, ZERO), ZERO)))
         rows = []
         for cid, cat in selected.items():
@@ -150,10 +152,11 @@ class CashFundingService:
                     "assigned": unfunded_due + to_plan + reserves_added,   # IV-12Q1: what Confirm gives a job
                     "available_before": available,
                     "unassigned": None if available is None else available - unfunded_due - to_plan - reserves_added}
-        # What Bills protected is made of, for the row that opens it: each bill, the gam'eya, less what envelopes cover.
-        bills = [{"name": p.item.name, "date": p.due_date, "kind": p.item.kind.value, "amount": amount}
-                 for p, amount in due if amount]
-        covered_by_funds = sum((amount for _, amount in due), ZERO) + gameya - unfunded_due
+        # What Bills protected is made of, for the row that opens it: each bill in full, the gam'eya, less what envelopes,
+        # goals and accounts kept for bills already cover.
+        bills = [{"name": p.item.name, "date": p.due_date, "kind": p.item.kind.value, "amount": owed_in_base[(p.item.id, p.due_date)]}
+                 for p, _ in due]
+        covered_by_funds = sum((bill["amount"] for bill in bills), ZERO) + gameya - unfunded_due
         return {"month": month, "rows": rows, "reserves": reserve_rows, "cash": own_cash, "gameya": gameya,
                 "bills": bills, "bills_funded": covered_by_funds,
                 "funded": funded, "reserved": assigned_reserves, "unfunded_due": unfunded_due,
