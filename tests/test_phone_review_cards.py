@@ -1,4 +1,4 @@
-"""3AY8 (owner pick 2026-11-11): To review is one row per card; each card's Primary is its kind's own verb. A row nobody
+"""3AY8 (owner pick 2026-11-11), on To do's One by one since IV-11AR: each card's Primary is its kind's own verb. A row nobody
 sorted, from a payee usually filed somewhere, *Looks right* files it there in one tap; with no history it asks to
 choose; Skip moves on; the grouped "N payments have no category" item is not a second card for the same rows."""
 from __future__ import annotations
@@ -42,18 +42,18 @@ def unsorted(c, setup, monkeypatch):
 def test_each_row_is_a_card_with_its_kind_s_verb_and_looks_right_files_it(unsorted):
     c, cats = unsorted
     phone = _phone(c)
-    first = phone.get("/activity?tab=review").text
-    assert "1 of 2" in first and ">Stall<" in first and "Choose a category" in first   # newest first; no history: choose
-    assert "have no category" not in first                                              # the grouped item is not a card
-    second = phone.get("/activity?tab=review&i=1").text
+    first = phone.get("/todo/cards").text
+    assert "1 of 1" in first and "2 payments" in first and ">Stall<" in first and "Choose a category" in first  # newest first
+    assert "no category" not in first.split("<main", 1)[1].split("phone-segment")[0].casefold().replace("choose a category", "")
+    assert 'href="/todo/cards?i=0&amp;s=1">Skip<' in first                              # Skip: the row's next payment
+    second = phone.get("/todo/cards?i=0&s=1").text
     assert ">Seoudi<" in second and "Looks right" in second and escape(cats["EXP.PERSONAL.FOOD"].name) in second
-    assert 'href="/activity?tab=review&amp;i=0">Skip<' in second                        # Skip moves on (it wraps)
     form = re.search(r'(?s)<form method="post" action="(/transactions/(\d+)/category)".*?</form>', second)
     fields = dict(re.findall(r'name="([^"]+)" value="([^"]*)"', form.group(0)))
-    done = phone.post(form.group(1), data=fields)
-    assert done.status_code == 200 and done.url.path == "/activity"
+    done = phone.post(form.group(1), data=fields, headers={"referer": "http://testserver/todo/cards?i=0&s=1"})
+    assert done.status_code == 200 and done.url.path == "/todo/cards"
     assert c.transactions.get(int(form.group(2))).lines[0].category_id == cats["EXP.PERSONAL.FOOD"].id
-    assert "1 of 1" in phone.get("/activity?tab=review").text                           # one card left: Stall
+    assert ">Stall<" in done.text and "1 payment<" in done.text                         # one left: Stall
 
 
 @pytest.fixture
@@ -87,26 +87,27 @@ def test_a_payment_recorded_twice_is_a_card_whose_primary_deletes_the_copy(twice
     pairs = possible_duplicates(c, date(2026, 6, 1), date(2026, 9, 12))
     assert sorted(map(sorted, pairs)) == sorted([sorted((taxi[0].id, taxi[1].id)), sorted((typed.id, imported.id))])
     phone = _phone(c)
-    html = phone.get("/activity?tab=review&i=1").text   # newest first: the taxi, then Carrefour
+    html = phone.get("/todo/cards?i=1").text   # newest first: the taxi, then Carrefour
     assert ">Carrefour<" in html and "Delete the copy" in html and ">Keep both<" in html and ">Compare<" in html
     assert re.search(r'href="/transactions/merge\?keep=\d+&amp;drop=\d+"', html)
     fields = _card_form(html, "/transactions/merge")
-    done = phone.post("/transactions/merge", data=fields)
-    assert done.status_code == 200 and done.url.path == "/activity" and "Copy deleted." in done.text
+    done = phone.post("/transactions/merge", data=fields, headers={"referer": "http://testserver/todo/cards?i=1"})
+    assert done.status_code == 200 and done.url.path == "/todo/cards" and "Copy deleted." in done.text
     gone = c.transactions.get(int(fields["drop_id"]))
     assert gone.is_void and not c.transactions.get(int(fields["keep_id"])).is_void
-    assert "1 of 1" in phone.get("/activity?tab=review").text   # the taxi is left
+    left = phone.get("/todo/cards").text
+    assert ">Uber<" in left and ">Carrefour<" not in left   # the taxi is left
 
 
 def test_keep_both_leaves_both_and_the_pair_is_not_offered_again(twice):
     c, _, _, taxi = twice
     phone = _phone(c)
-    html = phone.get("/activity?tab=review").text
+    html = phone.get("/todo/cards").text
     assert ">Uber<" in html
-    fields = _card_form(html, "/activity/keep-both")
-    done = phone.post("/activity/keep-both", data=fields)
+    fields = _card_form(html, "/todo/keep-both")
+    done = phone.post("/todo/keep-both", data=fields)
     assert done.status_code == 200 and "Both kept." in done.text
     assert not any(c.transactions.get(t.id).is_void for t in taxi)
-    assert ">Uber<" not in phone.get("/activity?tab=review").text
-    again = phone.post("/activity/keep-both", data=fields)   # an answered pair cannot be answered twice
+    assert ">Uber<" not in phone.get("/todo/cards").text
+    again = phone.post("/todo/keep-both", data=fields)   # an answered pair cannot be answered twice
     assert "no longer offered" in again.text

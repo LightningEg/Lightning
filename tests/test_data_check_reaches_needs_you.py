@@ -30,18 +30,18 @@ def _labels(c):
 
 def test_a_clean_year_shows_no_data_check_row(sample):
     with TestClient(create_app(sample)) as client:
-        for url in ("/", "/needs-you"):
-            assert LABEL not in client.get(url).text
+        for url in ("/", "/todo"):
+            assert "does not add up" not in client.get(url).text
 
 
 def test_a_failing_check_is_one_tap_from_home(sample, monkeypatch):
     real = sample.reporting.owned_liquid_cash
     monkeypatch.setattr(sample.reporting, "owned_liquid_cash", lambda as_of: real(as_of) + D("100"))
     with TestClient(create_app(sample)) as client:
-        inbox = client.get("/needs-you").text
-        assert LABEL in inbox and FREE_CASH in inbox and 'href="/checks"' in inbox
+        inbox = client.get("/todo").text
+        assert "Data checks" in inbox and "does not add up" in inbox and 'href="/checks' in inbox
         home = client.get("/").text
-        assert LABEL in home and 'href="/checks"' in home
+        assert "does not add up" in home and 'href="/checks"' in home
         assert client.get("/checks").status_code == 200
 
 

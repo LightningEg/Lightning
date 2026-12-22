@@ -102,7 +102,7 @@ def test_payments_transfers_and_gold_name_only_accounts_that_work(c, client, own
 
 @pytest.mark.parametrize("path, query, section, tab", [
     ("/gameya/3", {}, "accounts", "accounts"),
-    ("/needs-you", {}, "overview", "summary"),
+    ("/todo", {}, "overview", "summary"),
     ("/tags/eid", {}, "accounts", "transactions"),
     ("/accounts/3/import/7", {}, "accounts", "import"),
     ("/accounts/3/broker-import", {}, "accounts", "import"),

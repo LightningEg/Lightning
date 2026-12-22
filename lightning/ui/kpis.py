@@ -269,8 +269,8 @@ def cash_plan(f, *, day: date, before: list, late: list, gameya: tuple = (), lat
     cards.append(card(figure_label("free_cash"), f.free_cash, free_compare, tone="hold", key="free", chip_=free_chip,
                       visual=spark([*past_free, f.free_cash]), line_=line(free_detail), href="/"))
 
-    before_total = f.due_before_payday  # the same total Safe to spend takes off (7N), gam'eya included (IV-11AJ3)
-    count = len(before) + len(gameya)  # not money: payments Due before payday counts, gam'eya included (IV-11AJ3)
+    before_total = f.due_before_payday  # one sum everywhere: late, due today and still to come, gam'eya included (BT-12AZ)
+    count = len(f.payments_due_now) + len(before) + len(gameya)  # not money: the payments that sum counts
     if late:
         due_compare = compare("already late", fmt(late_total, 0), "bad")
         due_chip = chip(f"{len(late)} late", "bad")
@@ -283,7 +283,7 @@ def cash_plan(f, *, day: date, before: list, late: list, gameya: tuple = (), lat
         due_compare = compare(("payment before payday" if count == 1 else "payments before payday") if until else "payments in the next 3 months",
                               str(count))
         due_chip = chip(f"{counted(count, 'payment', 'payments')}")
-    nxt = min([(p.due_date, p.item.name) for p in before] + [(e.date, e.name) for e in gameya], default=None)  # not money: dates
+    nxt = min([(p.due_date, p.item.name) for p in [*(p for p in f.payments_due_now if p not in late), *before]] + [(e.date, e.name) for e in gameya], default=None)  # not money: dates
     if nxt:
         due_line = line(f"Next: {nxt[1]} · {nxt[0]}", "See late ones" if late else "", "#plan-next" if late else "")
     elif next_after is not None and not late:

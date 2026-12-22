@@ -386,10 +386,10 @@ class ReimbursementService:
             with self.db.transaction(undo_label="Create reimbursement claim"):
                 expense = self._expense_capacity(int(transaction_id))
                 if not expense["eligible"]:
-                    raise ValidationError("Choose a posted owned cash expense with an amount still eligible for reimbursement.",
+                    raise ValidationError("Choose an expense of yours that is not fully paid back yet.",
                                           "transaction_id")
                 if value_e6 > int(expense["net_e6"]):
-                    raise ValidationError("Expected reimbursement cannot exceed the owned expense amount.", "expected")
+                    raise ValidationError("That is more than you paid for this expense.", "expected")
                 if payer_id is not None and not self.db.scalar(
                         "SELECT 1 FROM counterparties WHERE id=? AND active=1", (payer_id,)):
                     raise ValidationError("Choose an active saved payee.", "payer_id")
@@ -533,21 +533,21 @@ class ReimbursementService:
                     raise NotFoundError("Reimbursement claim not found.")
                 expense = self._expense_capacity(claim["expense_id"]) if claim["expense_id"] is not None else {"eligible": False}
                 if not expense["eligible"]:
-                    raise ValidationError("The linked expense needs review before a receipt can be added.")
+                    raise ValidationError("This expense changed. Open it and check it, then link the money.")
                 if self.db.scalar("SELECT 1 FROM cd_interest_receipt_links WHERE transaction_id=?", (transaction_id,)):
                     raise ValidationError("This receipt is already matched to certificate interest.")
                 if self.db.scalar("SELECT 1 FROM refund_links WHERE refund_id=?", (transaction_id,)):
                     raise ConflictError("This money is already linked to a purchase as a refund.", "receipt_id")
                 receipt = self._receipt_capacity(transaction_id)
                 if not receipt["eligible"]:
-                    raise ValidationError("Choose a posted owned cash inflow receipt.", "receipt_id")
+                    raise ValidationError("Choose money that came into one of your accounts.", "receipt_id")
                 if self.db.scalar("SELECT 1 FROM reimbursement_receipts WHERE receipt_id=?", (transaction_id,)):
                     raise ConflictError("This receipt is already linked to a reimbursement claim.", "receipt_id")
                 summary = self._claim_summary(claim)
                 if value_e6 > to_e6(summary["outstanding"]):
-                    raise ValidationError("Receipt amount cannot exceed the claim’s current outstanding amount.", "amount")
+                    raise ValidationError("That is more than you are still owed for this expense.", "amount")
                 if value_e6 > int(receipt["amount_e6"]):
-                    raise ValidationError("Receipt amount cannot exceed the posted owned inflow.", "amount")
+                    raise ValidationError("That is more than the money that came in.", "amount")
                 now = now_iso()
                 cur = self.db.execute(
                     "INSERT INTO reimbursement_receipts(claim_id,receipt_id,amount_e6,created_at,updated_at) "

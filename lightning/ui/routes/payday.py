@@ -29,7 +29,7 @@ def _page(request, c, typed=None, **extra):
     lead, split = kpis.payday(allocation)
     pr = allocation["proposal"]
     forecast = c.forecaster.forecast()
-    bill_rows = [(p, c.planning.amount_in_base(p, p.still_owed, forecast.as_of)) for p in forecast.payments_before_income]
+    bill_rows = [(p, c.planning.amount_in_base(p, p.still_owed, forecast.as_of)) for p in [*forecast.payments_due_now, *forecast.payments_before_income]]
     relations = payday_relations(allocation, forecast, c.position.at(forecast.as_of))
     return render(request, "planning/payday.html", enabled=c.funding.enabled, allocation=allocation, relations=relations,
                   forecast=forecast, bill_rows=bill_rows, expected=expected_by_payday(forecast), lead=lead, split=split, changed=bool(typed),

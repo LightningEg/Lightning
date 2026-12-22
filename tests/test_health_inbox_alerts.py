@@ -1,4 +1,5 @@
 """Health's existing alert bands reach the inbox without chart work or duplicate actions."""
+import re
 from dataclasses import replace
 from datetime import date
 from decimal import Decimal
@@ -8,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from lightning.core.memo import request_cache
 from lightning.planning.health import LIMIT_LABELS
+from lightning.ui.i18n import translate
 from lightning.ui.web import create_app
 from lightning.workflows.review import ReviewInbox
 
@@ -105,9 +107,7 @@ def test_alert_pages_explain_the_band_and_link_to_the_matching_health_row(c, set
         request.state.phone = phone
         return await call_next(request)
     client = TestClient(app)
-    page = client.get("/needs-you")
-    assert page.status_code == 200
-    assert 'href="/financial-health#health-debt_to_cash"' in page.text
-    assert "Debt to cash needs you" in page.text if locale == "en" else "محتاج انتباهك" in page.text
-    assert "Needs you above" in page.text if locale == "en" else "محتاج انتباهك فوق" in page.text
+    page = client.get("/todo")
+    assert page.status_code == 200 and re.search(r'href="/financial-health\?return_to=[^"]*#health-debt_to_cash"', page.text)
+    assert ("Debt to cash" if locale == "en" else translate("Debt to cash", "ar")) in page.text
     assert 'id="health-debt_to_cash"' in client.get("/financial-health").text

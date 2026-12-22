@@ -1,19 +1,19 @@
-{# Activity (IV-3AY8; v2.0 IV-11M7): All (search, chips, the month, In and Out wells, one card a day) and To review (one card at a time, its progress, Up next). #}
+{# Activity (IV-3AY8; v2.0 IV-11M7): search, chips, the month, In and Out wells, one card a day. What waits is To do, beside it with its own count (IV-11AR). #}
 {% extends "base.html" %}
 {% from "phone/partials/txn.html" import txn_list with context %}
 {% block title %}Activity{% endblock %}
 {% block heading %}<h1>{{ 'Activity'|tr(locale) }}</h1>{% endblock %}
 {% block content %}
 {% set s = screen %}
-<div class="phone-chips phone-track" role="tablist">
-  <a class="phone-chip{{ ' is-chosen' if s.tab == 'all' }}" role="tab" aria-selected="{{ 'true' if s.tab == 'all' else 'false' }}" href="/activity">{{ 'All'|tr(locale) }}</a>
-  <a class="phone-chip{{ ' is-chosen' if s.tab == 'review' }}" role="tab" aria-selected="{{ 'true' if s.tab == 'review' else 'false' }}" href="/activity?tab=review"><span>{{ 'To review'|tr(locale) }}</span>{% if s.review_total %}<b>{{ s.review_total }}</b>{% endif %}</a>
+<div class="phone-chips phone-track">
+  <a class="phone-chip is-chosen" aria-current="true" href="/activity">{{ 'All'|tr(locale) }}</a>
+  <a class="phone-chip" href="/todo?return_to=/activity"><span>{{ 'To do'|tr(locale) }}</span>{% if s.todo_total %}<b>{{ s.todo_total }}</b>{% endif %}</a>
 </div>
-{% if s.tab == 'all' and s.ledger_empty %}
+{% if s.ledger_empty %}
 {% from "partials/facts.html" import fact_row, empty_card, good_line with context %}{{ empty_card('wallet', 'No transactions yet.'|tr(locale), '', 'Add a transaction'|tr(locale), '/accounts/add-transaction') }}
 <a class="btn primary phone-save" href="/accounts/add-transaction" data-popup-open>{{ 'Add transaction'|tr(locale) }}</a>
 <a class="btn phone-save" href="/import">{{ 'Import a statement'|tr(locale) }}</a>
-{% elif s.tab == 'all' %}
+{% else %}
 {# 3AY8 (r25 › Activity): search is live on the register, payments first; Out, In and Transfers narrow the month #}
 <form class="phone-form phone-search-field" role="search" method="get" action="/transactions"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input type="hidden" name="month" value="{{ s.month }}"><input type="search" name="q" placeholder="{{ 'Payee, category, amount or #tag'|tr(locale) }}" aria-label="{{ 'Search payments'|tr(locale) }}" autocomplete="off"></form>
 <div class="phone-chips phone-filter-chips"><a class="phone-chip is-chosen" href="/activity?month={{ s.month }}" aria-current="true">{{ 'All'|tr(locale) }}</a>{% for kind, label in (('out', 'Out'), ('in', 'In'), ('transfer', 'Transfers')) %}<a class="phone-chip" href="/transactions?month={{ s.month }}&amp;kind={{ kind }}">{{ label|tr(locale) }}</a>{% endfor %}</div>
@@ -22,28 +22,5 @@
 {% if s.rows %}{{ txn_list(s.rows, show_account=True, base_url='/activity', keep_qs='month=' ~ s.month, day_net=True) }}
 {% else %}<p class="phone-note">{{ 'Nothing recorded this month.'|tr(locale) }}</p>{% endif %}
 {% if s.more_rows %}<a class="phone-row" href="/transactions?month={{ s.month }}"><span>{{ 'See every row'|tr(locale) }}</span><b>{{ chevron() }}</b></a>{% endif %}
-{% elif s.card %}
-{% set card = s.card %}
-<div class="phone-review-progress"><p role="status"><b>{{ '{n} of {total}'|tr(locale, n=s.index + 1, total=s.review_total) }}</b><span>{{ 'From your bank messages'|tr(locale) if card.kind == 'sms' else '' }}</span></p><span class="phone-progress" aria-hidden="true"><i style="width:{{ '%.1f'|format((s.index + 1) / s.review_total * 100) }}%"></i></span></div>
-<section class="phone-section phone-review-card is-rose" aria-labelledby="card-heading">
-  <header class="phone-section-head"><h2 id="card-heading">{{ card.title|tr(locale) if card.kind in ('other', 'interest', 'sms') else card.title }}</h2>{% if card.amount is not none %}<b><bdi class="fig">{{ card.amount|money(False, 0) }}</bdi></b>{% endif %}{# A16: the card's headline is whole pounds #}</header>
-  {% if card.day %}<p class="phone-note">{{ card.day }}</p>{% endif %}
-  {% if card.detail %}<p class="review-card-detail">{{ card.detail|tr(locale) }}</p>{% endif %}
-  {# 3AY8 (owner 2026-11-11): the kind's own verb is the Primary; Change and Skip sit beside it #}
-  {% if card.post %}<form method="post" action="{{ card.post.action }}" class="phone-form">{% for k, v in card.post.fields.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><button class="btn primary phone-save">{{ card.verb|tr(locale) }}</button></form>
-  {% else %}<a class="btn primary phone-save" href="{{ card.href }}"{% if card.popup %} data-popup-open{% endif %}>{{ card.verb|tr(locale) }}</a>{% endif %}
-  <div class="phone-segment" data-two>
-    {% if card.change and card.change != card.href %}<a class="btn" href="{{ card.change }}"{% if card.popup %} data-popup-open{% endif %}>{{ card.change_label|tr(locale) }}</a>{% endif %}
-    {% if card.second %}<form method="post" action="{{ card.second.action }}">{% for k, v in card.second.fields.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><button class="btn" type="submit">{{ card.second.label|tr(locale) }}</button></form>{% endif %}
-    {% if card.review_id %}<form method="post" action="/activity/not-now"><input type="hidden" name="identity" value="{{ card.review_id }}"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><button class="btn" type="submit">{{ 'Not now'|tr(locale) }}</button></form>
-    {% elif s.review_total > 1 %}<a class="btn" href="/activity?tab=review&amp;i={{ s.index + 1 if s.index + 1 < s.review_total else 0 }}">{{ 'Skip'|tr(locale) }}</a>{% endif %}
-  </div>
-</section>
-{% if s.up_next %}<section class="phone-section" aria-labelledby="next-heading">
-  <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span><span class="phone-head-text"><h2 id="next-heading">{{ 'Up next'|tr(locale) }}</h2><small>{{ ('1 more' if s.review_total - 1 == 1 else '{n} more')|tr(locale, n=s.review_total - 1) }}</small></span></header>
-  <div class="phone-rows">{% for n in s.up_next %}<a class="phone-row" href="/activity?tab=review&amp;i={{ (s.index + loop.index) % s.review_total }}"><span>{{ n.title|tr(locale) if n.kind in ('other', 'interest', 'sms') else n.title }}{% if n.day %}<small>{{ n.day }}</small>{% endif %}</span>{% if n.amount is not none %}<b><bdi class="fig">{{ n.amount|money }}</bdi></b>{% endif %}</a>{% endfor %}</div>
-</section>{% endif %}
-{% else %}
-<section class="phone-section"><h2>{{ 'All sorted'|tr(locale) }}</h2>{% from "partials/facts.html" import fact_row, empty_card, good_line with context %}{{ good_line('Nothing in Activity needs you.'|tr(locale)) }}</section>
 {% endif %}
 {% endblock %}

@@ -53,7 +53,7 @@ def test_changed_preview_cannot_be_confirmed(c, setup, ui):
         form.get_by_role("button", name="Preview").click()
     form.locator("[name=replace]").fill("Alex")
     held[0].continue_()
-    expect(page.locator("dialog.ask-dialog[open]")).to_contain_text("Preview again.")
+    expect(page.locator("dialog.ask-dialog[open]")).to_contain_text("Check them again.")
     assert c.transactions.get(txn.id).counterparty == "Market Cairo"
 
 

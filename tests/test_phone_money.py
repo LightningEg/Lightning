@@ -88,7 +88,7 @@ def test_money_rows_carry_figures_and_settings_leave_for_the_gear(mohab):
     body = page.split("</section>", 1)[1].split('<nav class="phone-tabbar"', 1)[0]   # below the hero
     rows = re.findall(r'<a class="phone-row[^"]*"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', body, re.S)
     places = [r for r in rows if not r[0].startswith("/accounts/")]   # the balances are the Accounts card, four at most
-    assert 0 < len(places) <= 14   # IV-11M1: Activity's two rows (All transactions, To review) joined Money
+    assert 0 < len(places) <= 14   # IV-11M1: Activity's two rows (All transactions, To do) joined Money
     for href, inner in rows:
         assert href.startswith("/") and ("chevron" in inner or "fig" in inner), href
     for gone in ("/categories", "/counterparties", "/rules", "/profiles/devices", "/checks", "/money/reviews"):
@@ -97,7 +97,7 @@ def test_money_rows_carry_figures_and_settings_leave_for_the_gear(mohab):
     assert "M4.5 12h1M11.5 12h1M18.5 12h1" not in page                        # More's dots are gone from the tab bar
     s = screen.build(mohab, date(2026, 10, 4))
     assert s.goals_count and f"{s.goals_funded} of {s.goals_count} funded" in body
-    assert all(f'href="{h}"' in body for h in ("/money/report", "/birdview/expenses?return_to=/money", "/review"))
+    assert all(f'href="{h}"' in body for h in ("/money/report", "/birdview/expenses?return_to=/money", "/todo?return_to=/money"))
     assert client.get("/money/reviews", follow_redirects=False).headers["location"] == "/money"   # the old page of links
 
 

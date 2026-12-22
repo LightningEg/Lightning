@@ -186,10 +186,10 @@ def phone_router() -> APIRouter:
     async def activity(request: Request):
         from lightning.core.dates import today
         from lightning.ui.phone.screens import activity as screen
-        asked = request.query_params
-        index = int(asked.get("i", "0")) if asked.get("i", "0").isdigit() else 0
+        if request.query_params.get("tab") == "review":   # To review was one more list of To do's rows (IV-11AR)
+            return redirect("/todo", request.query_params.get("msg", ""))
         return render_phone(request, "phone/activity_home.html", screen=screen.build(
-            container(request), today(), asked.get("tab", "all"), asked.get("month", ""), index))
+            container(request), today(), request.query_params.get("month", "")))
 
     @router.get("/transactions/sorted")
     async def transactions_sorted(request: Request):
@@ -197,36 +197,6 @@ def phone_router() -> APIRouter:
         from lightning.ui.row_sheet import return_to
         return render_phone(request, "phone/transactions/sorted.html",
                             return_to=return_to(request.query_params.get("return_to")))
-
-    @router.post("/activity/not-now")
-    async def activity_not_now(request: Request):
-        """Not now on a review card: it leaves the queue until tomorrow and nothing is posted or changed (3AY8)."""
-        from datetime import timedelta
-        from lightning.core.dates import today
-        from lightning.core.errors import LightningError
-        from lightning.workflows.review import ReviewInbox
-        form = await request.form()
-        day = today()
-        try:
-            ReviewInbox(container(request)).decide(str(form.get("identity", "")), "snoozed", day,
-                                                   (day + timedelta(days=1)).isoformat())  # not money
-        except LightningError as exc:
-            return redirect("/activity?tab=review", exc.message)
-        return redirect("/activity?tab=review")
-
-    @router.post("/activity/keep-both")
-    async def activity_keep_both(request: Request):
-        """Keep both on a possible-duplicates card: the pair is not offered again; nothing is merged (3AY8)."""
-        from lightning.core.dates import today
-        from lightning.core.errors import LightningError
-        from lightning.transactions.duplicates import keep_both
-        form = await request.form()
-        try:
-            keep_both(container(request), int(str(form.get("keep_id", "0")) or 0), int(str(form.get("drop_id", "0")) or 0),
-                      today())
-        except (LightningError, ValueError) as exc:
-            return redirect("/activity?tab=review", getattr(exc, "message", "These two are no longer offered."))
-        return redirect("/activity?tab=review", "Both kept.")
 
     @router.get("/transactions/{txn_id:int}/sheet")
     async def row_sheet(request: Request, txn_id: int):
@@ -296,22 +266,24 @@ def phone_router() -> APIRouter:
         """The PC's Catch up on late bills (IV-12AA5) is the phone's own Catch up, never PC markup."""
         return redirect("/catch-up")
 
-    @router.post("/todo/visibility")
-    async def todo_visibility(request: Request):
-        from lightning.core.dates import today
-        from lightning.ui.phone.screens.todo import set_dismissed
-        form = await request.form()
-        action = form.get("action")
-        if action in ("dismiss", "restore"):
-            set_dismissed(container(request), today(), form.get("key"), action == "dismiss")
-        return redirect("/home" if form.get("back") == "/home" else "/todo")
-
     @router.get("/todo")
-    async def todo(request: Request):
-        """To do's See all (3AY14): every row Home's To do would show, in the same order."""
+    async def todo_list(request: Request):
+        """The shared list (routes/todo.py) in the phone's page."""
         from lightning.core.dates import today
-        from lightning.ui.phone.screens import todo as screen
-        return render_phone(request, "phone/todo.html", screen=screen.build(container(request), today()))
+        from lightning.workflows import todo
+        return render_phone(request, "phone/todo.html", screen=todo.build(container(request), today()))
+
+    @router.get("/todo/cards")
+    async def one_by_one(request: Request):
+        """To do one row at a time (IV-11AR): ``i`` is the row, ``s`` the payment inside a row that holds several."""
+        from lightning.core.dates import today
+        from lightning.ui.phone.screens import one_by_one as screen
+        asked = request.query_params
+        index, inside = (int(asked[key]) if asked.get(key, "").isdigit() else 0 for key in ("i", "s"))
+        built = screen.build(container(request), today(), index, inside)
+        if built is None:
+            return redirect("/todo", asked.get("msg", ""))
+        return render_phone(request, "phone/one_by_one.html", screen=built)
 
     @picking.get("/accounts/add-transaction")
     async def pick_account(request: Request):

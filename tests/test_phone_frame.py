@@ -166,21 +166,21 @@ def test_one_navigation_the_app_bar_title_is_plain_text_and_every_old_menu_page_
     """3AN2: the app bar's page menu (a second way to move) is gone; the title is text. Each page it used to reach is
     a tab, a row on More, or reached from a page that has its own way back."""
     money = phone.get("/money").text
-    for path in PAGES + ("/money", "/money/accounts", "/money/bills", "/activity", "/review", "/plan/reserves"):
+    for path in PAGES + ("/money", "/money/accounts", "/money/bills", "/activity", "/todo", "/plan/reserves"):
         html = phone.get(path).text
         assert "phone-page-menu" not in html and "phone-page-grid" not in html and "⌄" not in html, path
     assert 'class="phone-appbar-title"' in phone.get("/").text
     tabs = ("/", "/budget", "/plan", "/money")   # IV-11M1: the Plan slot
     for href in ("/investments", "/money/accounts", "/money/bills", "/settings", "/financial-health",
-                 "/plan/reserves?return_to=/money", "/activity", "/activity?tab=review",
-                 "/money/report", "/birdview/expenses?return_to=/money", "/review"):
+                 "/plan/reserves?return_to=/money", "/activity", "/todo?return_to=/money",
+                 "/money/report", "/birdview/expenses?return_to=/money"):
         assert f'href="{href}"' in money, href  # Money reaches every page More used to reach; the analysis is its Reports card (IV-11R)
     for href in tabs:
         assert f'href="{href}"' in phone.get("/").text
     assert 'href="/profiles?return_to=%2Fsettings"' in phone.get("/settings").text  # Profile and lock, from Settings
     for path in ("/rules", "/categories", "/counterparties", "/checks"):
         assert f'href="{path}?return_to=%2Fsettings"' in phone.get("/settings").text  # Settings destinations remain reachable
-    assert 'class="phone-back"' in phone.get("/review").text
+    assert 'class="phone-back"' in phone.get("/todo").text
 
 
 def _phone_app(c, monkeypatch, today):
@@ -232,12 +232,12 @@ def test_a_bill_further_than_three_days_off_is_not_named(c, setup, monkeypatch):
     assert "phone-needs-bill" not in html and "Gym" not in html
 
 
-def test_the_weekly_review_keeps_money_chosen_and_the_old_more_is_gone(phone):
-    """IV-3AL7: the weekly review, reached from Money, keeps Money chosen with ‹ Money in the app bar. IV-3AY11: More
-    is gone; its address leads to Money."""
-    review = phone.get("/review").text
-    assert re.search(r'class="phone-tab is-chosen" href="/money"', review)
-    assert 'class="phone-back" href="/money"' in review and '<a class="btn" href="/">' not in review
+def test_the_old_lists_open_to_do_and_the_old_more_is_gone(phone):
+    """IV-11AR: Needs you, its groups, the Weekly review and To review are To do. IV-3AY11: More's address leads to Money."""
+    for old in ("/needs-you", "/needs-you/budget", "/review", "/activity?tab=review"):
+        assert phone.get(old).url.path == "/todo", old
+    from_money = phone.get("/todo?return_to=/money").text
+    assert 'class="phone-back" href="/money"' in from_money and 'class="phone-back" href="/home"' in phone.get("/todo").text
     gone = phone.get("/more?view=old", follow_redirects=False)
     assert gone.status_code in (302, 303, 307) and gone.headers["location"] == "/money"
 

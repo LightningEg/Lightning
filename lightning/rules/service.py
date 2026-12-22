@@ -290,11 +290,11 @@ class RuleService:
             rule = self.get(rule_id)
             changes = self.past(rule_id)
             if fingerprint is not None and fingerprint != self.past_token(rule_id, changes):
-                raise ValidationError("The rule preview changed. Review it again before applying.")
+                raise ValidationError("Something changed since this list was made. Check it again.")
             if selected_ids is not None:
                 chosen = set(selected_ids)
                 if chosen - {change.id for change in changes}:
-                    raise ValidationError("The rule preview changed. Review it again before applying.")
+                    raise ValidationError("Something changed since this list was made. Check it again.")
                 changes = [change for change in changes if change.id in chosen]
             if not changes:
                 return 0, ""

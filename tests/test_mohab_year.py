@@ -92,16 +92,28 @@ class Mohab:
         self.answers[key] = Answer(question, list(self.b.trail), screen)
         return screen
 
-    def ask_needs(self, key: str, question: str, group: str, *actions: str) -> Screen:
-        """Needs you groups its decisions (feedback ticket 84): a kind with several opens its own page; a kind
-        with one shows that decision on the Overview itself."""
-        screen = self.b.open("/")
-        if any(link.text.startswith(group + " · ") for link in screen.links):
-            screen = self.b.click(group + " · ")
+    def ask_needs(self, key: str, question: str, row: str = "", *actions: str) -> Screen:
+        """Overview › To do, the one list (IV-11AR); ``row`` opens the thing with that name, then its actions."""
+        self.b.open("/")
+        screen = self.b.follow("/todo")
+        if row:
+            screen = self.open_todo(screen, row)
         for action in actions:
             screen = self.b.click(action)
         self.answers[key] = Answer(question, list(self.b.trail), screen)
         return screen
+
+    def open_todo(self, screen: Screen, name: str) -> Screen:
+        from lightning.workflows import todo
+        row = next(r for r in todo.build(self.c, dates.today()).rows if r.subject == name)
+        path = row.href.partition("#")[0]
+        return self.b.follow(next(l.href for l in screen.links if l.href.startswith(path)), name)
+
+    def note_todo(self, key: str) -> None:
+        """What waits on him now: To do, the one list (the Overview shows only its first row)."""
+        page, trail = self.b.page, list(self.b.trail)
+        self.notes[key] = self.b.open("/todo")
+        self.b.page, self.b.trail = page, trail
 
     # -------------------------------------------------------------- things he does
     def account(self, name: str, kind: str, balance: str, when: str = "1/7", bank: str = "") -> Screen:
@@ -354,8 +366,9 @@ def _first_evening(o: Mohab) -> None:
     o.notes["review"] = b.click("See every row")
     # Halfway through he leaves to check something, then comes back to the review from the Overview.
     o.ask("import_waiting", "I left the import half done. Does Lightning remember it?")
+    o.note_todo("import_todo")
     o.notes["import_again"] = b.go("Transactions", "Accounts", "CIB Payroll", "Import statement")
-    b.go("Imported activity needs a decision")
+    o.open_todo(b.open("/todo"), "cib-jul-sep.csv")
     b.click("See every row")
     review = b.page.form("ready rows")
     # Rows like the register: he answers each row's own wells. Rows share an imported name, so he answers the
@@ -415,6 +428,7 @@ def _first_evening(o: Mohab) -> None:
         o.notes["prices_saved"] = o.prices(when, typed)
 
     o.ask("position", "How much do I have, and how much of it is really mine?")
+    o.note_todo("position_todo")
     o.ask("moms_money", "How much of Mom's money am I holding?", "Transactions", "Held for others")
 
     # The plan: a budget from his own spending, an emergency fund, his bills and the car loan.
@@ -459,7 +473,7 @@ def _confirm_payday_proposal(o: Mohab) -> None:
     o.b.submit({}, button="Confirm this month’s plan")                # one step
     assert o.c.db.scalar("SELECT count(*) FROM cash_funding") > 0 and o.c.funding.enabled
     assert not o.b.go("Budget").shows("Salary arrived")               # planned: the step is gone
-    assert not o.b.go("Needs you").shows("Salary received")           # confirming reviews it
+    assert not o.b.open("/todo").shows("Salary arrived")           # confirming reviews it
     # He changes his mind: the one action is undone from the page's history, and the rest of the year is as before.
     o.b.open("/payday")
     o.b.submit({}, button="Undo")
@@ -474,12 +488,14 @@ def _live_the_year(o: Mohab) -> None:
     # ============================================================== October: the first live month
     o.on("2026-10-06")
     o.ask("needs_you", "It's the 6th. What needs me today?")
+    o.note_todo("due_todo")
     before = o.answers["needs_you"].figure("What you own")
     o.receive_salary("ACME Egypt")
     _confirm_payday_proposal(o)
     o.pay_from_overview("Landlord")
     o.pay_from_overview("Car loan")
     o.ask("paid_from_overview", "Did paying from the Overview move my money?")
+    o.note_todo("paid_todo")
     o.ask("upcoming", "Rent and the car are paid. What is still to pay in October, and on which days?",
           "Cash planning", "Upcoming")
     o.notes["what_you_own_before_paying"] = before
@@ -521,6 +537,7 @@ def _live_the_year(o: Mohab) -> None:
     o.ask("work", "Did ACME pay back my work Uber?", "Spending")
     o.ask("bonus", "Where did my bonus go?")
     o.ask("early_salary", "January's salary came on the 24th. Does Needs you notice and offer to link it?")
+    o.note_todo("early_salary_todo")
 
     # ============================================================== January: no pay arrives; a yearly bill
     o.on("2027-01-31")
@@ -544,7 +561,7 @@ def _live_the_year(o: Mohab) -> None:
     o.ask("raise_after", "Is the plan at 50,000 now?", "Cash planning", "Recurring")
     # Needs you notices the raise is not in his average yet; he keeps his plan and saves the 5,000.
     # NF-12AL3: Needs you counts what changed in the plan; the changes themselves are on Budget's card.
-    o.ask_needs("income_up", "My pay went up. What should my plan do with it?", "Budget and saving", "Look at them", "Choose")
+    o.ask_needs("income_up", "My pay went up. What should my plan do with it?", "Budget", "Choose")
     o.notes["raise_saved"] = b.submit({}, button="Save it")
     o.ask("raise_target", "Did my savings target go up?", "Safety", "Limits")
 
@@ -572,7 +589,7 @@ def _live_the_year(o: Mohab) -> None:
     o.enter("THNDR", "2027-04-21", "CIB Payroll", "", "-7,100")
     o.ask("sale", "What did I make on the COMI I sold?", "Investments", "COMI")
     # The phone installments started this month, on top of the car: the plan still says 2,500 for loans.
-    o.ask_needs("loans_planned", "Does my plan cover both loans?", "Budget and saving", "Look at them")
+    o.ask_needs("loans_planned", "Does my plan cover both loans?", "Budget")
     b.click("Change the plan")
     o.notes["loans_replanned"] = o.plan_category("Loan payments", "4,500")
     o.ask("loans_planned_after", "And now?")
@@ -587,18 +604,18 @@ def _live_the_year(o: Mohab) -> None:
     # can; he sets the 60,000 aside.
     b.go("Safety", "Reserves")
     b.submit({"name": "New laptop", "target": "60,000", "due_date": "2027-06-30"}, button="Add reserve")
-    o.ask_needs("laptop", "Can I have a 60,000 laptop by the end of June?", "Cash and goals")
+    o.ask_needs("laptop", "Can I have a 60,000 laptop by the end of June?")
     b.go("Safety", "Reserves")
     screen = b.open("/plan/reserves?edit=all")
     o.notes["laptop_set_aside"] = b.submit({"allocated": "60,000"}, action=screen.action_after("New laptop", "/allocate"))
-    o.ask_needs("laptop_after", "And once the money is set aside?", "Cash and goals")
+    o.ask_needs("laptop_after", "And once the money is set aside?")
     o.on("2027-06-30")
     o.month("2027-06", salary="50,000", rent="13,200")
     o.ask("rent", "My rent went up to 13,200. Does the plan know?", "Cash planning", "Recurring")
     if b.page.shows("Use 13,200 from now on"):
         b.submit({}, button="Use 13,200 from now on")
     o.ask("rent_after", "And now?", "Cash planning", "Recurring")
-    o.ask_needs("rent_planned", "Does my budget know the rent went up?", "Budget and saving", "Look at them")
+    o.ask_needs("rent_planned", "Does my budget know the rent went up?", "Budget")
     b.click("Change the plan")
     o.notes["rent_replanned"] = o.plan_category("Housing & rent", "13,200")
     o.ask("rent_planned_after", "And now?")
@@ -607,7 +624,7 @@ def _live_the_year(o: Mohab) -> None:
     o.on("2027-07-31")
     o.month("2027-07", salary="50,000", rent="13,200")
     # The new model is out in the autumn: he lets the laptop goal go and its 60,000 is free again.
-    o.ask_needs("laptop_late", "The laptop's date has passed. What now?", "Cash and goals")
+    o.ask_needs("laptop_late", "The laptop's date has passed. What now?")
     screen = b.go("Safety", "Reserves")
     o.notes["laptop_done"] = b.submit({}, action=screen.action_after("New laptop", o.LET_GOAL_GO))
     b.go("Safety", "Reserves")
@@ -708,11 +725,8 @@ def _a_gameya(o: Mohab) -> None:
          "funding_account_id": Choose("CIB Payroll"), "payout_account_id": Choose("CIB Payroll")}, button="Save terms")
     o.notes["gameya_first"] = b.submit(button="Record instalment")       # prefilled: 2027-07-05, 2,000, CIB Payroll
     o.notes["gameya_second"] = b.submit(button="Record instalment")      # 2027-08-05
-    o.ask_needs("gameya_due", "Is a gam'eya instalment waiting for me?", "Bills and payments")
-    o.notes["gameya_page"] = b.click("Gam'eya instalment due")
-    if b.page.path.startswith("/needs-you/"):
-        o.notes["gameya_group"] = b.page
-        o.notes["gameya_page"] = b.click("Gam'eya instalment due")
+    o.ask_needs("gameya_due", "Is a gam'eya instalment waiting for me?")
+    o.notes["gameya_page"] = o.open_todo(b.page, "Office gam'eya")
     o.notes["gameya_third"] = b.submit(button="Record instalment")       # 2027-09-05, his turn's month
     o.notes["gameya_payout"] = b.submit(button="Record payout")          # 20,000 on 2027-09-05
     o.ask("gameya_after", "What am I worth now, and what do I owe the circle?")
@@ -800,6 +814,7 @@ def _the_feedback_round(o: Mohab) -> None:
     b.go()
     o.answers["all_time"] = Answer("What is my savings rate over all time?", ["/", "All time"],
                                    b.submit({}, button="All time"))
+    o.note_todo("all_time_todo")
     o.answers["past_month"] = Answer("What did October 2026 look like?", ["/", "Custom 2026-10-01 to 2026-10-31"],
                                      o.period("", "2026-10-01", "2026-10-31"))
     o.on("2027-09-30")   # opening Lightning again forgets the period he picked
@@ -819,7 +834,7 @@ def _the_feedback_round(o: Mohab) -> None:
     o.notes["bulk_done"] = b.submit({"txn_ids": talabat, "category_id": Choose("Food & groceries"),
                                      "back": found.path}, action="/transactions/bulk-category")
     # Talabat is food now, so Food runs over its plan every month; Needs you offers room from Shopping.
-    o.ask_needs("food_over", "Food is over its plan every month now. What can I do?", "Budget and saving", "Look at them")
+    o.ask_needs("food_over", "Food is over its plan every month now. What can I do?", "Budget")
     o.notes["move_popup"] = b.click("Move it")
     o.notes["moved"] = b.submit({}, button="Move it")
     o.ask("food_over_after", "And now?")
@@ -1026,19 +1041,18 @@ def test_adding_an_investment_confirms_it_by_name(mohab):
 
 
 def test_needs_you_lists_the_bills_that_are_due(mohab):
-    answer = mohab.answers["needs_you"]
-    assert answer.shows("Bill due: Landlord", "Loan payment due: Car loan")
+    due = mohab.notes["due_todo"]
+    assert due.shows("Landlord", "Car loan", "Pay")
 
 
 def test_paying_from_the_overview_moves_net_worth_only_by_the_salary(mohab):
     before = mohab.answers["needs_you"].figure("Net worth Excludes money held for others")
     after = mohab.answers["paid_from_overview"].figure("Net worth Excludes money held for others")
     assert after - before == D("45000")  # rent and the loan were already owed
-    paid = mohab.answers["paid_from_overview"]
-    assert not paid.shows("Bill due: Landlord")
-    assert not paid.shows("Loan payment due: Car loan")
+    paid = mohab.notes["paid_todo"]
+    assert not paid.shows("Landlord") and not paid.shows("Car loan")
     # Confirming those payments does not dismiss independent certificate receipt decisions.
-    assert paid.shows("interest payments to match")
+    assert paid.shows("interest arrived")
 
 
 def test_a_mistake_is_fixed_in_place_and_a_double_entry_deleted(mohab):
@@ -1112,7 +1126,7 @@ def test_an_early_payday_is_suggested_and_settles_once_confirmed(mohab):
 
 
 def test_salary_paid_early_is_offered_for_linking_not_counted_twice(mohab):  # 7K
-    assert mohab.answers["early_salary"].shows("ACME Egypt arrived early")
+    assert mohab.notes["early_salary_todo"].shows("ACME Egypt", "arrived early")
 
 
 def test_a_yearly_bill_is_spread_over_the_months_left(mohab):
@@ -1152,7 +1166,7 @@ def test_financial_health_says_the_early_paid_january_in_words(mohab):
 def test_needs_you_offers_the_raise_to_the_plan(mohab):
     # Recurring says 50,000 and his average still 45,000: plan with it, save the difference, or wait.
     offer = mohab.answers["income_up"]
-    assert route(mohab, "income_up") == ["/", "/needs-you/budget", "/budget", "/budget/raise"]
+    assert route(mohab, "income_up") == ["/", "/todo", "/budget", "/budget/raise"]
     assert offer.shows("Recurring expects 50,000 EGP a month; your average is 45,000",
                        "What should the plan do with 5,000 EGP more a month?",
                        "Most you can plan becomes 36,313 EGP; your 20% target stays",
@@ -1207,12 +1221,14 @@ def test_safe_to_spend_keeps_the_rest_of_the_savings_target(mohab, monkeypatch):
 
 def test_a_goal_the_plan_cannot_reach_says_when_and_what_else_works(mohab):
     answer = mohab.answers["laptop"]
-    assert answer.shows("New laptop will not be ready by its date Due 2027-06-30 · it needs 30,000 EGP a month and "
+    assert answer.shows("New laptop", "30,000 · a month", "Set aside")      # why, behind its "?" (never a block of text)
+    why = html.unescape(re.search(r'New laptop.{0,200}?data-tip="([^"]+)"', answer.screen.html, re.S).group(1))
+    assert why == answer.screen.said("Due 2027-06-30 · it needs 30,000 EGP a month and "
                         "your plan leaves 23,250 for it. Setting aside 23,250 a month, it is ready in July 2027. "
                         "Set aside 60,000 of your 338,923 free cash now, or give it a later date.")
     assert mohab.notes["laptop_set_aside"].shows("Updated cash assigned to New laptop.")
-    assert not mohab.answers["laptop_after"].shows("New laptop will not be ready")
-    assert mohab.answers["laptop_late"].shows("New laptop is past its date Due 2027-06-30 · 60,000 EGP still set aside.")
+    assert not mohab.answers["laptop_after"].shows("30,000 · a month")
+    assert mohab.answers["laptop_late"].shows("New laptop", "60,000 · past its date")
     assert mohab.notes["laptop_done"].shows("Completed New laptop; its assigned cash is free again.")
 
 
@@ -1376,7 +1392,7 @@ def _review_choices(screen: Screen, prefix: str) -> list[str]:
 
 def test_leaving_an_import_keeps_it_waiting_on_the_overview(mohab):
     assert route(mohab, "import_waiting") == ["/"]
-    assert mohab.answers["import_waiting"].shows("Imported activity needs a decision", "cib-jul-sep.csv")
+    assert mohab.notes["import_todo"].shows("cib-jul-sep.csv", "rows wait", "Finish")
 
 
 def test_import_csv_leads_back_to_the_waiting_import(mohab):
@@ -1436,8 +1452,8 @@ def test_an_emergency_target_above_his_cash_is_flagged(mohab):
 
 def test_old_prices_are_flagged_and_fresh_ones_are_not(mohab):
     # Honest numbers: a year on, his fund, shares and gold still carry September 2026 prices.
-    assert mohab.answers["all_time"].shows("Prices are out of date", "Update prices")
-    assert not mohab.answers["position"].shows("Prices are out of date")   # priced the same evening
+    assert mohab.notes["all_time_todo"].shows("Prices", "out of date", "Update")
+    assert not mohab.notes["position_todo"].shows("out of date")   # priced the same evening
 
 
 def test_the_savings_rate_for_all_time(mohab):
@@ -1756,13 +1772,9 @@ def test_dollars_he_bought_show_their_cost_value_and_spread(mohab):
 # ------------------------------------------------------------------ gam'eya (savings circle)
 def test_a_gameya_third_instalment_waits_under_needs_you_once(mohab):
     answer = mohab.answers["gameya_due"]
-    assert answer.shows("Gam'eya instalment due: Office gam'eya")
-    decision = mohab.notes.get("gameya_group", answer.screen)
-    assert decision.shows("1 instalment · 2,000 EGP · first due 2027-09-05")
-    needs_you = answer.screen.html
-    if 'aria-labelledby="needs-heading"' in needs_you:
-        needs_you = needs_you.split('aria-labelledby="needs-heading"', 1)[1].split("</section>", 1)[0]
-    assert html.unescape(needs_you).count("Gam'eya instalment due") == 1  # one decision row (guideline 3.33, A09)
+    assert answer.shows("Office gam'eya", "2,000 · due 2027-09-05")
+    from_todo = [l for l in answer.screen.links if l.href.startswith("/gameya/") and "record-instalment" in l.href]
+    assert len(from_todo) == 1  # one decision row (guideline 3.33, A09)
     assert mohab.notes["gameya_terms"].shows("Gam'eya terms saved", "Nothing was posted")
     assert mohab.notes["gameya_page"].shows("Instalment 3 of 10", "2 of 10")
 

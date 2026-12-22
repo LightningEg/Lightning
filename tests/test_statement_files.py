@@ -81,7 +81,7 @@ def test_cib_text_pdf_reads_posting_dates_debit_credit_and_references():
 def test_pdf_rejects_unreadable_unsupported_and_unreconciled_content():
     with pytest.raises(ValidationError,match='no readable text'):read_cib_pdf(pdf(),'EGP')
     with pytest.raises(ValidationError,match='not supported'):read_cib_pdf(pdf(['Some other bank']),'EGP')
-    with pytest.raises(ValidationError,match='do not reconcile'):read_cib_pdf(pdf(cib_lines(bad_balance=True)),'EGP')
+    with pytest.raises(ValidationError,match='do not add up'):read_cib_pdf(pdf(cib_lines(bad_balance=True)),'EGP')
     with pytest.raises(ValidationError,match='currency'):read_cib_pdf(pdf(cib_lines()),'USD')
     with pytest.raises(ValidationError,match='20 pages'):read_cib_pdf(pdf(pages=21),'EGP')
 

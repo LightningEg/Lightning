@@ -1,19 +1,23 @@
-"""Home's To do (IV-3AY6, IV-11E, guideline C04.4, C11.1): the actions waiting on the person, one row each with its
-figure and one verb, in the order a failed data check, late or due-soon bill (on payday, the payday row first), catch-up, to sort, weekly check, prices, then the
+"""To do, the one list on the phone and the PC (IV-3AY6, IV-11E, guideline C04.4, C11.1; IV-11AR): the actions waiting on the person, one row each with its
+figure and one verb, in the order a failed data check, late or due-soon bill (on payday, the payday row first), catch-up, to sort, recorded twice, prices, then the
 rest. Bills come from the one bill state (planning/bill_state.py); everything else from the review inbox, one row per
 item, read from the item's glance."""
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import date
+import re
+from dataclasses import dataclass, replace
+from datetime import date, timedelta
 from decimal import Decimal
 
-from lightning.planning.salary_day import review_identity
+from lightning.core.dates import parse_date
+from lightning.planning import bill_state
 from lightning.planning.bill_state import BillRow, BillState, CatchUp
-from lightning.workflows.review import consequence_of, group_of
+from lightning.planning.salary_day import review_identity
+from lightning.transactions.duplicates import possible_duplicates
+from lightning.workflows.review import ReviewInbox, consequence_of, group_of
 
-ORDER = ("check", "bill", "payday", "catch_up", "sort", "weekly", "prices", "other")  # a figure that is wrong first (NF-2AJ)
-PAYDAY_ORDER = ("check", "payday", "bill", "catch_up", "sort", "weekly", "prices", "other")  # income arrived today or yesterday (C13)
+ORDER = ("check", "bill", "payday", "catch_up", "sort", "duplicate", "prices", "other")  # a figure that is wrong first (NF-2AJ)
+PAYDAY_ORDER = ("check", "payday", "bill", "catch_up", "sort", "duplicate", "prices", "other")  # income arrived today or yesterday (C13)
 GROUPS = ("review", "suggestion")  # IV-11P: Needs review first, Suggestions below
 
 
@@ -34,15 +38,18 @@ class TodoRow:
     group: str = "review"      # one of GROUPS (IV-11P)
 
     review_id: str = ""
+    why: str = ""              # the reason, behind the row's "?", only when the item works one out
+    currency: str = ""         # the {currency} in ``subject``: one exchange rate settles every account waiting for it
 
     @property
     def key(self):
         # Bill URLs include the due date. Catch-up follows the last entry, not the running day count.
         return self.review_id or review_identity(dict(label=self.subject, href=self.href,
-                                                       source_version=(self.since, self.count, self.amount)))
+                                                       source_version=(self.since, self.count,
+                                                                       None if self.kind == "catch_up" else self.amount)))
 
 
-def split_todos(c, rows):
+def _split(c, rows):
     hidden = set(c.settings.get("phone_hidden_todos").split())
     visible, dismissed = [], []
     for row in rows:
@@ -60,17 +67,49 @@ def _row(kind: str, item: dict) -> TodoRow:
     """An inbox item as one To do row, from its glance (workflows.review.glance); an item without one keeps its label
     and its own action, and "Review" becomes "Open": every row says what happens."""
     identity = item.get("review_id", "")
+    why = item["detail"] if item.get("explains") else ""
     g = item.get("glance")
     if g:
         return TodoRow(kind, g["name"], g["verb"], item["href"], popup=bool(item.get("popup")), amount=g.get("amount"),
-                       count=g.get("n"), since=g.get("sa") or "", when=g.get("when") or "", group=_group(kind, item), review_id=identity)
+                       count=g.get("n"), since=g.get("sa") or "", when=g.get("when") or "", group=_group(kind, item), review_id=identity,
+                       why=why)
     action = item.get("action") or "Open"
     return TodoRow(kind, item["label"], "Open" if action == "Review" else action, item["href"],
-                   popup=bool(item.get("popup")), count=None, group=_group(kind, item), review_id=identity)
+                   popup=bool(item.get("popup")), count=None, group=_group(kind, item), review_id=identity,
+                       why=why)
+
+
+_RATE = re.compile(r"^(.*) — No ([A-Z]{3})/[A-Z]{3} rate within ")
+
+
+def _one_per_rate(rows: list[TodoRow], items: list[dict]) -> list[TodoRow]:
+    """Accounts waiting for the same exchange rate are one row, naming them: one rate settles them all (IV-11AM2)."""
+    names: dict[str, list[str]] = {}
+    out = []
+    for row, item in zip(rows, items):
+        found = _RATE.match(item["detail"]) if item["label"] == "Missing valuation" else None
+        if found is None:
+            out.append(row)
+            continue
+        name, currency = found.groups()
+        if currency not in names:
+            out.append(replace(row, action="Add", currency=currency, when="Needed for {sa}", review_id="",
+                               subject="Add the dollar rate" if currency == "USD" else "Add the {currency} rate"))
+        names.setdefault(currency, []).append(name)
+    return [replace(row, since=", ".join(dict.fromkeys(names[row.currency]))) if row.currency else row for row in out]
+
+
+def _kind(item: dict) -> str:
+    return {"activity": "sort", "prices": "prices", "checks": "check"}.get(group_of(item), "other")
+
+
+def _is_bill(item: dict) -> bool:
+    """The inbox's own bill items: To do reads bills from the one bill state instead."""
+    return item["label"].startswith(("Bill due:", "Loan payment due:"))
 
 
 def todo_rows(c, day: date, bills: list[BillRow], inbox_items: list[dict], away: CatchUp,
-              paid_today: bool = False) -> list[TodoRow]:
+              paid_today: bool = False, duplicates: tuple[TodoRow, ...] = ()) -> list[TodoRow]:
     """Every action waiting, Needs review before Suggestions, most urgent first, one row per thing. The screen shows the
     first three and links to the rest. ``paid_today``: income arrived today or yesterday, the only time the payday row leads (C13)."""
     rows: list[TodoRow] = []
@@ -80,19 +119,80 @@ def todo_rows(c, day: date, bills: list[BillRow], inbox_items: list[dict], away:
             rows.append(TodoRow("bill", p.item.name, "Pay",
                                 f"/plan/items/{p.item.id}/pay?due={p.due_date}&back=%2F", popup=True,
                                 amount=c.planning.amount_in_base(p, p.still_owed, day), days=r.days_until, late=r.late_days))
-    others = [i for i in inbox_items if not i.get("review_only") and not i["label"].startswith(("Bill due:", "Loan payment due:"))]
+    others = [i for i in inbox_items if not _is_bill(i)]
     payday = [i for i in others if i["href"] == "/payday"]
     others = [i for i in others if i["href"] != "/payday"]
     if payday and paid_today:
         rows.append(_row("payday", payday[0]))
     if away.away:
+        stale = [r.payment for r in bills if r.state == BillState.LATE_STALE]
         rows.append(TodoRow("catch_up", "", "Catch up", "/catch-up", days=away.days_since_entry, count=away.stale_bills,
-                            since=away.last_entry or ""))
-    for item in others:
-        kind = "weekly" if item["href"] == "/review" else {"activity": "sort", "prices": "prices", "checks": "check"}.get(group_of(item), "other")
-        rows.append(_row(kind, item))
+                            since=away.last_entry or "", amount=c.planning.still_owed_in_base(stale, day) if stale else None))
+    rows.extend(_one_per_rate([_row(_kind(item), item) for item in others], others))
+    rows.extend(duplicates)
     # C13: on payday "Salary arrived · Plan it" is the first row; only a figure that is wrong comes before it (NF-2AJ),
     # since a wrong figure would make the plan wrong too. Bills follow it, earliest first.
     order = PAYDAY_ORDER if paid_today else ORDER
     # stable: bills earliest first, the rest in the inbox's order
     return sorted(rows, key=lambda r: (GROUPS.index(r.group), order.index(r.kind)))
+
+
+@dataclass(frozen=True)
+class TodoList:
+    """What every screen shows and counts: the rows waiting, and the ones the person hid."""
+    rows: tuple[TodoRow, ...]
+    dismissed: tuple[TodoRow, ...]
+
+
+DUPLICATE_DAYS = 90  # not money
+
+
+def _duplicates(c, day: date) -> tuple[TodoRow, ...]:
+    """A payment that may be recorded twice, one row a pair, opening the two side by side."""
+    rows = []
+    for keep_id, drop_id in possible_duplicates(c, day - timedelta(days=DUPLICATE_DAYS), day):  # not money
+        keep, drop = c.transactions.get(keep_id), c.transactions.get(drop_id)
+        rows.append(TodoRow("duplicate", keep.counterparty or drop.counterparty or keep.description or "A payment", "Compare",
+                            f"/transactions/merge?keep={keep_id}&drop={drop_id}", popup=True,
+                            amount=abs(c.transactions.summarize(keep).amount), when="recorded twice?"))
+    return tuple(rows)
+
+
+def build(c, day: date) -> TodoList:
+    """The one list. Home, To do, One by one, Activity, Money and the PC's Overview all read this."""
+    items = ReviewInbox(c).items(day, include_handled=True)
+    active = [item for item in items if item.get("review_state", "active") == "active"]
+    bills = bill_state.unpaid_bills(c.planning, day, bill_state.SOON_DAYS)
+    last_income = bill_state.last_income_date(c.planning, day)
+    paid_today = bool(last_income and (day - parse_date(last_income)).days <= 1)  # not money: income arrived today or yesterday
+    rows, dismissed = _split(c, todo_rows(c, day, bills, active, bill_state.catch_up(c, day, bills), paid_today,
+                                          _duplicates(c, day)))
+    # Marked as reviewed or snoozed before there was one list: hidden here too, with the same way back.
+    handled = [_row(_kind(item), item) for item in items
+               if item.get("review_state", "active") != "active" and not _is_bill(item) and item["href"] != "/payday"]
+    return TodoList(tuple(rows), tuple([*dismissed, *handled]))
+
+
+def count(c, day: date) -> int:
+    """The one count, for a page that only links here."""
+    try:
+        return len(build(c, day).rows)
+    except ValueError:  # history the inbox cannot read yet (free cash unknown): the page still opens, without the count
+        return 0
+
+
+def set_dismissed(c, day: date, key: str, dismiss: bool) -> None:
+    """Save only current reminder IDs, without marking a bill paid or undoing an import."""
+    with c.db.transaction(undo_label="To do"):
+        shown = build(c, day)
+        hidden = set(c.settings.get("phone_hidden_todos").split()) & {row.key for row in shown.dismissed}
+        if dismiss and any(row.key == key for row in shown.rows):
+            hidden.add(key)
+        elif not dismiss and key in hidden:
+            hidden.remove(key)
+        elif not dismiss and any(row.key == key for row in shown.dismissed):
+            ReviewInbox(c).decide(key, "restore", day)
+            return
+        else:
+            return
+        c.settings.set("phone_hidden_todos", " ".join(sorted(hidden)))

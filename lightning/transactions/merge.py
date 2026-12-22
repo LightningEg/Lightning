@@ -38,7 +38,7 @@ class MergeService:
         with self.db.transaction(undo_label="Merge duplicate transactions"):
             current = self.preview(keep_id, drop_id)
             if current.fingerprint != fingerprint:
-                raise ValidationError("These transactions changed after the preview. Review the merge again.")
+                raise ValidationError("These entries changed. Check them again before merging.")
             keep, drop = current.keep, current.drop
             keep_id, drop_id = keep.id, drop.id
             self._preserve_header_and_categories(keep, drop)
@@ -118,7 +118,7 @@ class MergeService:
             if table not in ALLOWED_DEPENDENCIES:
                 for col in columns:
                     if self.db.scalar(f'SELECT 1 FROM "{table}" WHERE "{col}"=? LIMIT 1', (drop_id,)):
-                        raise ValidationError("This transaction has linked records that cannot be moved safely.")
+                        raise ValidationError("Other entries are linked to this one. Unlink them first.")
 
     def _check_link_collisions(self, keep_id, drop_id):
         linked = int(self.db.scalar("SELECT COALESCE(SUM(amount_e6),0) FROM reserve_transaction_links "
@@ -128,7 +128,7 @@ class MergeService:
                                          "WHERE transaction_id=? AND effect='OUTFLOW' AND owner_id IS NULL",
                                          (keep_id,)) or 0)
             if linked > capacity:
-                raise ValidationError("Reserve links exceed this expense. Resolve those links before merging.")
+                raise ValidationError("The goals linked to these entries add up to more than the expense. Unlink one first.")
         if self.db.scalar(
             "SELECT 1 FROM bank_import_rows d JOIN bank_import_rows k ON k.batch_id=d.batch_id "
             "AND k.account_id=d.account_id WHERE d.transaction_id=? AND k.transaction_id=? "
@@ -141,7 +141,7 @@ class MergeService:
         if self.db.scalar(
             "SELECT 1 FROM reserve_transaction_links d JOIN reserve_transaction_links k ON k.reserve_id=d.reserve_id "
             "WHERE d.transaction_id=? AND k.transaction_id=? LIMIT 1", (drop_id, keep_id)):
-            raise ValidationError("Both transactions are linked to the same reserve. Resolve those links first.")
+            raise ValidationError("Both entries are linked to the same goal. Unlink one first.")
 
     def _fingerprint(self, keep_id, drop_id):
         tables = ["transactions", "ledger_entries", "bank_import_rows", "planned_payments",

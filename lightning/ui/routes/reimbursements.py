@@ -116,7 +116,7 @@ async def confirm_pair(request: Request, claim_id: int):
                           if pair["claim_id"] == claim_id and pair["receipt_id"] == receipt_id
                           and pair["amount"] == value), None)
         if candidate is None:
-            raise ValidationError("This suggested pair changed. Review the receipts again.")
+            raise ValidationError("These two entries changed. Check them again.")
         with settled_save(request, container(request)):
             c.reimbursements.link_receipt(claim_id, receipt_id, amount)
     except (ValueError, LightningError) as exc:

@@ -66,14 +66,19 @@ def test_unclaimed_same_category_pair_is_suggested_without_creating_money_or_cla
     )
 
 
-def test_phone_only_prompts_for_explicit_claims(c, payments):
-    from lightning.ui.phone.screens.todo import build
+def test_money_back_waits_on_to_do_until_it_is_linked(c, payments):
+    """IV-11AR: the phone hid it until a claim existed while the PC counted it; the one list counts it on both."""
+    from lightning.workflows.todo import build
 
-    receipt(c, payments)
+    incoming = receipt(c, payments)
     day = date(2026, 10, 6)
-    assert not any(r.href.endswith("#suggested-pairs") for r in build(c, day).rows)
-    c.reimbursements.create_claim(payments[2].id, "1200")
-    assert any(r.href.endswith("#suggested-pairs") for r in build(c, day).rows)
+    waiting = lambda: [r for r in build(c, day).rows if r.href.endswith("#suggested-pairs")]
+    (row,) = waiting()
+    assert (row.subject, row.action, row.count) == ("Money back", "Link", 1)
+    claim = c.reimbursements.create_claim(payments[2].id, "1200")
+    assert len(waiting()) == 1
+    c.reimbursements.link_receipt(claim["id"], incoming.id, Decimal("1200"))
+    assert not waiting()
 
 
 def test_partial_receipts_leave_remainder_and_annotation_can_be_undone(c, payments):
@@ -236,7 +241,7 @@ def test_changed_suggestion_is_refused_before_linking(c, payments):
             f"/reimbursements/{claim['id']}/pair",
             data={"receipt_id": incoming.id, "amount": str(pair["amount"])},
         )
-        assert response.status_code == 400 and "suggested pair changed" in response.text
+        assert response.status_code == 400 and "two entries changed" in response.text
     assert not c.reimbursements.list_claims()[0]["receipts"]
 
 

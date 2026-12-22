@@ -818,6 +818,11 @@ async def confirm(request: Request, account_id: int, batch_id: int):
         return _render_review(request, c, account_id, batch, rows, summary=c.bank_imports.summary(batch_id),
                               form=form, error="Category suggestions changed. Review them again before posting.",
                               status_code=409)
+    if not decisions and any(row["_status"] == "REVIEW" for row in rows):
+        # IV-11AP: nothing is answered yet, so nothing is saved: say so instead of "0 posted" with an Undo.
+        _keep_typed(form, rows)
+        return _render_review(request, c, account_id, batch, rows, summary=c.bank_imports.summary(batch_id),
+                              form=form, error="No row is ready yet. Answer one first.", status_code=400)
     try:
         with settled_save(request, c):
             count = c.bank_imports.confirm(batch_id, decisions)

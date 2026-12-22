@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 PAGES = ("/", "/budget", "/plan", "/plan/recurring", "/plan/loans", "/plan/reserves", "/investments", "/investments/prices",
          "/accounts", "/accounts/1", "/transactions", "/birdview/expenses", "/financial-health", "/categories",
-         "/counterparties", "/settings", "/money-from-others", "/checks", "/activity", "/needs-you", "/review",
+         "/counterparties", "/settings", "/money-from-others", "/checks", "/activity", "/todo",
          "/search?q=a", "/payday", "/zakat", "/reimbursements", "/spending/compare", "/reports")
 PHONE_PAGES = ("/", "/budget", "/add/bills", "/activity", "/money", "/money/accounts", "/investments", "/plan")
 

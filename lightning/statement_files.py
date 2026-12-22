@@ -222,7 +222,7 @@ def read_cib_pdf(data: bytes, currency: str) -> bytes:
         def reconciles(items):
             return all(abs(b['balance']-a['balance']-b['amount']) <= Decimal('0.01') for a,b in zip(items,items[1:]))
         if len(rows)>1 and not (reconciles(rows) or reconciles(list(reversed(rows)))):
-            raise ValidationError("The PDF balances do not reconcile with its extracted rows. Convert it to CSV and review every amount.", 'file')
+            raise ValidationError("The amounts read from this PDF do not add up to its balance. Use your bank's Excel or CSV file instead.", 'file')
         output = [['Date','Amount','Counterparty','Notes','Reference']]
         for row in rows:
             description=row['description']

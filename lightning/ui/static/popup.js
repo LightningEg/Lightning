@@ -213,6 +213,12 @@ function initPopup() {
     const counterparty = form.querySelector('[name="counterparty"]');
     const known = form.querySelector("datalist");
     let filled = "";
+    // IV-11AP: a press on Save (or Enter) also ends typing the payee. What is on screen is what is saved then: the sheet
+    // must not reopen for another account under the finger and swallow the press.
+    let saving = false;
+    form.addEventListener("pointerdown", (event) => { saving = Boolean(event.target.closest('button[type="submit"], button:not([type])')); });
+    form.addEventListener("keydown", (event) => { if (event.key === "Enter" && !event.defaultPrevented) saving = true; });
+    form.addEventListener("input", () => { saving = false; });
     counterparty?.addEventListener("change", () => {
       if (!category || category.disabled || !known || (category.value && category.value !== filled)) return;
       const typed = counterparty.value.trim().toLocaleLowerCase();
@@ -220,7 +226,7 @@ function initPopup() {
       const usualAccount = match?.dataset.account || "";
       const accountChip = form.querySelector("[data-account-chip]");
       const wanted = match?.dataset.category || "";
-      if (usualAccount && accountChip && accountChip.value !== usualAccount && [...accountChip.options].some((o) => o.value === usualAccount)) {
+      if (!saving && usualAccount && accountChip && accountChip.value !== usualAccount && [...accountChip.options].some((o) => o.value === usualAccount)) {
         // The payee's usual account (3 of its last 5): the sheet reopens for it, with what was typed carried over.
         const want = wanted && [...category.options].some((item) => item.value === wanted && !item.hidden) ? wanted : "";
         if (want) category.value = want;

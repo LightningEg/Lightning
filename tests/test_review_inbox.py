@@ -53,7 +53,7 @@ def test_a_voided_uncategorized_payment_needs_nothing(c, setup):
     assert not any("no category" in label for label in _labels(ReviewInbox(c).items(today())))
 
 
-def test_the_overview_lists_the_whole_inbox_in_needs_you(c, setup):
+def test_the_overview_and_to_do_count_the_whole_inbox(c, setup):
     accounts, _ = setup
     client = TestClient(create_app(c))
     assert '<section class="needs"' not in client.get("/").text  # nothing to show: no row at all (A09)
@@ -62,21 +62,9 @@ def test_the_overview_lists_the_whole_inbox_in_needs_you(c, setup):
     c.transactions.record_outflow("2026-10-02", accounts["cib"].id, "40", spent.id, allow_system_category=True)
     c.bank_imports.stage(accounts["cib"].id, "cib-oct.csv", b"Date,Counterparty,Amount\n2026-10-03,Shop,-5\n")
     page = client.get("/").text
-    assert "Needs you" in page
-    # Feedback ticket 84: one row per kind of decision; this kind has two, so it opens its own page.
-    assert "Activity to sort out · 2" in page and 'href="/needs-you/activity"' in page
-    assert "Imported activity needs a decision, 1 payment has no category" in page
-    group = client.get("/needs-you/activity").text
-    assert "Imported activity needs a decision" in group and "cib-oct.csv · 1 row waits" in group
-    assert "1 payment has no category" in group and "Sort them out" in group
-
-
-def test_a_kind_of_decision_with_one_item_leads_straight_to_it(c, setup):
-    accounts, _ = setup
-    c.bank_imports.stage(accounts["cib"].id, "cib-oct.csv", b"Date,Counterparty,Amount\n2026-10-03,Shop,-5\n")
-    page = TestClient(create_app(c)).get("/").text
-    assert "Imported activity needs a decision</b>" in page and "Finish the import" in page
-    assert "/needs-you/activity" not in page and "Activity to sort out" not in page
+    listed = client.get("/todo").text
+    assert "cib-oct.csv" in listed and "1 row waits" in listed and "No category" in listed and "40 · 1 payment" in listed
+    assert f"To do <span>· {listed.count('class=\"todo-what\"')}</span>" in page   # the Overview's strip: the same count
 
 
 def test_inbox_groups_follow_the_link_of_each_item():

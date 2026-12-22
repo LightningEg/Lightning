@@ -18,7 +18,8 @@ from lightning.planning import bill_state
 from lightning.planning.domain import PlanKind
 from lightning.transactions.domain import DocType
 from lightning.workflows.review import ReviewInbox
-from lightning.workflows.todo import TodoRow, split_todos, todo_rows
+from lightning.workflows import todo
+from lightning.workflows.todo import TodoRow
 
 TODO_SHOWN = 3
 
@@ -162,13 +163,12 @@ def _first_run(c, steps: tuple) -> bool:
 
 def build(c, day: date, profile_name: str = "") -> HomeScreen:
     inbox = ReviewInbox(c)
-    items = inbox.items(day)
+    inbox.items(day)
     forecast = inbox.forecast
     bills = bill_state.open_bills(c.planning, day, bill_state.SOON_DAYS)
     away = bill_state.catch_up(c, day, bills)
-    last_income = bill_state.last_income_date(c.planning, day)
-    paid_today = bool(last_income and (day - parse_date(last_income)).days <= 1)  # not money: income arrived today or yesterday
-    rows, dismissed = split_todos(c, todo_rows(c, day, bills, items, away, paid_today))
+    listed = todo.build(c, day)
+    rows, dismissed = listed.rows, listed.dismissed
     safe = forecast.safe_to_spend
     until = forecast.next_income_date or ""
     month = month_of(day)

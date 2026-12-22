@@ -243,7 +243,7 @@ def test_ui_requires_explicit_uncategorized_choice(c, setup):
         f"counterparty_{row_id}": "", f"category_{row_id}": "", f"date_{row_id}": "2026-09-22",
         f"amount_{row_id}": "-14"
     }, follow_redirects=False)
-    assert response.status_code == 200 and "Some rows still need review" in response.text
+    assert response.status_code == 400 and "No row is ready yet. Answer one first." in response.text   # IV-11AP
     assert c.db.scalar("SELECT COUNT(*) FROM transactions WHERE source='IMPORT'") == 0
     response = client.post(f"/accounts/{account_id}/import/{batch_id}/confirm", data={
         f"counterparty_{row_id}": "", f"category_{row_id}": "__uncategorized__"})

@@ -86,7 +86,7 @@ def record(c, account, values: dict):
             ticker_row = next((row for row in catalog_instruments() if row["ticker"].casefold() == ticker.casefold()
                                and (not wanted_mic or (row.get("mic") or "").upper() == wanted_mic.upper())), None)
             if ticker_row is None:
-                raise ValidationError("That instrument is not in the local catalogue. Search and choose a result.",
+                raise ValidationError("Lightning does not know that investment. Search for it and choose a result.",
                                       "instrument")
             asset = catalog_asset(c.assets.investments(), ticker_row)
             if asset is None:

@@ -38,7 +38,7 @@ def test_stale_action_replay_refuses_external_edit_without_partial_undo(c, setup
     group = c.undo.available()["undo"]
     c.db.execute("UPDATE transactions SET notes='changed outside history' WHERE id=?", (txn.id,))
 
-    with pytest.raises(ValidationError, match="changed since it was saved"):
+    with pytest.raises(ValidationError, match="changed after you saved it"):
         c.undo.replay(expected_id=group["id"])
     assert c.db.scalar("SELECT status FROM transactions WHERE id=?", (txn.id,)) == "POSTED"
     assert c.reporting.account_balance(account_id) < 50_000

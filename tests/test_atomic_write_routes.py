@@ -17,7 +17,7 @@ OTHER_BOUNDARIES = {
     "planning": {"not_recurring"},  # Suggestion visibility, a single settings write.
     "dashboard": {"add_demo_household", "add_sample_2026", "add_sample_story", "needs_you_state"},
     "settings": {"ask_ai", "prepare_ai_analysis", "backup_now", "start_fresh", "save_privacy", "update_action", "buy_theme", "link_profile"},  # Exports, dedicated file workflows, the display preference, the update buttons, Play's purchase sheet (the licence is saved when Settings settles it) and linking the profile on the website (nothing saved here) (no undo group, no settlement, no ledger write).
-    "weekly": {"complete", "dismiss"},  # Review preferences never settle a financial issue.
+    "todo": {"visibility", "keep_the_pair"},  # Hiding a row and answering a pair are preferences; neither settles anything.
 }
 
 # Both upload endpoints finish reading the request before delegating to this synchronous

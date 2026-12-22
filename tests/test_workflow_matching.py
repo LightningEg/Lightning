@@ -129,7 +129,7 @@ def test_refund_does_not_match_an_outgoing_bill(c, setup):
     payment = c.planning.payments(item, "2026-10-05", date(2026, 10, 6))[0]
 
     assert c.planning.candidates(payment, date(2026, 10, 6)) == []
-    with pytest.raises(ValidationError, match="posted, owned transaction"):
+    with pytest.raises(ValidationError, match="your own payments from this account"):
         c.planning.mark_paid(item_id, "2026-10-05", refund.id)
 
 

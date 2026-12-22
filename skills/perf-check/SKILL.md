@@ -37,7 +37,7 @@ Measure first, change the one worst thing, measure again. Never read a service f
 | --- | --- | --- | --- | --- |
 | `/` | 90 | 308 | 25x the planning payments read (360 ms with ten more years, 8,494 rows) | none |
 | `/plan/reserves` | 61 | 145 | 25x the planning payments read | none |
-| `/needs-you` | 62 | 203 | 25x the planning payments read (255 ms with ten more years) | none |
+| `/todo` (was `/needs-you`) | 62 | 203 | 25x the planning payments read (255 ms with ten more years) | none |
 
 On the phone (`--phone`) Home is 213 queries, Money 302, Investments 185, Activity 210. These are measurements, not ideas: re-measure before acting.
 
