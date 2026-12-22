@@ -54,7 +54,9 @@ def test_forecast_converts_upcoming_native_bills_without_using_future_fx(c, monk
     c.db.execute("INSERT INTO fx_rates(base,quote,date,rate_e6,source,created_at) VALUES ('USD','EGP','2026-10-01',90000000,'MANUAL','2026-09-30T12:00:00')")
     assert c.planning.amount_in_base(item, Decimal('10'), date(2026, 10, 5)) == Decimal('500')
     forecast = c.forecaster.forecast(date(2026, 9, 30))
-    assert next(row for row in forecast.months if row.month == '2026-10').commitments == Decimal('500')
+    # A dollar account's bill is paid from money kept apart (owner, 2026-12-22): shown at today's rate, outside commitments.
+    october = next(row for row in forecast.months if row.month == '2026-10')
+    assert (october.commitments, october.kept_apart_bills) == (Decimal('0'), Decimal('500'))
 
 
 def test_missing_scheduled_fx_gives_a_recoverable_setup_page(c, monkeypatch):

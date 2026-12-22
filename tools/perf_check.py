@@ -103,25 +103,27 @@ def main() -> int:
                     "VALUES (?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)", ((name, normalize(name)) for name in names))
             pages = ["/search?q=store", "/search?q=food", "/search?q=150", "/search?q=احمد",
                      "/search?q=store&" + ("fragment=1" if args.phone else "format=json")]
-        client = TestClient(app, base_url="http://127.0.0.1")
         worst = 0
-        print(f"{'page':26}{'warm ms':>8}{'queries':>9}  most repeated query")
-        for page in pages:
-            client.get(page)
-            counts.clear()
-            start = time.perf_counter()
-            reply = client.get(page)
-            ms = (time.perf_counter() - start) * 1000
-            if args.statement_rows and page.endswith("?rows=all"):
-                more = re.search(r'data-more-url="([^"]+)" data-next="(\d+)"', reply.text)
-                if more:
-                    pages.append(f"{more[1]}?start={more[2]}")
-            total = sum(counts.values())
-            top = counts.most_common(1)
-            flag = "  <-- slow" if ms > args.slow or total > args.queries else ""
-            worst += bool(flag)
-            note = f"{top[0][1]}x {top[0][0]}" if top else ""
-            print(f"{page:26}{ms:8.0f}{total:9}  {note[:70]}{flag}" + ("" if reply.status_code == 200 else f"  HTTP {reply.status_code}"))
+        # Entered as a context, every request runs on one thread, as the app's own server does. Without it each
+        # request opened a new database connection, and every page looked about 20 ms slower than it is.
+        with TestClient(app, base_url="http://127.0.0.1") as client:
+            print(f"{'page':26}{'warm ms':>8}{'queries':>9}  most repeated query")
+            for page in pages:
+                client.get(page)
+                counts.clear()
+                start = time.perf_counter()
+                reply = client.get(page)
+                ms = (time.perf_counter() - start) * 1000
+                if args.statement_rows and page.endswith("?rows=all"):
+                    more = re.search(r'data-more-url="([^"]+)" data-next="(\d+)"', reply.text)
+                    if more:
+                        pages.append(f"{more[1]}?start={more[2]}")
+                total = sum(counts.values())
+                top = counts.most_common(1)
+                flag = "  <-- slow" if ms > args.slow or total > args.queries else ""
+                worst += bool(flag)
+                note = f"{top[0][1]}x {top[0][0]}" if top else ""
+                print(f"{page:26}{ms:8.0f}{total:9}  {note[:70]}{flag}" + ("" if reply.status_code == 200 else f"  HTTP {reply.status_code}"))
         return 1 if worst else 0
 
 

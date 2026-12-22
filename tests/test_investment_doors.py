@@ -81,9 +81,10 @@ def test_certificate_door_opens_the_cd_portfolio_on_the_way(client, c):
     r = client.post("/investments/certificate", data={"bank": "NBE"})
     assert r.status_code in (302, 303), r.text[:300]
     cd = next(a for a in c.accounts.list() if a.account_type.value == "DEPOSIT" and a.name == "NBE CD")
-    assert r.headers["location"].startswith(f"/accounts/{cd.id}")
+    assert r.headers["location"].startswith(f"/deposits/{cd.id}?add=1")  # the page that holds the form
     again = client.get("/investments/certificate")
-    assert again.status_code in (302, 303) and again.headers["location"].startswith("/accounts/")
+    assert again.status_code in (302, 303) and again.headers["location"] == f"/deposits/{cd.id}?add=1#buy-certificate"
+    assert 'id="buy-certificate" style="margin-top:16px" open' in client.get(again.headers["location"]).text
 
 
 def test_gold_bars_and_coins_are_rows_of_the_item_table_at_the_karat_price(client, c, setup):

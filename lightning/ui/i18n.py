@@ -1609,7 +1609,9 @@ ARABIC_UI = {
     'Bill reserve updated.': 'اتحدّث ربط الفاتورة بالمبلغ المحجوز.',
     'Saved for this bill: {amount} {currency} in {name}.': 'محجوز للفاتورة دي: {amount} {currency} في {name}.',
     'Bill cash already set aside': 'مبلغ الفواتير المحجوز بالفعل',
+    'Bills paid from money kept apart': 'فواتير بتتدفع من الفلوس المحجوزة على جنب',
     'Bills and loan payments from Free cash': 'الفواتير وأقساط القروض من النقدية المتاحة',
+    '{amount} paid from money kept apart': '{amount} بتتدفع من الفلوس المحجوزة على جنب',
     '{amount} already covered by reserves': '{amount} مغطاة بالفعل من المبالغ المحجوزة',
     'Choose an active project reserve.': 'اختيار مبلغ محجوز نشط لهدف.',
     'Choose an active bill or subscription.': 'اختيار فاتورة أو اشتراك نشط.',
@@ -2325,6 +2327,7 @@ ARABIC_UI = {
     'Tick a category to leave it out of the budget, its averages and the forecast.': 'علّم على الفئة عشان تطلّعها من الميزانية ومتوسطاتها والتوقع.',
     'The same as': 'زي',
     # IV-12Q4: Recurring
+    '{amount} a month': '{amount} في الشهر',
     'About {amount} a month': 'حوالي {amount} في الشهر',
     # IV-12Q3: Change limit, Fill this month, Carryover
     'Spent this month': 'المصروف الشهر ده',
@@ -4775,10 +4778,19 @@ def translate_template(text: str, locale: str = "en") -> str:
     return ARABIC_UI.get(str(text), str(text)) if locale == "ar" else str(text)
 
 
+def _one_of(template: str, values: dict) -> str:
+    """English for a count of one: "{n} days" with n=1 reads "1 day", wherever the sentence is written."""
+    ones = {key for key, value in values.items() if value == 1 or value == "1"}
+    if not ones:
+        return template
+    return _COUNT_NOUN.sub(lambda m: "{%s} %s%s" % (m.group(1), m.group(2), _SINGULARS[m.group(3)])
+                           if m.group(1) in ones else m.group(0), template)
+
+
 def translate(text: str, locale: str = "en", **values: object) -> str:
     value = str(text)
     if locale != "ar":
-        return value.format(**values) if values else value
+        return _one_of(value, values).format(**values) if values else value
     counts = dict(values)
     if values:  # a system name passed in (an asset class, a category) is shown in Arabic; a typed name has no entry
         values = {k: _translate_text(v) if isinstance(v, str) else v for k, v in values.items()}

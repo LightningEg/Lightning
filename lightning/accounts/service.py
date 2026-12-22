@@ -12,7 +12,7 @@ from dataclasses import replace
 
 from lightning.assets.service import AssetService
 from lightning.core.codes import validate_account_code
-from lightning.core.dates import fmt_date, parse_date, today
+from lightning.core.dates import entry_date, fmt_date, today
 from lightning.core.errors import ConflictError, NotFoundError, ValidationError
 from lightning.core.memo import in_request, request_cached
 from lightning.database.connection import Database
@@ -288,7 +288,7 @@ class AccountService:
     # -- helpers -----------------------------------------------------------
     @staticmethod
     def _start(value: str) -> str:
-        day = parse_date(value, "opening_date")
+        day = entry_date(value, "opening_date")
         if day > today():
             raise ValidationError("An account cannot start in the future.", "opening_date")
         return fmt_date(day)

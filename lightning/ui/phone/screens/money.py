@@ -28,7 +28,7 @@ SPEND_FROM = ("BANK", "CASH", "CASH_AT_HAND")   # IV-11R (r50 F4): the accounts 
 FAMILIES = (("cash", "Cash"), ("deposits", "Deposits"), ("gold", "Gold"), ("equity", "Stocks"), ("other", "Other"))
 FAMILY_OF_TONE = {"cash": "cash", "deposits": "deposits", "money-market": "deposits", "fixed-income": "deposits",
                   "gold": "gold", "gold-fund": "gold", "equity": "equity", "equity-fund": "equity",
-                  "other": "other", "other-fund": "other"}
+                  "property": "other", "other": "other", "other-fund": "other"}
 
 
 @dataclass(frozen=True)

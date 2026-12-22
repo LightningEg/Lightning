@@ -116,11 +116,13 @@ class ReconciliationService:
             category = self.categories.get_by_code(CASH_EXCESS_CATEGORY if result.is_cash else EXCESS_CATEGORY)
             return self.transactions.record_inflow(through, account_id, result.difference, category.id,
                                                    counterparty=ADJUSTMENT, notes=notes,
-                                                   allow_system_category=result.is_cash)
+                                                   allow_system_category=result.is_cash,
+                                                allow_archived_category=True)
         category = self.categories.get_by_code(CASH_SHORTFALL_CATEGORY if result.is_cash else SHORTFALL_CATEGORY)
         return self.transactions.record_outflow(through, account_id, -result.difference, category.id,
                                                 counterparty=ADJUSTMENT, notes=notes,
-                                                allow_system_category=result.is_cash)
+                                                allow_system_category=result.is_cash,
+                                                allow_archived_category=True)
 
     @staticmethod
     def parse_bank_balance(value: str) -> Decimal:

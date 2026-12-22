@@ -323,9 +323,11 @@ def decode_csv(data: bytes) -> tuple[list[str], list[dict[str, str]]]:
 def staged_amount(row: dict) -> Decimal:
     """A staged row's Amount as a number (zero when it does not read), the figure its review group adds up."""
     try:
-        return Decimal(str(row.get("Amount", "")).replace(",", "").replace("−", "-"))
+        value = Decimal(str(row.get("Amount", "")).replace(",", "").replace("−", "-"))
     except (InvalidOperation, ValueError):
         return ZERO
+    # "nan" and "1e400" read as numbers, and no page can print them
+    return value if value.is_finite() and value.adjusted() < 18 else ZERO
 
 
 def staged_total(rows) -> Decimal:
