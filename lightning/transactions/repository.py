@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
+from decimal import Decimal
 
 from lightning.core.balances import running_balances
 from lightning.core.dates import now_iso
