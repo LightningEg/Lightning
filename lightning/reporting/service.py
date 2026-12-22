@@ -849,9 +849,20 @@ class ReportingService:
                              posted: bool = False) -> list[Group]:
         """Spending rolled up to a tree depth (1 = Personal/Work, 2 = Food, Transport, ...), on its effective date;
         ``posted`` counts it on the day money moved, for a chart that ends at Net flow."""
-        start, end = self._day(date_from), self._day(date_to)
+        return self._rolled_up(self.q.category_totals(self._day(date_from), self._day(date_to), personal=True, posted=posted), depth)
+
+    def spending_by_category_by_month(self, date_from: date | str, date_to: date | str, depth: int = 2) -> dict[str, list[Group]]:
+        """spending_by_category of each month (yyyy-mm) of the period, the end months clipped to it; months with
+        nothing are left out. One read for a period of any length."""
+        months: dict[str, list[dict]] = {}
+        for row in self.q.category_totals_by_date(self._day(date_from), self._day(date_to), 7, personal=True):
+            months.setdefault(row["key"], []).append(row)
+        return {key: self._rolled_up(rows, depth) for key, rows in months.items()}
+
+    def _rolled_up(self, rows: list[dict], depth: int) -> list[Group]:
+        """Category totals added up at a tree depth, largest first."""
         groups: dict[str, Group] = {}
-        for row in self.q.category_totals(start, end, personal=True, posted=posted):
+        for row in rows:
             cat = self.categories.get(row["category_id"])
             money_in, money_out = flow_of(row["effect"], from_e6(row["total"]), cat)
             if money_in:
@@ -872,7 +883,10 @@ class ReportingService:
     def _spending(self, date_from, date_to) -> list[dict]:
         """Spending lines (positive = spent; a refund in an expense category is negative), the same
         lines that make up spending_by_category."""
-        start, end = self._day(date_from), self._day(date_to)
+        return self._spending_between(self._day(date_from), self._day(date_to))
+
+    @request_cached
+    def _spending_between(self, start: str, end: str) -> list[dict]:
         out = []
         for row in self.q.spending_lines(start, end):
             money_in, money_out = flow_of(row["effect"], from_e6(row["amount"]), self.categories.get(row["category_id"]))
