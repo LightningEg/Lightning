@@ -34,8 +34,8 @@
       "logoVariant": "on-dark"
     },
     "ground": {
-      "texture": "snow",
-      "textureStrength": "rich",
+      "texture": "none",
+      "textureStrength": "subtle",
       "artwork": "none",
       "vignette": "soft",
       "ambient": "none",

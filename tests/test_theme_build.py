@@ -209,7 +209,8 @@ class ThemeBuildTests(unittest.TestCase):
 
     def test_christmas_dresses_the_season_and_leaves_the_money_alone(self):
         """Christmas (Google Play product christmas; owner, 2026-12-04/05): a garland that twinkles as its one motion, a red bow
-        on the lead card, snow at night and a cookie tree by day. Its accent is candle gold at night and Nile by day,
+        over the lead card's edge, its lights and snow in the Nile scene and nothing behind the reading (owner, 2026-12-22).
+        Its accent is candle gold at night and Nile by day,
         never green (green means money in, A03), and its festive red lives only in drawings."""
         contract = json.loads((builder.SOURCE / 'slots.json').read_text())
         day, day_parts = builder.load(builder.SOURCE / 'christmas.json')
@@ -229,7 +230,8 @@ class ThemeBuildTests(unittest.TestCase):
             self.assertNotIn('ornament', {v for slot, spec in contract['slots'].items() if slot != 'palette'
                                           for k, v in parts[slot].items() if k in spec.get('paint', [])})
         self.assertEqual((night_parts['palette']['accent'], day_parts['palette']['accent']), ('#E9C46A', '#0A2442'))
-        self.assertEqual((night_parts['ground']['texture'], day_parts['ground']['artwork']), ('snow', 'cookie-tree'))
+        for parts in (day_parts, night_parts):  # the tree and the snow ran behind the page's words
+            self.assertEqual((parts['ground']['texture'], parts['ground']['artwork']), ('none', 'none'))
         # the bow is a sticker on the card's edge, clear of every reading: shown whole, and not mixed into the text's ground
         self.assertEqual(builder.artwork_alpha('ribbon-bow'), 100)
         p = night_parts['palette']
@@ -241,6 +243,29 @@ class ThemeBuildTests(unittest.TestCase):
         materials = (builder.STATIC / 'theme-materials.css').read_text()
         self.assertIn('html[data-m-hero-artwork="ribbon-bow"]', materials)
         self.assertIn('@keyframes m-twinkle { from { opacity: .15; } to { opacity: .7; } }', materials)
+        # the garland hangs in front of the PC header band's landscape; as the bar's own background it never showed
+        self.assertIn('html[data-m-header-finish="garland"] .main > .topbar > .topbar-main::before {', materials)
+        self.assertNotIn('html[data-m-header-finish="garland"] .main > .topbar {', materials)
+        # pine and candlelight are the drawing's own colours, one set per side, and never a part's
+        self.assertIn(builder.NATURAL['dark']['pine'][1:], css.split('--m-header-frieze: ')[1].split(';\n')[0])
+        self.assertFalse({c for side in builder.NATURAL.values() for k, c in side.items() if k.startswith('pine')}
+                         & (set(day_parts['palette'].values()) | set(night_parts['palette'].values())))
+
+    def test_the_season_in_the_nile_scene_is_hidden_until_a_theme_shows_it(self):
+        """Owner, 2026-12-22: Christmas dresses the scene (a star on the pyramid, lights on the palms). The drawing ships in
+        the page, so every other theme must keep it hidden, and it keeps clear of the PC's controls and the phone's date."""
+        scene = (ROOT / 'lightning/ui/templates/partials/welcome_scene.html').read_text()
+        self.assertEqual(scene.count('display="none"'), 2)  # the sky's dressing and the boat's lantern
+        materials = (builder.STATIC / 'theme-materials.css').read_text()
+        self.assertEqual(materials.count('.season { display: inline; }'), 1)
+        self.assertIn('html[data-m-header-finish="garland"] :is(.pc-welcome-scene, .phone-welcome-scene) .season { display: inline; }', materials)
+        self.assertIn('.phone-welcome-scene .season-wide { display: none; }', materials)
+        self.assertNotIn('.season', materials[materials.index('@media (prefers-reduced-motion: reduce)'):])  # it never moves
+
+    def test_opened_rows_sit_on_their_card_in_every_theme(self):
+        """2026-12-22: Bills due opened white on white on every dark theme."""
+        surfaces = (builder.STATIC / 'theme-surfaces.css').read_text()
+        self.assertIn('.main .overview-disclosure-body { background: transparent; }', surfaces)
 
     def test_rejects_unreadable_card_and_button(self):
         for part, key, value in [('cards', 'surface', 'text'), ('controls', 'label', 'accent')]:

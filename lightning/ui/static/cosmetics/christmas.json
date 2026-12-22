@@ -35,7 +35,7 @@
     "ground": {
       "texture": "none",
       "textureStrength": "subtle",
-      "artwork": "cookie-tree",
+      "artwork": "none",
       "vignette": "none",
       "ambient": "none",
       "equip": "unveil"
