@@ -44,8 +44,7 @@
 {% block content %}
 {% if import_waiting %}<div class="compact-list">{% for w in import_waiting %}<a class="compact-row import-waiting" href="/accounts/{{ w.account_id }}/import/{{ w.batch_id }}"><span>{{ w.file_name }}<small>{{ 'Continue import ({n} left)'|tr(locale, n=w.waiting) }}</small></span><b>{{ 'Continue the review'|tr(locale) }} ›</b></a>{% endfor %}</div>{% endif %}
 {% set selecting = request.query_params.get('select') %}{% set picked = request.query_params.get('pick', '') %}
-{# IV-11AL3: what a property is and cost waits behind one row until it is filled in. #}
-{% if asset and asset.details %}{% include 'partials/asset_details.html' %}{% elif asset %}{% from "phone/partials/sheet.html" import sheet with context %}<div class="phone-rows phone-section">{% set row %}<span>{{ 'What it is and what you paid'|tr(locale) }}<small>{{ 'Not filled in yet'|tr(locale) }}</small></span><b>{{ chevron() }}</b>{% endset %}{% call sheet('What it is and what you paid'|tr(locale), row) %}{% include 'partials/asset_details.html' %}{% endcall %}</div>{% endif %}
+{% if asset %}{% include 'phone/partials/asset_details.html' %}{% endif %}
 {% if account and account.account_type.value == 'OTHER_ASSET' %}<details class="phone-period-sheet phone-reg-views" id="phone-value"><summary class="phone-period-now" aria-label="{{ 'Update value'|tr(locale) }}"></summary><div class="phone-period-panel" role="dialog" aria-label="{{ 'Update value'|tr(locale) }}"><span class="phone-grabber" aria-hidden="true"></span><h2 class="phone-sheet-title" id="estimated-value">{{ 'Update value'|tr(locale) }}</h2>
 <form method="post" action="/accounts/{{ account.id }}/value" class="phone-form"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
 <div class="field"><label for="value-date">{{ 'As of'|tr(locale) }}</label><input id="value-date" name="date" value="{{ today }}" type="date" required></div>

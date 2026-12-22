@@ -1,29 +1,35 @@
 {# Link the sections (NF-7T): rows that open the page where each linked thing lives. One partial for PC and phone. #}
-{% macro link_row(href, title, sub='', figure='', tone='') -%}
-{% if href %}<a class="{{ 'phone-row' if phone_mode() else 'compact-row' }} linked-row" href="{{ href }}">{% else %}<div class="{{ 'phone-row' if phone_mode() else 'compact-row' }} linked-row">{% endif %}<span><span class="linked-name">{{ title }}</span>{% if sub %}<small>{{ sub }}</small>{% endif %}</span>{% if figure %}<b class="num {{ tone }}">{{ figure }}</b>{% endif %}{% if href %}</a>{% else %}</div>{% endif %}
+{% from "partials/rows.html" import row_icon %}
+{% macro link_row(href, title, sub='', figure='', tone='', icon='') -%}
+{% if href %}<a class="{{ 'phone-row' if phone_mode() else 'compact-row' }} linked-row" href="{{ href }}">{% else %}<div class="{{ 'phone-row' if phone_mode() else 'compact-row' }} linked-row">{% endif %}{% if icon and phone_mode() %}{{ row_icon(icon) }}{% endif %}<span><span class="linked-name">{{ title }}</span>{% if sub %}<small>{{ sub }}</small>{% endif %}</span>{% if figure %}<b class="num {{ tone }}">{{ figure }}</b>{% endif %}{% if icon and href and phone_mode() %}<b>{{ chevron() }}</b>{% endif %}{% if href %}</a>{% else %}</div>{% endif %}
 {%- endmacro %}
 
-{# 7T1: everything one transaction touched. `t` is LinkedSections.transaction. #}
+{# 7T1: everything one transaction touched. `t` is LinkedSections.transaction. The phone draws the rows alone, under its
+   own Linked to header (IV-11AO1). #}
+{% macro touched_rows(t, txn, base) -%}
+  {% for impact in t.budget %}{{ link_row('/budget?month=' ~ impact.month ~ '#category-plan', impact.name, 'Budget · {month}'|tr(locale, month=impact.month),
+      ('{amt} left'|tr(locale, amt=impact.remaining|money(False, 0)) if impact.remaining is not none else ('Inside {name} · {amt} left'|tr(locale, name=impact.covered_by, amt=impact.covered_remaining|money(False, 0)) if impact.covered_by else ('No limit' if phone_mode() else 'No covering limit')|tr(locale))),
+      'neg' if impact.remaining is not none and impact.remaining < 0 else '', icon='pie') }}{% endfor %}
+  {% for link in t.settled %}{{ link_row(link.href, link.name, '{kind} · due {date}'|tr(locale, kind=({'BILL':'Bill','SUBSCRIPTION':'Subscription','INCOME':'Income','LOAN':'Loan'}[link.kind])|tr(locale), date=link.due_date), link.status|capitalize|tr(locale), icon='calendar') }}{% endfor %}
+  {% for link in t.interest %}{{ link_row('/deposits/' ~ link.account_id, link.name, 'Certificate interest · {date}'|tr(locale, date=link.event_date), link.amount|money, icon='invest') }}{% endfor %}
+  {% for link in t.reserves %}<div class="{{ 'phone-row' if phone_mode() else 'compact-row' }} linked-row">{% if phone_mode() %}{{ row_icon('shield') }}{% endif %}<span><a class="linked-name" href="/reserves/{{ link.reserve_id }}/payments">{{ link.name }}</a><small>{{ 'Paid from this reserve'|tr(locale) }} · {{ link.amount|money }} {{ base }}</small></span>
+    {% if not request.state.read_only|default(false) %}<form method="post" action="/transactions/{{ txn.id }}/reserve"><input type="hidden" name="reserve_id" value="{{ link.reserve_id }}"><input type="hidden" name="action" value="unlink"><button class="btn small">{{ 'Remove link'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endif %}</div>{% endfor %}
+  {% for back in t.reserve_back %}{{ link_row('/reserves/' ~ back.reserve_id ~ '/payments', back.name, 'Went back to this reserve'|tr(locale), back.amount|money, icon='shield') }}{% endfor %}
+  {% for claim in t.claims %}{% if claim.role == 'expense' %}{{ link_row('/reimbursements', ('Reimbursement from {name}'|tr(locale, name=claim.payer_name) if claim.payer_name else 'Reimbursement claim'|tr(locale)),
+      'Claimed {amt} · received {amt2}'|tr(locale, amt=claim.expected|money, amt2=claim.received|money),
+      ('{amt} still owed'|tr(locale, amt=claim.outstanding|money) if claim.outstanding else 'Paid back'|tr(locale)), icon='people') }}
+    {% else %}{{ link_row('/reimbursements', 'Pays back a claim'|tr(locale), claim.payer_name or '', claim.received|money, icon='people') }}{% endif %}{% endfor %}
+  {% for source in t.sources %}{{ link_row('/accounts/' ~ source.account_id ~ '/import/' ~ source.batch_id, ('From SMS'|tr(locale) if source.sms else source.file_name),
+      'Row {n}'|tr(locale, n=source.row_number) ~ (' · ' ~ source.bank_reference if source.bank_reference else ''), source.status|capitalize|tr(locale), icon='file') }}{% endfor %}
+  {% if t.rule %}{{ link_row('/rules/' ~ t.rule.id ~ '/edit', t.rule.when, 'The rule that files it'|tr(locale), icon='edit') }}{% endif %}
+  {% for tag in t.tags %}{{ link_row('/tags/' ~ tag|urlencode, '#' ~ tag, 'Tag totals'|tr(locale), icon='price') }}{% endfor %}
+{%- endmacro %}
+
 {% macro touched_panel(t, txn, base) -%}
 <section class="card linked-panel" aria-labelledby="touched-title">
   <h2 id="touched-title">{{ 'What this touched'|tr(locale) }}</h2>
   {% if t.count %}<div class="linked-rows">
-  {% for impact in t.budget %}{{ link_row('/budget?month=' ~ impact.month ~ '#category-plan', impact.name, 'Budget · {month}'|tr(locale, month=impact.month),
-      ('{amt} left'|tr(locale, amt=impact.remaining|money(False, 0)) if impact.remaining is not none else ('Inside {name} · {amt} left'|tr(locale, name=impact.covered_by, amt=impact.covered_remaining|money(False, 0)) if impact.covered_by else 'No covering limit'|tr(locale))),
-      'neg' if impact.remaining is not none and impact.remaining < 0 else '') }}{% endfor %}
-  {% for link in t.settled %}{{ link_row(link.href, link.name, '{kind} · due {date}'|tr(locale, kind=({'BILL':'Bill','SUBSCRIPTION':'Subscription','INCOME':'Income','LOAN':'Loan'}[link.kind])|tr(locale), date=link.due_date), link.status|capitalize|tr(locale)) }}{% endfor %}
-  {% for link in t.interest %}{{ link_row('/deposits/' ~ link.account_id, link.name, 'Certificate interest · {date}'|tr(locale, date=link.event_date), link.amount|money) }}{% endfor %}
-  {% for link in t.reserves %}<div class="{{ 'phone-row' if phone_mode() else 'compact-row' }} linked-row"><span><a class="linked-name" href="/reserves/{{ link.reserve_id }}/payments">{{ link.name }}</a><small>{{ 'Paid from this reserve'|tr(locale) }} · {{ link.amount|money }} {{ base }}</small></span>
-    {% if not request.state.read_only|default(false) %}<form method="post" action="/transactions/{{ txn.id }}/reserve"><input type="hidden" name="reserve_id" value="{{ link.reserve_id }}"><input type="hidden" name="action" value="unlink"><button class="btn small">{{ 'Remove link'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endif %}</div>{% endfor %}
-  {% for back in t.reserve_back %}{{ link_row('/reserves/' ~ back.reserve_id ~ '/payments', back.name, 'Went back to this reserve'|tr(locale), back.amount|money) }}{% endfor %}
-  {% for claim in t.claims %}{% if claim.role == 'expense' %}{{ link_row('/reimbursements', ('Reimbursement from {name}'|tr(locale, name=claim.payer_name) if claim.payer_name else 'Reimbursement claim'|tr(locale)),
-      'Claimed {amt} · received {amt2}'|tr(locale, amt=claim.expected|money, amt2=claim.received|money),
-      ('{amt} still owed'|tr(locale, amt=claim.outstanding|money) if claim.outstanding else 'Paid back'|tr(locale))) }}
-    {% else %}{{ link_row('/reimbursements', 'Pays back a claim'|tr(locale), claim.payer_name or '', claim.received|money) }}{% endif %}{% endfor %}
-  {% for source in t.sources %}{{ link_row('/accounts/' ~ source.account_id ~ '/import/' ~ source.batch_id, ('From SMS'|tr(locale) if source.sms else source.file_name),
-      'Row {n}'|tr(locale, n=source.row_number) ~ (' · ' ~ source.bank_reference if source.bank_reference else ''), source.status|capitalize|tr(locale)) }}{% endfor %}
-  {% if t.rule %}{{ link_row('/rules/' ~ t.rule.id ~ '/edit', t.rule.when, 'The rule that files it'|tr(locale)) }}{% endif %}
-  {% for tag in t.tags %}{{ link_row('/tags/' ~ tag|urlencode, '#' ~ tag, 'Tag totals'|tr(locale)) }}{% endfor %}
+  {{ touched_rows(t, txn, base) }}
   </div>{% else %}<p class="muted">{{ 'No budget line, bill, reserve, claim or import is linked to this transaction.'|tr(locale) }}</p>{% endif %}
   {% if not txn.is_void and txn.type.value in ('IN', 'OUT') %}<p class="linked-actions">{% if t.reimbursement.create is not none %}<a class="btn small primary" href="/reimbursements?expense_id={{ txn.id }}&amp;expected={{ t.reimbursement.create }}">{{ 'Create claim'|tr(locale) }}</a>{% elif txn.type.value == 'OUT' and not t.claims %}<a class="quiet-link" href="/reimbursements?expense_id={{ txn.id }}">{{ 'Claim reimbursement'|tr(locale) }}</a>{% endif %}{% if t.reimbursement.match %}<a class="btn small" href="/reimbursements?receipt_id={{ txn.id }}">{{ 'Match reimbursement'|tr(locale) }}</a>{% endif %}{% if not t.settled %}<a class="quiet-link" href="/plan/from-transaction/{{ txn.id }}">{{ 'Make a recurring plan'|tr(locale) }}</a>{% endif %}<a class="quiet-link" href="/transactions?select=1&amp;pick={{ txn.id }}">{{ 'Merge duplicate transactions'|tr(locale) }}</a></p>{% endif %}
 </section>
@@ -33,11 +39,15 @@
    context: role 'refund' (link, candidates) or 'purchase' (refunds, room, today). Counted in the purchase's month for
    estimates only; cash keeps the refund's date. #}
 {% macro refund_panel(r, txn, base) -%}
-{% import "partials/estimate_date.html" as dates with context %}
-{% if r %}{% set editable = not request.state.read_only|default(false) %}
-<section class="card linked-panel" id="refund-link" aria-labelledby="refund-title">
+{% if r %}<section class="card linked-panel" id="refund-link" aria-labelledby="refund-title">
+  <h2 id="refund-title">{{ ('This refunds…' if r.role == 'refund' else 'Refunds')|tr(locale) }}</h2>
+  {{ refund_body(r, txn, base) }}
+</section>{% endif %}
+{%- endmacro %}
+
+{% macro refund_body(r, txn, base) -%}
+{% import "partials/estimate_date.html" as dates with context %}{% set editable = not request.state.read_only|default(false) %}
   {% if r.role == 'refund' %}
-  <h2 id="refund-title">{{ 'This refunds…'|tr(locale) }}</h2>
   {% if r.link %}<div class="{{ 'phone-row' if phone_mode() else 'compact-row' }} linked-row"><span><a class="linked-name" href="/transactions/{{ r.link.expense_id }}">{{ r.link.description or r.link.ref }}</a><small>{{ 'Estimate date'|tr(locale) }} · {{ (r.link.estimate_date_override or r.link.automatic_date)|day(locale) }}</small></span><b class="num">{{ r.link.amount|money }}</b>
     {% if editable %}<form method="post" action="/transactions/{{ txn.id }}/refund-link"><input type="hidden" name="action" value="unlink"><button class="btn small">{{ 'Remove link'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endif %}</div>
   {% if editable %}<details class="phone-more"><summary>{{ 'Change estimate date'|tr(locale) }}</summary>
@@ -58,26 +68,29 @@
     <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
   </form>{% endif %}
   {% else %}
-  <h2 id="refund-title">{{ 'Refunds'|tr(locale) }}</h2>
   {% if r.refunds %}<div class="linked-rows">{% for x in r.refunds %}{{ link_row('/transactions/' ~ x.refund_id, x.description or x.ref, 'Returned {date}'|tr(locale, date=x.date|day(locale)), x.amount|money) }}{% endfor %}</div>{% endif %}
   {% if r.room and r.room.left > 0 %}<p class="muted small">{{ '{amt} not returned'|tr(locale, amt=r.room.left|money) }}</p>
   {% if editable and r.room.one_category %}<form method="post" action="/transactions/{{ txn.id }}/refund">
     <div class="field"><label for="refund-date">{{ 'Date'|tr(locale) }}</label><input id="refund-date" type="date" name="date" value="{{ r.today }}" required></div>
     <div class="field"><label for="refund-amount">{{ 'Amount back'|tr(locale) }}</label><input id="refund-amount" type="text" name="amount" inputmode="decimal" value="{{ r.room.left|typed }}" required></div>
     {{ dates.options(none, estimate_date or txn.date) }}
-    <div class="actions"><button class="btn{{ ' phone-save' if phone_mode() }}">{{ 'Record a refund'|tr(locale) }}</button></div>
+    <div class="actions"><button class="btn{{ ' primary phone-save' if phone_mode() }}">{{ 'Record a refund'|tr(locale) }}</button></div>
     <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
   </form>{% elif editable %}<p class="muted small">{{ 'Split across categories: record the refund from its account, then name this purchase on it.'|tr(locale) }}</p>{% endif %}
   {% elif r.refunds %}<p class="muted small">{{ 'Fully returned'|tr(locale) }}</p>{% endif %}
   {% endif %}
-</section>{% endif %}
 {%- endmacro %}
 
 {# The one-tap suggested links (was /activity/{id}): `d` is ActivityReview.summary. #}
 {% macro suggested_links(d, base) -%}
 <section class="card linked-panel" aria-labelledby="suggested-title">
   <h2 id="suggested-title">{{ 'Suggested links'|tr(locale) }}</h2>
-  <p class="muted small">{{ 'Choose any actions that apply. This only changes the category or links this transaction; it does not post cash.'|tr(locale) }}</p>
+  {{ suggested_body(d, base) }}
+</section>
+{%- endmacro %}
+
+{% macro suggested_body(d, base) -%}
+  <p class="muted small">{{ ('This changes only its category or what it is linked to. No money moves.' if phone_mode() else 'Choose any actions that apply. This only changes the category or links this transaction; it does not post cash.')|tr(locale) }}</p>
   <script nonce="{{ request.state.csp_nonce|default('') }}" id="category-catalogue" type="application/json">{{ d.categories|tojson }}</script>
   <form id="activity-review" method="post" action="/activity/{{ d.txn.id }}/apply">
     <input type="hidden" name="fingerprint" value="{{ d.fingerprint }}">
@@ -90,11 +103,10 @@
     {% if d.reserve_choices %}<div class="field"><label for="activity-reserve">{{ 'Assign part to a reserve'|tr(locale) }}</label><select id="activity-reserve" name="reserve_id" data-own-picker>
       <option value="">{{ 'No reserve link'|tr(locale) }}</option>{% for choice in d.reserve_choices %}<option value="{{ choice.id }}">{{ choice.name }} · up to {{ choice.amount|money }} {{ base }}</option>{% endfor %}</select>
     </div><div class="field"><label for="activity-reserve-amount">{{ 'Amount from this reserve'|tr(locale) }}</label><input id="activity-reserve-amount" type="text" name="reserve_amount" inputmode="decimal" placeholder="{{ 'Enter a positive amount'|tr(locale) }}"></div>{% endif %}
-    <div class="actions"><button class="btn primary{{ ' phone-save' if phone_mode() }}">{{ 'Apply selected review'|tr(locale) }}</button></div>
+    <div class="actions"><button class="btn primary{{ ' phone-save' if phone_mode() }}">{{ ('Save' if phone_mode() else 'Apply selected review')|tr(locale) }}</button></div>
     <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
   </form>
-  <p class="muted small">{{ 'Choices are checked again when you apply them. Ambiguous suggestions are never linked automatically.'|tr(locale) }}</p>
-</section>
+  {% if not phone_mode() %}<p class="muted small">{{ 'Choices are checked again when you apply them. Ambiguous suggestions are never linked automatically.'|tr(locale) }}</p>{% endif %}
 {%- endmacro %}
 
 {# 7T3: what depends on an account. `d` is LinkedSections.account; left out when nothing does. #}

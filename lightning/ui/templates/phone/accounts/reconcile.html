@@ -1,52 +1,48 @@
-{% extends "base.html" %}
+{# Adjust balance on the phone (IV-11AL4, IV-11AO2): what Lightning shows, one question about the bank, then what the
+   comparison found and the one thing to do about it. #}
+{% extends "base.html" %}{% set hide_global_error = true %}{# the page prints it itself, once #}
+{% from "partials/rows.html" import row_icon, section_head with context %}
 {% block title %}{{ "Adjust balance"|tr(locale) }} · {{ account.name }}{% endblock %}
-{% block heading %}<div class="acct-title"><h1>{{ "Adjust balance"|tr(locale) }}</h1></div><div class="muted small">{{ account.name }} · {{ through }}</div>{% endblock %}
+{% block heading %}<h1>{{ "Adjust balance"|tr(locale) }}</h1>{% endblock %}
 {% block content %}
-{% if checked_through %}<section class="card phone-card"><h2>{{ 'Checked history'|tr(locale) }}</h2><p>{{ 'Protected through {date}'|tr(locale, date=checked_through) }}</p>
-<form class="phone-form" method="post" action="/accounts/{{ account.id }}/reconcile/unlock"><input type="hidden" name="__session" value="{{ session_token }}"><button class="btn" type="submit">{{ 'Unlock for corrections'|tr(locale) }}</button></form></section>{% endif %}
-<section class="card phone-card reconcile-summary">
-  {# IV-11AL4: what Lightning shows first, so the two figures are compared in reading order. #}
-  <div class="reconcile-figures"><div><span class="muted small">{{ "Lightning shows"|tr(locale) }}</span><b>{{ lightning_balance|money if lightning_balance is not none else '—' }}</b></div></div>
-  <form method="get" action="/accounts/{{ account.id }}/reconcile" class="reconcile-controls">
-    <label>{{ 'Date'|tr(locale) }}<input type="text" placeholder="yyyy-mm-dd" inputmode="numeric" autocomplete="off" data-smart-date name="date" value="{{ through }}" required enterkeyhint="next"></label>
-    <label>{{ "What your bank shows"|tr(locale) }}<input type="text" name="balance" value="{{ balance_input }}" placeholder="e.g. 12,500.00" inputmode="decimal" required enterkeyhint="done"></label>
-    <button class="btn primary phone-save">{{ "Compare"|tr(locale) }}</button>
-  </form>
-  {% if error %}<p class="flash error">{{ error|tr(locale) }}</p>{% endif %}
-  {% if check %}<div class="reconcile-figures">
-    <div><span class="muted small">{{ "Your bank shows"|tr(locale) }}</span><b>{{ check.bank_balance|money }}</b></div>
-    <div><span class="muted small">{{ 'Difference'|tr(locale) }}</span><b class="{{ check.difference|tone }}">{{ check.difference|money(True) }}</b></div>
-  </div>{% endif %}
-</section>
-{% if recent %}<section class="card reconcile-recent" aria-labelledby="recent-rows"><h2 id="recent-rows">{{ 'Latest rows'|tr(locale) }}</h2>
-  {% for r in recent %}<div class="overview-static-row"><span>{{ r.counterparty or r.description or r.type_label }} <small>{{ r.date }}</small></span><b class="{{ r.amount|tone }}">{{ r.amount|money(True, 0) }}</b></div>{% endfor %}
-  <a class="quiet-link" href="/accounts/{{ account.id }}">{{ 'All rows'|tr(locale) }}</a></section>{% endif %}
-{% if check %}<section class="card phone-card reconcile-result">
+{% set in_hand = account.cash_at_hand %}
+{% set rows_url = '/accounts/' ~ account.id ~ '?date_from=' ~ month_start ~ '&date_to=' ~ check.through ~ '&return_to=' ~ ('/accounts/' ~ account.id ~ '/reconcile?date=' ~ check.through ~ '&balance=' ~ balance_input)|urlencode if check else '' %}
+{% if checked_through %}<form class="phone-rows phone-section" method="post" action="/accounts/{{ account.id }}/reconcile/unlock"><input type="hidden" name="__session" value="{{ session_token }}">
+  <div class="phone-row">{{ row_icon('lock', 'good') }}<span>{{ 'Checked history'|tr(locale) }}<small>{{ 'Protected through {date}'|tr(locale, date=checked_through|day(locale)) }}</small></span><button class="row-act" type="submit" aria-label="{{ 'Unlock for corrections'|tr(locale) }}">{{ 'Unlock'|tr(locale) }}</button></div></form>{% endif %}
+{% if error %}<p class="flash error" role="alert">{{ error|tr(locale) }}</p>{% endif %}
+{% if check %}<section class="phone-section check-result" aria-labelledby="check-result">
+  {% if check.matches %}{{ section_head('check-result', 'It matches'|tr(locale), account.name ~ ' · ' ~ check.through|day(locale), 'check') }}
+  {% elif check.adjustable %}{{ section_head('check-result', 'A small difference'|tr(locale), account.name ~ ' · ' ~ check.through|day(locale), 'question') }}
+  {% else %}{{ section_head('check-result', 'Too big to adjust'|tr(locale), account.name ~ ' · ' ~ check.through|day(locale), 'question') }}{% endif %}
+  <dl class="phone-facts"><div><dt>{{ "Your bank shows"|tr(locale) }}</dt><dd><bdi class="fig">{{ check.bank_balance|money }}</bdi></dd></div>
+    {% if not check.matches %}<div><dt>{{ 'Difference'|tr(locale) }}</dt><dd class="{{ check.difference|tone }}"><bdi class="fig">{{ check.difference|money(True) }}</bdi></dd></div>{% endif %}</dl>
   {% if check.matches %}
-  <h2>{{ "It matches"|tr(locale) }}</h2>
-  <p>{{ account.name }} matches your bank on {{ check.through }}.</p>
-  {% if not checked_through or check.through > checked_through %}<form class="phone-form" method="post" action="/accounts/{{ account.id }}/reconcile/close">
-    <input type="hidden" name="__session" value="{{ session_token }}"><input type="hidden" name="date" value="{{ check.through }}"><input type="hidden" name="balance" value="{{ balance_input }}">
-    <p>{{ 'Protect these checked rows from edits and backdated entries. Unlock them here when a correction is needed.'|tr(locale) }}</p>
-    <button class="btn primary" type="submit">{{ 'Confirm checked history'|tr(locale) }}</button>
-  </form>{% endif %}
+  {% if not checked_through or check.through > checked_through %}<p class="phone-note">{{ 'Protect these checked rows from edits and backdated entries. Unlock them here when a correction is needed.'|tr(locale) }}</p>
+  <form class="phone-form" method="post" action="/accounts/{{ account.id }}/reconcile/close"><input type="hidden" name="__session" value="{{ session_token }}"><input type="hidden" name="date" value="{{ check.through }}"><input type="hidden" name="balance" value="{{ balance_input }}">
+    <button class="btn primary phone-save" type="submit">{{ 'Confirm checked history'|tr(locale) }}</button></form>{% endif %}
   {% elif check.adjustable %}
-  <h2>{{ "A small difference"|tr(locale) }}</h2>
-  <p>Lightning is {{ check.difference|abs|money }} {{ account.currency }} {{ 'below' if check.difference > 0 else 'above' }} your bank{% if check.small %}, within the {{ check.limit|money }} that counts as small (1% of the balance, at least 100){% endif %}.</p>
-  <p class="muted small">One balance adjustment on {{ check.through }} makes them match. It is filed under {{ check.filed_under|tr(locale) }}{% if check.is_cash %}, outside your budget, so it does not read as a purchase{% endif %}, and you can edit or delete it later like any row.</p>
-  <form class="phone-form" method="post" action="/accounts/{{ account.id }}/reconcile" class="actions">
-    <input type="hidden" name="date" value="{{ check.through }}"><input type="hidden" name="balance" value="{{ balance_input }}">
-    <button class="btn primary">Post adjustment of {{ check.difference|money(True) }}</button>
-    <a class="btn" href="/accounts/{{ account.id }}?date_from={{ month_start }}&amp;date_to={{ check.through }}&amp;return_to={{ ('/accounts/' ~ account.id ~ '/reconcile?date=' ~ check.through ~ '&balance=' ~ balance_input)|urlencode }}">{{ "Review rows instead"|tr(locale) }}</a>
-  <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
+  <p>{{ ('Lightning is {amount} below your bank' if check.difference > 0 else 'Lightning is {amount} above your bank')|tr(locale, amount=check.difference|abs|money ~ ' ' ~ account.currency) }}{% if check.small %}{{ ', within the {limit} that counts as small (1% of the balance, at least 100)'|tr(locale, limit=check.limit|money) }}{% endif %}.</p>
+  <form class="phone-form" method="post" action="/accounts/{{ account.id }}/reconcile"><input type="hidden" name="__session" value="{{ session_token }}"><input type="hidden" name="date" value="{{ check.through }}"><input type="hidden" name="balance" value="{{ balance_input }}">
+    <button class="btn primary phone-save">{{ 'Post adjustment of {amount}'|tr(locale, amount=check.difference|money(True)) }}</button></form>
+  <a class="btn phone-save" href="{{ rows_url }}">{{ "Review rows instead"|tr(locale) }}</a>
+  <p class="phone-note">{{ 'One entry on that date makes them match, filed under {category}. You can edit or delete it later like any row.'|tr(locale, category=check.filed_under|tr(locale)) }}{% if check.is_cash %} {{ 'It stays outside your budget, so it does not read as a purchase.'|tr(locale) }}{% endif %}</p>
   {% else %}
-  <h2>{{ "Too big to adjust"|tr(locale) }}</h2>
-  <p>Lightning is {{ check.difference|abs|money }} {{ account.currency }} {{ 'below' if check.difference > 0 else 'above' }} your bank, more than the {{ check.limit|money }} that counts as small. A row is probably missing, doubled or mistyped.</p>
-  <div class="actions">
-    <a class="btn primary" href="/accounts/{{ account.id }}?date_from={{ month_start }}&amp;date_to={{ check.through }}&amp;return_to={{ ('/accounts/' ~ account.id ~ '/reconcile?date=' ~ check.through ~ '&balance=' ~ balance_input)|urlencode }}">Review {{ month_start[:7] }} row by row</a>
-    <a class="btn" href="/accounts/{{ account.id }}/import">{{ "Import the statement again"|tr(locale) }}</a>
-  </div>
-  <p class="muted small">{{ "To redo an import, select its rows in the register, delete them, then import the statement again."|tr(locale) }}</p>
+  <p>{{ ('Lightning is {amount} below your bank' if check.difference > 0 else 'Lightning is {amount} above your bank')|tr(locale, amount=check.difference|abs|money ~ ' ' ~ account.currency) }}{{ ', more than the {limit} that counts as small. A row is probably missing, doubled or mistyped.'|tr(locale, limit=check.limit|money) }}</p>
+  <a class="btn primary phone-save" href="{{ rows_url }}">{{ 'Review {month} row by row'|tr(locale, month=month_start[:7]) }}</a>
+  <a class="btn phone-save" href="/accounts/{{ account.id }}/import">{{ "Import the statement again"|tr(locale) }}</a>
+  <p class="phone-note">{{ "To redo an import, select its rows in the register, delete them, then import the statement again."|tr(locale) }}</p>
   {% endif %}
 </section>{% endif %}
+<form method="get" action="/accounts/{{ account.id }}/reconcile" class="form-cards balance-check" aria-labelledby="ask-bank"><section class="phone-section">
+  <h2 id="ask-bank">{{ ('Compare again' if check else 'Does it match what you have?' if in_hand else 'Does it match your bank?')|tr(locale) }}</h2>
+  <p class="phone-note">{{ ('Count your cash and type it here.' if in_hand else 'Open your bank’s app and copy the balance here.')|tr(locale) }}</p>
+  <div class="phone-well"><span>{{ "Lightning shows"|tr(locale) }}</span><b class="fig">{{ lightning_balance|money if lightning_balance is not none else '—' }} <small>{{ account.currency }}</small></b></div>
+  <div class="field"><label for="bank-balance">{{ ('How much do you have?' if in_hand else 'What does your bank show?')|tr(locale) }}</label><input id="bank-balance" type="text" name="balance" class="money-input" value="{{ balance_input }}" placeholder="{{ 'e.g. 12,500'|tr(locale) }}" inputmode="decimal" required enterkeyhint="done"></div>
+  <div class="field"><label for="bank-date">{{ 'On this date'|tr(locale) }}</label><input id="bank-date" type="text" placeholder="yyyy-mm-dd" inputmode="numeric" autocomplete="off" data-smart-date name="date" value="{{ through }}" required enterkeyhint="next"></div>
+  <button class="btn primary phone-save">{{ "Compare"|tr(locale) }}</button>
+  <p class="phone-note is-centered">{{ 'Comparing changes nothing. You decide after you see the difference.'|tr(locale) }}</p>
+</section></form>
+{% if recent %}<section class="phone-section" aria-labelledby="recent-rows">{{ section_head('recent-rows', 'Latest rows'|tr(locale), '', 'clock') }}
+  <div class="phone-rows">{% for r in recent %}<div class="phone-row">{{ row_icon('in' if r.amount > 0 else 'out', 'good' if r.amount > 0 else 'plain') }}<span>{{ r.counterparty or r.description or r.type_label }}<small>{{ r.date }}</small></span><b class="{{ r.amount|tone }}"><bdi class="fig">{{ r.amount|money(True, 0) }}</bdi></b></div>{% endfor %}
+  <a class="phone-row" href="/accounts/{{ account.id }}">{{ row_icon('file', 'plain') }}<span>{{ 'All rows'|tr(locale) }}</span><b>{{ chevron() }}</b></a></div></section>{% endif %}
 {% endblock %}

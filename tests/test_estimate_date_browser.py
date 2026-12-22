@@ -35,6 +35,8 @@ def test_save_and_reset_refund_estimate_date(c, setup, phone):
             panel = page.locator("#refund-link")
             editor = panel.locator("details").filter(has=page.locator('input[name="link_id"]'))
             for day, expected in [("2026-08-15", "2026-08-15"), ("", "2026-09-28")]:
+                if phone and not panel.evaluate("el => el.open"):
+                    panel.locator("summary").first.tap()   # IV-11AO1: It is a refund opens its form
                 if not editor.evaluate("el => el.open"):
                     editor.locator("summary").click()
                 if phone:

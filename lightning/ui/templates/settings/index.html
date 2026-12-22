@@ -62,7 +62,7 @@
   <td class="num" data-label="{{ 'After sale (estimate)'|tr(locale) }}">{{ row.estimate|money }}{% for item in row.locked %}<small class="muted">{{ item.asset }} · {{ item.value|money }} · {{ "not counted until {date}"|tr(locale, date=item.locked_until) }}</small>{% endfor %}</td></tr>{% endfor %}
 </tbody>{% else %}<tbody><tr><td colspan="4">{{ "No investment classes are configured."|tr(locale) }}</td></tr></tbody>{% endfor %}
 </table>{% endblock %}<p class="muted small">{{ 'Leave a kind empty to use its class’s factor. Clear a class to use the 95% default.'|tr(locale) }}</p>
-<details><summary>{{ 'View configured classes and assets'|tr(locale) }}</summary>{% block configured_list %}<table>{% for c in classes %}<tr><td class="indent-{{ c.depth }}">{{ c.name }}</td></tr>{% endfor %}</table><h3>{{ 'Financial assets'|tr(locale) }}</h3><table>{% for a in assets %}<tr><td>{{ a.name }}</td></tr>{% endfor %}</table>{% endblock %}</details></section>
+<details><summary>{{ 'View configured classes and assets'|tr(locale) }}</summary>{% block configured_list %}<table>{% for c in classes %}<tr><td class="indent-{{ c.depth }}">{{ c.name }}</td></tr>{% endfor %}</table><h3>{{ 'Investment list'|tr(locale) }}</h3><table>{% for a in assets %}<tr><td>{{ a.name }}</td></tr>{% endfor %}</table>{% endblock %}</details></section>
 {% elif section=='budget' %}{% include 'settings/budget_section.html' %}
 {% elif section=='financial-health' %}{% include 'settings/financial_health_section.html' %}
 {% elif section=='zakat' %}{% include 'settings/zakat_section.html' %}

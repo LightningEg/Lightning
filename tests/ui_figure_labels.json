@@ -34,7 +34,6 @@
  "templates/phone/reserve_payments.html": 1,
  "templates/phone/rules/form.html": 2,
  "templates/phone/search_results.html": 1,
- "templates/phone/settings/zakat_section.html": 1,
  "templates/phone/tag.html": 3,
  "templates/phone/transactions/detail.html": 2,
  "templates/physical_account.html": 2,

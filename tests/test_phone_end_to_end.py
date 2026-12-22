@@ -75,7 +75,7 @@ def test_plan_rows_wear_their_kind_and_ahead_speaks_plainly(phone):
     assert 'phone-txn-av is-move' in gameya
     loan = html[:html.index("Car loan")].rsplit('<a class="phone-row', 1)[-1]
     assert "phone-txn-av is-out" in loan and "M2 10l10-7 10 7z" in loan
-    assert "your safe to spend</small>" not in html and ">Forecast inputs<" not in html
+    assert "your safe to spend</small>" not in html and ">Forecast gaps<" not in html
 
 
 def test_the_interest_row_fits_two_lines(phone):

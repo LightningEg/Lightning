@@ -94,7 +94,7 @@ SECTIONS: tuple[Section, ...] = (
     Section("investments", "Investments", "investments", (   # What do I hold, and how did it do?
         Tab("holdings", "Holdings", "/investments", _I["holdings"],
             ("=/investments", "/investments/holding", "/investments/new", "/investments/report-detail", "/deposits",
-             "/investments/assets", "/investments/add", "/investments/gold", "/investments/certificate"), gear="/investments/assets", gear_label="Financial assets"),
+             "/investments/assets", "/investments/add", "/investments/gold", "/investments/certificate"), gear="/investments/assets", gear_label="Investment list"),
         Tab("planner", "Planner", "/investments/planner", _I["planner"], ("/investments/planner", "/investments/targets"),
             settings=("targets",), gear="/settings?section=targets", gear_label="Target allocation"),
         Tab("prices", "Prices", "/investments/prices", _I["prices"], ("/investments/prices", "/investments/reevaluations"),

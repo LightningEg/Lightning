@@ -29,7 +29,7 @@
   document.addEventListener("change", (event) => {
     const input = event.target.closest && event.target.closest("input[data-file-pick]");
     const name = input && input.closest(".phone-file-field")?.querySelector("[data-file-name]");
-    if (name) name.textContent = input.files && input.files.length ? input.files[0].name : t("No file chosen");
+    if (name) name.textContent = !input.files?.length ? t("No file chosen") : input.files.length > 1 ? t("{n} files chosen", { n: input.files.length }) : input.files[0].name;
   });
 
   /* A chosen field sends its form (the "another category" picker in a row's sheet). */

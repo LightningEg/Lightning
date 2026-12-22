@@ -1,11 +1,13 @@
-{# Financial assets on the phone (3AY16): one row each, ticker and class under the name; a row opens its edit page. #}
-{% extends "base.html" %}
-{% block title %}Financial assets{% endblock %}
+{# The Investment list on the phone (3AY16; Financial assets until IV-11AO3): what it is for, then one card per kind,
+   ticker and exchange under the name; a row opens its edit page. #}
+{% extends "base.html" %}{% from "partials/rows.html" import section_head, empty_page with context %}
+{% block title %}{{ 'Investment list'|tr(locale) }}{% endblock %}
 {% block phone_back %}<a class="phone-back" href="/investments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Investments'|tr(locale) }}</span></a>{% endblock %}
-{% block heading %}<h1>{{ 'Financial assets'|tr(locale) }}</h1>{% endblock %}
+{% block heading %}<h1>{{ 'Investment list'|tr(locale) }}</h1>{% if groups %}<p class="phone-note">{{ 'The names you pick from when you buy or sell. Tap one to edit it.'|tr(locale) }}</p>{% endif %}{% endblock %}
 {% block content %}
-{% if rows %}<div class="phone-rows">{% for r in rows %}{% set a = r.asset %}
-  <a class="phone-row{{ ' is-muted' if not a.active }}" href="/investments/assets/{{ a.id }}/edit"><span>{{ a.name }}{# IV-11AL2: a symbol only where it trades under one; the app's own code (NBE-3-YEAR-CERTIFICATE-1) says nothing #}<small>{{ [a.ticker if a.exchange, a.exchange, r.class.name|tr(locale) if r.class, 'Hidden'|tr(locale) if not a.active]|select|join(' · ') }}</small></span><b>{{ chevron() }}</b></a>{% endfor %}
-</div>{% else %}<p class="phone-note">{{ "Nothing yet. Add a stock, a fund or gold, or record a trade in a brokerage account."|tr(locale) }}</p>{% endif %}
+{% for g in groups %}<section class="phone-section" aria-labelledby="kind-{{ loop.index }}">{{ section_head('kind-' ~ loop.index, g.title|tr(locale), '', g.icon) }}
+<div class="phone-rows">{% for r in g.rows %}{% set a = r.asset %}
+  <a class="phone-row{{ ' is-muted' if not a.active }}" href="/investments/assets/{{ a.id }}/edit"><span class="row-ic is-plain is-letter" aria-hidden="true">{{ a.name|trim|first|upper }}</span><span>{{ a.name }}{# IV-11AL2: a symbol only where it trades under one; the app's own code (NBE-3-YEAR-CERTIFICATE-1) says nothing #}<small>{{ [a.ticker if a.exchange, a.exchange, r.class.name|tr(locale) if r.class and r.class.name != g.title, 'Hidden'|tr(locale) if not a.active]|select|join(' · ') }}</small></span><b>{{ chevron() }}</b></a>{% endfor %}
+</div></section>{% else %}{{ empty_page('invest', 'Nothing here yet'|tr(locale), "Add a stock, a fund or gold, or record a trade in a brokerage account."|tr(locale)) }}{% endfor %}
 <a class="btn primary phone-save phone-after-list" href="/investments/assets/new">{{ "Add an investment"|tr(locale) }}</a>
 {% endblock %}

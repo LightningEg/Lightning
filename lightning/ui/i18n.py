@@ -1458,7 +1458,6 @@ ARABIC_UI = {
     'Sale factors': 'عوامل التسييل',
     'Financial health limits': 'حدود الصحة المالية',
     'Budget settings': 'إعدادات الميزانية',
-    'Financial assets': 'الأصول المالية',
     'Target allocation': 'التوزيع المستهدف',
     'Price files': 'ملفات الأسعار',
     'Prices today': 'أسعار النهارده',

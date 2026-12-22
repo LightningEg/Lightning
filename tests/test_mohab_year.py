@@ -380,7 +380,7 @@ def _first_evening(o: Mohab) -> None:
     # THNDR: two shares with their fees, then a money market fund he adds himself.
     o.trade("buy", "11/8", "COMI", units="150", total="12,150", fees="35")
     o.trade("buy", "11/8", "FWRY", units="500", total="4,450", fees="18")
-    b.go("Investments", "Financial assets", "Add an investment")  # funds outside the catalogue: Holdings' gear
+    b.go("Investments", "Investment list", "Add an investment")  # funds outside the catalogue: Holdings' gear
     o.notes["new_fund"] = b.submit({"name": "Azimut money market fund", "class_code": Choose("Money Market"),
                                    "symbol": "AZMM"}, button="Save")
     o.trade("buy", "1/9", "Azimut", total="3,000", unit_price="120")

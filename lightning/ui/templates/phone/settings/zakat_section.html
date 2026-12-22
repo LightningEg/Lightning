@@ -1,13 +1,16 @@
-{# Zakat settings on the phone (3AY17): the day, the typed nisab and the two counting choices. #}
-<form method="post" action="/zakat/settings" class="phone-form phone-fields zakat-settings"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
-  <label>{{ 'Zakat day'|tr(locale) }} {% from "phone/partials/tip.html" import tip with context %}{{ tip('The next zakat day is 354 days after this one: it follows the lunar year.'|tr(locale)) }}<input id="zakat-day" name="zakat_day" type="date" value="{{ zakat_settings.zakat_day or '' }}"></label>
-  <label>{{ 'Nisab you type'|tr(locale) }} ({{ base }})<input id="zakat-nisab" name="typed_nisab" inputmode="decimal" value="{{ zakat_settings.typed_nisab or '' }}" placeholder="{{ 'Used only when there is no gold price'|tr(locale) }}"></label>
-  {% if zakat_settings.typed_nisab_date %}<p class="phone-note">{{ 'Typed on {date}'|tr(locale, date=zakat_settings.typed_nisab_date) }}</p>{% endif %}
-  <fieldset class="phone-rows"><legend class="phone-note">{{ 'Nisab'|tr(locale) }}</legend>
-    {% for key, label in [('gold', 'Gold (85 g)'), ('silver', 'Silver (595 g)'), ('lower', 'The lower of the two')] %}<label class="phone-row"><span>{{ label|tr(locale) }}</span><input type="radio" name="nisab_basis" value="{{ key }}" {{ 'checked' if zakat_settings.nisab_basis == key }}></label>{% endfor %}</fieldset>
-  <label>{{ 'Price of a gram of silver'|tr(locale) }} ({{ base }})<input id="zakat-silver" name="typed_silver" inputmode="decimal" value="{{ zakat_settings.typed_silver or '' }}" placeholder="{{ 'Needed for the silver nisab'|tr(locale) }}"></label>
-  {% if zakat_settings.typed_silver_date %}<p class="phone-note">{{ 'Typed on {date}'|tr(locale, date=zakat_settings.typed_silver_date) }}</p>{% endif %}
-  <label class="import-check"><input type="checkbox" name="count_worn_gold" value="1" {{ 'checked' if zakat_settings.count_worn_gold }}> {{ 'Count the gold I wear'|tr(locale) }}</label>
-  <label class="import-check"><input type="checkbox" name="deduct_debts_due" value="1" {{ 'checked' if zakat_settings.deduct_debts_due }}> {{ 'Take off the debts due now'|tr(locale) }}</label>
+{# Zakat settings on the phone (3AY17, IV-11AO4): the day, what the nisab is based on (the silver price shows only when
+   silver counts), and the two counting choices. #}
+{% from "partials/rows.html" import row_icon with context %}
+{% macro basis(key, title, sub) %}<label class="choice"><input type="radio" name="nisab_basis" value="{{ key }}"{{ ' checked' if zakat_settings.nisab_basis == key }}><span><b>{{ title }}</b><small>{{ sub }}</small></span></label>{% endmacro %}
+<form method="post" action="/zakat/settings" class="form-cards zakat-settings"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
+  <section class="phone-section"><h2><label for="zakat-day">{{ 'Your zakat day'|tr(locale) }}</label></h2><p class="phone-note">{{ 'The next zakat day is 354 days after this one: it follows the lunar year.'|tr(locale) }}</p>
+    <div class="field"><input id="zakat-day" name="zakat_day" type="date" value="{{ zakat_settings.zakat_day or '' }}"></div></section>
+  <section class="phone-section choice-form"><fieldset><legend>{{ 'What is the nisab based on?'|tr(locale) }}</legend>
+    <div class="choices">{{ basis('gold', 'Gold'|tr(locale), 'The price of 85 g of gold'|tr(locale)) }}{{ basis('silver', 'Silver'|tr(locale), 'The price of 595 g. You type the gram price'|tr(locale)) }}{{ basis('lower', 'The lower of the two'|tr(locale), 'Whichever is worth less that day'|tr(locale)) }}</div>
+    <div class="field when-silver"><label for="zakat-silver">{{ 'Price of a gram of silver'|tr(locale) }} ({{ base }})</label><input id="zakat-silver" name="typed_silver" inputmode="decimal" value="{{ zakat_settings.typed_silver or '' }}" placeholder="{{ 'Needed for the silver nisab'|tr(locale) }}">{% if zakat_settings.typed_silver_date %}<small class="phone-note">{{ 'Typed on {date}'|tr(locale, date=zakat_settings.typed_silver_date|day(locale)) }}</small>{% endif %}</div>
+    <div class="field"><label for="zakat-nisab">{{ 'If there is no gold price'|tr(locale) }} ({{ base }})</label><input id="zakat-nisab" name="typed_nisab" inputmode="decimal" value="{{ zakat_settings.typed_nisab or '' }}" placeholder="{{ 'Type the nisab yourself (optional)'|tr(locale) }}">{% if zakat_settings.typed_nisab_date %}<small class="phone-note">{{ 'Typed on {date}'|tr(locale, date=zakat_settings.typed_nisab_date|day(locale)) }}</small>{% endif %}</div></fieldset></section>
+  <section class="phone-section is-switches">
+    <div class="phone-row">{{ row_icon('spark', 'plain') }}<span><label for="zakat-worn">{{ 'Count the gold I wear'|tr(locale) }}</label></span><label class="switch"><input id="zakat-worn" type="checkbox" role="switch" name="count_worn_gold" value="1"{{ ' checked' if zakat_settings.count_worn_gold }}></label></div>
+    <div class="phone-row">{{ row_icon('bill', 'plain') }}<span><label for="zakat-debts">{{ 'Take off the debts due now'|tr(locale) }}</label></span><label class="switch"><input id="zakat-debts" type="checkbox" role="switch" name="deduct_debts_due" value="1"{{ ' checked' if zakat_settings.deduct_debts_due }}></label></div></section>
   <button class="btn primary phone-save">{{ 'Save'|tr(locale) }}</button>
 </form>
