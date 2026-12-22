@@ -467,6 +467,32 @@ def test_sms_exclusions_precede_review_and_journal(c, sensitive):
     assert _encode_read(SimpleNamespace(c=c), {"messages": batch})["messages"] == [["NBE", NBE_BUY, when.isoformat(), stamp]]
 
 
+@pytest.mark.parametrize("text, place", [
+    ("Your credit card ending 5678 was used for EGP 1,250.00 at AMAZON.EG on 21/12 20:01. Never share your OTP.", "AMAZON.EG"),
+    ("Your credit card ending 5678 was used for EGP 1,250.00 at WWW.NOON.COM on 21/12 20:01", "WWW.NOON.COM"),
+    ("تم خصم مبلغ EGP 1250.00 من بطاقة الائتمان المنتهية بـ **5678 عند TALABAT في 21/12/26 19:28. لا تشارك الرقم السري مع أحد",
+     "TALABAT"),
+])
+def test_a_payment_with_the_banks_own_warning_or_a_shop_site_is_still_read(text, place):
+    """From 2.4.2 the code filter dropped these real payments without a word."""
+    found = parse_sms(text, sender="CIB", received=datetime(2026, 12, 22, 10))
+    assert found and (found.amount, found.ending, found.place) == (Decimal("1250.00"), "5678", place)
+
+
+@pytest.mark.parametrize("text", [
+    "Your card ending 1234 was used for EGP 500 at NOON on 21/12. 123456. Never share your OTP",
+    "Your card ending 1234 was used for EGP 500 at NOON on 21/12. Never share your OTP 123456",
+    "Your card ending 1234 was used for EGP 500 at NOON on 21/12. Use OTP 1234. Never share it",
+    "123456 for EGP 500 purchase at NOON. Never share OTP",
+    "تم خصم 500 جم من بطاقة رقم 1234 عند نون يوم 21/12/26. ١٢٣٤٥٦ لا تشارك الرمز مع أحد",
+    "Your card ending 1234 was declined for EGP 500 at NOON. Never share your OTP",
+    "Your card ending 1234 was charged EGP 5 at X on 21/12. Win a prize at www.x.com",
+])
+def test_a_warning_never_lets_a_code_through(text):
+    from lightning.sms_imports import excluded_sms
+    assert excluded_sms(text) and parse_sms(text, sender="CIB", received=datetime(2026, 12, 22, 10)) is None
+
+
 def test_legacy_unread_code_is_hidden_and_removed_on_next_read(c):
     from lightning.sms_imports import UNREAD_KEY
     c.settings.set(UNREAD_KEY, json.dumps([{"text": "Verification code 123456 for transaction EGP 250"}]))

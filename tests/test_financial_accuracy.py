@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from lightning.core.errors import ValidationError
 from lightning.sms_imports import parse_sms
-from lightning.ui.routes.sms import _enter_url
+from lightning.ui.sms_queue import enter_url
 from lightning.ui.web import create_app
 from tests.test_sms_imports import NBE_BUY, SAMPLES
 
@@ -71,7 +71,7 @@ def test_enter_one_identical_sms(c, setup):
     read(10)
     read(11)
     first, second = c.sms_imports.unread()
-    key = parse_qs(urlsplit(_enter_url(c, first)).query)["sms_fp"][0]
+    key = parse_qs(urlsplit(enter_url(c, first)).query)["sms_fp"][0]
     assert key == first["id"]
     c.sms_imports.mark_seen(key)
     assert c.sms_imports.unread() == [second]

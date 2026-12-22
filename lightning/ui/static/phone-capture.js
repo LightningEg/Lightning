@@ -18,6 +18,11 @@
     if (menu) menu.open = false;
     if (sheet) sheet.open = true;
   });
+  /* An address that names a sheet opens it (Home's Undo goes to From SMS, Saved for you). */
+  if (/^#[\w-]+$/.test(location.hash)) {
+    const named = document.querySelector(`details.phone-sheet-row${location.hash}`);
+    if (named) named.open = true;
+  }
 
   /* IV-11V (r54 P5): a file field is Lightning's own button (the browser's says "Choose File" in English); the name of
      the chosen file shows under it. */
