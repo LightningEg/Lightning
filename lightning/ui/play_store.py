@@ -8,9 +8,11 @@ the ledger.
 """
 from __future__ import annotations
 
+import threading
+import time
 from typing import Protocol
 
-from .entitlements import UnlockError, owned, paid_themes, redeem_play
+from .entitlements import UnlockError, fetch_play, keep, owned, paid_themes, profile_id
 
 
 class PlayBilling(Protocol):
@@ -20,37 +22,118 @@ class PlayBilling(Protocol):
     def take_result(self) -> str: ...                     # how the last sheet ended: ok, cancelled, error or ""
 
 
-def settle(billing: PlayBilling) -> tuple[list[str], list[str], list[str]]:
-    """Unlock every paid purchase Play reports that this profile does not wear yet (a new purchase, another device, a
-    reinstall). Returns (unlocked theme ids, pending theme ids, messages for the person)."""
-    supported, mine = paid_themes(), owned()
-    unlocked, pending, messages = [], [], []
-    try:
-        purchases = billing.purchases()
-    except Exception:  # noqa: BLE001 - Play not answering: nothing to settle now, Settings still opens
-        return unlocked, pending, messages
-    for purchase in purchases:
-        product = purchase.get("product", "")
-        if product not in supported or product in mine or product in unlocked:
-            continue
-        if purchase.get("state") == "pending":
-            pending.append(product)
-            continue
-        if purchase.get("state") != "purchased":
-            continue
+class PlayDesk:
+    """Asks Google Play and the store away from the pages (BT-12BA): Play can take 4 seconds a call and the store 15, and
+    every page waits for the one before it. `ask` starts one round in its own thread, which reads no ledger; `collect`
+    keeps what came back, on the page's own thread. A round starts when a profile opens, so a purchase is confirmed to
+    Google (who refunds an unconfirmed one after 3 days) without anybody opening Settings."""
+    FRESH = 60  # seconds an answer is good for; coming back from Play's sheet always asks again
+
+    def __init__(self, billing: PlayBilling):
+        self.billing = billing
+        self._lock = threading.Lock()
+        self._thread: threading.Thread | None = None
+        self._forget("")
+
+    def _forget(self, profile: str) -> None:
+        self.profile, self.answered_at = profile, None
+        self.prices: dict[str, str] = {}
+        self.pending: list[str] = []
+        self._licences: list[tuple[list[str], dict]] = []
+        self._messages: list[str] = []
+        self.unlocked: list[str] = []
+        self._told: set[str] = set()
+
+    @property
+    def waiting(self) -> bool:
+        return self._thread is not None and self._thread.is_alive()
+
+    @property
+    def answered(self) -> bool:
+        return self.answered_at is not None
+
+    def wait(self, seconds: float = 20) -> None:
+        if self._thread is not None:
+            self._thread.join(seconds)
+
+    def tend(self) -> None:
+        """Every page of an open profile: keep what came back, and ask once for a profile not asked about yet."""
+        profile = profile_id()
+        if profile and profile != self.profile:
+            self.ask()
+        else:
+            self.collect()
+
+    def ask(self, *, again: bool = False) -> None:
+        """Start a round for the open profile, unless one is running or the last answer is still fresh."""
+        profile, mine = profile_id(), owned()
+        if self.waiting or not profile:
+            return
+        with self._lock:
+            if profile != self.profile:
+                self._forget(profile)
+            elif not again and self.answered_at is not None and time.monotonic() - self.answered_at < self.FRESH:
+                return
+        self._thread = threading.Thread(target=self._round, args=(profile, mine), name="play-store", daemon=True)
+        self._thread.start()
+
+    def _round(self, profile: str, mine: frozenset[str]) -> None:
+        supported = paid_themes()
+        licences, pending, messages, got = [], [], [], set(mine)
         try:
-            unlocked.append(redeem_play(product, purchase.get("token", "")))
-        except UnlockError as exc:
-            messages.append(str(exc))
-    return unlocked, pending, messages
+            purchases = self.billing.purchases()
+        except Exception:  # noqa: BLE001 - Play not answering: nothing to settle now
+            purchases = []
+        for purchase in purchases:
+            product = purchase.get("product", "")
+            if product not in supported or product in got:
+                continue
+            if purchase.get("state") == "pending":
+                pending.append(product)
+            elif purchase.get("state") == "purchased":
+                try:
+                    names, envelope = fetch_play(product, purchase.get("token", ""), profile)
+                    licences.append((names, envelope))
+                    got.update(names)
+                except UnlockError as exc:
+                    messages.append(str(exc))
+        wanted = [name for name in supported if name not in got]
+        try:
+            prices = {k: v for k, v in self.billing.prices(wanted).items() if k in wanted and v} if wanted else {}
+        except Exception:  # noqa: BLE001 - no prices: Settings says the store is not answering
+            prices = {}
+        with self._lock:
+            if profile == self.profile:  # the person may have opened another profile meanwhile
+                self._licences += licences
+                self.prices, self.pending, self._messages = prices, pending, messages
+                self.answered_at = time.monotonic()
 
+    def collect(self) -> None:
+        """Keep the licences that came back for the open profile; `unlocked` holds them until Settings says so."""
+        with self._lock:
+            if profile_id() != self.profile:
+                return
+            licences, self._licences = self._licences, []
+        for names, envelope in licences:
+            try:
+                self.unlocked.append(keep(names, envelope))
+            except OSError:  # no room or no permission: the next round brings the same licence again
+                self.answered_at = None
 
-def offers(billing: PlayBilling, themes: list[dict]) -> dict[str, str]:
-    """Play's price for each paid theme not owned yet; a theme Play has no price for is not offered."""
-    wanted = [t["id"] for t in themes if not t["owned"]]
-    if not wanted:
-        return {}
-    try:
-        return {k: v for k, v in billing.prices(wanted).items() if k in wanted and v}
-    except Exception:  # noqa: BLE001 - no prices: Settings says the store is not answering
-        return {}
+    @property
+    def has_message(self) -> bool:
+        return any(m not in self._told for m in self._messages)
+
+    def take_news(self) -> tuple[list[str], str]:
+        """(themes unlocked, first message) since Settings last asked. A refusal is said once a visit: Play reports the
+        same refunded purchase every time it is asked."""
+        self.collect()
+        unlocked, messages = self.unlocked, [m for m in self._messages if m not in self._told]
+        self._told.update(self._messages)
+        self.unlocked, self._messages = [], []
+        return unlocked, messages[0] if messages else ""
+
+    def offers(self) -> dict[str, str]:
+        """Play's price for each paid theme not owned yet; a theme Play has no price for is not offered."""
+        mine = owned()
+        return {k: v for k, v in self.prices.items() if k not in mine}

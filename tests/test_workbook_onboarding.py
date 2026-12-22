@@ -430,3 +430,19 @@ def test_a_sheet_part_that_declares_entities_is_refused_in_any_encoding(encoding
             '<a>&y;</a>' % encoding).encode(encoding)
     with pytest.raises(ValueError, match="entities"):
         _xml(bomb)
+
+
+def test_the_template_downloads_from_a_profile_with_records_and_holds_none_of_them(c, tmp_path):
+    """BT-12BA: the page offered Download template and then answered "That did not save" on any profile in use."""
+    from io import BytesIO
+    from openpyxl import load_workbook
+    _source(c)
+    answer = TestClient(create_app(c)).get('/exports/import/template')
+    assert answer.status_code == 200
+    empty = TestClient(create_app(build(tmp_path / 'new.db'))).get('/exports/import/template')
+    sheets, blank = load_workbook(BytesIO(answer.content)), load_workbook(BytesIO(empty.content))
+    assert sheets.sheetnames == blank.sheetnames
+    assert {s.title: s.max_row for s in sheets} == {s.title: s.max_row for s in blank}, "no row of this profile is in it"
+    names = [row['name'] for row in c.db.all('SELECT name FROM accounts WHERE is_system=0')]
+    cells = {str(v) for s in sheets for row in s.iter_rows(values_only=True) for v in row if v is not None}
+    assert names and not cells & set(names)

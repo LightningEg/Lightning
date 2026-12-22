@@ -333,7 +333,7 @@ def test_settings_links_the_profile_on_the_pc_but_never_in_the_play_build(c, lin
     monkeypatch.setattr(entitlements, "urlopen", linker())
     done = client.post('/settings/theme/link', data={'code': 'abcd1234abcd1234abcd1234abcd1234'.upper()[:8] + '-ABCD1234-ABCD1234-ABCD1234'}, follow_redirects=True)
     assert 'now show on your website account' in done.text
-    app.state.play_billing = object()
+    app.state.play_store = object()
     assert client.post('/settings/theme/link', data={'code': 'x'}).status_code == 404
 
 

@@ -95,6 +95,48 @@ def test_the_unlock_form_sent_twice_opens_the_profile_not_an_error(tmp_path):
         assert browser.post("/profiles/new", data={"csrf": "invalid"}).status_code == 403  # other forms unchanged
         assert "busy-toast" not in page.text and "/static/app.js?v=" in page.text  # app.js guards the button
 
+
+def test_a_name_with_spaces_is_shown_as_typed(tmp_path):
+    """BT-12BA: the folder holds "_" for a space, and the app greeted "Mona_Ali"."""
+    browser, app, cfg = start(tmp_path)
+    with browser:
+        browser.get("/__launch", params={"code": cfg.launch_code})
+        create(browser, name="Mona Ali")
+        assert app.session.name == "Mona Ali"
+        page = browser.get("/profiles").text
+        assert "Mona Ali" in page and ">Mona_Ali<" not in page
+        assert "Mona Ali" in browser.get("/").text
+        browser.post("/profiles/lock", data={"csrf": token(page)})
+        chooser = browser.get("/profiles").text
+        assert "<strong>Mona Ali</strong>" in chooser
+
+
+def test_creating_a_profile_twice_opens_it_not_an_error(tmp_path):
+    """BT-12BA: on a slow phone the busy button comes back after 20 seconds; the second tap said the form expired."""
+    browser, app, cfg = start(tmp_path)
+    with browser:
+        browser.get("/__launch", params={"code": cfg.launch_code})
+        form = {"csrf": token(browser.get("/profiles/new").text), "name": "Mohab", "password": PASSWORD, "confirm": PASSWORD,
+                "question": "First school?", "answer": "Cairo"}
+        key = {"csrf": token(browser.post("/profiles/new", data=form).text)}
+        assert browser.post("/profiles/confirm", data=key, follow_redirects=False).status_code == 303
+        again = browser.post("/profiles/confirm", data=key, follow_redirects=False)
+        assert again.status_code == 303 and again.headers["location"] == "/" and app.session.container is not None
+
+
+def test_a_wrong_password_offers_no_device_setup(tmp_path):
+    """BT-12BA: "Finish device editing setup" stood under every wrong password; it is for a setup that broke off."""
+    browser, app, cfg = start(tmp_path)
+    with browser:
+        browser.get("/__launch", params={"code": cfg.launch_code})
+        create(browser)
+        path = str(app.session.paths.db_path)
+        browser.post("/profiles/lock", data={"csrf": token(browser.get("/profiles").text)})
+        form = {"csrf": token(browser.get("/profiles/unlock", params={"db": path}).text), "db": path, "password": "wrong"}
+        wrong = browser.post("/profiles/unlock", data=form)
+        assert "The password is incorrect" in wrong.text and "Finish device editing setup" not in wrong.text
+
+
 def test_profile_setup_sets_the_chosen_currency(tmp_path):
     browser, app, cfg = start(tmp_path)
     with browser:

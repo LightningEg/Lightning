@@ -450,6 +450,9 @@ def test_phone_settings_are_the_phones_rows_and_the_rest_is_best_on_a_pc(phone):
     assert "Sale factors" in phone.get("/settings?section=valuations").text   # a section still opens the shared page
     licences = phone.get("/settings/licences").text
     assert "PolyForm Noncommercial" in licences and "fastapi" in licences.casefold()
+    for part in ("Python", "Manrope", "Bricolage Grotesque", "Noto Sans Arabic", "Readex Pro", "OFL-1.1", "Chaquopy"):
+        assert part in licences, f"{part} is in the app, so its licence is listed"
+    assert "Play Billing" not in licences, "only the Play build carries it"
     assert 'class="phone-back" href="/settings"' in licences
 
 
