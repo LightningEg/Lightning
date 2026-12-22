@@ -304,7 +304,8 @@ async def pick_account_for_entry(request: Request):
 async def new_account(request: Request):
     values = {"account_type": request.query_params.get("type", "BANK"), "opening_balance": "",
               "currency": container(request).base_currency,
-              "opening_balance_date": today().isoformat(), "institution": "", "owner_id": ""}
+              "opening_balance_date": today().isoformat(), "institution": "", "owner_id": "",
+              "return_to": request.query_params.get("return_to", "")}  # a page that could not go on without an account
     return render(request, "accounts/form.html", **_form_context(request, values))
 
 
@@ -312,7 +313,7 @@ async def new_account(request: Request):
 async def create_account(request: Request):
     c = container(request)
     form = await request.form()
-    values = {k: str(form.get(k, "")) for k in FIELDS}
+    values = {k: str(form.get(k, "")) for k in (*FIELDS, "return_to")}
     try:
         # The internal start date is intentionally not shown: users can enter their first
         # transaction on its real date, including history predating account setup.
@@ -330,7 +331,7 @@ async def create_account(request: Request):
     _remember_institution(c, values["institution"])
     if account.account_type.value == "GAMEYA":  # its terms are the next step (lightning/ui/routes/gameya.py)
         return redirect(f"/gameya/{account.id}", f"Account {account.label} is ready. Enter the circle’s terms.")
-    return redirect(f"/accounts/{account.id}?welcome=1", f"Account {account.label} is ready.")
+    return redirect(values["return_to"] or f"/accounts/{account.id}?welcome=1", f"Account {account.label} is ready.")
 
 
 @router.get("/{account_id:int}")

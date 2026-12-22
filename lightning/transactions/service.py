@@ -26,7 +26,7 @@ from lightning.database.audit import AuditLog
 from lightning.database.connection import Database
 from lightning.fx import MISSING_DAYS, rate_for
 
-from . import conversion, search, submissions
+from . import conversion, known_balance, search, submissions
 from .balances import BalanceChecks
 from .domain import Transaction, TxnFilter, TxnSource, TxnStatus, TxnSummary
 from .repository import TransactionRepository
@@ -634,6 +634,9 @@ class TransactionService:
         with self.db.transaction():
             if amount == ZERO:
                 if existing_id:
+                    current = self.get(existing_id)
+                    if known_balance.remembers(current) and self.opening_balance(account_id) == ZERO:
+                        return current  # nothing typed anew: the account starts at nothing and keeps the typed balance
                     self.void(existing_id, "Opening balance set to zero")
                 return None
             lines = [PostingLine.cash(account.id, asset.id, amount, Effect.OPENING,
@@ -641,6 +644,11 @@ class TransactionService:
             validate_posting(lines)  # _create/_update check owner balances, excluding the opening being replaced
             if existing_id:
                 current = self.get(existing_id)
+                if (current.date, self.opening_balance(account_id)) == (fmt_date(day), amount) \
+                        and all(ln.owner_id == owner_id for ln in current.lines):
+                    lines = list(current.lines)  # nothing typed anew: what known_balance remembers stays
+                elif known_balance.remembers(current):
+                    return known_balance.retype(self, current, account_id, amount, fmt_date(day), lines)
                 return self._update(current, day, lines, current.description, "", current.notes)
             return self._create(DocType.OPN, day, lines, f"Opening balance — {account.name}", "", "",
                                 TxnSource.SYSTEM)
@@ -831,6 +839,7 @@ class TransactionService:
             return t
         with self.db.transaction():
             self.repo.set_status(t.id, TxnStatus.VOID)
+            self._keep_known_balances(t)
             custody_keys = self._affected_owner_keys(t.lines, force_brokerage_cash=t.type == DocType.BUY,
                                                       validate_all_cash=self._is_ownership_transaction(t))
             if custody_keys:
@@ -864,6 +873,7 @@ class TransactionService:
                         self.db.execute("UPDATE reevaluation_periods SET source_hash='' WHERE date>"
                                         "(SELECT date FROM reevaluation_periods WHERE id=?)", (post["period_id"],))
                 self.repo.set_status(txn.id, TxnStatus.VOID)
+                self._keep_known_balances(txn)
                 self.audit.record("transaction", txn.id, "void", f"Deleted by user: {txn.ref}")
             custody_keys = {key for txn in pending
                             for key in self._affected_owner_keys(txn.lines, force_brokerage_cash=txn.type == DocType.BUY,
@@ -912,6 +922,7 @@ class TransactionService:
                                              force_brokerage_cash=t.type == DocType.BUY)
             self._refuse_cash_below_zero(t.lines, t.date, t)
             self.repo.set_status(t.id, TxnStatus.POSTED)
+            self._keep_known_balances(t)
             self._check_holdings(t.lines)
             self.check_reserve_links([t.id])
             self.audit.record("transaction", t.id, "restore", f"Restored {t.ref}")
@@ -1149,7 +1160,20 @@ class TransactionService:
                 header.counterparty = canonical["name"]
             txn_id = self.repo.insert(header, lines, canonical["id"] if canonical else None)
             self._check_holdings(lines)
+            if doc_type != DocType.OPN:
+                known_balance.hold_all(self, lines)
         return self.get(txn_id)
+
+    def _keep_known_balances(self, txn: Transaction) -> None:
+        if txn.type != DocType.OPN:
+            known_balance.hold_all(self, txn.lines)
+
+    def keep_balances_known_before(self, txn_ids: list[int]) -> None:
+        """Entries just read from bank SMS: an account whose starting balance is newer than one of them already had it
+        taken off, so its balance stays and the starting balance moves (lightning/transactions/known_balance.py)."""
+        lines = [line for txn_id in txn_ids for line in self.get(txn_id).lines]
+        for account_id in sorted({line.account_id for line in lines}):
+            known_balance.hold(self, account_id, saved=tuple(txn_ids))
 
     @staticmethod
     def _same_posting(current: Transaction, day, lines) -> bool:
@@ -1185,7 +1209,9 @@ class TransactionService:
             raise ValidationError("Reopen this loan payment before changing its amount, date, account or category.")
 
     def _update(self, current: Transaction, day, lines: list[PostingLine], description: str, counterparty: str,
-                notes: str, validate_all_cash: bool = False) -> Transaction:
+                notes: str, validate_all_cash: bool = False, moves_history: bool = False) -> Transaction:
+        """``moves_history``: a starting balance moved by known_balance. Days before the typed one may lack messages, so
+        they are not held to "never below zero", as any imported history; the typed day onwards does not change."""
         with self.db.transaction():
             self._check_line_identity(lines)
             self._refuse_linked_loan_edit(current, day, lines)
@@ -1197,7 +1223,8 @@ class TransactionService:
                                          extra_keys=self._affected_owner_keys(current.lines + list(lines),
                                              force_brokerage_cash=current.type == DocType.BUY,
                                              validate_all_cash=validate_all_cash))
-            self._refuse_cash_below_zero(lines, day, current)
+            if not moves_history:
+                self._refuse_cash_below_zero(lines, day, current)
             updated = replace(
                 current, date=fmt_date(day), description=(description or "").strip(),
                 counterparty=(counterparty or "").strip(), notes=(notes or "").strip(),
@@ -1223,6 +1250,8 @@ class TransactionService:
                         if same_posting and old["cleared"]:
                             self.db.execute("UPDATE ledger_entries SET cleared=1 WHERE id=?", (new["id"],))
             self._check_holdings(list(current.lines) + list(lines))
+            if current.type != DocType.OPN:
+                known_balance.hold_all(self, list(current.lines) + list(lines))
             after = self.get(current.id)
             self.audit.record("transaction", current.id, "edit", f"Edited {current.ref}",
                               before=self._snapshot(current), after=self._snapshot(after))

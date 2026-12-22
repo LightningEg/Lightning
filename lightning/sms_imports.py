@@ -338,7 +338,7 @@ def prefill(text: str) -> dict:
             date = _when(day.group(1), day.group(2), app_now())[:10]
         except ValueError:
             date = ""
-    place = re.search(r"(?:عند|لدى|\bat)\s+(.+?)(?=\s+(?:يوم|في|on|بتاريخ|\d)|$)", flat)
+    place = re.search(r"(?:عند|لدى|\bat)\s+(.+?)(?=\s+(?:يوم|في|on|using|with your|بتاريخ|\d)|$)", flat)
     return {"amount": amount, "kind": "in" if inflow else "out", "currency": currency, "date": date,
             "counterparty": _place(place.group(1)) if place else ""}
 
@@ -386,7 +386,7 @@ def _general(flat: str, received: datetime, balance: Decimal | None, bank: str,
     if amount is None:
         return None
     day = re.search(r"(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})(?:\D{0,12}?(\d{1,2}:\d{2}))?", flat)
-    place = re.search(r"(?:عند|لدى|\bat|(?:الى|إلى)\s*التاجر)\s+(.+?)(?=\s+(?:يوم|في|on|using|بتاريخ|\d)|\.|$)", flat)
+    place = re.search(r"(?:عند|لدى|\bat|(?:الى|إلى)\s*التاجر)\s+(.+?)(?=\s+(?:يوم|في|on|using|with your|بتاريخ|\d)|\.|$)", flat)
     return SmsTransaction("money_in" if in_word else "money_out", amount, key,
                           _when(day.group(1) if day else None, day.group(2) if day else None, received),
                           place.group(1).strip() if place else "", balance=balance, bank=bank, sure=False)
