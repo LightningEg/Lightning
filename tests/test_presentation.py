@@ -77,10 +77,10 @@ def test_one_search_well_and_one_length_of_bar(phone_page):  # noqa: F811
 
 def test_the_back_label_is_whole_or_gone():
     bar = '<a class="phone-back" href="/x"><svg></svg><span>{}</span></a>\n <span class="phone-appbar-title">{}</span>'
-    assert 'class="phone-back"' in _short_back(bar.format("Money", "Activity"))
+    assert "data-short" not in _short_back(bar.format("Money", "Activity"))
     long = _short_back(bar.format("Investments", "NBE 3-year certificate"))
-    assert 'class="phone-back is-short"' in long and "<span>Investments</span>" in long, "a reader still hears it"
-    assert 'class="phone-back"' in _short_back(bar.format("Money", "Food &amp; groceries").replace("Money", "Plan"))
+    assert '<a data-short class="phone-back"' in long and "<span>Investments</span>" in long, "a reader still hears it"
+    assert "data-short" not in _short_back(bar.format("Plan", "Food &amp; groceries")), "&amp; is one letter"
 
 
 def test_spending_is_rose_and_the_hidden_chips_stay_hidden():

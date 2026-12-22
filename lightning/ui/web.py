@@ -383,7 +383,7 @@ def _short_back(bar):
     reader still hears where it goes."""
     def fitted(found: re.Match) -> str:
         words = [html_unescape(re.sub(r"<[^>]+>", "", part)).strip() for part in found.groups()]
-        return found.group(0) if sum(map(len, words)) <= _BAR_ROOM else '<a class="phone-back is-short"'  # not money
+        return found.group(0) if sum(map(len, words)) <= _BAR_ROOM else '<a data-short class="phone-back"'  # not money
     return Markup(_BAR.sub(fitted, str(bar)))
 
 
