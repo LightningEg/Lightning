@@ -223,6 +223,8 @@ class ReviewInbox:
                           "detail": f"Due {payment.due_date} · {fmt(payment.amount, 0)} {c.base_currency} · not paid yet.",
                           "href": f"/plan/items/{payment.item.id}/pay?due={payment.due_date}&back=%2F",
                           "popup": True, "action": "Mark paid", "priority": 1,
+                          "show": {"name": payment.item.name, "kind": payment.item.kind.value,
+                                   "due": payment.due_date, "amount": payment.amount},
                           "late_days": payment.days_late(on)})
         for payment in c.planning.all_payments(on, on, (PlanKind.INCOME,)):
             if not payment.outstanding or payment.days_late(on) < 2:
@@ -292,7 +294,7 @@ class ReviewInbox:
                                              "interest arrived" if suggested else "interest to check", len(issues))}
                     if suggested:
                         item["post"] = {"href": f"/deposits/{account.id}/certificates/{certificate_id}/interest/match-all",
-                                        "label": "Match all suggested"}
+                                        "label": "Confirm the ones found"}
                     items.append(item)
         if getattr(c, "reimbursements", None) is not None:
             claims = c.reimbursements.list_claims()
@@ -484,6 +486,13 @@ class ReviewInbox:
         # One setting per situation avoids overwriting decisions on unrelated items.
         with self.c.db.transaction(undo_label="Needs you preference"):
             self.c.settings.set("review_item_" + identity, json.dumps(state, sort_keys=True))
+
+    def decide_all(self, identities: list[str], action: str, on: date, until: str = "") -> None:
+        """One row on the phone can stand for several reminders with one fix (three accounts waiting for one exchange
+        rate): the same decision for each, saved together or not at all."""
+        with self.c.db.transaction(undo_label="Needs you preference"):
+            for identity in identities:
+                self.decide(identity, action, on, until)
 
     def _smarter_plan(self, on: date, free_cash) -> list[dict]:
         """Where the plan's parts disagree: a goal it cannot reach in time, income above the average, a month

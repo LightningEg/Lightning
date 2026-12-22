@@ -160,7 +160,7 @@ def test_review_prefills_claim_then_confirms_existing_pair_on_pc_and_phone(
     before = state(c, payments[0])
     with TestClient(app) as browser:
         page = browser.get("/reimbursements")
-        assert page.status_code == 200 and "Possible reimbursement pairs" in page.text
+        assert page.status_code == 200 and ("Is this a refund?" if phone else "Possible reimbursement pairs") in page.text
         url = next(
             link.replace("&amp;", "&")
             for link in re.findall(r'href="([^"]+)"', page.text)

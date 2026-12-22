@@ -11,6 +11,7 @@ from lightning.core.dates import fmt_date, month_of
 from lightning.core.errors import LightningError, ValidationError
 from lightning.investments.report import investment_period
 from lightning.planning.position import net_worth_bridge
+from lightning.ui import status
 from lightning.ui.periods import Period, parse_period
 
 KEYS = ("month", "last", "ytd", "all", "custom")
@@ -36,6 +37,8 @@ class ReportScreen:
     at_cost: tuple[str, ...] = ()
     period_notice: str = ""
     valuation_details: tuple[str, ...] = ()
+    change_gap: dict | None = None  # IV-11AM1: what to add before the change can be worked out, as one link
+    investing_gap: dict | None = None
 
 
 def _period(c, day: date, key: str, date_from: str = "", date_to: str = ""):
@@ -87,7 +90,11 @@ def build(c, day: date, key: str = "month", date_from: str = "", date_to: str = 
                                       *c.reporting.owned_valuation_gaps(fmt_date(end)))))
     at_cost = tuple(dict.fromkeys(row["asset"] for endpoint in (investing["opening"], investing)
                                   for row in endpoint["at_cost"]))
-    return ReportScreen(at_cost=at_cost, period_notice=notice, valuation_details=details, key=key, label=label,
+    ends_today = end == day
+    gap = status.result_gap([{"reason": text.rpartition(" — ")[2]} for text in details], period.key, ends_today)
+    investing_gap = (status.result_gap(investing["missing"], period.key, ends_today)
+                     if investing["result"] is None else None)
+    return ReportScreen(change_gap=gap, investing_gap=investing_gap, at_cost=at_cost, period_notice=notice, valuation_details=details, key=key, label=label,
                         start=fmt_date(start), end=fmt_date(end), change=change,
                         change_reason=reason, money_in=flow.inflows, money_out=flow.outflows, net=flow.net,
                         savings_rate=flow.savings_rate, investing_result=investing["result"],

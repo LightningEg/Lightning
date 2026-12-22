@@ -38,7 +38,7 @@ def test_review_preference_on_the_phone_holds_a_classified_payment(month):
     page = phone.get("/sms").text
     token = re.search(r'name="__session" value="([^"]*)"', page).group(1)
     saved = phone.post("/sms/saving", data={"__session": token, "mode": "review"})
-    assert 'value="review" selected' in saved.text
+    assert re.search(r'value="review"[^>]* checked', saved.text)
     result = c.sms_imports.read([NBE_UBER])
     assert result["saved"] == 0 and result["staged"]
 
@@ -66,7 +66,7 @@ def test_from_sms_has_a_back_one_line_of_help_and_its_primary_on_the_page(month)
     c, _, _ = month
     page = _phone(c).get("/sms").text
     assert 'class="phone-back" href="/money"' in page and "card phone-card" not in page
-    assert 'class="btn primary phone-save"' in page and "Paste one or more, a blank line between each." in page
+    assert 'class="btn primary phone-save"' in page and "Leave a blank line between two messages." in page
     assert "CIB and NBE are read today" not in page
 
 

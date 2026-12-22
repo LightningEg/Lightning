@@ -33,7 +33,8 @@ def _form(request: Request, c, values: dict, rule=None, error: str = "", error_f
 async def rules_page(request: Request):
     c = container(request)
     token = str(request.query_params.get("undo", ""))
-    rows = [{"rule": rule, **c.rules.describe(rule)} for rule in c.rules.list()]
+    rows = [{"rule": rule, **c.rules.describe(rule), "category_id": rule.category_id or next(
+        (part.category_id for part in rule.parts), None)} for rule in c.rules.list()]
     return render(request, "rules/index.html", rows=rows, undo=token if c.rules.can_undo(token) else "")
 
 

@@ -1,0 +1,36 @@
+{# IV-11AM1 (owner, 2026-12-22): a certificate's interest payments, one row each: found in the bank (tick), not found
+   yet (question), confirmed, or needing a look. Opening a row shows the bank payments to choose from. The phone opens a
+   sheet and the PC a fold; both post the same forms. `sheet` is passed by the phone only. import with context. #}
+{% from "partials/rows.html" import row_icon with context %}
+{% macro title(event, many) %}{{ '{month} interest'|tr(locale, month=event.event_date|month_short(locale) if (event.event_date|string)[:4] == today[:4] else event.event_date|month(locale)) }}{% if many %} · <bdi>{{ event.certificate_name }}</bdi>{% endif %}{% endmacro %}
+{% macro icon(event) %}{% if event.attention %}{{ row_icon('question', 'bad') }}{% elif event.remaining <= 0 or event.suggested %}{{ row_icon('check', 'good') }}{% else %}{{ row_icon('question', 'plain') }}{% endif %}{% endmacro %}
+{% macro state(event) %}{% set pick = event.candidates|selectattr('suggested')|first %}
+{%- if event.attention %}<span class="is-due">{{ 'Needs attention'|tr(locale) }}</span>
+{%- elif event.received and event.remaining > 0 %}{{ 'Confirmed {amt}, {left} to go'|tr(locale, amt=event.received|money(False, 0), left=event.remaining|money(False, 0)) }}
+{%- elif event.remaining <= 0 %}{{ 'Confirmed'|tr(locale) }}{% if event.receipts %} · {{ event.receipts[0].date|day(locale) }}{% endif %}
+{%- elif pick %}{{ 'Found'|tr(locale) }}: {{ pick.date|day(locale) }}{% if pick.amount != event.expected %} · <bdi class="fig">{{ pick.amount|money }}</bdi>{% endif %}
+{%- elif event.candidates %}{{ 'Not found yet. Choose the payment.'|tr(locale) }}
+{%- else %}{{ 'No bank payment to match yet.'|tr(locale) }}{% endif %}{% endmacro %}
+{% macro form_id(event) %}interest-{{ event.certificate_id }}-{{ event.event_date }}{% endmacro %}
+{% macro choice(receipt) %}<label class="pick-row"><input type="checkbox" name="transaction_ids" value="{{ receipt.id }}"{% if receipt.suggested %} checked{% endif %}><span>{{ receipt.description or fig.money_in.label }}{% if receipt.suggested %} · <b>{{ 'Suggested'|tr(locale) }}</b>{% endif %}<small>{{ receipt.date }} · <bdi dir="ltr">{{ receipt.ref }}</bdi></small></span><b><bdi class="fig">{{ receipt.amount|money }}</bdi></b></label>{% endmacro %}
+{% macro body(event) %}{% set base_url = '/deposits/' ~ account.id ~ '/certificates/' ~ event.certificate_id ~ '/interest/' ~ event.event_date %}{% set session = request.state.session_token|default('') %}
+  <p class="muted phone-note">{{ 'Expected'|tr(locale) }} <bdi class="fig">{{ event.expected|money }} {{ account.currency }}</bdi> · {{ event.event_date|day(locale) }} · {{ event.certificate_name }}</p>
+  {% for issue in event.attention %}<div class="flash error" role="alert"><span>{{ 'Needs attention'|tr(locale) }} · {{ issue.reason }}</span>
+    <form method="post" action="{{ base_url }}/remove"><input type="hidden" name="transaction_id" value="{{ issue.transaction_id }}"><button class="btn small">{{ 'Remove outdated match'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ session }}"></form></div>{% endfor %}
+  {% for receipt in event.receipts %}<div class="pick-row"><span>{{ 'Confirmed'|tr(locale) }}<small>{{ receipt.date }} · <bdi dir="ltr">{{ receipt.ref }}</bdi></small></span><b><bdi class="fig">{{ receipt.amount|money }}</bdi></b>
+    <form method="post" action="{{ base_url }}/remove"><input type="hidden" name="transaction_id" value="{{ receipt.transaction_id }}"><button class="btn small">{{ 'Remove match'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ session }}"></form></div>{% endfor %}
+  {% if event.remaining > 0 and event.candidates %}
+  {% set likely = event.candidates|selectattr('plausible')|list %}{% set others = event.candidates|rejectattr('plausible')|list %}
+  <form method="post" action="{{ base_url }}/confirm" id="{{ form_id(event) }}">
+    <fieldset class="pick-list"><legend>{{ 'Which bank payments are this interest?'|tr(locale) }}</legend>
+      {% for receipt in likely %}{{ choice(receipt) }}{% endfor %}
+      {% if not likely %}<p class="muted phone-note">{{ 'No receipt looks like this payout.'|tr(locale) }}</p>{% endif %}
+      {% if others %}<details class="phone-more"><summary>{{ 'Show all receipts'|tr(locale) }} ({{ others|length }})</summary>{% for receipt in others %}{{ choice(receipt) }}{% endfor %}</details>{% endif %}
+    </fieldset>
+    <button class="btn primary phone-save">{{ 'Confirm the chosen payments'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ session }}">
+  </form>
+  {% elif event.remaining > 0 %}<p class="muted phone-note">{{ 'No unassigned posted bank receipts in the payout account.'|tr(locale) }}</p>{% endif %}
+{% endmacro %}
+{% macro confirm_all() %}{% if suggestions %}<form method="post" action="/deposits/{{ account.id }}/interest/match-all"><button class="btn{{ ' primary phone-save' if phone_mode() }}">{{ ('Confirm the one found' if suggestions == 1 else 'Confirm the {n} found')|tr(locale, n=suggestions) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endif %}{% endmacro %}
+{# "11 payments, 8 found in your bank": how many still wait, and how many of them Lightning already matched. #}
+{% macro summary(waiting) %}{% if not waiting %}{{ 'Every past payment is confirmed.'|tr(locale) }}{% else %}{{ ('1 payment' if waiting|length == 1 else '{n} payments')|tr(locale, n=waiting|length) }}{% if suggestions %} · {{ '{n} found in your bank'|tr(locale, n=suggestions) }}{% endif %}{% endif %}{% endmacro %}

@@ -13,8 +13,8 @@ def test_late_circle_shows_all_due_instalments_and_payout_on_both_screens(c, set
     assert (progress.due_count, progress.due_amount, progress.payout_due) == (3, D('6000'), True)
     for phone in (False, True):
         page = _client(c, phone).get(f'/gameya/{circle.id}').text
-        assert 'Instalments due (not recorded)' in page and '6,000' in page
-        assert 'Payout due to you (not recorded)' in page and '20,000' in page
+        assert ('3 instalments not recorded' if phone else 'Instalments due (not recorded)') in page and '6,000' in page
+        assert ('It was your turn' if phone else 'Payout due to you (not recorded)') in page and '20,000' in page
         assert 'Nothing owed either way.' not in page
     attention = c.gameya.attention(__import__('datetime').date(2026, 12, 31))[0]
     assert '3 instalments' in attention['detail'] and '20,000' in attention['detail']

@@ -511,20 +511,32 @@ def zakat_on(context) -> bool:
 templates.env.globals["zakat_on"] = zakat_on
 
 
-@pass_context
-def category_mark(context, category_id) -> str:
-    """The row's category mark (IV-11D6, C08.2): a built-in category's line icon, "" for one a person made."""
-    from .category_marks import mark
+def _category_code(context, category_id) -> str:
     request = context.get("request")
     current = getattr(getattr(getattr(request, "app", None), "state", None), "container", None)
     if current is None or not category_id:
         return ""
     try:
-        return mark(current.categories.get(int(category_id)).code)
+        return current.categories.get(int(category_id)).code
     except Exception:  # noqa: BLE001 - a deleted category: the row keeps its arrow
         return ""
 
 
+@pass_context
+def category_mark(context, category_id) -> str:
+    """The row's category mark (IV-11D6, C08.2): a built-in category's line icon, "" for one a person made."""
+    from .category_marks import mark
+    return mark(_category_code(context, category_id))
+
+
+@pass_context
+def category_tone(context, category_id) -> str:
+    """The colour of a category's icon in a list with no amount (IV-11AM2): good, bad or info."""
+    from .category_marks import tone
+    return tone(_category_code(context, category_id))
+
+
+templates.env.globals["category_tone"] = category_tone
 templates.env.globals["category_mark"] = category_mark
 
 _LOCALE: contextvars.ContextVar[str] = contextvars.ContextVar("lightning_locale", default="en")

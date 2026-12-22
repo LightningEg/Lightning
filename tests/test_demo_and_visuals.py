@@ -213,7 +213,7 @@ def test_the_demo_certificate_pays_what_its_rate_says_and_match_all_clears_it(de
     assert {r["date"][8:] for r in payouts} == {terms.start_date[8:]}          # on the purchase's payout day
     day = date(2026, 9, 30)
     items = [i for i in ReviewInbox(c).items(day) if "interest payment" in i["label"]]
-    assert len(items) == 1 and items[0]["post"]["label"] == "Match all suggested"
+    assert len(items) == 1 and items[0]["post"]["label"] == "Confirm the ones found"
     result = c.deposit_receipts.confirm_suggested(cd.id, terms.id, "2026-09-30")
     assert result["matched"] == len(payouts)
     assert not [i for i in ReviewInbox(c).items(day) if "interest payment" in i["label"]]

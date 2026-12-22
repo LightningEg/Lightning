@@ -69,7 +69,7 @@ def test_match_all_confirms_every_suggestion_without_posting_and_leaves_needs_yo
     count_before = c.db.scalar("SELECT COUNT(*) FROM transactions")
     items = [i for i in ReviewInbox(c).items(parse_date("2026-12-31")) if "interest payment" in i["label"]]
     assert len(items) == 1 and items[0]["label"].startswith("NBE 3-year:")
-    assert items[0]["post"]["label"] == "Match all suggested"
+    assert items[0]["post"]["label"] == "Confirm the ones found"
     result = c.deposit_receipts.confirm_suggested(accounts["cd"].id, certificate.terms.id, "2026-12-31")
     assert result["matched"] == 3  # Oct, Nov and Dec 1st; the 15 Sep payment precedes the first expected payout
     assert nbe[0].id not in result["transaction_ids"]
@@ -84,7 +84,7 @@ def test_page_preticks_the_suggestion_and_match_all_works_over_http(c, setup):
     client = TestClient(create_app(c))
     page = client.get(f"/deposits/{accounts['cd'].id}")
     assert page.status_code == 200
-    assert "Match all suggested" in page.text and page.text.count(" checked") >= 3
+    assert "Confirm the 3 found" in page.text and page.text.count(" checked") >= 3
     assert "Show all receipts" in page.text
     needs = client.get("/review")
     assert needs.status_code == 200 and "interest payments to match" in needs.text
@@ -92,7 +92,7 @@ def test_page_preticks_the_suggestion_and_match_all_works_over_http(c, setup):
     assert posted.status_code == 303
     assert posted.headers["location"].startswith("/needs-you?msg=")
     after = client.get(f"/deposits/{accounts['cd'].id}")
-    assert "Match all suggested" not in after.text
+    assert "interest/match-all" not in after.text
 
 
 def test_arabic_labels_exist(c, setup):

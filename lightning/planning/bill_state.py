@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date, timedelta
+from decimal import Decimal
 from enum import StrEnum
 
 from lightning.core.dates import fmt_date, parse_date
@@ -97,6 +98,11 @@ class CatchUp:
     stale_bills: int
     away: bool
     last_entry: str | None = None  # the day of the last recording
+
+
+def still_owed(rows) -> Decimal:
+    """What these bills still ask for together (Catch up's total and each month's)."""
+    return sum((row.payment.still_owed for row in rows), Decimal(0))
 
 
 def catch_up(c, day: date, rows: list[BillRow] | None = None) -> CatchUp:

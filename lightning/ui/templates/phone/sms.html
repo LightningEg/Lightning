@@ -10,12 +10,12 @@
 {% block heading %}<h1>{{ "From SMS"|tr(locale) }}</h1>{% endblock %}
 {% block section_tabs %}{# the Accounts tabs are not this page's: it is a way into Add, reached from Add (3AN5) #}{% endblock %}
 {% block content %}
-{% macro paste_form() %}
+{% macro paste_form(titled=True) %}{# in the sheet the sheet says the title #}
 <form method="post" action="/sms/paste" class="phone-form phone-sms-paste-form">
+  {% if titled %}<h2>{{ "Paste bank messages"|tr(locale) }}</h2>{% endif %}<p id="sms-hint" class="phone-note">{{ "Copy them from your SMS app. Leave a blank line between two messages."|tr(locale) }}</p>
   <input type="hidden" name="return_to" value="/sms">
-  <div class="field"><label for="sms-messages">{{ "Messages"|tr(locale) }}</label><textarea id="sms-messages" name="messages" rows="6" required dir="auto" aria-describedby="sms-hint"></textarea></div>
-  <p id="sms-hint" class="phone-note">{{ "Paste one or more, a blank line between each."|tr(locale) }}</p>
-  <button class="btn primary phone-save" type="submit">{{ "Read them"|tr(locale) }}</button>
+  <div class="field"><label class="sr-only" for="sms-messages">{{ "Messages"|tr(locale) }}</label><textarea id="sms-messages" name="messages" rows="5" required dir="auto" aria-describedby="sms-hint" placeholder="{{ 'Your card ending 4821 was charged EGP 350.00 at VODAFONE on 12 Dec'|tr(locale) }}"></textarea></div>
+  <button class="btn primary phone-save" type="submit">{{ "Read the messages"|tr(locale) }}</button>
   <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
 </form>
 {% endmacro %}
@@ -60,7 +60,7 @@
   {% endif %}
 </section>
 {% endif %}
-{% if items %}{% call sheet('Paste messages'|tr(locale), '', 'is-menu-only', id='sms-paste') %}{{ paste_form() }}{% endcall %}{% endif %}
+{% if items %}{% call sheet('Paste messages'|tr(locale), '', 'is-menu-only', id='sms-paste') %}{{ paste_form(False) }}{% endcall %}{% endif %}
 {% call sheet('Save by itself'|tr(locale), '', 'is-menu-only', id='sms-saving-sheet') %}
 <div class="phone-form">{% include "partials/sms_saving.html" %}</div>
 {% if permission == 'granted' %}<p class="phone-note">{{ 'Reads new bank messages when you open Overview or this page'|tr(locale) }}{% if last_read %} · {{ 'up to'|tr(locale) }} {{ last_read.strftime('%Y-%m-%d %H:%M') }}{% endif %}.</p>{% endif %}
