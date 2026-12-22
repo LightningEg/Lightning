@@ -436,6 +436,7 @@ SENTENCES = {
     "{n} day kept money · {m} days took more than came in": "يوم فضّل فيه فلوس · {m} يوم صرفت فيهم أكتر من اللي دخل",
     "{n}% of money out": "{n}% من الفلوس الخارجة",
     "{n}% of what you spent": "{n}% من اللي صرفته",
+    "How it is recorded": "بتتسجّل إزاي",
     "Something missing?": "فيه حاجة ناقصة؟",
     "Paste the message": "الصق الرسالة",
     "Add it yourself": "أضفها بنفسك",

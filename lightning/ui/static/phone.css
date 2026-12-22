@@ -2455,3 +2455,6 @@ html.phone .phone-content .form-cards > .phone-section:is(.is-switches, :has(> .
 .sms-reads .phone-row { justify-content: flex-start; gap: 12px; }
 .sms-reads .phone-row .inst-tile { flex: none; width: 40px; height: 40px; }
 .sms-skipped-name { display: block; }
+
+/* More options on a form (NF-12AV): the sheet's first field sits clear of its title. */
+.phone-sheet-title + .phone-fields, .phone-sheet-title + .stack, .phone-sheet-sub + .phone-fields { margin-top: 16px; }

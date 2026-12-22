@@ -42,7 +42,10 @@
   {% if not account.institution %}<p class="error">{{ 'Set this portfolio account’s Institution to the bank name before adding CDs.'|tr(locale) }} <a href="/accounts/{{ account.id }}/edit">{{ 'Edit account'|tr(locale) }}</a>.</p>{% endif %}
   {% if not liquid_accounts %}<p class="error">Add a bank or cash account in {{ account.currency }} to fund the purchase and receive its payouts.</p>{% endif %}
   {% if error %}<p class="error" role="alert">{{ error|tr(locale) }}</p>{% endif %}
-  <p class="muted">{{ 'The purchase is recorded from the account you choose. Interest is estimated for cash forecasting only and is never posted automatically; record it as money in when it appears on your bank statement. Record principal proceeds separately from interest.'|tr(locale) }}</p>
+  {% if phone_mode() %}<p class="phone-note">{{ 'How it is recorded'|tr(locale) }} {% from "phone/partials/tip.html" import tip with context %}{{ tip('The purchase is recorded from the account you choose. Interest is estimated for cash forecasting only and is never posted automatically; record it as money in when it appears on your bank statement. Record principal proceeds separately from interest.'|tr(locale)) }}</p>{% else %}<p class="muted">{{ 'The purchase is recorded from the account you choose. Interest is estimated for cash forecasting only and is never posted automatically; record it as money in when it appears on your bank statement. Record principal proceeds separately from interest.'|tr(locale) }}</p>{% endif %}
+  {% set f_method %}<label>{{ 'Interest method'|tr(locale) }}<select name="interest_method">{% for key,label in [('SIMPLE','Simple'),('COMPOUND','Compound')] %}<option value="{{ key }}" {{ 'selected' if values.interest_method == key }}>{{ label|tr(locale) }}</option>{% endfor %}</select></label>{% endset %}
+  {% set f_lock %}<label>{{ 'Earliest withdrawal date'|tr(locale) }}<input name="lockup_end_date" type="text" value="{{ values.lockup_end_date }}" placeholder="yyyy-mm-dd" data-smart-date></label>{% endset %}
+  {% set f_compound %}<label>{{ 'Compounding frequency'|tr(locale) }}<select name="compounding_frequency">{% for key,label in [('MONTHLY','Monthly'),('QUARTERLY','Quarterly'),('YEARLY','Yearly')] %}<option value="{{ key }}" {{ 'selected' if values.compounding_frequency == key }}>{{ label|tr(locale) }}</option>{% endfor %}</select></label>{% endset %}
   <form method="post" action="/deposits/{{ account.id }}/purchase" class="stack" style="max-width:900px"><input type="hidden" name="submission" value="{{ new_submission() }}">
     <div class="row">
       <label>{{ 'Certificate name'|tr(locale) }}<input name="name" value="{{ values.name }}" placeholder="e.g. CIB 3-year certificate" required spellcheck="false" autocomplete="off"></label>
@@ -55,16 +58,19 @@
     </div>
     <div class="row">
       <label>Annual interest rate (%)<input name="annual_rate" type="number" min="0" max="100" step="0.01" value="{{ values.annual_rate }}" required></label>
-      <label>{{ 'Interest method'|tr(locale) }}<select name="interest_method">{% for key,label in [('SIMPLE','Simple'),('COMPOUND','Compound')] %}<option value="{{ key }}" {{ 'selected' if values.interest_method == key }}>{{ label|tr(locale) }}</option>{% endfor %}</select></label>
+      {% if not phone_mode() or values.interest_method == 'COMPOUND' %}{{ f_method }}{% endif %}
     </div>
-    <label>{{ 'Earliest withdrawal date'|tr(locale) }}<input name="lockup_end_date" type="text" value="{{ values.lockup_end_date }}" placeholder="yyyy-mm-dd" data-smart-date></label>
+    {% if not phone_mode() or values.lockup_end_date %}{{ f_lock }}{% endif %}
     <div class="row" data-cd-maturity data-start-field="start_date"><label>{{ 'Maturity date'|tr(locale) }}<input name="maturity_date" type="text" value="{{ values.maturity_date }}" placeholder="yyyy-mm-dd" data-cd-maturity-date data-smart-date></label><label>{{ 'Term (years)'|tr(locale) }}<input name="term_years" type="number" min="0.01" max="100" step="any" value="{{ values.term_years }}" placeholder="e.g. 3" data-cd-term><small class="muted">{{ 'Enter a term in 3-month increments, or choose a date.'|tr(locale) }}</small></label></div>
     <div class="row">
       <label>{{ 'Simple interest payout schedule'|tr(locale) }}<select name="payout_frequency">{% for key,label in [('MONTHLY','Monthly'),('QUARTERLY','Quarterly'),('YEARLY','Yearly'),('AT_MATURITY','At maturity')] %}<option value="{{ key }}" {{ 'selected' if values.payout_frequency == key }}>{{ label|tr(locale) }}</option>{% endfor %}</select></label>
-      <label>{{ 'Compounding frequency'|tr(locale) }}<select name="compounding_frequency">{% for key,label in [('MONTHLY','Monthly'),('QUARTERLY','Quarterly'),('YEARLY','Yearly')] %}<option value="{{ key }}" {{ 'selected' if values.compounding_frequency == key }}>{{ label|tr(locale) }}</option>{% endfor %}</select></label>
+      {% if not phone_mode() or values.interest_method == 'COMPOUND' %}{{ f_compound }}{% endif %}
     </div>
     <label>{{ 'Forecast payout account'|tr(locale) }}<select name="destination_account_id" data-own-picker aria-label="{{ 'Forecast payout account'|tr(locale) }}" required><option value="">{{ 'Choose a bank or cash account…'|tr(locale) }}</option>{% for a in liquid_accounts %}<option value="{{ a.id }}" {{ 'selected' if values.destination_account_id == a.id|string }}>{{ a.institution or a.name }} · {{ a.name }}</option>{% endfor %}</select><small class="muted">{{ 'Simple payouts are projected into this account. Compounded interest and principal are projected at maturity.'|tr(locale) }}</small></label>
-    <p class="muted small">An early redemption estimate uses the CD sale factor (currently {{ '%g'|format(sale_factor) }}%). The bank’s actual proceeds and fee can differ.</p>
+    {# NF-12AV: on the phone what few certificates need waits under More options, unless it already has a value. #}
+    {% if phone_mode() and not (values.interest_method == 'COMPOUND' and values.lockup_end_date) %}{% from "phone/partials/sheet.html" import sheet with context %}{% set row %}<span>{{ 'More options'|tr(locale) }}</span><b>{{ chevron() }}</b>{% endset %}
+    {% call sheet('More options'|tr(locale), row, id='certificate-more') %}<div class="stack">{% if not values.lockup_end_date %}{{ f_lock }}{% endif %}{% if values.interest_method != 'COMPOUND' %}{{ f_method }}{{ f_compound }}{% endif %}</div>{% endcall %}{% endif %}
+    {% if not phone_mode() %}<p class="muted small">An early redemption estimate uses the CD sale factor (currently {{ '%g'|format(sale_factor) }}%). The bank’s actual proceeds and fee can differ.</p>{% endif %}
     <div class="actions"><button class="btn primary" {% if not account.institution or not liquid_accounts %}disabled{% endif %}>{{ 'Record CD purchase'|tr(locale) }}</button></div>
     <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
   </form>

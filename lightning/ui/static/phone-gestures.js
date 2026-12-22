@@ -250,8 +250,8 @@ document.addEventListener("click", (event) => {
   const done = target.closest("[data-sheet-close]");
   if (done) { event.preventDefault(); done.closest("details").open = false; return; }
   const open = document.querySelector(".phone-sheet-row[open]");
-  // A popup, the calendar or the month list opened from the sheet floats over it and takes its own taps.
-  if (!open || target.closest("#app-popup, dialog, .date-popup, .month-popup")) return;
+  // A popup, the calendar, the month list or a field's list of choices floats over the sheet and takes its own taps.
+  if (!open || target.closest('#app-popup, dialog, .date-popup, .month-popup, [role="listbox"]')) return;
   const popupLink = target.closest(".phone-sheet-panel [data-popup-open]");
   if (popupLink) { open.open = false; return; }                 // the popup replaces the sheet; the click goes on
   if (target.closest(".phone-sheet-panel")) return;
