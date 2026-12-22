@@ -274,7 +274,9 @@ public final class MainActivity extends Activity {
                         // Closing the sheet can stop its own request. Starting always requires a fresh tap.
                         if ("/_voice/cancel".equals(target.getPath())) speech.cancel(id);
                         else if ("/_voice/finish".equals(target.getPath())) speech.finishListening(id);
-                        else if ("/_voice/record".equals(target.getPath())) {
+                        else if ("/_voice/download".equals(target.getPath()) && request.hasGesture()) {
+                            speech.download(id, target.getQueryParameter("lang"));
+                        } else if ("/_voice/record".equals(target.getPath())) {
                             if (request.hasGesture()) speech.start(id, target.getQueryParameter("lang"));
                             else voiceResult(id, "", "tap");
                         }

@@ -310,3 +310,88 @@ def test_mic_tap_uses_local_navigation_and_preserves_draft(phone):
     status.filter(has_text="timed out").wait_for(timeout=7000)
     assert page.input_value("#popup-amount") == "5"
     assert mic.is_visible()
+
+
+def _speech(page):
+    """Android's side under test control: every command is answered 204, as the app does, and noted."""
+    page.set_default_timeout(5000)
+    page.evaluate("window.lightningVoiceAvailable = true; window.dispatchEvent(new Event('voiceavailable'))")
+    commands = []
+    page.route("**/_voice/**", lambda route: (commands.append(route.request.url.split("/_voice/")[1]), route.fulfill(status=204)))
+
+    def press(then, *args):
+        mic = page.locator("[data-voice-mic]")
+        link = mic.get_attribute("href").split("id=")[1].split("&")[0]
+        mic.tap()
+        for call in then:
+            page.evaluate(call, [link, *args])
+        return page.locator("[data-voice-status]").inner_text()
+    return press, commands
+
+
+LISTEN = "([id]) => lightningVoiceState(id, 'listening')"
+HEAR = "([id, text]) => lightningVoiceResult(id, text, '')"
+
+
+@pytest.mark.parametrize("locale, sentence", [("en", "150 pounds, fuel, yesterday"), ("ar", "١٥٠ جنيه، بنزين، امبارح")])
+def test_the_sentence_to_say_shows_until_it_works_and_again_after_a_miss(phone, c, locale, sentence):
+    page, host = phone
+    c.settings.set("locale", locale)
+    page.goto(host.origin + "/home")
+    page.locator("a.phone-add").tap()
+    page.wait_for_selector("#popup-amount")
+    press, _ = _speech(page)
+    page.locator("[data-voice-mic]").wait_for()
+    assert not page.get_by_text(sentence).is_visible()                       # nothing is baked into the sheet
+    today = page.input_value("#popup-date")
+    assert sentence in press([LISTEN])                                       # the first time, once the mic is on
+    page.evaluate("text => { const id = new URL(document.querySelector('[data-voice-mic]').href).searchParams.get('id');"
+                  " lightningVoiceResult(id, text, ''); }", sentence)
+    assert page.input_value("#popup-amount") == "150" and page.input_value("#popup-date") < today
+    chosen = page.locator("#popup-category option:checked")
+    assert chosen.inner_text().strip() in ("Transportation", "المواصلات")    # the taught sentence fills a new profile
+    assert sentence not in press([LISTEN])                                   # it worked: not shown again
+    page.locator("[data-voice-mic]").tap()
+    page.evaluate("() => { const id = new URL(document.querySelector('[data-voice-mic]').href).searchParams.get('id');"
+                  " lightningVoiceResult(id, '', 'silence'); }")
+    assert sentence in page.locator("[data-voice-status]").inner_text()      # a miss: the sentence is back
+    assert sentence in press([LISTEN])
+
+
+def test_a_missing_language_offers_its_download_and_the_other_one(phone):
+    page, host = phone
+    page.goto(host.origin + "/home")
+    page.locator("a.phone-add").tap()
+    page.wait_for_selector("#popup-amount")
+    press, commands = _speech(page)
+    page.locator("[data-voice-mic]").wait_for()
+    page.locator("[data-voice-language]").select_option("ar-EG")
+    said = press(["([id]) => lightningVoiceResult(id, '', 'download')"])
+    assert "Arabic speech isn’t on this phone yet" in said
+    page.get_by_role("button", name="Download Arabic").tap()
+    page.wait_for_timeout(100)
+    assert commands[-1].startswith("download?id=") and commands[-1].endswith("&lang=ar-EG")
+    fetched = commands[-1].split("id=")[1].split("&")[0]
+    page.evaluate("id => lightningVoiceState(id, 'download-ready')", fetched)
+    assert "Arabic is ready" in page.locator("[data-voice-status]").inner_text()
+    press(["([id]) => lightningVoiceResult(id, '', 'language')"])
+    page.get_by_role("button", name="Speak English").tap()
+    assert page.locator("[data-voice-language]").input_value() == "en-US"
+
+
+def test_a_mic_tap_does_not_look_like_leaving_the_page(phone):
+    """Its link asks Android something and stays here: no "Opening…" waiting behind the sheet, and the lock keeps watch."""
+    page, host = phone
+    page.goto(host.origin + "/home")
+    page.locator("a.phone-add").tap()
+    page.wait_for_selector("#popup-amount")
+    press, commands = _speech(page)
+    page.locator("[data-voice-mic]").wait_for()
+    press([LISTEN])
+    page.wait_for_timeout(600)
+    assert commands and commands[0].startswith("record?")
+    assert not page.evaluate("[...document.querySelectorAll('.busy-text')].some(e => e.getClientRects().length)")
+    page.unroute("**/_voice/**")
+    page.route("**/profiles/health", lambda route: route.fulfill(json={"locked": True}))
+    page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+    page.wait_for_url("**/profiles")

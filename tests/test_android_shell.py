@@ -298,6 +298,7 @@ def test_dictation_requires_a_local_tap_and_releases_the_recognizer():
     assert "speech.cancel(id)" in route and "id.equals(request)" in voice
     assert "createOnDeviceSpeechRecognizer" in voice and "createSpeechRecognizer(" not in voice
     assert "handler.postDelayed(timeout," in voice and "handler.removeCallbacks(timeout)" in voice
-    assert "recognizer.destroy()" in voice
+    assert "used.destroy()" in voice and "release(recognizer)" in voice
+    assert '"/_voice/download".equals(target.getPath()) && request.hasGesture()' in route
     assert 'activity.voiceState(id, "listening")' in voice
     assert 'activity.voiceState(id, "processing")' in voice
