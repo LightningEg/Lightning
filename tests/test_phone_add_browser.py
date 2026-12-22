@@ -394,4 +394,5 @@ def test_a_mic_tap_does_not_look_like_leaving_the_page(phone):
     page.unroute("**/_voice/**")
     page.route("**/profiles/health", lambda route: route.fulfill(json={"locked": True}))
     page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
-    page.wait_for_url("**/profiles")
+    # The answer stays "locked", so the page it goes to checks again and moves again: arriving is the evidence, not its load.
+    page.wait_for_url("**/profiles", wait_until="commit")
