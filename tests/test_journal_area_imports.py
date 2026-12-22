@@ -157,3 +157,20 @@ def test_replica_saves_every_selected_file_before_returning_pending(devices):
     settle(home, replica)
     assert home.c.db.scalar("SELECT COUNT(*) FROM bank_import_batches") == 2
     same(home, replica)
+
+
+def test_an_older_sms_payment_moves_the_starting_balance_on_both_devices(devices):
+    """Owner, 2026-12-22: the 1,000 typed for 1 January stays; the phone's confirmation moves the opening on the PC too."""
+    hd, pc = devices
+    data = statement(2).replace(b"2026-03-01", b"2025-12-20").replace(b"2026-03-02", b"2025-12-24")
+    upload(Screen(pc), pc, data, name="SMS Bank.csv")
+    settle(hd, pc)
+    food = pc.c.categories.get_by_code("EXP.PERSONAL.FOOD").id
+    with pytest.raises(PendingOnHome):
+        JournalServices(pc).bank_imports.confirm(batch(pc)["id"], decisions(pc, food))
+    settle(hd, pc)
+    for device in devices:
+        opening = device.c.transactions.get(device.c.transactions.opening_txn_id(bank(device).id))
+        assert (opening.date, opening.lines[0].quantity) == ("2025-12-20", 1021)
+        assert device.c.reporting.account_value(bank(device).id, "2026-01-01") == 1000
+    same(hd, pc)

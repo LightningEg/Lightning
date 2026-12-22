@@ -28,6 +28,9 @@
   <p class="sms-message" dir="auto"><bdi translate="no">{{ item.text }}</bdi></p>
   {% if item.reason %}<p class="phone-note">{{ item.reason|tr(locale) }}</p>{% endif %}
   <a class="btn primary phone-save" href="{{ item.enter }}" data-popup-open>{{ 'Enter it'|tr(locale) }}</a>
+  {% elif add_account %}
+  <p class="phone-note">{{ ('You have no cash account yet.' if add_account == 'cash' else 'Add an account first, so Lightning knows where this money moved.')|tr(locale) }}</p>
+  <a class="btn primary phone-save" href="/accounts/new?{{ 'type=CASH&amp;'|safe if add_account == 'cash' }}return_to=/sms" data-popup-open>{{ ('Add a cash account' if add_account == 'cash' else 'Add an account')|tr(locale) }}</a>
   {% elif asks == 'details' %}
   <p class="phone-note">{{ 'Only the full review can settle this one.'|tr(locale) }}</p>
   <a class="btn primary phone-save" href="/accounts/{{ item.batch.account_id }}/import/{{ item.batch.batch_id }}">{{ 'Review details'|tr(locale) }}</a>
@@ -49,7 +52,7 @@
   {% endif %}
   <div class="sms-quiet">
     {% if asks != 'enter' and item.text %}<details><summary>{{ 'Show message'|tr(locale) }}</summary><p class="sms-message" dir="auto"><bdi translate="no">{{ item.text }}</bdi></p>{% if item.batch and asks != 'details' %}<a class="phone-quiet" href="/accounts/{{ item.batch.account_id }}/import/{{ item.batch.batch_id }}">{{ 'Review details'|tr(locale) }}</a>{% endif %}</details>{% endif %}
-    {% if asks == 'card' %}<button class="phone-quiet-button" type="submit" form="sms-item-form" name="skip" value="1" formnovalidate>{{ 'Not a payment'|tr(locale) }}</button>
+    {% if asks == 'card' and not add_account %}<button class="phone-quiet-button" type="submit" form="sms-item-form" name="skip" value="1" formnovalidate>{{ 'Not a payment'|tr(locale) }}</button>
     {% else %}<form method="post" action="{{ item.href }}" data-popup-return="popup"><button class="phone-quiet-button" type="submit" name="skip" value="1">{{ 'Not a payment'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endif %}
   </div>
 </section>

@@ -120,7 +120,7 @@ def sheet(c, found: list[dict], item: dict, *, new: bool = False, form=None) -> 
     asks = "category" if new and item["asks"] == "link" else item["asks"]
     picked = {key: str((form or {}).get(key) or "") for key in ("account", "category", "other_category", "same_as")}
     out = {"item": item, "asks": asks, "new": new, "picked": picked, "last": len(found) <= 1, "accounts": [], "chips": [],
-           "other": [], "same_as": [], "links": [], "to_account": False, "asks_category": False}
+           "other": [], "same_as": [], "links": [], "to_account": False, "asks_category": False, "add_account": ""}
     row = item.get("row") or {}
     if asks == "link":
         out["links"] = [dict(entry, amount=abs(Decimal(str(entry["amount"])))) for entry in row["_link_candidates"]]
@@ -132,6 +132,15 @@ def sheet(c, found: list[dict], item: dict, *, new: bool = False, form=None) -> 
         out["accounts"] = [a for a in c.accounts.list(active_only=True)
                            if a.currency == "EGP" and a.id != item["batch"]["account_id"]]
         out["to_account"] = True
+    # Nothing to choose from yet (a first week): the way forward is an account, and for a withdrawal a cash one (owner, 2026-12-22).
+    if asks == "account" and row.get("_sms_kind") == "withdrawal":
+        cash = [a for a in out["accounts"] if a.account_type.value == "CASH"]
+        if not cash:
+            return out | {"accounts": [], "add_account": "cash"}
+        out["accounts"].sort(key=lambda a: a not in cash)
+        picked["account"] = picked["account"] or (str(cash[0].id) if len(cash) == 1 else "")
+    if asks in ("card", "account") and not out["accounts"]:
+        return out | {"add_account": "any"}
     # A withdrawal is a move to your cash and a salary files itself: neither asks for a category before its account is known.
     kind = (item.get("message") or {}).get("kind", "")
     out["asks_category"] = asks == "category" or asks == "card" and kind not in ("withdrawal", "salary")
