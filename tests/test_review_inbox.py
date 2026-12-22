@@ -82,7 +82,7 @@ def test_the_sort_them_out_link_says_the_register_is_filtered(c, setup):
     spent = c.categories.get_by_code("EXP.UNACCOUNTED")
     c.transactions.record_outflow("2026-10-02", accounts["cib"].id, "40", spent.id, allow_system_category=True)
     page = TestClient(create_app(c)).get(f"/transactions?category_id={spent.id}").text
-    assert f"Only {c.categories.display_name(spent.id)} · 1 transaction" in page
+    assert f"Only in {c.categories.display_name(spent.id)} · 1 transaction" in page
     assert '<a class="btn small" href="/transactions">Clear</a>' in page
 
 

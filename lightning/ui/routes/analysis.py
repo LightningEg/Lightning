@@ -282,7 +282,7 @@ async def spending_calendar_page(request: Request):
     from lightning.core.dates import WEEK_STARTS
     from lightning.ui.date_text import day_text
     from .. import status as page_status
-    from ..web import ui_locale
+    from ..web import saved_locale
     c = container(request)
     this_month = month_of(today())
     month = request.query_params.get('month', this_month)
@@ -311,7 +311,7 @@ async def spending_calendar_page(request: Request):
     for row in payments:
         row["category"] = c.categories.get(row["category_id"]).name if row["category_id"] else ""
         row["account"] = c.accounts.get(row["account_id"]).name if row.get("account_id") else ""
-    locale = ui_locale()
+    locale = saved_locale(request)
     days = (upto - first).days + 1  # not money: days in the month so far
     status = page_status.spending_calendar(len(spent), days, biggest["amount"] if biggest else ZERO,
                                            day_text(biggest["date"], locale) if biggest else "")

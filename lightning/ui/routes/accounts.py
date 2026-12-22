@@ -22,7 +22,7 @@ from .. import charts, kpis, status as page_status
 from ..entry import entry_accounts
 from ..i18n import translate
 from ..periods import parse_period
-from ..web import settled_save, container, redirect, render, ui_locale
+from ..web import settled_save, container, redirect, render, saved_locale
 
 router = APIRouter(prefix="/accounts")
 
@@ -170,7 +170,7 @@ async def currency_accounts(request: Request):
         # Never bridge an unknown valuation with a line that suggests a known history.
         combined_unavailable = any(value is None for value in values)
         combined_trend = charts.trend([point.day[:7] for point in points], [
-            {"name": translate("Cash and investments", ui_locale()), "tone": "hold", "values": values}])
+            {"name": translate("Cash and investments", saved_locale(request)), "tone": "hold", "values": values}])
         if not combined_trend["too_short"]:
             charts.break_at_missing(combined_trend["series"][0])
     totals = c.reporting.fx_positions.totals(positions)

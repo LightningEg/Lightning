@@ -139,3 +139,17 @@ def test_sample_loaded_on_a_later_day_shows_late_bills_which_is_why_it_is_pinned
     monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-21")
     load_mohab_2026(c)
     assert c.planning.what_you_owe(date(2026, 10, 21)).bills_due > 0
+
+
+def test_a_second_tap_on_the_sample_opens_it_not_an_error(tmp_path):
+    """BT-12BA: a slow phone frees the button after 20 seconds; the second tap said the sample needs an empty Lightning."""
+    from fastapi.testclient import TestClient
+    from lightning.bootstrap import build
+    from lightning.ui.web import create_app
+    c = build(tmp_path / "second.db")
+    client = TestClient(create_app(c))
+    assert client.post("/sample/amr").status_code == 200
+    rows = c.db.scalar("SELECT COUNT(*) FROM transactions")
+    again = client.post("/sample/amr", follow_redirects=False)
+    assert again.status_code == 303 and again.headers["location"] == "/"
+    assert c.db.scalar("SELECT COUNT(*) FROM transactions") == rows > 0

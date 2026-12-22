@@ -32,6 +32,11 @@ class ProfileInfo:
     sequence: int
     profile_id: str
 
+    @property
+    def shown(self) -> str:
+        """The name as a person typed it: `name` is a folder's, which holds "_" for each space."""
+        return self.name.replace("_", " ").strip() or self.name
+
 
 @dataclass(frozen=True)
 class ProfilePaths:

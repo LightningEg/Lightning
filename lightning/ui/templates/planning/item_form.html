@@ -5,7 +5,7 @@
 {% macro err(name) %}{{ 'has-error' if error_field == name }}{% endmacro %}
 <form method="post" action="{{ form_action or ('/plan/items/' ~ item.id ~ '/edit' if item else '/plan/items') }}" class="card stack plan-form plan-form-compact{{ ' loan-form' if is_loan }}" autocomplete="off">
   <input type="hidden" name="back" value="{{ back }}">
-  {% if promotion %}<input type="hidden" name="month_day" value="{{ promotion.values.month_day }}"><p class="muted small">Transaction {{ promotion.transaction.ref }} · {{ promotion.transaction.date }} · {{ values.amount }} {{ promotion_currency }}. Adding this plan does not post or edit a transaction.</p>{% endif %}
+  {% if promotion %}<input type="hidden" name="month_day" value="{{ promotion.values.month_day }}"><p class="muted small">{{ promotion.transaction.counterparty or promotion.transaction.description or promotion.transaction.ref }} · {{ promotion.transaction.date|day(locale) }} · {{ promotion.values.amount|money }} {{ promotion_currency }}. {{ 'Adding this plan does not post or edit a transaction.'|tr(locale) }}</p>{% endif %}
   {% set once = values.frequency == 'ONCE' %}
   <div class="form-grid">
     <div class="field {{ err('name') }}"><label for="name">{{ 'Name'|tr(locale) }}</label><input id="name" name="name" value="{{ values.name }}" placeholder="{{ ('e.g. Car loan' if is_loan else 'e.g. WE Internet')|tr(locale) }}" required spellcheck="false" autocomplete="off"></div>

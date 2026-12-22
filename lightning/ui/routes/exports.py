@@ -154,14 +154,15 @@ async def import_workbook_page(request: Request):
 
 @router.get('/import/template')
 async def import_workbook_template(request: Request):
+    """The workbook a new, empty profile would export. It is made from an empty ledger in memory, never this profile's,
+    so it downloads wherever you ask for it and holds none of your records."""
+    from lightning.bootstrap import build
     from lightning.workflows.data_export import export_all
-    from lightning.workflows.workbook_import import _unused
-    c = container(request)
+    blank = build(":memory:")
     try:
-        _unused(c)
-        data, _, media = export_all(c, 'xlsx')
-    except ValueError:
-        raise ValidationError("Download the template from a new, empty profile.")
+        data, _, media = export_all(blank, 'xlsx')
+    finally:
+        blank.db.close()
     return Response(data, media_type=media, headers={'Content-Disposition': 'attachment; filename="lightning-onboarding-template.xlsx"', 'Cache-Control': 'no-store'})
 
 

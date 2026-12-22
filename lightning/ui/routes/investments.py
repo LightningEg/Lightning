@@ -18,7 +18,7 @@ from lightning.core.working import Working, WorkingRow
 
 from urllib.parse import urlencode
 
-from ..web import container, redirect, render, ui_locale, settled_save
+from ..web import container, redirect, render, saved_locale, settled_save
 from ..i18n import currency_label, translate
 from ..date_text import day_text
 from ...investments import benchmark as risk_free, events, owned, views as holding_views
@@ -62,7 +62,7 @@ async def investment_report_detail(request: Request):
     return render(request, "investments/report_detail.html", title={"dividends": label("dividends_and_interest"), "sales": label("realized_gain"),
                   "flows": label("new_money_in")}.get(kind, "Investment transactions"),
                   rows=rows, show_amount=kind in {"flows", "dividends"}, show_popup=True,
-                  status=page_status.report_detail({**summary, "first": day_text(summary["first"], ui_locale()), "last": day_text(summary["last"], ui_locale())}), summary=summary)
+                  status=page_status.report_detail({**summary, "first": day_text(summary["first"], saved_locale(request)), "last": day_text(summary["last"], saved_locale(request))}), summary=summary)
 
 
 def _allocation_classes(c):
@@ -204,7 +204,7 @@ def _view_extras(c, request: Request, extras: dict, report: dict, day: str) -> d
     figures = holding_views.grouped_figures(
         extras["holding_groups"], extras["holdings_total"], report, extras["value_spark"],
         accounts={a.id: a for a in c.accounts.list()}, assets={a.id: a for a in c.assets.list_assets()},
-        base=base, other=translate("Other", ui_locale()), view=view, rate=rate,
+        base=base, other=translate("Other", saved_locale(request)), view=view, rate=rate,
         use_usd=request.query_params.get("lens") == "usd")
     figures["view_links"] = {v: _link(request, view=None if v == "class" else v) for v in holding_views.VIEWS}
     figures["lens"].update(egp_link=_link(request, lens=None), usd_link=_link(request, lens="usd"))
@@ -252,7 +252,7 @@ def _page_extras(c, period, p, prior, owned_rows, prior_custody, before_day, rep
                             "href": f"/accounts/{r['account_id']}"} if r["h"] is None else
                            {"label": r["h"].asset_name, "value": r["value"], "note": f"{r['weight']:.1f}% · {r['h'].asset_class.split(' › ')[-1]}",
                             "href": f"/investments/holding/{r['h'].asset_id}?account={r['h'].account_id}&date={day}&start={period.start_text}"}
-                           for g in holding_groups for r in g["rows"] if r["value"]], translate("Other", ui_locale()))
+                           for g in holding_groups for r in g["rows"] if r["value"]], translate("Other", c.settings.get("locale")))
     # Dividends collected this year, per holding (fixed: 1 January to today).
     now = period.end
     year_start = fmt_date(date(now.year, 1, 1) - timedelta(days=1))  # not money: dates
@@ -385,7 +385,7 @@ async def _render_planner(request: Request, raw_amount: str="10000"):
         rows.append({"bucket":bucket,"value":value,"weight":shares["weight"],
                      "target":planning_targets.get(bucket),"suggested":suggested,"tone":tones.get(bucket,"other"),
                      "after":shares["after"]})
-    stack = _planner_stack(rows, translate("Other", ui_locale()))
+    stack = _planner_stack(rows, translate("Other", saved_locale(request)))
     phone_shown, phone_other, phone_other_total = _planner_phone_groups(rows, stack)
     return render(request,"investments/planner.html",amount=amount,mode=mode,rows=rows,target_total=target_total,
                   stack=stack, phone_shown=phone_shown, phone_other=phone_other, phone_other_total=phone_other_total,
@@ -1128,7 +1128,7 @@ async def save_prices(request: Request):
     except LightningError as exc:
         return redirect(f"/investments/prices?date={day}", exc.message)
     result_url = f"/investments/prices?date={day}"
-    return redirect(result_url, f"Saved {counted(count, 'price input', 'price inputs')}; reevaluation catch-up completed." if count
+    return redirect(result_url, f"Saved {counted(count, 'price', 'prices')}. Your holdings are valued with them." if count
                     else "No prices entered.")
 
 

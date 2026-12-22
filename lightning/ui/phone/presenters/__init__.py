@@ -34,6 +34,7 @@ PRESENTERS: dict[str, str] = {
     "transactions/form_popup.html": "capture",
     "investments/index.html": "investments",
     "settings/index.html": "settings",
+    "settings/licences.html": "licences",
 }
 
 _templates: set[str] | None = None

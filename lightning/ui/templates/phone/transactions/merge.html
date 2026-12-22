@@ -8,7 +8,7 @@
   {% if error %}<div class="flash error" role="alert">{{ error|tr(locale) }}</div>{% endif %}
   {% if not preview %}
   <p>Choose the two entries you confirmed are the same payment or transfer.</p>
-  <p>{{ 'Select two transactions in the register, then choose Merge selected.'|tr(locale) }}</p><a class="btn" href="/transactions?select=1">{{ 'Open register'|tr(locale) }}</a>
+  <p>{{ 'Select two rows in Transactions, then choose Merge selected.'|tr(locale) }}</p><a class="btn" href="/transactions?select=1">{{ 'Open Transactions'|tr(locale) }}</a>
   {% else %}
   <div class="phone-note"><b>Kept entry · {{ preview.keep.ref }}</b><br>{{ preview.keep.date }} · {{ preview.keep.type_label|tr(locale) }}<br>{{ preview.keep.description or preview.keep.counterparty or 'Transaction' }}<br><span class="num">{{ keep_summary.amount|abs|money }} {{ keep_summary.currency }}</span>{% if preview.keep.counterparty %}<br>{{ preview.keep.counterparty }}{% endif %}<br>Accounts: {{ keep_accounts|join(', ') }}</div>
   <div class="phone-note"><b>Will be merged · {{ preview.drop.ref }}</b><br>{{ preview.drop.date }} · {{ preview.drop.type_label|tr(locale) }}<br>{{ preview.drop.description or preview.drop.counterparty or 'Transaction' }}<br><span class="num">{{ drop_summary.amount|abs|money }} {{ drop_summary.currency }}</span>{% if preview.drop.counterparty %}<br>{{ preview.drop.counterparty }}{% endif %}<br>Accounts: {{ drop_accounts|join(', ') }}</div>

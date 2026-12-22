@@ -82,7 +82,7 @@ async def create_claim(request: Request):
     except (ValueError, LightningError) as exc:
         message = exc.message if isinstance(exc, LightningError) else "Choose an expense and enter an amount."
         return render(request, "reimbursements.html", status_code=400, **_context(request, message, values))
-    return redirect(f"/reimbursements#claim-{claim['id']}", f"Created reimbursement claim for {claim['expense']['ref']}.")
+    return redirect(f"/reimbursements#claim-{claim['id']}", "Saved. It waits here until you are paid back.")
 
 
 @router.post("/{claim_id:int}/work")

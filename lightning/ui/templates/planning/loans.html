@@ -10,7 +10,7 @@
   <header class="overview-section-head"><h2 id="loans-list">{{ "Your loans"|tr(locale) }}</h2>{# the total is the Lead above: one figure, one place (A16) #}<a class="btn small" data-popup-open href="/plan/purchases/new">{{ 'Bought in instalments'|tr(locale) }}</a></header>
   {% if loans %}{% for l in loans %}{% set i = l.item %}{% set pr = l.progress %}
   <article class="card plan-loan" id="loan-{{ i.id }}">
-    <div class="section-head"><div><h2><a href="/plan/items/{{ i.id }}/edit" data-popup-open>{{ i.name }}</a></h2><p>{{ l.schedule }}{% if l.account %} · from {{ l.account }}{% endif %}{% if i.principal %} · borrowed {{ i.principal|money(places=0) }} {{ base }}{% endif %}</p></div>
+    <div class="section-head"><div><h2><a href="/plan/items/{{ i.id }}/edit" data-popup-open>{{ i.name }}</a></h2><p>{{ l.schedule }}{% if l.account %} · paid from {{ l.account }}{% endif %}{% if i.principal %} · borrowed {{ i.principal|money(places=0) }} {{ base }}{% endif %}</p></div>
       {% if pr.due %}<a class="btn small" data-popup-open href="/plan/items/{{ i.id }}/pay?due={{ pr.due[0].due_date }}&amp;back=%2Fplan%2Floans">{{ pr.due|length }} due · mark paid</a>{% endif %}{% if pr.still_to_pay > 0 %}<a class="quiet-link" data-popup-open href="/plan/items/{{ i.id }}/early-payment">{{ 'Pay early'|tr(locale) }}</a>{% endif %}</div>
     <div class="chart-meter-track is-paid" role="img" aria-label="{{ pr.paid_amount|money }} of {{ pr.total_amount|money }} paid"><i style="width:{{ '%.1f'|format(l.meter.width) }}%"></i></div>
     <div class="compact-list">

@@ -394,7 +394,7 @@ async def add_demo_household(request: Request):
     """Fill an empty Lightning with the sample household (only while nothing has been added yet)."""
     c = container(request)
     if c.accounts.list():
-        return redirect("/", "The sample household can only be added to an empty Lightning.")
+        return redirect("/")  # its button is only on an empty Lightning, so this is a second tap: the first one filled it
     from lightning.demo import build_demo
     try:
         summary = build_demo(c)
@@ -409,7 +409,7 @@ async def add_sample_2026(request: Request):
     """Fill an empty Lightning with Mohab's 2026, loaded from the sample CSV files."""
     c = container(request)
     if c.accounts.list():
-        return redirect("/", "The 2026 sample can only be added to an empty Lightning.")
+        return redirect("/")  # its button is only on an empty Lightning, so this is a second tap: the first one filled it
     from lightning.samples import load_mohab_2026
     try:
         summary = load_mohab_2026(c)
@@ -424,7 +424,7 @@ async def add_sample_2026(request: Request):
 async def add_sample_story(request: Request, story: str):
     c = container(request)
     if c.accounts.list():
-        return redirect("/", "A sample story can only be added to an empty Lightning.")
+        return redirect("/")  # its button is only on an empty Lightning, so this is a second tap: the first one filled it
     from lightning.samples.profiles import load_story
     try:
         summary = load_story(c, story)

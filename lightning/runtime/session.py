@@ -275,7 +275,7 @@ class ProfileSession:
             return ""
         if self.label:
             return self.label
-        return self.paths.profile.name if self.paths.profile else self.paths.db_path.stem
+        return self.paths.profile.shown if self.paths.profile else self.paths.db_path.stem
 
     def _locked(self) -> None:
         if self.container is not None:

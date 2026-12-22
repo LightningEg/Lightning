@@ -26,7 +26,7 @@
             <tr><th>{{ fig.change_in_net_worth.label }}</th><th class="num">{{ bridge.change|money(true, 0) }}</th></tr></tbody></table>{% endif %}{% endcall %}
           {% if lead_change %}<p class="lead-compare">{% if not owes %}{{ fig.change_in_net_worth.label }} {% endif %}<b class="is-{{ lead_change.tone }}">{{ lead_change.figure }}</b> {{ lead_change.text|tr(locale) }}</p>{% endif %}
           {# r60 P4 (owner, 2026-12-05): the PC lead drops the gold-grams line (OV-8); the phone's Money report keeps it #}
-          {% if pos.unvalued %}<p class="notice">{{ pos.unvalued|length|counted('asset valuation', 'asset valuations') }} are missing from this total.</p>{% endif %}
+          {% if pos.unvalued %}<p class="notice">Missing from this total: {{ pos.unvalued|length|counted('asset valuation', 'asset valuations') }}.</p>{% endif %}
           <div class="overview-inline-list" aria-label="{{ fig.what_you_own.label }}">
             {% if owes %}{# 3AM3 (O1): what you own opens on its parts, each a link to its home (A16: one home, a link) #}<details class="overview-disclosure overview-subtotal"><summary><span>{{ fig.what_you_own.label }}</span><b>{{ pos.what_you_own|money }}</b></summary><div class="overview-disclosure-body"><a href="/accounts"><span>{{ fig.cash_you_own.label }}</span><b>{{ pos.cash_you_own|money }}</b></a>{% if pos.holdings_value %}<a href="/investments"><span>{{ fig.holdings_value.label }}</span><b>{{ pos.holdings_value|money }}</b></a>{% endif %}{% if pos.other_you_own %}<a href="/accounts"><span>{{ fig.other_you_own.label }}</span><b>{{ pos.other_you_own|money }}</b></a>{% endif %}</div></details>
             {% else %}

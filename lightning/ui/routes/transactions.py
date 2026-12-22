@@ -446,8 +446,8 @@ def detail_page(request: Request, txn_id: int, status_code: int = 200, error: st
         account = c.accounts.get(line.account_id)
         lines.append(dict(
             ref=txn.line_ref(line), account=account.label, account_id=line.account_id,
-            asset=asset.code, quantity=line.quantity, amount_base=line.amount_base,
-            effect=line.effect.value, category=c.categories.get(line.category_id).label if line.category_id else "",
+            asset=asset.name, quantity=line.quantity, amount_base=line.amount_base,
+            effect=line.effect.value, category=c.categories.display_name(line.category_id) if line.category_id else "",
             memo=line.memo, owner_id=line.owner_id,
             owner_name=c.counterparties.get(line.owner_id)["name"] if line.owner_id else "",
         ))
