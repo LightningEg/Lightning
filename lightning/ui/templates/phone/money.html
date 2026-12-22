@@ -7,6 +7,7 @@
 {% from "phone/partials/sheet.html" import sheet with context %}
 {% from "phone/partials/working.html" import working_rows with context %}
 {% from "partials/chevron.html" import chevron %}
+{% from "phone/partials/tip.html" import left_out_tip with context %}
 {% block title %}Money{% endblock %}
 {% block heading %}<h1>{{ 'Money'|tr(locale) }}</h1>{% endblock %}
 {% block content %}
@@ -17,15 +18,15 @@
 {% from "partials/macros.html" import inst_tile, account_worth with context %}
 {# The ladder (owner, 2026-11-25), as on Home: What you own, then What you owe, then Net worth, the answer, in Nile.
    Each step opens its sheet whose rows add up to it; Net worth's keeps its trend and its other units. #}
-{% macro rung(label, value, fig_key, id='') -%}
-<span class="phone-rung-dot" aria-hidden="true"></span><span class="phone-rung-label"{% if id %} id="{{ id }}"{% endif %}>{{ label }}</span>
+{% macro rung(label, value, fig_key, id='', gap=none) -%}
+<span class="phone-rung-dot" aria-hidden="true"></span><span class="phone-rung-label">{% if id %}<span id="{{ id }}">{{ label }}</span>{% else %}{{ label }}{% endif %}{{ left_out_tip(gap) }}</span>
 <b class="phone-rung-fig fig{{ ' is-negative' if value < 0 }}" data-fig="{{ fig_key }}">{{ value|money }}</b><small class="phone-rung-cur">{{ base }}</small>
 {%- endmacro %}
 <section class="phone-hero phone-ladder{{ ' is-over' if s.net_worth < 0 }}" aria-labelledby="worth-heading">
   <div class="phone-rungs">
     {% call sheet(fig.what_you_own.label, rung(fig.what_you_own.label, s.what_you_own, 'what_you_own'), 'phone-rung is-cash') %}{% if s.own_working %}{{ working_rows(s.own_working) }}{% endif %}{% if s.own_split %}{{ parts_bar(s.own_split, 'What you own, by kind'|tr(locale)) }}{% endif %}{% endcall %}
     {% call sheet(fig.what_you_owe.label, rung(fig.what_you_owe.label, s.what_you_owe, 'what_you_owe'), 'phone-rung is-free') %}{% if s.owe_working %}{{ working_rows(s.owe_working) }}{% endif %}{% endcall %}
-    {% call sheet(fig.net_worth.label, rung(fig.net_worth.label, s.net_worth, 'net_worth', 'worth-heading'), 'phone-rung is-safe') %}{{ working_rows(s.working) }}
+    {% call sheet(fig.net_worth.label, rung(fig.net_worth.label, s.net_worth, 'net_worth', 'worth-heading', s.left_out), 'phone-rung is-safe') %}{{ working_rows(s.working) }}
       {% if s.units %}<div class="phone-rows net-worth-units">{% for u in s.units %}<div class="phone-row"><span>{{ ('In ' ~ u.unit)|tr(locale) }}<small>{{ 'at {price} on {date}'|tr(locale, price=u.price|money, date=u.date) }}</small></span><b><bdi class="fig">{{ u.value|money }}</bdi></b></div>{% endfor %}</div>{% endif %}
       {% if s.trend %}{{ area_trend(s.trend, 'Net worth, end of each month'|tr(locale)) }}{% endif %}
     {% endcall %}

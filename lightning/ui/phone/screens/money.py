@@ -14,6 +14,7 @@ from lightning.core.dates import fmt_date
 from lightning.planning import bill_state
 from lightning.planning.bill_state import BillRow, BillState
 from lightning.ui import charts
+from lightning.ui.status import missing_rate
 from lightning.ui.visuals import month_ends
 
 ZERO = Decimal(0)
@@ -41,6 +42,14 @@ class AccountRow:
     type: str = ""          # AccountType value, for the tile's icon and which card it joins
     native_cash: Decimal | None = None  # IV-11AL1: its own-currency cash when no rate or price can value it (never a 0)
     currency: str = ""
+
+
+@dataclass(frozen=True)
+class LeftOut:
+    """The accounts a total leaves out because a rate or price is missing, for the "!" beside it (owner, 2026-12-22)."""
+    names: tuple[str, ...]
+    currency: str       # the one rate that is missing; "" when a price, or more than one rate, is
+    partly: bool        # some of their value is counted
 
 
 @dataclass(frozen=True)
@@ -80,6 +89,7 @@ class MoneyScreen:
     set_aside: Decimal = ZERO                 # Goals and reserves' lead: Set aside
     zakat_due: Decimal | None = None          # Zakat's answer; None when it cannot be estimated
     zakat_reaches: bool | None = None         # whether wealth reaches the nisab
+    left_out: LeftOut | None = None           # accounts the totals cannot count yet, behind the "!" beside Net worth
 
 
 def _goals(c) -> tuple[int, int]:
@@ -123,6 +133,15 @@ def _balances(c, day: date) -> list[AccountRow]:
     return rows
 
 
+def _left_out(rows: list[AccountRow], position) -> LeftOut | None:
+    missing = [r for r in rows if r.native_cash is not None]
+    if not missing:
+        return None
+    rates = [missing_rate(reason.split(" — ")[-1]) for reason in position.unvalued]
+    return LeftOut(tuple(r.name for r in missing), rates[0] if rates and len(set(rates)) == 1 else "",
+                   any(r.balance for r in missing))
+
+
 def _strip(c, day: date) -> tuple[dict, ...]:
     """Coming up's two weeks (NF-7AR3), the phone Upcoming tab's own strip; no forecast here, so no short mark."""
     if not c.planning.items():
@@ -155,7 +174,7 @@ def build(c, day: date) -> MoneyScreen:
         units=tuple(c.position.in_other_units(now.net_worth, day, c.zakat.gold_price_24k(fmt_date(day)))),
         review_total=_review_total(c, day),
         month_count=c.reporting.register_page(None, day.replace(day=1), day, 1, 1)[1],
-        investments=tuple(r for r in rows if r.type in INVEST_TYPES)[:3], **_places(c, day))
+        investments=tuple(r for r in rows if r.type in INVEST_TYPES)[:3], left_out=_left_out(rows, now), **_places(c, day))
 
 
 def _places(c, day: date) -> dict:
@@ -204,12 +223,15 @@ class AccountsPage:
     rows: tuple[AccountRow, ...]       # every balance, largest first
     total: Decimal
     held_for_others: Decimal
+    left_out: LeftOut | None = None
 
 
 def accounts_page(c, day: date) -> AccountsPage:
     """Every balance (the page behind Money's "N more"): the list is the balances themselves, no fields."""
     rows = _balances(c, day)
-    return AccountsPage(tuple(rows), c.reporting.balances_total([r.balance for r in rows]), c.position.at(day).held_for_others)
+    position = c.position.at(day)
+    return AccountsPage(tuple(rows), c.reporting.balances_total([r.balance for r in rows]), position.held_for_others,
+                        _left_out(rows, position))
 
 
 @dataclass(frozen=True)

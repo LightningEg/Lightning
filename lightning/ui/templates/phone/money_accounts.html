@@ -4,7 +4,7 @@
 {% from "partials/macros.html" import inst_tile, account_worth with context %}
 {% block title %}Accounts{% endblock %}
 {% block phone_back %}<a class="phone-back" href="/money"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Money'|tr(locale) }}</span></a><span class="phone-appbar-title">{{ 'Accounts'|tr(locale) }}</span>{% endblock %}
-{% block heading %}<section class="phone-hero" aria-labelledby="accounts-lead"><div id="accounts-lead" class="phone-hero-label" role="heading" aria-level="2">{{ fig.in_your_accounts.label }}</div>
+{% block heading %}<section class="phone-hero" aria-labelledby="accounts-lead"><div class="phone-hero-label"><span id="accounts-lead" role="heading" aria-level="2">{{ fig.in_your_accounts.label }}</span>{% from "phone/partials/tip.html" import left_out_tip with context %}{{ left_out_tip(page.left_out) }}</div>
 <div class="phone-lead" data-fig="in_your_accounts">{{ page.total|money }} <small>{{ base }}</small></div>
 <p class="phone-hero-line">{{ ('Across 1 account' if page.rows|length == 1 else 'Across {n} accounts')|tr(locale, n=page.rows|length) }}{% if page.held_for_others %} · {{ 'Includes {amt} held for others.'|tr(locale, amt=page.held_for_others|money) }}{% endif %}</p></section>{% endblock %}
 {% block content %}
