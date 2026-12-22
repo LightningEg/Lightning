@@ -31,6 +31,8 @@ def test_bill_currency_label_tracks_the_account_picker(c, setup, phone):
             page.goto(host.launch_url)
             page.goto(host.origin + '/plan/items/new?kind=BILL')
             assert page.locator('[data-plan-currency]').inner_text() == 'EGP'
+            if phone:
+                page.locator('#plan-matching > summary').click()   # Account waits under More options (NF-12AV)
             # Exercise the real user-record picker generated from the select.
             picker = page.locator('#account_id').locator('..').locator('input[role=combobox]')
             picker.fill('Dollar')
@@ -41,6 +43,8 @@ def test_bill_currency_label_tracks_the_account_picker(c, setup, phone):
             picker.fill('Dollar')
             page.get_by_role('option', name='Dollar cash', exact=True).click()
             assert page.locator('[data-plan-currency]').inner_text() == 'USD'
+            if phone:
+                page.locator('#plan-matching [data-sheet-close]').click()
             category = setup[1]['EXP.WORK.SOFTWARE']
             category_picker = page.locator('#category_id').locator('..').locator('input[role=combobox]')
             category_picker.fill(category.name)

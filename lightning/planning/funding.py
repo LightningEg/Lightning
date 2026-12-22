@@ -58,6 +58,7 @@ class CashFundingService:
         through = parse_date(payday) - timedelta(days=1) if payday else day  # not money: the day before payday
         bill_coverage = self.planning.bill_reserve_coverage(day, through)
         apart = kept_apart_bills(self.planning, self.reporting, day, through)
+        owed_in_base = {}
         for payment in self.planning.all_payments(through, day):
             if not payment.outstanding or payment.item.is_income:
                 continue
@@ -67,6 +68,7 @@ class CashFundingService:
                 missing.add(account.currency)
             amount = (payment.still_owed * rate.rate).quantize(Decimal("0.000001")) if rate else ZERO
             key = (payment.item.id, payment.due_date)
+            owed_in_base[key] = amount
             due.append((payment, max(amount - bill_coverage.get(key, ZERO) - apart.get(key, ZERO), ZERO)))
         rows = []
         for cid, cat in selected.items():
@@ -150,13 +152,58 @@ class CashFundingService:
                     "assigned": unfunded_due + to_plan + reserves_added,   # IV-12Q1: what Confirm gives a job
                     "available_before": available,
                     "unassigned": None if available is None else available - unfunded_due - to_plan - reserves_added}
+        # What Bills protected is made of, for the row that opens it: each bill in full, the gam'eya, less what envelopes,
+        # goals and accounts kept for bills already cover.
+        bills = [{"name": p.item.name, "date": p.due_date, "kind": p.item.kind.value, "amount": owed_in_base[(p.item.id, p.due_date)]}
+                 for p, _ in due]
+        covered_by_funds = sum((bill["amount"] for bill in bills), ZERO) + gameya - unfunded_due
         return {"month": month, "rows": rows, "reserves": reserve_rows, "cash": own_cash, "gameya": gameya,
+                "bills": bills, "bills_funded": covered_by_funds,
                 "funded": funded, "reserved": assigned_reserves, "unfunded_due": unfunded_due,
                 "ready": ready, "left_after_preview": pool, "missing": sorted(set(missing)), "token": token,
                 # Cash to share out (BT-12AD, owner 2026-11-10): owned cash after reserves and funded
                 # spending, before the bills due outside those funds, which are one of its parts.
                 "available": available,
                 "proposal": proposal}
+
+    @staticmethod
+    def _typed(plan, amounts, reserve_additions):
+        """The person's own amounts checked against the preview: category and reserve id to what each gets."""
+        if set(amounts) - {str(row["id"]) for row in plan["rows"]} or \
+                set(reserve_additions) - {str(row["id"]) for row in plan["reserves"]}:
+            raise ValidationError("Choose categories and reserves from the current preview.")
+        targets, additions = {}, {}
+        for row in plan["rows"]:
+            amount = check_places(to_decimal(amounts.get(str(row["id"]), row["remaining"])), 6)
+            if amount < ZERO:
+                raise ValidationError("Assigned cash cannot be negative.")
+            targets[row["id"]] = amount
+        for row in plan["reserves"]:
+            amount = check_places(to_decimal(reserve_additions.get(str(row["id"]), "0")), 6)
+            if amount < ZERO or amount > row["gap"]:
+                raise ValidationError("Reserve additions must fit the remaining goal.")
+            additions[row["id"]] = amount
+        return targets, additions
+
+    def preview_with(self, amounts, reserve_additions):
+        """The preview with the person's own amounts in place of the suggested ones, its four lines worked out again.
+        Nothing is saved."""
+        plan = self.preview()
+        targets, additions = self._typed(plan, amounts, reserve_additions)
+        if plan["available"] is None:
+            return plan
+        to_plan = ZERO
+        for row in plan["rows"]:
+            row["suggested"] = targets[row["id"]]
+            protected, still = max(row["due"] - row["remaining"], ZERO), max(row["due"] - row["suggested"], ZERO)
+            to_plan += row["suggested"] - row["remaining"] + still - protected
+        for row in plan["reserves"]:
+            row["suggested"] = additions[row["id"]]
+        added = sum(additions.values(), ZERO)
+        bills = plan["proposal"]["bills"]
+        plan["proposal"] |= {"to_plan": to_plan, "reserves": added, "assigned": bills + to_plan + added,
+                             "unassigned": plan["available"] - bills - to_plan - added}
+        return plan
 
     def _monthly_needs(self, reserves, month, day):
         """What each reserve asks of this month: the Emergency fund top-up for the emergency fund, Saving for goals
@@ -179,26 +226,10 @@ class CashFundingService:
                 raise ValidationError("Cash or plans changed. Review the updated allocation before applying it.")
             if plan["ready"] is None:
                 raise ValidationError("Add current exchange rates before assigning cash.")
-            ids = {str(row["id"]) for row in plan["rows"]}
-            reserve_ids = {str(row["id"]) for row in plan["reserves"]}
-            if set(amounts) - ids or set(reserve_additions) - reserve_ids:
-                raise ValidationError("Choose categories and reserves from the current preview.")
-            total, protected = ZERO, ZERO
-            targets = {}
-            for row in plan["rows"]:
-                amount = check_places(to_decimal(amounts.get(str(row["id"]), row["remaining"])), 6)
-                if amount < ZERO:
-                    raise ValidationError("Assigned cash cannot be negative.")
-                targets[row["id"]] = amount
-                total += amount
-                protected += max(row["due"] - amount, ZERO)
+            targets, additions = self._typed(plan, amounts, reserve_additions)
+            total = sum(targets.values(), ZERO)
+            protected = sum((max(row["due"] - targets[row["id"]], ZERO) for row in plan["rows"]), ZERO)
             protected += plan["unfunded_due"] - sum((max(r["due"] - r["remaining"], ZERO) for r in plan["rows"]), ZERO)
-            additions = {}
-            for row in plan["reserves"]:
-                amount = check_places(to_decimal(reserve_additions.get(str(row["id"]), "0")), 6)
-                if amount < ZERO or amount > row["gap"]:
-                    raise ValidationError("Reserve additions must fit the remaining goal.")
-                additions[row["id"]] = amount
             after = plan["cash"] - plan["reserved"] - total - protected - sum(additions.values(), ZERO)
             if after < ZERO and after < plan["ready"]:
                 raise ValidationError("This allocation needs more owned cash than is available.")

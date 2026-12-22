@@ -71,8 +71,10 @@ def test_every_page_shows_the_same_due_before_payday(plan):
     plan_page = _fig(phone.get("/plan").text)
     assert f"{want}" in plan_page and "3 payments" in plan_page and "bills ·" not in plan_page
 
-    for page in (pc.get("/payday").text, phone.get("/payday").text):
-        assert f"{label('payments_before_next_income')} {want}" in _fig(page)
+    assert f"{label('payments_before_next_income')} {want}" in _fig(pc.get("/payday").text)
+    from test_phone_cash_planning import _phone
+    where = _fig(_phone(c).get("/payday").text.split('id="payday-bills"', 1)[1].split("</details>", 1)[0])  # NF-12AW: the Bills row
+    assert f"Bills {want}" in where and "Internet" in where and "Gam'eya" in where
 
     cash = pc.get("/plan").text
     card = next(part for part in cash.split('class="kpi-card') if label("payments_before_next_income") in part)

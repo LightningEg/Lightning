@@ -18,6 +18,16 @@
     if (menu) menu.open = false;
     if (sheet) sheet.open = true;
   });
+  /* NF-12AW: amounts typed in a payday sheet are used however the sheet closes, so the list never shows older ones. */
+  document.addEventListener("toggle", (event) => {
+    const use = !event.target.open && event.target.querySelector?.("[data-payday-use]");
+    if (use && [...event.target.querySelectorAll("input")].some((box) => box.value !== box.defaultValue)) use.form.requestSubmit(use);
+  }, true);
+  /* A save from a goal's sheet closes it: the row behind shows the new amount. */
+  window.addEventListener("submit", (event) => {
+    const sheet = event.target.closest(".goal-rows .phone-sheet-row");
+    if (sheet) sheet.open = false;
+  }, true);   // before app.js notes which sections are open
   /* An address that names a sheet opens it (Home's Undo goes to From SMS, Saved for you). */
   if (/^#[\w-]+$/.test(location.hash)) {
     const named = document.querySelector(`details:is(.phone-sheet-row, .claim-row)${location.hash}`);
@@ -351,51 +361,7 @@
         payee.addEventListener("change", reopen);
       }
 
-      /* Pays back (NF-12AT): Income in an expense category offers that category's expenses that are not paid back yet.
-         The list, the line, the total and the button's words come from the server; this only asks and shows them. */
-      const pays = form.querySelector("[data-pays-back]");
-      if (pays && select) {
-        const list = pays.querySelector("[data-pays-list]");
-        const part = (name) => pays.querySelector(`[data-pays-${name}]`);
-        let serial = 0, timer = 0, asked = "";
-        const ask = async () => {
-          const day = form.querySelector('[name="date"]');
-          const wanted = kindNow() === "in" && select.value && day && day.value;
-          const scope = wanted ? `${select.value} ${day.value}` : "";
-          const mine = ++serial;
-          if (!wanted) { pays.hidden = true; pays.open = false; list.replaceChildren(); asked = ""; return; }
-          const query = new URLSearchParams({ category_id: select.value, date: day.value, amount: (amount && amount.value) || "" });
-          // Another category starts with nothing ticked; the same one keeps its ticks.
-          if (!asked || asked.split(" ")[0] === select.value) list.querySelectorAll('input[type="hidden"], input:checked').forEach((box) => query.append("pays_back", box.value));
-          try {
-            const response = await fetch(`${pays.dataset.paysBack}?${query}`, { credentials: "same-origin", headers: { "X-Requested-With": "fetch" } });
-            if (!response.ok) return;
-            const body = await response.text();
-            if (mine !== serial || !form.isConnected) return;
-            const place = part("list").scrollTop, focused = list.contains(document.activeElement) ? document.activeElement.value : "";
-            list.innerHTML = body;
-            asked = scope;
-            const found = list.querySelector("[data-pays-choices]");
-            pays.hidden = !found;
-            if (!found) { pays.open = false; return; }
-            part("list").scrollTop = place;
-            if (focused) list.querySelector(`input[value="${focused}"]`)?.focus({ preventScroll: true });
-            part("title").textContent = found.dataset.title;
-            part("line").textContent = found.dataset.line;
-            part("line").hidden = !found.dataset.line;
-            part("total").textContent = found.dataset.total;
-            part("done").textContent = found.dataset.button;
-          } catch (_) { /* the entry saves without a link; the Reimbursements page offers it again */ }
-        };
-        const later = (event) => {
-          if (event && event.target.name && !["kind", "category_id", "date", "amount", "pays_back"].includes(event.target.name)) return;
-          clearTimeout(timer);
-          timer = setTimeout(ask, event && event.target.name === "amount" ? 250 : 0);
-        };
-        form.addEventListener("change", later);
-        form.addEventListener("input", later);
-        setTimeout(ask, 0);  // after the pickers have been drawn
-      }
+      window.lightningPaysBack?.(form);
 
       /* Paid for work: what is expected back and who pays wait behind the tick (the Add page is not the popup app.js sets up). */
       const work = form.querySelector('[name="paid_for_work"]');

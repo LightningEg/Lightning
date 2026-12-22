@@ -180,7 +180,7 @@ COMMAND_NAMES = {
     "categories.delete_or_archive": "Archive category", "counterparties.ensure_person": "Add payee",
     "counterparties.rename": "Edit payee", "reserves.create": "Create reserve",
     "reserves.update": "Update reserve", "reserves.allocate": "Allocate reserve",
-    "reserves.complete": "Complete reserve", "reimbursements.create_claim": "Create claim",
+    "reserves.complete": "Complete reserve", "reserves.remove": "Delete goal", "reimbursements.create_claim": "Create claim",
     "reimbursements.link_receipt": "Link receipt", "reimbursements.unlink_receipt": "Unlink receipt",
     "rules.save": "Save rule", "rules.apply_past": "Apply rule", "rules.delete": "Delete rule",
     "people_money.lend": "Lend", "people_money.repay": "Paid back", "people_money.forgive": "Forgive",

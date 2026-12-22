@@ -245,3 +245,87 @@ def test_a_shops_name_ends_before_the_banks_words_about_the_card(c, setup):  # n
     found = parse_sms("HSBC: EGP 310.00 spent at SPINNEYS with your card ending 1188 on 06/12/2026.",
                       received=datetime(2026, 12, 6, 12))
     assert found.place == "SPINNEYS" and str(found.amount) == "310.00"
+
+
+OFFER = "Talabat offer: 50% discount, pay only EGP 120 with your card at Talabat"
+DECLINED = "Your card ending 2093 was declined for EGP 900.00 at NOON on 12/10/2026"
+CODE = "Your OTP is 482913 for EGP 750.00 at JUMIA"
+
+
+def _in_app(c, texts):
+    client = _phone(c)
+    page = client.get("/sms").text
+    client.post("/sms/paste", data={"messages": "\n\n".join(texts), "return_to": "/sms", "__session": _token(page)})
+    return client
+
+
+def test_something_missing_says_why_and_offers_the_way_on(inbox):
+    """NF-12AU (owner, 2026-12-22): a payment that is not here is no dead end. A skipped message says why and what to do;
+    a declined one moved no money, so it offers nothing."""
+    c, accounts, _ = inbox
+    client = _in_app(c, [DECLINED, OFFER, TEXT])
+    page = client.get("/sms").text
+    sheet = page[page.index('id="sms-skipped"'):page.index('id="sms-reads"')]
+    assert "Something missing?" in page and 'href="#sms-paste" data-open-sheet' in page
+    rows = re.findall(r'<div class="phone-row">(.*?)</div>', sheet, re.S)
+    assert len(rows) == 2 and "Looked like an offer" in rows[0] and "120" in rows[0]
+    assert "NOON" in rows[1] and "900" in rows[1] and "Payment declined" in rows[1] and "href" not in rows[1]
+    add = re.search(r'href="(/accounts/add-transaction[^"]+)"', rows[0]).group(1).replace("&amp;", "&")
+    assert "amount=120" in add and "sms_fp=" in add
+    c.sms_imports.mark_seen(re.search(r"sms_fp=(\w+)", add).group(1))                # saved by hand: it is not missing now
+    assert [m["why"] for m in c.sms_imports.skipped()] == ["declined"]
+
+
+def test_a_message_read_before_opens_what_it_became(inbox):
+    c, accounts, cats = inbox
+    _in_app(c, [TEXT])
+    batch = c.db.scalar("SELECT MAX(id) FROM bank_import_batches")
+    _in_app(c, [TEXT])
+    assert [(m["why"], m["ref"]) for m in c.sms_imports.skipped()] == [("read", "")]   # still waiting for its check
+    txn = c.transactions.record_outflow("2026-10-04", accounts["cib"].id, "147.87", cats["EXP.PERSONAL.FOOD"].id)
+    c.db.execute("UPDATE bank_import_rows SET status='POSTED',transaction_id=? WHERE batch_id=?", (txn.id, batch))
+    page = _phone(c).get("/sms").text
+    assert "Already saved" in page and f'href="/t/{txn.ref}"' in page
+
+
+@pytest.mark.parametrize("text", [
+    CODE, "Use 482913 to pay EGP 750 at JUMIA", "رمز التحقق 482913 لعملية بمبلغ 750 جنيه عند جوميا",
+    "ك\u0640ود التأكيد 4829 لدفع EGP 750 at JUMIA", "Password 4829, declined for EGP 750 at NOON",
+    "Discount! EGP 750 at JUMIA with 482913", "Your card was declined for EGP 750 at NOON. Your PIN is 4829",
+])
+def test_a_message_that_could_carry_a_code_is_never_kept(inbox, text):
+    c, *_ = inbox
+    page = _in_app(c, [text, text]).get("/sms").text
+    assert c.sms_imports.skipped() == [] and 'id="sms-skipped"' not in page
+    stored = " ".join(str(row["value"]) for row in c.db.all("SELECT value FROM settings"))
+    assert "4829" not in stored and "JUMIA" not in stored and "جوميا" not in stored
+
+
+def test_only_facts_are_kept_never_the_message(inbox):
+    c, *_ = inbox
+    _in_app(c, [DECLINED + ". Never share your OTP with anyone"])
+    kept, = c.sms_imports.skipped()                                             # the bank's own advice is not a code
+    assert set(kept) == {"id", "why", "who", "amount", "currency", "kind", "date", "ref"} and kept["who"] == "NOON"
+    stored = " ".join(str(row["value"]) for row in c.db.all("SELECT value FROM settings"))
+    assert "declined for" not in stored and "2093 was" not in stored
+    before = c.sms_imports.skipped()
+    good = {"id": "a" * 32, "why": "offer", "who": "Shop", "amount": "10", "currency": "", "kind": "out", "date": "2026-10-04"}
+    c.sms_imports.note_skipped([good | {"who": "code 4829"}, good | {"why": "secret"}, good | {"amount": "1e9"}, "text"])
+    assert c.sms_imports.skipped() == before                                    # another device cannot slip text in
+    c.sms_imports.note_skipped([good | {"id": f"{n:032x}"} for n in range(40)])
+    assert len(c.sms_imports.skipped()) == 30
+
+
+def test_the_inbox_names_what_it_skipped_once(inbox):
+    c, *_ = inbox
+    stamp = int(WHEN.timestamp() * 1000)
+
+    class Inbox:
+        def permission(self): return "granted"
+        def take_shared(self): return []
+        def since(self, after): return [("CIB", DECLINED, stamp), ("+201001234567", "I owe you EGP 300 at the cafe", stamp),
+                                        ("CIB", CODE, stamp), (SENDER, TEXT, stamp + 1)]
+
+    for hour in (1, 2):
+        c.sms_imports.read_source(Inbox(), now=WHEN + timedelta(hours=hour))
+    assert [m["who"] for m in c.sms_imports.skipped()] == ["NOON"]               # no person's words, no code, no repeat

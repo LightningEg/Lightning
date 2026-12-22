@@ -35,6 +35,8 @@ LAST_READ_KEY = "sms_last_read_ms"     # the phone's inbox is read from here on
 QUIET_KEY = "sms_quiet_senders"        # {"Vodafone365": dismissals}: senders whose unreadable messages are offers
 STATED_KEY = "sms_stated_balances"     # {account_id: {"date", "balance"}}: the newest balance a bank message stated
 BANK_SENDERS_KEY = "sms_bank_senders"  # senders that sent a message a rule read: never made quiet
+SKIPPED_KEY = "sms_skipped"            # the last MAX_SKIPPED messages not taken: amount, day, shop and why, never the text
+MAX_SKIPPED = 30
 SAVED_KEY = "sms_saved"                # the last MAX_SAVED messages that saved themselves (NF-7AO2), newest last
 SAVE_MODE_KEY = "sms_save_mode"
 SAVE_MODES = ("review", "classified", "known")
@@ -63,14 +65,18 @@ _ANY_MONEY = (r"(?:(?P<c1>" + _CUR + "|" + _FOREIGN + r")\s*(?P<n1>[\d,]+(?:\.\d
               + _CUR + "|" + _FOREIGN + "))")
 _ENDING = r"(?:(?:المنتهية|المنتهي)\s*ب[ـ]?|رقم)\s*[*•xX]*\s*(\d{4})"
 _CLOCK = r"(?:\s*(?:الساع[هة])?\s*(\d{1,2}:\d{2}))?"
-_IGNORE = re.compile(r"(\b(?:o[. -]?t[. -]?p|pin|passcode|password|verification|authentication|cvv|cvc)\b|"
+# A code or password: such a message is never kept, shown or sent, whatever else it says.
+_CODE_WORDS = (r"\b(?:o[. -]?t[. -]?p|pin|passcode|password|verification|authentication|cvv|cvc)\b|"
                      r"one[ -]?time|(?:security|confirm(?:ation)?|activation|authori[sz]ation|login|access|validation|verify)[ -]code|"
                      r"\bcode\b.{0,24}\d{4,8}\b|\b\d{4,8}\b.{0,24}\bcode\b|do not share|never share|"
                      r"\b(?:use|enter|type|submit) ?[:-]? ?\d{4,8}\b|\bto (?:approve|verify|authorize|confirm)\b|"
                      r"\b(?:never|do not|don't) disclose\b|(?:استخدم|أدخل|ادخل|اكتب) ?[:-]? ?\d{4,8}\b|"
                      r"لتأكيد (?:عملية|معاملة|الشراء)|للتحقق من|\bstatement is ready\b|كشف حسابك جاهز|"
-                     r"كود|رمز|الرقم ?السري|كلم[ةه] ?(?:السر|المرور)|لا ?تشارك|"
-                     r"رفض|مرفوض|لم ?تتم|declined|was not|unsuccessful|غير ?ناجح)", re.IGNORECASE)
+                     r"كود|رمز|الرقم ?السري|كلم[ةه] ?(?:السر|المرور)|لا ?تشارك")
+_DECLINED_WORDS = r"رفض|مرفوض|لم ?تتم|declined|was not|unsuccessful|غير ?ناجح"
+_CODE = re.compile(_CODE_WORDS, re.IGNORECASE)
+_DECLINED = re.compile(_DECLINED_WORDS, re.IGNORECASE)
+_IGNORE = re.compile(_CODE_WORDS + "|" + _DECLINED_WORDS, re.IGNORECASE)
 BANK_PHONES = {"19666": "CIB", "19623": "NBE"}
 
 
@@ -78,6 +84,11 @@ BANK_PHONES = {"19666": "CIB", "19623": "NBE"}
 FINANCIAL_SENDERS = (*BANK_PHONES, "CIB", "NBE", "BANK-ALAHLY", "BANKALAHLY", "BANQUE MISR",
                      "QNB", "QNB-AA", "VF-CASH", "VODAFONE CASH", "VODAFONECASH", "ORANGE CASH",
                      "ETISALAT CASH", "E& CASH", "WE PAY", "TELDA")
+# The same senders as people know them, for "Banks it reads" on From SMS.
+READS = {"CIB": ("CIB", "19666"), "National Bank of Egypt": ("NBE", "BANK-ALAHLY", "BANKALAHLY", "19623"),
+         "Banque Misr": ("BANQUE MISR",), "QNB": ("QNB", "QNB-AA"),
+         "Vodafone Cash": ("VF-CASH", "VODAFONE CASH", "VODAFONECASH"), "Orange Cash": ("ORANGE CASH",),
+         "e& Cash": ("ETISALAT CASH", "E& CASH"), "WE Pay": ("WE PAY",), "Telda": ("TELDA",)}
 
 
 def financial_sender(sender: str) -> bool:
@@ -98,19 +109,28 @@ def _payment_part(flat: str) -> str:
     if not _DONE.search(flat):
         return flat
     kept = " ".join(_ADVICE.sub(" ", flat).split())
+    return flat if _unexplained_number(kept) else _SHOP_SITE.sub("", kept)
+
+
+def _unexplained_number(flat: str) -> bool:
+    """Four digits or more that are no date, time, amount, card ending or the bank's own number: they could be a code."""
     plain = re.sub(r"\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?|\d{1,2}:\d{2}|" + _ANY_MONEY.replace("(?P<c1>", "(?:").replace("(?P<n1>", "(?:")
                    .replace("(?P<n2>", "(?:").replace("(?P<c2>", "(?:") + "|" + _ENDING
                    + r"|(?:ending|no\.?)\s*(?:with|in)?\s*[*xX•]*\s*\d{4}|[*xX•]+\s*\d{4}|" + "|".join(BANK_PHONES), " ",
-                   kept.translate(_DIGITS), flags=re.IGNORECASE)
-    return flat if re.search(r"\d{4,}", plain) else _SHOP_SITE.sub("", kept)
+                   flat.translate(_DIGITS), flags=re.IGNORECASE)
+    return bool(re.search(r"\d{4,}", plain))
+
+
+def _normalized(text: str) -> str:
+    """One line without Arabic diacritics and formatting controls, so nothing hides from a check."""
+    return " ".join(re.sub(r"[ـ\u064b-\u065f\u200b-\u200f\u202a-\u202e\ufeff]", "", text).split())
 
 
 def excluded_sms(text: str) -> bool:
-    # Check the whole message before any truncation. Ignore Arabic diacritics and formatting controls.
+    # Check the whole message before any truncation.
     if not text or len(text) > MAX_TEXT:
         return True
-    normalized = re.sub(r"[ـ\u064b-\u065f\u200b-\u200f\u202a-\u202e\ufeff]", "", text)
-    checked = _payment_part(" ".join(normalized.split()))
+    checked = _payment_part(_normalized(text))
     return bool(_IGNORE.search(checked) or is_offer(checked))
 
 
@@ -343,6 +363,28 @@ def prefill(text: str) -> dict:
             "counterparty": _place(place.group(1)) if place else ""}
 
 
+def skipped_facts(text: str, received: datetime, *, reason: str = "") -> dict | None:
+    """What From SMS may remember about a message it did not take: its amount, day, shop and why, never its text. None
+    when it carries (or could carry) a code or password, or names no amount. ``reason``: known already ("read")."""
+    if not text or len(text) > MAX_TEXT:
+        return None
+    flat = " ".join(_ADVICE.sub(" ", _normalized(text)).split())  # the bank's own "never share your OTP" is not a code
+    if _CODE.search(flat) or not reason and _unexplained_number(flat):
+        return None
+    found = prefill(flat)
+    if not found["amount"]:
+        return None
+    why = reason or ("declined" if _DECLINED.search(flat) else "offer" if is_offer(flat) else "unclear")
+    who = "" if re.search(r"\d{4}", found["counterparty"]) else found["counterparty"][:40]
+    return {"id": fingerprint(text), "why": why, "who": who, "amount": found["amount"], "currency": found["currency"],
+            "kind": found["kind"], "date": found["date"] or received.date().isoformat()}
+
+
+_SKIPPED_SHAPE = {"id": r"[0-9a-f]{32}", "why": r"declined|offer|unclear|read", "who": r"(?!.*\d{4}).{0,40}",
+                  "amount": r"\d{1,12}(?:\.\d{1,2})?", "currency": r"[A-Z]{0,3}", "kind": r"in|out",
+                  "date": r"\d{4}-\d{2}-\d{2}"}
+
+
 WALLET_PREFIX = "wallet-"
 _WALLET_BRANDS = ((r"فودافون\s*كاش|vodafone\s*cash", "vodafonecash"), (r"اتصالات\s*كاش|etisalat\s*cash|e&\s*cash", "etisalatcash"),
                   (r"اورنج\s*كاش|أورنج\s*كاش|orange\s*cash", "orangecash"), (r"\btelda\b", "telda"), (r"\bwe\s*pay\b", "wepay"))
@@ -451,6 +493,43 @@ class SmsImportService:
         usable = {a.id for a in self.accounts.list(active_only=True) if a.currency == "EGP"}
         return account_id if account_id in usable else None
 
+    def facts_of_skipped(self, messages: list[tuple]) -> list[dict]:
+        """Of messages about to be read, the ones that will not be taken, each with why. Ask before ``read``: after it
+        every message is one read before."""
+        seen = {mark.split("@")[0] for mark in self._json(SEEN_KEY, [])}
+        found = []
+        for sender, text, received, *extra in messages:
+            again = fingerprint(text) in seen
+            if again and extra:
+                continue  # the inbox is read twice around its cursor: that is no missing message
+            if again or not financial_message(sender, text, received):
+                facts = skipped_facts(text, received, reason="read" if again else "")
+                if facts:
+                    found.append(facts)
+        return found
+
+    def note_skipped(self, items: list[dict]) -> None:
+        """Remember them for "Something missing?", newest last. Only the listed facts, each in its exact shape."""
+        good = [{part: str(item[part]) for part in _SKIPPED_SHAPE} for item in items if isinstance(item, dict)
+                and all(re.fullmatch(shape, str(item.get(part, ""))) for part, shape in _SKIPPED_SHAPE.items())]
+        if not good:
+            return
+        ids = {item["id"] for item in good}
+        kept = [item for item in self._json(SKIPPED_KEY, []) if item.get("id") not in ids]
+        rows = list({item["id"]: item for item in kept + good}.values())[-MAX_SKIPPED:]
+        if rows != self._json(SKIPPED_KEY, []):
+            self.settings.set(SKIPPED_KEY, json.dumps(rows, ensure_ascii=False))
+
+    def skipped(self) -> list[dict]:
+        """The messages not taken, newest first. One read before carries the ref of the transaction it became."""
+        rows = []
+        for item in reversed(self._json(SKIPPED_KEY, [])):
+            ref = item["why"] == "read" and self.db.scalar(
+                "SELECT t.ref FROM bank_import_rows r JOIN transactions t ON t.id=r.transaction_id AND t.status='POSTED' "
+                "WHERE substr(json_extract(r.raw_json,'$.raw.\"SMS receipt\"'),1,32)=? ORDER BY r.id DESC LIMIT 1", (item["id"],))
+            rows.append(item | {"ref": ref or "", "amount": Decimal(item["amount"])})
+        return rows
+
     def mark_seen(self, text_fingerprint: str) -> None:
         """A message entered by hand on the Add sheet is read: the phone's inbox must not offer it again."""
         if not re.fullmatch(r"[0-9a-f]{32}(?:@[0-9]{1,19})?", text_fingerprint or ""):
@@ -459,8 +538,12 @@ class SmsImportService:
         kept = self._json(UNREAD_KEY, [])
         left = [m for m in kept if m.get("id") != text_fingerprint]
         known = text_fingerprint in seen or any(key.startswith(text_fingerprint + "@") for key in seen)
-        if not known or len(left) != len(kept):
+        missed = self._json(SKIPPED_KEY, [])
+        still = [m for m in missed if m.get("id") != text_fingerprint]
+        if not known or len(left) != len(kept) or len(still) != len(missed):
             with self.db.transaction():  # a kept message entered by hand leaves From SMS (it said: until you enter it)
+                if len(still) != len(missed):
+                    self.settings.set(SKIPPED_KEY, json.dumps(still, ensure_ascii=False))
                 if not known:
                     self.settings.set(SEEN_KEY, json.dumps((seen + [text_fingerprint])[-MAX_SEEN:]))
                 if len(left) != len(kept):
@@ -643,8 +726,9 @@ class SmsImportService:
         # The inbox cursor follows actual device receipts, even when the profile's business day is pinned.
         # An explicitly supplied replay/test clock still controls both shared messages and the first look.
         inbox_now = now or wall_now()
-        messages = [(SHARED, text, received_now) for text in source.take_shared()
-                    if financial_message(SHARED, text, received_now)]
+        shared = [(SHARED, text, received_now) for text in source.take_shared()]
+        missed = self.facts_of_skipped(shared)
+        messages = [message for message in shared if financial_message(*message)]
         newest = None
         if source.permission() == "granted":
             stored = self.settings.get(LAST_READ_KEY)
@@ -662,14 +746,19 @@ class SmsImportService:
                 except (ValueError, TypeError, OverflowError, OSError):
                     continue
                 newest = max(newest or 0, stamp)
-                if financial_sender(sender) and financial_message(sender, body, received):
+                if not financial_sender(sender):
+                    continue
+                if financial_message(sender, body, received):
                     messages.append((sender, body, received, stamp))
+                else:
+                    missed += self.facts_of_skipped([(sender, body, received, stamp)])
             if newest is None and not stored.isdigit():
                 newest = after  # the first look found nothing: start from there next time
             if newest is not None and stored.isdigit():
                 newest = max(newest, after)  # never backwards
             if newest == after and stored.isdigit():
                 newest = None  # unchanged
+        self.note_skipped(missed)
         if messages:
             return self.read(messages, newest)
         if newest is not None:

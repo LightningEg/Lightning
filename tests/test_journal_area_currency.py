@@ -125,6 +125,24 @@ def test_create_a_reserve_set_money_aside_link_a_payment_and_complete_it(devices
     assert hd.c.reserves.list_active() == pc.c.reserves.list_active() == []
 
 
+def test_a_goal_deleted_on_one_device_goes_from_both(devices):
+    hd, pc = devices
+    created = pc.command("reserves.create", name="Mistake", target="600", due_date=None, recurrence="NONE",
+                         counterparty_id=None, category_id=None, account_id=None, kind="PROJECT")
+    settle(hd, pc, created)
+    reserve = unpack(created)["body"]["record"]
+    settle(hd, pc, pc.command("reserves.allocate", reserve_id=reserve, amount="250"))
+    pc.save(groups(pc, "-100.00"))
+    pc.sync_with(hd.home)
+    txn = pc.c.db.one("SELECT id FROM transactions WHERE type='OUT' ORDER BY id DESC")["id"]
+    settle(hd, pc, pc.command("reserves.link_payment", reserve_id=reserve, transaction_id=uid(pc, "transactions", txn), amount="100"))
+    settle(hd, pc, pc.command("reserves.remove", reserve_id=reserve))
+    for device in (hd, pc):
+        assert device.c.reserves.list_active() == device.c.reserves.list_completed() == []
+        assert device.c.db.scalar("SELECT COUNT(*) FROM reserve_transaction_links") == 0
+    assert hd.adapter.fingerprint(full=True) == pc.adapter.fingerprint(full=True)
+
+
 def test_a_deleted_reserve_left_in_history_does_not_stop_the_journal(devices):
     hd, pc = devices
     with hd.adapter.writing():

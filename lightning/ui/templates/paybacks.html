@@ -4,12 +4,11 @@
 {% from "partials/rows.html" import empty_page with context %}
 {% set title = '{name}, not paid back'|tr(locale, name=preview.category|tr(locale)) %}
 {% block title %}{{ title }}{% endblock %}
-{% block heading %}{% endblock %}
+{% block heading %}{% from "partials/macros.html" import page_header with context %}{{ page_header(title, (txn.counterparty or txn.description or txn.ref) ~ ' · ' ~ txn.date|day(locale) ~ ' · ' ~ preview.amount|amount_role('total')) }}{% endblock %}
 {% block content %}
 <section class="app-popup-content pays-back-page">
-  <h2 data-popup-title class="phone-sheet-title">{{ title }}</h2>
+  {% block payment %}{% endblock %}
   {% if error %}<div class="flash error" role="alert">{{ error|tr(locale) }}</div>{% endif %}
-  <p class="phone-note">{{ txn.counterparty or txn.description or txn.ref }} · {{ txn.date|day(locale) }} · <bdi class="fig">{{ preview.amount|amount_role('total') }}</bdi></p>
   {% if preview.rows %}<form method="post" action="/paybacks/{{ txn.id }}" class="phone-form" data-pays-form>
     <input type="hidden" name="sent" value="1"><input type="hidden" name="return_to" value="{{ return_to }}">
     {% include "partials/pays_back_choices.html" %}

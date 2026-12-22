@@ -1,3 +1,6 @@
 {# Which expenses does this money pay back? (NF-12AT): the same rows, with the phone's own way back. #}
 {% extends "paybacks.html" %}
 {% block phone_back %}<a class="phone-back" href="{{ return_to }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Back'|tr(locale) }}</span></a>{% endblock %}
+{% block heading %}{% endblock %}
+{% block payment %}<h2 data-popup-title class="phone-sheet-title">{{ title }}</h2>
+  <p class="phone-note">{{ txn.counterparty or txn.description or txn.ref }} · {{ txn.date|day(locale) }} · <bdi class="fig">{{ preview.amount|amount_role('total') }}</bdi></p>{% endblock %}
