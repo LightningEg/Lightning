@@ -44,11 +44,11 @@ class OtherAssetValuationRepository:
 
 ASSET_KINDS = ("flat", "house", "land", "car", "other")
 KIND_WORDS = {"flat": "flat apartment studio chalet شقة شقه شاليه استوديو", "house": "house villa townhouse بيت منزل فيلا",
-              "land": "land plot أرض ارض", "car": "car عربية عربيه سيارة سياره"}
+              "land": "land plot أرض ارض"}
 
 
 def kind_from_name(name: str) -> str | None:
-    """The kind an Other account's name says ("Family flat", "شقة أكتوبر"), or None. Property is then Real estate from
+    """The property an Other account's name says it is ("Family flat", "شقة أكتوبر"), or None. It is then Real estate from
     the day it is added, never lost under Other Investments; the account page still lets you change it."""
     words = {word for raw in re.split(r"\W+", (name or "").casefold()) for word in (raw, raw.removeprefix("ال"))}
     return next((kind for kind, known in KIND_WORDS.items() if words & set(known.split())), None)

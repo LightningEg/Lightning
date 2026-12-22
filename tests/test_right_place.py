@@ -214,7 +214,7 @@ def test_an_old_entry_is_edited_refunded_and_split_after_its_category_is_archive
                                      own.day, own.bank.id, "1", food.id)
 
 
-def test_a_category_lightning_ships_with_is_archived_never_deleted(c, own):
+def test_a_category_lightning_files_entries_under_is_archived_never_deleted(c, own):
     """Dividends, fees and zakat find theirs by code: deleting an unused one stopped every dividend from saving."""
     tax = c.categories.get_by_code("EXP.INVEST.TAX")
     assert c.categories.delete_or_archive(tax.id) is True

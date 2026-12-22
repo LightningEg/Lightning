@@ -19,7 +19,11 @@ from .repository import CategoryRepository
 
 # Moving your own money is a transfer, never spending: no list offers these for a new entry (owner, 2026-12-22).
 NOT_OFFERED = frozenset({"EXP.SYSTEM.TRANSFERS", "EXP.SYSTEM.CAPITAL"})
-BUILT_IN = frozenset(code for code, _name, _extra in SEEDED)
+# Categories Lightning files its own entries under, found by their code: fees, tax, dividends, rent, zakat,
+# salary, balance differences.
+# They can be renamed and archived; deleting one or changing its code would stop those entries from saving.
+FOUND_BY_CODE = frozenset(code for code, _name, _extra in SEEDED if code.startswith(("EXP.INVEST.", "EXP.SYSTEM."))
+                          or code in {"EXP.PERSONAL.FEES", "EXP.PERSONAL.OTHER", "EXP.PERSONAL.OTHER_INCOME", "EXP.WORK.SALARY"})
 
 
 class CategoryService:
@@ -331,7 +335,7 @@ class CategoryService:
             raise ValidationError("Enter a name.", "name")
         new_code = cat.code
         if code and validate_path_code(code) != cat.code:
-            if cat.is_root or cat.is_system or cat.code in BUILT_IN:  # Zakat, fees and others are found by it
+            if cat.is_root or cat.is_system or cat.code in FOUND_BY_CODE:
                 raise ValidationError("This category's code is fixed.", "code")
             parent = self.get(cat.parent_id)  # type: ignore[arg-type]
             new_code = self._child_code(parent, validate_path_code(code).rsplit(".", 1)[-1])
@@ -363,7 +367,7 @@ class CategoryService:
         return changed
 
     def delete_or_archive(self, category_id: int) -> bool:
-        """Delete an unused category you added; archive one Lightning ships with or one that a record refers to.
+        """Delete an unused category you added; archive one Lightning files entries under or one that a record refers to.
 
         Returns True when archived and False when permanently deleted.
         """
@@ -371,8 +375,7 @@ class CategoryService:
         if category.is_root or category.is_system or category.depth < 2:
             raise ValidationError("Top-level activity categories cannot be deleted.")
         # Any record that refers to it (history, budgets, rules, plans, reserves, children...) keeps it archived.
-        # A category Lightning ships with is archived too: dividends, fees, zakat and balance checks look theirs up by code.
-        references = self.db.referenced("categories", category_id) or category.code in BUILT_IN
+        references = self.db.referenced("categories", category_id) or category.code in FOUND_BY_CODE
         with self.db.transaction():
             if references:
                 for item in [category, *self.descendants(category_id)]:

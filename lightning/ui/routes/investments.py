@@ -583,7 +583,7 @@ def _tradable_assets(c, keep: str = ""):
     """What the trade form can take: not a price reference, a certificate or a physical item (each has its own door)."""
     offered = c.investments.tradable()
     kept = [a for a in c.assets.investments() if str(a.id) == keep and a.id not in {o.id for o in offered}]
-    return offered + kept
+    return offered + kept  # not money: two lists
 
 
 def _cash_accounts(c, keep: str = ""):

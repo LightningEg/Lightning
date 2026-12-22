@@ -96,7 +96,7 @@ def own_entry(c):
 
 
 @pytest.mark.parametrize("name,kind", [("Family flat (my share)", "flat"), ("شقة أكتوبر", "flat"), ("الأرض", "land"),
-                                       ("Villa in Sokhna", "house"), ("My car", "car"), ("Loan to Karim", None),
+                                       ("Villa in Sokhna", "house"), ("My car", None), ("Loan to Karim", None),
                                        ("Carpet shop share", None), ("", None)])
 def test_an_assets_name_says_what_it_is(name, kind):
     assert kind_from_name(name) == kind
