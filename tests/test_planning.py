@@ -454,8 +454,8 @@ def test_safe_to_spend_counts_every_month_until_the_next_income(c, setup, monkey
 
 
 def test_the_plan_card_and_safe_to_spend_count_the_same_payments(c, setup, monkeypatch):
-    # The card used to count overdue bills (already in Bills due) and look only 30 days ahead, so with
-    # the next pay two months away it disagreed with Safe to spend's own line (2026-10-04).
+    # The card used to look only 30 days ahead, so with the next pay two months away it disagreed with Safe to
+    # spend's own line (2026-10-04). Since BT-12AZ (owner, 2026-12-22) it adds the late Gym to that line, as the list does.
     import re
     from fastapi.testclient import TestClient
     from lightning.ui.web import create_app
@@ -470,7 +470,7 @@ def test_the_plan_card_and_safe_to_spend_count_the_same_payments(c, setup, monke
     assert all(p.status.value == "UPCOMING" for p in f.payments_before_income)       # the overdue Gym is in Bills due
     page = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", TestClient(create_app(c)).get("/plan").text))
     card = re.search(r"Due before payday \d+ (?:late|payments?) ([\d,]+) EGP", page)
-    assert card and card.group(1) == f"{part:,.0f}"
+    assert card and card.group(1) == f"{part + 700:,.0f}" == f"{f.due_before_payday:,.0f}"
 
 
 def test_recurring_rows_put_oldest_unpaid_date_first(c, monkeypatch):

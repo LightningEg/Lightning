@@ -69,12 +69,13 @@ def test_the_hero_is_due_before_payday_and_before_payday_lists_its_bills(c, week
     Safe to spend's home is Home's card (one figure, one home). One window, before payday: no 30-day tiles (IV-11T)."""
     html = week.get("/plan").text
     forecast = c.forecaster.forecast(DAY)
-    due = -dict(forecast.safe_to_spend_parts)[label("bills_and_loans_before_payday")]
+    due = forecast.due_before_payday   # BT-12AZ: Internet's late 650 is in it, as it is in the list
+    assert due == 13420 and due - 650 == -dict(forecast.safe_to_spend_parts)[label("bills_and_loans_before_payday")]
     hero = _hero(html)
     assert "Due before payday" in hero and f"{due:,.0f} <small>EGP</small>" in hero and "Covered." in hero
     assert "30 days" not in hero and 'class="phone-timeline"' in hero
     line = _due(html)
-    assert line in _coming(html) and f"{due:,.0f}" in _coming(html)   # 12,770: Landlord 12,000 + Streaming 120 + Internet's 650
+    assert line in _coming(html) and f"{due:,.0f}" in _coming(html)   # Landlord 12,000 + Streaming 120 + Internet's 650, twice: September's is late
     # Owner, 2026-12-02: Before payday says only what the hero and its header do not: no figure, count or "All covered".
     text = _text(line)
     assert text == "1 payment is already late.", text

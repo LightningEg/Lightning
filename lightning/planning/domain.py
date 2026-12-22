@@ -372,6 +372,9 @@ class CashForecast:
     income_before_payday: Decimal = Decimal(0)
     income_before_payday_items: tuple[ExpectedIncome, ...] = ()
     payday_source: str = "estimated"
+    # BT-12AZ: bills late or due today and not paid (already out of Free cash), and what is still owed on them.
+    payments_due_now: list[Payment] = field(default_factory=list)
+    payments_due_now_total: Decimal = Decimal(0)
 
     @property
     def safe_to_spend(self) -> Decimal:
@@ -409,8 +412,13 @@ class CashForecast:
 
     @property
     def due_before_payday(self) -> Decimal:
-        """IV-11T (r52 F1): what leaves before payday, bills and loans plus the gam'eya instalments Safe to spend takes
-        off, so the phone's Due before payday and its "you keep" add up."""
+        """Every payment to make before payday: late and due today (owner, 2026-12-22, BT-12AZ), plus what is still to come."""
+        return self.payments_due_now_total + self.still_to_come_before_payday
+
+    @property
+    def still_to_come_before_payday(self) -> Decimal:
+        """The part of Due before payday not due yet: bills and loans plus the gam'eya instalments Safe to spend takes
+        off (IV-11T, r52 F1). What is late or due today already left Free cash."""
         from lightning.planning.funding import GAMEYA_BEFORE_PAYDAY
         return self.payments_before_income_total + self.taken_off(GAMEYA_BEFORE_PAYDAY)
 

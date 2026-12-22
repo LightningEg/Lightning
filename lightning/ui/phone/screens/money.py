@@ -6,7 +6,7 @@ links. Under Net worth, its trend at each month end and what you own as one bar 
 A04). Services calculate; this module only picks and orders."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
@@ -241,11 +241,16 @@ class BillsPage:
     before_payday: tuple[BillRow, ...]
     after_payday: tuple[BillRow, ...]
     due_before_payday: Decimal = Decimal(0)   # the forecaster's Due before payday, the page's lead (2026-11-25)
-    bills_due: Decimal = Decimal(0)           # Bills due: late and unpaid (Position.bills_due)
+    late_total: Decimal = Decimal(0)          # what is still owed on the Late group; due today is not late (BT-12AZ)
     payday: str = ""                          # the next income date, "" when none is planned
     # IV-11AJ3: the gam'eya instalments Due before payday counts, as rows beside the bills (owner, 2026-12-18),
     # keyed by the group they sit in: late, week or before (dicts: name, date, amount, late_days, href).
     gameya: tuple = ()
+
+    owed: dict = field(default_factory=dict)  # still owed on each bill in the profile currency, by item and due date
+
+    def amount(self, b: BillRow) -> Decimal:
+        return self.owed[(b.payment.item.id, b.due_date)]
 
     def gameya_in(self, group: str) -> tuple:
         return tuple(g for g in self.gameya if g["group"] == group)
@@ -257,10 +262,12 @@ def bills_page(c, day: date) -> BillsPage:
     rows = bill_state.unpaid_bills(c.planning, day, BILLS_HORIZON_DAYS)
     pick = lambda *states: tuple(b for b in rows if b.state in states)  # noqa: E731
     forecast = c.forecaster.forecast(day)
-    return BillsPage(pick(BillState.LATE, BillState.LATE_STALE), pick(BillState.DUE_SOON),
+    late, gameya = pick(BillState.LATE, BillState.LATE_STALE), _gameya_rows(c, forecast, day)
+    return BillsPage(late, pick(BillState.DUE_SOON),
                      pick(BillState.BEFORE_PAYDAY), pick(BillState.LATER),
-                     due_before_payday=forecast.due_before_payday, bills_due=c.position.at(day).bills_due,
-                     payday=forecast.next_income_date or "", gameya=_gameya_rows(c, forecast, day))
+                     due_before_payday=forecast.due_before_payday, owed={(b.payment.item.id, b.due_date): c.planning.still_owed_in_base([b.payment], day) for b in rows},
+                     late_total=c.planning.late_total([b.payment for b in late], [g["amount"] for g in gameya if g["group"] == "late"], day),
+                     payday=forecast.next_income_date or "", gameya=gameya)
 
 
 def _gameya_rows(c, forecast, day: date) -> tuple:

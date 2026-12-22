@@ -100,6 +100,10 @@ class PlanningService:
         before payday and the late payments (7N), never full amounts or a sum across currencies."""
         return sum((self.amount_in_base(p, p.still_owed, day) for p in payments), ZERO)
 
+    def late_total(self, payments, instalments, day: date | str) -> Decimal:
+        """What is late: still owed on these late payments, and the gam'eya instalments late beside them (BT-12AZ)."""
+        return self.still_owed_in_base(payments, day) + sum(instalments, ZERO)
+
     # ------------------------------------------------------------------ items
     def items(self, kinds: tuple[PlanKind, ...] | None = None, active_only: bool = True) -> list[PlannedItem]:
         items = self.repo.items(active_only)

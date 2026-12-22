@@ -190,7 +190,7 @@ def _plan_stats(f, plan, day, has_income: bool = True) -> list[dict]:
     until = f.next_income_date
     low = f.lowest if has_income else None
     short = f.first_short_month if has_income else None
-    nxt = plan["before_income"][0] if plan["before_income"] else None
+    nxt = next(iter([*f.payments_due_now, *plan["before_income"]]), None)
     return [
         {"key": "safe", "surface": "hold", "label": label("safe_to_spend"), "value": f.safe_to_spend, "kind": "money",
          "badge": {"tone": "over" if f.safe_to_spend < 0 else "flat", "text": "today"},
@@ -201,7 +201,7 @@ def _plan_stats(f, plan, day, has_income: bool = True) -> list[dict]:
         {"key": "free", "surface": "hold", "label": label("free_cash"), "value": f.free_cash, "kind": "money",
          "sub": "", "href": "/"},
         {"key": "before", "surface": "out", "label": label("payments_before_next_income"), "value": plan["before_total"], "kind": "money",
-         "badge": {"tone": "flat", "text": f"{counted(len(plan['before_income']), 'payment', 'payments')}"},
+         "badge": {"tone": "flat", "text": f"{counted(len(f.payments_due_now) + len(plan['before_income']), 'payment', 'payments')}"},  # not money: a count
          "sub": f"Next: {nxt.item.name} · {nxt.due_date}" if nxt else "Nothing is due before then",
          "href": "#plan-next"},
         {"key": "low", "surface": "over" if low and low.closing < 0 else "hold", "label": "Lowest point ahead", "value": low.closing if low else None, "kind": "money",
