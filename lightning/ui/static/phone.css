@@ -2345,6 +2345,97 @@ html[data-theme]:not([data-theme="lightning-default"]).phone .row-ic.is-good { b
 html[data-theme]:not([data-theme="lightning-default"]).phone :is(.row-ic.is-bad, .late-pill) { color: var(--theme-expense, var(--phone-rose-text)); background: color-mix(in srgb, var(--theme-expense, var(--phone-rose-text)) 16%, transparent); }
 html.phone .phone-content .phone-sheet-row > summary.is-menu-only:not(#_):not(.x_) { display: none; }
 
+/* IV-11AN1 import review: one card per name, its two questions first, the other fields one tap further. The ticks show
+   only while several rows are being picked. */
+html.phone .import-review { display: flex; flex-direction: column; gap: 14px; }
+html.phone .import-review > *:not(#_) { margin-block: 0; }
+html.phone .import-review .import-group:not(#_) { border: 0; border-radius: 24px; background: var(--v2-card); box-shadow: var(--v2-shadow, var(--shadow-card)); padding: 4px 16px; }
+html.phone .import-question-rows:not([hidden]) { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; }
+html.phone .import-question .import-group:not(#_) { background: var(--c-well); box-shadow: none; border-radius: 18px; }
+html.phone .import-question .import-group :is(input, select, textarea):not([type=checkbox]):not(#_):not(.x_) { background: var(--v2-card); }
+html.phone #import-review-form .import-group > summary:not(#_) { grid-template-columns: 40px minmax(0, 1fr) auto 18px; gap: 2px 12px; align-items: center; min-height: 64px; padding: 8px 0; }
+html.phone #import-review-form.is-selecting .import-group > summary:not(#_) { grid-template-columns: 24px 40px minmax(0, 1fr) auto 18px; }
+html.phone #import-review-form .import-group > summary > .import-group-name:not(#_) { grid-column: auto; display: flex; flex-direction: column; gap: 2px; }
+html.phone #import-review-form .import-group > summary > .num:not(#_) { grid-column: auto; font-size: 16px; font-weight: 700; }
+html.phone #import-review-form .import-group > summary > .status-word:not(#_) { grid-column: 2 / -1; display: none; }
+html.phone #import-review-form .import-group > summary::after { grid-area: auto; }
+html.phone #import-review-form:not(.is-selecting) :is(.import-pick, .import-pick-group):not(#_) { display: none; }
+html.phone .import-review .import-lines:not(#_) { gap: 18px; padding: 0 0 14px; }
+html.phone .import-review .import-line:not(#_) { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+html.phone .import-review .import-line + .import-line { padding-top: 16px; border-top: 1px solid var(--c-line); }
+html.phone .import-review .import-line :is(input, select):not([type=checkbox]):not([type=hidden]):not(#_):not(.x_) { min-height: 48px; height: auto; padding: 0 14px; font-size: 16px; text-align: start; }
+html.phone .import-review .import-line .date-picker-button:not(#_):not(.x_) { width: 44px !important; min-width: 44px !important; height: 44px !important; min-height: 44px !important; }
+html.phone .import-review .import-line-head { display: flex; justify-content: space-between; margin: 0; font-size: 14px; font-weight: 600; }
+html.phone .import-review .import-line .field { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+html.phone .import-review .import-line .field > :is(label, .field-label) { margin: 0; font-size: 13.5px; font-weight: 600; color: var(--c-ink); }
+html.phone .import-review .import-line-more > summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-size: 14px; font-weight: 600; cursor: pointer; list-style: none; }
+html.phone .import-review .import-line-more[open] { display: flex; flex-direction: column; gap: 12px; }
+html.phone .import-review .import-status:not(#_) { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+html.phone .import-review .import-group-tools { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+html.phone .import-review .import-group-tools > .field { width: 100%; }
+html.phone .import-review .import-check:not(#_) { min-height: 44px; }
+html.phone .import-review .import-check input:not(#_):not(.x_) { width: 22px; height: 22px; min-height: 0; }
+html.phone .import-question-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+html.phone .import-question > .phone-actions { margin-block: 12px 0; } html.phone .phone-content .import-question:has(> .phone-actions):not(#_) { padding-bottom: 16px; }
+html.phone .import-small { display: flex; align-items: flex-end; gap: 10px; } html.phone .import-small > .field { flex: 1; margin: 0; }
+html.phone .import-review .import-group[data-single] .import-pick:not(#_):not(.x_) { display: none; }
+html.phone .import-review .import-group[data-single] .import-status > .status-word { display: none; }
+html.phone .import-review .import-group > summary > .num.is-in { color: var(--v2-good); }
+html.phone .import-review .import-chips .chip:not(#_) { min-height: 38px; padding-inline: 14px; }
+html.phone .import-review .import-line-more > .field + .field { margin-top: 4px; }
+html.phone .import-review .import-bulk > .import-bulk-count { flex-basis: 100%; }
+html.phone .import-review > .phone-note + .import-chips, html.phone .import-review > .import-chips { padding-top: 10px; }
+html.phone .import-review .import-chips > .import-select { margin-inline-start: auto; }
+html.phone .import-discard:not(#_) { margin-top: 14px; text-align: center; }
+html.phone .import-discard > .btn:not(#_) { background: none; border: 0; box-shadow: none; }
+
+/* IV-11AN2: currencies, rates, Ask an AI, export. */
+html.phone .phone-content .good-pill:not(#_) { flex: none; padding: 5px 10px; border-radius: 999px; background: var(--phone-in-wash); color: var(--v2-good); font: 700 12.5px/1.2 var(--body); }
+html[data-theme]:not([data-theme="lightning-default"]).phone .phone-content .good-pill:not(#_) { background: color-mix(in srgb, var(--v2-good) 16%, transparent); }
+html.phone .row-ic.is-letter { font: 700 14px/1 var(--body); }
+html.phone .phone-content .currency-settings .phone-row form { flex: none; }
+html.phone .phone-content .more-rows > .phone-row:not(summary) { border-top: 1px solid var(--v2-hair); }
+.form-cards > .choice-form fieldset, .form-cards .choice-form fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+html.phone .phone-content .form-cards .choice-form .choices { margin-top: 12px; }
+.more-choices { margin-top: 10px; } html.phone .phone-content .more-choices > summary:not(#_) { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: start; min-height: 60px; padding: 10px 14px; border-radius: 18px; background: var(--c-well); color: var(--c-ink); list-style: none; cursor: pointer; }
+.more-choices > summary span { display: flex; flex-direction: column; gap: 2px; } .more-choices > summary span { flex: 1; } html.phone .phone-content .more-choices > summary:not(#_):not(.x_)::after { margin-inline: 0 4px !important; } .more-choices > summary b { font: 600 15px/1.3 var(--body); } .more-choices > summary small { color: var(--c-muted); font-size: 13px; } .more-choices > summary::-webkit-details-marker { display: none; }
+html.phone .phone-content .form-cards .choice-form fieldset > .field { margin-top: 14px; }
+.size-choice { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-top: 12px; padding: 4px; border-radius: 999px; background: var(--c-well); }
+.size-choice label { position: relative; } .size-choice input:not(#_) { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; }
+.size-choice span { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 999px; color: var(--c-ink-2); font: 600 14px/1.2 var(--body); text-align: center; }
+.size-choice input:checked + span { background: var(--v2-card); color: var(--c-ink); box-shadow: 0 1px 4px rgba(10, 36, 66, .14); } .size-choice input:focus-visible + span { outline: 2px solid var(--c-ink); outline-offset: 2px; }
+.size-note { display: none; } html.phone .phone-content fieldset:has(input[value="digest"]:checked) .size-note.is-digest, html.phone .phone-content fieldset:has(input[value="standard"]:checked) .size-note.is-standard, html.phone .phone-content fieldset:has(input[value="full"]:checked) .size-note.is-full { display: block; margin: 10px 0 0; }
+html.phone .phone-content .currency-settings button.row-act:not(#_) { border: 0; } .currency-settings [data-currency-list]:not(:has(> .phone-row:not([hidden]))) { border: 0; }
+html.phone .phone-content .form-cards > .phone-section > .phone-row:only-child:not(#_) { padding-block: 0; } html.phone .phone-content .form-cards > .phone-fields > .field-pair { margin-top: 0; }
+.is-centered { text-align: center; } [data-ask-status]:empty { display: none; }
+
+/* IV-11AN3: zakat and What if?. */
+.phone-section > .row-meter { height: 10px; margin: 14px 0; } .nisab-source { margin-top: 10px; } .phone-hero-link { color: inherit; font-weight: 700; }
+.what-if-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0 16px; }
+html.phone .phone-content .what-if-kinds a:not(#_) { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px; min-height: 104px; padding: 14px 8px 12px; border: 1.5px solid transparent; border-radius: 18px; background: var(--c-well); color: var(--c-ink); font: 600 13.5px/1.3 var(--body); text-align: center; text-decoration: none; }
+html.phone .phone-content .what-if-kinds a[aria-current]:not(#_) { border-color: var(--c-ink); background: var(--v2-card); }
+html.phone .phone-content .what-if > .phone-form:not(#_) { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+
+/* IV-11AN4: ownership, instalments, devices. */
+[data-ownership-form]:has(input[name="mode"][value="assign"]:checked) .when-expense, [data-ownership-form]:has(input[name="mode"][value="expense"]:checked) .when-assign { display: none !important; }
+.device-pair { display: flex; align-items: center; gap: 10px; color: var(--c-muted); } .device-pair i { font-style: normal; letter-spacing: 2px; } html.phone .device-pair .row-ic { width: 56px; height: 56px; } html.phone .device-pair .row-ic svg { width: 26px; height: 26px; }
+
+/* IV-11AO1: a payment, a property. */
+.txn-lead { display: flex; align-items: center; gap: 12px; padding: 16px 0 12px; } .txn-lead > span:not(.row-ic) { flex: 1; min-width: 0; } .txn-lead h2 { margin: 0; overflow-wrap: anywhere; } .txn-lead > span > small { color: var(--c-muted); font-size: 13px; }
+.txn-lead > b { flex: none; font: 700 22px/1.1 var(--body); font-variant-numeric: tabular-nums; } .txn-lead > b small { color: var(--c-muted); font-size: 12px; }
+
+/* IV-11AO2: Adjust balance. */
+html.phone .phone-content .check-result > :is(form, .btn, p):not(#_) { margin: 12px 0 0; } html.phone .phone-content .check-result form:not(#_) { padding: 0; }
+html.phone .phone-content .form-cards form:not(#_) { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; } html.phone .phone-content .form-cards .phone-note + form:not(#_) { margin-top: 14px; } html.phone .form-cards form > .phone-save:not(#_) { margin-top: 12px; }
+.phone-sheet-panel .handoff-row > .phone-actions { margin-top: 0; } .phone-sheet-panel .handoff-row { gap: 6px; }
+.balance-check .phone-well b small { color: var(--c-muted); font-size: 12px; }
+
+/* IV-11AO4: Budget and Zakat settings. */
+.size-choice.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } .plain-set { min-width: 0; margin: 0; padding: 0; border: 0; } .plain-set legend { padding: 0; font: 600 14px/1.3 var(--body); }
+html.phone .phone-content .form-cards > .phone-section > * + :is(.field, .plain-set):not(#_) { margin-top: 14px; }
+html.phone .phone-content .form-cards > .phone-section:is(.is-switches, :has(> .phone-sheet-row:only-child)):not(#_) { padding-block: 4px; } html.phone .form-cards > .is-switches > * + *:not(#_) { margin-top: 0; }
+.zakat-settings:has(input[name="nisab_basis"][value="gold"]:checked) .when-silver { display: none !important; }
+
 /* Pays back (NF-12AT): one row on the Add sheet, and the category's expenses to tick, in its sheet or on their page. */
 .pays-back[hidden] { display: none; }
 .pays-back > summary .phone-chevron { margin-inline-start: 4px; }

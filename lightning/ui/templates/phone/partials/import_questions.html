@@ -1,0 +1,35 @@
+{# IV-11AN1: the file's questions on a phone (NF-7AB1's, one per state of the rows still waiting, worst first). The first
+   is a card with its button; its rows load into it when it opens. Then "See every row". The PC's are in
+   partials/bank_import_summary.html; the script in bank_import_preview.html serves both. #}
+{% set words = {
+  'err': ('{n} to fix', 'Lightning could not read these lines.', 'See why', 'question', 'bad'),
+  'needs': ('{n} need you', 'No category or account yet.', 'Place them', 'question', 'bad'),
+  'dup': ('{n} possible duplicates', 'Same date and amount as an entry you already have.', 'Check them', 'repeat', 'plain'),
+  'ready': ('{n} ready to save', 'Lightning knows where these go.', 'Show them', 'check', 'good'),
+  'skipped': ('{n} skipped', 'Balance rows and lines you chose to leave out.', '', 'out', 'plain'),
+} %}
+{% if done %}<p class="phone-note import-progress">{{ '{done} of {total} done'|tr(locale, done=done, total=rows|length) }}</p>{% endif %}
+{% set none_ready = not cards|selectattr('state', 'equalto', 'ready')|list %}
+{% for card in cards %}{% set w = words[card.state] %}
+<section class="phone-section import-question is-{{ card.state }}" data-state="{{ card.state }}">
+  <div class="phone-row">{{ row_icon(w[3], w[4]) }}<span>{{ w[0]|tr(locale, n=card.n) }}<small>{{ w[1]|tr(locale) }}</small></span></div>
+  {% if w[2] %}<div class="phone-actions"><button type="button" class="btn phone-save{{ ' primary' if loop.first and none_ready }}" data-question-open aria-expanded="false">{{ w[2]|tr(locale) }}</button>{% if card.state == 'ready' %}<button class="btn phone-save" formaction="/accounts/{{ account.id }}/import/{{ batch.id }}/post-ready">{{ 'Save them as they are'|tr(locale) }}</button>{% endif %}</div>
+  <div class="import-question-rows" hidden>
+    {% if card.state == 'needs' %}<div class="import-question-tools">
+      <button type="button" class="btn small" data-quick-start data-picks="{{ quick_picks }}">{{ 'One at a time'|tr(locale) }}</button>
+      <button type="button" class="btn small" data-question-sort aria-pressed="false">{{ 'Biggest first'|tr(locale) }}</button>
+      <button type="button" class="btn small" data-import-select aria-pressed="false">{{ 'Select several'|tr(locale) }}</button>
+    </div>
+    <div class="import-quick" hidden aria-live="polite">
+      <p class="phone-note" data-quick-count></p>
+      <p class="import-quick-row"><b data-quick-name></b> <span class="num" data-quick-amount></span> <small class="phone-note" data-quick-date></small></p>
+      <div class="import-quick-picks" data-quick-picks></div>
+      <div class="import-quick-actions"><button type="button" class="btn small" data-quick-back>{{ 'Back'|tr(locale) }}</button><button type="button" class="btn small" data-quick-skip>{{ 'Skip'|tr(locale) }}</button><button type="button" class="btn small" data-quick-stop>{{ 'Done'|tr(locale) }}</button></div>
+    </div>{% endif %}
+    <div class="import-more" data-more-url="/accounts/{{ account.id }}/import/{{ batch.id }}/groups?state={{ card.state }}" data-next="0" hidden><button type="button" class="btn phone-save" data-import-more>{{ 'Show more rows'|tr(locale) }} <span class="phone-note num"></span></button></div>
+    {% if card.state == 'needs' %}<div class="import-small"><div class="field"><label for="small-under">{{ 'The rest under'|tr(locale) }}</label><input id="small-under" class="num money-input" type="text" inputmode="decimal" autocomplete="off" name="small_under" placeholder="100"></div>
+      <button class="btn small" name="small_action" value="uncategorized">{{ 'To Uncategorized'|tr(locale) }}</button></div>{% endif %}
+  </div>{% endif %}
+</section>
+{% endfor %}
+<div class="phone-section phone-rows"><a class="phone-row" href="/accounts/{{ account.id }}/import/{{ batch.id }}?rows=all">{{ row_icon('edit', 'plain') }}<span>{{ 'See every row'|tr(locale) }}<small>{{ 'To change any field'|tr(locale) }}</small></span><b>{{ chevron() }}</b></a></div>

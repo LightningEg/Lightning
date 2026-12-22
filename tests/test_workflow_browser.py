@@ -85,6 +85,8 @@ def test_workflow_pages_render_fit_and_keep_interactions_usable(c, setup, phone)
             # Choose a category through the page's accessible autocomplete and submit it.
             page.set_viewport_size({"width": 390 if phone else 1366, "height": 900})
             page.goto(origin + f"/activity/{expense.id}", wait_until="networkidle")
+            if phone:   # IV-11AO1: the form opens from its row in Do more with it
+                page.locator("#suggested-links > summary").click()
             category_input = page.locator(".category-input")
             category_input.evaluate("el => el.scrollIntoView({block: 'center'})")
             category_input.fill(transport.name)

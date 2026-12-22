@@ -1,6 +1,6 @@
 """IV-12Q (r32 U2-U5): the unfinished pages of Budget and Cash planning get the page pattern.
 
-12Q2: Compare scenarios and Forecast inputs light the Plan tab; scenarios draws the plan and the change as two lines
+12Q2: What if? and Forecast gaps light the Plan tab; scenarios draws the plan and the change as two lines
 with the lowest month marked; inputs is one row per account or currency with one action.
 12Q3: Change limit says what was spent with a bar; Fill opened without a source (Fill this month, Give it a job) opens
 on a source that has rows; an empty source or carryover says what to do next."""
@@ -49,7 +49,7 @@ def test_inputs_is_one_row_per_subject_with_one_action(client):
     page = http.get("/plan/inputs").text
     rows = page.count('class="compact-row inputs-row"')
     assert rows and rows == page.count('class="btn small" href=')
-    assert "Review inputs" not in page and '<h1>Forecast inputs</h1>' in page
+    assert "Review inputs" not in page and '<h1>Forecast gaps</h1>' in page
 
 
 def test_change_limit_shows_spent_with_a_bar(client):

@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% set hide_global_error = true %}{# the page prints it itself, once #}
 {% block title %}Expense analysis · Birdview{% endblock %}
 {% block period %}{% from "partials/macros.html" import period_control with context %}{{ period_control("/birdview/expenses", period, month, this_month, date_from, date_to, category_filter) }}{% endblock %}
 {% block heading %}{% from "partials/macros.html" import page_title %}{{ page_title('Spending'|tr(locale), status, '{sa} to {sb}'|tr(locale, sa=date_from, sb=date_to), sub=category_name) }}{% endblock %}

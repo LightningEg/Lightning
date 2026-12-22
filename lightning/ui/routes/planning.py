@@ -895,7 +895,7 @@ _INPUT_ORDER = ("no_rate", "no_price", "stale_rate", "stale_price", "pending_edi
 
 
 def _input_groups(notes):
-    """Forecast inputs by subject (an account or a currency), the most urgent group first, each in its own order."""
+    """Forecast gaps by subject (an account or a currency), the most urgent group first, each in its own order."""
     by_subject: dict[str, list] = {}
     for note in notes:
         by_subject.setdefault(note.subject, []).append(note)

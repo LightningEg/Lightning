@@ -165,7 +165,7 @@ def test_link_a_refund_and_record_one_through_the_screens(c, setup, phone):
                        data={"action": "link", "expense_id": str(purchase.id)}).status_code == 303
     assert c.refunds.refunded_purchase(refund.id)["expense_id"] == purchase.id
     page = visible_text(client.get(f"/transactions/{purchase.id}").text)
-    assert "Refunds" in page and "2,000.00 not returned" in page and "Record a refund" in page
+    assert ("I got a refund" if phone else "Refunds") in page and "2,000.00 not returned" in page and "Record a refund" in page
     assert client.post(f"/transactions/{purchase.id}/refund",
                        data={"date": "2026-11-20", "amount": "2000"}).status_code == 303
     assert sum(r["amount"] for r in c.refunds.refunds_of(purchase.id)) == Decimal("6000")
@@ -188,7 +188,7 @@ def test_the_refund_panel_reads_arabic(c, setup, phone):
     client = _client(c, phone, "ar")
     assert "ده استرداد لـ…" in visible_text(client.get(f"/transactions/{refund.id}").text)
     page = visible_text(client.get(f"/transactions/{purchase.id}").text)
-    assert "الاستردادات" in page and "سجّل استرداد" in page
+    assert ("رجع لي منها فلوس" if phone else "الاستردادات") in page and "سجّل استرداد" in page
 
 
 def test_refund_first_caps_claim_and_prevents_reusing_deposit(c, setup):

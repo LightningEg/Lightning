@@ -224,3 +224,34 @@ def test_phone_date_uses_picker_without_typing_hint(phone_page, pc_page):
     pc, pc_origin = pc_page
     _open_entry_sheet(pc, pc_origin)
     assert pc.locator('dialog[open] #popup-date').get_attribute('placeholder') == 'yyyy-mm-dd'
+
+
+def test_a_day_chosen_from_a_rows_sheet_fills_its_field(playwright_chromium, c, setup):
+    """IV-11AO1: the calendar floats over the sheet; tapping a day used to close the sheet and choose nothing."""
+    from lightning.runtime.http import Host
+    from lightning.ui.web import create_app
+
+    flat = c.account_flows.open_account("Flat", "OTHER_ASSET", "2025-01-01", "0")
+    c.accounts.save_other_asset_details(c.accounts.get(flat.id), "flat", "2025-03-01", "1800000", "")
+    app = create_app(c)
+
+    @app.middleware("http")
+    async def layout(request, call_next):
+        request.state.phone = True
+        return await call_next(request)
+
+    host = Host(lambda _: app).start()
+    try:
+        browser = playwright_chromium.launch(executable_path=str(CHROMIUM), args=["--no-sandbox"])
+        page = browser.new_page(viewport={"width": 390, "height": 800}, is_mobile=True, has_touch=True)
+        page.goto(host.launch_url)
+        page.goto(f"{host.origin}/accounts/{flat.id}#purchase-details")
+        sheet = page.locator("#purchase-details")
+        sheet.locator("[data-open-date-picker]").first.tap()
+        day = page.locator(".date-popup-day").nth(10)
+        chosen = day.get_attribute("data-day")
+        day.tap()
+        assert sheet.evaluate("el => el.open") and sheet.locator("[data-smart-date]").first.input_value() == chosen
+        browser.close()
+    finally:
+        host.stop()

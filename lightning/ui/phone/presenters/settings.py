@@ -17,6 +17,12 @@ def present(request, c, context: dict) -> dict:
         last = ""
     base = {"profile_name": name, "last_backup_day": last, "display_name": c.settings.get("display_name") or ""}
     if context.get("section", "general") not in ("", "general"):
+        if context.get("section") == "currencies":   # IV-11AN2: a currency's row names the accounts that hold it
+            held: dict[str, list[str]] = {}
+            for account in c.accounts.list(active_only=True):
+                held.setdefault(account.currency, []).append(account.name)
+            base |= {"currency_accounts": {code: names for code, names in held.items() if len(names) <= 2},
+                     "today_iso": today().isoformat()}
         return base  # a section (Currencies, Budget settings) shows none of the rows below
     checks = c.integrity.checks(fmt_date(today()))
     setup = {"categories": len(c.categories.pickable()), "payees": len(c.counterparties.list_all()),  # not money: counts

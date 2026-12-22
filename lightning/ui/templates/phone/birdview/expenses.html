@@ -2,7 +2,7 @@
    then Other as flat rows, then one row "More analysis" whose sheet loads the rest (heat map, money-flow diagrams, small
    multiples, month grid) when it opens, so the first page stays light. This month, like every tab; a month with
    nothing spent yet offers last month (3AN9). The route (birdview.py, _phone_spending) works out every figure. #}
-{% extends "base.html" %}
+{% extends "base.html" %}{% set hide_global_error = true %}{# the page prints it itself, once #}
 {% from "phone/partials/charts.html" import stat_rows with context %}
 {% from "phone/partials/sheet.html" import sheet with context %}
 {% from "partials/macros.html" import period_control with context %}

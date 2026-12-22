@@ -70,6 +70,5 @@ Things seen, not yet planned. One line each: date, pillar, what and where (a pag
 - **The PC's Needs you lists one missing rate three times (understand, 2026-12-22, IV-11AL):** each dollar account adds its own "Missing valuation"; the phone folds them into one line (`phone/presenters/needs_you.py`).
 - **A missing rate is called a missing price in the PC title (understand, 2026-12-22, IV-11AL):** Investments says "A price is missing" when only the dollar rate is.
 - **An empty certificate account still shows search and filters (polish, 2026-12-22, IV-11AL).**
-- **Phone pages still plain after IV-11AM (polish, 2026-12-22):** What if (`/plan/scenarios`), Export all data, Ask AI's settings, Zakat, Own part of an asset and an import's row review have no approved mockup; the padding check covers them, their look was not touched.
 - **A payment's page keeps bare links (polish, 2026-12-22, IV-11AM):** "Change estimate date", "Claim reimbursement", "Make a recurring plan" and "Merge duplicate transactions" are plain text beside each other; rows would read better.
 - **Goals on Reserves say Edit twice (polish, 2026-12-22, IV-11AM):** each goal has one Edit by its amount and one under it.

@@ -90,7 +90,7 @@ def plan_tradeoff(forecast, answer: Affordability, on: str) -> PlanTradeoff | No
 
 def after_payday(forecaster, amount: Decimal, on, account_id: int, day, end) -> Affordability | None:
     """BV-7AW (r37 W7): a purchase dated after the next payday is outside Safe to spend's window, so it is answered by
-    the plan's Lowest point ahead with the purchase paid that day (the same measure as Compare scenarios). None when an
+    the plan's Lowest point ahead with the purchase paid that day (the same measure as What if?). None when an
     exchange rate is missing."""
     import calendar
     from .scenarios import compare_scenario

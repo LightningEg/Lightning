@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "partials/macros.html" import page_title %}{% from "partials/forecast_inputs_rows.html" import input_rows with context %}
-{% block title %}{{ 'Forecast inputs'|tr(locale) }}{% endblock %}
-{% block heading %}{{ page_title('Forecast inputs'|tr(locale), status, as_of|day(locale), 'what the forecast leans on') }}{% endblock %}
+{% block title %}{{ 'Forecast gaps'|tr(locale) }}{% endblock %}
+{% block heading %}{{ page_title('Forecast gaps'|tr(locale), status, as_of|day(locale), 'what the forecast leans on') }}{% endblock %}
 {% block top_actions %}<a class="btn" href="/plan">{{ 'Cash planning'|tr(locale) }}</a>{% endblock %}
 {% block content %}
 {# IV-12Q2: a title, the answer, then one row per account or currency with one action. #}

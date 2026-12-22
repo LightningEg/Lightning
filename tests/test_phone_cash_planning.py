@@ -107,7 +107,7 @@ def test_the_deeper_sections_stay_and_safe_to_spend_lives_on_home(c, week):
     for marker in ('id="plan-forecast"', 'id="plan-next"', 'id="ahead-section"', "Can I afford it?"):
         assert marker in html, marker
     # IV-11T (r52 P4): one Ahead card; What you owe lives on Money, the purchase question on the what-if page.
-    assert "What is promised" not in html and "Compare scenarios" not in html and 'id="afford-h"' not in html
+    assert "What is promised" not in html and "What if?" not in html and 'id="afford-h"' not in html
     assert 'id="plan-build"' not in html and 'class="phone-kpis"' not in html   # IV-11M6: Home's card holds Safe to spend's working
 
 

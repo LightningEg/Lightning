@@ -15,7 +15,9 @@ from tools.phone_check import CRAMPED, PAGES
 
 # Pages of the profile picker need the desktop shell, not a plain profile.
 OWN_SHELL = ("/profiles", "/profiles/devices", "/pc?for=/checks", "/settings/licences")
-MORE = ("/deposits/{DEPOSIT}", "/gameya/{GAMEYA}", "/investments/gold/new", "/reimbursements", "/payday")
+MORE = ("/deposits/{DEPOSIT}", "/gameya/{GAMEYA}", "/investments/gold/new", "/reimbursements", "/payday",
+        "/accounts/{BANK}/ownership/new", "/settings/ask-ai", "/settings?section=currencies&tab=rates",
+        "/plan/scenarios?what=income", "/plan/scenarios?what=bill")
 
 
 @pytest.fixture
@@ -52,7 +54,7 @@ def test_every_card_keeps_its_words_off_its_edge(phone, c):
     for account in c.accounts.list():
         ids.setdefault(account.account_type.value, account.id)
     paths = [path for path in PAGES if path not in OWN_SHELL]
-    paths += [path.split("{")[0] + str(ids[path.split("{")[1][:-1]]) if "{" in path else path for path in MORE]
+    paths += [path.split("{")[0] + str(ids[path.split("{")[1].split("}")[0]]) + path.split("}")[1] if "{" in path else path for path in MORE]
     cramped, drawn = {}, 0
     for path in paths:
         response = phone.page.goto(phone.origin + path)

@@ -1,4 +1,4 @@
-"""BV-7AW (r37 W3, M2): Compare scenarios uses one measure, Cash planning's Lowest point ahead day by day, on the lead,
+"""BV-7AW (r37 W3, M2): What if? uses one measure, Cash planning's Lowest point ahead day by day, on the lead,
 the headline and What changes, on the PC and the phone; a late salary shows on its lowest day."""
 from __future__ import annotations
 

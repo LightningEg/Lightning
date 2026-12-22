@@ -7,8 +7,8 @@
 {% block phone_back %}{% if batch.file_name.startswith('SMS ') %}<a class="phone-back" href="/sms"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'From SMS'|tr(locale) }}</span></a>{% else %}{{ super() }}{% endif %}{% endblock %}
 {% block section_tabs %}{% if not batch.file_name.startswith('SMS ') %}{{ super() }}{% endif %}{% endblock %}
 {% block pc_section_tabs %}{% if not batch.file_name.startswith('SMS ') %}{{ super() }}{% endif %}{% endblock %}
-{% block heading %}{% if batch.file_name.startswith('SMS ') %}<h1>{% if batch.status == 'POSTED' %}{{ 'Messages posted'|tr(locale) }}{% else %}{{ 'Check bank messages'|tr(locale) }}{% endif %}</h1><p class="phone-note">{{ account.name }} · {{ 'Read on {when}'|tr(locale, when=batch.file_name[4:]) }}</p>{% else %}<h1>{% if batch.status == 'POSTED' %}Import result{% else %}Review import{% endif %}</h1><p class="phone-note">{{ account.name }} · {{ batch.file_name }}</p>{% endif %}{% endblock %}
-{% from "partials/macros.html" import category_options with context %}
+{% block heading %}{% if batch.file_name.startswith('SMS ') %}<h1>{% if batch.status == 'POSTED' %}{{ 'Messages posted'|tr(locale) }}{% else %}{{ 'Check bank messages'|tr(locale) }}{% endif %}</h1><p class="phone-note">{{ account.name }} · {{ 'Read on {when}'|tr(locale, when=batch.file_name[4:]) }}</p>{% else %}<h1>{% if batch.status == 'POSTED' %}Import result{% else %}Review import{% endif %}</h1>{% if view|default('') != 'summary' %}<p class="phone-note">{{ account.name }} · {{ batch.file_name }}</p>{% endif %}{% endif %}{% endblock %}
+{% from "partials/macros.html" import category_options with context %}{% from "partials/rows.html" import row_icon with context %}{% from "partials/chevron.html" import chevron %}
 {#
   The statement as rows, like the account register (feedback batch 004, T12 to T14): every row has its own
   counterparty-or-account, category, held-for, notes and amount, as soft 30px wells. Rows are grouped by the
@@ -27,18 +27,20 @@
 {% set cat_groups = category_groups(categories|map(attribute='id')|list) %}
 <datalist id="import-parties">{% for a in account_choices %}<option value="{{ a.name }}" data-pick="account:{{ a.id }}" data-group="Your accounts" data-label="{{ a.currency }} · {{ 'Account'|tr(locale) }}">{% endfor %}{% for cp in counterparties %}<option value="{{ cp.name }}" data-pick="counterparty:{{ cp.id }}" data-group="People and businesses">{% endfor %}</datalist>
 <datalist id="import-owners"><option value="{{ 'You'|tr(locale) }}" data-pick="self">{% for cp in owners %}<option value="{{ cp.name }}" data-pick="counterparty:{{ cp.id }}">{% endfor %}</datalist>
-<form method="post" action="/accounts/{{ account.id }}/import/{{ batch.id }}/confirm" id="import-review-form"><section class="phone-form phone-fields">
+<form method="post" action="/accounts/{{ account.id }}/import/{{ batch.id }}/confirm" id="import-review-form"><div class="import-review phone-fields">
   {% include "partials/bank_import_suggestions.html" %}
-  {% if sms %}<div class="card-heading"><div><h2>{% if rows|length == 1 %}{{ '1 message'|tr(locale) }}{% else %}{{ '{n} messages'|tr(locale, n=rows|length) }}{% endif %}</h2></div></div>
-  {% elif view == 'summary' %}<div class="card-heading"><div><h2>{{ rows|length|counted('row', 'rows') }}</h2></div><a class="btn phone-save" href="/accounts/{{ account.id }}/import/{{ batch.id }}?rows=all">{{ 'See every row'|tr(locale) }}</a></div><input type="hidden" name="view" value="summary">
-  {% include "partials/bank_import_summary.html" %}
-  {% else %}<div class="card-heading"><div><h2>{{ rows|length|counted('row', 'rows') }} · {{ groups|length|counted('name', 'names') }}</h2></div><a class="btn phone-save" href="/accounts/{{ account.id }}/import/{{ batch.id }}">{{ 'Back to the questions'|tr(locale) }}</a><button class="btn primary phone-save">{{ 'Post ready rows'|tr(locale) }}</button></div>{% endif %}
-  <div class="import-chips" role="group" aria-label="{{ 'Show'|tr(locale) }}"{{ ' hidden' if view == 'summary' or (sms and groups|length < 5) }}>
+  {# IV-11AN1 (owner, 2026-12-22): the file, then what needs you, then the rest as rows; one Primary at a time. #}
+  {% if sms %}<h2>{% if rows|length == 1 %}{{ '1 message'|tr(locale) }}{% else %}{{ '{n} messages'|tr(locale, n=rows|length) }}{% endif %}</h2>
+  {% elif view == 'summary' %}<section class="phone-section import-source"><div class="phone-row">{{ row_icon('file') }}<span>{{ batch.file_name }}<small>{{ rows|length|counted('row', 'rows') }} · {{ account.name }}</small></span></div></section>
+  <input type="hidden" name="view" value="summary">
+  {% include "phone/partials/import_questions.html" %}{% endif %}
+  <div class="import-chips phone-chips" role="group" aria-label="{{ 'Show'|tr(locale) }}"{{ ' hidden' if view == 'summary' or (sms and groups|length < 5) }}>
     <button type="button" class="chip is-on" data-filter="all">{{ 'All'|tr(locale) }} {{ counts.all }}</button>
-    <button type="button" class="chip" data-filter="err">{{ 'To fix'|tr(locale) }} {{ counts.err }}</button>
-    <button type="button" class="chip" data-filter="needs">{{ 'Needs you'|tr(locale) }} {{ counts.needs }}</button>
-    <button type="button" class="chip" data-filter="dup">{{ 'Possible duplicates'|tr(locale) }} {{ counts.dup }}</button>
-    <button type="button" class="chip" data-filter="ready">{{ 'Ready'|tr(locale) }} {{ counts.ready }}</button>
+    {% if counts.err %}<button type="button" class="chip" data-filter="err">{{ 'To fix'|tr(locale) }} {{ counts.err }}</button>{% endif %}
+    {% if counts.needs %}<button type="button" class="chip" data-filter="needs">{{ 'Needs you'|tr(locale) }} {{ counts.needs }}</button>{% endif %}
+    {% if counts.dup %}<button type="button" class="chip" data-filter="dup">{{ 'Possible duplicates'|tr(locale) }} {{ counts.dup }}</button>{% endif %}
+    {% if counts.ready %}<button type="button" class="chip" data-filter="ready">{{ 'Ready'|tr(locale) }} {{ counts.ready }}</button>{% endif %}
+    <button type="button" class="chip import-select" data-import-select aria-pressed="false">{{ 'Select several'|tr(locale) }}</button>
   </div>
   {% if reject_prompt %}<div class="import-ai"><p class="phone-note">{{ 'This prompt gives your AI tool what it cannot guess: your file’s header, what Lightning rejected on each line and the columns it accepts. It fixes the file for you instead of you hunting for the problem.'|tr(locale) }}</p>
   {% set ai_text = reject_prompt %}<div class="phone-actions">{% include "partials/ai_prompt.html" %}</div></div>{% endif %}
@@ -54,11 +56,13 @@
   </div>
   {% if balance_gaps %}<div class="flash error" role="note"><b>{{ 'The statement’s balance does not add up'|tr(locale) }}</b>
     <ul>{% for g in balance_gaps %}<li>{{ 'Line'|tr(locale) }} {{ g.line }}: {{ 'the balance moved by'|tr(locale) }} <span class="num">{{ g.moved|money }}</span> {{ 'since line'|tr(locale) }} {{ g.previous_line }}, {{ 'but the line says'|tr(locale) }} <span class="num">{{ g.added|money }}</span>. {{ 'A row may be missing, or counted twice.'|tr(locale) }}</li>{% endfor %}</ul></div>{% endif %}
-  {% if view != 'summary' %}<div class="import-head" aria-hidden="true"><span></span><span>{{ 'Date'|tr(locale) }}</span><span>{{ 'Who'|tr(locale) }}</span><span>{{ 'Category'|tr(locale) }}</span><span>{{ 'Held for'|tr(locale) }}</span><span>{{ 'Notes'|tr(locale) }}</span><span>{{ 'Amount'|tr(locale) }}</span><span>{{ 'Status'|tr(locale) }}</span></div>
+  {% if view != 'summary' %}
   {% include "partials/bank_import_groups.html" %}{% endif %}
   {% if more_rows and view != 'summary' %}<div class="actions import-more" data-more-url="/accounts/{{ account.id }}/import/{{ batch.id }}/groups" data-next="{{ shown_groups }}"><button type="button" class="btn phone-save" data-import-more>{{ 'Show more rows'|tr(locale) }} <span class="muted num">({{ more_rows }})</span></button></div>{% endif %}
-  <div class="phone-actions"><button class="btn primary phone-save">{{ 'Post ready rows'|tr(locale) }}</button><a class="btn phone-save" href="{{ '/sms' if sms else '/accounts/' ~ account.id }}">{{ 'Finish later'|tr(locale) }}</a></div>
-</section><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
+  <div class="phone-actions"><button class="btn {{ 'primary' if view != 'summary' or cards|selectattr('state', 'equalto', 'ready')|list or not cards|rejectattr('state', 'equalto', 'skipped')|list }} phone-save" data-import-save>{{ ('Save the ready messages' if sms else 'Save the ready rows')|tr(locale) }}</button>
+    {% if view != 'summary' and not sms %}<a class="btn phone-save" href="/accounts/{{ account.id }}/import/{{ batch.id }}">{{ 'Back to the questions'|tr(locale) }}</a>{% endif %}
+    <a class="btn phone-save" href="{{ '/sms' if sms else '/accounts/' ~ account.id }}">{{ 'Finish later'|tr(locale) }}</a></div>
+</div><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
 <form method="post" action="/accounts/{{ account.id }}/import/{{ batch.id }}/discard" class="import-discard" data-confirm-delete="{% if sms %}{{ 'Discard these messages? Nothing from them is posted.'|tr(locale) }}{% else %}Discard this import? Nothing from {{ batch.file_name }} is posted. You can import the file again later.{% endif %}">
   <button class="btn danger">{{ ('Discard these messages' if sms else 'Discard this import')|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
 </form>
@@ -204,6 +208,8 @@
     const opening = box.hidden;
     box.hidden = !opening;
     button.setAttribute('aria-expanded', String(opening));
+    // One Primary at a time: it asks to open the first question, then to save.
+    if (opening) { form.querySelector('[data-import-save]')?.classList.add('primary'); button.classList.remove('primary'); }
     if (opening && !question.dataset.loaded) { question.dataset.loaded = '1'; await loadMore(box.querySelector('.import-more')); }
   }));
   // Ticking a name means all its rows, drawn or not: load the rest of that name first, then tick them.
@@ -216,6 +222,19 @@
     const picks = form.querySelectorAll(`.import-line[data-group="${group}"] .import-pick`);
     picks.forEach((pick) => { pick.checked = true; });
     picks[0]?.dispatchEvent(new Event('change', {bubbles: true}));
+  });
+  // The ticks stay out of the way until several rows are to change together.
+  form.querySelectorAll('[data-import-select]').forEach((button) => button.addEventListener('click', () => {
+    const on = !form.classList.contains('is-selecting');
+    form.classList.toggle('is-selecting', on);
+    form.querySelectorAll('[data-import-select]').forEach((other) => { other.setAttribute('aria-pressed', String(on)); other.classList.toggle('is-on', on); });
+    if (!on) { form.querySelectorAll('.import-pick, .import-pick-group').forEach((box) => { box.checked = false; }); sync(); }
+  }));
+  // A single row's rule starts from the category chosen for it.
+  form.addEventListener('change', (event) => {
+    if (!event.target.name?.startsWith('category_')) return;
+    const link = event.target.closest('.import-line')?.querySelector('[data-rule-link]');
+    if (link) link.href = event.target.value && event.target.value !== '__uncategorized__' ? `${link.dataset.ruleLink}&category_id=${encodeURIComponent(event.target.value)}` : link.dataset.ruleLink;
   });
   // Filter chips show the names in one state.
   form.querySelectorAll('[data-filter]').forEach((chip) => chip.addEventListener('click', () => {
