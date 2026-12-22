@@ -1,15 +1,15 @@
-{# From SMS on the phone (guideline Part C; 3AN5, IV-3AU): the fast way in is Add's Paste SMS; this page is for several
-   messages at once and for what is waiting. What waits leads (A16: lead first): every card ending not known yet in one
-   question with the likely account already chosen, then the batches to check, then the kept messages; Paste folds
-   below them. With nothing waiting, Paste leads. The PC's page is sms.html; both read lightning/ui/routes/sms.py. #}
+{# From SMS on the phone (guideline Part C; owner, 2026-12-22): one list of the messages that still need you, oldest first;
+   a tap opens that message's sheet (phone/sms_item.html), which files it and opens the next. What saved itself is one row
+   under it (its sheet has Undo), and pasting, how payments are saved and the history are behind ⋯. With nothing to check,
+   Paste leads. The PC's page is sms.html; both read lightning/ui/routes/sms.py. #}
 {% extends "base.html" %}
+{% from "phone/partials/sheet.html" import sheet with context %}
 {% block title %}{{ 'From SMS'|tr(locale) }}{% endblock %}
 {# IV-11X (r53 F6): Back goes to the page that opened it (Settings, Add, Home), else Money #}
 {% block phone_back %}{% if back %}{{ super() }}{% else %}<a class="phone-back" href="/money"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Money'|tr(locale) }}</span></a>{% endif %}{% endblock %}
-{% block heading %}<h1>{{ "From SMS"|tr(locale) }}</h1>{% set st = page_status.count(((batches or [])|sum(attribute='waiting')) + ((waiting or [])|sum(attribute='count')), '1 message waiting for you.', '{n} messages waiting for you.', 'Nothing is waiting for you.') %}{% if (batches or waiting) %}<p class="page-status">{{ st.text|tr(locale, **st['values']) }}</p>{% endif %}{% endblock %}
+{% block heading %}<h1>{{ "From SMS"|tr(locale) }}</h1>{% endblock %}
 {% block section_tabs %}{# the Accounts tabs are not this page's: it is a way into Add, reached from Add (3AN5) #}{% endblock %}
 {% block content %}
-{% set lead = waiting or batches or unread %}
 {% macro paste_form() %}
 <form method="post" action="/sms/paste" class="phone-form phone-sms-paste-form">
   <input type="hidden" name="return_to" value="/sms">
@@ -28,97 +28,45 @@
 </section>
 {% endif %}
 {% if error %}<p class="flash error" role="alert">{{ error|tr(locale) }}</p>{% endif %}
-{% if not lead %}{{ paste_form() }}{% endif %}
-{% if waiting %}
-<section class="phone-section" aria-labelledby="endings-heading">
-  <header class="phone-section-head"><h2 id="endings-heading">{{ "Which account is each card?"|tr(locale) }}</h2></header>
-  <p class="phone-note">{{ "Asked once: Lightning remembers your answers."|tr(locale) }}</p>
-  <form method="post" action="/sms/assign" class="phone-form">
-    <input type="hidden" name="return_to" value="/sms">
-    {% for group in waiting %}
-    <div class="field"><label for="account-{{ group.ending }}">{% if group.ending == salary %}{{ 'Your salary'|tr(locale) }}{% elif group.ending.startswith(wallet_prefix) %}{{ 'Wallet {name}'|tr(locale, name=wallet_name(group.ending)) }}{% else %}{{ 'Card ending {digits}'|tr(locale, digits=group.ending) }}{% endif %}<small class="muted"> · {% if group.banks %}{{ group.banks|join(', ') }} · {% endif %}{{ group.count }} {{ ('message' if group.count == 1 else 'messages')|tr(locale) }}</small></label>
-      <select id="account-{{ group.ending }}" name="account_{{ group.ending }}" data-own-picker><option value="">{{ 'Choose an account'|tr(locale) }}</option>{% for a in accounts %}<option value="{{ a.id }}" {{ 'selected' if group.guess == a.id }}>{{ a.name }}</option>{% endfor %}</select></div>
-    {% endfor %}
-    {% set total = waiting|sum(attribute='count') %}
-    <button class="btn primary phone-save" type="submit">{% if waiting|rejectattr('guess')|list %}{{ "Save and review"|tr(locale) }}{% elif total == 1 %}{{ "Review 1 message"|tr(locale) }}{% else %}{{ "Review {n} messages"|tr(locale, n=total) }}{% endif %}</button>
-    <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
-  </form>
-</section>
-{% endif %}
-{% if batches %}
-<section class="phone-section" aria-labelledby="review-heading">
-  <header class="phone-section-head"><h2 id="review-heading">{{ "Waiting for your check"|tr(locale) }}</h2></header>
-  {% for b,r in sms_items %}
-  <div class="sms-unread">
-    <div class="sms-facts"><bdi>{{ r.Amount|money }}</bdi><strong dir="auto">{{ r.Counterparty or r.Notes }}</strong><small>{{ b.account }} · {{ r.Date }}</small></div>
-    <details><summary>{{ 'Original message'|tr(locale) }}</summary><p dir="auto">{{ r._message }}</p></details>
-    {% if r._link_candidates %}
-    <p>{{ 'Is this a payment you already entered?'|tr(locale) }}</p>
-    <form method="post" action="/sms/review/{{ b.batch_id }}/{{ r._import_row_id }}">
-      {% for entry in r._link_candidates %}<button class="btn" name="link" value="{{ entry.id }}">{{ 'Link'|tr(locale) }} · {{ entry.date }} · {{ entry.counterparty or entry.notes }} · {{ entry.amount|money }}</button>{% endfor %}
-      <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
-    </form>
-    {% elif r._quick_purchase %}
-    <form method="post" action="/sms/review/{{ b.batch_id }}/{{ r._import_row_id }}" class="phone-form">
-      <label>{{ 'Payee'|tr(locale) }}<select required name="payee" data-own-picker>
-        <option value="">{{ 'Choose a payee'|tr(locale) }}</option>
-        {% for payee in payees %}<option value="{{ payee.id }}" {{ 'selected' if payee.id == r._counterparty_id }}>{{ payee.name }}</option>{% endfor %}
-      </select></label>
-      <label>{{ 'Category'|tr(locale) }}<select required name="category" data-own-picker>
-        <option value="">{{ 'Choose a category'|tr(locale) }}</option>
-        {% for id,name in spending %}<option value="{{ id }}" {{ 'selected' if id == r._category_id }}>{{ name }}</option>{% endfor %}
-      </select></label>
-      <label><input type="checkbox" name="remember"> {{ 'Remember for this account and merchant label'|tr(locale) }}</label>
-      {% set matches = similar[r._sms_category_key] %}
-      {% if matches|length > 1 and matches[0]._import_row_id == r._import_row_id %}<details id="matches-{{ r._import_row_id }}"><summary>{{ 'Other matching messages'|tr(locale) }} · {{ matches|length - 1 }}</summary>
-      {% for other in matches if other._import_row_id != r._import_row_id %}<p>{{ other.Date }} · {{ other.Amount|money }} · {{ other._message }}</p>{% endfor %}</details>
-      {% elif matches|length > 1 %}<a href="#matches-{{ matches[0]._import_row_id }}">{{ 'Other matching messages'|tr(locale) }} · {{ matches|length - 1 }}</a>{% endif %}
-      <button class="btn" type="submit">{{ 'Save payment'|tr(locale) }}</button>
-      <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
-    </form>
-    {% elif r._possible_duplicate %}<p>{{ 'Check for a duplicate payment'|tr(locale) }}</p>
-    {% elif r._needs_account %}<p>{{ 'Which account received this transfer?'|tr(locale) }}</p>
-    {% endif %}
-    <a class="phone-link-row" href="/accounts/{{ b.account_id }}/import/{{ b.batch_id }}">{{ 'Review details'|tr(locale) }}</a>
-  </div>
+<div class="sms-list-head">
+  {% if items %}<h2 id="check-heading">{{ '{n} to check'|tr(locale, n=items|length) }}</h2>{% else %}<h2>{{ 'Nothing to check'|tr(locale) }}</h2>{% endif %}
+  <details class="action-menu phone-more-menu"><summary aria-label="{{ 'More actions'|tr(locale) }}">⋯</summary><div>{% if items %}<a href="#sms-paste" data-open-sheet>{{ 'Paste messages'|tr(locale) }}</a>{% endif %}<a href="#sms-saving-sheet" data-open-sheet>{{ 'Save by itself'|tr(locale) }}</a>{% if sms_counts and sms_counts.total %}<a href="#sms-history" data-open-sheet>{{ 'SMS history'|tr(locale) }}</a>{% endif %}</div></details>
+</div>
+{% if items %}
+<section class="phone-txn-rows sms-list" aria-labelledby="check-heading">
+  {% for m in items %}<a class="phone-txn-line" href="{{ m.href }}" data-popup-open>
+    <span class="phone-txn-line-body"><b>{% if m.who %}<bdi translate="no">{{ m.who }}</bdi>{% else %}{{ m.kind|tr(locale) }}{% endif %}</b><small>{{ m.date|day_label(locale) }} · {% if m.asks == 'card' %}{% if m.card.kind == 'salary' %}{{ 'Your salary: which account?'|tr(locale) }}{% elif m.card.kind == 'wallet' %}{{ '{name}: which account?'|tr(locale, name=m.card.name) }}{% else %}{{ 'Card {digits}: which account?'|tr(locale, digits=m.card.name) }}{% endif %}{% elif m.asks == 'enter' %}{{ ('One side of a transfer' if m.reason else 'Could not be read')|tr(locale) }}{% elif m.asks == 'link' %}{{ 'Already entered?'|tr(locale) }}{% else %}<bdi translate="no">{{ m.account }}</bdi>{% endif %}</small></span>
+    {% if m.amount is not none %}<b class="sms-list-amount{{ ' pos' if m.inflow }}"><bdi class="fig">{{ (m.amount if m.inflow else m.amount|abs)|amount_role('row', m.inflow) }}</bdi></b>{% endif %}
+    <span class="phone-txn-line-go">{{ chevron() }}</span></a>
   {% endfor %}
 </section>
+{% else %}
+{{ paste_form() }}
 {% endif %}
-{% if unread %}
-<section class="phone-section" aria-labelledby="unread-heading">
-  <header class="phone-section-head"><h2 id="unread-heading">{{ "Messages kept for you"|tr(locale) }}</h2></header>
-  <p class="phone-note">{{ "No rule could read these. Enter one and it leaves this list."|tr(locale) }}</p>
-  {% for m in unread %}<div class="sms-unread">
-    <p dir="auto">{{ m.text }}</p><small class="muted">{{ m.sender or 'Pasted' }} · {{ m.received|replace('T', ' ') }}</small>{% if m.reason %}<small class="muted"> · {{ m.reason|tr(locale) }}</small>{% endif %}
-    <div class="sms-unread-actions"><a class="btn" href="{{ m.enter }}" data-popup-open>{{ "Enter it"|tr(locale) }}</a>
-      <form method="post" action="/sms/dismiss"><input type="hidden" name="id" value="{{ m.id }}"><button class="btn" type="submit">{{ "Dismiss"|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form></div>
-  </div>{% endfor %}
-</section>
-{% endif %}
-{% include "partials/work_sms_matches.html" %}
-{% if saved %}
-<section class="phone-section" id="saved" aria-labelledby="saved-heading">
-  <header class="phone-section-head"><h2 id="saved-heading">{{ "Saved for you"|tr(locale) }}</h2></header>
-  <p class="phone-note">{{ "Undo returns a saved payment to review."|tr(locale) }}</p>
+{% if saved or sms_work_matches %}
+<section class="phone-txn-rows sms-list">
+  {% if saved %}
+  {% set row %}<span class="phone-txn-line-body"><b>{{ "Saved for you"|tr(locale) }}</b><small>{{ ('This week' if saved_recent else 'Earlier')|tr(locale) }}</small></span><b class="sms-list-amount">{{ saved_count }}</b><span class="phone-txn-line-go">{{ chevron() }}</span>{% endset %}
+  {% call sheet('Saved for you'|tr(locale), row, 'phone-txn-line', id='saved') %}
   {% for m in saved %}<div class="sms-unread">
-    <p><a href="/t/{{ m.ref }}">{{ m.who or m.account }}</a> · <b>{{ m.amount|money }}</b></p><small class="muted">{{ m.account }} · {{ m.date }}{% if m.linked %} · {{ "linked to your entry"|tr(locale) }}{% endif %}</small>{% if m.text %}<p dir="auto" class="phone-note">{{ m.text }}</p>{% endif %}
-    <div class="sms-unread-actions">{% if m.receipt_id %}<a class="btn small" href="/reimbursements?receipt_id={{ m.receipt_id }}#claims-title">{{ "Match reimbursement"|tr(locale) }}</a>{% endif %}<form method="post" action="/sms/undo"><input type="hidden" name="ref" value="{{ m.ref }}"><button class="btn" type="submit">{{ "Undo"|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form></div>
+    <p><a href="/t/{{ m.ref }}">{{ m.who or m.account }}</a> · <b>{{ m.amount|money }}</b></p><small class="muted">{{ m.account }} · {{ m.date }}{% if m.linked %} · {{ "linked to your entry"|tr(locale) }}{% endif %}</small>
+    <div class="sms-unread-actions">{% if m.receipt_id %}<a class="btn small" href="/reimbursements?receipt_id={{ m.receipt_id }}#claims-title">{{ "Match reimbursement"|tr(locale) }}</a>{% endif %}<form method="post" action="/sms/undo"><input type="hidden" name="return_to" value="/sms"><input type="hidden" name="ref" value="{{ m.ref }}"><button class="btn" type="submit">{{ "Undo"|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form></div>
   </div>{% endfor %}
-</section>
-{% endif %}
-{% if lead %}
-<details class="phone-more"><summary>{{ "Paste more messages"|tr(locale) }}</summary>{{ paste_form() }}</details>
-{% endif %}
-{% if permission == 'granted' %}
-<p class="phone-note">{{ 'Reads new bank messages when you open Overview or this page'|tr(locale) }}{% if last_read %} · {{ 'up to'|tr(locale) }} {{ last_read.strftime('%Y-%m-%d %H:%M') }}{% endif %}.</p>
-{% endif %}
-<section class="phone-section">
-  {% include "partials/sms_saving.html" %}
-  {% if sms_counts and sms_counts.total %}
-  <details><summary>{{ 'SMS history'|tr(locale) }}</summary>
-    <p>{{ '{review} of {total} imported messages needed review.'|tr(locale, review=sms_counts.needed_review, total=sms_counts.total) }}</p>
-    {% if sms_counts.automatic %}<p>{{ '{changed} of {total} automatic entries were edited or undone.'|tr(locale, changed=sms_counts.changed, total=sms_counts.automatic) }}</p>{% endif %}
-  </details>
+  {% endcall %}
+  {% endif %}
+  {% if sms_work_matches %}
+  {% set row %}<span class="phone-txn-line-body"><b>{{ "Paid back for work"|tr(locale) }}</b></span><b class="sms-list-amount">{{ sms_work_matches|length }}</b><span class="phone-txn-line-go">{{ chevron() }}</span>{% endset %}
+  {% call sheet('Paid back for work'|tr(locale), row, 'phone-txn-line') %}{% include "partials/work_sms_matches.html" %}{% endcall %}
   {% endif %}
 </section>
+{% endif %}
+{% if items %}{% call sheet('Paste messages'|tr(locale), '', 'is-menu-only', id='sms-paste') %}{{ paste_form() }}{% endcall %}{% endif %}
+{% call sheet('Save by itself'|tr(locale), '', 'is-menu-only', id='sms-saving-sheet') %}
+<div class="phone-form">{% include "partials/sms_saving.html" %}</div>
+{% if permission == 'granted' %}<p class="phone-note">{{ 'Reads new bank messages when you open Overview or this page'|tr(locale) }}{% if last_read %} · {{ 'up to'|tr(locale) }} {{ last_read.strftime('%Y-%m-%d %H:%M') }}{% endif %}.</p>{% endif %}
+{% endcall %}
+{% if sms_counts and sms_counts.total %}{% call sheet('SMS history'|tr(locale), '', 'is-menu-only', id='sms-history') %}
+<p>{{ '{review} of {total} imported messages needed review.'|tr(locale, review=sms_counts.needed_review, total=sms_counts.total) }}</p>
+{% if sms_counts.automatic %}<p>{{ '{changed} of {total} automatic entries were edited or undone.'|tr(locale, changed=sms_counts.changed, total=sms_counts.automatic) }}</p>{% endif %}
+{% endcall %}{% endif %}
 {% endblock %}

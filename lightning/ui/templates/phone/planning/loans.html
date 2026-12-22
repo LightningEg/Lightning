@@ -36,7 +36,7 @@
     <a class="btn phone-save" data-popup-open href="/plan/items/{{ i.id }}/edit">{{ 'Edit'|tr(locale) }}</a>
     {% endcall %}{% endfor %}
   </div>
-  {% else %}<p class="phone-note">{{ 'No loans yet. Add a car loan, a personal loan, or a phone bought in installments to see what you still owe and when it ends.'|tr(locale) }}</p>{% endif %}
+  {% else %}{% from "partials/facts.html" import empty_card with context %}{{ empty_card('wallet', 'No loans yet.'|tr(locale), 'Add a car loan, a personal loan, or a phone bought in installments to see what you still owe and when it ends.'|tr(locale)) }}{% endif %}
 </section>
 {% for g in circles %}<section class="phone-section is-green" aria-labelledby="gameya-{{ g.id }}">
   <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/><circle cx="9" cy="7" r="4"/></svg></span><span class="phone-head-text"><h2 id="gameya-{{ g.id }}">{{ g.name }}</h2><small>{{ '{n} members'|tr(locale, n=g.members) }}</small></span><a class="phone-quiet" href="/accounts/{{ g.id }}">{{ 'Open'|tr(locale) }}{{ chevron() }}</a></header>

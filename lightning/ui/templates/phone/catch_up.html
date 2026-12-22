@@ -5,7 +5,7 @@
 {% block heading %}<h1>{{ 'Catch up'|tr(locale) }}</h1>{% endblock %}
 {% block content %}
 {% set s = screen %}
-{% if not s.away %}<p class="phone-note">{{ 'You are caught up.'|tr(locale) }}</p>
+{% if not s.away %}{% from "partials/facts.html" import fact_row, empty_card, good_line with context %}{{ good_line('You are caught up.'|tr(locale)) }}
 {% else %}
 {% if s.days is not none and s.days >= 3 and s.last_entry %}<p class="phone-note">{{ 'Nothing recorded since {sa}.'|tr(locale, sa=s.last_entry) }}</p>{% endif %}
 {% if s.bills %}<section class="phone-section" aria-labelledby="missed-heading">

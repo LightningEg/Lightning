@@ -12,10 +12,9 @@
 {% block content %}
 {% set s = screen %}
 {% if not s.has_accounts %}
-<p class="phone-note">{{ 'No accounts yet.'|tr(locale) }}</p>
-<a class="btn primary phone-save" href="/accounts/new" data-popup-open>{{ 'Add account'|tr(locale) }}</a>
+{% from "partials/facts.html" import fact_row, empty_card, good_line with context %}<section class="phone-section">{{ empty_card('wallet', 'No accounts yet.'|tr(locale)) }}<a class="btn primary phone-save" href="/accounts/new" data-popup-open>{{ 'Add account'|tr(locale) }}</a></section>
 {% else %}
-{% from "partials/macros.html" import inst_tile with context %}
+{% from "partials/macros.html" import inst_tile, account_worth with context %}
 {# The ladder (owner, 2026-11-25), as on Home: What you own, then What you owe, then Net worth, the answer, in Nile.
    Each step opens its sheet whose rows add up to it; Net worth's keeps its trend and its other units. #}
 {% macro rung(label, value, fig_key, id='') -%}
@@ -36,8 +35,8 @@
 {% set held = s.accounts|length + s.accounts_more %}
 <section class="phone-section" aria-labelledby="accounts-heading">
   <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></span><span class="phone-head-text"><h2 id="accounts-heading">{{ 'Accounts'|tr(locale) }}</h2><small>{{ ('{amt} in 1 account' if held == 1 else '{amt} in {n} accounts')|tr(locale, n=held, amt=s.accounts_total|money) }}</small></span><a class="phone-quiet" href="/money/accounts">{{ 'All {n}'|tr(locale, n=held) }}<span class="sr-only"> {{ 'accounts'|tr(locale) }}</span>{{ chevron() }}</a></header>
-  <div class="phone-rows">{% for a in s.accounts %}<a class="phone-row phone-acct-row" href="{{ ('/gameya/' ~ a.id ~ '?return_to=%2Fmoney') if a.type == 'GAMEYA' else ('/accounts/' ~ a.id) }}"><span class="phone-acct-tile">{{ inst_tile(a.institution, kind=a.type) }}</span><span class="phone-acct-text"><b>{{ a.name }}</b><small>{{ a.kind|tr(locale) }}</small></span><b><bdi class="fig">{{ a.balance|money }}</bdi> {{ chevron() }}</b></a>{% endfor %}</div>
-  {% if s.held_for_others %}<a class="phone-note phone-note-link" href="/money-from-others?return_to=/money">{{ 'Includes {amt} held for others.'|tr(locale, amt=s.held_for_others|money) }}</a>{% endif %}
+  <div class="phone-rows">{% for a in s.accounts %}<a class="phone-row phone-acct-row" href="{{ ('/gameya/' ~ a.id ~ '?return_to=%2Fmoney') if a.type == 'GAMEYA' else ('/accounts/' ~ a.id) }}"><span class="phone-acct-tile">{{ inst_tile(a.institution, kind=a.type) }}</span><span class="phone-acct-text"><b>{{ a.name }}</b><small>{{ a.kind|tr(locale) }}</small></span><b>{{ account_worth(a) }} {{ chevron() }}</b></a>{% endfor %}</div>
+  {% if s.held_for_others %}{% from "partials/facts.html" import fact_row with context %}{{ fact_row(s.held_for_others|money, 'held for others'|tr(locale), '/money-from-others?return_to=/money', 'people') }}{% endif %}
 </section>
 <section class="phone-section" aria-labelledby="activity-heading">
   <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span><span class="phone-head-text"><h2 id="activity-heading">{{ 'Activity'|tr(locale) }}</h2></span></header>

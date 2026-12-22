@@ -5,13 +5,12 @@
 {% from "phone/partials/hero.html" import hero with context %}
 {% from "partials/valuation_label.html" import valuation_text with context %}
 {% block title %}{{ account.name }}{% endblock %}
-{% block heading %}<h1>{{ account.name }}</h1><p class="phone-note">{{ account.currency }} · {{ account.type_label|tr(locale) }}</p>{% endblock %}
+{% block heading %}<h1>{{ account.name }}</h1>{% endblock %}
 {% block content %}{% set session = request.state.session_token|default('') %}
 {{ hero('In this account'|tr(locale), total, (fig.what_you_own.label ~ ' ' ~ owned|money(False,0)) if held else '', unit=account.currency) }}
-{% if held %}<p class="phone-note">{{ 'Held for others'|tr(locale) }} <bdi class="fig">{{ held|money(False,0) }}</bdi></p>{% endif %}
+{% if held %}{% from "partials/facts.html" import fact_row, empty_card, good_line with context %}{{ fact_row(held|money(False, 0), 'held for others'|tr(locale), '/money-from-others?return_to=/accounts/' ~ account.id, 'people') }}{% endif %}
 <a class="btn primary phone-save" href="/investments/gold/new">{{ 'Add gold'|tr(locale) }}</a>
 <section class="phone-section" id="physical-items" aria-labelledby="pa-items"><header class="phone-section-head"><h2 id="pa-items">{{ 'Physical items'|tr(locale) }}</h2></header>
-  <p class="phone-note">{{ 'Value uses matching-karat price per gram or a dated manual valuation.'|tr(locale) }}</p>
   {% if items %}<div class="phone-rows">{% for item in items %}
     {% set r %}<span>{{ item.name }}<small>{{ item.held|money(False,0) }} × {{ item.karat }}K · <bdi class="fig">{{ (item.gold_weight * item.held)|money(False,3) }} g</bdi></small></span><b><bdi class="fig">{{ item.value|money(False,0) if item.position and item.position.value is not none else '—' }}</bdi></b>{% endset %}
     {% call sheet(item.name, r) %}
@@ -43,15 +42,16 @@
     {% if item.history %}<p class="phone-note">{% for v in item.history %}{{ v.date }} · {{ (v.total_value_e6 / 1000000)|money }}{% if not loop.last %}; {% endif %}{% endfor %}</p>{% endif %}
     {% endcall %}{% endfor %}</div>
   {% else %}<p class="phone-note">{{ 'Add a named item such as a gold ring, then record its purchase or what you already own.'|tr(locale) }}</p>{% endif %}
-  <a class="btn phone-save" data-popup-open href="/accounts/{{ account.id }}/items/new">{{ 'Add item'|tr(locale) }}</a>
 </section>
 <datalist id="owners">{% for p in counterparties %}<option value="{{ p.name }}">{% endfor %}</datalist>
 {% if gram_rows %}<section class="phone-section"><header class="phone-section-head"><h2>{{ 'Bars and coins'|tr(locale) }}</h2></header><div class="phone-rows">{% for g in gram_rows %}<div class="phone-row"><span>{{ g.name }}<small>{{ g.grams|money(False,3) }} g · {{ g.karat }}K · {{ valuation_text(g.valuation, g.karat) }}</small></span><b><bdi class="fig">{{ g.value|money(False,0) if g.value is not none else '—' }}</bdi></b></div>{% endfor %}</div></section>{% endif %}
 {% if other_holdings %}<section class="phone-section"><header class="phone-section-head"><h2>{{ 'Other tracked holdings'|tr(locale) }}</h2></header><div class="phone-rows">{% for h in other_holdings %}<div class="phone-row"><span>{{ h.asset_name }}<small>{{ h.quantity|money(False,3) }} {{ h.unit }}</small></span><b><bdi class="fig">{{ h.value|money if h.value is not none else '—' }}</bdi></b></div>{% endfor %}</div></section>{% endif %}
-<section class="phone-section" aria-labelledby="pa-cash"><header class="phone-section-head"><h2 id="pa-cash">{{ 'Cash transaction activity'|tr(locale) }}</h2></header>
-  {% if rows %}<div class="phone-rows">{% for r in rows %}<a class="phone-row" href="/transactions/{{ r.txn_id }}/sheet"><span>{% if r.counterparty or r.description %}{{ r.counterparty or r.description }}{% else %}{{ r.type_label|tr(locale) }}{% endif %}<small>{{ r.date }}{% if r.category_label %} · {{ r.category_label }}{% endif %}</small></span><b class="{{ r.amount|tone }}"><bdi class="fig">{{ r.amount|money(True) }}</bdi></b></a>{% endfor %}</div>
-  {% else %}<p class="phone-note">{{ 'No cash transactions recorded yet. Holdings and manual valuations are listed above.'|tr(locale) }}</p>{% endif %}
-</section>
-<div class="phone-rows"><a class="phone-row" data-popup-open href="/accounts/{{ account.id }}/edit"><span>{{ 'Edit account'|tr(locale) }}</span><b>{{ chevron() }}</b></a></div>
+{% macro money_row(r) %}<a class="phone-row" href="/transactions/{{ r.txn_id }}/sheet"><span>{{ r.counterparty or r.description or r.type_label|tr(locale) }}<small>{{ r.date }}{% if r.category_label and r.type != 'VAL' %} · {{ r.category_label }}{% endif %}</small></span><b class="{{ r.amount|tone }}"><bdi class="fig">{{ r.amount|money(True, 0) }}</bdi></b></a>{% endmacro %}
+{# IV-11AL3: purchases and sales are the activity; the monthly value updates are one row that opens them. #}
+{% if rows %}<section class="phone-section" aria-labelledby="pa-cash"><header class="phone-section-head"><h2 id="pa-cash">{{ 'Purchases and sales'|tr(locale) }}</h2></header>
+  <div class="phone-rows">{% for r in rows %}{{ money_row(r) }}{% endfor %}</div></section>{% endif %}
+<div class="phone-rows phone-section">{% if updates %}{% set row %}<span>{{ 'Value updates'|tr(locale) }}<small>{{ '{n} · last {amount} on {date}'|tr(locale, n=updates|length, amount=updates[0].amount|money(True, 0), date=updates[0].date|day(locale)) }}</small></span><b>{{ chevron() }}</b>{% endset %}{% call sheet('Value updates'|tr(locale), row) %}<div class="phone-rows">{% for r in updates %}{{ money_row(r) }}{% endfor %}</div>{% endcall %}{% endif %}
+<a class="phone-row" data-popup-open href="/accounts/{{ account.id }}/items/new"><span>{{ 'Add item'|tr(locale) }}</span><b>{{ chevron() }}</b></a>
+<a class="phone-row" data-popup-open href="/accounts/{{ account.id }}/edit"><span>{{ 'Edit account'|tr(locale) }}</span><b>{{ chevron() }}</b></a></div>
 <script nonce="{{ request.state.csp_nonce|default('') }}">(()=>{document.querySelectorAll('[data-cash-for-trade]').forEach(cash=>{const action=cash.form?.elements.action;if(!action)return;const box=cash.closest('label');const sync=()=>{const holding=action.value==='holding';cash.required=!holding;cash.disabled=holding;if(box)box.hidden=holding};action.addEventListener('change',sync);sync()})})();</script>
 {% endblock %}

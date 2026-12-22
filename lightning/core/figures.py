@@ -285,7 +285,12 @@ _TABLE = [
     ("already_paid_in_month", "Already paid", "What of the month's bills, subscriptions, loan payments and gam'eya "
      "instalments is settled (Upcoming)."),
     ("payments_before_next_income", "Due before payday",
-     "Scheduled bills, subscriptions and loan payments that are not due yet, up to your next payday."),
+     "What leaves before your next payday: Bills and loans plus the gam'eya instalments due by then. Safe to "
+     "spend today takes all of it off, and every page shows this one sum (owner, 2026-12-18, IV-11AJ3).",
+     "Bills and loans + gam'eya instalments before next income"),
+    ("bills_and_loans_before_payday", "Bills and loans",
+     "Scheduled bills, subscriptions and loan payments that are not due yet, up to your next payday: the part of "
+     "Due before payday that is not a gam'eya instalment."),
     ("income_before_payday", "Income before payday",
      "Scheduled income other than the salary that arrives before the next payday (BT-7AZ)."),
     ("lowest_point_ahead", "Lowest point ahead", "The lowest month-end free cash in the cash forecast, everyday "
@@ -409,7 +414,8 @@ _SOURCES = {
     "everyday_spending": (BOTH, "lightning.planning.domain.EverydayBudget.everyday_spent"),
     "left_to_pay_in_month": (PLAN, "lightning.planning.calendar.PaymentMonth.left_to_pay"),
     "already_paid_in_month": (PLAN, "lightning.planning.calendar.PaymentMonth.already_paid"),
-    "payments_before_next_income": (PLAN, f"{FC}._safe_to_spend"),
+    "payments_before_next_income": (PLAN, "lightning.planning.domain.CashForecast.due_before_payday"),
+    "bills_and_loans_before_payday": (PLAN, f"{FC}._safe_to_spend"),
     "income_before_payday": (PLAN, f"{FC}._safe_to_spend"),
     "lowest_point_ahead": (PLAN, "lightning.planning.domain.CashForecast.lowest"),
     "saving_for_goals": (PLAN, f"{FC}._goal_need"),

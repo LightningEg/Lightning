@@ -15,6 +15,9 @@ def test_voice_phrases():
     for words, expected in [
         ("١٥٠", "150"), ("ميه وخمسين", "150"), ("one hundred and fifty", "150"),
         ("٢٥٫٧٥", "25.75"), ("اربعين", "40"), ("twenty-five", "25"),
+        ("ميت جنيه", "100"), ("متين", "200"), ("ربعميت جنيه", "400"), ("ثلاثة وثمانين", "83"), ("تلات تلاف", "3000"),
+        ("تلات تلاف وخمسمية وخمسين", "3550"), ("حداشر ألف", "11000"), ("مية وخمسين ألف", "150000"), ("٣ آلاف", "3000"),
+        ("twelve thousand", "12000"), ("twenty thousand five hundred", "20500"),
         ("٢٠ جنيه ونص", "20.50"), ("اتنين وعشرين", "22"), ("ميتين", "200"), ("ten", "10"),
     ]:
         for phrase, day in [
@@ -43,6 +46,8 @@ def test_voice_phrases():
         ["بنزين ٣٠ من ٣ أيام", "30", "2026-02-26"],
         ["بنزين أول امبارح ٤٠", "40", "2026-02-27"],
         ["yesterday fuel", "", "2026-02-28"],
+        ["١٥٠ بنزين أمس", "150", "2026-02-28"],
+        ["fuel a hundred pounds and fifty pounds", "", "2026-03-01"],
         ["fuel 20 last Friday", "20", ""],
         ["50 dollars fuel", "", "2026-03-01"],
     ])
@@ -74,5 +79,13 @@ def test_voice_phrases():
     const local = {...context, categories:[...context.categories,{value:'3',label:'بنزين'}]};
     assert.equal(lightningVoiceParse('١٥٠ بنزين',local).category,'3');
     assert.equal(lightningVoiceParse('15 fossilfuel',byName).category,'');
+    // A new profile has no "Fuel": everyday words find the built-in category, the personal one unless work is said.
+    const fresh = {today:'2026-03-01', payees:[{label:'Carrefour',category:'8'}], categories:[
+      {value:'5',label:'Transportation',group:'Personal'},{value:'6',label:'Transportation',group:'Work'},
+      {value:'7',label:'المطاعم',group:'شخصي'},{value:'8',label:'Food & groceries',group:'Personal'}]};
+    for (const [phrase, category] of [['150 pounds, fuel, yesterday','5'],['١٥٠ جنيه، بنزين، امبارح','5'],['taxi for work 90','6'],
+        ['٨٠ قهوة','7'],['200 supermarket','8'],['40 haircut',''],['90 taxi and supermarket',''],['90 taxi Carrefour','8']]) {
+      assert.equal(lightningVoiceParse(phrase,fresh).category,category,phrase);
+    }
     """
     subprocess.run([node, "-e", script, json.dumps(cases)], cwd=Path(__file__).resolve().parents[1], check=True)

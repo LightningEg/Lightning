@@ -17,11 +17,11 @@
 {% set result = investment_report.result %}
 {% from "partials/charts.html" import lead_card %}
 {% if lead %}{% set lead_rows = [] %}{% for item in allocation.locked %}{% set _ = lead_rows.append({"label": "Locked certificate"|tr(locale) ~ " · " ~ item.asset, "note": "not counted until {date}"|tr(locale, date=item.locked_until), "value": item.value|money, "muted": true}) %}{% endfor %}
-{# r38: the sidebar's Investments counts brokerage cash; Portfolio value does not, so the row says where the two differ #}{% set _ = lead_rows.append({"label": fig.brokerage_cash.label, "note": "not in {figure}"|tr(locale, figure=fig.portfolio_value.label|lower), "value": allocation.cash|money if allocation.cash is not none else 'Unavailable'|tr(locale)}) %}
-{% set _ = lead_rows.append({"label": fig.holdings_after_sale.label, "value": allocation.after_sale|money if investment_report.value is not none else 'Unavailable'|tr(locale), "href": "/settings?section=assets-valuations"}) %}
+{# r38: the sidebar's Investments counts brokerage cash; Portfolio value does not, so the row says where the two differ. IV-11AL2: a row that could only say Unavailable is left out; the line under the figure says what to add. #}{% if allocation.cash is not none %}{% set _ = lead_rows.append({"label": fig.brokerage_cash.label, "note": "not in {figure}"|tr(locale, figure=fig.portfolio_value.label|lower), "value": allocation.cash|money}) %}{% endif %}
+{% if investment_report.value is not none %}{% set _ = lead_rows.append({"label": fig.holdings_after_sale.label, "value": allocation.after_sale|money, "href": "/settings?section=assets-valuations"}) %}{% endif %}
 {% call lead_card(lead, lens.code, rows=lead_rows) %}<div class="lead-side-head"><div><h3>{{ "Allocation"|tr(locale) }}</h3></div></div>
       {{ donut(investment_donut, fig.portfolio_value.label, lens.code, (fig.what_you_own.label, allocation.what_you_own)) }}{% endcall %}
-{% if since_return and since_return.explanation %}<p class="muted small">{{ ('XIRR' if since_return.annualized else 'Return')|tr(locale) }} · {{ since_return.explanation|tr(locale) }}</p>{% endif %}
+{% if not result_gap and since_return and since_return.explanation %}<p class="muted small">{{ ('XIRR' if since_return.annualized else 'Return')|tr(locale) }} · {{ since_return.explanation|tr(locale) }}</p>{% endif %}
 {% else %}<section class="stat-tiles inv-top" aria-label="This period">
 
   <div class="stat-tile surface-{{ 'over' if waffle.bar.state == 'overspent' else 'in' }} inv-saved-tile">{% set w = waffle %}{% set bar = w.bar %}
@@ -62,10 +62,11 @@
   {% if fx_gain %}<p class="muted small">{{ "Of your total gain {gain}, {fx} came from exchange rates"|tr(locale, gain=total_gain|money(True), fx=fx_gain|money(True)) }}</p>{% endif %}
   {% else %}<p class="chart-empty">{{ "No holdings to show."|tr(locale) }}</p>{% endif %}
 </section>{% endif %}
-{% include "investments/_performance.html" %}
-{% include "investments/_explain.html" %}
-{% if investment_report.missing %}<p class="notice">Price quality: {% for issue in investment_report.missing %}{{ issue.asset }} — {{ issue.reason|tr(locale) }}{% if not loop.last %}; {% endif %}{% endfor %}</p>{% endif %}
-{% if investment_report.unrealized_change is none %}<p class="notice">{{ "A dated market price is missing at a period boundary, so the result is unavailable."|tr(locale) }}</p>{% endif %}
+{# IV-11AL2: with no result there is nothing to explain; both come back once the price or rate is there. #}
+{% if not result_gap %}{% include "investments/_performance.html" %}
+{% include "investments/_explain.html" %}{% elif not lead %}<p class="notice"><a href="{{ result_gap.href }}">{{ result_gap.action|tr(locale, **result_gap['values']) }}</a> {{ result_gap.text|tr(locale) }}</p>{% endif %}
+{% if investment_report.missing and not result_gap %}<p class="notice">Price quality: {% for issue in investment_report.missing %}{{ issue.asset }} — {{ issue.reason|tr(locale) }}{% if not loop.last %}; {% endif %}{% endfor %}</p>{% endif %}
+{% if investment_report.unrealized_change is none and not result_gap %}<p class="notice">{{ "A dated market price is missing at a period boundary, so the result is unavailable."|tr(locale) }}</p>{% endif %}
 {% if investment_report.unresolved_dividends %}<p class="notice">{{ investment_report.unresolved_dividends|counted('dividend', 'dividends') }} have unresolved asset attribution; the amount remains in cash.</p>{% endif %}
 {% if investment_report.recon_difference is not none and investment_report.recon_difference|abs > 0.01 %}<p class="notice">Portfolio reconciliation differs from closing value by {{ investment_report.recon_difference|money(True) }}. The source is unresolved.</p>{% endif %}
 
@@ -77,7 +78,7 @@
 {# r59 P5 (A16): a unit price keeps its piasters only while small (8.90); a big one is whole (100,000) #}{% macro unit_price(value, currency) %}{% if value is not none %}{{ value|money(False, 2 if value|abs < 1000 else 0) }}{% if currency %} <small>{{ currency }}</small>{% endif %}{% else %}—{% endif %}{% endmacro %}
 <div class="table-wrap"><table id="holdings-table" class="holdings-grouped holdings-wide"><thead><tr><th>{{ 'Investment'|tr(locale) }}</th><th class="num" title="{{ fig.average_cost.label }}">{{ "Avg cost"|tr(locale) }}</th><th class="num">{{ "Price now"|tr(locale) }}</th><th class="num">{{ fig.cost.label }}</th><th class="num">{{ "Value"|tr(locale) }}</th><th class="num">{{ "Total gain"|tr(locale) }}</th><th class="num">{{ "Total return"|tr(locale) }}</th></tr></thead>
 {% set tot_cost = holding_groups|sum(attribute='cost') %}{% set tot_value = holding_groups|sum(attribute='value') %}{% set tot_gain = holding_groups|sum(attribute='gain') %}<tbody class="holding-total"><tr><th>{{ "All holdings"|tr(locale) }}</th><td class="num"></td><td class="num"></td><td class="num">{{ tot_cost|money }}</td><td class="num">{{ tot_value|money }}</td><td class="num gain"><span class="{{ tot_gain|tone }}">{{ tot_gain|money(True) }}</span></td><td class="num">{{ pct(measured_return) }}</td></tr></tbody>
-{% for g in holding_groups %}<tbody class="holding-group"><tr class="holding-class"><th>{{ g.name }}</th><td class="num"></td><td class="num"></td><td class="num">{{ g.cost|money }}</td><td class="num">{{ g.value|money }}</td><td class="num gain"><span class="{{ g.gain|tone }}">{{ g.gain|money(True) }}</span></td><td class="num">{{ pct(g.gain_pct) }}</td></tr>
+{% for g in holding_groups %}<tbody class="holding-group"><tr class="holding-class"><th>{{ g.name }}</th><td class="num"></td><td class="num"></td><td class="num">{{ g.cost|money }}</td><td class="num">{% if g.rows|rejectattr('value', 'none')|list %}{{ g.value|money }}{% else %}{{ 'Unavailable'|tr(locale) }}{% endif %}</td><td class="num gain"><span class="{{ g.gain|tone }}">{{ g.gain|money(True) }}</span></td><td class="num">{{ pct(g.gain_pct) }}</td></tr>
 {% for r in g.rows %}{% if r.balance %}<tr data-search="{{ (r.name ~ ' ' ~ g.name)|lower }}" data-horizon="Unassigned">
   <td><a class="holding-link" href="/accounts/{{ r.account_id }}">{{ r.name }}</a></td>
   <td class="num">—</td><td class="num">—</td>

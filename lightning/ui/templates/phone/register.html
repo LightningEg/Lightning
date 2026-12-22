@@ -11,8 +11,11 @@
 {% block heading %}
 {% if account %}{% set head = broker if pocket_cash else account %}<div class="page-head">{{ inst_tile(head.institution or head.name, kind='CASH_AT_HAND' if head.cash_at_hand else head.account_type.value) }}<div class="page-head-text"><h1>{{ head.name }}</h1>{% if head.type_short|lower not in head.name|lower %}<p>{{ head.type_short }}{% if head.institution %} · {{ head.institution }}{% endif %} · {{ account.currency }}</p>{% endif %}</div></div>
 <section class="phone-hero phone-acct-hero has-seam" aria-labelledby="balance-heading">
-  <div id="balance-heading" class="phone-hero-label" role="heading" aria-level="2">{{ ("In this account" if account_held_value else "Balance")|tr(locale) }}</div>
-  <div class="phone-lead">{{ (account_value if account_value is not none else account_balance)|money(False, 0) }} <small>{{ base if pocket_cash else account.currency }}</small></div>
+  <div id="balance-heading" class="phone-hero-label" role="heading" aria-level="2">{{ ("Cash in the account" if unvalued_cash is not none and account.account_type.value == 'BROKERAGE' else "In this account" if account_held_value else "Balance")|tr(locale) }}</div>
+  {# IV-11AL1: a value with no rate or price is not known, so the cash shows in its own currency; a dollar account's pounds never wear "USD". #}
+  <div class="phone-lead">{{ (unvalued_cash if unvalued_cash is not none else account_native_value if account_native_value is not none and not pocket_cash else account_value if account_value is not none else account_balance)|money(False, 0) }} <small>{{ base if pocket_cash and unvalued_cash is none else account.currency }}</small></div>
+  {% if unvalued_cash is not none %}<p class="phone-hero-line"><a class="phone-hero-link" href="{{ '/settings?section=currencies&tab=rates' if account.currency != base else '/investments/prices' }}">{{ ('No dollar rate yet, so its {base} value is unknown' if account.currency == 'USD' and base != 'USD' else 'No {currency} rate yet, so its {base} value is unknown' if account.currency != base else 'A price is missing, so its {base} value is unknown')|tr(locale, currency=account.currency, base=base) }}</a></p>
+  {% elif account_native_value is not none and not pocket_cash %}<p class="phone-hero-line">≈ {{ account_value|money(False, 0) }} {{ base }}</p>{% endif %}
   {% if account_held_value %}<p class="phone-hero-line">{{ fig.what_you_own.label }} {{ account_owned_value|money(False, 0) }} · Held for others {{ account_held_value|money(False, 0) }}</p>{% endif %}
   {# IV-11Y (r56 F5): a month with nothing in or out shows no wells of 0. #}
   {% if reg.hero_wells and (reg.hero_in or reg.hero_out) %}<div class="phone-wells"><div class="phone-well"><span>{{ ('In this month' if reg.hero_month else 'In')|tr(locale) }}</span><b class="{{ 'pos' if reg.hero_in }}"><bdi class="fig">{{ reg.hero_in|amount_role('total', reg.hero_in != 0) }}</bdi></b></div><div class="phone-well"><span>{{ ('Out this month' if reg.hero_month else 'Out')|tr(locale) }}</span><b><bdi class="fig">{{ reg.hero_out|amount_role('total', reg.hero_out != 0) }}</bdi></b></div></div>{% endif %}
@@ -23,54 +26,41 @@
 {# 3AY10 (r25 › Money › An account): Check against the bank first. Yes protects the history checked so far; Fix it
    opens Adjust balance. Gone once this account is checked through today. #}
 {% if account and account.active and account.account_type.value in ('CASH','BANK') and account_balance is not none and checked_through != today_iso %}
-<section class="phone-section bank-check" aria-labelledby="bank-check-heading">
-  <header class="phone-section-head"><h2 id="bank-check-heading">{{ 'Check against the bank'|tr(locale) }}</h2></header>
-  <p>{{ 'Does {name} say {amount}?'|tr(locale, name=account.institution or account.name, amount=account_balance|money ~ ' ' ~ account.currency) }}</p>
-  <div class="phone-segment" data-two>
-    <form method="post" action="/accounts/{{ account.id }}/reconcile/close"><input type="hidden" name="date" value="{{ today_iso }}"><input type="hidden" name="balance" value="{{ account_balance }}"><input type="hidden" name="return_to" value="/accounts/{{ account.id }}"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><button class="btn primary phone-save">{{ 'Yes'|tr(locale) }}</button></form>
-    <a class="btn phone-save" href="/accounts/{{ account.id }}/reconcile?date={{ today_iso }}">{{ 'Fix it'|tr(locale) }}</a>
-  </div>
+{# IV-11AL3: one line with its two answers, not a card with a heading. #}
+{% set ask = ('Does {name} say {amount}?'|tr(locale, name=account.institution or account.name, amount='@@'))|e %}{% set says = account_balance|money ~ ('' if account.currency == base else ' ' ~ account.currency) %}
+<section class="fact-row bank-check" aria-label="{{ 'Check against the bank'|tr(locale) }}"><span class="fact-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/></svg></span>
+  <span class="fact-text">{{ ask|replace('@@', '<b><bdi class="fig">'|safe ~ says ~ '</bdi></b>'|safe) }}</span>
+  <form method="post" action="/accounts/{{ account.id }}/reconcile/close"><input type="hidden" name="date" value="{{ today_iso }}"><input type="hidden" name="balance" value="{{ (account_balance)|prefill }}"><input type="hidden" name="return_to" value="/accounts/{{ account.id }}"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><button class="phone-chip is-chosen">{{ 'Yes'|tr(locale) }}</button></form>
+  <a class="phone-chip" href="/accounts/{{ account.id }}/reconcile?date={{ today_iso }}">{{ 'Fix it'|tr(locale) }}</a>
 </section>{% endif %}
 {% endblock %}
 {% block top_actions %}{# C04.5: one Secondary, the rest behind ⋯ #}
 {% if account %}
 {% set kind = account.account_type.value %}{% set cashy = account.active and kind in ('CASH','BANK') %}
-{% if kind == 'DEPOSIT' %}<a class="btn" href="/deposits/{{ account.id }}">{{ "View CDs"|tr(locale) }}</a>{% elif kind == 'GAMEYA' %}<a class="btn" href="/gameya/{{ account.id }}">{{ "Open gam'eya"|tr(locale) }}</a>{% elif cashy %}<a class="btn phone-transfer-btn" data-popup-open href="/accounts/{{ account.id }}/transaction/new?kind=transfer&amp;return_to={{ ('/accounts/' ~ account.id)|urlencode }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg>{{ "Transfer money"|tr(locale) }}</a>{% elif kind == 'BROKERAGE' %}<a class="btn" href="/accounts/{{ account.id }}/import">{{ "Import a statement"|tr(locale) }}</a>{% endif %}
-<details class="action-menu phone-more-menu"><summary aria-label="More actions">⋯</summary><div>{% include "partials/account_cash_switch.html" %}{% include "partials/account_cost_method.html" %}{% if account.active and kind == 'BROKERAGE' %}<a href="/accounts/{{ account.id }}/broker-import">{{ 'Import an Interactive Brokers statement'|tr(locale) }}</a>{% endif %}<a href="#phone-views" data-open-sheet>{{ 'Views'|tr(locale) }}{% if active_view %}: {{ active_view.name }}{% endif %}</a>{% if val_count and not chosen_kind %}<a href="{{ val_toggle_url }}">{{ ('Hide value updates'|tr(locale)) if show_val else ('Show value updates ({n})'|tr(locale, n=val_count)) }}</a>{% endif %}<a href="/activity">{{ 'Review activity'|tr(locale) }}</a>{% if cashy %}<a href="/accounts/{{ account.id }}/import">{{ "Import a statement"|tr(locale) }}</a><a href="/accounts/{{ account.id }}/convert">{{ "Convert currency"|tr(locale) }}</a><a data-popup-open href="/accounts/{{ account.id }}/ownership/new">{{ "Change ownership"|tr(locale) }}</a><a href="/plan/purchases/new" data-popup-open>{{ 'Bought in instalments'|tr(locale) }}</a>{% endif %}{% if account.active and kind == 'BROKERAGE' %}<a data-popup-open href="/accounts/{{ account.id }}/ownership/new">{{ "Change ownership"|tr(locale) }}</a>{% endif %}{% if kind in ('CASH','BANK','BROKERAGE','GAMEYA') %}<a href="/accounts/{{ account.id }}/reconcile">{{ "Adjust balance"|tr(locale) }}</a>{% elif kind == 'DEPOSIT' %}<a href="/deposits/{{ account.id }}">{{ "Update value"|tr(locale) }}</a>{% endif %}<a data-popup-open href="/accounts/{{ account.id }}/edit">{{ 'Edit account'|tr(locale) }}</a><a href="/transactions/deleted">{{ "Deleted transactions"|tr(locale) }}</a>{% if account.active %}<form method="post" action="/accounts/{{ account.id }}/deactivate"{% if depends and depends.count %} data-confirm-delete="{{ deactivate_warning(depends) }}"{% endif %}><button class="danger-text">{{ "Deactivate"|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% else %}<form method="post" action="/accounts/{{ account.id }}/reactivate"><button>{{ "Reactivate"|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endif %}</div></details>
+{% if kind == 'DEPOSIT' %}<a class="btn" href="/deposits/{{ account.id }}">{{ "View CDs"|tr(locale) }}</a>{% elif kind == 'GAMEYA' %}<a class="btn" href="/gameya/{{ account.id }}">{{ "Open gam'eya"|tr(locale) }}</a>{% elif cashy %}<a class="btn phone-transfer-btn" data-popup-open href="/accounts/{{ account.id }}/transaction/new?kind=transfer&amp;return_to={{ ('/accounts/' ~ account.id)|urlencode }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg>{{ "Transfer money"|tr(locale) }}</a>{% elif can_invest and account.active and not asset %}<a class="btn primary" href="#phone-trade" data-open-sheet>{{ "Add a trade"|tr(locale) }}</a>{% elif kind == 'BROKERAGE' %}<a class="btn" href="/accounts/{{ account.id }}/import">{{ "Import a statement"|tr(locale) }}</a>{% elif kind == 'OTHER_ASSET' %}<a class="btn primary" href="#phone-value" data-open-sheet>{{ "Update value"|tr(locale) }}</a>{% endif %}
+<details class="action-menu phone-more-menu"><summary aria-label="More actions">⋯</summary><div>{% include "partials/account_cash_switch.html" %}{% include "partials/account_cost_method.html" %}{% if account.active and kind == 'BROKERAGE' %}<a href="/accounts/{{ account.id }}/import">{{ "Import a statement"|tr(locale) }}</a><a href="/accounts/{{ account.id }}/broker-import">{{ 'Import an Interactive Brokers statement'|tr(locale) }}</a>{% endif %}{% if rows and not request.query_params.get('select') %}<a href="{{ base_url }}?{{ keep_qs ~ '&' if keep_qs }}select=1">{{ "Select"|tr(locale) }}</a>{% endif %}<a href="#phone-views" data-open-sheet>{{ 'Views'|tr(locale) }}{% if active_view %}: {{ active_view.name }}{% endif %}</a>{% if val_count and not chosen_kind %}<a href="{{ val_toggle_url }}">{{ ('Hide value updates'|tr(locale)) if show_val else ('Show value updates ({n})'|tr(locale, n=val_count)) }}</a>{% endif %}<a href="/activity">{{ 'Review activity'|tr(locale) }}</a>{% if cashy %}<a href="/accounts/{{ account.id }}/import">{{ "Import a statement"|tr(locale) }}</a><a href="/accounts/{{ account.id }}/convert">{{ "Convert currency"|tr(locale) }}</a><a data-popup-open href="/accounts/{{ account.id }}/ownership/new">{{ "Change ownership"|tr(locale) }}</a><a href="/plan/purchases/new" data-popup-open>{{ 'Bought in instalments'|tr(locale) }}</a>{% endif %}{% if account.active and kind == 'BROKERAGE' %}<a data-popup-open href="/accounts/{{ account.id }}/ownership/new">{{ "Change ownership"|tr(locale) }}</a>{% endif %}{% if kind in ('CASH','BANK','BROKERAGE','GAMEYA') %}<a href="/accounts/{{ account.id }}/reconcile">{{ "Adjust balance"|tr(locale) }}</a>{% elif kind == 'DEPOSIT' %}<a href="/deposits/{{ account.id }}">{{ "Update value"|tr(locale) }}</a>{% endif %}<a data-popup-open href="/accounts/{{ account.id }}/edit">{{ 'Edit account'|tr(locale) }}</a><a href="/transactions/deleted">{{ "Deleted transactions"|tr(locale) }}</a>{% if account.active %}<form method="post" action="/accounts/{{ account.id }}/deactivate"{% if depends and depends.count %} data-confirm-delete="{{ deactivate_warning(depends) }}"{% endif %}><button class="danger-text">{{ "Deactivate"|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% else %}<form method="post" action="/accounts/{{ account.id }}/reactivate"><button>{{ "Reactivate"|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endif %}</div></details>
 {% endif %}
 {% endblock %}
 {% block content %}
 {% if import_waiting %}<div class="compact-list">{% for w in import_waiting %}<a class="compact-row import-waiting" href="/accounts/{{ w.account_id }}/import/{{ w.batch_id }}"><span>{{ w.file_name }}<small>{{ 'Continue import ({n} left)'|tr(locale, n=w.waiting) }}</small></span><b>{{ 'Continue the review'|tr(locale) }} ›</b></a>{% endfor %}</div>{% endif %}
 {% set selecting = request.query_params.get('select') %}{% set picked = request.query_params.get('pick', '') %}
-{% if asset %}{% include 'partials/asset_details.html' %}{% endif %}
-{% if account and account.account_type.value == 'OTHER_ASSET' %}<section class="card phone-card" id="estimated-value" aria-labelledby="value-heading"><h2 id="value-heading" class="phone-card-title">{{ "Estimated value"|tr(locale) }}</h2>
+{# IV-11AL3: what a property is and cost waits behind one row until it is filled in. #}
+{% if asset and asset.details %}{% include 'partials/asset_details.html' %}{% elif asset %}{% from "phone/partials/sheet.html" import sheet with context %}<div class="phone-rows phone-section">{% set row %}<span>{{ 'What it is and what you paid'|tr(locale) }}<small>{{ 'Not filled in yet'|tr(locale) }}</small></span><b>{{ chevron() }}</b>{% endset %}{% call sheet('What it is and what you paid'|tr(locale), row) %}{% include 'partials/asset_details.html' %}{% endcall %}</div>{% endif %}
+{% if account and account.account_type.value == 'OTHER_ASSET' %}<details class="phone-period-sheet phone-reg-views" id="phone-value"><summary class="phone-period-now" aria-label="{{ 'Update value'|tr(locale) }}"></summary><div class="phone-period-panel" role="dialog" aria-label="{{ 'Update value'|tr(locale) }}"><span class="phone-grabber" aria-hidden="true"></span><h2 class="phone-sheet-title" id="estimated-value">{{ 'Update value'|tr(locale) }}</h2>
 <form method="post" action="/accounts/{{ account.id }}/value" class="phone-form"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
 <div class="field"><label for="value-date">{{ 'As of'|tr(locale) }}</label><input id="value-date" name="date" value="{{ today }}" type="date" required></div>
-<div class="field"><label for="value-amount">Value ({{ account.currency }})</label><input id="value-amount" name="value" inputmode="decimal" value="{{ manual_asset_value.value|money(False, 2) if manual_asset_value else account_balance|money(False, 2) }}" required enterkeyhint="done"></div>
-<button class="btn phone-save">{{ "Update value"|tr(locale) }}</button></form></section>{% endif %}
+<div class="field"><label for="value-amount">Value ({{ account.currency }})</label><input id="value-amount" name="value" inputmode="decimal" value="{{ (manual_asset_value.value|money(False, 2) if manual_asset_value else account_balance|money(False, 2))|prefill }}" required enterkeyhint="done"></div>
+<button class="btn primary phone-save">{{ "Update value"|tr(locale) }}</button></form></div></details>{% endif %}
 {% if pocket_cash %}{# A broker with pockets (owner 2026-11-04): its pockets valued in the profile currency, then one chip per pocket. #}
 <section class="card phone-card" aria-labelledby="pockets-heading"><h2 id="pockets-heading" class="phone-card-title">{{ "By currency"|tr(locale) }}</h2><div class="phone-rows">
 {% for p in pocket_cash %}{% set dp = 0 if p.currency == base else 2 %}<a class="phone-row" href="/accounts/{{ p.id }}"><span>{{ p.currency }}<small>{{ 'Cash'|tr(locale) }} {{ p.cash|money(False, dp) }}{% if p.invested is not none and p.invested|abs >= 0.005 %} · {{ 'Investments'|tr(locale) }} {{ p.invested|money(False, dp) }}{% endif %}</small></span><b>{{ p.value|money(False, 0) }}</b></a>{% endfor %}</div></section>
 <nav class="phone-chips pocket-tabs" aria-label="{{ 'Pockets'|tr(locale) }}">{% for p in pocket_cash %}<a class="phone-chip{{ ' is-chosen' if p.current }}" href="/accounts/{{ p.id }}"{% if p.current %} aria-current="page"{% endif %}>{{ p.currency }}</a>{% endfor %}</nav>
 {% endif %}
 {% include "partials/account_composition.html" %}
-{% if account and not asset %}{% include "partials/investment_entry.html" %}{% endif %}
+{# IV-11AL3: Add a trade opens the same form (buy, sell, dividend, fee, interest, move) as a sheet; a refused entry comes back open. #}
+{% if can_invest and account.active and not asset %}<details class="phone-period-sheet phone-reg-views phone-trade" id="phone-trade"{% if investment_error_field or error %} open{% endif %}><summary class="phone-period-now" aria-label="{{ 'Add a trade'|tr(locale) }}"></summary><div class="phone-period-panel" role="dialog" aria-label="{{ 'Add a trade'|tr(locale) }}"><span class="phone-grabber" aria-hidden="true"></span>{% include "partials/investment_entry.html" %}</div></details>{% endif %}
 
-{% set find_block %}{# Find: search full width, then one row of chips that wrap and never scroll sideways. #}
-<form class="phone-search phone-reg-search{{ ' is-first' if not account }}" method="get" action="{{ base_url }}" role="search">
-  <input type="search" name="q" value="{{ q }}" placeholder="{{ 'Search payee, category or amount'|tr(locale) }}" aria-label="{{ 'Search transactions'|tr(locale) }}" autocomplete="off">
-  {% for name, value in reg.keep_for_search %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
-</form>
-<nav class="phone-chips phone-reg-chips" aria-label="{{ 'Filter'|tr(locale) }}">
-  {% for chip in reg.chips %}<a class="phone-chip{{ ' is-chosen' if chip.chosen }}" href="{{ chip.href }}"{% if chip.chosen %} aria-current="true"{% endif %}>{{ chip.label|tr(locale) }}{% if chip.count %}<span class="phone-chip-n">{{ chip.count }}</span>{% endif %}</a>{% endfor %}
-</nav>
-
-{% endset %}{% if not account %}{{ find_block }}{% endif %}
-{# When: one month stepper; its month opens the Choose period sheet. Select starts picking rows (C08.5). #}
-<div class="phone-reg-bar">
-  <div class="phone-period-row phone-reg-period">
-    {% if reg.month %}<a class="phone-reg-step" href="{{ reg.prev }}" aria-label="{{ 'Previous month'|tr(locale) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>{% endif %}
-    <details class="phone-period-sheet">
+{% set period_sheet %}    <details class="phone-period-sheet">
       <summary class="phone-period-now" aria-label="{{ 'Choose period'|tr(locale) }}">{% if reg.period == 'month' %}{{ reg.month }}{% elif reg.period == 'ytd' %}{{ 'Year to date'|tr(locale) }}{% elif reg.period == 'custom' %}{{ 'Custom range'|tr(locale) }}{% else %}{{ 'All time'|tr(locale) }}{% endif %}</summary>
       <div class="phone-period-panel" role="dialog" aria-label="{{ 'Choose period'|tr(locale) }}">
         <span class="phone-grabber" aria-hidden="true"></span>
@@ -87,14 +77,30 @@
         </div>
       </div>
     </details>
-    {% if reg.month %}{% if reg.next %}<a class="phone-reg-step" href="{{ reg.next }}" aria-label="{{ 'Next month'|tr(locale) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>{% else %}<span class="phone-reg-step is-off" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>{% endif %}{% endif %}
-  </div>
+{% endset %}
+{% set find_block %}{# Find: search full width, then one row of chips that wrap and never scroll sideways. #}
+{% if account and not reg.month %}<div class="phone-reg-find">{% endif %}<form class="phone-search phone-reg-search{{ ' is-first' if not account }}" method="get" action="{{ base_url }}" role="search">
+  <input type="search" name="q" value="{{ q }}" placeholder="{{ 'Search payee, category or amount'|tr(locale) }}" aria-label="{{ 'Search transactions'|tr(locale) }}" autocomplete="off">
+  {% for name, value in reg.keep_for_search %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+</form>{% if account and not reg.month %}{{ period_sheet }}</div>{% endif %}
+<nav class="phone-chips phone-reg-chips" aria-label="{{ 'Filter'|tr(locale) }}">
+  {% for chip in reg.chips %}<a class="phone-chip{{ ' is-chosen' if chip.chosen }}" href="{{ chip.href }}"{% if chip.chosen %} aria-current="true"{% endif %}>{{ chip.label|tr(locale) }}{% if chip.count %}<span class="phone-chip-n">{{ chip.count }}</span>{% endif %}</a>{% endfor %}
+</nav>
+
+{% endset %}{% if not account %}{{ find_block }}{% endif %}
+{# When: one month stepper; its month opens the Choose period sheet. Select starts picking rows (C08.5). #}
+{# IV-11AL3: on an account the period sits beside the search and Select in the ⋯ menu; the bar stays for a month's arrows and for Done. #}
+{% if not account or reg.month or selecting %}<div class="phone-reg-bar">
+  {% if not account or reg.month %}<div class="phone-period-row phone-reg-period">
+    {% if reg.month %}<a class="phone-reg-step" href="{{ reg.prev }}" aria-label="{{ 'Previous month'|tr(locale) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>{% endif %}
+{{ period_sheet }}    {% if reg.month %}{% if reg.next %}<a class="phone-reg-step" href="{{ reg.next }}" aria-label="{{ 'Next month'|tr(locale) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>{% else %}<span class="phone-reg-step is-off" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>{% endif %}{% endif %}
+  </div>{% endif %}
   <div class="phone-reg-bar-end">
     {% if selecting %}<a class="phone-chip" id="phone-merge-selected" hidden href="/transactions/merge">{{ 'Merge selected'|tr(locale) }}</a>
-    <a class="phone-chip is-chosen" href="{{ base_url }}{{ '?' ~ selection_done_qs if selection_done_qs }}">{{ "Done"|tr(locale) }}</a>{% else %}<a class="phone-chip" href="{{ base_url }}?{{ keep_qs ~ '&' if keep_qs }}select=1">{{ "Select"|tr(locale) }}</a>{% endif %}
+    <a class="phone-chip is-chosen" href="{{ base_url }}{{ '?' ~ selection_done_qs if selection_done_qs }}">{{ "Done"|tr(locale) }}</a>{% elif not account %}<a class="phone-chip" href="{{ base_url }}?{{ keep_qs ~ '&' if keep_qs }}select=1">{{ "Select"|tr(locale) }}</a>{% endif %}
     {% if not account and not selecting %}<details class="action-menu phone-more-menu"><summary aria-label="{{ 'More actions'|tr(locale) }}">⋯</summary><div><a href="#phone-views" data-open-sheet>{{ 'Views'|tr(locale) }}{% if active_view %}: {{ active_view.name }}{% endif %}</a>{% if val_count and not chosen_kind %}<a href="{{ val_toggle_url }}">{{ ('Hide value updates'|tr(locale)) if show_val else ('Show value updates ({n})'|tr(locale, n=val_count)) }}</a>{% endif %}<a href="/activity">{{ 'Review activity'|tr(locale) }}</a><a href="/transactions/deleted">{{ "Deleted transactions"|tr(locale) }}</a></div></details>{% endif %}
   </div>
-</div>
+</div>{% endif %}
 {% if reg.period == 'custom' %}<p class="phone-note phone-reg-dates">{{ date_from }} {{ 'to'|tr(locale) }} {{ date_to }}</p>{% endif %}
 
 {% if account %}{{ find_block }}{% endif %}

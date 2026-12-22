@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% from "partials/macros.html" import page_header with context %}
 {% block title %}Investment prices{% endblock %}
-{% block heading %}{% from "partials/macros.html" import page_title %}{{ page_title('Prices'|tr(locale), page_status.count(pending|length, '1 price is waiting for you.', '{n} prices are waiting for you.', 'Every holding has a price.')) }}{% endblock %}
+{% block heading %}{% from "partials/macros.html" import page_title %}{{ page_title('Prices'|tr(locale), page_status.count(pending|length, '1 price is waiting for you.', '{n} prices are waiting for you.', 'Every holding has a price.')) }}{# C04.6: the day is one chip that opens the date picker #}<form class="phone-as-of prices-as-of" method="get" action="/investments/prices"><label class="phone-chip is-chosen">{{ ('Prices today'|tr(locale) if day|day('en') == 'Today' else 'As of {day}'|tr(locale, day=day|day(locale))) }}<input type="date" data-native-date name="date" value="{{ day }}" max="{{ today_iso }}" aria-label="{{ 'As of'|tr(locale) }}"></label><noscript><button class="btn">{{ 'Show'|tr(locale) }}</button></noscript></form>{% endblock %}
+{# IV-11AJ4: Update prices is the page's main action; the date is in the header and the files sit behind one row. #}
+{% block top_actions %}<form method="post" action="/investments/prices/online"><button class="btn primary" data-busy="Fetching prices…">{{ 'Update prices'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endblock %}
 {% block content %}
 {% if pending %}
 <form method="post" class="card" style="max-width:1000px;margin-bottom:16px" autocomplete="off" id="missing">
@@ -15,12 +17,8 @@
   <div class="actions" style="margin-top:12px"><button class="btn primary">{{ 'Save missing prices'|tr(locale) }}</button></div>
 <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
 {% endif %}
-<section class="card" style="max-width:1000px;margin-bottom:16px" aria-labelledby="price-files">
-  <h2 id="price-files">{{ 'Update prices'|tr(locale) }}</h2>
-  <details class="price-sources"><summary class="muted small">{{ 'Where prices come from'|tr(locale) }}</summary><p class="muted small">{{ 'A price you type wins over the price files and the last trade price for the same day.'|tr(locale) }} {{ 'Sources: TradingView and Yahoo Finance for stocks, Mubasher for funds, and for gold an estimate from the world price and the dollar’s rate (Yahoo Finance). Month-end prices make your monthly returns.'|tr(locale) }}</p></details>
-  <form method="post" class="actions" action="/investments/prices/online">
-    <button class="btn primary" data-busy="Fetching prices…">{{ 'Update prices'|tr(locale) }}</button>
-  <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
+<details class="card flow-disclosure price-files" style="max-width:1000px;margin-bottom:16px" id="price-files"><summary>{{ 'Price files'|tr(locale) }} <span class="muted small">· {{ 'where prices come from, upload, shared files'|tr(locale) }}</span></summary>
+  <p class="muted small">{{ 'A price you type wins over the price files and the last trade price for the same day.'|tr(locale) }} {{ 'Sources: TradingView and Yahoo Finance for stocks, Mubasher for funds, and for gold an estimate from the world price and the dollar’s rate (Yahoo Finance). Month-end prices make your monthly returns.'|tr(locale) }}</p>
 <details class="flow-disclosure" id="price-csv"><summary>{{ 'Upload prices from a spreadsheet'|tr(locale) }}</summary>
   <form method="post" enctype="multipart/form-data" action="/investments/prices/csv" class="inline-upload">
     <input type="file" name="file" accept=".csv,text/csv" required aria-label="{{ 'CSV file'|tr(locale) }}">
@@ -52,29 +50,27 @@
     <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
   </details>
 </details>
-</section>
+</details>
 
 <form method="post" class="card" style="max-width:1000px" autocomplete="off">
-  <p class="muted small">{{ 'Quantities and total values cover all accounts, including units held for others. Use the currency shown beside each investment.'|tr(locale) }}</p>
-  <div class="field" style="max-width:220px">
-    <label for="date">{{ 'As of'|tr(locale) }} <span class="muted small">{{ 'yyyy-mm-dd'|tr(locale) }}</span></label>
-    <input type="text" id="date" name="date" value="{{ day }}" placeholder="yyyy-mm-dd" inputmode="numeric" autocomplete="off" data-smart-date required>
-  </div>
   <table class="budget">
-    <thead><tr><th>{{ 'Investment'|tr(locale) }}</th><th class="num">{{ 'You hold'|tr(locale) }}</th><th class="num">{{ 'Last price'|tr(locale) }}</th><th class="num">{{ 'Total value'|tr(locale) }}</th><th class="num" style="width:170px">{{ 'New price per unit'|tr(locale) }}</th></tr></thead>
+    <thead><tr><th>{{ 'Investment'|tr(locale) }}</th><th class="num">{{ 'You hold'|tr(locale) }}</th><th class="num">{{ 'Price now'|tr(locale) }}</th><th class="num">{{ 'Value'|tr(locale) }}</th><th class="num" style="width:200px">{{ 'New price'|tr(locale) }}</th></tr></thead>
     {% for r in rows %}
     <tr id="asset-{{ r.asset.id }}">
-      <td data-label="{{ 'Investment'|tr(locale) }}">{{ r.asset.name }} <small class="muted">{{ r.asset.currency }}</small>
+      <td data-label="{{ 'Investment'|tr(locale) }}">{{ r.asset.name }}
         {% if not r.is_certificate %}<a class="small" href="/investments/assets/{{ r.asset.id }}/edit" style="margin-left:6px">{{ 'edit'|tr(locale) }}</a>{% endif %}</td>
       <td class="num small" data-label="{{ 'You hold'|tr(locale) }}">{% if r.held %}{{ r.held.quantity|units_of(r.asset.unit) }}{% else %}<span class="muted">—</span>{% endif %}</td>
-      <td class="num small" data-label="{{ 'Last price'|tr(locale) }}">{% if r.price is not none %}{{ r.price|units }}{% if r.asset.currency != base %} <small>{{ r.asset.currency }}</small>{% endif %}<div class="muted">{{ r.price_date }}{{ ' · last trade' if r.source == 'TRADE' else (' · at cost' if r.source == 'COST' else (' · price file' if r.source == 'MARKET' else (' · online' if r.source == 'ONLINE' else (' · ' ~ ('from {k}K by purity'|tr(locale, k=r.source[:2])) if r.source.endswith('by purity') else '')))) }}</div>{% else %}<span class="muted">{{ 'none'|tr(locale) }}</span>{% endif %}</td>
-      <td class="num" data-label="{{ 'Total value'|tr(locale) }}">{% if r.current_value is not none %}<div class="small" data-current-value>{{ r.current_value|money(False, 2 if r.asset.currency != base else 0) }} {{ r.asset.currency }}</div>{% endif %}{% if r.is_certificate %}<a class="small" href="{{ r.certificate_href }}">{{ 'View certificate'|tr(locale) }}</a>{% elif r.held and r.held.quantity > 0 %}<input type="text" name="value_{{ r.asset.id }}" inputmode="decimal" class="num" aria-label="Total value of {{ r.asset.name }}">{% else %}<span class="muted">—</span>{% endif %}</td>
-      <td data-label="{{ 'New price per unit'|tr(locale) }}">{% if r.is_item %}<span class="muted small">{{ 'Enter a total estimate'|tr(locale) }}</span>{% elif not r.is_certificate %}<input type="text" name="p_{{ r.asset.id }}" inputmode="decimal" class="num" placeholder="{{ r.price|money(False, 4) if r.price is not none else '' }}">{% else %}<span class="muted">{{ 'Set at purchase'|tr(locale) }}</span>{% endif %}</td>
+      <td class="num small" data-label="{{ 'Price now'|tr(locale) }}">{% if r.price is not none %}{{ r.price|units }}{% if r.asset.currency != base %} <small>{{ r.asset.currency }}</small>{% endif %}{% if r.was is not none %} <span class="muted">{{ 'was {price}'|tr(locale, price=r.was|units) }}</span>{% endif %}<div class="muted">{{ r.price_date }}{{ ' · last trade' if r.source == 'TRADE' else (' · at cost' if r.source == 'COST' else (' · price file' if r.source == 'MARKET' else (' · online' if r.source == 'ONLINE' else (' · ' ~ ('from {k}K by purity'|tr(locale, k=r.source[:2])) if r.source.endswith('by purity') else '')))) }}</div>{% else %}<span class="muted">{{ 'none'|tr(locale) }}</span>{% endif %}</td>
+      <td class="num" data-label="{{ 'Value'|tr(locale) }}">{% if r.current_value is not none %}<div class="small" data-current-value>{{ r.current_value|money(False, 2 if r.asset.currency != base else 0) }} {{ r.asset.currency }}</div>{% endif %}{% if r.is_certificate %}<a class="small" href="{{ r.certificate_href }}">{{ 'View certificate'|tr(locale) }}</a>{% elif r.current_value is none %}<span class="muted">—</span>{% endif %}{% if not r.is_certificate and not r.is_item and r.held and r.held.quantity > 0 %}<details class="price-total"><summary class="small muted">{{ 'Have the total instead?'|tr(locale) }}</summary><span class="price-field"><input type="text" name="value_{{ r.asset.id }}" inputmode="decimal" class="num" placeholder="{{ 'Total value'|tr(locale) }}" aria-label="{{ 'Total value of {name}'|tr(locale, name=r.asset.name) }}"><small class="muted">{{ r.asset.currency }}</small></span></details>{% endif %}</td>
+      {# One field a row, its currency beside it: a price per unit, or for a piece (gold, jewellery) its total value. #}
+      <td data-label="{{ 'New price'|tr(locale) }}">{% if r.is_certificate %}<span class="muted">{{ 'Set at purchase'|tr(locale) }}</span>{% elif r.is_item %}{% if r.held and r.held.quantity > 0 %}<span class="price-field"><input type="text" name="value_{{ r.asset.id }}" inputmode="decimal" class="num" placeholder="{{ 'Total value'|tr(locale) }}" aria-label="{{ 'Total value of {name}'|tr(locale, name=r.asset.name) }}"><small class="muted">{{ r.asset.currency }}</small></span>{% else %}<span class="muted">—</span>{% endif %}{% else %}<span class="price-field"><input type="text" name="p_{{ r.asset.id }}" inputmode="decimal" class="num" placeholder="{{ r.price|units if r.price is not none else '' }}" aria-label="{{ 'New price of {name}'|tr(locale, name=r.asset.name) }}"><small class="muted">{{ r.asset.currency }}</small></span>{% endif %}</td>
     </tr>
     {% else %}
     <tr><td colspan="5" class="empty">{{ 'No investments yet.'|tr(locale) }} <a href="/investments/assets/new">{{ 'Add one'|tr(locale) }}</a>.</td></tr>
     {% endfor %}
   </table>
-  <div class="actions mt-card"><button class="btn primary">{{ 'Save prices'|tr(locale) }}</button><a class="btn" href="/investments">{{ 'Cancel'|tr(locale) }}</a></div>
+  <p class="muted small">{{ 'Quantities and total values cover all accounts, including units held for others.'|tr(locale) }}</p>
+  <div class="actions mt-card"><button class="btn primary">{{ 'Save prices'|tr(locale) }}</button><a class="btn" href="/investments">{{ 'Cancel'|tr(locale) }}</a>
+<input type="hidden" name="date" value="{{ day }}"></div>
 <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
 {% endblock %}

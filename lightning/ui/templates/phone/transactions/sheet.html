@@ -7,7 +7,7 @@
 {% extends "base.html" %}
 {% from "phone/partials/txn.html" import arrow with context %}
 {% block title %}{{ who or label }}{% endblock %}
-{% block phone_back %}<a class="phone-back" href="{{ return_to }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Transactions'|tr(locale) }}</span></a>{% endblock %}
+{% block phone_back %}<a class="phone-back" href="{{ return_to }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ ('Category' if return_to.startswith('/budget/category/') else 'Transactions')|tr(locale) }}</span></a>{% endblock %}{# IV-11AJ2: ‹ names where it goes #}
 {% block heading %}{% endblock %}
 {% block content %}
 {% set back_q = '?return_to=' ~ return_to|urlencode %}
@@ -42,7 +42,7 @@
 
   <div class="phone-txn-rows">
     {% if not chips %}<a class="phone-txn-line" data-popup-open href="/transactions/{{ txn.id }}/sheet{{ back_q }}{{ sort_q }}&change=1">
-      <span class="phone-txn-line-body"><small>{{ 'Category'|tr(locale) }}</small><b>{% if kind == 'move' %}{{ 'Transfer'|tr(locale) }}{% elif category %}{{ category_path }}{% else %}{{ 'Split'|tr(locale) }}{% endif %}</b></span>
+      <span class="phone-txn-line-body"><small>{{ 'Category'|tr(locale) }}</small><b>{% if kind == 'move' %}{{ 'Transfer'|tr(locale) }}{% elif category %}{{ category.name|tr(locale) }}{% else %}{{ 'Split'|tr(locale) }}{% endif %}</b></span>
       {% if plan %}<span class="phone-txn-line-side{{ ' is-over' if plan.over }}">{% if plan.over %}{{ 'Over by {amt}'|tr(locale, amt=(-plan.left)|amount_role('total')) }}{% else %}{{ '{left} left after this'|tr(locale, left=plan.left|amount_role('total')) }}{% endif %}</span>{% endif %}
       <span class="phone-txn-line-go">{{ chevron() }}</span></a>{% endif %}
     <a class="phone-txn-line" data-popup-open href="{{ edit_url }}">

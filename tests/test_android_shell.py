@@ -288,13 +288,17 @@ def test_sms_permission_stays_with_the_current_window():
 
 def test_dictation_requires_a_local_tap_and_releases_the_recognizer():
     voice = (JAVA / "ExpenseSpeech.java").read_text()
-    route = MAIN[MAIN.index('if ("lightning-voice"'):MAIN.index('if (ours(target))')]
+    route = MAIN[MAIN.index("private boolean voiceCommand"):MAIN.index('if (ours(target))')]
     assert "view == web && request.isForMainFrame()" in route and "ours(Uri.parse(view.getUrl()))" in route
-    assert '"record".equals(target.getHost()) && request.hasGesture()' in route
+    assert 'ours(uri) && uri.getPath() != null && uri.getPath().startsWith("/_voice/")' in route
+    assert '"/_voice/record".equals(target.getPath())' in route
+    assert 'if (request.hasGesture()) speech.start(' in route
+    assert 'else voiceResult(id, "", "tap")' in route
     assert "speech.finishListening(id)" in route and "recognizer.stopListening()" in voice
     assert "speech.cancel(id)" in route and "id.equals(request)" in voice
     assert "createOnDeviceSpeechRecognizer" in voice and "createSpeechRecognizer(" not in voice
     assert "handler.postDelayed(timeout," in voice and "handler.removeCallbacks(timeout)" in voice
-    assert "recognizer.destroy()" in voice
+    assert "used.destroy()" in voice and "release(recognizer)" in voice
+    assert '"/_voice/download".equals(target.getPath()) && request.hasGesture()' in route
     assert 'activity.voiceState(id, "listening")' in voice
     assert 'activity.voiceState(id, "processing")' in voice

@@ -25,6 +25,19 @@ def _link(request: Request, **changes) -> str:
 PHONE_RANGES = (("month", "Month"), ("ytd", "This year"), ("all", "All"))
 
 
+# IV-11AL2: what a holding is, at a glance: a bar of gold, a certificate, a building; the rest keep the trend arrow.
+BUILDING = "M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"
+HOLDING_MARKS = {"GOLD": "M4 15l2-7h12l2 7zM3 19h18", "DEPOSIT": "M4 4h16v12H4zM8 8h8M8 12h4M14 16v5l2-1 2 1v-5",
+                 "OTHER": BUILDING, "REAL_ESTATE": BUILDING}
+
+
+def holding_mark(c, row: dict) -> str:
+    if not row["h"]:  # an account known by its value alone: a flat, a share of one
+        return BUILDING
+    asset = c.assets.get_asset(row["h"].asset_id)
+    return HOLDING_MARKS.get(c.assets.get_class(asset.asset_class_id).code.split(".")[0], "")
+
+
 PHONE_HOLDINGS_SHOWN = 5  # the page lists the biggest five; "See all" lists every holding, grouped
 
 
@@ -109,6 +122,9 @@ def _phone_parts(c, request: Request, period, extras: dict, current: bool) -> di
     one sentence), the value line with its Month / YTD / All links, and the holdings as one flat list, biggest first
     (the biggest five, or every holding grouped when asked: ?holdings=all)."""
     value, chart = _phone_value_line(c, period, extras["lens"]["divisor"])
+    for g in extras["holding_groups"]:
+        for r in g["rows"]:
+            r["mark"] = holding_mark(c, r)
     rows = [r for g in extras["holding_groups"] for r in g["rows"]]
     rows.sort(key=lambda r: (r["value"] is None, -(r["value"] or ZERO), (r["h"].asset_name if r["h"] else r["name"]).casefold()))
     expanded = request.query_params.get("holdings") == "all" and len(rows) > PHONE_HOLDINGS_SHOWN

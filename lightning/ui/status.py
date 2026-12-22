@@ -7,6 +7,7 @@ says what is missing.
 """
 from __future__ import annotations
 
+import re
 from decimal import Decimal
 
 from lightning.budgeting.domain import over_plan_by
@@ -118,6 +119,26 @@ def investments(result: Decimal | None, has_holdings: bool, period_key: str, cur
     return sentence("Your holdings lost {amt} " + when + ".", amt=fmt(-result, 0))
 
 
+_NO_RATE = re.compile(r"^No ([A-Z]{3})/[A-Z]{3} rate")
+
+
+def result_gap(missing: list[dict], period_key: str, current: bool) -> dict | None:
+    """What to add before a result can be worked out, as one link and the words after it (IV-11AL2): the exchange rate
+    when only that is missing, else the missing prices. ``missing`` is the investment report's own list."""
+    if not missing:
+        return None
+    rates = [_NO_RATE.match(item["reason"]) for item in missing]
+    codes = {found.group(1) for found in rates if found}
+    if all(rates) and len(codes) == 1:
+        code = codes.pop()
+        action = "Add the dollar rate" if code == "USD" else "Add the {currency} rate"
+        out = {"action": action, "values": {"currency": code}, "href": "/settings?section=currencies&tab=rates"}
+    else:
+        out = {"action": "Add the missing rates" if all(rates) else "Add the missing prices", "values": {},
+               "href": "/settings?section=currencies&tab=rates" if all(rates) else "/investments/prices"}
+    return {**out, "text": "to see this month’s result" if period_key == "month" and current else "to see the result"}
+
+
 def spending(total: Decimal, prior: Decimal | None, prior_label: str, period_key: str, current: bool) -> dict:
     """Where did my money go? Told as money out against the period before (3S4)."""
     when = _when(period_key, current)
@@ -129,6 +150,25 @@ def spending(total: Decimal, prior: Decimal | None, prior_label: str, period_key
             return sentence("You spent {amt} " + when + ", {gap} " + ("more" if gap > 0 else "less") + " than {label}.",  # not money
                             amt=fmt(total, 0), gap=fmt(abs(gap), 0), label=prior_label)
     return sentence("You spent {amt} " + when + ".", amt=fmt(total, 0))
+
+
+def spending_calendar(days_spent: int, days: int, biggest: Decimal, on: str) -> dict:
+    """On how many days did I spend, and which day was the biggest? (IV-11AJ2, the Calendar tab)"""
+    if not days_spent:
+        return sentence("No spending in this month.")
+    return sentence("You spent on {n} of {d} days. The biggest day was {amt} on {on}.", n=days_spent, d=days,
+                    amt=fmt(biggest, 0), on=on)
+
+
+def report_detail(summary: dict) -> dict:
+    """IV-11AJ4: a report detail leads with its total and the dates it covers ("+124,450 between 1 Oct and 14 Dec")."""
+    if not summary["count"]:
+        return sentence("Nothing in this period.")
+    if summary["total"] is None:
+        return sentence("{n} transactions between {first} and {last}.", n=summary["count"], first=summary["first"],
+                        last=summary["last"])
+    return sentence("{amt} between {first} and {last}.", amt=fmt(summary["total"], 0, signed=True),
+                    first=summary["first"], last=summary["last"])
 
 
 def count(n: int, one: str, many: str, none: str) -> dict:

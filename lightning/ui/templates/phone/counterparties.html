@@ -20,9 +20,9 @@
 {% if search_suggestions %}<p class="phone-note">Did you mean {% for name, score in search_suggestions %}<a href="/counterparties?q={{ name|urlencode }}">{{ name }}</a>{% if not loop.last %} · {% endif %}{% endfor %}?</p>{% endif %}
 <div class="phone-rows">
   {% set row %}<span>{{ "Add a payee"|tr(locale) }}</span><b>+</b>{% endset %}
-  {% call sheet('Add a payee'|tr(locale), row) %}<p class="phone-note">{{ "Use one saved name across transactions. You can set a suggested category; each transaction can still use a different one."|tr(locale) }}</p>
+  {% call sheet('Add a payee'|tr(locale), row) %}
   <form method="post" action="/counterparties" class="phone-form">
-    <label>{{ 'Name'|tr(locale) }}<input type="text" name="name" value="{{ entered_name or '' }}" placeholder="e.g. Talabat" required spellcheck="false" autocomplete="off"></label>
+    <label>{{ 'Name'|tr(locale) }} {% from "phone/partials/tip.html" import tip with context %}{{ tip("Use one saved name across transactions. You can set a suggested category; each transaction can still use a different one."|tr(locale)) }}<input type="text" name="name" value="{{ entered_name or '' }}" placeholder="e.g. Talabat" required spellcheck="false" autocomplete="off"></label>
     <label>{{ 'Person or business'|tr(locale) }}<select name="kind" data-own-picker><option value="">{{ "Not set"|tr(locale) }}</option><option value="PERSON">{{ "Person"|tr(locale) }}</option><option value="BUSINESS">{{ "Business"|tr(locale) }}</option></select></label>
     <label>{{ 'Suggested category'|tr(locale) }}<select name="default_category_id" data-own-picker><option value="">{{ "No default"|tr(locale) }}</option>{{ directory.options(entered_category_id) }}</select></label>
     <button class="btn primary phone-save">{{ "Add payee"|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endcall %}
@@ -53,5 +53,5 @@
   {% endcall %}{% endfor %}</div>
 </section>
 {{ directory.navigation() }}
-{% else %}<p class="phone-note">{{ "No saved payees yet."|tr(locale) }}</p>{% endif %}
+{% else %}{% from "partials/facts.html" import empty_card with context %}{{ empty_card('people', "No saved payees yet."|tr(locale), "Use one saved name across transactions. You can set a suggested category; each transaction can still use a different one."|tr(locale)) }}{% endif %}
 {% endblock %}

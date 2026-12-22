@@ -167,6 +167,7 @@ class ImportProposals:
             parsed["_message"] = str(raw.get("Message", ""))[:1000]  # a bank SMS row keeps its message (IV-3AU)
             # NF-7AK3: "USD 12.99" paid, Amount its pounds; only SMS batches write the column (a file's own is not read).
             parsed["_foreign"] = str(raw.get("Foreign", ""))[:40] if batch["file_name"].startswith("SMS ") else ""
+            parsed["_sms_kind"] = str(raw.get("SMS kind") or "") if batch["file_name"].startswith("SMS ") else ""
             ref_duplicate = bool(row["bank_reference"] and (row["bank_reference"] in seen_refs or (
                 row["bank_reference"] in self._seen["references"] if self._seen is not None else self.db.scalar(
                 "SELECT 1 FROM bank_import_rows r JOIN bank_import_batches b ON b.id=r.batch_id "

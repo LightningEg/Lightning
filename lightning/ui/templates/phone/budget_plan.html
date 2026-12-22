@@ -15,11 +15,10 @@
 <p class="phone-plan-month">{{ plan.month|month(locale) }} · {{ 'Type a limit beside a category: an amount, or a % of income.'|tr(locale) }}</p>
 <nav class="phone-chips phone-track" aria-label="{{ 'Budget'|tr(locale) }}"><a class="phone-chip" href="/budget?month={{ plan.month }}">{{ 'Categories'|tr(locale) }}</a><a class="phone-chip" href="/budget?month={{ plan.month }}&amp;view=spending">{{ 'Spending'|tr(locale) }}</a><a class="phone-chip is-chosen" aria-current="page" href="/budget/plan?month={{ plan.month }}">{{ 'Edit plan'|tr(locale) }}</a></nav>
 {% if plan.first %}<section class="phone-section" aria-labelledby="first-heading">
-  <header class="phone-section-head"><h2 id="first-heading">{{ "Set your first spending limits"|tr(locale) }}</h2></header>
-  <p class="phone-note">{{ "Lightning proposes a limit for each category from what you spent; change any before saving."|tr(locale) }}</p>
+  <header class="phone-section-head"><h2 id="first-heading">{{ "Set your first spending limits"|tr(locale) }} {% from "phone/partials/tip.html" import tip with context %}{{ tip("Lightning proposes a limit for each category from what you spent; change any before saving."|tr(locale)) }}</h2></header>
   <form method="post" action="/budget/setup?month={{ plan.month }}" class="phone-form"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
   {% for group, items in plan.first %}<div class="phone-rows"><div class="phone-row"><span><b>{{ group|tr(locale) }}</b></span></div>{% for category_id, name, amount in items %}
-    <label class="phone-row phone-limit"><span>{{ name|tr(locale) }}</span><input name="suggest_{{ category_id }}" value="{{ amount|money(False,2) }}" inputmode="decimal" aria-label="{{ 'Budget for {name}: an amount, or a percentage of average monthly income'|tr(locale, name=name) }}" enterkeyhint="done"></label>{% endfor %}</div>{% endfor %}
+    <label class="phone-row phone-limit"><span>{{ name|tr(locale) }}</span><input name="suggest_{{ category_id }}" value="{{ (amount|money(False,2))|prefill }}" inputmode="decimal" aria-label="{{ 'Budget for {name}: an amount, or a percentage of average monthly income'|tr(locale, name=name) }}" enterkeyhint="done"></label>{% endfor %}</div>{% endfor %}
   <button class="btn primary phone-save">{{ 'Create plan'|tr(locale) }}</button></form>
 </section>{% endif %}
 {% if not plan.first %}{% for group, rows in plan.groups %}<section class="phone-section" aria-labelledby="plan-g{{ loop.index }}">

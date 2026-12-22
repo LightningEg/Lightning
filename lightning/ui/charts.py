@@ -505,6 +505,7 @@ def sparkline(values: list[Decimal | None], mark: str = "last") -> dict:
            for i, v in enumerate(values) if v is not None]
     dot = pts[known.index(low)] if mark == "low" else pts[-1]
     return {"points": " ".join(f"{x:.2f},{y:.2f}" for x, y in pts), "last": pts[-1], "dot": dot,
+            "low": pts[known.index(low)],  # IV-11AK1: the lowest point, marked beside the latest
             "area": f"M{pts[0][0]:.2f},100 " + " ".join(f"L{x:.2f},{y:.2f}" for x, y in pts) + f" L{pts[-1][0]:.2f},100 Z"}
 
 

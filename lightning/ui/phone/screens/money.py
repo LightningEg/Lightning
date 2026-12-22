@@ -39,6 +39,8 @@ class AccountRow:
     kind: str = ""          # IV-11M7: the account's short kind ("Bank account", "Certificates")
     institution: str = ""   # for its tile (logo or monogram)
     type: str = ""          # AccountType value, for the tile's icon and which card it joins
+    native_cash: Decimal | None = None  # IV-11AL1: its own-currency cash when no rate or price can value it (never a 0)
+    currency: str = ""
 
 
 @dataclass(frozen=True)
@@ -115,7 +117,8 @@ def _balances(c, day: date) -> list[AccountRow]:
         value = c.reporting.account_value(account.id, day)
         if value is not None:
             rows.append(AccountRow(account.id, account.name, value, account.type_short, account.institution or account.name,
-                                   "CASH_AT_HAND" if account.cash_at_hand else account.account_type.value))
+                                   "CASH_AT_HAND" if account.cash_at_hand else account.account_type.value,
+                                   c.reporting.cash_when_unvalued(account.id, day), account.currency))
     rows.sort(key=lambda r: (-r.balance, r.name.casefold()))
     return rows
 
@@ -172,7 +175,7 @@ def _places(c, day: date) -> dict:
         out["review_count"] = 0
     try:
         forecast = c.forecaster.forecast(day)
-        out["due_before_payday"] = forecast.payments_before_income_total if forecast.next_income_date else None
+        out["due_before_payday"] = forecast.due_before_payday if forecast.next_income_date else None
     except ValueError:  # free cash unknown for this day (reserve history incomplete): Bills keeps its name only
         out["due_before_payday"] = None
     reserves = c.reserves.list_active()
@@ -218,6 +221,12 @@ class BillsPage:
     due_before_payday: Decimal = Decimal(0)   # the forecaster's Due before payday, the page's lead (2026-11-25)
     bills_due: Decimal = Decimal(0)           # Bills due: late and unpaid (Position.bills_due)
     payday: str = ""                          # the next income date, "" when none is planned
+    # IV-11AJ3: the gam'eya instalments Due before payday counts, as rows beside the bills (owner, 2026-12-18),
+    # keyed by the group they sit in: late, week or before (dicts: name, date, amount, late_days, href).
+    gameya: tuple = ()
+
+    def gameya_in(self, group: str) -> tuple:
+        return tuple(g for g in self.gameya if g["group"] == group)
 
 
 def bills_page(c, day: date) -> BillsPage:
@@ -228,5 +237,22 @@ def bills_page(c, day: date) -> BillsPage:
     forecast = c.forecaster.forecast(day)
     return BillsPage(pick(BillState.LATE, BillState.LATE_STALE), pick(BillState.DUE_SOON),
                      pick(BillState.BEFORE_PAYDAY), pick(BillState.LATER),
-                     due_before_payday=forecast.payments_before_income_total, bills_due=c.position.at(day).bills_due,
-                     payday=forecast.next_income_date or "")
+                     due_before_payday=forecast.due_before_payday, bills_due=c.position.at(day).bills_due,
+                     payday=forecast.next_income_date or "", gameya=_gameya_rows(c, forecast, day))
+
+
+def _gameya_rows(c, forecast, day: date) -> tuple:
+    """IV-11AJ3: the gam'eya instalments behind Due before payday (the same rows Plan lists), grouped as bills are."""
+    from lightning.core.dates import parse_date
+    from lightning.planning.calendar import gameya_due
+    from lightning.planning.funding import GAMEYA_BEFORE_PAYDAY
+    until = forecast.next_income_date
+    if not until or not forecast.taken_off(GAMEYA_BEFORE_PAYDAY) or getattr(c, "gameya", None) is None:
+        return ()
+    rows = []
+    for e in gameya_due(c.planning, c.gameya, day, parse_date(until)):
+        days = (parse_date(e.date) - day).days  # not money
+        group = "late" if days < 0 else "week" if days <= bill_state.SOON_DAYS else "before"
+        rows.append({"name": e.name, "date": e.date, "amount": e.left, "late_days": max(-days, 0), "group": group,
+                     "href": f"/gameya/{e.circle_id}"})
+    return tuple(rows)

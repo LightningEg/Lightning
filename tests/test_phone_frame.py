@@ -464,10 +464,9 @@ def test_the_phone_app_bar_is_a_soft_well_not_near_white():
 
 
 def test_the_phone_investments_page_opens_the_add_investment_sheet(phone):
-    """IV-12K: one row on the phone opens a sheet with the five kinds of investment."""
-    html = phone.get("/investments").text
-    assert 'aria-label="Add investment"' in html
-    sheet = html.split('aria-label="Add investment"', 1)[1].split("</details>", 1)[0]
+    """IV-12K: one button on the phone opens a sheet with the five kinds of investment (IV-11AL2: beside Update prices)."""
+    assert 'data-popup-open href="/investments/add">Add investment<' in phone.get("/investments").text
+    sheet = phone.get("/investments/add").text
     for door in ("Stock or fund", "Certificate", "Gold", "Property", "Something else"):
         assert door in sheet
     assert 'href="/investments/certificate"' in sheet

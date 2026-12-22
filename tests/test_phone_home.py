@@ -74,7 +74,8 @@ def test_an_overspent_day_has_a_negative_hero_and_says_so(sample, monkeypatch):
                                             payday_source="salary", income_before_payday=0, income_before_payday_items=(),
                                             safe_to_spend_parts=self.forecast.safe_to_spend_parts,
                                             safe_to_spend_working=self.forecast.safe_to_spend_working,
-                                            payments_before_income_total=self.forecast.payments_before_income_total)
+                                            payments_before_income_total=self.forecast.payments_before_income_total,
+                                            due_before_payday=self.forecast.due_before_payday)
             return out
     monkeypatch.setattr(home, "ReviewInbox", Short)
     screen = home.build(c, day)

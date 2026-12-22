@@ -130,3 +130,31 @@ def test_other_database_errors_are_not_hidden(screens, monkeypatch):
     monkeypatch.setattr(hd.c.sms_imports, "assign", broken)
     with pytest.raises(storage_error, match="malformed"):
         home.post("/sms/assign", data={"ending": "1234", "account_id": str(next(a.id for a in hd.c.accounts.list() if a.name == "Bank"))})
+
+
+def test_a_message_filed_from_its_sheet_is_a_portable_action(screens):
+    """From SMS's one list (owner, 2026-12-22) on a paired device: the row and the payment reach the home once."""
+    from lightning.ui import sms_queue
+    from lightning.ui.phone.router import mount_phone
+    (hd, pc), clients = screens
+    for client in clients:
+        mount_phone(client.app)
+    bank = next(a for a in pc.c.accounts.list() if a.name == "Bank")
+    samples = json.loads((Path(__file__).parent / "fixtures" / "bank_sms.json").read_text(encoding="utf-8"))
+    sample = next(s for s in samples["samples"] if s["bank"] == "NBE" and s["kind"] == "purchase")
+    back = {"referer": "http://testserver/sms"}
+    clients[1].post("/sms/paste", data={"messages": sample["text"]}, headers=back)
+    pc.sync_with(hd.home)
+    before = hd.c.db.scalar("SELECT COUNT(*) FROM transactions")
+    waiting, = sms_queue.items(pc.c)
+    category = next(cat.id for cat in pc.c.categories.pickable() if cat.movement.value == "OUTFLOW")
+    said = clients[1].post(waiting["href"], data={"account": str(bank.id), "category": str(category)}, headers=back)
+    assert said.status_code == 303 and "Saved+on+this+device" in said.headers["location"]
+    pc.sync_with(hd.home)                      # the card's account came back: the message is a row to file
+    row, = sms_queue.items(pc.c)
+    filed = clients[1].post(row["href"], data={"category": str(category)}, headers=back)
+    assert filed.status_code == 303 and "Saved+on+this+device" in filed.headers["location"]
+    pc.sync_with(hd.home)
+    assert sms_queue.items(pc.c) == sms_queue.items(hd.c) == []
+    assert hd.c.db.scalar("SELECT COUNT(*) FROM transactions") == before + 1
+    assert hd.store.fingerprint() == pc.store.fingerprint()

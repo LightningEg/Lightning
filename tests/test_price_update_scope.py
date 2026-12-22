@@ -138,14 +138,16 @@ def test_desktop_total_save_shows_the_result_for_the_selected_day(c, book, tmp_p
                 page.goto(host.origin + '/investments/prices?date=' + DAY)
                 expect(page.locator(f'#asset-{asset.id}')).to_contain_text('141')
                 expect(page.locator(f'[name=p_{item}]')).to_have_count(0)
-                form = page.locator('form').filter(has=page.locator(f'[name=value_{asset.id}]'))
-                form.locator(f'[name=value_{asset.id}]').fill('1500')
+                # IV-11AJ4: one field a row; a fund takes a price per unit, a piece of gold its total value.
+                expect(page.locator(f'[name=value_{asset.id}]')).to_be_hidden()  # a fund's total is folded under its value
+                form = page.locator('form').filter(has=page.locator(f'[name=p_{asset.id}]'))
+                form.locator(f'[name=p_{asset.id}]').fill('10')
                 form.locator(f'[name=value_{item}]').fill('60000')
                 form.get_by_role('button', name='Save prices', exact=True).click()
                 expect(page).to_have_url(re.compile('/prices\\?date=2026-09-02'))
-                expect(page.locator(f'#asset-{asset.id} [data-current-value]')).to_have_text('1,500 EGP')
+                expect(page.locator(f'#asset-{asset.id} [data-current-value]')).to_have_text('1,410 EGP')
                 expect(page.locator(f'#asset-{item} [data-current-value]')).to_have_text('60,000 EGP')
-                expect(page.locator(f'[name=value_{asset.id}]')).to_have_value('')
+                expect(page.locator(f'[name=p_{asset.id}]')).to_have_value('')
                 page.wait_for_function("!document.getAnimations().some(a => a.playState === 'running')")
                 page.screenshot(path=str(tmp_path / 'prices-result-desktop.png'), animations='disabled')
     finally:

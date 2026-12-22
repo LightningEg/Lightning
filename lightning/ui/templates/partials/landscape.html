@@ -1,0 +1,27 @@
+{# IV-11AJ5 (owner, 2026-12-19; guideline A05, C04.1): a section's landscape, drawn only from the theme's tokens by
+   its CSS: Cairo for Spending, Giza for Investments (the Overview keeps its Nile welcome scene). It sits at the end of
+   the PC band or the phone hero, fades in from the middle so no text sits on it, and mirrors in Arabic. Still. #}
+{% macro landscape(kind, cls="landscape") -%}
+<svg class="{{ cls }} is-{{ kind }}" viewBox="0 0 240 192" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">
+{%- if kind == 'giza' %}
+<circle class="halo" cx="190" cy="100" r="34"/><circle class="halo" cx="190" cy="100" r="23"/><circle class="orb" cx="190" cy="100" r="14"/>
+<path class="far" d="M0 160C40 150 90 147 140 151S210 145 240 149V192H0Z"/>
+<path class="mid" d="M66 160L126 82L148 160Z"/><path class="lit" d="M126 82L188 160H148Z"/>
+<path class="edge" d="M104 128H152M94 141H164M84 152H176M114 112H140"/>
+<path class="mid" d="M150 160L181 118L194 160Z"/><path class="lit" d="M181 118L214 160H194Z"/>
+<path class="mid" d="M202 160L218 139L224 160Z"/><path class="lit" d="M218 139L236 160H224Z"/>
+<path class="near" d="M0 172C60 163 150 167 240 160V192H0Z"/>
+{%- elif kind == 'cairo' %}
+<circle class="halo" cx="128" cy="98" r="34"/><circle class="halo" cx="128" cy="98" r="23"/><circle class="orb" cx="128" cy="98" r="14"/>
+<g class="far"><path d="M60 152V128a6 6 0 0 1 12 0V152z"/><path d="M76 152V132h48v20z"/><path d="M80 132a20 20 0 0 1 40 0z"/>
+<path d="M72 152V100l2-8 2 8v52zM124 152V100l2-8 2 8v52z"/><path d="M128 152v-18a7 7 0 0 1 14 0v18z"/>
+<path d="M146 152v-14h10v14zM158 152v-22h12v22zM210 152v-18h12v18zM224 152v-26h16v26z"/></g>
+<path class="water" d="M0 152H240V192H0Z"/>
+<path class="shine" d="M18 166h26M70 174h20M112 164h30M150 180h22M206 170h24"/>
+<g class="near"><path d="M178 154L181 70h8l3 84z"/><path d="M174 70c2-11 20-11 22 0z"/></g>
+<path class="line" d="M185 59V44"/><path class="cut" d="M181 82h8M181 94h8M182 106h7M182 118h6M182 130h6"/>
+<path class="near" d="M150 156c20-10 50-10 90 0v3c-40-9-70-9-90 0z"/>
+<path class="near" d="M96 182h28l-4 5h-20z"/><path class="line" d="M110 182V160"/><path class="sail" d="M110 160l12 20h-12z"/>
+{%- endif %}
+</svg>
+{%- endmacro %}

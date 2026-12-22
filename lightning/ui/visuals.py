@@ -519,6 +519,7 @@ def cash_plan(c, forecast, day: date) -> dict:
         last[p.item.is_income] = mark
         marks.append(mark)
     before_income = f.payments_before_income   # the same payments Safe to spend takes off
+    gameya_before = _gameya_before(c, f, day)  # IV-11AJ3: and the gam'eya instalments, so Due before payday is one sum
     # Where cash is heading: free cash at the last five month ends, then the forecast's month ends.
     past_keys = months_back(day.replace(day=1) - timedelta(days=1), 5, c.reporting.first_activity_date())
     past = []
@@ -556,10 +557,19 @@ def cash_plan(c, forecast, day: date) -> dict:
     if len(loans) > 4:
         rest = loans[4:]
         loans = loans[:4] + [{"label": "Other", "value": sum((r["value"] for r in rest), ZERO), "note": f"{len(rest)} loans"}]
-    return {"build": build, "safe_display_parts": display_parts, "marks": marks, "upcoming": upcoming, "before_income": before_income,
-            "before_total": f.payments_before_income_total, "heading": heading, "flows": rows,
+    return {"build": build, "safe_display_parts": display_parts, "marks": marks, "upcoming": upcoming, "before_income": before_income, "gameya_before": gameya_before,
+            "before_total": f.due_before_payday, "heading": heading, "flows": rows,
             "loan_bars": charts.bars(loans, 6), "loan_rows": loans, "forecast_spark": charts.sparkline([m.closing for m in f.months]),
             "parts": parts, "past_free": [(key, value) for key, value in zip(past_keys, past)]}
+
+
+def _gameya_before(c, f, day: date) -> list:
+    """The gam'eya instalments Safe to spend takes off before payday, as Plan's rows list them (IV-11T, IV-11AJ3)."""
+    from lightning.planning.calendar import gameya_due
+    from lightning.planning.funding import GAMEYA_BEFORE_PAYDAY
+    if not f.next_income_date or not f.taken_off(GAMEYA_BEFORE_PAYDAY) or getattr(c, "gameya", None) is None:
+        return []
+    return gameya_due(c.planning, c.gameya, day, parse_date(f.next_income_date))
 
 
 PAIR_XS = (24.0, 45.0, 64.0)  # two Sankeys side by side: target names get a third of each (style.css .is-pair)

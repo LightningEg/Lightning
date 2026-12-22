@@ -63,7 +63,11 @@ def test_chart_months_read_as_words(pc):
 def test_investments_say_it_once(pc):
     """P5: one compared line under the value, no part of 0, whole EGP on a big unit price, the disclaimer behind ?."""
     c, client = pc
+    waiting = client.get("/investments").text   # IV-11AL2: the sample's dollar rate is too old, so the page says what to add
+    assert "Add the dollar rate" in waiting and 'id="what-changed"' not in waiting
+    c.fx.save("USD", "2026-12-01", "50")
     html = client.get("/investments").text
+    assert "Add the dollar rate" not in html
     assert "Holdings value change" not in html.split('id="what-changed"')[0] or "excluding" in html
     changed = html[html.index('id="what-changed"'):html.index("</section>", html.index('id="what-changed"'))]
     assert not re.search(r"<b[^>]*>[+−]?0 EGP</b>", changed)

@@ -37,8 +37,9 @@ def chip(text: str, tone: str = "quiet", arrow: str | None = None) -> dict:
     return {"text": text, "tone": tone, "arrow": arrow}
 
 
-def compare(text: str, figure: str = "", tone: str = "plain") -> dict:
-    return {"figure": figure, "tone": tone, "text": text}
+def compare(text: str, figure: str = "", tone: str = "plain", action: str = "", href: str = "") -> dict:
+    """``action`` with ``href`` is a link before the words: what to do when there is nothing to compare yet."""
+    return {"figure": figure, "tone": tone, "text": text, "action": action, "href": href}
 
 
 def line(text: str = "", action: str = "", href: str = "", popup: bool = False) -> dict:
@@ -93,14 +94,16 @@ def segments(parts: list[tuple[str, Decimal, str]]) -> dict | None:
                                          for name, value, tone in shown]}
 
 
-def timeline(day: date, until: str | None, late: list, ahead: list) -> dict | None:
-    """Payments from today to payday: late ones in a cluster before Today, the rest at their date."""
-    if not late and not ahead:
+def timeline(day: date, until: str | None, late: list, ahead: list, gameya: tuple = ()) -> dict | None:
+    """Payments from today to payday: late ones in a cluster before Today, the rest at their date. ``gameya`` adds
+    the instalments Due before payday counts (calendar entries, IV-11AJ3)."""
+    if not late and not ahead and not gameya:
         return None
+    marks = sorted([(p.due_date, p.item.name) for p in ahead] + [(e.date, e.name) for e in gameya])  # not money: dates
     end = parse_date(until) if until else None
-    span = max((end - day).days, 1) if end else max([(parse_date(p.due_date) - day).days for p in ahead] + [1])  # not money
-    dots = [{"x": 18 + 80 * max((parse_date(p.due_date) - day).days, 0) / span, "late": False,  # not money: x positions
-             "title": f"{p.item.name} · {p.due_date}"} for p in ahead]
+    span = max((end - day).days, 1) if end else max([(parse_date(d) - day).days for d, _ in marks] + [1])  # not money
+    dots = [{"x": 18 + 80 * max((parse_date(d) - day).days, 0) / span, "late": False,  # not money: x positions
+             "title": f"{name} · {d}"} for d, name in marks]
     return {"kind": "timeline", "late": min(len(late), 3), "dots": dots, "payday": bool(end)}
 
 
@@ -230,7 +233,7 @@ def budget_period(spent: Decimal, planned: Decimal, months: list[tuple[str, Deci
 
 
 # ── Cash planning ──────────────────────────────────────────────────────────────────────────────────────────
-def cash_plan(f, *, day: date, before: list, late: list, late_total: Decimal, free_then: Decimal | None, then: str, past_free: list[Decimal],
+def cash_plan(f, *, day: date, before: list, late: list, gameya: tuple = (), late_total: Decimal, free_then: Decimal | None, then: str, past_free: list[Decimal],
               position, monthly_spending: Decimal | None, has_income: bool, next_after=None) -> list[dict]:
     """Safe to spend, Free cash, Due before payday and the lowest point ahead, each against something."""
     parts = dict(f.safe_to_spend_parts)
@@ -242,7 +245,7 @@ def cash_plan(f, *, day: date, before: list, late: list, late_total: Decimal, fr
     else:
         safe_compare = compare("No free cash today")
     saving = f.taken_off(*(figure_label(k) for k in ("saving_for_goals", "emergency_top_up", "savings_target_rest")))
-    due = f.taken_off(figure_label("payments_before_next_income"), figure_label("bill_reserve_coverage"),
+    due = f.taken_off(figure_label("bills_and_loans_before_payday"), figure_label("bill_reserve_coverage"),
                       "Gam'eya instalments before next income")
     cards = [card(figure_label("safe_to_spend"), f.safe_to_spend, safe_compare, tone="hold" if f.safe_to_spend >= 0 else "over",
                   key="safe", chip_=chip("today"),
@@ -266,28 +269,29 @@ def cash_plan(f, *, day: date, before: list, late: list, late_total: Decimal, fr
     cards.append(card(figure_label("free_cash"), f.free_cash, free_compare, tone="hold", key="free", chip_=free_chip,
                       visual=spark([*past_free, f.free_cash]), line_=line(free_detail), href="/"))
 
-    before_total = f.payments_before_income_total  # the same total Safe to spend takes off (7N)
+    before_total = f.due_before_payday  # the same total Safe to spend takes off (7N), gam'eya included (IV-11AJ3)
+    count = len(before) + len(gameya)  # not money: payments Due before payday counts, gam'eya included (IV-11AJ3)
     if late:
         due_compare = compare("already late", fmt(late_total, 0), "bad")
         due_chip = chip(f"{len(late)} late", "bad")
-    elif until and not before:
+    elif until and not count:
         # r40: nothing before payday reads as the verdict, as on the phone (owner, 2026-11-25), and the line names
         # the first payment after payday so a bill two days later is not missed (Audit 10, F15).
         due_compare = compare("Nothing is due before payday.", "All covered", "good")
         due_chip = chip(f"{counted(0, 'payment', 'payments')}")
     else:
-        due_compare = compare(("payment before payday" if len(before) == 1 else "payments before payday") if until else "payments in the next 3 months",
-                              str(len(before)))
-        due_chip = chip(f"{counted(len(before), 'payment', 'payments')}")
-    nxt = before[0] if before else None
+        due_compare = compare(("payment before payday" if count == 1 else "payments before payday") if until else "payments in the next 3 months",
+                              str(count))
+        due_chip = chip(f"{counted(count, 'payment', 'payments')}")
+    nxt = min([(p.due_date, p.item.name) for p in before] + [(e.date, e.name) for e in gameya], default=None)  # not money: dates
     if nxt:
-        due_line = line(f"Next: {nxt.item.name} · {nxt.due_date}", "See late ones" if late else "", "#plan-next" if late else "")
+        due_line = line(f"Next: {nxt[1]} · {nxt[0]}", "See late ones" if late else "", "#plan-next" if late else "")
     elif next_after is not None and not late:
         due_line = line(f"Next: {next_after.item.name} · {next_after.due_date}", "Upcoming", "/plan/upcoming")
     else:
         due_line = line("Nothing else is due before then", "See late ones" if late else "", "#plan-next" if late else "")
     cards.append(card(figure_label("payments_before_next_income"), before_total, due_compare, tone="out", key="before",
-                      chip_=due_chip, visual=timeline(day, until, late, before), line_=due_line, href="#plan-next"))
+                      chip_=due_chip, visual=timeline(day, until, late, before, tuple(gameya)), line_=due_line, href="#plan-next"))
 
     low = f.lowest if has_income else None
     if low is not None and f.lowest_repeats_safe_to_spend:

@@ -1,7 +1,7 @@
 {# Every balance (IV-3AY10; polished 2026-11-25): In your accounts leads in the hero card, then every account as a row
    with its tile, then what you do from here. A row opens the account. #}
 {% extends "base.html" %}
-{% from "partials/macros.html" import inst_tile with context %}
+{% from "partials/macros.html" import inst_tile, account_worth with context %}
 {% block title %}Accounts{% endblock %}
 {% block phone_back %}<a class="phone-back" href="/money"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Money'|tr(locale) }}</span></a><span class="phone-appbar-title">{{ 'Accounts'|tr(locale) }}</span>{% endblock %}
 {% block heading %}<section class="phone-hero" aria-labelledby="accounts-lead"><div id="accounts-lead" class="phone-hero-label" role="heading" aria-level="2">{{ fig.in_your_accounts.label }}</div>
@@ -9,7 +9,7 @@
 <p class="phone-hero-line">{{ ('Across 1 account' if page.rows|length == 1 else 'Across {n} accounts')|tr(locale, n=page.rows|length) }}{% if page.held_for_others %} · {{ 'Includes {amt} held for others.'|tr(locale, amt=page.held_for_others|money) }}{% endif %}</p></section>{% endblock %}
 {% block content %}
 <section class="phone-section" aria-label="{{ 'Accounts'|tr(locale) }}">
-  <div class="phone-rows">{% for a in page.rows %}<a class="phone-row phone-acct-row" href="{{ ('/gameya/' ~ a.id ~ '?return_to=%2Fmoney%2Faccounts') if a.type == 'GAMEYA' else ('/accounts/' ~ a.id) }}"><span class="phone-acct-tile">{{ inst_tile(a.institution, kind=a.type) }}</span><span class="phone-acct-text"><b>{{ a.name }}</b><small>{{ a.kind|tr(locale) }}</small></span><b><bdi class="fig">{{ a.balance|money }}</bdi> {{ chevron() }}</b></a>{% else %}<p class="phone-note">{{ 'No accounts yet.'|tr(locale) }}</p>{% endfor %}</div>
+  <div class="phone-rows">{% for a in page.rows %}<a class="phone-row phone-acct-row" href="{{ ('/gameya/' ~ a.id ~ '?return_to=%2Fmoney%2Faccounts') if a.type == 'GAMEYA' else ('/accounts/' ~ a.id) }}"><span class="phone-acct-tile">{{ inst_tile(a.institution, kind=a.type) }}</span><span class="phone-acct-text"><b>{{ a.name }}</b><small>{{ a.kind|tr(locale) }}</small></span><b>{{ account_worth(a) }} {{ chevron() }}</b></a>{% else %}<p class="phone-note">{{ 'No accounts yet.'|tr(locale) }}</p>{% endfor %}</div>
 </section>
 <section class="phone-section" aria-label="{{ 'More'|tr(locale) }}">
   <div class="phone-rows">

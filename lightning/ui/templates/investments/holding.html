@@ -2,30 +2,71 @@
 {% from "partials/charts.html" import tone_icon %}
 {% block title %}{{ h.asset_name }}{% endblock %}
 {% block heading %}<div><h1>{{ h.asset_name }}</h1><div class="muted page-subtitle">{{ h.account_label }} · {{ h.asset_class.split(' › ')[-1] }}{% if asset %}{% if asset.exchange %} · {{ '{ticker} on {exchange}'|tr(locale, ticker=asset.ticker, exchange=asset.exchange) }}{% endif %}{% if asset.isin %} · ISIN {{ asset.isin }}{% endif %}{% endif %} · {{ h.quantity|units_of(h.unit) }} · as of {{ day }}</div></div>{% endblock %}
-{% block top_actions %}{# IN-8 (3H2): act from the holding, its account and asset filled in #}{% set q = '&account=' ~ h.account_id ~ '&asset=' ~ h.asset_id %}<a class="btn" data-popup-open href="/investments/new?kind=buy{{ q }}">{{ 'Buy more'|tr(locale) }}</a><details class="action-menu"><summary class="btn">{{ 'More actions'|tr(locale) }}</summary><div><a data-popup-open href="/investments/new?kind=sell{{ q }}">{{ 'Sell'|tr(locale) }}</a><a data-popup-open href="/investments/new?kind=dividend{{ q }}">{{ 'Record a dividend'|tr(locale) }}</a><a href="/investments/prices?date={{ day }}#asset-{{ h.asset_id }}">{{ 'Update price'|tr(locale) }}</a><a href="/investments">{{ 'All holdings'|tr(locale) }}</a></div></details>{% endblock %}
+{% block top_actions %}{# IN-8 (3H2): act from the holding, its account and asset filled in #}{% set q = '&account=' ~ h.account_id ~ '&asset=' ~ h.asset_id %}<a class="btn" data-popup-open href="/investments/new?kind=buy{{ q }}">{{ 'Buy more'|tr(locale) }}</a><details class="action-menu"><summary class="btn">{{ 'More actions'|tr(locale) }}</summary><div><a data-popup-open href="/investments/new?kind=sell{{ q }}">{{ 'Sell'|tr(locale) }}</a><a data-popup-open href="/investments/new?kind=dividend{{ q }}">{{ 'Record a dividend'|tr(locale) }}</a><a href="/investments/prices?date={{ day }}#asset-{{ h.asset_id }}">{{ 'Update price'|tr(locale) }}</a>{% if cash_item %}<a href="#holding-cash" data-open-details>{{ 'Count in free cash'|tr(locale) }}</a>{% endif %}{% if not h.has_other_owners and (h.flows or []) %}<a href="#risk-free" data-open-details>{{ 'Against the risk-free rate'|tr(locale) }}</a>{% endif %}<a href="/investments">{{ 'All holdings'|tr(locale) }}</a></div></details>{% endblock %}
 {% block content %}
 {% from "partials/charts.html" import trend, diverging, waterfall %}
 {% set j = journey %}
-<section class="stat-tiles" aria-label="This holding">
-  <div class="stat-tile surface-hold"><span class="stat-tile-head">{{ tone_icon('hold') }}<span class="stat-tile-label">{{ "Current value"|tr(locale) }}</span><span class="stat-chip">{{ j.months_held or 0 }} months held</span></span>
+{# IV-11AJ4: two cards, what it is worth and what it made; Total return only when sales or payouts make it differ. #}
+{% set cost_known = h.cost_basis is not none and h.cost_basis > 0 %}{% set show_total = total_return is not none and total_return != (h.unrealized or 0) %}
+<section class="stat-tiles" aria-label="This holding"{% if not show_total %} style="grid-template-columns:repeat(2,minmax(0,1fr))"{% endif %}>
+  <div class="stat-tile surface-hold"><span class="stat-tile-head">{{ tone_icon('hold') }}<span class="stat-tile-label">{{ "Current value"|tr(locale) }}</span></span>
     {% if j.spark and j.spark.points %}<span class="stat-tile-visual" aria-hidden="true"><svg class="stat-tile-spark tone-hold" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="{{ j.spark.area }}"/><polyline points="{{ j.spark.points }}" vector-effect="non-scaling-stroke"/></svg><span class="stat-tile-dot tone-hold" style="left:{{ '%.2f'|format(j.spark.last[0]) }}%;top:{{ '%.2f'|format(j.spark.last[1]) }}%"></span></span>{% endif %}
     <span class="stat-tile-value">{{ h.value|money if h.value is not none else '—' }}<small>{{ base }}</small></span>
-    <span class="stat-tile-sub">Price {% if j.currency %}{{ h.price|money(False,2) if h.price is not none else '—' }} {{ j.currency }}{% else %}{{ h.price|money(False,2 if h.price is not none and h.price < 10 else 0) if h.price is not none else '—' }}{% endif %} · {{ h.price_date or 'no price date' }}{% if h.price_source=='COST' %} · at cost{% endif %}{% if stale_price %} · <a href="/investments/prices">{{ "out of date, update it"|tr(locale) }}</a>{% endif %}</span></div>
-  <div class="stat-tile surface-in"><span class="stat-tile-head">{{ tone_icon('in') }}<span class="stat-tile-label">{{ fig.unrealized_gain.label }}</span><span class="stat-chip is-{{ 'up' if (h.unrealized or 0) > 0 else ('down' if (h.unrealized or 0) < 0 else 'flat') }}">{% if gain_pct is not none %}{{ (gain_pct)|signed_pct }}%{% else %}—{% endif %}</span></span>
-    <span class="stat-tile-value{{ ' is-negative' if h.unrealized is not none and h.unrealized < 0 }}">{{ h.unrealized|money(True) if h.unrealized is not none else '—' }}<small>{{ base }}</small></span>
-    <span class="stat-tile-sub">{{ fig.cost.label }} {{ h.cost_basis|money }} · {{ fig.average_cost.label }} {% if j.currency and j.average_native is not none %}{{ j.average_native|money(False,2) }} {{ j.currency }}{% else %}{{ h.average_cost|money(False,2 if h.average_cost is not none and h.average_cost < 10 else 0) if h.average_cost is not none else '—' }}{% endif %}</span></div>
-  <div class="stat-tile surface-in"><span class="stat-tile-head">{{ tone_icon('in') }}<span class="stat-tile-label">{{ "Total return"|tr(locale) }}</span></span>
+    <span class="stat-tile-sub">{{ h.quantity|units_of(h.unit) }} · {{ 'Price'|tr(locale) }} {% if j.currency %}{{ h.price|money(False,2) if h.price is not none else '—' }} {{ j.currency }}{% else %}{{ h.price|money(False,2 if h.price is not none and h.price < 10 else 0) if h.price is not none else '—' }}{% endif %} · {{ h.price_date|day(locale) if h.price_date else 'no price date' }}{% if h.price_source=='COST' %} · at cost{% endif %}{% if stale_price %} · <a href="/investments/prices">{{ "out of date, update it"|tr(locale) }}</a>{% endif %}</span></div>
+  <div class="stat-tile surface-{{ 'over' if (h.unrealized or 0) < 0 else 'in' }}"><span class="stat-tile-head">{{ tone_icon('in') }}<span class="stat-tile-label">{{ "Gain since purchase"|tr(locale) }}</span>{% if cost_known and gain_pct is not none %}<span class="stat-chip is-{{ 'up' if (h.unrealized or 0) > 0 else ('down' if (h.unrealized or 0) < 0 else 'flat') }}">{{ gain_pct|signed_pct }}%</span>{% endif %}</span>
+    <span class="stat-tile-value{{ ' is-negative' if h.unrealized is not none and h.unrealized < 0 }}">{{ h.unrealized|money(True) if cost_known and h.unrealized is not none else '—' }}<small>{{ base }}</small></span>
+    <span class="stat-tile-sub">{% if cost_known %}{{ fig.cost.label }} {{ h.cost_basis|money }}{% if j.currency and j.average_native is not none %} · {{ fig.average_cost.label }} {{ j.average_native|money(False,2) }} {{ j.currency }}{% endif %}{% else %}{{ 'Cost unknown'|tr(locale) }}{% endif %}{% if display_return and display_return.days_held is not none %} · {{ ('Held {n} day' if display_return.days_held == 1 else 'Held {n} days')|tr(locale, n=display_return.days_held) }}{% endif %}{% if display_return and display_return.explanation %} · {{ display_return.explanation|tr(locale) }}{% elif display_return and display_return.annualized and display_return.percent is not none %} · {{ display_return.percent|signed_pct }}{{ '% a year'|tr(locale) }}{% endif %}</span></div>
+  {% if show_total %}<div class="stat-tile surface-{{ 'over' if total_return < 0 else 'in' }}"><span class="stat-tile-head">{{ tone_icon('in') }}<span class="stat-tile-label">{{ "Total return"|tr(locale) }}</span></span>
     <span class="stat-tile-value{{ ' is-negative' if total_return < 0 }}">{{ total_return|money(True) }}<small>{{ base }}</small></span>
-    <span class="stat-tile-sub">{{ "Price change, sales and payouts since you bought it"|tr(locale) }}</span></div>
-  <div class="stat-tile surface-{{ 'over' if display_return and display_return.percent is not none and display_return.percent < 0 else 'in' }}"><span class="stat-tile-head">{{ tone_icon('in') }}<span class="stat-tile-label">{% if display_return and display_return.annualized and cumulative_return is not none %}{{ 'Total since purchase'|tr(locale) }} {{ cumulative_return|signed_pct }}% · {% endif %}{{ ('XIRR' if display_return and display_return.annualized else 'Return')|tr(locale) }}</span></span>
-    <span class="stat-tile-value">{% if display_return and display_return.percent is not none %}{{ display_return.percent|signed_pct }}<small>{{ ('% a year' if display_return.annualized else '%')|tr(locale) }}</small>{% else %}—{% endif %}</span>
-    <span class="stat-tile-sub">{% if display_return and display_return.explanation %}{{ display_return.explanation|tr(locale) }}{% elif display_return and display_return.days_held is not none %}{{ (('Held {n} day' if display_return.days_held==1 else 'Held {n} days')|tr(locale, n=display_return.days_held)) }}{% else %}{{ 'Not enough dated cash flows to calculate a return'|tr(locale) }}{% endif %}</span></div>
+    <span class="stat-tile-sub">{{ "Price change, sales and payouts since you bought it"|tr(locale) }}</span></div>{% endif %}
 </section>
 
-{% include "partials/holding_cash.html" %}
+
+<header class="overview-section-head inv-head"><h2>{{ "How it went"|tr(locale) }}</h2><span>{{ "Value against cost, and where the gain came from"|tr(locale) }}</span></header>
+<section class="card wide-card"><div class="overview-split">
+  <section><div class="overview-block-head"><div><h3>{{ "Value against cost"|tr(locale) }}</h3><p>{{ "Month-end value and what you paid for the units you held"|tr(locale) }}</p></div></div>
+    {{ trend(j.value_cost, 'Value against cost', 'Plan', 210) if j.value_cost else '' }}</section>
+  <section><div class="overview-block-head"><div><h3>{{ "Where the return came from"|tr(locale) }}</h3><p>{{ "From what you paid to value plus what it paid you"|tr(locale) }}</p></div></div>
+    {{ waterfall(breakdown) }}</section>
+</div></section>
+<header class="overview-section-head inv-head"><h2>{{ "Trades and payouts"|tr(locale) }}</h2><span>{{ ('1 entry' if j.trades|length == 1 else '{n} entries')|tr(locale, n=j.trades|length) }}</span></header>
+<section class="card wide-card">
+    <table class="journey-table"><thead><tr><th>{{ 'Date'|tr(locale) }}</th><th>{{ 'What'|tr(locale) }}</th><th class="num">{{ 'Units'|tr(locale) }}</th><th class="num">{{ "Price"|tr(locale) }}</th><th class="num">{{ 'Amount'|tr(locale) }}</th><th class="num">{{ 'Held'|tr(locale) }}</th></tr></thead><tbody>
+    {% for t in j.trades[:12] %}<tr><td class="code">{{ t.date }}</td><td>{{ t.kind }}</td><td class="num">{{ (('+' if t.units > 0 else '') ~ (t.units|units)) if t.units else '—' }}</td><td class="num">{% if j.currency and t.price_native is not none %}{{ t.price_native|money(False,2) }} <small>{{ j.currency }}</small>{% else %}{{ t.price|money(False,2 if t.price < 10 else 0) if t.price is not none else '—' }}{% endif %}</td><td class="num">{{ t.amount|money }}</td><td class="num">{{ t.held|units }}</td></tr>{% else %}<tr><td colspan="6" class="empty">{{ "No trades yet."|tr(locale) }}</td></tr>{% endfor %}
+    </tbody></table>{% if j.trades|length > 12 %}<p class="muted small">{{ j.trades|length - 12 }} earlier entries</p>{% endif %}</section>
+{# One purchase repeats the cards, except in another currency, where its pound cost and return still explain it. #}{% if (purchases|length + sales|length) > 1 or (j.currency and purchases) %}
+<header class="overview-section-head inv-head"><h2>{{ "Each purchase"|tr(locale) }}</h2><span>{{ "What each one has made, and how fast per year"|tr(locale) }}</span></header>
+<section class="card wide-card"><div class="overview-split">
+  {% if purchases %}<section><div class="overview-block-head"><div><h3>{{ "Still held"|tr(locale) }}</h3></div></div>
+    <table class="journey-table"><thead><tr><th>{{ 'Bought'|tr(locale) }}</th><th class="num">{{ 'Units'|tr(locale) }}</th><th class="num">{{ 'Cost'|tr(locale) }}</th><th class="num">{{ 'Value'|tr(locale) }}</th><th class="num">{{ 'Return'|tr(locale) }}</th><th class="num">{{ 'Per year'|tr(locale) }}</th></tr></thead><tbody>
+    {% for p in purchases %}<tr><td class="code">{{ p.opened }}</td><td class="num">{{ p.units|units }}</td><td class="num">{{ p.cost|money }}</td><td class="num">{{ p.value|money if p.value is not none else '—' }}</td><td class="num">{{ p.roi|signed_pct if p.roi is not none else '—' }}</td><td class="num">{{ p.cagr|signed_pct if p.cagr is not none else '—' }}</td></tr>{% endfor %}
+    </tbody></table></section>{% endif %}
+  {% if sales %}<section><div class="overview-block-head"><div><h3>{{ "Sold"|tr(locale) }}</h3></div></div>
+    <table class="journey-table"><thead><tr><th>{{ 'Bought'|tr(locale) }}</th><th>{{ 'Sold'|tr(locale) }}</th><th class="num">{{ 'Units'|tr(locale) }}</th><th class="num">{{ 'Gain'|tr(locale) }}</th><th class="num">{{ 'Return'|tr(locale) }}</th><th class="num">{{ 'Per year'|tr(locale) }}</th></tr></thead><tbody>
+    {% for s in sales %}<tr><td class="code">{{ s.opened }}</td><td class="code">{{ s.sold }}</td><td class="num">{{ s.units|units }}</td><td class="num">{{ s.gain|money }}</td><td class="num">{{ s.roi|signed_pct if s.roi is not none else '—' }}</td><td class="num">{{ s.cagr|signed_pct if s.cagr is not none else '—' }}</td></tr>{% endfor %}
+    </tbody></table></section>{% endif %}
+</div></section>
+{% endif %}
+
+{# IV-11AL2: what is read once in a while waits in one fold, after the trades. #}
+<details class="card flow-disclosure inv-more" id="more-about"><summary><h2>{{ 'More about it'|tr(locale) }}</h2> <span class="muted">{{ 'Ups and downs, against the risk-free rate, planning, free cash'|tr(locale) }}</span></summary>
+{% set moves = (j.up or 0) + (j.down or 0) %}
+{% if not j.flat and moves >= 3 %}<header class="overview-section-head inv-head"><h2>{{ "How bumpy has it been?"|tr(locale) }}</h2><span>{{ "Month-to-month price moves"|tr(locale) }}</span></header>
+<section class="inv-more-part"><div class="overview-split">
+  <section><div class="overview-block-head"><div><h3>{{ "Monthly price change"|tr(locale) }}</h3></div></div>
+    {{ diverging(j.returns, 'Monthly price change', 'pct', 'growth') if j.returns else '' }}
+    <div class="vol-stats">
+      {% if j.best %}<div><span>{{ ("Monthly price change" if j.best and j.worst and j.best[0] == j.worst[0] else "Best month")|tr(locale) }}</span><b class="{{ 'pos' if j.best and j.best[1] > 0 else '' }}">{% if j.best %}{{ (j.best[1])|signed_pct }}%{% else %}—{% endif %}</b><small>{{ j.best[0] if j.best }}</small></div>{% endif %}
+      {% if j.best and j.worst and j.best[0] != j.worst[0] %}<div><span>{{ "Worst month"|tr(locale) }}</span><b class="{{ 'pos' if j.worst[1] > 0 else '' }}">{% if j.worst %}{{ (j.worst[1])|signed_pct }}%{% else %}—{% endif %}</b><small>{{ j.worst[0] if j.worst }}</small></div>{% endif %}
+      <div><span>{{ 'Typical move'|tr(locale) }}</span><b>{% if j.typical is not none %}±{{ '%.1f'|format(j.typical) }}%{% else %}—{% endif %}</b><small>{{ 'a month' if j.typical is not none else 'after three months' }}</small></div>
+      <div><span>{{ "Months up · down"|tr(locale) }}</span><b>{{ j.up or 0 }} · {{ j.down or 0 }}</b><small>of {{ (j.up or 0) + (j.down or 0) }}</small></div>
+    </div></section>
+  <section><div class="overview-block-head"><div><h3>{{ 'Fall from its high'|tr(locale) }}</h3><p>How far the price sat below its highest month-end{% if j.max_drawdown is not none %} · worst {{ '%.1f'|format(j.max_drawdown)|replace('-', '−') }}%{% endif %}</p></div></div>
+    {{ trend(j.drawdown, 'Percent below its highest month-end price', 'Plan', 190) if j.drawdown else '' }}</section>
+</div></section>{% endif %}
 {% if not h.has_other_owners and (h.flows or []) %}
-<section class="card" id="risk-free" aria-labelledby="risk-free-head">
-  <div class="section-head"><div><h2 id="risk-free-head">{{ "Against the risk-free rate"|tr(locale) }}</h2></div></div>
+<header class="overview-section-head inv-head" id="risk-free"><h2 id="risk-free-head">{{ "Against the risk-free rate"|tr(locale) }}</h2>{% if bench and bench.shortfall is not defined %} <span class="{{ bench.gap|tone }}">{{ bench.gap|money(True) }} {{ base }}</span>{% endif %}</header>
+<section class="inv-more-part">
   {% if bench and bench.shortfall is defined %}
   <p>{{ "Benchmark withdrawal shortfall"|tr(locale) }} · {{ bench.day }} · {{ bench.shortfall|money }} {{ base }}</p>
   {% elif bench %}
@@ -56,57 +97,10 @@
   </details>
 </section>
 {% endif %}
-
-<header class="overview-section-head inv-head"><h2>{{ "Is it making money?"|tr(locale) }}</h2><span>Month ends · {{ j.labels[0] if j.labels }} to {{ j.labels[-1] if j.labels }}</span></header>
-<section class="card wide-card"><div class="overview-split">
-  <section><div class="overview-block-head"><div><h3>{{ "Price against what you paid"|tr(locale) }}</h3><p>Month-end price · the dashed line is your {{ fig.average_cost.label|lower }}</p></div></div>
-    {{ trend(j.price, 'Month-end price against average cost', fig.average_cost.label, 210, reference=True) if j.price else '' }}</section>
-  <section><div class="overview-block-head"><div><h3>{{ "Where the return came from"|tr(locale) }}</h3><p>{{ "From what you paid to value plus what it paid you"|tr(locale) }}</p></div></div>
-    {{ waterfall(breakdown) }}</section>
-</div></section>
-
-{% set moves = (j.up or 0) + (j.down or 0) %}
-{% if not j.flat and moves < 3 %}{# X-5 (3H2): under three month-ends there is no history to draw, only a sentence #}
-<p class="muted small holding-few-months">{{ "Month-to-month moves appear after three month-ends."|tr(locale) }}{% if j.best %} {{ "So far: {pct}% in {month}."|tr(locale, pct=(j.best[1])|signed_pct, month=j.best[0]) }}{% endif %}</p>
-{% elif not j.flat %}<header class="overview-section-head inv-head"><h2>{{ "How bumpy has it been?"|tr(locale) }}</h2><span>{{ "Month-to-month price moves"|tr(locale) }}</span></header>
-<section class="card wide-card"><div class="overview-split">
-  <section><div class="overview-block-head"><div><h3>{{ "Monthly price change"|tr(locale) }}</h3></div></div>
-    {{ diverging(j.returns, 'Monthly price change', 'pct', 'growth') if j.returns else '' }}
-    <div class="vol-stats">
-      {% if j.best %}<div><span>{{ ("Monthly price change" if j.best and j.worst and j.best[0] == j.worst[0] else "Best month")|tr(locale) }}</span><b class="{{ 'pos' if j.best and j.best[1] > 0 else '' }}">{% if j.best %}{{ (j.best[1])|signed_pct }}%{% else %}—{% endif %}</b><small>{{ j.best[0] if j.best }}</small></div>{% endif %}
-      {% if j.best and j.worst and j.best[0] != j.worst[0] %}<div><span>{{ "Worst month"|tr(locale) }}</span><b class="{{ 'pos' if j.worst[1] > 0 else '' }}">{% if j.worst %}{{ (j.worst[1])|signed_pct }}%{% else %}—{% endif %}</b><small>{{ j.worst[0] if j.worst }}</small></div>{% endif %}
-      <div><span>{{ 'Typical move'|tr(locale) }}</span><b>{% if j.typical is not none %}±{{ '%.1f'|format(j.typical) }}%{% else %}—{% endif %}</b><small>{{ 'a month' if j.typical is not none else 'after three months' }}</small></div>
-      <div><span>{{ "Months up · down"|tr(locale) }}</span><b>{{ j.up or 0 }} · {{ j.down or 0 }}</b><small>of {{ (j.up or 0) + (j.down or 0) }}</small></div>
-    </div></section>
-  <section><div class="overview-block-head"><div><h3>{{ 'Fall from its high'|tr(locale) }}</h3><p>How far the price sat below its highest month-end{% if j.max_drawdown is not none %} · worst {{ '%.1f'|format(j.max_drawdown)|replace('-', '−') }}%{% endif %}</p></div></div>
-    {{ trend(j.drawdown, 'Percent below its highest month-end price', 'Plan', 190) if j.drawdown else '' }}</section>
-</div></section>{% endif %}
-
-<header class="overview-section-head inv-head"><h2>{{ "How it went"|tr(locale) }}</h2><span>{{ "What you put in and what it is worth"|tr(locale) }}</span></header>
-<section class="card wide-card"><div class="overview-split">
-  <section><div class="overview-block-head"><div><h3>{{ "Value against cost"|tr(locale) }}</h3><p>{{ "Month-end value and what you paid for the units you held"|tr(locale) }}</p></div></div>
-    {{ trend(j.value_cost, 'Value against cost', 'Plan', 210) if j.value_cost else '' }}</section>
-  <section><div class="overview-block-head"><div><h3>{{ "Trades and payouts"|tr(locale) }}</h3></div></div>
-    <table class="journey-table"><thead><tr><th>{{ 'Date'|tr(locale) }}</th><th>{{ 'What'|tr(locale) }}</th><th class="num">{{ 'Units'|tr(locale) }}</th><th class="num">{{ "Price"|tr(locale) }}</th><th class="num">{{ 'Amount'|tr(locale) }}</th><th class="num">{{ 'Held'|tr(locale) }}</th></tr></thead><tbody>
-    {% for t in j.trades[:12] %}<tr><td class="code">{{ t.date }}</td><td>{{ t.kind }}</td><td class="num">{{ (('+' if t.units > 0 else '') ~ (t.units|units)) if t.units else '—' }}</td><td class="num">{% if j.currency and t.price_native is not none %}{{ t.price_native|money(False,2) }} <small>{{ j.currency }}</small>{% else %}{{ t.price|money(False,2 if t.price < 10 else 0) if t.price is not none else '—' }}{% endif %}</td><td class="num">{{ t.amount|money }}</td><td class="num">{{ t.held|units }}</td></tr>{% else %}<tr><td colspan="6" class="empty">{{ "No trades yet."|tr(locale) }}</td></tr>{% endfor %}
-    </tbody></table>{% if j.trades|length > 12 %}<p class="muted small">{{ j.trades|length - 12 }} earlier entries</p>{% endif %}</section>
-</div></section>
-{% if purchases or sales %}
-<header class="overview-section-head inv-head"><h2>{{ "Each purchase"|tr(locale) }}</h2><span>{{ "What each one has made, and how fast per year"|tr(locale) }}</span></header>
-<section class="card wide-card"><div class="overview-split">
-  {% if purchases %}<section><div class="overview-block-head"><div><h3>{{ "Still held"|tr(locale) }}</h3></div></div>
-    <table class="journey-table"><thead><tr><th>{{ 'Bought'|tr(locale) }}</th><th class="num">{{ 'Units'|tr(locale) }}</th><th class="num">{{ 'Cost'|tr(locale) }}</th><th class="num">{{ 'Value'|tr(locale) }}</th><th class="num">{{ 'Return'|tr(locale) }}</th><th class="num">{{ 'Per year'|tr(locale) }}</th></tr></thead><tbody>
-    {% for p in purchases %}<tr><td class="code">{{ p.opened }}</td><td class="num">{{ p.units|units }}</td><td class="num">{{ p.cost|money }}</td><td class="num">{{ p.value|money if p.value is not none else '—' }}</td><td class="num">{{ p.roi|signed_pct if p.roi is not none else '—' }}</td><td class="num">{{ p.cagr|signed_pct if p.cagr is not none else '—' }}</td></tr>{% endfor %}
-    </tbody></table></section>{% endif %}
-  {% if sales %}<section><div class="overview-block-head"><div><h3>{{ "Sold"|tr(locale) }}</h3></div></div>
-    <table class="journey-table"><thead><tr><th>{{ 'Bought'|tr(locale) }}</th><th>{{ 'Sold'|tr(locale) }}</th><th class="num">{{ 'Units'|tr(locale) }}</th><th class="num">{{ 'Gain'|tr(locale) }}</th><th class="num">{{ 'Return'|tr(locale) }}</th><th class="num">{{ 'Per year'|tr(locale) }}</th></tr></thead><tbody>
-    {% for s in sales %}<tr><td class="code">{{ s.opened }}</td><td class="code">{{ s.sold }}</td><td class="num">{{ s.units|units }}</td><td class="num">{{ s.gain|money }}</td><td class="num">{{ s.roi|signed_pct if s.roi is not none else '—' }}</td><td class="num">{{ s.cagr|signed_pct if s.cagr is not none else '—' }}</td></tr>{% endfor %}
-    </tbody></table></section>{% endif %}
-</div></section>
-{% endif %}
-
 <header class="overview-section-head inv-head"><h2>{{ "Planning"|tr(locale) }}</h2><span>{{ "Your own classification"|tr(locale) }}</span></header>
-<section class="card">{# owner, 2026-11-29: no block of text; the three horizons as a scale, yours marked #}<div class="horizon-scale" aria-label="{{ 'Horizon'|tr(locale) }}">{% for key, span in (('Short', 'Up to 1 year'), ('Medium', '1 to 5 years'), ('Long', 'Over 5 years')) %}<span class="hz-{{ key|lower }}{{ ' is-on' if horizon == key }}"><b>{{ key|tr(locale) }}</b><small>{{ span|tr(locale) }}</small></span>{% endfor %}</div><form method="post" action="/investments/asset-plan/{{ asset.id }}" data-asset-autosave class="sc-row settings-compact"><label>{{ "Risk level"|tr(locale) }}<select name="allocation_bucket">{% for option in allocation_classes %}<option value="{{ option }}" {% if bucket==option %}selected{% endif %}>{{ option|tr(locale) }}{{ (' (' ~ ('its class'|tr(locale)) ~ ')') if option==default_risk }}</option>{% endfor %}</select></label><label>{{ 'Horizon'|tr(locale) }}<select name="investment_horizon"><option value="">{{ 'Unassigned'|tr(locale) }}</option>{% for option in ['Short','Medium','Long'] %}<option {% if horizon==option %}selected{% endif %}>{{ option }}</option>{% endfor %}</select></label><span class="muted" data-plan-state></span><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
+<section class="inv-more-part">{# owner, 2026-11-29: no block of text; the three horizons as a scale, yours marked #}<div class="horizon-scale" aria-label="{{ 'Horizon'|tr(locale) }}">{% for key, span in (('Short', 'Up to 1 year'), ('Medium', '1 to 5 years'), ('Long', 'Over 5 years')) %}<span class="hz-{{ key|lower }}{{ ' is-on' if horizon == key }}"><b>{{ key|tr(locale) }}</b><small>{{ span|tr(locale) }}</small></span>{% endfor %}</div><form method="post" action="/investments/asset-plan/{{ asset.id }}" data-asset-autosave class="sc-row settings-compact"><label>{{ "Risk level"|tr(locale) }}<select name="allocation_bucket">{% for option in allocation_classes %}<option value="{{ option }}" {% if bucket==option %}selected{% endif %}>{{ option|tr(locale) }}{{ (' (' ~ ('its class'|tr(locale)) ~ ')') if option==default_risk }}</option>{% endfor %}</select></label><label>{{ 'Horizon'|tr(locale) }}<select name="investment_horizon"><option value="">{{ 'Unassigned'|tr(locale) }}</option>{% for option in ['Short','Medium','Long'] %}<option {% if horizon==option %}selected{% endif %}>{{ option }}</option>{% endfor %}</select></label><span class="muted" data-plan-state></span><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
 <p class="muted small">Exposure {{ h.exposure }} · {{ fig.realized_gain.label }} in the period {{ period_realized|money(True) }} · {{ fig.dividends_and_interest.label }} in the period {{ period_dividends|money }}</p></section>
-<script nonce="{{ request.state.csp_nonce|default('') }}">document.querySelectorAll('[data-asset-autosave]').forEach(f=>{f.addEventListener('change',e=>{if(e.target.matches('select')&&f.allocation_bucket.value.trim())f.requestSubmit()})});</script>
+{% if cash_item %}<header class="overview-section-head inv-head" id="holding-cash"><h2>{{ 'Count in free cash'|tr(locale) }}</h2></header><section class="inv-more-part">{% include "partials/holding_cash.html" %}</section>{% endif %}
+</details>
+<script nonce="{{ request.state.csp_nonce|default('') }}">document.querySelectorAll('[data-asset-autosave]').forEach(f=>{f.addEventListener('change',e=>{if(e.target.matches('select')&&f.allocation_bucket.value.trim())f.requestSubmit()})});const openTo=id=>{const e=document.getElementById(id),d=e&&e.closest('details');if(d){d.open=true;e.scrollIntoView({block:'start'})}};document.querySelectorAll('[data-open-details]').forEach(a=>a.addEventListener('click',()=>openTo(a.hash.slice(1))));if(location.hash)openTo(location.hash.slice(1));</script>
 {% if h.price_source=='COST' %}<p class="muted">{{ "No market valuation is available for this date; current value is shown at cost."|tr(locale) }}</p>{% endif %}{% endblock %}

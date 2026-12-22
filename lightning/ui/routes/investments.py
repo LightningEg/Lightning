@@ -56,9 +56,12 @@ async def investment_report_detail(request: Request):
     rows = [row if "amount" in row else
             {**row, "amount": from_e6(row["amount_base_e6"]) if row.get("amount_base_e6") is not None else None}
             for row in rows]
+    summary = c.investments.detail_summary(rows if kind in {"flows", "dividends"} else [{**r, "amount": None} for r in rows])
+    rows.sort(key=lambda row: (row["date"], row["id"]), reverse=True)  # IV-11AJ4: newest first
     return render(request, "investments/report_detail.html", title={"dividends": label("dividends_and_interest"), "sales": label("realized_gain"),
                   "flows": label("new_money_in")}.get(kind, "Investment transactions"),
-                  rows=rows, show_amount=kind in {"flows", "dividends"}, show_popup=True)
+                  rows=rows, show_amount=kind in {"flows", "dividends"}, show_popup=True,
+                  status=page_status.report_detail({**summary, "first": day_text(summary["first"], ui_locale()), "last": day_text(summary["last"], ui_locale())}), summary=summary)
 
 
 def _allocation_classes(c):
@@ -122,11 +125,13 @@ async def portfolio(request: Request):
     result, value, current = extras["hero_result"], extras["hero_value"], period.end >= today_date
     chip_text = {"month": period.start_text[:7], "ytd": "Year to date", "all": "All time"}.get(
         period.key, f"{period.start_text} to {period.end_text}")
+    locale = c.settings.get("locale")
+    gap = page_status.result_gap(investment_report.get("missing", []), period.key, current) if result is None else None
     lead = None
     if value is not None and (extras["holding_groups"] or period_activity):
         compare = (kpis.compare(label("result"), fmt(result, 0, True), "good" if result >= 0 else "bad") if result is not None
+                   else kpis.compare(translate(gap["text"], locale), action=translate(gap["action"], locale, **gap["values"]), href=gap["href"]) if gap
                    else kpis.compare("A dated price is missing, so the result is unavailable"))
-        locale = c.settings.get("locale")
         ret = p.display_return if not p.has_other_owners else None
         spark, change = extras["value_spark"], extras["hero_change"]
         six = (translate("Holdings value change {amount}", locale, amount=fmt(change, 0, True))
@@ -165,7 +170,7 @@ async def portfolio(request: Request):
                              for item in position.locked_holdings]}
     if divisor != 1:
         extras["biggest"] = {**extras["biggest"], "rows": [{**r, "value": owned.in_lens(r["value"], divisor)} for r in extras["biggest"]["rows"]]}
-    return render(request, "investments/index.html", p=p, asset_class_rows=own.asset_class_rows, **extras, lead=lead, status=status,
+    return render(request, "investments/index.html", p=p, asset_class_rows=own.asset_class_rows, **extras, lead=lead, status=status, result_gap=gap,
                   contributors=contributors, contributor_remainder=remainder,
                   explain=explain_period(investment_report, period.start_text, period.end_text),
                   pos=position, notes=notes, investment_donut=visuals.holdings_donut(position, divisor=divisor), allocation=allocation,
@@ -275,7 +280,9 @@ def _page_extras(c, period, p, prior, owned_rows, prior_custody, before_day, rep
 @router.get("/planner")
 async def planner_popup(request: Request):
     # The Overview's "Plan to invest" passes its free cash: /investments/planner?amount=208602
-    return await _render_planner(request, str(request.query_params.get("amount") or "10000"))
+    # IV-11AJ4: one amount, opening on the monthly investing goal when there is one.
+    goal = container(request).settings.get("investment_monthly_goal")
+    return await _render_planner(request, str(request.query_params.get("amount") or goal or "10000"))
 
 
 @router.post("/planner")
@@ -287,6 +294,14 @@ async def calculate_planner(request: Request):
         if mode in PLANNER_MODES: container(request).settings.set("investment_planner_mode", mode)
         if str(form.get("monthly_goal", "")).strip():
             c.settings.set("investment_monthly_goal", str(to_decimal(str(form.get("monthly_goal")), "monthly_goal")))
+        elif "every_month_shown" in form:
+            # IV-11AJ4: one amount; "Invest this every month" makes it the monthly investing goal, and unticking it
+            # clears the goal only when the goal was this amount.
+            amount = str(to_decimal(str(form.get("amount", "")), "amount"))
+            if form.get("every_month"):
+                c.settings.set("investment_monthly_goal", amount)
+            elif str(c.settings.get("investment_monthly_goal") or "") and to_decimal(str(c.settings.get("investment_monthly_goal")), "monthly_goal") == to_decimal(amount, "amount"):
+                c.settings.set("investment_monthly_goal", "")
     return await _render_planner(request,str(form.get("amount","10000")))
 
 
@@ -349,10 +364,12 @@ async def _render_planner(request: Request, raw_amount: str="10000"):
     if amount<=ZERO: raise ValidationError("Enter an amount greater than zero.","amount")
     mode=c.settings.get("investment_planner_mode")
     if mode not in PLANNER_MODES: mode="prorata"
-    day=fmt_date(today()); portfolio=c.investments.portfolio(day)
-    custody = c.money_from_others.investment_units_by_holding(day)
     metadata = c.assets.all_investment_preferences()
-    values, total = owned.owned_by_bucket(portfolio, custody, metadata)
+    held = _investment_rows(c)  # the same holdings Targets lists (IV-11AJ4)
+    values = owned.values_by_bucket(held, lambda row: owned.risk_level(metadata, row.asset_id, row.class_code))
+    values = {k: v for k, v in values.items() if v > ZERO}
+    total = owned.bucket_total(values)
+    counted = sum(len(m) for m in owned.holdings_by_level(held, metadata).values())  # not money: a count
     targets = c.investments.target_weights()
     planning_targets = normalized_target_weights(targets)
     target_total=owned.target_total(targets)
@@ -372,7 +389,9 @@ async def _render_planner(request: Request, raw_amount: str="10000"):
     return render(request,"investments/planner.html",amount=amount,mode=mode,rows=rows,target_total=target_total,
                   stack=stack, phone_shown=phone_shown, phone_other=phone_other, phone_other_total=phone_other_total,
                   monthly_goal=c.settings.get("investment_monthly_goal") or "",
-                  planner_ready=bool(planning_targets) or by_current_mix, by_current_mix=by_current_mix,allocation_sum=owned.suggested_total(rows))
+                  every_month=bool(c.settings.get("investment_monthly_goal")) and to_decimal(str(c.settings.get("investment_monthly_goal")), "monthly_goal") == amount,
+                  planner_ready=bool(planning_targets) or by_current_mix, by_current_mix=by_current_mix,allocation_sum=owned.suggested_total(rows),
+                  counted=counted, counted_total=total)
 
 
 def _cash_holding(c, account_id, asset_id, day):
@@ -490,18 +509,25 @@ def _certificate_page(request: Request, c, h, certificate, day: date):
                   payout_account=c.accounts.get(certificate.terms.destination_account_id))
 
 
+def _investment_rows(c) -> list:
+    """What Planner and Targets count: owned investment holdings, after units held for others (IV-11AJ4)."""
+    rows, _ = c.position.owned_holdings(today())
+    return owned.investment_holdings(rows)
+
+
 def target_plan(c) -> dict:
     """Owned holdings by risk level (a holding's class's level unless moved) against targets, with the
     holdings in each level, biggest first, so the user sees what counts where and can move one."""
     from lightning.investments.report import allocation_plan
     prefs = c.assets.all_investment_preferences()
-    rows, _ = c.position.owned_holdings(today())
+    rows = _investment_rows(c)
     values = owned.values_by_bucket(rows, lambda row: owned.risk_level(prefs, row.asset_id, row.class_code))
     plan = allocation_plan(dict(values), c.investments.target_weights(), _allocation_classes(c))
     members = owned.holdings_by_level(rows, prefs)
     for r in plan["rows"]:
         r["holdings"] = members.get(r["name"], [])
         r["tone"] = RISK_TONES.get(r["name"], "other")
+    plan["counted"] = sum(len(m) for m in members.values())  # not money: the same count Planner names (IV-11AJ4)
     return plan
 
 
@@ -861,7 +887,12 @@ async def prices(request: Request, error: str = ""):
                    and asset.unit == "gram" else None)
         is_certificate = c.assets.get_class(asset.asset_class_id).code == "DEPOSIT.CD"
         certificate = c.deposits.certificate_for_asset(asset.id) if is_certificate else None
-        rows.append({"asset": asset, "held": held.get(asset.id),
+        # IV-11AJ4: a price that changed on this day shows the one it replaced beside it, old and new together.
+        was = None
+        if derived is None and valuation.price is not None and str(valuation.price_date) == day:
+            earlier = c.reporting.value_of(asset.id, 1, fmt_date(parse_date(day) - timedelta(days=1)))  # not money: the day before
+            was = earlier.price if earlier.price is not None and earlier.price != valuation.price else None
+        rows.append({"asset": asset, "held": held.get(asset.id), "was": was,
                      "current_value": investment_prices.total_at_price(valuation.price, held.get(asset.id)),
                      "price": valuation.price if derived is None else owned.exact_from_e6(derived["price_e6"]),
                      "price_date": valuation.price_date if derived is None else derived["date"],
@@ -871,7 +902,7 @@ async def prices(request: Request, error: str = ""):
                      "certificate_href": (f"/deposits/{certificate.terms.account_id}#certificate-{certificate.terms.id}"
                                           if certificate else "/investments/certificate")})
     rows.sort(key=lambda r: (r["held"] is None, r["asset"].name))
-    return render(request, "investments/prices.html", rows=rows, day=day, error=error,
+    return render(request, "investments/prices.html", rows=rows, day=day, error=error, today_iso=fmt_date(today()),
                   pending=c.reevaluations.pending_prices(), market=_followed(c), fails=live_prices.failures(c))
 
 
@@ -1095,5 +1126,5 @@ async def save_prices(request: Request):
 @router.get("/reevaluations")
 async def reevaluations_page(request: Request):
     c = container(request)
-    return render(request, "investments/reevaluations.html", rows=c.reevaluations.history(),
+    return render(request, "investments/reevaluations.html", rows=c.reevaluations.history(), days=c.reevaluations.moved_by_day(),
                   pending=c.reevaluations.pending_prices())

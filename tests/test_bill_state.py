@@ -49,7 +49,7 @@ def test_every_surface_reads_the_same_bills(sample, today):
     nxt = bs.next_income_date(c.planning, day)
     before = [r for r in rows if r.due_date > today and nxt and r.due_date < nxt]
     total = sum(c.planning.amount_in_base(r.payment, r.payment.still_owed, day) for r in before)
-    assert dict(inbox.forecast.safe_to_spend_parts)[label("payments_before_next_income")] == -total
+    assert dict(inbox.forecast.safe_to_spend_parts)[label("bills_and_loans_before_payday")] == -total
     # Money's Coming up and the Bills page read the same open bills: late ones in their own group, the rest in three.
     from lightning.ui.phone.screens import money
     page = money.bills_page(c, day)

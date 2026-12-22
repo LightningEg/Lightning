@@ -2934,7 +2934,7 @@ window.initCommandBar?.();
   document.addEventListener("click", (event) => {
     const anchor = event.target.closest?.("a[href]");
     if (!anchor || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
-        || anchor.target || anchor.hasAttribute("download") || anchor.matches("[data-popup-open]")) return;
+        || anchor.target || anchor.hasAttribute("download") || anchor.matches("[data-popup-open], [data-voice-mic], [data-voice-cancel], [data-voice-download]")) return;
     const url = new URL(anchor.href, location.href);
     if (!leaves(url) || (url.pathname === location.pathname && url.search === location.search)) return;
     window.setTimeout(() => {
@@ -2953,7 +2953,7 @@ window.initCommandBar?.();
     if (a && (a.hasAttribute("download") || /^\/(exports|samples)\//.test(new URL(a.href, location.href).pathname))) downloading = Date.now();
   }, true);
   window.addEventListener("beforeunload", () => {
-    if (Date.now() - downloading < 2000) return;
+    if (Date.now() - downloading < 2000 || Date.now() - (window.lightningVoiceCommand || 0) < 1000) return;
     window.clearTimeout(slow);
     slow = window.setTimeout(() => show("Opening…"), 300);
     safety = window.setTimeout(reset, 20000);

@@ -2,7 +2,7 @@
 {% extends "base.html" %}
 {% from "partials/macros.html" import field, date_field with context %}
 {% block title %}{{ ('Edit transaction' if txn else title)|tr(locale) }}{% endblock %}
-{% block heading %}<h1>{{ ('Edit transaction' if txn else title)|tr(locale) }}</h1>{% if txn %}<p class="phone-note">{{ txn.date }}{% if txn.counterparty %} · {{ txn.counterparty }}{% endif %}</p>{% elif hint %}<p class="phone-note">{{ hint|tr(locale) }}</p>{% endif %}{% endblock %}
+{% block heading %}<h1>{{ ('Edit transaction' if txn else title)|tr(locale) }}</h1>{% if txn %}<p class="phone-note">{{ txn.date }}{% if txn.counterparty %} · {{ txn.counterparty }}{% endif %}</p>{% endif %}{% endblock %}
 {% block content %}
 {% if not txn %}
 <div class="phone-cat-chips">
@@ -40,21 +40,7 @@
   </div>
   <div class="phone-fields">
     {{ field('total', trade_currency.labels.total, values, error_field, help='Including fees, unless you tick Fees are extra.', placeholder='e.g. 10,000', attrs='inputmode="decimal" required class="money-input trade-total"') }}
-    <div class="field"><label for="trade-unit-price">{{ trade_currency.labels.price }}</label><input type="text" id="trade-unit-price" class="num unit-price-preview" readonly placeholder="Calculated from total ÷ units"><div class="help">{{ "Calculated automatically from the trade value and fee choice."|tr(locale) }}</div></div>
   </div>
-  {% if not spec.fees %}
-  {% else %}
-  <div class="field"><label><input type="checkbox" name="fees_included" value="0" data-fees-excluded {{ 'checked' if values.get('fees_included') == '0' }}>{{ "Fees are extra (not in the amount)"|tr(locale) }}</label></div>
-  {% if txn and values.get('fees_included') != '0' %}
-  <div class="field muted">{{ "Fees inside the amount:"|tr(locale) }}<b>{{ values.fees|money(False, 2) }}</b>
-    <input type="hidden" name="fees" value="{{ values.fees }}">
-  </div>
-  {% else %}
-  <div data-fees-field>
-    {{ field('fees', trade_currency.labels.fees, values, error_field, placeholder='e.g. 25', attrs='inputmode="decimal" class="money-input"') }}
-  </div>
-  {% endif %}
-  {% endif %}
   {% if spec.cash_account %}
   <div class="field {{ 'has-error' if error_field == 'cash_account' }}">
     <label for="cash_account_id">{{ 'Cash account'|tr(locale) }}</label>
@@ -111,12 +97,29 @@
   </div>
   {% endif %}
 
+  {# IV-11AL2: what most trades leave as it is waits in one fold; open when it holds something or an error sits inside. #}
+  {% set priced = spec and spec.units %}
+  <details class="phone-more"{% if error_field in ('fees', 'owner', 'owner_id', 'notes') or values.owner_id or values.notes or values.get('fees_included') == '0' or values.get('fees') not in (none, '', '0', '0.00', 0) %} open{% endif %}><summary>{{ 'More'|tr(locale) }} <small class="phone-more-what">{{ ('fees, price, held for, notes' if priced and spec.fees else 'price, held for, notes' if priced else 'held for, notes')|tr(locale) }}</small> {{ chevron() }}</summary>
+  {% if spec and spec.units and spec.fees %}
+  <div class="field"><label><input type="checkbox" name="fees_included" value="0" data-fees-excluded {{ 'checked' if values.get('fees_included') == '0' }}>{{ "Fees are extra (not in the amount)"|tr(locale) }}</label></div>
+  {% if txn and values.get('fees_included') != '0' %}
+  <div class="field muted">{{ "Fees inside the amount:"|tr(locale) }}<b>{{ values.fees|money(False, 2) }}</b>
+    <input type="hidden" name="fees" value="{{ values.fees }}">
+  </div>
+  {% else %}
+  <div data-fees-field>
+    {{ field('fees', trade_currency.labels.fees, values, error_field, placeholder='e.g. 25', attrs='inputmode="decimal" class="money-input"') }}
+  </div>
+  {% endif %}
+  {% endif %}
+  {% if priced %}<div class="field"><label for="trade-unit-price">{{ trade_currency.labels.price }}</label><input type="text" id="trade-unit-price" class="num unit-price-preview" readonly placeholder="Calculated from total ÷ units"></div>{% endif %}
   <div class="field investment-owner-field">
     <label for="investment-owner">{{ 'Held for'|tr(locale) }}</label>
     <select id="investment-owner" name="owner_id" data-own-picker><option value="">{{ 'You'|tr(locale) }}</option>{% for person in owners %}<option value="{{ person.id }}" {{ 'selected' if values.owner_id == person.id|string }}>{{ person.name }}</option>{% endfor %}</select>
     <small class="phone-note">{{ "You, or the person these units belong to."|tr(locale) }}</small>
   </div>
   <div class="field"><label for="notes">{{ 'Notes'|tr(locale) }}</label><textarea id="notes" name="notes" rows="2">{{ values.notes }}</textarea></div>
+  </details>
       {% if txn %}<span class="phone-note">{{ "Changes save automatically."|tr(locale) }}</span><span class="inline-save-status" role="status" aria-live="polite"></span>{% else %}<button class="btn primary phone-save">{% if kind == 'return_of_capital' %}{{ 'Record return of capital'|tr(locale) }}{% else %}{{ 'Record {what}'|tr(locale, what=({'buy': 'Buy', 'sell': 'Sell', 'dividend': 'Dividend', 'bonus_or_split': 'Bonus or split', 'holding': 'Holding I already own'}.get(kind, kind)|tr(locale))|lower) }}{% endif %}</button>{% endif %}
     <a class="btn phone-save" href="/investments">{{ 'Cancel'|tr(locale) }}</a>
     {% if txn %}<a class="btn phone-save" href="/transactions/{{ txn.id }}">{{ "Details &amp; history"|tr(locale) }}</a>{% endif %}
