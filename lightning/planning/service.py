@@ -611,7 +611,7 @@ class PlanningService:
             record = self.transactions.record_inflow if item.is_income else self.transactions.record_outflow
             txn = record(fmt_date(parse_date(date_paid)), selected_account_id, value, item.category_id,
                          counterparty=party, description=item.name if implicit_plan else "",
-                         notes=f"{item.kind_label} · {item.name}")
+                         notes=f"{item.kind_label} · {item.name}", allow_archived_category=True)
             self.repo.settle(item.id, due, "PAID", txn.id, value)
             self.reserves.fund_bill_payment(item.id, txn.id)
         return txn.id
@@ -891,7 +891,7 @@ class PlanningService:
             kind = PlanKind(str(values.get("kind", "")).upper())
         except ValueError:
             raise ValidationError("Choose bill, subscription, income or loan.", "kind") from None
-        name = str(values.get("name", "")).strip()
+        name = str(values.get("name", "")).replace("\x00", "").strip()  # a NUL ends the text for SQLite: it would save as no name
         if not name:
             raise ValidationError("Give it a name, like Rent or Car loan.", "name")
         amount = to_decimal(values.get("amount"), "amount")

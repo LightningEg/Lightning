@@ -260,7 +260,8 @@ def _price_reference(c, karat: int):
 def _gold_form(request: Request, values: dict, error: LightningError | None = None, status: int = 200):
     c = container(request)
     cash = [a for a in c.accounts.list(active_only=True)
-            if a.account_type in (AccountType.BANK, AccountType.CASH, AccountType.CASH_AT_HAND)]
+            if a.account_type in (AccountType.BANK, AccountType.CASH, AccountType.CASH_AT_HAND)
+            and a.currency == c.base_currency]  # the gold is priced in the profile's currency
     return render(request, "investments/add_gold.html", status_code=status, values=values, cash_accounts=cash,
                   kinds=GOLD_KINDS, error=error.message if error else "", error_field=(error.field or "") if error else "")
 

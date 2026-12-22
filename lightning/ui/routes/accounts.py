@@ -10,7 +10,7 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
-from lightning.accounts.domain import DEFAULT_CASH_CLASS, OFFERED_TYPES, SIDEBAR_GROUPS, TYPE_LABELS
+from lightning.accounts.domain import AccountType, DEFAULT_CASH_CLASS, OFFERED_TYPES, SIDEBAR_GROUPS, TYPE_LABELS
 from lightning.accounts import totals as account_totals
 from lightning.core.dates import fmt_date, parse_date, today
 from lightning.core.errors import LightningError, ValidationError
@@ -426,7 +426,9 @@ def _transaction_popup_context(request, account, values, action, error=None, txn
     return dict(account=account, values=values, action=action, txn_id=txn_id, hide_global_error=True,
                 title="Edit transaction" if txn_id else "Add transaction",
                 revision=values.get("revision", c.transactions.revision(txn_id)) if txn_id else "",
-                accounts=c.accounts.list(active_only=True),
+                # A certificate is bought on its own page, never by a transfer: only an old one keeps it as its choice.
+                accounts=[a for a in c.accounts.list(active_only=True) if a.account_type != AccountType.DEPOSIT
+                          or str(a.id) in (str(values.get("to_account_id", "")), str(account.id))],
                 categories=[cat for cat in c.categories.pickable()],
                 category_names={cat.id: c.categories.display_name(cat.id) for cat in c.categories.pickable()},
                 category_parent_names={cat.id: cat.name for cat in c.categories.tree() if cat.depth == 1},

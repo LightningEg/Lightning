@@ -709,6 +709,32 @@ class InvestmentService:
                 return p.quantity
         return ZERO
 
+    def holds(self, asset_id: int) -> bool:
+        """Whether any account still has units of it, yours or held for someone."""
+        return bool(self.db.scalar(
+            "SELECT 1 FROM ledger_entries le JOIN transactions t ON t.id=le.transaction_id "
+            "WHERE t.status='POSTED' AND le.asset_id=? GROUP BY le.account_id HAVING SUM(le.quantity_e6)<>0 LIMIT 1", (asset_id,)))
+
+    def in_use(self) -> list[FinancialAsset]:
+        """The investments a list, a price form or a trade offers: those shown in lists, and a hidden one while you
+        still hold it, so hiding a holding never leaves you unable to price or sell it."""
+        return [a for a in self.assets.investments() if a.active or self.holds(a.id)]
+
+    def tradable(self) -> list[FinancialAsset]:
+        """What a trade can be recorded in: not a price reference, a certificate or a physical item (each has its own door)."""
+        return [a for a in self.in_use() if a.code not in PRICE_REFERENCE_CODES
+                and not a.code.startswith(("REF:", "CD:", "OTH:ITEM-"))]
+
+    def can_hold(self, account: Account, asset: FinancialAsset) -> bool:
+        """Whether a trade in ``asset`` could be saved in ``account``: a list offers nothing the save would refuse."""
+        if asset.code.startswith("CD:"):  # bought and redeemed on its own page
+            return False
+        try:
+            self._validate_asset_account(account, asset)
+        except ValidationError:
+            return False
+        return True
+
     def investment_accounts(self) -> list[Account]:
         return [a for a in self.accounts.list(active_only=True) if a.account_type in INVESTMENT_ACCOUNT_TYPES]
 
@@ -858,8 +884,8 @@ class InvestmentService:
         asset = self.assets.get_asset(int(asset_id))
         if asset.is_cash:
             raise ValidationError("Choose a stock, fund or gold — not a currency.", "asset")
-        if not asset.active:
-            raise ValidationError(f"{asset.label} is inactive.", "asset")
+        if not asset.active and not self.holds(asset.id):
+            raise ValidationError(f"{asset.name} is hidden. Show it in lists under Financial assets first.", "asset")
         return asset
 
     @staticmethod

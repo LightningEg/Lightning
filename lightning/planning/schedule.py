@@ -83,7 +83,7 @@ def previous_due(item: PlannedItem, due: str) -> str | None:
 
 
 def describe(item: PlannedItem) -> str:
-    """Plain wording such as "Monthly on day 20" or "Every 2 weeks from 2026-09-03"."""
+    """Plain wording such as "Monthly on day 20", "Yearly on 15 Nov" or "Every 2 weeks from 2026-09-03"."""
     start = date.fromisoformat(item.start_date)
     every = item.interval_count
     if item.frequency == Frequency.ONCE:
@@ -95,7 +95,7 @@ def describe(item: PlannedItem) -> str:
     elif item.frequency == Frequency.QUARTERLY:
         text = ("Every 3 months" if every == 1 else f"Every {3 * every} months") + f" on day {start.day}"
     else:
-        text = ("Yearly" if every == 1 else f"Every {every} years") + f" on {start:%m-%d}"
+        text = ("Yearly" if every == 1 else f"Every {every} years") + f" on {start.day} {start:%b}"
     if item.weekend_move != WeekendMove.NONE:
         text += " · " + ("Previous" if item.weekend_move == WeekendMove.BEFORE else "Next") + " working day if on a weekend or holiday"
     if item.payment_count:

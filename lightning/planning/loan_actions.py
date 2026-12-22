@@ -125,6 +125,6 @@ def _record_early_payment(planning, item_id, principal, fee, date_paid, account_
         txn = planning.transactions.record_outflow(preview["date_paid"], account.id, preview["cash_payment"],
                                                    item.category_id, counterparty=party,
                                                    description=item.name,
-                                                   notes=f"Loan payment · {item.name}")
+                                                   notes=f"Loan payment · {item.name}", allow_archived_category=True)
         planning.repo.add_extra_payment(item.id, txn.id, preview["principal"], preview["fee"], due_date)
     return txn.id

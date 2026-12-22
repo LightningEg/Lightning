@@ -6,6 +6,7 @@ Settings pages that belong to another tab, by its ``section``), so old links kee
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field, replace
 
 MAX_SECTIONS = 8
@@ -67,7 +68,7 @@ SECTIONS: tuple[Section, ...] = (
     # Question-led (owner, 2026-10-28): each section answers one of the users' main questions, in the order
     # they ask them (issues/3-polish-and-arabic/r14-users-main-questions).
     Section("overview", "Overview", "overview", (       # Where do I stand?
-        Tab("summary", "Summary", "/", _I["summary"], ("=/", "=/birdview", "/explain", "/birdview/class", "/review", "/activity", "/reimbursements"),
+        Tab("summary", "Summary", "/", _I["summary"], ("=/", "=/birdview", "/explain", "/birdview/class", "/review", "/activity", "/reimbursements", "/needs-you"),
             settings=("valuations", "assets-valuations"), gear="/settings?section=valuations", gear_label="Sale factors"),
     )),
     Section("spending", "Spending", "expenses", (       # Where did my money go?
@@ -81,7 +82,7 @@ SECTIONS: tuple[Section, ...] = (
             gear="/settings?section=budget", gear_label="Budget settings"),
     )),
     Section("plan", "Cash planning", "cash", (          # How much can I spend?
-        Tab("plan", "Cash planning", "/plan", _I["plan"], ("=/plan", "/plan/upcoming", "/plan/items", "/plan/scenarios", "/plan/inputs", "/payday")),
+        Tab("plan", "Cash planning", "/plan", _I["plan"], ("=/plan", "/plan/upcoming", "/plan/items", "/plan/scenarios", "/plan/inputs", "/plan/catch-up", "/payday")),
         Tab("recurring", "Recurring", "/plan/recurring", _I["recurring"], ("/plan/recurring", "/setup/salary", "/plan/from-transaction")),
         Tab("loans", "Loans", "/plan/loans", _I["loans"], ("/plan/loans", "/plan/purchases")),
     )),
@@ -93,7 +94,7 @@ SECTIONS: tuple[Section, ...] = (
     Section("investments", "Investments", "investments", (   # What do I hold, and how did it do?
         Tab("holdings", "Holdings", "/investments", _I["holdings"],
             ("=/investments", "/investments/holding", "/investments/new", "/investments/report-detail", "/deposits",
-             "/investments/assets"), gear="/investments/assets", gear_label="Financial assets"),
+             "/investments/assets", "/investments/add", "/investments/gold", "/investments/certificate"), gear="/investments/assets", gear_label="Financial assets"),
         Tab("planner", "Planner", "/investments/planner", _I["planner"], ("/investments/planner", "/investments/targets"),
             settings=("targets",), gear="/settings?section=targets", gear_label="Target allocation"),
         Tab("prices", "Prices", "/investments/prices", _I["prices"], ("/investments/prices", "/investments/reevaluations"),
@@ -101,9 +102,9 @@ SECTIONS: tuple[Section, ...] = (
         Tab("currencies", "Currencies", "/accounts/currencies", _I["currencies"], ("=/accounts/currencies",)),
     )),
     Section("accounts", "Transactions", "accounts", (   # What happened?
-        Tab("transactions", "Transactions", "/transactions", _I["transactions"], ("/transactions", "/t/")),
+        Tab("transactions", "Transactions", "/transactions", _I["transactions"], ("/transactions", "/t/", "/tags")),
         Tab("import", "Import", "/import", _I["data"], ("/import", "/sms")),
-        Tab("accounts", "Accounts", "/accounts", _I["accounts"], ("/accounts",)),
+        Tab("accounts", "Accounts", "/accounts", _I["accounts"], ("/accounts", "/gameya")),
         Tab("others", "Held for others", "/money-from-others", _I["people"], ("/money-from-others",)),
         Tab("zakat", "Zakat", "/zakat", _I["zakat"], ("/zakat",), settings=("zakat",),
             gear="/settings?section=zakat", gear_label="Zakat settings"),
@@ -141,12 +142,23 @@ def locate(path: str, settings_section: str = "") -> tuple[Section | None, Tab |
     return best[1], best[2]
 
 
+def _tab_path(request) -> str:
+    """The address that decides the tab, for the few pages whose own address says less than what they are for: an
+    account's statement import is Import, and a planned item's form is Recurring, or Loans when it is a loan."""
+    path = request.url.path
+    if re.match(r"/accounts/\d+/(import|broker-import)(/|$)", path):
+        return "/import"
+    if path == "/plan/items/new":
+        return "/plan/loans" if request.query_params.get("kind") == "LOAN" else "/plan/recurring"
+    if path.startswith("/plan/items/") and path.endswith("/early-payment"):
+        return "/plan/loans"
+    return path
+
+
 def for_request(request) -> dict:
     """What base.html needs: every section, the current one and its tab (the bar shows only with two tabs
     or more, or with a gear)."""
-    path = request.url.path
-    if path.startswith('/plan/items/') and path.endswith('/early-payment'):
-        path = '/plan/loans'
+    path = _tab_path(request)
     section, tab = locate(path, str(request.query_params.get("section", "") or ""))
     hidden = hidden_tabs(request)
     if not hidden:

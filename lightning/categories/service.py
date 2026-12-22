@@ -260,7 +260,8 @@ class CategoryService:
             raise ValidationError("Choose a category.", "category")
         cat = self.get(category_id)
         if not cat.active and not allow_inactive:
-            raise ValidationError(f"{cat.label} is inactive.", "category")
+            raise ValidationError(f"{cat.name} is archived. Turn it on in Categories first, or choose another category.",
+                                  "category")
         if cat.is_root or (cat.is_system and not allow_system):
             raise ValidationError("Choose a more specific category than the top level.", "category")
         return cat

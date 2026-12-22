@@ -773,7 +773,7 @@ async def pay_form(request: Request, item_id: int, error: str = ""):
     return render(request, "planning/pay.html", item=item, payment=payment, effects=effects, has_match=bool(exact_open),
                   exact=[r for r in exact if r["id"] not in linked], others=[r for r in others if r["id"] not in linked][:8],
                   categories=_category_options(c, Movement.INFLOW if item.is_income else Movement.OUTFLOW),
-                  accounts=_paying_accounts(c), currency=currency, bill_reserve=c.reserves.bill_reserve(item.id),
+                  accounts=[a for a in _paying_accounts(c) if a.currency == currency], currency=currency, bill_reserve=c.reserves.bill_reserve(item.id),
                   back=str(request.query_params.get("back", "/plan")), today=fmt_date(today()), error=error)
 
 

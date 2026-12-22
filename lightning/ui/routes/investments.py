@@ -31,6 +31,7 @@ from ...investments.report import (PLANNER_MODES, explain_period, build_investme
 from .. import charts, kpis, status as page_status
 from lightning.core.figures import label
 from lightning.core.plural import counted
+from lightning.investments.service import PRICE_REFERENCE_CODES
 from lightning.market.packs import chosen, read_zip
 from lightning.market.update import DEFAULT_URL, update_packs
 from lightning.workflows import live_prices, investment_prices
@@ -580,8 +581,9 @@ async def save_asset_plan(request: Request,asset_id:int):
 # -- trades -------------------------------------------------------------------
 def _tradable_assets(c, keep: str = ""):
     """What the trade form can take: not a price reference, a certificate or a physical item (each has its own door)."""
-    return [a for a in c.assets.investments(active_only=True)
-            if str(a.id) == keep or not a.code.startswith(("REF:", "CD:", "OTH:ITEM-"))]
+    offered = c.investments.tradable()
+    kept = [a for a in c.assets.investments() if str(a.id) == keep and a.id not in {o.id for o in offered}]
+    return offered + kept
 
 
 def _cash_accounts(c, keep: str = ""):
@@ -863,7 +865,7 @@ async def list_assets(request: Request):
     c = container(request)
     classes = {k.id: k for k in c.assets.list_classes()}
     rows = [{"asset": a, "class": classes.get(a.asset_class_id)} for a in c.assets.list_assets()
-            if not a.is_cash and not a.code.startswith(("OTH:ITEM-", "REF:"))]  # not physical items or price references
+            if not a.is_cash and a.code not in PRICE_REFERENCE_CODES and not a.code.startswith("OTH:ITEM-")]  # not physical items or price references
     rows.sort(key=lambda r: (not r["asset"].active, r["class"].sort_order if r["class"] else 99, r["asset"].name.casefold()))
     return render(request, "investments/assets.html", rows=rows)
 
@@ -880,7 +882,7 @@ async def prices(request: Request, error: str = ""):
     portfolio = c.investments.portfolio(day, include_returns=False)
     held = investment_prices.holding_totals(portfolio)
     rows = []
-    for asset in c.assets.investments(active_only=True):
+    for asset in c.investments.in_use():
         valuation = c.reporting.value_of(asset.id, 1, day)
         derived = (c.reporting.valuer.reference_price(asset.id, day)  # PR-2: a karat priced from another by purity
                    if valuation.price is None and getattr(asset.exposure, "value", asset.exposure) == "GOLD"
@@ -1082,7 +1084,7 @@ async def import_price_csv(request: Request):
     if not upload or not getattr(upload, "filename", ""):
         return redirect("/investments/prices", "Choose a CSV file first.")
     try:
-        rows = read_prices(await upload.read(), c.assets.investments(active_only=True), fmt_date(today()))
+        rows = read_prices(await upload.read(), c.investments.in_use(), fmt_date(today()))
         with settled_save(request, c):
             for asset_id, day, price in rows.matched:
                 c.assets.set_price(asset_id, day, price)

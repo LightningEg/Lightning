@@ -32,6 +32,8 @@ ERRORS_AR = {
     "Record this from the transaction screen.": "سجّل ده من شاشة المعاملة.",
     "That transaction no longer exists.": "المعاملة دي مبقتش موجودة.",
     "Choose a valid saved item.": "اختار عنصر محفوظ صحيح.",
+    "{a} is archived. Turn it on in Categories first, or choose another category.": "{a} متأرشفة. فعّلها من الفئات الأول، أو اختار فئة تانية.",
+    "{a} is hidden. Show it in lists under Financial assets first.": "{a} مخفي. أظهره في القوايم من الأصول المالية الأول.",
     "Write the year in full, such as 2026.": "اكتب السنة كاملة، زي 2026.",
     "Enter the amount borrowed above zero, or leave it empty.": "اكتب مبلغ القرض أكبر من صفر، أو سيبه فاضي.",
     # IV-3BD2: every ValidationError / NotFoundError / ProfileError sentence a person can read.

@@ -516,10 +516,9 @@ SENTENCES = {
     "the next one · سنة-شهر-يوم": "الجاية · سنة-شهر-يوم",
     "نسبة الاستثمار · part of it": "نسبة الاستثمار · جزء منه",
     "{name} · Monthly on day {n} · {cat} · {acct}": "{name} · شهريًا يوم {n} · {cat} · {acct}",
-    "{name} · Yearly on {md} · {cat} · {acct}": "{name} · سنويًا يوم {md} · {cat} · {acct}",
+    "{name} · Yearly on {n} {mon} · {cat} · {acct}": "{name} · سنويًا يوم {n} {mon} · {cat} · {acct}",
     "{name} · Weekly on {d} · {cat} · {acct}": "{name} · أسبوعيًا يوم {d} · {cat} · {acct}",
     "Monthly on day {n}": "شهريًا يوم {n}",
-    "Yearly on {md}": "سنويًا يوم {md}",
     "In {a} · out {b}": "داخل {a} · خارج {b}",
     "No posted transaction near {date} looks like this payment.": "مفيش معاملة مسجلة قريبة من {date} شبه الدفعة دي.",
     "Sale factor": "معامل البيع",
@@ -3117,6 +3116,15 @@ PERIODS = {
     "21K gold price": "سعر الذهب عيار 21",
     "22K gold price": "سعر الذهب عيار 22",
     "24K gold price": "سعر الذهب عيار 24",
+    # How often a planned item repeats (planning/schedule.py describe), whole, so no part is left in English.
+    "Yearly on {n} {mon}": "سنويًا يوم {n} {mon}",
+    "Every {n} years on {b} {mon}": "كل {n} سنة يوم {b} {mon}",
+    "Every {n} months on day {b}": "كل {n} شهر يوم {b}",
+    "Every 2 weeks from {date}": "كل أسبوعين من {date}",
+    "Every {n} weeks from {date}": "كل {n} أسابيع من {date}",
+    "Weekly from {date}": "أسبوعيًا من {date}",
+    "Previous working day if on a weekend or holiday": "ولو جه في إجازة، يوم الشغل اللي قبله",
+    "Next working day if on a weekend or holiday": "ولو جه في إجازة، يوم الشغل اللي بعده",
 }
 
 SYSTEM_TEXT = {
