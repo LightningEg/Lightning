@@ -12,14 +12,15 @@ from fastapi.testclient import TestClient
 from lightning.core.dates import parse_date
 from lightning.core.errors import LightningError
 from lightning.database.currencies import CurrencyRegistry
+from lightning.planning.bill_state import CatchUp
 from lightning.reimbursements import still_owed
 from lightning.ui.phone.presenters import forecast_gaps
 from lightning.ui.phone.presenters.asset_list import asset_groups
 from lightning.ui.phone.presenters.integrity import QUESTIONS
-from lightning.ui.phone.presenters.needs_you import rows
 from lightning.ui.phone.router import mount_phone
 from lightning.ui.web import create_app
 from lightning.workflows.review import ReviewInbox
+from lightning.workflows.todo import todo_rows
 
 
 def _phone(c):
@@ -50,12 +51,13 @@ def _missing(name: str, currency: str, identity: str) -> dict:
             "priority": 1, "review_id": identity}
 
 
-def test_accounts_waiting_for_one_rate_are_one_row_and_decided_together():
-    found = rows([_missing("Dollar savings", "USD", "a"), _missing("Euro cash", "EUR", "b"),
-                  _missing("Dollar brokerage", "USD", "c")])
-    assert [(row["title"], row["names"], row["ids"]) for row in found] == [
-        ("Add the dollar rate", ["Dollar savings", "Dollar brokerage"], ["a", "c"]),
-        ("Add the {currency} rate", ["Euro cash"], ["b"])]
+def test_accounts_waiting_for_one_rate_are_one_row_naming_them(c, setup):
+    found = todo_rows(c, date(2026, 12, 31), [], [
+        _missing("Dollar savings", "USD", "a"), _missing("Euro cash", "EUR", "b"), _missing("Dollar brokerage", "USD", "c")],
+        CatchUp(None, 0, False))
+    assert [(row.subject, row.since, row.currency, row.action) for row in found] == [
+        ("Add the dollar rate", "Dollar savings, Dollar brokerage", "USD", "Add"),
+        ("Add the {currency} rate", "Euro cash", "EUR", "Add")]
 
 
 def test_a_decision_on_a_folded_row_saves_for_all_or_none(c, setup):

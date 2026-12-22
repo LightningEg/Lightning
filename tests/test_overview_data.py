@@ -66,7 +66,7 @@ def test_overview_keeps_every_current_attention_item(c, setup, monkeypatch):
 
     monkeypatch.setattr(dashboard_module, "render", capture)
     assert TestClient(create_app(c)).get("/?month=2026-12").status_code == 200
-    assert len([item for item in captured["attention"] if item["label"] == "Missing valuation"]) == 5
+    assert len([row for row in captured["todo_rows"] if row.subject == "Missing valuation"]) == 5  # IV-11AR: the one list
 
 
 def test_reserve_historical_breakdown_matches_total_and_rejects_unknown_past(c, setup):
