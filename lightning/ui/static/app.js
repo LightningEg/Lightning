@@ -2430,7 +2430,7 @@ const initCurrencySearch = (root = document) => root.querySelectorAll("[data-cur
       row.hidden = !matches;
       if (matches) shown += 1;
     });
-    if (empty) empty.hidden = shown !== 0;
+    if (empty) empty.hidden = shown !== 0 || !query;   // nothing typed yet is not "no match"
   };
   search.addEventListener("input", filter);
   filter();

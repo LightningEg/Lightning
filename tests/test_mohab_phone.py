@@ -30,6 +30,7 @@ DETOURS = {
     "Held for others": ("Money", "accounts", "Held for others"),   # an Accounts tab; Transactions opens on this month
     "Change the plan": ("Edit plan",),
     "Edit": ("Change the amount set aside",),                      # Reserves prints the fund's amount once, on its meter (IV-11T)
+    "Change ownership": ("Whose money is it?",),                   # the phone asks it as a question (IV-11AN4)
     "Add rule": ("Add a rule",),                                   # the button under the list, not a corner link (IV-11AM2)
     "Review pair": ("Check",),                                     # Reimbursements › Is this a refund? (IV-11AM3)
     "Upcoming": ("Calendar",),
@@ -71,9 +72,14 @@ TODO_SEE_ALL = "To do: See all"
 MOVED = {"Accounts", "Cash planning", "Investments", "Financial health", "Health", "Spending", "Currencies", "Settings"}
 # The phone's Choose period sheet (phone overhaul 2026-10-22) names the PC's period buttons in words.
 BUTTONS = {"Post ready rows": "Save the ready rows",   # the import review in plain words (IV-11AN1)
+           "Lock profile": "Lock Lightning", "Preview": "See the plan first",   # IV-11AN4
            "Adjust balance": "Compare",   # IV-11AL4: nothing is adjusted by the first press
            "Create claim": "Save", "Confirm pair": "Yes, link it",   # Reimbursements in plain words (IV-11AM3)
            "Custom": "Apply", "This year": "Year to date", "Monthly": "This month", "Search": None}  # the phone's Search is live: no button, Enter sends it (3AN6)
+
+# What happened, on Whose money is it? (IV-11AN4): the PC's label, the phone's words, the value both send.
+CHOICES = {"Change who owns this money": ("This money belongs to someone else", "assign"),
+           "Someone paid an expense for you": ("Someone paid an expense for you", "expense")}
 
 
 def _phone(app):
@@ -134,6 +140,10 @@ class PhoneBrowser(screens.Browser):
         return self.page
 
     def submit(self, values=None, button=None, *args, **kwargs):
+        for label, (says, value) in CHOICES.items():     # a dropdown on the PC, described choices on the phone
+            if values and values.get("mode") == label and self.page is not None and self.page.shows(says):
+                assert re.search(rf'type="radio" name="mode" value="{value}"', self.page.html)
+                values = values | {"mode": value}
         if button in ("All time", "Year to date") and self.page is not None and self.page.path.split("?")[0] == "/" \
                 and kwargs.get("page") is None and not args:   # Home is always today: the period buttons are the report's
             self.detours[OVERVIEW_REPORT] += 1

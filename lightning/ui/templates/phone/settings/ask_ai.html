@@ -1,14 +1,32 @@
 {# Ask an AI on the phone (owner, 2026-11-28): the same one-paste brief as the PC, with Share to hand it to an AI app.
    Each analysis tab's header button opens this form with that tab's question; this page is its home in Settings. #}
 {% extends "base.html" %}
-{% from "partials/ask_ai.html" import ask_ai_form with context %}
 {% block title %}{{ 'Ask an AI'|tr(locale) }}{% endblock %}
 {% block phone_back %}<a class="phone-back" href="/settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Back'|tr(locale) }}</span></a>{% endblock %}
 {% block heading %}<h1>{{ 'Ask an AI'|tr(locale) }}</h1>{% endblock %}
 {% block content %}
-<section class="phone-section" data-ask-ai>
-  <p class="phone-note">{{ ai_period.start_text }} to {{ ai_period.end_text }} · {{ ai_preview.transactions }} {{ 'transactions'|tr(locale) }} {% from "phone/partials/tip.html" import tip with context %}{{ tip('One paste for the AI tool you use: your question, Lightning’s words, these dates’ figures, your categories, payees, bills and accounts. Lightning sends nothing.'|tr(locale)) }}</p>
-  {{ ask_ai_form({'preset': 'review', 'presets': ai_presets, 'sizes': ai_sizes, 'period': ai_period.key, 'month': ai_month, 'date_from': ai_period.start_text, 'date_to': ai_period.end_text}, phone=true) }}
-</section>
+{% from "partials/rows.html" import row_icon with context %}{% from "partials/ask_ai.html" import PLAIN_SIZES %}
+{# IV-11AN2: what it does first, then the question as choices and how much goes with it. ask-ai.js runs the same form. #}
+{% macro question(key, sub='') %}<label class="choice"><input type="radio" name="preset" value="{{ key }}"{{ ' checked' if key == 'review' }}><span><b>{{ ai_presets[key][0]|tr(locale) }}</b>{% if sub %}<small>{{ sub }}</small>{% endif %}</span></label>{% endmacro %}
+<div data-ask-ai>
+  <section class="phone-section"><div class="phone-row">{{ row_icon('message') }}<span>{{ 'Ask the AI you already use'|tr(locale) }}<small>{{ 'Lightning writes the message. You copy it and paste it there. Nothing is sent by itself.'|tr(locale) }}</small></span></div></section>
+  <form action="/settings/ask-ai" method="post" class="form-cards ask-ai-form" data-ask-form>
+    {% for key, value in {'period': ai_period.key, 'month': ai_month, 'date_from': ai_period.start_text, 'date_to': ai_period.end_text}.items() %}{% if value %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}{% endfor %}
+    <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
+    <section class="phone-section choice-form"><fieldset><legend>{{ 'What do you want to know?'|tr(locale) }}</legend>
+      <div class="choices">{{ question('review', ai_period.start_text ~ ' ' ~ 'to'|tr(locale) ~ ' ' ~ ai_period.end_text ~ ' · ' ~ '{n} transactions'|tr(locale, n=ai_preview.transactions)) }}</div>
+      <details class="more-choices"><summary><span><b>{{ 'Something else'|tr(locale) }}</b><small>{{ 'Pick another question'|tr(locale) }}</small></span></summary><div class="choices">{% for key in ai_presets if key != 'review' %}{{ question(key) }}{% endfor %}</div></details>
+      <div class="field"><label for="ask-question">{{ 'Your question (optional)'|tr(locale) }}</label><textarea id="ask-question" name="question" rows="2" maxlength="800" placeholder="{{ 'Can I save more next month?'|tr(locale) }}"></textarea></div>
+    </fieldset></section>
+    <section class="phone-section choice-form"><fieldset><legend>{{ 'How much to share'|tr(locale) }}</legend>
+      <div class="size-choice">{% for key, size in ai_sizes.items() %}<label><input type="radio" name="size" value="{{ key }}"{{ ' checked' if key == 'standard' }}><span>{{ PLAIN_SIZES[key]|tr(locale) }}</span></label>{% endfor %}</div>
+      {% for key, size in ai_sizes.items() %}<p class="phone-note size-note is-{{ key }}">{{ size[1]|tr(locale) }}</p>{% endfor %}</fieldset>
+      <div class="phone-row">{{ row_icon('lock', 'plain') }}<span><label for="ask-hide">{{ 'Hide names'|tr(locale) }}</label><small>{{ 'People, shops and accounts become labels, like Payee 1'|tr(locale) }}</small></span><label class="switch"><input id="ask-hide" type="checkbox" role="switch" name="hide_names" value="1"></label></div>
+    </section>
+    <button class="btn primary phone-save" type="button" data-ask-copy>{{ 'Copy the message'|tr(locale) }}</button>
+    <p class="phone-note" role="status" aria-live="polite" data-ask-status></p>
+    <button class="btn phone-save" type="button" data-ask-share hidden>{{ 'Send to an app'|tr(locale) }}</button><button class="btn phone-save" type="button" data-ask-save>{{ 'Save as a file'|tr(locale) }}</button>
+  </form>
+</div>
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('ask-ai.js') }}" defer></script>
 {% endblock %}

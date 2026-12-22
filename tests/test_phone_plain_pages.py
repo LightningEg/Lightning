@@ -87,3 +87,67 @@ def test_still_owed_adds_what_claims_wait_for(c, setup):
 def test_every_data_check_is_asked_as_a_question(c, setup):
     names = {check.name for check in c.integrity.checks(date(2026, 9, 30))}
     assert names and names <= set(QUESTIONS), names - set(QUESTIONS)
+
+
+# ---------------------------------------------------------------- round two (IV-11AN)
+
+def test_every_saved_rate_stays_reachable_and_a_currency_names_its_accounts(c, setup):
+    CurrencyRegistry(c.db).register("USD")
+    for month in range(1, 7):
+        c.fx.save("USD", f"2026-0{month}-01", f"5{month}.25")
+    c.account_flows.open_account("Dollar savings", "BANK", "2026-06-01", "100", currency="USD")
+    phone = _phone(c)
+    rates = phone.get("/settings?section=currencies&tab=rates").text
+    first, rest = rates.split('<details class="icon-fold more-rows">')
+    assert [f"5{m}.25" in first for m in (6, 5, 4, 3, 2, 1)] == [True] * 4 + [False] * 2
+    assert "See all 6 rates" in rest and "52.25" in rest and "51.25" in rest
+    mine = phone.get("/settings?section=currencies").text.split("data-currency-mine")[1].split("</section>")[0]
+    assert "Your main currency" in mine and "Make main" in mine and "Dollar savings" in mine
+
+
+def test_the_nisab_bar_is_worked_out_from_the_same_figures(c, setup):
+    c.zakat.set_enabled(True)
+    c.zakat.save_settings("", "1000000", False, False)
+    found = c.zakat.assess()
+    page = _phone(c).get("/zakat").text
+    width = re.search(r'class="row-meter"[^>]*><i style="width:([\d.]+)%', page).group(1)
+    assert D(width) == round(min(found.zakatable_wealth / found.nisab, D(1)) * 100, 1)
+
+
+@pytest.mark.parametrize("path,data", [
+    ("/accounts/{bank}/ownership/new", {"mode": "expense", "amount": "400", "to_owner_id": "", "category_id": ""}),
+    ("/accounts/{bank}/convert", {"sent": "10", "received": "1"})])
+def test_a_refused_form_says_why_once_and_keeps_the_choice(c, setup, path, data):
+    """The phone's frame and the page both printed the error, one above the other."""
+    accounts, _ = setup
+    page = _phone(c).post(path.format(bank=accounts["cib"].id), data={"date": "2026-09-05"} | data)
+    assert page.status_code == 400
+    assert page.text.count('class="flash error"') == 1
+    if "mode" in data:
+        assert re.search(r'name="mode" value="expense" checked', page.text)
+
+
+def test_what_if_shows_a_comparison_only_once_something_changes(c, setup):
+    accounts, _ = setup
+    phone = _phone(c)
+    empty = phone.get("/plan/scenarios").text
+    assert "What if I…" in empty and 'id="scn-result"' not in empty
+
+
+def test_a_refused_password_change_comes_back_with_its_own_form_open(tmp_path):
+    from lightning.runtime.app import profile_app
+    from lightning.runtime.devices import Devices
+    from lightning.runtime.http import Credentials
+    from test_profile_app import create, token
+    cfg = Credentials("http://127.0.0.1:9868")
+    app = profile_app(cfg, tmp_path / "docs", devices=Devices(tmp_path / "app", port=0), phone=True)
+    with TestClient(app, base_url=cfg.origin, headers={"Origin": cfg.origin}) as client:
+        client.get("/__launch", params={"code": cfg.launch_code})
+        create(client)
+        page = client.get("/profiles")
+        forms = re.findall(r'<details class="v2-fold" id="([\w-]+)"( open)?', page.text)
+        assert forms == [("password", ""), ("question", ""), ("new-recovery", "")]
+        refused = client.post("/profiles/password", data={
+            "csrf": token(page.text), "proof": "not the answer", "password": "Another long one 9", "confirm": "Another long one 9"})
+        assert re.findall(r'<details class="v2-fold" id="([\w-]+)"( open)?', refused.text)[0] == ("password", " open")
+        assert "Lock Lightning" in refused.text

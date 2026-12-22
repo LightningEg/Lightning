@@ -71,7 +71,7 @@ def test_an_internal_row_whose_account_is_unknown_asks_which_account(c, on_2_oct
     b.submit({}, button="Review statement", files={"file": ("moves.csv", data, "text/csv")})
     page = b.click("See every row")
     assert page.shows("The category says internal, but no account matches")
-    fields = page.form("Post ready rows").fields
+    fields = page.form("ready rows").fields
     # "Wallet" is one of his accounts, so it comes already picked as the account (a transfer to it).
     wallet = next(k.rsplit("_", 1)[1] for k, v in fields.items() if k.startswith("counterparty_") and v == "Wallet")
     assert fields[f"counterparty_pick_{wallet}"].startswith("account:")

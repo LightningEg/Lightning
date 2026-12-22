@@ -1,10 +1,11 @@
 {# Devices on a phone, inside the phone frame (guideline Part C): one card per step, forms in soft wells, the
    main action full width. Same routes and fields as the Devices mode of profiles.html. #}
-{% extends "base.html" %}
+{% extends "base.html" %}{% set hide_global_error = true %}{# the page prints it itself, once #}
 {% from "phone/partials/tip.html" import tip with context %}
 {% block title %}{{ 'Devices'|tr(locale) }}{% endblock %}
 {% block phone_back %}<a class="phone-back" href="/profiles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Profile'|tr(locale) }}</span></a>{% endblock %}
 {% block heading %}<h1>{{ 'Devices'|tr(locale) }}</h1><p>{{ 'Your PCs borrow your records from this phone'|tr(locale) }}</p>{% endblock %}
+{% from "partials/rows.html" import row_icon with context %}{% from "partials/chevron.html" import chevron %}
 {% block content %}
 {% if error %}<div class="flash error" role="alert">{{ error|tr(locale) }}</div>{% endif %}
 {% if notice %}<div class="flash" role="status">{{ notice|tr(locale) }}</div>{% endif %}
@@ -36,16 +37,15 @@
   <form method="post" action="/profiles/devices/stop-pairing" class="phone-form"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn phone-save" type="submit">{{ 'Done' if pending.paired_name else 'Stop pairing'|tr(locale) }}</button></form>
 </section>
 {% else %}
-<section class="card phone-card" aria-labelledby="new-pair-heading">
-  <h2 id="new-pair-heading" class="phone-card-title">{{ 'Pair a PC'|tr(locale) }}</h2>
-  <p class="phone-note">{{ 'The PC finds this phone on the same Wi-Fi; you type two digits.'|tr(locale) }} {{ tip('It can then borrow your records, edit them and hand them back. One device edits at a time.'|tr(locale)) }}</p>
-  <form method="post" action="/profiles/devices/pair" class="phone-form">
-    <input type="hidden" name="csrf" value="{{ csrf }}">
-    <div class="field"><label for="phone-name">{{ 'This phone’s name'|tr(locale) }}</label><input id="phone-name" name="phone_name" type="text" required maxlength="60" value="{{ phone_name or 'My phone' }}" autocomplete="off" enterkeyhint="done"></div>
-    <button class="btn primary phone-save" type="submit">{{ 'Pair a PC'|tr(locale) }}</button>
-  </form>
-  {% if not lent_to %}<p class="phone-note"><a href="/profiles/journal/setup">{{ 'Edit on your phone and PC'|tr(locale) }}</a></p>{% endif %}
-</section>
+<section class="phone-section empty-page" aria-labelledby="new-pair-heading"><span class="device-pair" aria-hidden="true">{{ row_icon('phone') }}<i>· · ·</i>{{ row_icon('pc') }}</span>
+  <h2 id="new-pair-heading">{{ 'Use Lightning on your PC too'|tr(locale) }}</h2>
+  <p>{{ 'Both must be on the same Wi-Fi. The PC finds this phone and you type two digits.'|tr(locale) }} {{ tip('It can then borrow your records, edit them and hand them back. One device edits at a time.'|tr(locale)) }}</p></section>
+<form method="post" action="/profiles/devices/pair" class="phone-section phone-fields"><h2>{{ 'Name this phone'|tr(locale) }}</h2>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="field"><label for="phone-name">{{ 'Your PC shows this name'|tr(locale) }}</label><input id="phone-name" name="phone_name" type="text" required maxlength="60" value="{{ phone_name or 'My phone' }}" autocomplete="off" enterkeyhint="done"></div>
+  <button class="btn primary phone-save" type="submit">{{ 'Pair a PC'|tr(locale) }}</button>
+</form>
+{% if not lent_to %}<div class="phone-rows phone-section"><a class="phone-row" href="/profiles/journal/setup">{{ row_icon('swap', 'plain') }}<span>{{ 'Edit on your phone and PC'|tr(locale) }}<small>{{ 'Change records on both, not one at a time'|tr(locale) }}</small></span><b>{{ chevron() }}</b></a></div>{% endif %}
 {% endif %}
 {% if peers %}
 <section class="card phone-card" aria-labelledby="peers-heading">

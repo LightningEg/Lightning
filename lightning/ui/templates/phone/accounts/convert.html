@@ -1,5 +1,5 @@
 {# Convert between currencies on the phone (3AY17): one column. #}
-{% extends "base.html" %}
+{% extends "base.html" %}{% set hide_global_error = true %}{# the page prints it itself, once #}
 {% from "partials/rows.html" import row_icon with context %}
 
 {% block title %}{{ title|tr(locale) }}{% endblock %}

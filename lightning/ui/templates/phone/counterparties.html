@@ -1,6 +1,6 @@
 {# Counterparties on the phone (3AY17): search, then one row per name; a row opens its sheet (rename, suggested
    category, person or business, aliases, merge, open, delete). Add one in its own sheet. Plain forms, no script needed. #}
-{% extends "base.html" %}
+{% extends "base.html" %}{% set hide_global_error = true %}{# the page prints it itself, once #}
 
 {% from "phone/partials/sheet.html" import sheet with context %}
 {% from "partials/rows.html" import row_icon, name_icon, section_head with context %}

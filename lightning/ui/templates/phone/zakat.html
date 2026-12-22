@@ -2,7 +2,7 @@
    as rows (C07.2, C08) and, until one is picked, the zakat day. The same figures as the PC; the estimate is said once at
    the foot. #}
 {% extends "base.html" %}
-{% from "phone/partials/tip.html" import tip with context %}
+{% from "phone/partials/tip.html" import tip with context %}{% from "partials/rows.html" import row_icon, section_head, mark with context %}
 {% block title %}{{ 'Zakat'|tr(locale) }}{% endblock %}
 {# IV-11Y (r56 F3): Zakat is a Money row; opened any way, it goes back to Money and never shows the PC's Accounts tabs. #}
 {% block phone_back %}{% if back %}{{ super() }}{% else %}<a class="phone-back" href="/money"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Money'|tr(locale) }}</span></a><span class="phone-appbar-title">{{ 'Zakat'|tr(locale) }}</span>{% endif %}{% endblock %}
@@ -11,36 +11,40 @@
 {% block heading %}{% set owed = a.still_to_pay if a.zakat_day else a.zakat_due %}
 <section class="phone-hero" aria-labelledby="zakat-lead"><div id="zakat-lead" class="phone-hero-label" role="heading" aria-level="2">{{ (fig.zakat_still_to_pay.label if a.zakat_day else fig.zakat_due.label) }}</div>
   <div class="phone-lead">{% if owed is not none %}{{ owed|money }} <small>{{ base }}</small>{% else %}—{% endif %}</div>
-  <p class="phone-hero-line">{% if a.zakat_due is not none %}{{ ('2.5% of your zakatable wealth' if a.reaches_nisab else 'Below the nisab, so nothing is due')|tr(locale) }}{% endif %}</p></section>{% endblock %}
-{% block top_actions %}{% if payment_link %}<a class="btn" href="{{ payment_link }}" data-popup-open>{{ 'Record payment'|tr(locale) }}</a>{% endif %}{% endblock %}
+  <p class="phone-hero-line">{% if a.zakat_due is not none %}{{ ('2.5% of your zakatable wealth' if a.reaches_nisab else 'Below the nisab, so nothing is due')|tr(locale) }}{% elif a.unavailable_reason %}{{ a.unavailable_reason|tr(locale) }} <a class="phone-hero-link" href="{{ '/needs-you' if a.nisab else '/settings?section=zakat' }}">{{ ('See what is missing' if a.nisab else 'Zakat settings')|tr(locale) }}</a>{% endif %}</p></section>{% endblock %}
+{# IV-11AN3: Record payment sits with what was paid, in Your zakat year. #}
+{% block top_actions %}{% endblock %}
 {% block content %}
 
 
-<section class="phone-section" aria-labelledby="zakat-yours-head">
-  <header class="phone-section-head"><h2 id="zakat-yours-head">{{ 'Your zakat'|tr(locale) }}</h2>{% if a.zakat_day %}<span>{{ 'zakat day {date}'|tr(locale, date=a.zakat_day) }}</span>{% endif %}</header>
-  <article class="card phone-card">
-    <div class="phone-rows">
-      <div class="phone-row"><span>{{ fig.zakatable_wealth.label }}</span><b>{{ a.zakatable_wealth|money }}</b></div>
-      <div class="phone-row"><span>{{ fig.nisab.label }}{% if a.nisab_source == 'gold' %}<small>{{ '85 g of 24K gold at the price of {date}'|tr(locale, date=a.nisab_date) }}</small>{% elif a.nisab_source == 'silver' %}<small>{{ '595 g of silver at the price of {date}'|tr(locale, date=a.nisab_date) }}</small>{% elif a.nisab_source == 'lower' %}<small>{{ 'The lower of gold and silver, {date}'|tr(locale, date=a.nisab_date) }}</small>{% elif a.nisab_source == 'typed' %}<small>{{ 'The nisab you typed on {date}'|tr(locale, date=a.nisab_date) }}</small>{% endif %}</span><b>{% if a.nisab is not none %}{{ a.nisab|money }}{% else %}—{% endif %}</b></div>
-      {# The lead is Zakat due until a zakat day is set; then it is Still to pay and Zakat due is a working row. #}
-      {% if a.zakat_day %}<div class="phone-row"><span>{{ fig.zakat_due.label }}</span><b>{% if a.zakat_due is not none %}{{ a.zakat_due|money }}{% else %}—{% endif %}</b></div>{% endif %}
-      {% if a.zakat_day %}<div class="phone-row"><span>{{ fig.zakat_paid.label }}<small>{{ a.previous_day }} {{ 'to'|tr(locale) }} {{ a.zakat_day }}</small></span><b>{{ a.paid|money }}</b></div>{% endif %}
-    </div>
-    {% if a.unavailable_reason %}<p class="phone-note">{{ a.unavailable_reason|tr(locale) }}</p>{% endif %}
-    {% if a.zakat_day %}<p class="phone-note">{{ 'The next is 354 days later.'|tr(locale) }} {{ tip('It follows the lunar year, so it comes about 11 days earlier each year.'|tr(locale)) }}</p>{% endif %}
-  </article>
+{# Whether zakat is due at all: what you own against the nisab, one bar. #}
+<section class="phone-section" aria-labelledby="zakat-yours-head"><h2 id="zakat-yours-head">{{ 'Do you reach the nisab?'|tr(locale) }}</h2>
+  <p class="phone-note">{{ 'Zakat is due only when your zakatable wealth reaches this line.'|tr(locale) }}</p>
+  {% if nisab_meter %}<span class="row-meter" aria-hidden="true"><i style="width:{{ '%.1f'|format(nisab_meter.width) }}%"></i></span>{% endif %}
+  <div class="phone-wells"><span class="phone-well"><span>{{ fig.zakatable_wealth.label }}</span><b class="fig">{{ a.zakatable_wealth|money }}</b></span><span class="phone-well"><span>{{ fig.nisab.label }}</span><b class="fig">{% if a.nisab is not none %}{{ a.nisab|money }}{% else %}—{% endif %}</b></span></div>
+  <p class="phone-note nisab-source">{% if a.nisab_source == 'gold' %}{{ '85 g of 24K gold at the price of {date}'|tr(locale, date=a.nisab_date) }}{% elif a.nisab_source == 'silver' %}{{ '595 g of silver at the price of {date}'|tr(locale, date=a.nisab_date) }}{% elif a.nisab_source == 'lower' %}{{ 'The lower of gold and silver, {date}'|tr(locale, date=a.nisab_date) }}{% elif a.nisab_source == 'typed' %}{{ 'The nisab you typed on {date}'|tr(locale, date=a.nisab_date) }}{% endif %}</p>
 </section>
 
-<section class="phone-section" aria-labelledby="zakat-counts-head">
-  <header class="phone-section-head"><h2 id="zakat-counts-head">{{ 'What counts'|tr(locale) }}</h2></header>
-  <article class="card phone-card"><div class="phone-rows">
+{% set ICONS = {'cash': ('bank', 'info'), 'deposits': ('lock', 'good'), 'shares': ('invest', 'good'), 'gold': ('spark', 'good'), 'worn': ('spark', 'plain'), 'gameya_paid': ('people', 'good'), 'debts': ('bill', 'bad'), 'gameya_due': ('people', 'bad')} %}
+<section class="phone-section" aria-labelledby="zakat-counts-head">{{ section_head('zakat-counts-head', 'What counts'|tr(locale), '', 'shield') }}
+  <div class="phone-rows">
     {# IV-11Y (r56 F3): a part with nothing in it is left out. #}
-    {% for line in a.lines if line.amount %}
-    <div class="phone-row"><span>{{ line.label|tr(locale) }}{% if not line.counted %}<small>{{ ('Not taken off. Turn it on behind the gear.' if line.minus else 'Not counted. Turn it on behind the gear.')|tr(locale) }}</small>{% endif %}</span>
+    {% for line in a.lines if line.amount %}{% set icon = ICONS.get(line.key, ('question', 'plain')) %}
+    <div class="phone-row">{{ row_icon(icon[0], icon[1] if line.counted else 'plain') }}<span>{{ line.label|tr(locale) }}{% if not line.counted %}<small>{{ ('Not taken off. Turn it on behind the gear.' if line.minus else 'Not counted. Turn it on behind the gear.')|tr(locale) }}</small>{% endif %}</span>
       <b class="{{ 'muted' if not line.counted }}">{% if line.minus and line.counted %}{{ (0 - line.amount)|money }}{% else %}{{ line.amount|money }}{% endif %}</b></div>
     {% endfor %}
-  </div></article>
+  </div>
 </section>
+{% if a.zakat_day %}
+<section class="phone-section" aria-labelledby="zakat-year-head"><header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true">{{ mark('calendar') }}</span><span class="phone-head-text"><h2 id="zakat-year-head">{{ 'Your zakat year'|tr(locale) }}</h2><small>{{ 'Next zakat day: {date}'|tr(locale, date=a.zakat_day) }} {{ tip('It follows the lunar year, so it comes about 11 days earlier each year.'|tr(locale)) }}</small></span></header>
+  <div class="phone-rows">
+    <div class="phone-row">{{ row_icon('bill', 'plain') }}<span>{{ fig.zakat_due.label }}</span><b>{% if a.zakat_due is not none %}{{ a.zakat_due|money }}{% else %}—{% endif %}</b></div>
+    <div class="phone-row">{{ row_icon('check', 'good') }}<span>{{ fig.zakat_paid.label }}<small>{{ a.previous_day }} {{ 'to'|tr(locale) }} {{ a.zakat_day }}</small></span><b>{{ a.paid|money }}</b></div>
+  </div>
+  {% if payment_link %}<a class="btn phone-save" href="{{ payment_link }}" data-popup-open>{{ 'Record payment'|tr(locale) }}</a>{% endif %}
+</section>
+{% elif payment_link %}<a class="btn phone-save" href="{{ payment_link }}" data-popup-open>{{ 'Record payment'|tr(locale) }}</a>
+{% endif %}
 {% if not a.zakat_day %}
 <section class="phone-section" aria-labelledby="zakat-day-head">
   <header class="phone-section-head"><h2 id="zakat-day-head">{{ 'Your zakat day'|tr(locale) }}</h2></header>

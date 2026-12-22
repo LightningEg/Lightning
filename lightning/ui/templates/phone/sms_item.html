@@ -2,7 +2,7 @@
    category; the account of a card not seen before; is it an entry you already have; where a transfer went) and one
    Primary that saves it and opens the next. Show message and Not a payment stay quiet under it. What a message asks and
    how it is saved are lightning/ui/sms_queue.py's. #}
-{% extends "base.html" %}
+{% extends "base.html" %}{% set hide_global_error = true %}{# the page prints it itself, once #}
 {% from "partials/macros.html" import category_options %}
 {% block title %}{{ 'From SMS'|tr(locale) }}{% endblock %}
 {% block phone_back %}<a class="phone-back" href="/sms"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'From SMS'|tr(locale) }}</span></a>{% endblock %}

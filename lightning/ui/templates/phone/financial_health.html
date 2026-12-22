@@ -1,7 +1,7 @@
 {# Financial health on the phone (3AY17): how many figures are within your limits leads, what needs you as rows, then
    every figure against its limit (a row; its sheet holds the numbers), then the savings rate over time. The presenter
    (phone/presenters/health.py) adds the investing rate to Saving. #}
-{% extends "base.html" %}
+{% extends "base.html" %}{% set hide_global_error = true %}{# the page prints it itself, once #}
 {% from 'partials/charts.html' import sparkline, marked_spark with context %}
 {% from "phone/partials/sheet.html" import sheet with context %}
 {% block title %}{{ 'Financial health'|tr(locale) }}{% endblock %}

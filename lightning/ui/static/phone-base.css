@@ -1667,6 +1667,7 @@ html[dir="rtl"] td[dir="ltr"], html[dir="rtl"] li.code { text-align: right; }
 .holding-link:hover, .overview-static-row:hover { text-decoration:none; }
 .dot, .wealth-dot { background:var(--azure); }
 .iso-date-control { grid-template-columns:minmax(0,1fr); }
+.fx-chart, .fx-currency { margin-top: 16px; }
 .inst-tile { display:inline-flex; align-items:center; justify-content:center; flex:none; width:20px; height:20px; border-radius:6px; background:var(--track); color:var(--ink-2); font:700 9px/1 var(--body); letter-spacing:0; overflow:hidden; vertical-align:middle; }
 .inst-tile img { width:100%; height:100%; object-fit:contain; }
 .inst-tile svg { width:66%; height:66%; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }

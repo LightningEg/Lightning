@@ -1,6 +1,6 @@
 """IV-12Q (r32 U2-U5): the unfinished pages of Budget and Cash planning get the page pattern.
 
-12Q2: Compare scenarios and Forecast inputs light the Plan tab; scenarios draws the plan and the change as two lines
+12Q2: What if? and Forecast inputs light the Plan tab; scenarios draws the plan and the change as two lines
 with the lowest month marked; inputs is one row per account or currency with one action.
 12Q3: Change limit says what was spent with a bar; Fill opened without a source (Fill this month, Give it a job) opens
 on a source that has rows; an empty source or carryover says what to do next."""

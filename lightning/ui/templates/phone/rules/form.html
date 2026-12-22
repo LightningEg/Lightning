@@ -1,5 +1,5 @@
 {# A rule on the phone (3AY17): When, then Then, one column; Split in a sheet; Save full width. #}
-{% extends "base.html" %}
+{% extends "base.html" %}{% set hide_global_error = true %}{# the page prints it itself, once #}
 {% from "partials/macros.html" import category_options %}
 {% block title %}{{ ('Edit rule' if rule else 'Add rule')|tr(locale) }} · Settings{% endblock %}
 {% block heading %}<h1>{{ ('Edit rule' if rule else 'Add a rule')|tr(locale) }}</h1><p class="phone-note">{{ "When a transaction fits, the rule files it. Imports still wait for your review."|tr(locale) }}</p>{% endblock %}
