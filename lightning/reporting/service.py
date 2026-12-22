@@ -435,7 +435,8 @@ class ReportingService:
 
     def owned_spendable_cash_by_account(self, as_of: date | str) -> list[dict]:
         """The accounts behind Owned spendable cash, the mirror of owned_cash_kept_apart_by_account: their values
-        add up to owned_spendable_cash (phone Home's Cash and banks lists them)."""
+        add up to owned_spendable_cash (phone Home's Cash and banks lists them). ``in_account`` is the whole balance
+        and ``held`` the part of it that belongs to others, so a screen can say why the two differ."""
         day = self._day(as_of)
         brokerage = {row["id"]: row["value"] or ZERO for row in self._owned_brokerage_cash_by_account(day)}
         rows = []
@@ -449,7 +450,8 @@ class ReportingService:
             else:
                 continue
             if value:
-                rows.append({"account": account, "value": value})
+                whole = self.account_value(account.id, day) if account.account_type != AccountType.BROKERAGE else value
+                rows.append({"account": account, "value": value, "in_account": whole, "held": whole - value})
         return rows
 
     def owned_spendable_cash(self, as_of: date | str) -> Decimal:
