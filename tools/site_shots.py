@@ -243,7 +243,7 @@ def pair_set() -> None:
                 pcp.locator("form[action='/profiles/borrowed'] button.button-primary").click()
                 show(pcp, pc.origin + "/?period=ytd", wait=800)  # within 5 s: the device line is a toast today
                 save(pcp.screenshot(), "sync-pc")
-                show(ph, phone.origin + "/?period=ytd", wait=800)
+                show(ph, phone.origin + "/", wait=800)  # Home, not the Report page
                 save(ph.screenshot(), "sync-phone")
                 b.close()
         finally:
