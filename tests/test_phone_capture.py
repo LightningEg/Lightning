@@ -151,7 +151,7 @@ def test_the_add_sheet_is_amount_first_with_chips_and_no_card(month):
     sheet = phone.get(f"/accounts/{accounts['cib'].id}/transaction/new").text
     assert 'inputmode="decimal"' in sheet and 'placeholder="0"' in sheet and "autofocus" in sheet
     assert " card " not in sheet.split('class="app-popup-content phone-entry')[1].split("</section>")[0]  # no card inside the sheet
-    assert 'class="phone-save-bar"' in sheet and sheet.count('class="btn primary phone-save"') == 1     # one Primary, pinned
+    assert 'class="phone-save-bar"' in sheet and sheet.count('type="submit" class="btn primary phone-save"') == 1     # one Save, pinned (Pays back has its own sheet)
     assert 'data-account-chip' in sheet and 'data-sms-paste' in sheet and 'type="date"' in sheet
     out_group = re.search(r'data-chip-kind="out"[^>]*>(.*?)</span>', sheet, re.S).group(1)
     chips = re.findall(r'data-category="(\d+)"[^>]*>([^<]+)<', out_group)

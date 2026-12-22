@@ -238,6 +238,13 @@ class Mohab:
         self.b.open(f"/transactions/{self.transaction_id(account, party)}")
         return self.b.submit({}, button="Delete")
 
+    def link_money_back(self):
+        """Work paid the Uber ride back: Reimbursements offers the pair, he makes the claim and links it."""
+        self.b.open("/reimbursements")
+        self.notes["repayment_review"] = self.b.click("Review pair")
+        self.notes["claim_made"] = self.b.submit(button="Create claim")
+        self.notes["claim_linked"] = self.b.submit(button="Confirm pair")
+
     def fix_amount(self, account: str, party: str, amount: str) -> Screen:
         """Edit the row in place: the register turns it into a form; change the amount and save."""
         txn = self.transaction_id(account, party)
@@ -653,11 +660,7 @@ def _the_rest_of_lightning(o: Mohab) -> None:
     view of everything tagged #eid, the investing mix he aims for, and 5,000 paid early against the phone."""
     o.on("2027-09-30")
     b = o.b
-    claims = b.open("/reimbursements")
-    o.notes["repayment_review"] = b.click("Review pair")
-    o.notes["claim_made"] = b.submit(button="Create claim")
-    o.notes["claim_linked"] = b.submit(button="Confirm pair")
-    o.notes["claims_page"] = claims
+    o.link_money_back()
 
     b.go("Cash wallet")
     found = b.open(f"{b.page.path.split('?')[0]}?tag=eid")

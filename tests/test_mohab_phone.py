@@ -31,7 +31,6 @@ DETOURS = {
     "Change the plan": ("Edit plan",),
     "Edit": ("Change the amount set aside",),                      # Reserves prints the fund's amount once, on its meter (IV-11T)
     "Add rule": ("Add a rule",),                                   # the button under the list, not a corner link (IV-11AM2)
-    "Review pair": ("Check",),                                     # Reimbursements › Is this a refund? (IV-11AM3)
     "Upcoming": ("Calendar",),
     "Limits": ("Money", "Financial health"),                       # Reserves joined the Plan slot; Financial health stays on Money (IV-11M6)                                     # Plan › Coming up's Before payday card: Calendar (IV-11M6)                             # Budget's track: Categories, Spending, Edit plan (IV-11M5)
     "Accounts": ("Money", "accounts"),                             # Money's Accounts card: All n accounts (IV-11H, IV-11M7)
@@ -71,7 +70,6 @@ TODO_SEE_ALL = "To do: See all"
 MOVED = {"Accounts", "Cash planning", "Investments", "Financial health", "Health", "Spending", "Currencies", "Settings"}
 # The phone's Choose period sheet (phone overhaul 2026-10-22) names the PC's period buttons in words.
 BUTTONS = {"Adjust balance": "Compare",   # IV-11AL4: nothing is adjusted by the first press
-           "Create claim": "Save", "Confirm pair": "Yes, link it",   # Reimbursements in plain words (IV-11AM3)
            "Custom": "Apply", "This year": "Year to date", "Monthly": "This month", "Search": None}  # the phone's Search is live: no button, Enter sends it (3AN6)
 
 
@@ -219,6 +217,12 @@ class PhoneMohab(Mohab):
                 return re.search(r"/transactions/(\d+)", href).group(1)
         raise AssertionError(f"No row for {party} in {account}")
 
+    def link_money_back(self):
+        """Reimbursements › Link money back: Choose opens the category's unpaid expenses, the likely one ticked; Save (NF-12AT)."""
+        self.b.open("/reimbursements")
+        self.notes["repayment_review"] = self.b.click("Choose")
+        self.notes["claim_linked"] = self.b.submit(button="Save")
+
     def fix_amount(self, account, party, amount):
         """Tap the row; change the amount in its sheet."""
         self.b.open(f"/transactions/{self.transaction_id(account, party)}/edit-popup?return_to=/")
@@ -256,6 +260,12 @@ def test_a_refund_and_a_typed_budget_limit_work_on_the_phone(mohab):
     assert mohab.answers["refund"].screen.path.startswith("/birdview/expenses")
     # He typed the loans limit beside the category on the phone's Budget (Mohab.plan_category).
     assert mohab.b.client.get("/budget?month=2027-04").status_code == 200
+
+
+def test_money_back_is_linked_to_the_expense_it_pays_back(mohab):
+    assert mohab.notes["repayment_review"].shows("Transportation, not paid back", "Uber")
+    linked = mohab.notes["claim_linked"]
+    assert linked.path.startswith("/reimbursements") and linked.shows("Paid back", "Uber")
 
 
 def test_several_rows_get_one_category_together(mohab):

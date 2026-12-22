@@ -272,7 +272,7 @@ def test_income_in_an_expense_category_links_what_it_pays_back_in_the_same_save(
     assert "Link Uber, 524" in choices(amount="524", pays_back=uber)
     assert "Link 2 expenses, 560" in choices(amount="560", pays_back=[uber, bus])
     assert "data-pays-choices" not in choices(date="not a date")
-    assert "data-pays-choices" not in choices(category_id=c.categories.get_by_code("INC.SALARY").id)
+    assert "data-pays-choices" not in choices(category_id=c.categories.get_by_code("INC.UNACCOUNTED").id)
     url = f"/accounts/{bank}/transaction/new"
     form = phone.get(url, params={"kind": "in"}).text
     assert 'data-pays-back="/paybacks/choices" hidden' in form                    # without the script the row stays away
