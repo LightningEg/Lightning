@@ -311,6 +311,8 @@ class DepositService:
         lockup = parse_date(lockup_end_date, "lockup_end_date")
         start = parse_date(terms.start_date)
         maturity = _maturity_date(start, maturity_date, term_years)
+        if maturity <= start:
+            raise ValidationError("Maturity must be after the purchase date.", "maturity_date")
         if not start <= lockup <= maturity:
             raise ValidationError("Earliest withdrawal must be between purchase and maturity.",
                                   "lockup_end_date")

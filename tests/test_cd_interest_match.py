@@ -128,3 +128,19 @@ def test_a_new_rate_reaches_the_payouts_already_matched(c, setup):
     assert owed() == [("2026-10-01", 0), ("2026-11-01", 0), ("2026-12-01", 0)]
     c.deposit_receipts.remove(cid, "2026-12-01", nbe[2].id)
     assert owed()[-1] == ("2026-12-01", Decimal("916.67"))
+
+
+def test_a_deleted_certificate_leaves_its_list_and_maturity_stays_after_the_purchase(c, setup):
+    accounts, _, certificate, _, _ = _scenario(c, setup)
+    cd, terms = accounts["cd"].id, certificate.terms
+    client = TestClient(create_app(c), follow_redirects=False)
+    form = {"name": terms.name, "lockup_end_date": "2026-09-01", "maturity_date": "2026-09-01", "annual_rate": "22",
+            "interest_method": "SIMPLE", "payout_frequency": "MONTHLY", "compounding_frequency": "MONTHLY",
+            "destination_account_id": str(accounts["cib"].id), "term_years": ""}
+    refused = client.post(f"/deposits/{cd}/certificates/{terms.id}/terms", data=form)
+    assert refused.status_code == 400 and "Maturity must be after the purchase date" in refused.text
+
+    c.transactions.void(terms.purchase_transaction_id)
+    assert c.deposits.list_certificates(cd) == [] and "Redeemed" not in client.get(f"/deposits/{cd}").text
+    c.transactions.restore(terms.purchase_transaction_id)
+    assert [x.terms.id for x in c.deposits.list_certificates(cd)] == [terms.id]

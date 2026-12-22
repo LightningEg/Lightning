@@ -149,13 +149,16 @@ class DepositRepository:
 
     @request_cached(deep=True)
     def list_certificates(self, account_id: int | None = None) -> list[Certificate]:
+        """One portfolio's certificates, or all of them. One whose purchase was deleted is not a certificate (it was
+        listed as redeemed); restoring the purchase brings it back."""
         rows = self.db.all(
             "SELECT cd.*,COALESCE((SELECT SUM(le.quantity_e6) FROM ledger_entries le "
             "JOIN transactions t ON t.id=le.transaction_id WHERE t.status='POSTED' AND le.owner_id IS NULL "
             "AND le.account_id=cd.account_id AND le.asset_id=cd.asset_id),0) AS units_e6,"
             "EXISTS(SELECT 1 FROM cd_redemptions r JOIN transactions rt ON rt.id=r.transaction_id "
             "WHERE rt.status='POSTED' AND r.certificate_id=cd.id) AS redeemed "
-            "FROM cd_certificates cd " + ("WHERE cd.account_id=? " if account_id is not None else "")
+            "FROM cd_certificates cd JOIN transactions p ON p.id=cd.purchase_transaction_id AND p.status='POSTED' "
+            + ("WHERE cd.account_id=? " if account_id is not None else "")
             + "ORDER BY cd.maturity_date,cd.id", (account_id,) if account_id is not None else (),
         )
         return [self._certificate(row) for row in rows]
