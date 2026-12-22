@@ -22,6 +22,22 @@
       add(ar[n] + " و" + arabicTens[i], base + n);
     }
   });
+  // How the same numbers are also said or written down by a recognizer: "ثلاثة وثمانين", "ميت جنيه", "ربعميت".
+  const spelt = {"ثلاثه":3, "ثمانيه":8, "اثنين":2, "اثنان":2, "تمانيا":8};
+  const speltTens = {"ثلاثين":30, "ثمانين":80};
+  for (const [word, n] of Object.entries(spelt)) add(word, n);
+  for (const [word, n] of Object.entries(speltTens)) add(word, n);
+  const units = [...ar.slice(1, 10).map((word, i) => [word, i + 1]), ...Object.entries(spelt)];
+  const allTens = [...arabicTens.map((word, i) => [word, (i + 2) * 10]), ...Object.entries(speltTens)];
+  for (const [unit, n] of units) for (const [ten, base] of allTens) add(unit + " و" + ten, base + n);
+  for (const [stem, n] of [["م",1],["تلتم",3],["تلاتم",3],["ثلاثم",3],["ربعم",4],["اربعم",4],["خمسم",5],["ستم",6],
+    ["سبعم",7],["تمنم",8],["تمانم",8],["ثمانم",8],["تسعم",9]]) {
+    for (const end of ["يه", "يت", "ئه", "ائه"]) add(stem + end, n * 100);
+  }
+  for (const word of ["متين", "ميتين", "مئتين"]) add(word, 200);
+  for (const [short, n] of [["تلات",3],["تلت",3],["ثلاث",3],["اربع",4],["خمس",5],["ست",6],["سبع",7],["تمن",8],["تمان",8],["ثمان",8],["تسع",9],["عشر",10]]) {
+    for (const many of ["تلاف", "الاف", "ت الاف"]) add(short + " " + many, n * 1000);
+  }
   for (const [word, n] of [["ميه",100],["مئه",100],["مائه",100],["ميتين",200],["مئتين",200],
     ["تلتميه",300],["تلاتميه",300],["ربعمية",400],["خمسمية",500],["ستمية",600],
     ["سبعمية",700],["تمنمية",800],["تسعمية",900],["الف",1000],["الفين",2000]]) add(word,n);
@@ -42,6 +58,8 @@
     return null;
   }
 
+  const thousand = new Set(["thousand", "الف", "الاف", "تلاف"]);
+
   function amounts(words) {
     const parts = words.replace(/([a-z])-(?=[a-z])/g, "$1 ").split(/\s+/);
     const found = [];
@@ -49,6 +67,11 @@
       const token = parts[i].replace(/^و(?=\d)/, "");
       if (/^\d[\d,.]*$/.test(token)) {
         const valid = /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(token);
+        if (/^\d{1,3}$/.test(token) && thousand.has(parts[i + 1])) {  // "3 thousand", "٣ آلاف"
+          found.push(String(Number(token) * 1000));
+          i += 2;
+          continue;
+        }
         found.push(valid ? token.replace(/,/g, "") : "");
         i++;
         continue;
@@ -61,20 +84,50 @@
       }
       let value = head.value;
       i = head.end;
-      for (const scale of [1000, 100]) {
-        if (value < scale || value % scale !== 0) continue;
-        const tail = group(parts, i, true);
-        if (tail && tail.value > 0 && tail.value < scale) {
-          value += tail.value;
-          i = tail.end;
+      const join = scales => {
+        for (const scale of scales) {
+          if (value < scale || value % scale !== 0) continue;
+          const tail = group(parts, i, true);
+          if (tail && tail.value > 0 && tail.value < scale) {
+            value += tail.value;
+            i = tail.end;
+          }
         }
+      };
+      // "twelve thousand", "مية وخمسين ألف": the whole small number is counted in thousands, then the rest joins.
+      if (value > 0 && value < 1000) {
+        join([100]);
+        if (thousand.has(parts[i])) { value *= 1000; i++; }
       }
+      join([1000, 100]);
       found.push(String(value));
     }
     return found;
   }
 
-  const aliases = [["fuel","petrol","بنزين"],["shell","شل"],["carrefour","كارفور"],["groceries","food groceries","بقاله"],["taxi","تاكسي"]];
+  const aliases = [["fuel","petrol","بنزين"],["shell","شل"],["carrefour","كارفور"],["groceries","food groceries","بقاله"],["taxi","تاكسي"],
+    ["uber","اوبر"],["careem","كريم"],["talabat","طلبات"],["amazon","امازون"],["noon","نون"],["vodafone","فودافون"],["mcdonalds","ماكدونالدز"],
+    ["coffee","قهوه"],["pharmacy","صيدليه"],["transportation","transport","المواصلات","مواصلات"],["eating out","restaurant","المطاعم","مطعم","مطاعم"]];
+  // What people say for the categories every profile starts with. Used only when none of the person's own names matched.
+  const everyday = [
+    [["transportation","المواصلات"], "fuel petrol gas taxi uber careem metro bus microbus parking train بنزين سولار تاكسي اوبر مترو اتوبيس ميكروباص مواصلات جراج ركنه قطر"],
+    [["eating out","المطاعم"], "restaurant lunch dinner breakfast coffee cafe pizza burger مطعم غدا عشا فطار قهوه كافيه بيتزا كشري شاورما"],
+    [["food & groceries","الاكل والبقاله"], "groceries grocery supermarket food vegetables fruit بقاله سوبرماركت اكل خضار فاكهه لحمه فراخ عيش"],
+    [["utilities & bills","المرافق والفواتير"], "electricity water internet phone bill كهربا كهرباء مياه نت انترنت غاز فاتوره"],
+    [["housing & rent","السكن والايجار"], "rent ايجار"],
+    [["shopping","التسوق"], "clothes shoes هدوم لبس جزمه"],
+    [["entertainment","الترفيه"], "cinema movie سينما فيلم"]
+  ].map(([names, words]) => [names.map(normalize), new Set(words.split(" ").map(normalize))]);
+  function usualCategory(words, categories) {
+    const said = new Set(words.split(" ").flatMap(word => [word, word.replace(/^(?:وال|بال|لل|ال|ب|ل|و)(?=.{3})/, "")]));
+    const found = everyday.filter(([, spoken]) => [...said].some(word => spoken.has(word)));
+    if (found.length !== 1) return [];
+    const named = categories.filter(option => found[0][0].includes(normalize(option.label)));
+    const work = ["work", "عمل", "شغل", "الشغل"].some(word => said.has(word));
+    const group = named.filter(option => (work ? ["work", "عمل"] : ["personal", "شخصي"]).includes(normalize(option.group || "")));
+    return group.length === 1 ? group : named;
+  }
+
   function nameIndex(options) {
     return options.map(option => {
       const name = normalize(option.label);
@@ -135,9 +188,9 @@
       () => daysAgo(2));
     words = words.replace(/(?:^| )(?:(\d{1,3}) days? ago|من (\d{1,3}) (?:ايام|يوم))(?= |$)/g,
       (_, en, ar) => daysAgo(Number(en || ar)));
-    words = words.replace(/(?:^| )(yesterday|امبارح|مبارح|البارح|today|النهارده|النهاردا)(?= |$)/g, (_, word) => {
+    words = words.replace(/(?:^| )(yesterday|امبارح|مبارح|البارح|امس|today|النهارده|النهاردا|انهارده|اليوم)(?= |$)/g, (_, word) => {
       const date = new Date(today + "T12:00:00Z");
-      if (!["today", "النهارده", "النهاردا"].includes(word)) date.setUTCDate(date.getUTCDate() - 1);
+      if (!["today", "النهارده", "النهاردا", "انهارده", "اليوم"].includes(word)) date.setUTCDate(date.getUTCDate() - 1);
       days.add(date.toISOString().slice(0, 10));
       return " ";
     });
@@ -157,7 +210,7 @@
     const tokens = normalized.split(" ");
     const date = readDate(normalized, today);
     let words = date.words;
-    const cats = matches(words, categoryNames);
+    let cats = matches(words, categoryNames);
     const parties = matches(words, payeeNames);
     // Strip matched names and their aliases before looking for prices (for example, "Studio 54").
     for (const option of [...cats, ...parties]) {
@@ -188,6 +241,7 @@
     const unknownFraction = !explicitTotal && !half && tokens.some(word => ["ونص", "نص", "نصف", "half"].includes(word));
     const payee = parties.length === 1 ? parties[0] : null;
     const history = categories.filter(o => payee?.history?.includes(o.value));
+    if (!cats.length && !history.length && !payee?.defaultCategory && !payee?.category) cats = usualCategory(date.words, categories);
     let category = "";
     if (cats.length === 1) category = cats[0].value;
     else if (!cats.length && payee) category = payee.defaultCategory || (history.length < 2 && payee.category) || "";
