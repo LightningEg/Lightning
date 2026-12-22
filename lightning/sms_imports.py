@@ -84,12 +84,33 @@ def financial_sender(sender: str) -> bool:
     return bool(sender and sender.isascii() and sender.upper() in FINANCIAL_SENDERS)
 
 
+# A bank's own warning at the end of a payment message: "Never share your OTP", "لا تشارك الرقم السري مع أحد".
+_ADVICE = re.compile(r"(?:^|(?<=[.!,،؛;]))\s*(?:please\s+|برجاء\s+)?(?:never|do not|don't|لا ?(?:تشارك|تفصح|تعطي?|ترسل)|عدم ?(?:مشاركة|الإفصاح))"
+                     r"\b[^.!؛;\d]*(?:[.!؛;]|$)", re.IGNORECASE)
+_DONE = re.compile(r"\bcard\b.{0,40}?\bwas\s+(?:charged|used\s+for|debited)|تم\s*(?:سحب|خصم|شراء|إضافة|اضافة|تنفيذ)", re.IGNORECASE)
+_SHOP_SITE = re.compile(r"(?:(?<=\bat )|(?<=\bin )|(?<=عند )|(?<=لدى ))www\.", re.IGNORECASE)
+
+
+def _payment_part(flat: str) -> str:
+    """A payment that already happened, without the bank's warning after it and with a shop's "www." read as its name.
+    A message that could still carry a code comes back whole: a number nothing explains, or no finished payment."""
+    if not _DONE.search(flat):
+        return flat
+    kept = " ".join(_ADVICE.sub(" ", flat).split())
+    plain = re.sub(r"\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?|\d{1,2}:\d{2}|" + _ANY_MONEY.replace("(?P<c1>", "(?:").replace("(?P<n1>", "(?:")
+                   .replace("(?P<n2>", "(?:").replace("(?P<c2>", "(?:") + "|" + _ENDING
+                   + r"|(?:ending|no\.?)\s*(?:with|in)?\s*[*xX•]*\s*\d{4}|[*xX•]+\s*\d{4}|" + "|".join(BANK_PHONES), " ",
+                   kept.translate(_DIGITS), flags=re.IGNORECASE)
+    return flat if re.search(r"\d{4,}", plain) else _SHOP_SITE.sub("", kept)
+
+
 def excluded_sms(text: str) -> bool:
     # Check the whole message before any truncation. Ignore Arabic diacritics and formatting controls.
     if not text or len(text) > MAX_TEXT:
         return True
     normalized = re.sub(r"[ـ\u064b-\u065f\u200b-\u200f\u202a-\u202e\ufeff]", "", text)
-    return bool(_IGNORE.search(" ".join(normalized.split())) or is_offer(normalized))
+    checked = _payment_part(" ".join(normalized.split()))
+    return bool(_IGNORE.search(checked) or is_offer(checked))
 
 
 @dataclass(frozen=True)
