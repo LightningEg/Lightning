@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ view.name }} summary{% endblock %}
-{% block heading %}<h1>{{ view.name }}</h1><p>{{ report.date_from }} – {{ report.date_to }}</p>{% endblock %}
+{% block heading %}<h1>{{ view.name }}</h1><p>{% if all_time %}{{ 'All time'|tr(locale) }}{% else %}{{ report.date_from }} – {{ report.date_to }}{% endif %}</p>{% endblock %}
 {% block content %}
 <section class="card">
   <h2>Summary</h2>

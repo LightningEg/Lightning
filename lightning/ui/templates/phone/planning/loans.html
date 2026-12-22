@@ -48,5 +48,5 @@
   {% set row %}<span>{{ 'How your debt compares'|tr(locale) }}</span><span class="phone-chevron" aria-hidden="true">{{ chevron() }}</span>{% endset %}
   {% call sheet('How your debt compares'|tr(locale), row) %}<div class="phone-rows" data-loan-ratios>{% for s in debt_tiles %}<a class="phone-row" href="{{ s.href }}"><span>{{ s.label }}{% if s.sub %}<small>{{ s.sub }}</small>{% endif %}</span><b>{{ rate(s.value) ~ '%' if s.value is not none else (s.empty or '—') }}</b></a>{% endfor %}</div>{% endcall %}
 </div>{% endif %}
-<div class="phone-two-actions"><a class="btn" data-popup-open href="/plan/purchases/new">{{ 'Bought in instalments'|tr(locale) }}</a><a class="btn primary" data-popup-open href="/plan/items/new?kind=LOAN">{{ 'Add loan'|tr(locale) }}</a></div>
+<div class="phone-two-actions is-fitted"><a class="btn" data-popup-open href="/plan/purchases/new">{{ 'Bought in instalments'|tr(locale) }}</a><a class="btn primary" data-popup-open href="/plan/items/new?kind=LOAN">{{ 'Add loan'|tr(locale) }}</a></div>
 {% endblock %}

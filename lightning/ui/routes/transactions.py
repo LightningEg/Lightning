@@ -369,6 +369,7 @@ async def saved_register_view_report(request: Request, view_id: int):
     except LightningError as exc:
         return redirect("/transactions", exc.message)
     return render(request, "saved_view_report.html", view=view, report=report,
+                  all_time=(report["date_from"], report["date_to"]) == (FAR_PAST, FAR_FUTURE),
                   export_url=f"/exports/views/{view_id}" + (f"?account_id={scope}" if scope else ""),
                   register_url=f"/accounts/{scope}" if scope else "/transactions")
 

@@ -119,7 +119,7 @@ In Arabic, layout and text mirror, but each complete amount remains **left-to-ri
 - [ ] Every screen in the roster captured on PC/phone, English/Arabic and every requested mode; long labels and large balances remain readable.
 - [ ] Arabic layout/text mirror while complete amounts remain LTR, with existing digits, signs, separators, precision and currency labels preserved.
 - [ ] Switching preserves scroll, current page, open dialog and an unsaved form. Reload and a fresh launch restore the theme before content paints.
-- [ ] Invalid/stale saved ID returns to default. Blocked storage still allows a session switch. Reset means selecting Lightning default.
+- [ ] Invalid/stale saved ID returns to default. Blocked storage still allows a session switch. Reset means selecting Original.
 - [ ] Keyboard, screen reader labels, forced colours and reduced motion checked; every motion stops on a still frame under reduced motion.
 - [ ] Windows WebView2 and Android wrapper checked on devices, offline after installation.
 - [ ] Creator licence and maintainer review recorded. Preview status does not authorize marketplace sale.
