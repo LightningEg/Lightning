@@ -80,6 +80,7 @@ class CategoryService:
             raise NotFoundError(f"Category {code} not found.")
         return found
 
+    @request_cached  # a list of entries asks for the same few names thousands of times
     def display_name(self, category_id: int) -> str:
         """Names only, for screens: 'Personal › Food & Groceries' (the Expenses/Income root is implied)."""
         names, current = [], self.get(category_id)
