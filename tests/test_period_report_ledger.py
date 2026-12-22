@@ -1,4 +1,6 @@
 """Reopen the period report after historical changes and check its numbers against postings."""
+import html
+import re
 from decimal import Decimal
 
 import pytest
@@ -22,7 +24,9 @@ def phone(c, monkeypatch):
 def report(phone, start, end):
     page = phone.get("/money/report", params={"period": "custom", "date_from": start, "date_to": end})
     assert page.status_code == 200
-    return page.context["screen"], visible_text(page.text)
+    # What a "?" opens is on the page too: the account and the day a missing rate belongs to (IV-11AM1).
+    tips = html.unescape(" ".join(re.findall(r'data-tip="([^"]*)"', page.text)))
+    return page.context["screen"], visible_text(page.text) + " " + tips
 
 
 def test_first_day_month_boundary_and_ownership(c, phone):
@@ -145,7 +149,7 @@ def test_foreign_holding_with_expired_rate_explains_unavailable_return(c, phone)
     s, page = report(phone, "2026-10-01", "2026-10-01")
     assert s.change is None and s.investing_result is None
     assert (s.money_in, s.money_out) == (0, 0)
-    assert "Investing result" in page and "the result is unavailable" in page and "USD/EGP rate" in page
+    assert "Investing result Add the dollar rate —" in page and "USD/EGP rate" in page and "Dollar broker" in page
 
 
 def test_month_only_bookmarks_and_current_partial_month(phone):
