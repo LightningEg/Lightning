@@ -203,7 +203,7 @@ def test_voice_tap_recovery_and_late_result(phone):
 
     def tap():
         link = mic.get_attribute("href")
-        assert link.startswith("lightning-voice://record?id=") and link.endswith("&lang=ar-EG")
+        assert link.startswith("/_voice/record?id=") and link.endswith("&lang=ar-EG")
         mic.tap()
         assert "Starting" in status.inner_text()
         return link.split("id=")[1].split("&")[0]
@@ -215,7 +215,7 @@ def test_voice_tap_recovery_and_late_result(phone):
     mic.tap()
     page.evaluate("id => lightningVoiceResult(id, '999', '')", cancelled)
     assert page.input_value("#popup-amount") == ""
-    assert page.evaluate("window.cancelledVoice") == "lightning-voice://cancel?id=" + cancelled
+    assert page.evaluate("window.cancelledVoice") == host.origin + "/_voice/cancel?id=" + cancelled
     assert mic.inner_text() == "Speak expense"
     second = tap()
     assert first != second
@@ -228,21 +228,21 @@ def test_voice_tap_recovery_and_late_result(phone):
     assert page.input_value("#popup-amount") == ""
     page.clock.fast_forward(33000)
     assert "timed out" in status.inner_text()
-    for reason, message in [("permission", "microphone"), ("language", "language"),
+    for reason, message in [("tap", "again"), ("permission", "microphone"), ("language", "language"),
                             ("audio", "recording"), ("busy", "busy"), ("unavailable", "settings")]:
         page.evaluate("([id, reason]) => lightningVoiceResult(id, '', reason)", [tap(), reason])
         assert message in status.inner_text()
     discarded = tap()
     page.evaluate("id => lightningVoiceState(id, 'listening')", discarded)
     page.get_by_role("button", name="Cancel recording").tap()
-    assert page.evaluate("window.cancelledVoice") == "lightning-voice://cancel?id=" + discarded
+    assert page.evaluate("window.cancelledVoice") == host.origin + "/_voice/cancel?id=" + discarded
     stalled = tap()
     page.evaluate("id => lightningVoiceState(id, 'processing')", stalled)
     page.clock.fast_forward(9100)
     assert "timed out" in status.inner_text()
     last = tap()
     page.evaluate("id => lightningVoiceState(id, 'listening')", last)
-    assert mic.get_attribute("href") == "lightning-voice://finish?id=" + last
+    assert mic.get_attribute("href") == "/_voice/finish?id=" + last
     mic.tap()
     page.evaluate("id => lightningVoiceState(id, 'listening')", last)
     assert "Processing" in status.inner_text()
@@ -287,3 +287,26 @@ def test_quick_add_share_and_smart_entry_wait_for_save(phone, c):
     page.locator(".phone-save-bar .phone-save").tap()
     page.wait_for_selector(".phone-flash")
     assert c.db.scalar("SELECT COUNT(*) FROM transactions") == before + 1
+
+
+def test_mic_tap_uses_local_navigation_and_preserves_draft(phone):
+    page, host = phone
+    page.goto(host.origin + "/home")
+    page.evaluate("window.lightningVoiceAvailable = true")
+    page.locator("a.phone-add").tap()
+    page.locator('[data-key="5"]').first.tap()
+    mic = page.locator("[data-voice-mic]")
+    mic.wait_for()
+    # A WebView that misses the interception returns 204. Let the actual tap navigate.
+    page.route("**/_voice/**", lambda route: route.fulfill(status=204))
+    # Simulate a WebView that drops the touch-generated compatibility click.
+    mic.evaluate("""element => element.addEventListener("touchend", e => e.preventDefault(), {passive:false})""")
+    with page.expect_request("**/_voice/record?*") as sent:
+        mic.tap()
+    assert sent.value.url.startswith(host.origin + "/_voice/record?id=")
+    assert sent.value.is_navigation_request()
+    status = page.locator("[data-voice-status]")
+    assert status.is_visible() and "Starting" in status.inner_text()
+    status.filter(has_text="timed out").wait_for(timeout=7000)
+    assert page.input_value("#popup-amount") == "5"
+    assert mic.is_visible()

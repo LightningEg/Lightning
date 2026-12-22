@@ -261,17 +261,22 @@ public final class MainActivity extends Activity {
                 }
             }
 
+            private boolean voiceCommand(Uri uri) {
+                return ours(uri) && uri.getPath() != null && uri.getPath().startsWith("/_voice/");
+            }
+
             private boolean route(WebView view, WebResourceRequest request) {
                 Uri target = request.getUrl();
-                if ("lightning-voice".equals(target.getScheme())) {
+                if (voiceCommand(target)) {
                     if (view == web && request.isForMainFrame() && view.getUrl() != null
                             && ours(Uri.parse(view.getUrl()))) {
                         String id = target.getQueryParameter("id");
                         // Closing the sheet can stop its own request. Starting always requires a fresh tap.
-                        if ("cancel".equals(target.getHost())) speech.cancel(id);
-                        else if ("finish".equals(target.getHost())) speech.finishListening(id);
-                        else if ("record".equals(target.getHost()) && request.hasGesture()) {
-                            speech.start(id, target.getQueryParameter("lang"));
+                        if ("/_voice/cancel".equals(target.getPath())) speech.cancel(id);
+                        else if ("/_voice/finish".equals(target.getPath())) speech.finishListening(id);
+                        else if ("/_voice/record".equals(target.getPath())) {
+                            if (request.hasGesture()) speech.start(id, target.getQueryParameter("lang"));
+                            else voiceResult(id, "", "tap");
                         }
                     }
                     return true;
@@ -283,6 +288,10 @@ public final class MainActivity extends Activity {
 
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                // If WebView skipped navigation handling, keep the form and let its acknowledgement timer expire.
+                if (voiceCommand(request.getUrl())) {
+                    return new WebResourceResponse("text/plain", "utf-8", 204, "No Content", null, null);
+                }
                 if (ours(request.getUrl())) return null;
                 return new WebResourceResponse("text/plain", "utf-8", 403, "Forbidden", null,
                         new ByteArrayInputStream(new byte[0]));
