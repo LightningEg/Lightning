@@ -48,7 +48,7 @@ def test_a_name_in_a_to_do_line_keeps_its_own_direction():
     """r51 F7: in Arabic a Latin name must not carry the separator to the wrong side."""
     assert templates.env.filters["isolate"]("Fitness Time Gym") == "⁨Fitness Time Gym⁩"
     todo = open("lightning/ui/templates/phone/partials/todo.html", encoding="utf-8").read()
-    assert "name=r.subject," not in todo and "<bdi>{{ r.subject|tr(locale) }}</bdi>" in todo
+    assert "name=r.subject," not in todo and "<bdi>{{ r.subject|tr(locale, currency=r.currency) }}</bdi>" in todo
 
 
 def test_compare_scenarios_has_no_pc_tabs_and_no_chart_before_a_change(mohab):

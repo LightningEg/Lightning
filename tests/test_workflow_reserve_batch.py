@@ -69,6 +69,6 @@ def test_reserve_link_rechecks_capacity_after_suggestion_was_read(c):
     assert suggestion["amount"] == Decimal("100")
 
     c.reserves.allocate(reserve["id"], "50")
-    with pytest.raises(ValidationError, match="Assign more cash"):
+    with pytest.raises(ValidationError, match="does not hold that much"):
         c.reserves.set_expense_link(reserve["id"], txn.id, suggestion["amount"])
     assert c.reserves.links_for_transaction(txn.id) == []

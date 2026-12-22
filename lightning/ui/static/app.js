@@ -38,7 +38,14 @@ const showFieldError = (field) => {
 };
 const showFormErrors = (form) => {
   const invalid = [...form.elements].filter((field) => field.willValidate && !field.checkValidity());
-  invalid.forEach(showFieldError);
+  // One message for each place: a picker is a list and the box typed in it, both empty; its own words win over the general ones.
+  const places = new Map();
+  invalid.forEach((field) => {
+    const host = field.closest(".field, label") || field.parentElement;
+    const worded = Boolean(requiredMessage[field.name]);
+    if (!places.has(host) || (worded && !places.get(host).worded)) places.set(host, { field, worded });
+  });
+  places.forEach(({ field }) => showFieldError(field));
   if (invalid.length) {
     const first = invalid[0];
     const visible = first.hidden ? first.closest(".counterparty-picker")?.querySelector('[role="combobox"]') : first;
@@ -3197,3 +3204,24 @@ document.addEventListener("click", (event) => {
     split.querySelector("[data-share-add]").focus();
   }
 });
+
+// IV-11AQ: a list ticked and saved in one press. The button appears with the first tick and says how many it saves.
+const tickSave = (form) => {
+  const count = form.querySelectorAll('.tick-list input[type="checkbox"]:checked').length;
+  const save = form.querySelector("[data-tick-save]");
+  save.hidden = !count;
+  if (count) save.textContent = JSON.parse(save.dataset.labels)[count - 1];
+};
+document.addEventListener("change", (event) => {
+  const form = event.target.closest?.("[data-tick-form]");
+  if (form) tickSave(form);
+});
+document.addEventListener("click", (event) => {
+  const form = event.target.closest?.("[data-tick-all]")?.closest("[data-tick-form]");
+  if (!form) return;
+  const boxes = [...form.querySelectorAll('.tick-list input[type="checkbox"]')];
+  const on = boxes.some((box) => !box.checked);
+  boxes.forEach((box) => { box.checked = on; });
+  tickSave(form);
+});
+window.addEventListener("pageshow", () => document.querySelectorAll("[data-tick-form]").forEach(tickSave));

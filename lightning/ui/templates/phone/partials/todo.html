@@ -11,7 +11,7 @@
       {# IV-11E, C11.1: the name, its figure, when or how many, then one verb: "Vodafone 350 · in 3 days  Pay ›". #}
       <span>{% if r.kind == 'bill' %}{% if r.late %}{{ ('{name} {amt} · 1 day late' if r.late == 1 else '{name} {amt} · {n} days late')|tr(locale, name=r.subject|isolate, amt=r.amount|money, n=r.late) }}{% elif r.days == 0 %}{{ '{name} {amt} · today'|tr(locale, name=r.subject|isolate, amt=r.amount|money) }}{% elif r.days == 1 %}{{ '{name} {amt} · tomorrow'|tr(locale, name=r.subject|isolate, amt=r.amount|money) }}{% else %}{{ '{name} {amt} · in {n} days'|tr(locale, name=r.subject|isolate, amt=r.amount|money, n=r.days) }}{% endif %}
       {%- elif r.kind == 'catch_up' %}{% if r.days is not none and r.days >= 3 %}{{ '{n} days not recorded'|tr(locale, n=r.days) }}{% else %}{{ ('1 bill long overdue' if r.count == 1 else '{n} bills long overdue')|tr(locale, n=r.count) }}{% endif %}
-      {%- else %}<bdi>{{ r.subject|tr(locale) }}</bdi>{% if r.amount is not none %} {{ r.amount|money }}{% endif %}{% if r.when %} · {{ r.when|tr(locale, n=r.count, sa=r.since) }}{% endif %}{% endif %}</span>
+      {%- else %}<bdi>{{ r.subject|tr(locale, currency=r.currency) }}</bdi>{% if r.amount is not none %} {{ r.amount|money }}{% endif %}{% if r.when %} · {{ r.when|tr(locale, n=r.count, sa=r.since) }}{% endif %}{% endif %}</span>
       <b class="phone-pill{{ ' is-strong' if r.kind == 'bill' }}">{{ r.action|tr(locale) }} {{ chevron() }}</b>
     </a>
     <form method="post" action="/todo/visibility">

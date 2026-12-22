@@ -31,10 +31,10 @@ def test_review_count_has_a_gap_and_add_has_no_pc_tabs(c, monkeypatch, locale):
                 for width in (320, 360):
                     page.set_viewport_size({"width": width, "height": 800})
                     page.goto(host.origin + "/activity")
-                    chip = page.locator('.phone-chip[href="/activity?tab=review"]')
+                    chip = page.locator('.phone-chip[href="/todo?return_to=/activity"]')
                     assert chip.locator("span").inner_text()
                     if locale == "en":
-                        assert chip.locator("span").inner_text() == "To review"
+                        assert chip.locator("span").inner_text() == "To do"
                     count_text = chip.locator("b").inner_text()
                     assert int("".join(ch for ch in count_text if ch.isdecimal())) > 0
                     page.wait_for_function("document.fonts.status === 'loaded'")

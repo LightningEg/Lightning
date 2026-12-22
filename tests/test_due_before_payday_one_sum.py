@@ -83,3 +83,45 @@ def test_every_page_shows_the_same_due_before_payday(plan):
     assert label("bills_and_loans_before_payday") in _fig(cash)  # the working's step
 
 
+def test_a_late_bill_is_in_the_sum_as_it_is_in_the_list(plan):
+    """BT-12AZ (owner, 2026-12-22): Plan's list held late bills its total left out. Safe to spend never counted them twice."""
+    c, circle = plan
+    c.planning.create(kind="BILL", name="Rent", amount="12000", frequency="MONTHLY", start_date="2026-10-01")
+    c.planning.create(kind="BILL", name="Electricity", amount="300", frequency="MONTHLY", start_date=DAY.isoformat())
+    f = c.forecaster.forecast(DAY)
+    assert f.payments_due_now_total == c.position.at(DAY).bills_due == Decimal("12300")
+    assert f.due_before_payday == Decimal("16450") and f.still_to_come_before_payday == Decimal("4150")
+    assert f.safe_to_spend == f.free_cash + sum(value for _, value in f.safe_to_spend_parts[1:])
+    from test_phone_cash_planning import _phone
+    app = create_app(c)
+    pc = TestClient(create_app(c))
+    mount_phone(app)
+    phone = TestClient(app)
+    page = _phone(c).get("/plan").text
+    listed = page.split('id="plan-next"', 1)[1].split("</section>", 1)[0]
+    assert "5 payments · 16,450" in _fig(listed)
+    rows = re.findall(r'class="phone-row phone-plan-row.*?</a>', listed, re.S)
+    amounts = [Decimal(re.search(r'class="fig">[^\d]*([\d,]+)', row).group(1).replace(",", "")) for row in rows]
+    assert sum(amounts) == f.due_before_payday, amounts
+    for text in (phone.get("/money/bills").text, pc.get("/plan").text, pc.get("/payday").text):
+        assert "16,450" in _fig(text)
+    before = _fig(pc.get("/payday").text.split('id="before-payday-h"', 1)[1].split("</section>", 1)[0])
+    assert "Rent" in before and "Electricity" in before and "Internet" in before and "Gam'eya 1,000" in before
+
+
+def test_late_is_what_the_late_list_adds_up_to_and_each_bill_shows_what_is_still_owed(plan, setup):
+    """BT-12AZ: a bill due today was called late, and a dollar bill read as pounds in the phone's Bills."""
+    c, _ = plan
+    phone_loan = c.planning.create(kind="LOAN", name="Phone", amount="12000", frequency="MONTHLY", start_date="2026-10-01",
+                             payment_count="6", principal="72000",
+                             category_id=str(c.categories.find_by_text("System categories › Loan payments").id))
+    c.planning.create(kind="BILL", name="Electricity", amount="300", frequency="MONTHLY", start_date=DAY.isoformat())
+    c.planning.record_payment(phone_loan, "2026-10-01", "2026-10-02", "2000", setup[0]["cib"].id)
+    app = create_app(c)
+    mount_phone(app)
+    phone = TestClient(app)
+    for path in ("/money/bills", "/home"):
+        text = _fig(phone.get(path).text)
+        assert "10,000 late." in text and "10,300 late." not in text, path
+    late = phone.get("/money/bills").text.split('id="late-heading"', 1)[1].split("</section>", 1)[0]
+    assert "10,000" in _fig(late) and "12,000" not in _fig(late)

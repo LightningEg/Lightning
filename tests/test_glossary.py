@@ -25,7 +25,7 @@ def test_figure_terms_use_the_figures_table_names():
 def test_the_glossary_page_opens_from_settings(c):
     client = TestClient(create_app(c))
     page = client.get("/settings/glossary").text
-    for words in ("Free cash", "Safe to spend", "Savings rate", "Needs you", "Where you see it"):
+    for words in ("Free cash", "Safe to spend", "Savings rate", "Needs you", "To do", "Where you see it"):
         assert words in page, words
     assert 'href="/settings/glossary"' in client.get("/settings").text
 

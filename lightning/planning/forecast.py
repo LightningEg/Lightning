@@ -405,10 +405,12 @@ class CashForecaster:
         income_before = sum((amount for _, _, amount in expected), ZERO)
         safe, parts, before_total = self._safe_to_spend(free, before, next_date, day, rows, instalments, income_before)
         source = "estimated" if next_estimated or not next_income else self.planning.payday_choice()[1]
+        due_now = [p for p in due if not p.item.is_income]
         return CashForecast(fmt_date(day), free, average, average_months, next_date, next_estimated,
                             safe, parts, rows, [p for p in upcoming if p.due_date <= next_date] if next_date else upcoming[:10],
                             before, dated_cash_forecast(self.reporting, *self.scheduled_inputs(day, horizon_end), day, horizon_end),
-                            before_total, income_before, tuple(ExpectedIncome(n, d, a) for d, n, a in expected), source)
+                            before_total, income_before, tuple(ExpectedIncome(n, d, a) for d, n, a in expected), source,
+                            payments_due_now=due_now, payments_due_now_total=self.planning.still_owed_in_base(due_now, day))
 
     def _saved_this_month(self, month: str) -> Decimal:
         """What went into the emergency fund and goals since the 1st and is still there, when ``month`` is this

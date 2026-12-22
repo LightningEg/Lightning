@@ -46,10 +46,11 @@
     </article>
   </section>
   {% if since %}<p class="since-visit muted small">{% if since.at %}{{ ('1 new transaction since your last visit on {sa}.' if since.count == 1 else '{n} new transactions since your last visit on {sa}.')|tr(locale, n=since.count, sa=since.at) }}{% else %}{{ ('1 new transaction since your last visit.' if since.count == 1 else '{n} new transactions since your last visit.')|tr(locale, n=since.count) }}{% endif %} <a href="/transactions">{{ 'See them'|tr(locale) }}</a></p>{% endif %}
-  {# 3AM3 (O1, OV-1): the top item, the rest one click away, so the KPIs are on the first screen. IV-12AA3: one count;
-     r38 (owner, 2026-11-22): it is every item, and a group row says how many it holds #}{{ needs_rows(attention_groups, more=('Weekly review'|tr(locale), '/review'), shown=1, total=attention|length) }}
-  {% if not attention %}<a class="quiet-link" href="/needs-you">{{ 'Reviewed and snoozed'|tr(locale) }}</a>{% endif %}
-  {% if attention_handled.reviewed or attention_handled.snoozed %}<p class="muted small" id="needs-handled">{{ '{n} reviewed or snoozed items are still open, not resolved.'|tr(locale, n=attention_handled.reviewed + attention_handled.snoozed) }} <a class="quiet-link" href="/needs-you?tab=handled">{{ 'See them'|tr(locale) }}</a></p>{% endif %}
+  {# 3AM3 (O1, OV-1): the first thing, the rest one click away, so the KPIs are on the first screen. IV-11AR: To do's own rows and count #}
+  {% if todo_rows %}{% from "partials/todo_words.html" import todo_name, todo_when with context %}{% set r = todo_rows[0] %}{% set when = todo_when(r) %}<section class="needs" aria-labelledby="needs-heading">
+    <div class="needs-top"><h2 class="needs-head" id="needs-heading">{{ 'To do'|tr(locale) }} <span>· {{ todo_rows|length }}</span></h2><a class="quiet-link" href="/todo">{{ 'See all'|tr(locale) }}</a></div>
+    <a class="needs-row" href="{{ '/plan/catch-up' if r.href == '/catch-up' else r.href }}"{% if r.popup %} data-popup-open{% endif %}><img class="needs-mark" src="/static/lightning-mark-flat.svg" alt="" width="12" height="17"><span class="needs-text"><b>{{ todo_name(r) }}</b>{% if r.amount is not none or when %}<small>{% if r.amount is not none %}{{ r.amount|money(places=0) }}{% if when %} · {% endif %}{% endif %}{{ when }}</small>{% endif %}</span><span class="needs-act{{ ' is-risk' if r.kind in ('bill', 'check', 'catch_up') }}">{{ r.action|tr(locale) }}</span></a>
+  </section>{% elif todo_hidden %}<a class="quiet-link" href="/todo">{{ 'Dismissed reminders'|tr(locale) }} ({{ todo_hidden }})</a>{% endif %}
   {{ kpi_row(kpi_cards, base, 'This period') }}
   {% if week %}{# NF-7AR2: the next seven days of payments; the month's calendar is its home (Cash planning › Upcoming) #}
   <section class="overview-week" aria-labelledby="week-heading">

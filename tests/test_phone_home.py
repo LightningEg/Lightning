@@ -247,7 +247,7 @@ def test_no_meter_without_a_plan(tmp_path, monkeypatch):
 
 def test_see_all_lists_every_to_do_row_and_home_links_to_it(sample):
     """IV-3AY14: /todo lists every row todo_rows returns, in order; Home's See all opens it, not the PC's Needs you."""
-    from lightning.ui.phone.screens import todo
+    from lightning.workflows import todo
     c, day = _on(sample, "2026-10-04")
     rows = todo.build(c, day).rows
     screen = home.build(c, day)
@@ -260,7 +260,8 @@ def test_see_all_lists_every_to_do_row_and_home_links_to_it(sample):
     body = page.text[page.text.index('phone-todo"'):]   # the list card, after the hero (polish 2026-11-25)
     assert len(re.findall(r'class="phone-row[ "]', body)) == len(rows)
     for r in rows:
-        assert r.href.replace("&", "&amp;") in body
+        page_of, _, anchor = r.href.replace("&", "&amp;").partition("#")   # a page's link also carries its way back
+        assert page_of in body and (not anchor or f"#{anchor}" in body)
     if screen.todo_total > len(screen.todo):
         assert 'href="/todo"' in client.get("/home").text
     assert 'href="/needs-you"' not in client.get("/home").text
@@ -269,7 +270,7 @@ def test_see_all_lists_every_to_do_row_and_home_links_to_it(sample):
 def test_to_do_puts_needs_review_first_and_suggestions_below_with_the_count_unchanged(sample):
     """IV-11P (r40 F5): imports, receipts and interest to match are Needs review, offers are Suggestions below; the
     lead still counts every row (A09.2) and Home's three rows come from Needs review first."""
-    from lightning.ui.phone.screens import todo
+    from lightning.workflows import todo
     c, day = _on(sample, "2026-10-04")
     rows = todo.build(c, day).rows
     review = [r for r in rows if r.group == "review"]
@@ -352,7 +353,7 @@ def test_certificate_interest_reads_as_the_job_in_plain_words(sample):
     """IV-11S (r51 P5): not "2 to match / Match" but what happened and what to do: the interest arrived, Confirm (or,
     with no bank receipt found yet, Check); the row opens the certificate page at its interest section."""
     from lightning.ui.i18n import translate
-    from lightning.ui.phone.screens import todo
+    from lightning.workflows import todo
     c, day = _on(sample, "2026-10-04")
     rows = [r for r in todo.build(c, day).rows if r.href.endswith("#interest-receipts")]
     assert rows and all(r.action in ("Confirm", "Check") and "interest" in r.when and "match" not in r.when for r in rows)
@@ -361,7 +362,7 @@ def test_certificate_interest_reads_as_the_job_in_plain_words(sample):
 
 
 def test_dismiss_and_restore_todos_without_changing_entries(c, monkeypatch):
-    from lightning.ui.phone.screens.todo import build as todo
+    from lightning.workflows.todo import build as todo
     monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-04")
     load_mohab_2026(c)
     day = date(2026, 10, 4)

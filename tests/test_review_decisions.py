@@ -8,7 +8,6 @@ from lightning.core.errors import ValidationError
 from lightning.ui.web import create_app
 from lightning.workflows.review import ReviewInbox
 from lightning.workflows.reminders import ReminderService
-from tests.screens import said
 
 
 def _waiting(c, setup):
@@ -27,9 +26,8 @@ def test_reviewed_item_clears_every_consumer_and_can_be_restored(c, setup):
     assert item['review_id'] not in {row['review_id'] for row in ReviewInbox(c).items(date(2026, 12, 31))}
     assert not any(row['label'] == item['label'] for row in ReminderService(c).due())
     client = TestClient(create_app(c))
-    assert item['label'] not in client.get('/needs-you').text
-    hidden = client.get('/needs-you?tab=handled').text
-    assert item['label'] in hidden and 'Restore' in hidden and '1 reviewed' in hidden
+    waiting, _, hidden = client.get('/todo').text.partition('Dismissed reminders')
+    assert 'example.csv' not in waiting and 'example.csv' in hidden and 'Restore' in hidden   # reviewed before the one list
     assert c.db.scalar('SELECT count(*) FROM transactions') == count
     inbox.decide(item['review_id'], 'restore', date(2026, 12, 31))
     assert item['review_id'] in {row['review_id'] for row in inbox.items(date(2026, 12, 31))}
@@ -60,14 +58,15 @@ def test_new_uncategorized_transaction_returns_even_when_count_stays_same(c, set
     assert not any(item['review_id'] == old['review_id'] for item in inbox.items(date(2026, 12, 31), include_handled=True))
 
 
-def test_actions_through_inbox_are_scoped_to_item_and_persist(c, setup):
+def test_a_row_hidden_on_to_do_comes_back_and_so_does_one_snoozed_before(c, setup):
     inbox, item = _waiting(c, setup)
     client = TestClient(create_app(c))
-    page = client.get('/needs-you')
-    assert page.status_code == 200 and 'Mark as reviewed' in page.text and 'Remind me on' in page.text
-    result = client.post('/needs-you/state', data={'identity': item['review_id'], 'action': 'snoozed', 'until': '2027-01-07'})
-    assert result.status_code == 200 and item['label'] not in result.text
-    assert said('2027-01-07') in client.get('/needs-you?tab=handled').text
-    result = client.post('/needs-you/state', data={'identity': item['review_id'], 'action': 'restore', 'tab': 'handled'})
-    assert result.status_code == 200
-    assert item['label'] in client.get('/needs-you').text
+    assert 'example.csv' in client.get('/todo').text and 'Dismissed reminders' not in client.get('/todo').text
+    hide = lambda action: client.post('/todo/visibility', data={'key': item['review_id'], 'action': action}).text
+    waiting, _, hidden = hide('dismiss').partition('Dismissed reminders')
+    assert 'example.csv' not in waiting and 'example.csv' in hidden
+    assert 'Dismissed reminders' not in hide('restore')
+    client.post('/needs-you/state', data={'identity': item['review_id'], 'action': 'snoozed', 'until': '2027-01-07'})
+    assert 'example.csv' in client.get('/todo').text.partition('Dismissed reminders')[2]
+    assert 'Dismissed reminders' not in hide('restore')
+    assert item['review_id'] in {row['review_id'] for row in inbox.items(date(2026, 12, 31))}

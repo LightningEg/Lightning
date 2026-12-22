@@ -150,7 +150,7 @@ class CashReserveService:
         with self.db.transaction():
             reserve = self.get(reserve_id)
             if reserve["status"] != "ACTIVE" or reserve["kind"] != "PROJECT":
-                raise ValidationError("Choose an active project reserve.")
+                raise ValidationError("Choose one of your goals.")
             if planned_item_id is not None:
                 item = self.db.one("SELECT kind,active FROM planned_items WHERE id=?", (planned_item_id,))
                 if not item or not item["active"] or item["kind"] not in {"BILL", "SUBSCRIPTION"}:
@@ -338,16 +338,16 @@ class CashReserveService:
         rows so it is not read as money moved in this month (BT-7AV1)."""
         reserve = self.get(reserve_id)
         if reserve["status"] != "ACTIVE":
-            raise ValidationError("Reopen this reserve before changing its assigned cash.")
+            raise ValidationError("This goal is finished. Open it again before changing its money.")
         value = self._money(amount, "allocated")
         if value < ZERO:
-            raise ValidationError("Assigned cash cannot be negative.", "allocated")
+            raise ValidationError("Enter zero or more.", "allocated")
         linked = int(self.db.scalar(
             "SELECT COALESCE(SUM(l.amount_e6),0) FROM reserve_spending l WHERE l.reserve_id=?",
             (reserve_id,),
         ) or 0)
         if to_e6(value) < linked:
-            raise ValidationError("This amount is below payments already assigned to the reserve.", "allocated")
+            raise ValidationError("You already spent more than that from this goal.", "allocated")
         self.db.execute(
             "UPDATE cash_reserves SET allocated_e6=?,updated_at=? WHERE id=? AND status='ACTIVE'",
             (to_e6(value), now_iso(), reserve_id),
@@ -385,7 +385,7 @@ class CashReserveService:
         """``again``: a link the expense already had, so the reserve it completed takes it back and starts no new cycle."""
         reserve = self.get(reserve_id)
         if reserve["status"] != "ACTIVE" and not again:
-            raise ValidationError("Choose an active reserve.")
+            raise ValidationError("Choose one of your goals.")
         value = self._money(amount, "amount")
         if value <= ZERO:
             raise ValidationError("Enter an amount greater than zero.", "amount")
@@ -393,12 +393,12 @@ class CashReserveService:
         external_expense = bool(txn and txn["type"] == "ADJ" and
                                 (txn["description"] or "").startswith("Ownership: expense paid by "))
         if not txn or txn["status"] != "POSTED" or (txn["type"] != "OUT" and not external_expense):
-            raise ValidationError("Choose a posted expense transaction.")
+            raise ValidationError("Choose an expense.")
         has_non_user_lines = self.db.scalar(
             "SELECT 1 FROM ledger_entries WHERE transaction_id=? AND owner_id IS NOT NULL", (transaction_id,))
         if (self.db.scalar("SELECT 1 FROM money_from_others WHERE transaction_id=?", (transaction_id,)) or
                 (has_non_user_lines and not external_expense)):
-            raise ValidationError("Money held for others cannot be assigned to your reserve.")
+            raise ValidationError("Money you hold for someone else can't go to your goal.")
         total_e6 = int(self.db.scalar(
             "SELECT COALESCE(SUM(ABS(le.amount_base_e6)),0) FROM ledger_entries le "
             "JOIN financial_assets a ON a.id=le.asset_id WHERE le.transaction_id=? AND a.is_cash=1 "
@@ -406,19 +406,19 @@ class CashReserveService:
             (transaction_id,),
         ) or 0)
         if total_e6 <= 0:
-            raise ValidationError("This transaction has no expense amount to assign.")
+            raise ValidationError("This entry is not an expense.")
         other_for_txn = int(self.db.scalar(
             "SELECT COALESCE(SUM(amount_e6),0) FROM reserve_transaction_links WHERE transaction_id=? "
             "AND NOT (reserve_id=? AND transaction_id=?)", (transaction_id, reserve_id, transaction_id),
         ) or 0)
         if to_e6(value) + other_for_txn > total_e6:
-            raise ValidationError("The amount assigned across reserves cannot exceed this transaction.", "amount")
+            raise ValidationError("That is more than this payment.", "amount")
         other_spent = int(self.db.scalar(
             "SELECT COALESCE(SUM(amount_e6),0) FROM reserve_spending WHERE reserve_id=? AND transaction_id<>?",
             (reserve_id, transaction_id),
         ) or 0)
         if other_spent + to_e6(value) > int(reserve["allocated_e6"]):
-            raise ValidationError("Assign more cash to this reserve before linking that much of the payment.", "amount")
+            raise ValidationError("This goal does not hold that much. Add money to it first.", "amount")
         now = now_iso()
         self.db.execute(
             "INSERT INTO reserve_transaction_links(reserve_id,transaction_id,amount_e6,created_at,updated_at) "

@@ -289,12 +289,13 @@ _TABLE = [
     ("already_paid_in_month", "Already paid", "What of the month's bills, subscriptions, loan payments and gam'eya "
      "instalments is settled (Upcoming)."),
     ("payments_before_next_income", "Due before payday",
-     "What leaves before your next payday: Bills and loans plus the gam'eya instalments due by then. Safe to "
-     "spend today takes all of it off, and every page shows this one sum (owner, 2026-12-18, IV-11AJ3).",
-     "Bills and loans + gam'eya instalments before next income"),
+     "What you still have to pay before your next payday: bills late or due today, then Bills and loans and the "
+     "gam'eya instalments due by then. Safe to spend today leaves all of it out, and every page shows this one sum "
+     "(owner, 2026-12-18, IV-11AJ3; late bills since 2026-12-22, BT-12AZ).",
+     "Bills due + Bills and loans + gam'eya instalments before next income"),
     ("bills_and_loans_before_payday", "Bills and loans",
      "Scheduled bills, subscriptions and loan payments that are not due yet, up to your next payday: the part of "
-     "Due before payday that is not a gam'eya instalment."),
+     "Due before payday that is neither late nor a gam'eya instalment."),
     ("income_before_payday", "Income before payday",
      "Scheduled income other than the salary that arrives before the next payday (BT-7AZ)."),
     ("lowest_point_ahead", "Lowest point ahead", "The lowest month-end free cash in the cash forecast, everyday "

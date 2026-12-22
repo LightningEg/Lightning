@@ -175,17 +175,17 @@ class CashFundingService:
         """The person's own amounts checked against the preview: category and reserve id to what each gets."""
         if set(amounts) - {str(row["id"]) for row in plan["rows"]} or \
                 set(reserve_additions) - {str(row["id"]) for row in plan["reserves"]}:
-            raise ValidationError("Choose categories and reserves from the current preview.")
+            raise ValidationError("The list changed. Open the page again and check it.")
         targets, additions = {}, {}
         for row in plan["rows"]:
             amount = check_places(to_decimal(amounts.get(str(row["id"]), row["remaining"])), 6)
             if amount < ZERO:
-                raise ValidationError("Assigned cash cannot be negative.")
+                raise ValidationError("Enter zero or more.")
             targets[row["id"]] = amount
         for row in plan["reserves"]:
             amount = check_places(to_decimal(reserve_additions.get(str(row["id"]), "0")), 6)
             if amount < ZERO or amount > row["gap"]:
-                raise ValidationError("Reserve additions must fit the remaining goal.")
+                raise ValidationError("That is more than the goal still needs.")
             additions[row["id"]] = amount
         return targets, additions
 
@@ -229,7 +229,7 @@ class CashFundingService:
         with self.db.transaction(undo_label="Fund the payday plan"):
             plan = self.preview()
             if fingerprint != plan["token"]:
-                raise ValidationError("Cash or plans changed. Review the updated allocation before applying it.")
+                raise ValidationError("Your cash or plans changed. Check the new amounts, then try again.")
             if plan["ready"] is None:
                 raise ValidationError("Add current exchange rates before assigning cash.")
             targets, additions = self._typed(plan, amounts, reserve_additions)
@@ -238,7 +238,7 @@ class CashFundingService:
             protected += plan["unfunded_due"] - sum((max(r["due"] - r["remaining"], ZERO) for r in plan["rows"]), ZERO)
             after = plan["cash"] - plan["reserved"] - total - protected - sum(additions.values(), ZERO)
             if after < ZERO and after < plan["ready"]:
-                raise ValidationError("This allocation needs more owned cash than is available.")
+                raise ValidationError("That is more than the cash you have.")
             for row in plan["rows"]:
                 self.db.execute("INSERT INTO cash_funding(month,category_id,amount_e6,updated_at) VALUES(?,?,?,?) "
                                 "ON CONFLICT(month,category_id) DO UPDATE SET amount_e6=excluded.amount_e6,updated_at=excluded.updated_at",

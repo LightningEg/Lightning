@@ -230,9 +230,9 @@ def test_the_phone_app_asks_then_reads_in_to_review(tmp_path):
         failed = phone.post("/sms/allow", data={"__session": token(page, "__session")})
         assert failed.status_code == 200 and "SMS access is unavailable" in failed.text
         source.state = "granted"
-        phone.get("/")   # opening Home reads what arrived (3AY6); the waiting message is then a To review card (3AY8)
-        review = phone.get("/activity?tab=review").text
-        assert "Bank SMS need their account" in review
+        phone.get("/")   # opening Home reads what arrived (3AY6); the waiting message is then a To do row (IV-11AR)
+        review = phone.get("/todo").text
+        assert "<bdi>Bank SMS</bdi> · 3 need an account" in review
 
 
 def test_a_duplicate_waiting_in_another_review_is_flagged(c, setup):

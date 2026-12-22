@@ -28,6 +28,7 @@ def _phone_cash(c, f, next_payments, late, position, day) -> dict:
     # hero's figure and the list, and "you keep" adds up.
     gameya_part = f.taken_off(GAMEYA_BEFORE_PAYDAY)
     due = f.due_before_payday
+    to_come = f.still_to_come_before_payday   # what Free cash has not paid for yet: the coverage sentences are about it
     from_free_cash = f.taken_off(label("bills_and_loans_before_payday"), label("bill_reserve_coverage"),
                                  label("kept_apart_bills"), GAMEYA_BEFORE_PAYDAY)
     keep = f.free_cash_after(from_free_cash)
@@ -98,10 +99,10 @@ def _phone_cash(c, f, next_payments, late, position, day) -> dict:
     if not count and following is not None:
         lines.append(sentence("Next: {name}, {amt} on {date}.", name=following.item.name,
                               amt=fmt(base(following), 0), date=following.due_date))
-    if due > ZERO:
+    if to_come > ZERO:
         if not covered:
             lines.append(sentence("Free cash is {amt} short of what is due.", amt=fmt(-keep, 0)))
-        elif from_free_cash < due:
+        elif from_free_cash < to_come:
             lines.append(sentence("Covered by free cash and money set aside for bills."))
         else:
             lines.append(dict(sentence("All covered by free cash."), repeat=True))
@@ -113,7 +114,7 @@ def _phone_cash(c, f, next_payments, late, position, day) -> dict:
     fund = emergency_fund(c.reserves, c.budgets, month_of(day), c.schedules.view())
     reserves = position.reserves
     after = fmt(keep, 0).replace("-", "−")
-    free_sub = f"After bills: {after}" if due > ZERO else ""
+    free_sub = f"After bills: {after}" if to_come > ZERO else ""
     reserve_sub = (f"Emergency fund {fund.months:.1f} months" if fund.months is not None
                    else "Set aside, not spendable" if reserves else "Nothing set aside yet")
     tiles = [{"key": "free", "surface": "hold", "label": label("free_cash"), "value": f.free_cash, "kind": "money",
@@ -126,7 +127,7 @@ def _phone_cash(c, f, next_payments, late, position, day) -> dict:
     bills = [r for r in [*now, *ahead] if not r["income"]]
     timeline = [{"at": float(min(max((parse_date(r["date"]) - day).days, 0), span) / span * 100), "late": bool(r["late"])}  # not money
                 for r in bills] if span else []
-    return {"due": due, "due_now": due_now, "lines": lines, "now": now, "ahead": ahead, "payday": payday, "rest": rest[:PHONE_ROWS_SHOWN],
+    return {"due": due, "to_come": to_come, "due_now": due_now, "lines": lines, "now": now, "ahead": ahead, "payday": payday, "rest": rest[:PHONE_ROWS_SHOWN],
             "rest_more": max(len(rest) - PHONE_ROWS_SHOWN, 0), "tiles": tiles,  # not money
             # IT-7BB: "you keep" names Safe to spend, the figure Home and the hero above lead with, not Free cash.
             "budget_can_cover_gap": f.budget_can_cover_gap,

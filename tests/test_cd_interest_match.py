@@ -86,11 +86,11 @@ def test_page_preticks_the_suggestion_and_match_all_works_over_http(c, setup):
     assert page.status_code == 200
     assert "Confirm the 3 found" in page.text and page.text.count(" checked") >= 3
     assert "Show all receipts" in page.text
-    needs = client.get("/review")
-    assert needs.status_code == 200 and "interest payments to match" in needs.text
+    needs = client.get("/todo")
+    assert needs.status_code == 200 and "interest arrived" in needs.text
     posted = client.post(f"/deposits/{accounts['cd'].id}/interest/match-all", follow_redirects=False)
     assert posted.status_code == 303
-    assert posted.headers["location"].startswith("/needs-you?msg=")
+    assert posted.headers["location"].startswith("/todo?msg=")
     after = client.get(f"/deposits/{accounts['cd'].id}")
     assert "interest/match-all" not in after.text
 

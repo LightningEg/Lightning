@@ -15,7 +15,7 @@ import secrets
 import time
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from urllib.parse import parse_qsl, quote, urlencode, urlparse, urlsplit
+from urllib.parse import parse_qs, parse_qsl, quote, urlencode, urlparse, urlsplit
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
@@ -56,7 +56,7 @@ def _minus(text: str) -> str:
 # Reporting pages show money rounded to the nearest unit; stored values, entry fields and registers
 # keep their decimals. A template that asks for places explicitly (an input's value) gets them.
 _ROUND_MONEY: contextvars.ContextVar[bool] = contextvars.ContextVar("round_money", default=False)
-REPORTING_TEMPLATES = ("dashboard/", "phone/home.html", "phone/todo.html", "phone/money.html", "phone/money_accounts.html", "phone/money_bills.html", "phone/money_report.html", "phone/add_bills.html", "phone/catch_up.html", "phone/budget_flexible.html", "phone/budget_next.html", "phone/budget_plan.html", "phone/budget/", "phone/birdview/", "budget.html", "birdview/", "investments/index.html", "investments/holding.html", "investments/certificate.html", "financial_health.html",
+REPORTING_TEMPLATES = ("dashboard/", "todo.html", "phone/todo.html", "phone/home.html", "phone/money.html", "phone/money_accounts.html", "phone/money_bills.html", "phone/money_report.html", "phone/add_bills.html", "phone/catch_up.html", "phone/budget_flexible.html", "phone/budget_next.html", "phone/budget_plan.html", "phone/budget/", "phone/birdview/", "budget.html", "birdview/", "investments/index.html", "investments/holding.html", "investments/certificate.html", "financial_health.html",
                        "investments/_targets.html", "investments/targets.html", "investments/report_detail.html",
                        "planning/plan.html", "reserves.html", "settings/index.html", "accounts/currencies.html", "zakat.html",
                        "accounts/list.html", "counterparty.html", "tag.html", "analysis/", "planning/loans.html", "planning/upcoming.html", "phone/planning/upcoming.html",
@@ -350,6 +350,9 @@ def _back_url(request) -> str:
         # The desktop window has no browser Back: detail pages opened from a chart, a row or a
         # report fall back to the in-app page that linked here (same origin only, checked below).
         raw = str(request.headers.get("referer", "") or "")
+    if not raw and request.method == "POST":
+        # The page a save answers with keeps the way back of the page it was sent from (IV-11AP).
+        raw = parse_qs(urlsplit(str(request.headers.get("referer", "") or "")).query).get("return_to", [""])[0]
     parts = urlsplit(raw)
     if parts.netloc and parts.netloc != request.url.netloc:
         return ""
@@ -362,12 +365,20 @@ def _back_url(request) -> str:
 
 templates.env.globals["back_url"] = _back_url
 
+
+def _came_from_todo(arrow, back: str, word: str):
+    from lightning.ui.from_todo import back_label  # it reads this module's container
+    return back_label(arrow, back, word)
+
+
+templates.env.filters["came_from_todo"] = _came_from_todo
+
 # IV-11AJ1 (C03.2, C03.4): on the phone every page below a slot's top has ‹. Tops: the slots and Plan's tabs.
 _PHONE_TOPS = frozenset({"/", "/home", "/budget", "/budget/flexible", "/plan", "/plan/recurring", "/plan/loans",
                          "/plan/reserves", "/money", "/accounts", "/search"})
 _PHONE_BACK = {"/reimbursements": "/activity",
                "/investments/gold/new": "/investments", "/transactions/deleted": "/activity",
-               "/sms": "/money", "/todo": "/home", "/catch-up": "/home", "/needs-you": "/home"}
+               "/sms": "/money", "/todo": "/home", "/todo/cards": "/todo", "/catch-up": "/home"}
 
 
 def _phone_back(request) -> str:
@@ -742,10 +753,12 @@ templates.env.globals["came_from"] = _came_from
 
 
 def create_app(c: Container | None = None) -> FastAPI:
-    from .routes import accounts, activity, bank_imports, birdview, budget, categories, counterparties, dashboard, deposits, exports, financial_health, gameya, history, integrity, investments, merge, payday, paybacks, physical_items, planning, reimbursements, reserves, rules, search, settings, sms, transactions, weekly, zakat, analysis, workbench
+    from .routes import accounts, activity, bank_imports, birdview, budget, categories, counterparties, dashboard, deposits, exports, financial_health, gameya, history, integrity, investments, merge, payday, paybacks, physical_items, planning, reimbursements, reserves, rules, search, settings, sms, todo, transactions, zakat, analysis, workbench
 
     app = FastAPI(title="Lightning", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.container = c
+    from .from_todo import install as back_to_todo
+    back_to_todo(app)   # innermost: it only changes where a finished job lands
     app.add_middleware(TrustedHostMiddleware,
                        allowed_hosts=["localhost", "127.0.0.1", "[::1]", "testserver"])
 
@@ -863,7 +876,7 @@ def create_app(c: Container | None = None) -> FastAPI:
         return Response(_PHONE_CSS[".rtl"], media_type="text/css; charset=utf-8")
 
     app.mount("/static", StaticFiles(directory=str(UI_DIR / "static")), name="static")
-    for module in (dashboard, financial_health, accounts, deposits, gameya, bank_imports, birdview, transactions, budget, investments, physical_items, planning, payday, reimbursements, paybacks, reserves, history, activity, merge, weekly, integrity, counterparties, categories, rules, settings, search, exports, sms, zakat, analysis, workbench):
+    for module in (dashboard, financial_health, accounts, deposits, gameya, bank_imports, birdview, transactions, budget, investments, physical_items, planning, payday, reimbursements, paybacks, reserves, history, activity, merge, todo, integrity, counterparties, categories, rules, settings, search, exports, sms, zakat, analysis, workbench):
         app.include_router(module.router)
 
     @app.exception_handler(LightningError)  # every expected refusal, a plain LightningError or a ConflictError too

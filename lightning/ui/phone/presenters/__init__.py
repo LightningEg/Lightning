@@ -23,7 +23,6 @@ PRESENTERS: dict[str, str] = {
     "dashboard/index.html": "home",
     "sms.html": "sms",
     "search.html": "search",
-    "needs_you.html": "needs_you",
     "import.html": "statements",
     "integrity.html": "integrity",
     "reimbursements.html": "reimbursements",

@@ -96,12 +96,12 @@ _ROWS = (
      "نقدية حاطها على جنب للطوارئ وللأهداف اللي ليها ميعاد. بتفضل في حساباتك وفي ما تملكه، بس مش متاحة للصرف.",
      "Cash planning, Safety", "تخطيط النقدية، الأمان"),
     ("payments_before_next_income", None, "مستحق قبل المرتب",
-     "Everything that leaves before your next income: bills, subscriptions, loan payments and gam'eya instalments.",
-     "كل اللي هيطلع قبل الدخل الجاي: فواتير واشتراكات وأقساط قروض وأقساط جمعية.",
+     "Everything to pay before your next income: bills, subscriptions, loan payments and gam'eya instalments, late ones included.",
+     "كل اللي لازم تدفعه قبل الدخل الجاي: فواتير واشتراكات وأقساط قروض وأقساط جمعية، والمتأخر منها كمان.",
      "Cash planning, Bills, Home", "تخطيط النقدية، الفواتير، الرئيسية"),
     ("bills_and_loans_before_payday", None, "فواتير وقروض",
-     "The bills, subscriptions and loan payments in Due before payday: everything in it but the gam'eya.",
-     "الفواتير والاشتراكات وأقساط القروض اللي في المستحق قبل المرتب: كله ما عدا الجمعية.",
+     "The bills, subscriptions and loan payments in Due before payday that are still to come: not the late ones or the gam'eya.",
+     "الفواتير والاشتراكات وأقساط القروض اللي في المستحق قبل المرتب ولسه ميعادها ماجاش: من غير المتأخر ومن غير الجمعية.",
      "Cash planning", "تخطيط النقدية"),
     ("holdings_after_sale", None, "قيمة الاستثمارات بعد البيع (تقديري)",
      "What all your holdings could fetch using their sale factors. A locked certificate contributes zero until "
@@ -131,9 +131,13 @@ _ROWS = (
 # Words that are not a reported figure (no row in the figures table).
 _PLAIN = (
     ("Needs you", "محتاجك",
-     "The short list of things that want a decision today: a late bill, salary that has not come, a forecast that runs "
+     "What is wrong on this page, or a figure past the limit you set: over plan, late, short.",
+     "اللي محتاج تدخل في الصفحة دي، أو رقم عدّى الحد اللي حطيته: زيادة عن الخطة، أو متأخر، أو ناقص.",
+     "Budget, Cash planning and Financial health", "الميزانية وتخطيط النقدية والصحة المالية"),
+    ("To do", "المطلوب منك",
+     "The one list of things that want you: a late bill, salary that has not come, rows to sort, a forecast that runs "
      "short. Each row says what to do.",
-     "قايمة قصيرة بالحاجات اللي محتاجة قرار النهارده: فاتورة متأخرة أو مرتب ما جاش أو توقع إن النقدية هتنقص.",
+     "القايمة الواحدة للحاجات اللي مستنياك: فاتورة متأخرة أو مرتب ما جاش أو صفوف محتاجة ترتيب أو توقع إن النقدية هتنقص.",
      "Overview", "النظرة العامة"),
     ("Payday", "يوم المرتب",
      "The day your salary usually arrives. Lightning plans from it: what is safe to spend runs until the next one.",

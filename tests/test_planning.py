@@ -12,7 +12,6 @@ from lightning.core.memo import request_cache
 from lightning.planning.domain import Frequency, PaymentStatus, PlanKind, PlannedItem, WeekendMove
 from lightning.planning.schedule import describe, on_working_day, payment_dates
 from lightning.ui.web import create_app
-from tests.screens import said
 
 
 def _item(**kw) -> PlannedItem:
@@ -260,12 +259,10 @@ def test_overview_lists_due_bills_under_needs_you(c, setup, monkeypatch):
     start = page.index('<section class="needs"')
     attention = page[start:page.index("</section>", start)]  # rows under the Lead (guideline 3.33, A09)
     assert page.index("lead-card") < start < page.index('class="kpi-row')
-    assert "Needs you" in attention and "<span>· 2</span>" in attention  # the count is every item (owner, 2026-11-22, r38)
-    # Feedback ticket 84: both are payments, so they are one row that opens their own page.
-    assert "Bills and payments · 2" in attention and "Loan payment due: Car loan, Bill due: Electricity" in attention
-    group = TestClient(create_app(c), base_url="http://127.0.0.1").get("/needs-you/payments").text
-    assert "Bill due: Electricity" in group and said("Due 2026-09-25 · 480") in group
-    assert "Loan payment due: Car loan" in group and "Mark paid" in group
+    assert "To do" in attention and "<span>· 2</span>" in attention and "Electricity" in attention  # every item (r38), the first shown
+    listed = TestClient(create_app(c), base_url="http://127.0.0.1").get("/todo").text
+    assert "Electricity" in listed and "480 · 5 days late" in listed and ">Pay</a>" in listed
+    assert "1 bill long overdue" in listed and 'href="/plan/catch-up' in listed   # the car loan, 25 days late: Catch up
 
 
 def test_a_due_bill_inside_a_budget_is_not_counted_twice(c, setup, monkeypatch):
@@ -454,8 +451,8 @@ def test_safe_to_spend_counts_every_month_until_the_next_income(c, setup, monkey
 
 
 def test_the_plan_card_and_safe_to_spend_count_the_same_payments(c, setup, monkeypatch):
-    # The card used to count overdue bills (already in Bills due) and look only 30 days ahead, so with
-    # the next pay two months away it disagreed with Safe to spend's own line (2026-10-04).
+    # The card used to look only 30 days ahead, so with the next pay two months away it disagreed with Safe to
+    # spend's own line (2026-10-04). Since BT-12AZ (owner, 2026-12-22) it adds the late Gym to that line, as the list does.
     import re
     from fastapi.testclient import TestClient
     from lightning.ui.web import create_app
@@ -470,7 +467,7 @@ def test_the_plan_card_and_safe_to_spend_count_the_same_payments(c, setup, monke
     assert all(p.status.value == "UPCOMING" for p in f.payments_before_income)       # the overdue Gym is in Bills due
     page = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", TestClient(create_app(c)).get("/plan").text))
     card = re.search(r"Due before payday \d+ (?:late|payments?) ([\d,]+) EGP", page)
-    assert card and card.group(1) == f"{part:,.0f}"
+    assert card and card.group(1) == f"{part + 700:,.0f}" == f"{f.due_before_payday:,.0f}"
 
 
 def test_recurring_rows_put_oldest_unpaid_date_first(c, monkeypatch):

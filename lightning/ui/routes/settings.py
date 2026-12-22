@@ -193,6 +193,7 @@ async def settings_page(request: Request):
                   income_basis=dated_basis(c.settings.get(INCOME_BASIS_FROM)),  # an income drop planned on (NF-12AL1)
                   current_month=month_of(today()), health_limits=health_limits,
                   health_fund=health_fund, zakat_settings=zakat_settings, zakat_on=zakat_on,
+                  reminders_on=c.settings.get("reminders_enabled") == "1",
                   currencies=currency_registry.list(),
                   currency_suggestions=currency_suggestions,
                   currency_suggestion_codes={row["code"] for row in currency_suggestions},

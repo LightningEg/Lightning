@@ -100,7 +100,7 @@ async def find_replace(request: Request):
         with settled_save(request, c):
             rows, stamp = _plan(c, form, field, find, new)
             if ("preview" in form or "require_preview" in form) and form.get("preview") != stamp:
-                raise LightningError("The entries changed. Preview again.")
+                raise LightningError("The entries changed. Check them again.")
             if not rows:
                 raise LightningError(f"No payee or note contains “{find}”.")
             groups: dict[str, list[int]] = {}

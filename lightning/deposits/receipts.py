@@ -44,7 +44,7 @@ class DepositReceiptService:
         terms = certificate.terms
         purchase = self.transactions.get(terms.purchase_transaction_id)
         if purchase.status != TxnStatus.POSTED:
-            raise ValidationError("The certificate purchase is no longer posted.")
+            raise ValidationError("The purchase of this certificate was deleted.")
         occurrence_date = parse_date(event_date, "event_date")
         if as_of is not None and occurrence_date > parse_date(as_of, "as_of"):
             raise ValidationError("Only an expected payout dated today or earlier can be confirmed.")
@@ -264,12 +264,12 @@ class DepositReceiptService:
             raise ValidationError("Choose a valid bank receipt.")
         row = self._event_row(certificate.terms.id, event_date)
         if row is None:
-            raise NotFoundError("That receipt confirmation is no longer available.")
+            raise NotFoundError("This was already answered or has changed. Open the list again.")
         with self.db.transaction():
             deleted = self.db.execute("DELETE FROM cd_interest_receipt_links WHERE event_id=? AND transaction_id=?",
                                       (row["id"], int(text)))
             if deleted.rowcount != 1:
-                raise NotFoundError("That receipt confirmation is no longer available.")
+                raise NotFoundError("This was already answered or has changed. Open the list again.")
             # With nothing matched, the payout is expected at the certificate's terms as they are now.
             self.db.execute("DELETE FROM cd_interest_receipt_events WHERE id=? AND id NOT IN "
                             "(SELECT event_id FROM cd_interest_receipt_links)", (row["id"],))

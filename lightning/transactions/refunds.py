@@ -171,7 +171,7 @@ class RefundLinkService:
         split across categories names one purchase, from its own page."""
         lines, payment = self._lines(payment_id, "IN"), self._transaction(payment_id)
         if not lines:
-            raise ValidationError("Choose posted money back in an expense category.", "refund_id")
+            raise ValidationError("Choose money back that has a spending category.", "refund_id")
         if len(lines) > 1:
             raise ValidationError("This money is split across categories. Link it from its own page.", "pays_back")
         category_id, amount_e6 = next(iter(lines.items()))
@@ -201,9 +201,9 @@ class RefundLinkService:
         with self.db.transaction(undo_label="Link refund to its purchase"):
             refund_lines = self._lines(refund_id, "IN")
             if not refund_lines:
-                raise ValidationError("Choose posted money back in an expense category.", "refund_id")
+                raise ValidationError("Choose money back that has a spending category.", "refund_id")
             if not self._lines(expense_id, "OUT"):
-                raise ValidationError("Choose a posted purchase of your own.", "expense_id")
+                raise ValidationError("Choose something you bought with your own money.", "expense_id")
             refund, expense = self._transaction(refund_id), self._transaction(expense_id)
             if expense["date"][:10] > refund["date"][:10]:
                 raise ValidationError("A refund can only return a purchase made on or before its date.", "expense_id")
@@ -249,7 +249,7 @@ class RefundLinkService:
         expense_id = parse_row_id(expense_id, "expense_id")
         lines = self._lines(expense_id, "OUT")
         if not lines:
-            raise ValidationError("Choose a posted purchase of your own.", "expense_id")
+            raise ValidationError("Choose something you bought with your own money.", "expense_id")
         if len(lines) > 1:
             raise ValidationError("This purchase is split across categories: record the refund from its account, "
                                   "then name the purchase on it.", "expense_id")

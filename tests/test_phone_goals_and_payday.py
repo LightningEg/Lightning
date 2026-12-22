@@ -77,4 +77,4 @@ def test_share_it_out_uses_the_typed_amounts_and_turns_funding_on_in_one_save(c,
 def test_an_amount_that_cannot_be_used_is_refused_and_says_why(c, setup, goal):
     phone = _phone(c)
     answer = phone.post("/payday/amounts", data={f"reserve_{goal}": "999999"})
-    assert answer.status_code == 400 and "Reserve additions must fit the remaining goal." in answer.text
+    assert answer.status_code == 400 and "That is more than the goal still needs." in answer.text

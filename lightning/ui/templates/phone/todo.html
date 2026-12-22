@@ -3,10 +3,10 @@
 {% extends "phone/base.html" %}
 {% from "phone/partials/todo.html" import todo_rows with context %}
 {% block title %}To do{% endblock %}
-{% block phone_back %}<a class="phone-back" href="/home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Home'|tr(locale) }}</span></a><span class="phone-appbar-title">{{ 'To do'|tr(locale) }}</span>{% endblock %}
+{% block phone_back %}{% set from = {'/money': 'Money', '/activity': 'Activity'}.get(back) %}<a class="phone-back" href="{{ back if from else '/home' }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ (from or 'Home')|tr(locale) }}</span></a><span class="phone-appbar-title">{{ 'To do'|tr(locale) }}</span>{% endblock %}
 {% block heading %}<section class="phone-hero" aria-labelledby="todo-lead"><div id="todo-lead" class="phone-hero-label" role="heading" aria-level="2">{{ 'To do'|tr(locale) }}</div>
 <div class="phone-lead">{{ screen.rows|length }} <small>{{ ('thing needs you' if screen.rows|length == 1 else 'things need you')|tr(locale) }}</small></div>
-<p class="phone-hero-line">{% if screen.rows or screen.dismissed %}{{ 'Dismissing a reminder only hides it from To do.'|tr(locale) }}{% else %}<b class="is-good">{{ 'All done.'|tr(locale) }}</b> {{ 'Nothing to do today.'|tr(locale) }}{% endif %}</p></section>{% endblock %}
+{% if screen.rows %}<a class="btn primary todo-cards" href="/todo/cards">{{ 'One by one'|tr(locale) }}</a>{% else %}<p class="phone-hero-line"><b class="is-good">{{ 'All done.'|tr(locale) }}</b> {{ 'Nothing to do today.'|tr(locale) }}</p>{% endif %}</section>{% endblock %}
 {% block content %}
 {# IV-11P: Needs review first, Suggestions below; the lead's count above is every row of both (A09.2). #}
 {% set review = screen.rows|selectattr('group', 'equalto', 'review')|list %}
@@ -15,7 +15,7 @@
 <section class="phone-section is-rose phone-todo" aria-labelledby="todo-review">
   <header class="phone-section-head"><h2 id="todo-review">{{ 'Needs review'|tr(locale) }}</h2><span>{{ review|length }}</span></header>
   <div class="phone-rows">
-  {{ todo_rows(review) }}
+  {{ todo_rows(review, '/todo') }}
   </div>
 </section>
 {% endif %}
@@ -23,7 +23,7 @@
 <section class="phone-section phone-todo" aria-labelledby="todo-offers">
   <header class="phone-section-head"><h2 id="todo-offers">{{ 'Suggestions'|tr(locale) }}</h2><span>{{ offers|length }}</span></header>
   <div class="phone-rows">
-  {{ todo_rows(offers) }}
+  {{ todo_rows(offers, '/todo') }}
   </div>
 </section>
 {% endif %}

@@ -21,7 +21,7 @@ import screens
 from lightning.bootstrap import build
 from lightning.core import dates
 from lightning.ui.phone.router import mount_phone
-from test_mohab_year import Answer, Mohab, _live_the_year
+from test_mohab_year import Mohab, _live_the_year
 
 # The PC's link or button -> the phone's taps. A step starting with "/" opens that page; with "?" it is
 # typed into the page's search box; anything else is tapped on the page.
@@ -56,9 +56,7 @@ DETOURS = {
     "Investment planner": ("Planner",),
     "Zakat": ("Money", "Zakat"),                                  # Money's places, when Zakat is on
     "Set a plan for September 2026": ("/budget?month=2026-09", "Make my plan"),  # the new Budget's no-plan step leads to the plan form
-    "Needs you": ("/needs-you",),                                  # Home's To do names three rows; See all opens this whole list
     "Open gam'eya": (),                                            # Money's gam'eya row opens the circle itself (IV-11Z, r57)
-    "Imported activity needs a decision": ("/activity?tab=review", "Finish the import"),  # Activity's To review card (3AY8)
 }
 # Home names no account (3AY6): the accounts the PC lists in its sidebar are reached through Money, then its Accounts
 # page (3AY10), which lists every balance.
@@ -183,24 +181,10 @@ class PhoneMohab(Mohab):
                               "category_id": screens.Choose(category.split(" › ")[-1]),
                               "amount": value.lstrip("-+")} | more)
 
-    def ask_needs(self, key, question, group, *actions):
-        """Budget and saving decisions (a raise) are on the Budget screen; the rest sit on Home's To do."""
-        if group != "Budget and saving":
-            # Home's To do shows three rows; its See all opens the whole Needs you list (the PC page, in the phone frame)
-            self.b.open("/")
-            self.b.detours[TODO_SEE_ALL] += 1
-            screen = self.b.open("/needs-you")
-            if any(link.text.startswith(group + " · ") for link in screen.links):
-                screen = self.b.click(group + " · ")
-            for action in actions:
-                screen = self.b.click(action)
-            self.answers[key] = Answer(question, list(self.b.trail), screen)
-            return screen
-        screen = self.b.open("/budget")
-        for action in (a for a in actions if a not in {"Look at them", "Choose"}):
-            screen = self.b.click(action)
-        self.answers[key] = Answer(question, list(self.b.trail), screen)
-        return screen
+    def ask_needs(self, key, question, row="", *actions):
+        """Home's To do names three rows; See all opens the whole list, the PC's own (IV-11AR)."""
+        self.b.detours[TODO_SEE_ALL] += 1
+        return super().ask_needs(key, question, row, *(a for a in actions if a != "Choose"))
 
     def period(self, page, date_from, date_to):
         """Home is always today (3AY6, owner D2): the year's report is Money's report with his own dates (3AY10); an
@@ -255,7 +239,7 @@ def test_the_whole_year_is_lived_on_the_phone_with_only_the_known_detours(mohab)
     expected = set(DETOURS) | {f"button {b}" for b in BUTTONS} | {"Select", VIA_CASH_YOU_OWN, OVERVIEW_REPORT, TODO_SEE_ALL}
     assert set(mohab.b.detours) <= expected, set(mohab.b.detours) - expected
     offer = mohab.answers["income_up"].screen
-    assert offer.path == "/budget" and offer.form("Save it").action == "/budget/raise"
+    assert offer.path.partition("?")[0] == "/budget" and offer.form("Save it").action == "/budget/raise"
 
 
 def test_every_screen_he_meets_is_in_the_phone_frame(mohab):

@@ -121,12 +121,12 @@ class ActivityReview:
 
     def _owned_cash(self, txn, from_others: set[int] | None = None) -> dict:
         if txn.is_void or txn.type.value not in {"IN", "OUT"}:
-            raise ValidationError("This activity is no longer a posted cash income or expense.")
+            raise ValidationError("This entry was changed or deleted. Open the list again.")
         cash_lines = [line for line in txn.lines if self.c.assets.get_asset(line.asset_id).is_cash]
         if (not cash_lines or any(line.owner_id is not None for line in txn.lines) or
                 (txn.id in from_others if from_others is not None else
                  self.db.scalar("SELECT 1 FROM money_from_others WHERE transaction_id=?", (txn.id,)))):
-            raise ValidationError("This transaction is not fully owned cash activity.")
+            raise ValidationError("Part of this entry is not your money, so it can't be used here.")
         effects = {"IN": "INFLOW", "OUT": "OUTFLOW"}
         owned = [line for line in cash_lines
                  if (line.quantity > ZERO if txn.type.value == "IN" else line.quantity < ZERO)]
@@ -205,7 +205,7 @@ class ActivityReview:
         if reserve_id is not None:
             reserve_id = self._id(reserve_id, "reserve_id")
         if not any((category_id is not None, bool(payment), reserve_id is not None)):
-            raise ValidationError("Choose a category, bill occurrence, or reserve suggestion first.")
+            raise ValidationError("Choose a category, a bill or a goal first.")
         with self.db.transaction(undo_label="Review activity"):
             txn = self.c.transactions.get(transaction_id)
             before = self._owned_cash(txn)
@@ -223,7 +223,7 @@ class ActivityReview:
                 options = {int(row["id"]): row for row in self.c.reserves.suggested_reserves(transaction_id)}
                 selected_reserve = options.get(reserve_id)
                 if selected_reserve is None:
-                    raise ValidationError("That reserve is no longer a current suggestion. Reload and review it.")
+                    raise ValidationError("That goal changed. Open the page again and check it.")
                 amount = to_decimal(reserve_amount or selected_reserve["amount"], "reserve_amount")
                 if amount <= ZERO or amount > selected_reserve["amount"]:
                     raise ValidationError("Enter a positive amount no greater than the suggested part.", "reserve_amount")
@@ -236,7 +236,7 @@ class ActivityReview:
                 except (ValueError, TypeError):
                     selected_payment = None
                 if selected_payment is None:
-                    raise ValidationError("That bill occurrence is no longer a current match. Reload and review it.")
+                    raise ValidationError("That bill changed. Open the page again and check it.")
             if category_id is not None:
                 changed, skipped = self.c.transactions.set_category([transaction_id], category_id)
                 if transaction_id not in changed or transaction_id in skipped:
@@ -249,5 +249,5 @@ class ActivityReview:
                 refreshed = {int(row["id"]): row for row in self.c.reserves.suggested_reserves(transaction_id)}
                 current_suggestion = refreshed.get(reserve_id)
                 if current_suggestion is None or amount > current_suggestion["amount"]:
-                    raise ValidationError("That reserve is no longer a current suggestion after the category change.")
+                    raise ValidationError("With the new category, that goal no longer fits.")
                 self.c.reserves.set_expense_link(reserve_id, transaction_id, amount)

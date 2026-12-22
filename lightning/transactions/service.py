@@ -332,7 +332,7 @@ class TransactionService:
             category = self.categories.get(category_id)
             movement = Movement.INFLOW if kind == DocType.IN else Movement.OUTFLOW
             if category.is_system and category.movement != movement:
-                raise ValidationError("This system category cannot be changed to the opposite money direction. Choose a regular category.", "category")
+                raise ValidationError("This category can't switch between money in and money out. Choose another one.", "category")
         with self.db.transaction():
             if kind != current.type:
                 self.void(current.id, f"Replaced when edited ({current.type_label} → {DOC_LABELS[kind]})")

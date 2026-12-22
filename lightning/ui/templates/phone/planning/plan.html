@@ -18,7 +18,7 @@
    payday, so the 30-day tiles went (IV-11T, r52 F2). #}
 <section class="phone-hero phone-plan-hero" aria-labelledby="lead-heading"><a id="lead-heading" class="phone-hero-label" role="heading" aria-level="2" href="/plan/upcoming">{{ fig.payments_before_next_income.label }} <span aria-hidden="true">{{ chevron() }}</span></a>
   {# Owner, 2026-11-25: with nothing due before payday the answer is the verdict, not a big zero. #}
-  {% if cash.due == 0 and cash.due_now %}
+  {% if cash.to_come == 0 and cash.due_now %}
   {% set first = cash.due_now[0] %}
   <div class="phone-lead">{{ ('Payment overdue' if first.late else 'Due today')|tr(locale) }}</div>
   <a class="phone-hero-line" data-popup-open href="{{ first.href }}">{{ first.name }} · {{ first.amount|amount_role('row') }} {{ base }} · {{ 'Pay'|tr(locale) }} {{ chevron() }}</a>

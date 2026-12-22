@@ -1,12 +1,12 @@
 """Money (IV-3AY10, guideline C11.5): "What do I have, what do I owe, what is coming?". Net worth always today, the
 balances themselves (four, the accounts you spend from first, then "All n") so a daily balance is one tap from any slot,
 then Activity, Investments, and two cards of places, each row with its own figure (IV-11R, r50): Reports (Report,
-Spending, Weekly review) and Plans (Bills, Loans, Goals and reserves, Financial health, Zakat). No page only lists
+Spending) and Plans (Bills, Loans, Goals and reserves, Financial health, Zakat). No page only lists
 links. Under Net worth, its trend at each month end and what you own as one bar by asset class (IV-11D4, C07.3.1 and
 A04). Services calculate; this module only picks and orders."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
@@ -16,6 +16,7 @@ from lightning.planning.bill_state import BillRow, BillState
 from lightning.ui import charts
 from lightning.ui.status import missing_rate
 from lightning.ui.visuals import month_ends
+from lightning.workflows import todo
 
 ZERO = Decimal(0)
 ACCOUNTS_SHOWN = 4
@@ -77,13 +78,12 @@ class MoneyScreen:
     own_split: tuple[dict, ...] = ()   # what you own by asset class family: {key, label, value, share}, A04 order
     strip: tuple[dict, ...] = ()       # NF-7AR3: today and the next 13 days of payments, each day a way into Upcoming
     units: tuple[dict, ...] = ()       # 3AY10 (owner 2026-11-11): Net worth in US dollars and grams of 21K gold, dated
-    review_total: int = 0              # IV-11M1: Activity is reached from Money; To review's count, Activity's own figure
+    todo_total: int = 0                # To do's own count (IV-11AR)
     month_count: int = 0               # IV-11M7: transactions this month so far (All transactions' note)
     investments: tuple[AccountRow, ...] = ()   # IV-11M7: the investment accounts (certificates, brokers, gold), largest first
     # IV-11R (r50 P1): each place Money opens carries its own figure, the one that place leads with
     in_this_month: Decimal | None = None      # Report's Money in for this month (the change itself is the hero's line)
     spent_this_month: Decimal | None = None   # Spending's Money out for this month so far
-    review_count: int = 0                     # the Weekly review's decisions
     due_before_payday: Decimal | None = None  # Bills' lead; None when no payday is planned
     loans_left: Decimal = ZERO                # Loans' lead: Loans still to pay
     set_aside: Decimal = ZERO                 # Goals and reserves' lead: Set aside
@@ -172,7 +172,7 @@ def build(c, day: date) -> MoneyScreen:
         goals_funded=funded, goals_count=goals, health_watch=_health_watch(c, day),
         trend=net_worth_trend(c, day), own_split=own_split(now), strip=_strip(c, day),
         units=tuple(c.position.in_other_units(now.net_worth, day, c.zakat.gold_price_24k(fmt_date(day)))),
-        review_total=_review_total(c, day),
+        todo_total=todo.count(c, day),
         month_count=c.reporting.register_page(None, day.replace(day=1), day, 1, 1)[1],
         investments=tuple(r for r in rows if r.type in INVEST_TYPES)[:3], left_out=_left_out(rows, now), **_places(c, day))
 
@@ -181,17 +181,12 @@ def _places(c, day: date) -> dict:
     """The figure each of Money's places leads with (IV-11R, r50 P1), read from the service that page reads."""
     from lightning.core.dates import month_of
     from lightning.ui import spending_page
-    from lightning.workflows.review import ReviewInbox
     out: dict = {"loans_left": c.planning.what_you_owe(day).loans_still_to_pay,
                  "in_this_month": c.reporting.cash_flow(day.replace(day=1), day).inflows}
     try:
         out["spent_this_month"] = spending_page.facts(c, {"period": "month", "month": month_of(day)})["spending_total"]
     except Exception:  # a period the spending page cannot read: the row keeps its name only
         out["spent_this_month"] = None
-    try:
-        out["review_count"] = len(ReviewInbox(c).items(day))  # not money: a count of decisions
-    except ValueError:  # history the inbox cannot read yet: the row keeps its name only
-        out["review_count"] = 0
     try:
         forecast = c.forecaster.forecast(day)
         out["due_before_payday"] = forecast.due_before_payday if forecast.next_income_date else None
@@ -207,15 +202,6 @@ def _places(c, day: date) -> dict:
         out["zakat_reaches"] = assessment.reaches_nisab
     return out
 
-
-def _review_total(c, day: date) -> int:
-    """To review's count, as Activity counts it (one card per decision)."""
-    from lightning.ui.phone.screens.activity import review_items
-    from lightning.ui.phone.screens.review_cards import review_cards
-    try:
-        return len(review_cards(c, day, review_items(c, day)))  # not money
-    except ValueError:  # history the inbox cannot read yet (free cash unknown): Money still opens, without the count
-        return 0
 
 
 @dataclass(frozen=True)
@@ -241,11 +227,16 @@ class BillsPage:
     before_payday: tuple[BillRow, ...]
     after_payday: tuple[BillRow, ...]
     due_before_payday: Decimal = Decimal(0)   # the forecaster's Due before payday, the page's lead (2026-11-25)
-    bills_due: Decimal = Decimal(0)           # Bills due: late and unpaid (Position.bills_due)
+    late_total: Decimal = Decimal(0)          # what is still owed on the Late group; due today is not late (BT-12AZ)
     payday: str = ""                          # the next income date, "" when none is planned
     # IV-11AJ3: the gam'eya instalments Due before payday counts, as rows beside the bills (owner, 2026-12-18),
     # keyed by the group they sit in: late, week or before (dicts: name, date, amount, late_days, href).
     gameya: tuple = ()
+
+    owed: dict = field(default_factory=dict)  # still owed on each bill in the profile currency, by item and due date
+
+    def amount(self, b: BillRow) -> Decimal:
+        return self.owed[(b.payment.item.id, b.due_date)]
 
     def gameya_in(self, group: str) -> tuple:
         return tuple(g for g in self.gameya if g["group"] == group)
@@ -257,10 +248,12 @@ def bills_page(c, day: date) -> BillsPage:
     rows = bill_state.unpaid_bills(c.planning, day, BILLS_HORIZON_DAYS)
     pick = lambda *states: tuple(b for b in rows if b.state in states)  # noqa: E731
     forecast = c.forecaster.forecast(day)
-    return BillsPage(pick(BillState.LATE, BillState.LATE_STALE), pick(BillState.DUE_SOON),
+    late, gameya = pick(BillState.LATE, BillState.LATE_STALE), _gameya_rows(c, forecast, day)
+    return BillsPage(late, pick(BillState.DUE_SOON),
                      pick(BillState.BEFORE_PAYDAY), pick(BillState.LATER),
-                     due_before_payday=forecast.due_before_payday, bills_due=c.position.at(day).bills_due,
-                     payday=forecast.next_income_date or "", gameya=_gameya_rows(c, forecast, day))
+                     due_before_payday=forecast.due_before_payday, owed={(b.payment.item.id, b.due_date): c.planning.still_owed_in_base([b.payment], day) for b in rows},
+                     late_total=c.planning.late_total([b.payment for b in late], [g["amount"] for g in gameya if g["group"] == "late"], day),
+                     payday=forecast.next_income_date or "", gameya=gameya)
 
 
 def _gameya_rows(c, forecast, day: date) -> tuple:
