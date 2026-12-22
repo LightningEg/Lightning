@@ -118,7 +118,7 @@ def _context(request: Request, error: str = ""):
             "counterparties": c.counterparties.list_active(),
             "accounts": [account for account in c.accounts.list(active_only=True)
                          if account.account_type.value in ("CASH", "BANK", "DEPOSIT", "BROKERAGE")],
-            "categories": c.categories.pickable(Movement.OUTFLOW),
+            "categories": c.categories.pickable(Movement.OUTFLOW, keep=[row["category_id"] for row in listed if row.get("category_id")]),
             "category_parent_names": {cat.id: cat.name for cat in c.categories.tree() if cat.depth == 1}}
 
 

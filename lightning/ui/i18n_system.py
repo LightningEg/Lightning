@@ -521,10 +521,9 @@ SENTENCES = {
     "the next one · سنة-شهر-يوم": "الجاية · سنة-شهر-يوم",
     "نسبة الاستثمار · part of it": "نسبة الاستثمار · جزء منه",
     "{name} · Monthly on day {n} · {cat} · {acct}": "{name} · شهريًا يوم {n} · {cat} · {acct}",
-    "{name} · Yearly on {md} · {cat} · {acct}": "{name} · سنويًا يوم {md} · {cat} · {acct}",
+    "{name} · Yearly on {n} {mon} · {cat} · {acct}": "{name} · سنويًا يوم {n} {mon} · {cat} · {acct}",
     "{name} · Weekly on {d} · {cat} · {acct}": "{name} · أسبوعيًا يوم {d} · {cat} · {acct}",
     "Monthly on day {n}": "شهريًا يوم {n}",
-    "Yearly on {md}": "سنويًا يوم {md}",
     "In {a} · out {b}": "داخل {a} · خارج {b}",
     "No posted transaction near {date} looks like this payment.": "مفيش معاملة مسجلة قريبة من {date} شبه الدفعة دي.",
     "Sale factor": "معامل البيع",
@@ -1747,7 +1746,7 @@ SERVICES = {
     "CD portfolios cannot receive cash. Use the CD purchase action.": "محافظ الشهادات مبتستقبلش نقدية. استخدم إجراء شراء الشهادة.",
     "Legacy cash can only be moved out of a previous deposit account.": "النقدية القديمة بتتنقل بس من حساب وديعة قديم.",
     "Choose a cash, bank, or brokerage account.": "لازم اختيار حساب نقدية أو بنك أو وساطة.",
-    "Choose the expense category Dad paid for.": "لازم اختيار فئة المصروف اللي بابا دفعه.",
+    "Choose the expense category {name} paid for.": "اختار فئة المصروف اللي {name} دفعه.",
     "Choose two different owners.": "لازم اختيار مالكين مختلفين.",
     "A change must move between your money and one other person.": "التغيير لازم يكون بين فلوسك وشخص واحد تاني.",
     "CD portfolios cannot hold cash. Use the CD purchase or redemption action.": "محافظ الشهادات مبتحتفظش بنقدية. استخدم إجراء شراء الشهادة أو سحبها.",
@@ -3123,6 +3122,15 @@ PERIODS = {
     "21K gold price": "سعر الذهب عيار 21",
     "22K gold price": "سعر الذهب عيار 22",
     "24K gold price": "سعر الذهب عيار 24",
+    # How often a planned item repeats (planning/schedule.py describe), whole, so no part is left in English.
+    "Yearly on {n} {mon}": "سنويًا يوم {n} {mon}",
+    "Every {n} years on {b} {mon}": "كل {n} سنة يوم {b} {mon}",
+    "Every {n} months on day {b}": "كل {n} شهر يوم {b}",
+    "Every 2 weeks from {date}": "كل أسبوعين من {date}",
+    "Every {n} weeks from {date}": "كل {n} أسابيع من {date}",
+    "Weekly from {date}": "أسبوعيًا من {date}",
+    "Previous working day if on a weekend or holiday": "ولو جه في إجازة، يوم الشغل اللي قبله",
+    "Next working day if on a weekend or holiday": "ولو جه في إجازة، يوم الشغل اللي بعده",
 }
 
 SYSTEM_TEXT = {

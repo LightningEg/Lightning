@@ -10,8 +10,8 @@
   <a class="phone-chip{{ ' is-chosen' if s.tab == 'review' }}" role="tab" aria-selected="{{ 'true' if s.tab == 'review' else 'false' }}" href="/activity?tab=review"><span>{{ 'To review'|tr(locale) }}</span>{% if s.review_total %}<b>{{ s.review_total }}</b>{% endif %}</a>
 </div>
 {% if s.tab == 'all' and s.ledger_empty %}
-{% from "partials/facts.html" import fact_row, empty_card, good_line with context %}{{ empty_card('wallet', 'No transactions yet.'|tr(locale), '', 'Add a transaction'|tr(locale), '/add-transaction') }}
-<a class="btn primary phone-save" href="/add-transaction" data-popup-open>{{ 'Add transaction'|tr(locale) }}</a>
+{% from "partials/facts.html" import fact_row, empty_card, good_line with context %}{{ empty_card('wallet', 'No transactions yet.'|tr(locale), '', 'Add a transaction'|tr(locale), '/accounts/add-transaction') }}
+<a class="btn primary phone-save" href="/accounts/add-transaction" data-popup-open>{{ 'Add transaction'|tr(locale) }}</a>
 <a class="btn phone-save" href="/import">{{ 'Import a statement'|tr(locale) }}</a>
 {% elif s.tab == 'all' %}
 {# 3AY8 (r25 › Activity): search is live on the register, payments first; Out, In and Transfers narrow the month #}

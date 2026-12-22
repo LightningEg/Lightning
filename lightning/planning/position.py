@@ -13,10 +13,10 @@ never re-adds balances its own way. The names match ai/GLOSSARY.md and the UI fi
     Kept apart                  = Cash you own in brokerages, other currencies or accounts set apart
     Counted as cash             = Holdings the person marked to count with cash (NF-7AU), at their value, unless locked
     Free cash                   = Cash you own − Kept apart + Counted as cash − Reserves − Bills due
-                                  + Bill cash already set aside
+                                  + Bill cash already set aside + Bills paid from money kept apart
     Portfolio value             = Holdings value + Brokerage cash
     Investments after sale      = Σ (Deposits and Holdings value by class × sale factor)
-    If you sold today           = Free cash + Kept apart + Investments after sale (holdings counted as cash left out:
+    If you sold today           = Free cash + Kept apart (less the bills it pays) + Investments after sale (holdings counted as cash left out:
                                   they are already in Free cash at their full value)
 
 A gam'eya (savings circle) is one GAMEYA account per circle: its positive balance is Gam'eya paid in (a class of
@@ -44,6 +44,7 @@ from lightning.core.working import Working, WorkingRow
 from lightning.investments.domain import default_sale_factor
 
 from .domain import WhatYouOwe
+from .kept_apart import kept_apart_bills
 from .investment_figures import InvestmentBreakdown, OwnedRow, investment_breakdown
 
 GAMEYA_CLASS = "GAMEYA"
@@ -167,6 +168,7 @@ class Position:
     kept_apart: Decimal = ZERO          # owned cash that is not spendable (brokerage, foreign, set apart)
 
     bill_reserve_coverage: Decimal = ZERO  # cash already counted under Reserves for bills due
+    kept_apart_bills: Decimal = ZERO       # bills due that their own kept-apart account can pay (owner, 2026-12-22)
 
     # ------------------------------------------------------------ base parts
     @property
@@ -211,7 +213,7 @@ class Position:
     @property
     def set_aside_or_due(self) -> Decimal:
         """IT-12AE4: owned cash that is not free: kept apart, in reserves, or owed to bills due."""
-        return (self.kept_apart or ZERO) + (self.reserves or ZERO) + self.bills_due - self.bill_reserve_coverage
+        return (self.kept_apart or ZERO) + (self.reserves or ZERO) + self.bills_due - self.bill_reserve_coverage - self.kept_apart_bills
 
     def by_family(self, keys, family_of) -> dict:
         """IT-12AE4: What you own by family (A04): cash you own under ``"cash"``, each holding class under
@@ -268,7 +270,8 @@ class Position:
 
     @property
     def free_cash(self) -> Decimal | None:
-        return None if self.reserves is None else self.spendable_cash - self.reserves - self.bills_due + self.bill_reserve_coverage
+        return None if self.reserves is None else (self.spendable_cash - self.reserves - self.bills_due
+                                                    + self.bill_reserve_coverage + self.kept_apart_bills)
 
     @property
     def free_cash_adjustments(self) -> list[WorkingRow]:
@@ -283,6 +286,8 @@ class Position:
         rows.append(WorkingRow(label("bills_due"), -self.bills_due, "/plan"))
         if self.bill_reserve_coverage:
             rows.append(WorkingRow(label("bill_reserve_coverage"), self.bill_reserve_coverage, "/plan/reserves"))
+        if self.kept_apart_bills:
+            rows.append(WorkingRow(label("kept_apart_bills"), self.kept_apart_bills, "/accounts"))
         return rows
 
     @property
@@ -296,6 +301,8 @@ class Position:
                 WorkingRow(label("bills_due"), -self.bills_due, "/plan")]
         if self.bill_reserve_coverage:
             rows.append(WorkingRow(label("bill_reserve_coverage"), self.bill_reserve_coverage, "/plan/reserves"))
+        if self.kept_apart_bills:
+            rows.append(WorkingRow(label("kept_apart_bills"), self.kept_apart_bills, "/accounts"))
         return Working("free_cash", self.free_cash, tuple(rows), home="/plan")
 
     @property
@@ -347,10 +354,15 @@ class Position:
         return sum((c.after_sale for c in self.classes if c.is_deposit), ZERO)
 
     @property
+    def kept_apart_after_bills(self) -> Decimal:
+        """Kept apart less the due bills it pays: Free cash leaves those bills to it, so the cash is counted once."""
+        return self.kept_apart - self.kept_apart_bills
+
+    @property
     def if_you_sold_today(self) -> Decimal | None:
         if self.free_cash is None or self.unvalued:
             return None
-        return self.free_cash + self.kept_apart + self.holdings_after_sale_beyond_cash
+        return self.free_cash + self.kept_apart_after_bills + self.holdings_after_sale_beyond_cash
 
     @property
     def sale_parts(self) -> dict | None:
@@ -362,7 +374,7 @@ class Position:
         if total is None:
             return None
         total = quantize(total, 0)
-        free, kept, holdings = round_to_total([self.free_cash, self.kept_apart, self.holdings_after_sale_beyond_cash],
+        free, kept, holdings = round_to_total([self.free_cash, self.kept_apart_after_bills, self.holdings_after_sale_beyond_cash],
                                               total)
         shown = [c for c in self.classes if c.value]
         shares = round_to_total([c.after_sale_beyond_cash for c in shown], holdings) if shown else []
@@ -648,7 +660,8 @@ class PositionService:
             owe=self.planning.what_you_owe(day), gameya_owed=wealth.gameya_owed,
             owed_to_you=wealth.owed_to_you, you_owe_people=wealth.you_owe_people,
             kept_apart=self.reporting.owned_cash_kept_apart(text),
-            bill_reserve_coverage=sum(self.planning.bill_reserve_coverage(day, day).values(), ZERO))
+            bill_reserve_coverage=sum(self.planning.bill_reserve_coverage(day, day).values(), ZERO),
+            kept_apart_bills=sum(kept_apart_bills(self.planning, self.reporting, day, day).values(), ZERO))
 
 
 def class_group_totals(classes) -> tuple[Decimal, Decimal]:

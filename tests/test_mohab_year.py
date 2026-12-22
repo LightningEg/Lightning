@@ -1521,7 +1521,7 @@ def test_a_fund_can_be_valued_by_its_total(mohab):
 
 def test_other_investments_are_in_the_investment_analysis(mohab):
     assert route(mohab, "flat") == ["/", "/investments"]
-    assert mohab.answers["flat"].shows("Other Investments", "400,000")
+    assert mohab.answers["flat"].shows("Real estate", "400,000")  # named, not lost under Other Investments (owner, 2026-12-22)
     # Recording the flat is not growth: the investments line and the net worth chart both say so.
     assert re.search(r"Holdings value change .*?excluding 400,000 you already owned", mohab.answers["flat"].screen.text)
     assert mohab.answers["flat_jump"].shows("2027-09 includes 400,000 of opening balances: yours before, so not a change.")
