@@ -20,6 +20,11 @@ and the owner's decisions, is the canvas at https://claude.ai/artifact/VtrxdQwbo
   section 4); the night accent is candle gold `#E9C46A`, the day accent Nile `#0A2442`, never green (A03).
 - 2026-12-05: its name is Christmas, not the designer's Noel (Arabic الكريسماس); build it now; the Google Play product id is `christmas`, so the theme's id is `christmas` (night:
   `christmas-night`, worn on the same purchase).
+- 2026-12-22: build all of the "better Christmas" mockup (https://claude.ai/artifact/TySANMLecdgo7HUqJgf1PL): the garland
+  hangs from the PC header band's top edge, the bow is tied over the lead card's edge clear of its heading, the Nile scene
+  wears a star and lights, and the cookie tree and page snow (both ran behind words) come off. Only paint; nothing moves.
+- 2026-12-22: the theme's `version` stays at 1 through this change, an exception to themes.md section 5: the store matches
+  versions exactly on redeem, so 2 in the app alone would refuse buyers.
 
 ## Done when
 

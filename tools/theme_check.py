@@ -28,9 +28,10 @@ os.environ.update(LIGHTNING_TODAY="2026-10-04", LIGHTNING_PRICES_OFFLINE="1", LI
 PORT = 8772
 SCREENS = {"overview": "/?period=ytd", "transactions": "/transactions", "budget": "/budget?period=month&month=2026-10",
            "investments": "/investments?period=ytd", "accounts": "/accounts", "settings": "/settings"}
-# The Night version row in Settings is shown only for a theme that has one: content, not the theme's geometry.
+# The Night version row in Settings is shown only for a theme that has one: content, not the theme's geometry. Nor are the
+# shapes inside the Nile scene, a drawing a theme may dress (Christmas's lights); the scene's own box still counts.
 BOXES = """() => { document.querySelectorAll('[data-theme-night]').forEach(row => { row.hidden = true; });
-  return [...document.querySelectorAll('body *')].filter(e => e.getClientRects().length).map(e => {
+  return [...document.querySelectorAll('body *')].filter(e => e.getClientRects().length && !e.parentElement.closest('.pc-welcome-scene')).map(e => {
   const r = e.getBoundingClientRect();
   return [e.tagName, typeof e.className === 'string' ? e.className : '', ...[r.x, r.y, r.width, r.height].map(Math.round)].join(' ');
 }); }"""
@@ -83,11 +84,17 @@ def motion_checks(page, origin, theme):
     if m.get("header-thread", "none") != "none":
         top = page.evaluate("(() => { const b = document.querySelector('.main > .topbar').getBoundingClientRect(); return [b.x, b.bottom, b.width]; })()")
         box = dict(x=top[0], y=top[1] - 3, width=top[2], height=6)
+        if m["header-thread"] == "slow-twinkle":  # its lights hang from the band's top edge
+            box.update(y=page.locator(".main > .topbar").bounding_box()["y"], height=20)
         seen = {shot(box)}
         for _ in range(4):
             page.wait_for_timeout(1500)
             seen.add(shot(box))
         found.append(("header thread", len(seen) > 1))
+    if m.get("header-finish") == "garland":
+        # The thread's glows can pulse with no garland behind them: from 2026-12-05 the header band hid it and this passed.
+        found.append(("garland", page.evaluate("""(() => { const s = getComputedStyle(document.querySelector('.main > .topbar > .topbar-main'), '::before');
+            return s.content !== 'none' && s.backgroundImage.includes('data:image/svg') && parseFloat(s.height) > 0; })()""")))
     if m.get("hero-sheen", "none") != "none":
         over_time(".main .lead-card", "hero sheen", pad=2)
     if m.get("ground-ambient", "none") != "none":

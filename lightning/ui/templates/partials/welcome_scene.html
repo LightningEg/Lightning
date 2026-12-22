@@ -1,7 +1,13 @@
 {# The welcome scene (owner, 2026-12-04, r58 P0): the Nile at the hour you open it, palms, the pyramids, a felucca.
    Phone Home draws it behind the welcome card; the PC Overview behind its header band (r60 P1). `part` is morning,
-   afternoon or evening; `cls` names the drawing for the surface's CSS. #}
+   afternoon or evening; `cls` names the drawing for the surface's CSS. `season` is Christmas's dressing (owner, 2026-12-22,
+   NF-10I): a star and lights on the pyramid, lights on the palms, snow in the sky. It is hidden in the markup and shown by
+   the garland recipe (theme-materials.css). A light is a zero-length stroke with a round cap; `glow` is the same dots, wider. #}
 {% macro welcome_scene(part, cls="phone-welcome-scene", sky_id="welcome-sky") -%}
+  {%- set reds = "M280 98.4h.01M300 98.6h.01M329 87.6h.01M335.6 118h.01M335.2 100h.01M224.5 95.2h.01M236.5 96.6h.01" -%}
+  {%- set candles = "M290 100.6h.01M319.5 92.8h.01M349 82.6h.01M334.6 109h.01M336.6 91h.01M230.5 96.9h.01" -%}
+  {%- set wide_reds = "M222 111.2h.01M239 111.2h.01" -%}
+  {%- set wide_candles = "M214 109h.01M230.5 112.2h.01M247 109.4h.01" -%}
   <svg class="{{ cls }}" viewBox="0 0 360 160" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
     <defs><linearGradient id="{{ sky_id }}" x1="0" x2="1" y1="0" y2="1"><stop offset="0" class="sky-a"/><stop offset=".55" class="sky-b"/><stop offset="1" class="sky-c"/></linearGradient></defs>
     <rect width="360" height="160" fill="url(#{{ sky_id }})"/>
@@ -13,8 +19,17 @@
     <path class="far" d="M196 122l34-40 34 40zM248 122l24-28 24 28z"/><path class="far-edge" d="M230 82l6 40M272 94l4 28"/>
     <path class="water" d="M0 120h360v40H0z"/>
     <path class="shine" d="M170 132h36M226 140h28M290 130h40M196 148h22M312 146h30"/>
-    <g class="boat"><g class="near boat-bob"><path d="M214 129h44l-6 7h-32z"/><path d="M236 129V96M236 98l20 29h-20z"/><path class="sail" d="M236 98l20 29h-20z"/></g></g>
+    <g class="boat"><g class="near boat-bob"><path d="M214 129h44l-6 7h-32z"/><path d="M236 129V96M236 98l20 29h-20z"/><path class="sail" d="M236 98l20 29h-20z"/></g><g class="season boat-bob" display="none"><path class="red glow" d="M236 95h.01"/><path class="red" d="M236 95h.01"/></g></g>
     <g class="near palm"><path class="trunk" d="M334 124c-2-16 0-34 6-48"/><path d="M340 76c-10-6-22-4-28 4 10-2 18-1 28-4zM340 76c8-9 20-10 28-4-10 0-18 2-28 4zM340 76c-4-9-14-14-24-12 9 2 16 6 24 12zM340 76c3-10 12-16 22-16-8 4-14 9-22 16zM340 76c-12 0-20 8-22 18 6-8 14-13 22-18z"/></g>
     <g class="near palm is-small"><path class="trunk" d="M306 124c-1-11 0-22 4-31"/><path d="M310 93c-7-4-15-3-19 3 7-1 12-1 19-3zM310 93c5-6 13-7 19-3-7 0-12 2-19 3zM310 93c-3-6-9-9-16-8 6 1 11 4 16 8zM310 93c2-7 8-11 15-11-5 3-10 6-15 11z"/></g>
+    <g class="season" display="none">
+      <path class="snow snow-high" d="M214 58h.01M252 74h.01M262 50h.01M296 68h.01M318 62h.01M352 60h.01M244 40h.01M272 64h.01"/>
+      <path class="snow" d="M282 82h.01M262 88h.01M304 84h.01M322 102h.01"/><path class="snow season-wide" d="M150 104h.01M160 92h.01M172 92h.01M186 108h.01M204 88h.01"/>
+      <g class="season-star"><circle class="candle-halo" cx="230" cy="80" r="11.5"/><path class="candle-star" d="M230 73.6l1.58 4.22 4.51.2-3.53 2.81 1.2 4.35-3.76-2.49-3.76 2.49 1.2-4.35-3.53-2.81 4.51-.2z"/></g>
+      <path class="wire" d="M221 93Q231 99 241 95M272 94Q291 107 310 93Q325 95 340 76Q350 86 364 82"/>
+      <path class="red glow" d="{{ reds }}"/><path class="candle glow" d="{{ candles }}"/><path class="red" d="{{ reds }}"/><path class="candle" d="{{ candles }}"/>
+      <g class="season-wide"><path class="wire" d="M209 107Q229 116 252 108"/><path class="red glow" d="{{ wide_reds }}"/><path class="candle glow" d="{{ wide_candles }}"/><path class="red" d="{{ wide_reds }}"/><path class="candle" d="{{ wide_candles }}"/></g>
+      <path class="glint red" d="M331 135h9"/><path class="glint candle" d="M224 146h10M316 141h8"/>
+    </g>
   </svg>
 {%- endmacro %}

@@ -215,6 +215,7 @@ def drawing_keys(name):
 
 def drawing(name, palette, opacity=1.0):
     """A drawing from the asset folders, in this palette, as an inline data URL. Refuses anything but shapes."""
+    palette = {**NATURAL["light"], **palette}  # a theme's side passes its own set
     root = ET.fromstring(drawings()[name].read_text())
     for parent in list(root.iter()):
         for child in list(parent):
@@ -229,7 +230,7 @@ def drawing(name, palette, opacity=1.0):
             raise ValueError(f"{name}.svg: no references or links")
         for cls in node.attrib.get("class", "").split():
             if not cls.startswith("p-") or cls[2:] not in palette:
-                raise ValueError(f"{name}.svg: class {cls} is not p-<palette key>")
+                raise ValueError(f"{name}.svg: class {cls} is not p-<palette or natural key>")
             keys.add(cls[2:])
     root.set("color", palette["accent"])
     if opacity < 1:  # each line fades on its own, so crossings darken a little, as engraved lines do
@@ -247,6 +248,10 @@ ARTWORK = {name: drawings()[name] for slot in ("ground", "hero")
 FRIEZES = {name for name in _CONTRACT["slots"]["header"]["material"]["finish"] if name in drawings()}
 STRENGTH = {"whisper": 2, "subtle": 4, "rich": 6}
 FRIEZE_ALPHA = 70  # a frieze is a painted border: the pigments, softened a little so the title leads
+FRIEZE_STRENGTH = {"garland": 100}  # a garland is an object hung on the header, not a border painted on it
+# Colours of real things that no palette names, one set per side (class="p-pine"): drawings only, never a part.
+NATURAL = {"light": {"pine": "#3F6A57", "pine-light": "#6F9483", "candle": "#C9973A"},
+           "dark": {"pine": "#4F8A70", "pine-light": "#8DB9A5", "candle": "#E9C46A"}}
 ARTWORK_ALPHA = 12  # artwork is a watermark: fine accent lines at 12%, like the guilloché behind a banknote's text
 # Drawings that sit clear of every reading may show more: the night star ceiling is masked away from the page title
 # (PC) and kept to the foot (phone), and at 12% its small stars vanished (audit 2026-11-02).
@@ -294,7 +299,11 @@ def material_values(parts, contract, scheme):
     if parts["hero"]["artwork"] != "none":
         values["m-hero-artwork"] = drawing(parts["hero"]["artwork"], p, artwork_alpha(parts["hero"]["artwork"]) / 100)
     if parts["header"]["finish"] in FRIEZES:  # a frieze in the header's bottom padding, under no text
-        values["m-header-frieze"] = drawing(parts["header"]["finish"], p, FRIEZE_ALPHA / 100)
+        finish = parts["header"]["finish"]
+        values["m-header-frieze"] = drawing(finish, {**p, **NATURAL[scheme]}, FRIEZE_STRENGTH.get(finish, FRIEZE_ALPHA) / 100)
+        if finish == "garland":  # its lights run on into the Nile scene, under a sun or moon in the card's colour or candlelight
+            values["m-season-candle"] = NATURAL[scheme]["candle"]
+            values["m-season-orb"] = p["surface"] if scheme == "light" else mix(p["accent"], p["text"], 38)
     return values
 
 def compile_theme(manifest, parts, contract):

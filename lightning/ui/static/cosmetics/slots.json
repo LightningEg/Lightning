@@ -30,7 +30,7 @@
       "#000000",
       22
     ],
-    "rule": "lift and grain are the most text colour (per cent) a recipe lays over a surface; the validator checks text and quiet text against that worst point. foilStops are the lightest and darkest mixes a foil gradient takes of its fill; its label must read on both. At most one continuous motion (listed in continuous) per theme; the rest answer the user or play once. A frieze finish (lotus-frieze, garland) is drawn in the header's bottom padding, under no text, so it lifts nothing. Drawings (artwork, friezes) are SVG files in cosmetics/assets/<theme>/ named after their recipe.",
+    "rule": "lift and grain are the most text colour (per cent) a recipe lays over a surface; the validator checks text and quiet text against that worst point. foilStops are the lightest and darkest mixes a foil gradient takes of its fill; its label must read on both. At most one continuous motion (listed in continuous) per theme; the rest answer the user or play once. A frieze finish (lotus-frieze, garland) is drawn in the header's own padding, under no text, so it lifts nothing. Drawings (artwork, friezes) are SVG files in cosmetics/assets/<theme>/ named after their recipe.",
     "continuous": [
       "ground.ambient",
       "header.thread",
