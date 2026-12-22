@@ -139,7 +139,7 @@ def _bills(c, day: date):
     return bills_page(c, day)
 
 
-def _first_steps(c, has_rows: bool, has_payment: bool) -> tuple:
+def _first_steps(c, has_payment: bool) -> tuple:
     """The first day's steps as (key, done). Without the phone's setup (IV-11N2): the salary account, the payday, the
     first payment. After it: whatever setup skipped (account, payday), then the regular bills and the first payment
     (owner, 2026-11-20); bills are done by adding one or by "I have no regular bills"."""
@@ -147,7 +147,7 @@ def _first_steps(c, has_rows: bool, has_payment: bool) -> tuple:
     payday = bool(c.planning.items((PlanKind.INCOME,)))
     after_setup = c.settings.get("first_day_bills") or ""
     if not after_setup:
-        return (("account", account), ("payday", payday), ("payment", has_rows))
+        return (("account", account), ("payday", payday), ("payment", has_payment))
     bills = after_setup == "none" or bool(c.planning.items((PlanKind.BILL, PlanKind.SUBSCRIPTION)))
     steps = [("account", account)] if not account else []
     steps += [("payday", payday)] if not payday else []  # not money: steps
@@ -179,10 +179,10 @@ def build(c, day: date, profile_name: str = "") -> HomeScreen:
     everyday = c.forecaster.everyday(month, day) if plan else None
     per_day = everyday.per_day if everyday else None
     next_month = (day.replace(day=28) + timedelta(days=4)).replace(day=1)  # not money
-    recent, total, _ = c.reporting.register_page(None, "1900-01-01", "9999-12-31", 1, 30)
+    recent, _, _ = c.reporting.register_page(None, "1900-01-01", "9999-12-31", 1, 30)
     latest = tuple([r for r in recent if r.type != DocType.VAL][:LATEST])
-    # After setup an opening balance is not a payment: the first payment is the first row of real money.
-    steps = _first_steps(c, bool(total), any(r.type not in (DocType.OPN, DocType.VAL) for r in recent))
+    # An opening balance is not a payment: the first payment is the first row of real money.
+    steps = _first_steps(c, any(r.type not in (DocType.OPN, DocType.VAL) for r in recent))
     if _first_run(c, steps):
         state = "first_run"
     elif away.away:
