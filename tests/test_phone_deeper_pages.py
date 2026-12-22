@@ -32,7 +32,9 @@ def phone(tmp_path, monkeypatch):
     monkeypatch.setenv("LIGHTNING_PRICES_OFFLINE", "1")
     c = build(tmp_path / "t.db")
     load_mohab_2026(c)
-    yield _phone(c)
+    client = _phone(c)
+    client.services = c
+    yield client
     c.db.close()
 
 
@@ -42,7 +44,11 @@ def _text(html: str) -> str:
 
 def test_investments_is_shorter_and_answer_first(phone):
     """P1: month names on the chart, no zero parts, the why behind "?", no horizon of one Unassigned bar, no PC note."""
+    waiting = phone.get("/investments").text   # IV-11AL2: the sample's dollar rate is too old, so the header says what to add
+    assert "Add the dollar rate" in waiting and 'id="what-changed"' not in waiting
+    phone.services.fx.save("USD", "2026-12-01", "50")   # with it, the result and its working come back by themselves
     html = phone.get("/investments?return_to=%2Fmoney").text
+    assert "Add the dollar rate" not in html
     chart = html[html.index('class="chart-x"'):]
     assert re.search(r'%">(Jul|Aug|Sep|Oct|Nov|Dec)<', chart[:800])
     changed = html[html.index('id="what-changed"'):html.index("</section>", html.index('id="what-changed"'))]

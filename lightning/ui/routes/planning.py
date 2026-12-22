@@ -905,7 +905,10 @@ async def forecast_inputs(request: Request):
     from .. import status
     notes = c.freshness.for_forecast(day)
     groups = _input_groups(notes)
-    return render(request, "planning/inputs.html", notes=notes, groups=groups, as_of=day,
+    # IV-11AL4: an account never checked is one list with its count; what is old or missing leads.
+    never = [group for group in groups if all(note.kind == "no_check" for note in group[1])]
+    return render(request, "planning/inputs.html", notes=notes, groups=groups, as_of=day, never_checked=never,
+                  to_fix=[group for group in groups if group not in never],
                   status=status.forecast_inputs(len(groups)),
                   note_days=lambda note: c.freshness.days_old(note, day))
 

@@ -4,5 +4,7 @@
 {% block phone_back %}<a class="phone-back" href="/plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Cash planning'|tr(locale) }}</span></a>{% endblock %}
 {% block heading %}<h1 id="app-popup-title">{{ 'Forecast inputs'|tr(locale) }}</h1>{% endblock %}
 {% block content %}{% if status %}<p class="phone-hero-line">{{ status.text|tr(locale, **status['values']) }}</p>{% endif %}
-{% if notes %}<div class="phone-rows phone-section">{{ input_rows(groups, true) }}</div>{% else %}<p class="phone-note">{{ 'No old or missing inputs were found.'|tr(locale) }}</p>{% endif %}
-<p class="phone-note">{{ 'The forecast uses confirmed cash and scheduled payments. These notes change no balance or plan.'|tr(locale) }}</p>{% endblock %}
+{% if to_fix %}<div class="phone-rows phone-section">{{ input_rows(to_fix, true) }}</div>{% endif %}
+{% if never_checked %}<section class="phone-section" aria-labelledby="never-checked"><header class="phone-section-head"><h2 id="never-checked">{{ 'Never checked with the bank'|tr(locale) }}</h2><span>{{ never_checked|length }}</span></header>
+<div class="phone-rows">{% for subject, group in never_checked %}<a class="phone-row" href="{{ group[0].link }}" data-freshness="no_check"><span>{{ subject }}</span><b>{{ chevron() }}</b></a>{% endfor %}</div></section>{% endif %}
+{% if not notes %}<p class="phone-note">{{ 'No old or missing inputs were found.'|tr(locale) }}</p>{% endif %}{% endblock %}

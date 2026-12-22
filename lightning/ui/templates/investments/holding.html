@@ -22,21 +22,6 @@
 </section>
 
 
-{% set moves = (j.up or 0) + (j.down or 0) %}
-{% if not j.flat and moves >= 3 %}<header class="overview-section-head inv-head"><h2>{{ "How bumpy has it been?"|tr(locale) }}</h2><span>{{ "Month-to-month price moves"|tr(locale) }}</span></header>
-<section class="card wide-card"><div class="overview-split">
-  <section><div class="overview-block-head"><div><h3>{{ "Monthly price change"|tr(locale) }}</h3></div></div>
-    {{ diverging(j.returns, 'Monthly price change', 'pct', 'growth') if j.returns else '' }}
-    <div class="vol-stats">
-      {% if j.best %}<div><span>{{ ("Monthly price change" if j.best and j.worst and j.best[0] == j.worst[0] else "Best month")|tr(locale) }}</span><b class="{{ 'pos' if j.best and j.best[1] > 0 else '' }}">{% if j.best %}{{ (j.best[1])|signed_pct }}%{% else %}—{% endif %}</b><small>{{ j.best[0] if j.best }}</small></div>{% endif %}
-      {% if j.best and j.worst and j.best[0] != j.worst[0] %}<div><span>{{ "Worst month"|tr(locale) }}</span><b class="{{ 'pos' if j.worst[1] > 0 else '' }}">{% if j.worst %}{{ (j.worst[1])|signed_pct }}%{% else %}—{% endif %}</b><small>{{ j.worst[0] if j.worst }}</small></div>{% endif %}
-      <div><span>{{ 'Typical move'|tr(locale) }}</span><b>{% if j.typical is not none %}±{{ '%.1f'|format(j.typical) }}%{% else %}—{% endif %}</b><small>{{ 'a month' if j.typical is not none else 'after three months' }}</small></div>
-      <div><span>{{ "Months up · down"|tr(locale) }}</span><b>{{ j.up or 0 }} · {{ j.down or 0 }}</b><small>of {{ (j.up or 0) + (j.down or 0) }}</small></div>
-    </div></section>
-  <section><div class="overview-block-head"><div><h3>{{ 'Fall from its high'|tr(locale) }}</h3><p>How far the price sat below its highest month-end{% if j.max_drawdown is not none %} · worst {{ '%.1f'|format(j.max_drawdown)|replace('-', '−') }}%{% endif %}</p></div></div>
-    {{ trend(j.drawdown, 'Percent below its highest month-end price', 'Plan', 190) if j.drawdown else '' }}</section>
-</div></section>{% endif %}
-
 <header class="overview-section-head inv-head"><h2>{{ "How it went"|tr(locale) }}</h2><span>{{ "Value against cost, and where the gain came from"|tr(locale) }}</span></header>
 <section class="card wide-card"><div class="overview-split">
   <section><div class="overview-block-head"><div><h3>{{ "Value against cost"|tr(locale) }}</h3><p>{{ "Month-end value and what you paid for the units you held"|tr(locale) }}</p></div></div>
@@ -63,9 +48,25 @@
 </div></section>
 {% endif %}
 
-{% if cash_item %}<details class="card flow-disclosure" id="holding-cash"><summary><h2>{{ 'Count in free cash'|tr(locale) }}</h2> <span class="muted">{{ cash_preview }}</span></summary>{% include "partials/holding_cash.html" %}</details>{% endif %}
+{# IV-11AL2: what is read once in a while waits in one fold, after the trades. #}
+<details class="card flow-disclosure inv-more" id="more-about"><summary><h2>{{ 'More about it'|tr(locale) }}</h2> <span class="muted">{{ 'Ups and downs, against the risk-free rate, planning, free cash'|tr(locale) }}</span></summary>
+{% set moves = (j.up or 0) + (j.down or 0) %}
+{% if not j.flat and moves >= 3 %}<header class="overview-section-head inv-head"><h2>{{ "How bumpy has it been?"|tr(locale) }}</h2><span>{{ "Month-to-month price moves"|tr(locale) }}</span></header>
+<section class="inv-more-part"><div class="overview-split">
+  <section><div class="overview-block-head"><div><h3>{{ "Monthly price change"|tr(locale) }}</h3></div></div>
+    {{ diverging(j.returns, 'Monthly price change', 'pct', 'growth') if j.returns else '' }}
+    <div class="vol-stats">
+      {% if j.best %}<div><span>{{ ("Monthly price change" if j.best and j.worst and j.best[0] == j.worst[0] else "Best month")|tr(locale) }}</span><b class="{{ 'pos' if j.best and j.best[1] > 0 else '' }}">{% if j.best %}{{ (j.best[1])|signed_pct }}%{% else %}—{% endif %}</b><small>{{ j.best[0] if j.best }}</small></div>{% endif %}
+      {% if j.best and j.worst and j.best[0] != j.worst[0] %}<div><span>{{ "Worst month"|tr(locale) }}</span><b class="{{ 'pos' if j.worst[1] > 0 else '' }}">{% if j.worst %}{{ (j.worst[1])|signed_pct }}%{% else %}—{% endif %}</b><small>{{ j.worst[0] if j.worst }}</small></div>{% endif %}
+      <div><span>{{ 'Typical move'|tr(locale) }}</span><b>{% if j.typical is not none %}±{{ '%.1f'|format(j.typical) }}%{% else %}—{% endif %}</b><small>{{ 'a month' if j.typical is not none else 'after three months' }}</small></div>
+      <div><span>{{ "Months up · down"|tr(locale) }}</span><b>{{ j.up or 0 }} · {{ j.down or 0 }}</b><small>of {{ (j.up or 0) + (j.down or 0) }}</small></div>
+    </div></section>
+  <section><div class="overview-block-head"><div><h3>{{ 'Fall from its high'|tr(locale) }}</h3><p>How far the price sat below its highest month-end{% if j.max_drawdown is not none %} · worst {{ '%.1f'|format(j.max_drawdown)|replace('-', '−') }}%{% endif %}</p></div></div>
+    {{ trend(j.drawdown, 'Percent below its highest month-end price', 'Plan', 190) if j.drawdown else '' }}</section>
+</div></section>{% endif %}
 {% if not h.has_other_owners and (h.flows or []) %}
-<details class="card flow-disclosure" id="risk-free"><summary><h2 id="risk-free-head">{{ "Against the risk-free rate"|tr(locale) }}</h2>{% if bench and bench.shortfall is not defined %} <span class="{{ bench.gap|tone }}">{{ bench.gap|money(True) }} {{ base }}</span>{% endif %}</summary>
+<header class="overview-section-head inv-head" id="risk-free"><h2 id="risk-free-head">{{ "Against the risk-free rate"|tr(locale) }}</h2>{% if bench and bench.shortfall is not defined %} <span class="{{ bench.gap|tone }}">{{ bench.gap|money(True) }} {{ base }}</span>{% endif %}</header>
+<section class="inv-more-part">
   {% if bench and bench.shortfall is defined %}
   <p>{{ "Benchmark withdrawal shortfall"|tr(locale) }} · {{ bench.day }} · {{ bench.shortfall|money }} {{ base }}</p>
   {% elif bench %}
@@ -94,10 +95,12 @@
       <label>{{ "Yearly return (%)"|tr(locale) }}<input name="percent" inputmode="decimal" placeholder="27.5" required></label>
       <button class="btn primary small">{{ "Save rate"|tr(locale) }}</button></form>
   </details>
-</details>
+</section>
 {% endif %}
 <header class="overview-section-head inv-head"><h2>{{ "Planning"|tr(locale) }}</h2><span>{{ "Your own classification"|tr(locale) }}</span></header>
-<section class="card">{# owner, 2026-11-29: no block of text; the three horizons as a scale, yours marked #}<div class="horizon-scale" aria-label="{{ 'Horizon'|tr(locale) }}">{% for key, span in (('Short', 'Up to 1 year'), ('Medium', '1 to 5 years'), ('Long', 'Over 5 years')) %}<span class="hz-{{ key|lower }}{{ ' is-on' if horizon == key }}"><b>{{ key|tr(locale) }}</b><small>{{ span|tr(locale) }}</small></span>{% endfor %}</div><form method="post" action="/investments/asset-plan/{{ asset.id }}" data-asset-autosave class="sc-row settings-compact"><label>{{ "Risk level"|tr(locale) }}<select name="allocation_bucket">{% for option in allocation_classes %}<option value="{{ option }}" {% if bucket==option %}selected{% endif %}>{{ option|tr(locale) }}{{ (' (' ~ ('its class'|tr(locale)) ~ ')') if option==default_risk }}</option>{% endfor %}</select></label><label>{{ 'Horizon'|tr(locale) }}<select name="investment_horizon"><option value="">{{ 'Unassigned'|tr(locale) }}</option>{% for option in ['Short','Medium','Long'] %}<option {% if horizon==option %}selected{% endif %}>{{ option }}</option>{% endfor %}</select></label><span class="muted" data-plan-state></span><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
+<section class="inv-more-part">{# owner, 2026-11-29: no block of text; the three horizons as a scale, yours marked #}<div class="horizon-scale" aria-label="{{ 'Horizon'|tr(locale) }}">{% for key, span in (('Short', 'Up to 1 year'), ('Medium', '1 to 5 years'), ('Long', 'Over 5 years')) %}<span class="hz-{{ key|lower }}{{ ' is-on' if horizon == key }}"><b>{{ key|tr(locale) }}</b><small>{{ span|tr(locale) }}</small></span>{% endfor %}</div><form method="post" action="/investments/asset-plan/{{ asset.id }}" data-asset-autosave class="sc-row settings-compact"><label>{{ "Risk level"|tr(locale) }}<select name="allocation_bucket">{% for option in allocation_classes %}<option value="{{ option }}" {% if bucket==option %}selected{% endif %}>{{ option|tr(locale) }}{{ (' (' ~ ('its class'|tr(locale)) ~ ')') if option==default_risk }}</option>{% endfor %}</select></label><label>{{ 'Horizon'|tr(locale) }}<select name="investment_horizon"><option value="">{{ 'Unassigned'|tr(locale) }}</option>{% for option in ['Short','Medium','Long'] %}<option {% if horizon==option %}selected{% endif %}>{{ option }}</option>{% endfor %}</select></label><span class="muted" data-plan-state></span><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
 <p class="muted small">Exposure {{ h.exposure }} · {{ fig.realized_gain.label }} in the period {{ period_realized|money(True) }} · {{ fig.dividends_and_interest.label }} in the period {{ period_dividends|money }}</p></section>
-<script nonce="{{ request.state.csp_nonce|default('') }}">document.querySelectorAll('[data-asset-autosave]').forEach(f=>{f.addEventListener('change',e=>{if(e.target.matches('select')&&f.allocation_bucket.value.trim())f.requestSubmit()})});const openTo=id=>{const d=document.getElementById(id);if(d&&d.tagName==='DETAILS'){d.open=true;d.scrollIntoView({block:'start'})}};document.querySelectorAll('[data-open-details]').forEach(a=>a.addEventListener('click',()=>openTo(a.hash.slice(1))));if(location.hash)openTo(location.hash.slice(1));</script>
+{% if cash_item %}<header class="overview-section-head inv-head" id="holding-cash"><h2>{{ 'Count in free cash'|tr(locale) }}</h2></header><section class="inv-more-part">{% include "partials/holding_cash.html" %}</section>{% endif %}
+</details>
+<script nonce="{{ request.state.csp_nonce|default('') }}">document.querySelectorAll('[data-asset-autosave]').forEach(f=>{f.addEventListener('change',e=>{if(e.target.matches('select')&&f.allocation_bucket.value.trim())f.requestSubmit()})});const openTo=id=>{const e=document.getElementById(id),d=e&&e.closest('details');if(d){d.open=true;e.scrollIntoView({block:'start'})}};document.querySelectorAll('[data-open-details]').forEach(a=>a.addEventListener('click',()=>openTo(a.hash.slice(1))));if(location.hash)openTo(location.hash.slice(1));</script>
 {% if h.price_source=='COST' %}<p class="muted">{{ "No market valuation is available for this date; current value is shown at cost."|tr(locale) }}</p>{% endif %}{% endblock %}

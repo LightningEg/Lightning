@@ -9,6 +9,7 @@ from lightning.accounts import totals as account_totals
 from lightning.core.dates import fmt_date, today
 from lightning.core.errors import LightningError
 from lightning.core.money import ZERO, from_e6, to_decimal
+from lightning.core.refs import DocType
 
 from ..web import container, redirect, render, settled_save
 
@@ -94,8 +95,9 @@ def account_page(request: Request, account_id: int):
         for row in c.physical_items.trade_details_for_account(account_id)}
     return render(request, "physical_account.html", account=account, items=items, gram_rows=gram_rows,
                   other_holdings=other_holdings, total=total, owned=owned, held=account_totals.held_for_others(total, owned),
-                  account_asset_breakdown=c.reporting.account_asset_class_breakdown(account_id, today()),
-                  rows=rows, trade_details=trade_details, counterparties=c.counterparties.list_active(),
+                  rows=[r for r in rows if r.type != DocType.VAL],
+                  updates=sorted((r for r in rows if r.type == DocType.VAL), key=lambda r: r.date, reverse=True),
+                  trade_details=trade_details, counterparties=c.counterparties.list_active(),
                   references=_references(c, account), cash_accounts=c.accounts.list(active_only=True))
 
 

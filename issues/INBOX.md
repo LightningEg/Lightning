@@ -56,3 +56,8 @@ Things seen, not yet planned. One line each: date, pillar, what and where (a pag
 - **Licences list only Python packages (reach, 2026-12-11, r64):** phone Settings › Licences leaves out the fonts (OFL), the Play Billing Library, Chaquopy and Python; the Play build also carries the probe's dummy round-trip fixture (`build.gradle.kts`).
 - **Target allocation's Invest and Take out are not translated (polish, 2026-12-11, r64):** `phone/investments/_targets.html` prints both words without `|tr`.
 - **Any app can steer an open session to a page (protect, 2026-12-11, r64):** `reminder_href` is accepted from any caller (`MainActivity` safeHrefForActivity keeps it same-origin); require a per-install secret, or a non-exported alias. A market URL setting takes any scheme (`routes/investments.py`); require https.
+- **Headings are cut on the phone's Reimbursements and Plan (polish, 2026-12-22, IV-11AL):** long app-bar titles end in "…" at 390 px.
+- **Needs you lists one missing rate three times (understand, 2026-12-22, IV-11AL):** each dollar account adds its own "Missing valuation"; one line per rate.
+- **A missing rate is called a missing price in the PC title (understand, 2026-12-22, IV-11AL):** Investments says "A price is missing" when only the dollar rate is.
+- **Money's totals leave out an account with no rate without saying so (understand, 2026-12-22, IV-11AL):** "Across 10 accounts" adds the dollar account as nothing; say "without Dollar savings".
+- **The gam'eya page says the late instalment twice, and an empty certificate account still shows search and filters (polish, 2026-12-22, IV-11AL).**

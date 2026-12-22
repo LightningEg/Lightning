@@ -1,22 +1,22 @@
 {% extends "base.html" %}
 {% block title %}{{ "Adjust balance"|tr(locale) }} · {{ account.name }}{% endblock %}
 {% block heading %}<div class="acct-title"><h1>{{ "Adjust balance"|tr(locale) }}</h1></div><div class="muted small">{{ account.name }} · {{ through }}</div>{% endblock %}
-{% block top_actions %}<a class="btn small" href="/accounts/{{ account.id }}">{{ "Back to account"|tr(locale) }}</a>{% endblock %}
 {% block content %}
 {% if checked_through %}<section class="card phone-card"><h2>{{ 'Checked history'|tr(locale) }}</h2><p>{{ 'Protected through {date}'|tr(locale, date=checked_through) }}</p>
 <form class="phone-form" method="post" action="/accounts/{{ account.id }}/reconcile/unlock"><input type="hidden" name="__session" value="{{ session_token }}"><button class="btn" type="submit">{{ 'Unlock for corrections'|tr(locale) }}</button></form></section>{% endif %}
 <section class="card phone-card reconcile-summary">
+  {# IV-11AL4: what Lightning shows first, so the two figures are compared in reading order. #}
+  <div class="reconcile-figures"><div><span class="muted small">{{ "Lightning shows"|tr(locale) }}</span><b>{{ lightning_balance|money if lightning_balance is not none else '—' }}</b></div></div>
   <form method="get" action="/accounts/{{ account.id }}/reconcile" class="reconcile-controls">
-    <label>On <small class="muted">{{ "the date it shows"|tr(locale) }}</small><input type="text" placeholder="yyyy-mm-dd" inputmode="numeric" autocomplete="off" data-smart-date name="date" value="{{ through }}" required enterkeyhint="next"></label>
-    <label>{{ "Your bank shows"|tr(locale) }}<small class="muted">{{ "ending balance"|tr(locale) }}</small><input type="text" name="balance" value="{{ balance_input }}" placeholder="e.g. 12,500.00" inputmode="decimal" required enterkeyhint="done"></label>
-    <button class="btn primary">{{ "Adjust balance"|tr(locale) }}</button>
+    <label>{{ 'Date'|tr(locale) }}<input type="text" placeholder="yyyy-mm-dd" inputmode="numeric" autocomplete="off" data-smart-date name="date" value="{{ through }}" required enterkeyhint="next"></label>
+    <label>{{ "What your bank shows"|tr(locale) }}<input type="text" name="balance" value="{{ balance_input }}" placeholder="e.g. 12,500.00" inputmode="decimal" required enterkeyhint="done"></label>
+    <button class="btn primary phone-save">{{ "Compare"|tr(locale) }}</button>
   </form>
   {% if error %}<p class="flash error">{{ error|tr(locale) }}</p>{% endif %}
-  <div class="reconcile-figures">
-    <div><span class="muted small">{{ "Lightning shows"|tr(locale) }}</span><b>{{ lightning_balance|money if lightning_balance is not none else '—' }}</b></div>
-    {% if check %}<div><span class="muted small">{{ "Your bank shows"|tr(locale) }}</span><b>{{ check.bank_balance|money }}</b></div>
-    <div><span class="muted small">{{ 'Difference'|tr(locale) }}</span><b class="{{ check.difference|tone }}">{{ check.difference|money(True) }}</b></div>{% endif %}
-  </div>
+  {% if check %}<div class="reconcile-figures">
+    <div><span class="muted small">{{ "Your bank shows"|tr(locale) }}</span><b>{{ check.bank_balance|money }}</b></div>
+    <div><span class="muted small">{{ 'Difference'|tr(locale) }}</span><b class="{{ check.difference|tone }}">{{ check.difference|money(True) }}</b></div>
+  </div>{% endif %}
 </section>
 {% if recent %}<section class="card reconcile-recent" aria-labelledby="recent-rows"><h2 id="recent-rows">{{ 'Latest rows'|tr(locale) }}</h2>
   {% for r in recent %}<div class="overview-static-row"><span>{{ r.counterparty or r.description or r.type_label }} <small>{{ r.date }}</small></span><b class="{{ r.amount|tone }}">{{ r.amount|money(True, 0) }}</b></div>{% endfor %}

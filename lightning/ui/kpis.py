@@ -37,8 +37,9 @@ def chip(text: str, tone: str = "quiet", arrow: str | None = None) -> dict:
     return {"text": text, "tone": tone, "arrow": arrow}
 
 
-def compare(text: str, figure: str = "", tone: str = "plain") -> dict:
-    return {"figure": figure, "tone": tone, "text": text}
+def compare(text: str, figure: str = "", tone: str = "plain", action: str = "", href: str = "") -> dict:
+    """``action`` with ``href`` is a link before the words: what to do when there is nothing to compare yet."""
+    return {"figure": figure, "tone": tone, "text": text, "action": action, "href": href}
 
 
 def line(text: str = "", action: str = "", href: str = "", popup: bool = False) -> dict:

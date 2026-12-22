@@ -82,7 +82,7 @@
         {% for a in g.children %}
         <a class="side-row side-account {{ 'active' if path == '/accounts/' ~ a.id or path.startswith('/accounts/' ~ a.id ~ '/') }}" href="/accounts/{{ a.id }}" title="{{ a.label }}">
           {{ inst_tile(a.institution or a.label, kind=a.kind) }}<span class="side-name">{{ a.label }}</span>
-          <span class="num {{ 'neg' if a.value < 0 }}">{{ a.value|amount_role('total') }}</span></a>
+          <span class="num {{ 'neg' if a.value < 0 }}">{% if a.native_cash is not none %}{% if a.kind == 'BROKERAGE' %}<span class="muted">{{ 'Unavailable'|tr(locale) }}</span>{% else %}{{ a.native_cash|amount_role('total') }} <small>{{ a.currency }}</small>{% endif %}{% else %}{{ a.value|amount_role('total') }}{% endif %}</span></a>
         {% if a.kind == 'GAMEYA' and a.value < 0 %}<a class="side-owed" href="/plan#what-you-owe">{{ "You owe the circle"|tr(locale) }} {{ chevron() }}</a>{% endif %}
         {% endfor %}
       {% endfor %}
