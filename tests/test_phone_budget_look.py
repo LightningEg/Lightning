@@ -94,4 +94,4 @@ def test_budget_s_explanations_sit_behind_help(mohab):
     assert "Confirming turns on cash funding.</p>" not in page and "Confirming turns on cash funding. " in page
     assert not re.search(r"From Plan · [\d,]+ of ", page)
     payday = phone.get("/payday?return_to=%2Fbudget").text
-    assert '<details class="phone-more payday-relations-more">' in payday and 'data-relation="available"' in payday
+    assert ">Where it goes" in payday and payday.count('class="relation-sum"') == 0   # NF-12AW: one list, its rows open

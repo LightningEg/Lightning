@@ -16,24 +16,19 @@ router = APIRouter(prefix="/reimbursements")
 def _context(request: Request, error: str = "", values: dict | None = None):
     c = container(request)
     claims = c.reimbursements.list_claims()
-    pairs = c.reimbursements.suggested_pairs(claims=claims)
-    pairs.sort(key=lambda pair: pair["claim_id"] is None)
     recoveries = c.reimbursements.category_recoveries(today())
-    category_names = {category_id: c.categories.display_name(category_id)
-                      for category_id in {pair["category_id"] for pair in (*pairs, *recoveries)}}
+    not_linked = c.paybacks.not_linked(today())
+    for row in not_linked:
+        row["category"] = c.categories.get(row["category_id"]).name
     for row in recoveries:
-        row["category_name"] = category_names[row["category_id"]]
+        row["category_name"] = c.categories.display_name(row["category_id"])
         row["group"], _, row["name"] = row["category_name"].rpartition(" › ")  # a list never says "L1 › L2" (A16)
-    for pair in pairs:
-        pair["category_name"] = category_names[pair["category_id"]]
-        pair["review_url"] = "/reimbursements?" + urlencode({
-            "expense_id": pair["expense_id"], "expected": pair["amount"],
-            "payer_id": pair["payer_id"] or ""}) + "#new-claim-title"
     for claim in claims:
         if claim["expense"]:
             claim["automatic_date"] = c.budgets.estimate_date(claim["expense_id"]) or claim["expense"]["date"]
         claim["record_receipt_url"] = _receipt_entry(c, claim)
-    return {"claims": claims, "pairs": pairs, "recoveries": recoveries,
+    return {"claims": claims, "not_linked": not_linked, "came_back": c.paybacks.came_back(), "recoveries": recoveries,
+            "adding": str(request.query_params.get("new", "")) == "1",
             "expenses": c.reimbursements.eligible_expenses(),
             "receipts": c.reimbursements.available_receipts(),
             "counterparties": c.counterparties.list_active(),

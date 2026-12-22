@@ -302,3 +302,23 @@ def test_the_page_never_sends_the_person_to_another_site():
     assert safe_return("/reimbursements#x") == "/reimbursements#x"
     for bad in ("https://example.com", "//example.com", "/\\example.com", "javascript:1", "", None):
         assert safe_return(bad) == "/reimbursements", bad
+
+
+def test_the_pc_offers_the_same_expenses_and_the_claim_form_opens_from_its_button(c, setup):
+    """The owner's choice for the PC (2026-12-22): Money in lists what it pays back; Reimbursements starts with what needs linking."""
+    from fastapi.testclient import TestClient
+
+    from lightning.ui.web import create_app
+    bank = setup[0]["cib"].id
+    trip = setup[1]["EXP.PERSONAL.FOOD"].id
+    first = c.transactions.record_outflow("2026-09-19", bank, "70", trip, counterparty="Microbus").id
+    second = c.transactions.record_outflow("2026-09-27", bank, "524", trip, counterparty="Uber").id
+    pc = TestClient(create_app(c))
+    url = f"/accounts/{bank}/transaction/new"
+    form = pc.get(url, params={"kind": "in"}).text
+    assert 'data-pays-back="/paybacks/choices"' in form and "pays-back.js" in form
+    sent = pc.post(url, data={"kind": "in", "date": "2026-10-03", "amount": "594", "category_id": trip, "counterparty": "ACME",
+                              "pays_back": [first, second], "return_to": "/reimbursements"}).text
+    assert "Paid back" in sent and "Link money back" not in sent and "Microbus" in sent and "Uber" in sent
+    assert {row["expense_id"] for row in c.paybacks.came_back()} == {first, second}
+    assert 'id="new-claim-title"' not in sent and 'id="new-claim-title"' in pc.get("/reimbursements?new=1").text

@@ -72,6 +72,7 @@ class Answer:
 
 class Mohab:
     """One user and his browser tab."""
+    LET_GOAL_GO = "/complete"   # what a goal he gives up offers: Complete here, Delete on the phone (NF-12AW)
 
     def __init__(self, c):
         self.c = c
@@ -239,11 +240,11 @@ class Mohab:
         return self.b.submit({}, button="Delete")
 
     def link_money_back(self):
-        """Work paid the Uber ride back: Reimbursements offers the pair, he makes the claim and links it."""
+        """Work paid the Uber ride back. Reimbursements › Link money back: Choose opens the category's unpaid expenses,
+        the likely one ticked; Save (NF-12AT)."""
         self.b.open("/reimbursements")
-        self.notes["repayment_review"] = self.b.click("Review pair")
-        self.notes["claim_made"] = self.b.submit(button="Create claim")
-        self.notes["claim_linked"] = self.b.submit(button="Confirm pair")
+        self.notes["repayment_review"] = self.b.click("Choose")
+        self.notes["claim_linked"] = self.b.submit(button="Save")
 
     def fix_amount(self, account: str, party: str, amount: str) -> Screen:
         """Edit the row in place: the register turns it into a form; change the amount and save."""
@@ -608,7 +609,7 @@ def _live_the_year(o: Mohab) -> None:
     # The new model is out in the autumn: he lets the laptop goal go and its 60,000 is free again.
     o.ask_needs("laptop_late", "The laptop's date has passed. What now?", "Cash and goals")
     screen = b.go("Safety", "Reserves")
-    o.notes["laptop_done"] = b.submit({}, action=screen.action_after("New laptop", "/complete"))
+    o.notes["laptop_done"] = b.submit({}, action=screen.action_after("New laptop", o.LET_GOAL_GO))
     b.go("Safety", "Reserves")
     b.submit({"name": "Sahel trip", "target": "15,000", "due_date": "2027-08-15", "allocated": "15,000"},
              button="Add reserve")
@@ -1810,11 +1811,10 @@ def test_zakat_is_an_estimate_from_his_position_and_what_he_gave_lowers_what_is_
     assert plan.shows("Zakat", "2027-12-01", "An estimate at today’s figures")
 
 
-def test_a_reimbursement_claim_is_made_and_its_receipt_linked(mohab):
-    assert mohab.notes["repayment_review"].shows("Work › Transportation")
-    assert mohab.notes["claim_made"].shows("Created reimbursement claim")
-    assert mohab.notes["claim_linked"].shows("Linked the receipt")
-    assert not mohab.notes["claim_linked"].shows("No receipts linked")
+def test_money_back_is_linked_to_the_expense_it_pays_back(mohab):
+    assert mohab.notes["repayment_review"].shows("Transportation, not paid back", "Uber")
+    linked = mohab.notes["claim_linked"]
+    assert linked.path.startswith("/reimbursements") and linked.shows("Paid back", "Uber")
 
 
 def test_a_register_view_is_saved_and_summarised(mohab):

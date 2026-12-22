@@ -1,9 +1,9 @@
-{# One payday proposal for PC and phone (NF-3AZ1, IV-12Q1): posted cash only, nothing assigned until Confirm. The four
+{# The PC's payday proposal (NF-3AZ1, IV-12Q1; the phone has its own list, NF-12AW): posted cash only, nothing assigned until Confirm. The four
    parts are disjoint and add up to Cash to share out (BT-12AD); the service returns them, nothing is added here.
    One bar shows the split (classes seg-out seg-hold seg-in seg-neutral); each of the four rows below carries its colour (the key is the row, so no name is written twice), then the one Confirm;
    the per-category boxes sit behind Customize, below. #}
 {% set pr = allocation.proposal %}
-<{{ 'section' if phone else 'div' }} class="{{ 'card phone-card' if phone else 'payday-proposal' }}" id="payday-proposal" aria-labelledby="payday-proposal-h"><h{{ 2 if phone else 3 }} id="payday-proposal-h">{{ 'Your payday proposal'|tr(locale) }}</h{{ 2 if phone else 3 }}>
+<div class="payday-proposal" id="payday-proposal" aria-labelledby="payday-proposal-h"><h3 id="payday-proposal-h">{{ 'Your payday proposal'|tr(locale) }}</h3>
 {% if split %}<div class="lead-visual kc-visual tone-hold"><span class="kc-segments" role="img" aria-label="{% for p in split.parts %}{{ p.name|tr(locale) }} {{ p.value|money(places=0) }}{{ ' · ' if not loop.last }}{% endfor %}">{% for p in split.parts %}<i class="seg-{{ p.tone }}" style="width:{{ '%.2f'|format(p.share) }}%"></i>{% endfor %}</span></div>{% endif %}
 <div class="asset-rows">
   <div class="compact-row"><span{{ ' class="kc-key"'|safe if split }}>{% if split %}<span class="seg-out">{% endif %}{{ 'Bills protected'|tr(locale) }}{% if split %}</span>{% endif %}</span><b>{{ pr.bills|money(places=0) }} {{ base }}</b></div>
@@ -13,10 +13,8 @@
 </div>
 {# IT-7BB: one line each on how the two figures relate to Free cash and Safe to spend today; the rows and their
    whole-pound values come from planning.funding.payday_relations, which makes them add up. #}
-{# IV-11W (r55 P4): on the phone the four rows are the answer; the sums that prove them fold away #}
-{% if relations and phone %}<details class="phone-more payday-relations-more"><summary>{{ 'How it adds up'|tr(locale) }}</summary>{% endif %}
-{% if relations %}<div class="payday-relations">{% for key, label in (('available', fig.cash_available_to_assign.label), ('unassigned', 'Left unassigned'|tr(locale))) %}{% set w = relations[key] %}<p class="relation-sum" data-relation="{{ key }}"><span class="is-total">{{ label }} <b>{{ w.total|money(places=0) }}</b></span> <i>=</i> {% for r in w.shown %}{% if not loop.first %}<i>{{ '+' if r.amount >= 0 else '−' }}</i> {% endif %}<span>{% if loop.first and r.amount < 0 %}−{% endif %}{{ r.name|tr(locale) }} <b>{{ (r.amount|abs)|money(places=0) }}</b></span> {% endfor %}<small>{{ base }}</small></p>{% endfor %}</div>{% endif %}{% if relations and phone %}</details>{% endif %}
+{% if relations %}<div class="payday-relations">{% for key, label in (('available', fig.cash_available_to_assign.label), ('unassigned', 'Left unassigned'|tr(locale))) %}{% set w = relations[key] %}<p class="relation-sum" data-relation="{{ key }}"><span class="is-total">{{ label }} <b>{{ w.total|money(places=0) }}</b></span> <i>=</i> {% for r in w.shown %}{% if not loop.first %}<i>{{ '+' if r.amount >= 0 else '−' }}</i> {% endif %}<span>{% if loop.first and r.amount < 0 %}−{% endif %}{{ r.name|tr(locale) }} <b>{{ (r.amount|abs)|money(places=0) }}</b></span> {% endfor %}<small>{{ base }}</small></p>{% endfor %}</div>{% endif %}
 {% if allocation.ready is not none and allocation.ready < 0 %}<p class="notice">{{ 'Funded spending and obligations exceed owned cash. Reduce assignments before adding more.'|tr(locale) }}</p>{% endif %}
 <form method="post" action="/payday/apply" id="payday-confirm" class="payday-confirm"><input type="hidden" name="__session" value="{{ session_token }}"><input type="hidden" name="fingerprint" value="{{ allocation.token }}">
-{% if enabled %}<button class="btn primary{{ ' phone-save' if phone }}" type="submit">{{ 'Confirm cash assignments'|tr(locale) }}</button>{% else %}<p>{{ 'Turn on cash funding to confirm this proposal.'|tr(locale) }}</p>{% endif %}</form>
-<p class="muted">{{ 'Counted from cash already posted; expected salary is not counted. Nothing is assigned until you confirm.'|tr(locale) }} {{ 'No bank transfer will be made. Safe to spend today stays at {amount}.'|tr(locale, amount=forecast.safe_to_spend|money(places=0) ~ ' ' ~ base) }}</p></{{ 'section' if phone else 'div' }}>
+{% if enabled %}<button class="btn primary" type="submit">{{ 'Confirm cash assignments'|tr(locale) }}</button>{% else %}<p>{{ 'Turn on cash funding to confirm this proposal.'|tr(locale) }}</p>{% endif %}</form>
+<p class="muted">{{ 'Counted from cash already posted; expected salary is not counted. Nothing is assigned until you confirm.'|tr(locale) }} {{ 'No bank transfer will be made. Safe to spend today stays at {amount}.'|tr(locale, amount=forecast.safe_to_spend|money(places=0) ~ ' ' ~ base) }}</p></div>

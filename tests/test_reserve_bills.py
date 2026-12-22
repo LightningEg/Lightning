@@ -425,10 +425,10 @@ def test_upcoming_bill_uses_the_same_reserve_through_payday(c, setup, monkeypatc
     from lightning.ui.web import create_app
     from test_phone_cash_planning import _phone
     from tests.screens import visible_text
-    for client in (TestClient(create_app(c)), _phone(c)):
+    for client, line in ((TestClient(create_app(c)), f"Bills protected {uncovered:,} EGP"), (_phone(c), f"Bills {uncovered:,} ")):
         page = client.get("/payday")
         assert page.status_code == 200
-        assert f"Bills protected {uncovered:,} EGP" in visible_text(page.text)
+        assert line in visible_text(page.text)
     assert before["ready"] == 50200  # 50,000 bank + 1,200 wallet less the full bill
     c.planning.record_payment(bill, "2026-12-20", "2026-12-14", "1000", bank)
     after = c.funding.preview()

@@ -50,6 +50,8 @@ class CashReserveService:
             "SELECT r.*,(SELECT COALESCE(SUM(l.amount_e6),0) FROM reserve_spending l "
             "WHERE l.reserve_id=r.id) AS spent_e6 "
             "FROM cash_reserves r WHERE r.status='COMPLETE' AND r.kind!='EMERGENCY' "
+            "AND COALESCE((SELECT h.status FROM reserve_allocation_history h WHERE h.reserve_id=r.id "
+            "ORDER BY h.effective_date DESC,h.id DESC LIMIT 1),'')!='DELETED' "
             "ORDER BY r.due_date DESC,r.id DESC LIMIT 100"
         )]
 
@@ -324,6 +326,13 @@ class CashReserveService:
         )
         return self.get(reserve_id)
 
+    def total_with(self, reserve_id: int, added) -> Decimal:
+        """What the reserve holds once ``added`` more is put into it (NF-12AW: the phone asks how much to add)."""
+        more = self._money(added, "allocated")
+        if more <= ZERO:
+            raise ValidationError("Enter an amount above zero.", "allocated")
+        return self.get(reserve_id)["allocated"] + more
+
     def allocate(self, reserve_id: int, amount):
         """Set what the reserve holds. The first amount, given as the reserve is set up, is written into its creation
         rows so it is not read as money moved in this month (BT-7AV1)."""
@@ -596,6 +605,17 @@ class CashReserveService:
         self.db.execute("INSERT INTO reserve_allocation_history(reserve_id,created_date,effective_date,allocated_e6,status) VALUES(?,?,?,?,?)",
                         (reserve_id, min(str(reserve["created_at"])[:10], today().isoformat()), today().isoformat(), reserve["allocated_e6"], "DELETED"))
         self.db.execute("DELETE FROM cash_reserves WHERE id=?", (reserve_id,))
+
+    def remove(self, reserve_id: int):
+        """A person deletes a goal: its cash is free again, its payments are free to link elsewhere and no list shows it.
+        The row stays, closed, because the history of past dates and the other devices' copies name it (NF-12AW)."""
+        reserve = self.get(reserve_id)
+        if reserve["kind"] == "EMERGENCY":
+            raise ValidationError("The Emergency Fund cannot be deleted.")
+        self.db.execute("DELETE FROM reserve_transaction_links WHERE reserve_id=?", (reserve_id,))
+        self.db.execute("UPDATE cash_reserves SET status='COMPLETE',planned_item_id=NULL,updated_at=? WHERE id=?", (now_iso(), reserve_id))
+        self.db.execute("INSERT INTO reserve_allocation_history(reserve_id,created_date,effective_date,allocated_e6,status) VALUES(?,?,?,?,?)",
+                        (reserve_id, min(str(reserve["created_at"])[:10], today().isoformat()), today().isoformat(), reserve["allocated_e6"], "DELETED"))
 
     @staticmethod
     def _row(row):

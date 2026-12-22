@@ -17,16 +17,22 @@ async def payday(request: Request):
     return _page(request, c)
 
 
-def _page(request, c, **extra):
+def _typed(form) -> tuple[dict, dict]:
+    """The amounts of the Confirm form: category and reserve id to what was typed."""
+    return ({key.removeprefix("category_"): str(value) for key, value in form.items() if key.startswith("category_")},
+            {key.removeprefix("reserve_"): str(value) for key, value in form.items() if key.startswith("reserve_")})
+
+
+def _page(request, c, typed=None, **extra):
     """IV-12Q1: one short step. The Lead is the cash to share out; the proposal, its bar and Confirm sit beside it."""
-    allocation = c.funding.preview()
+    allocation = c.funding.preview_with(*typed) if typed else c.funding.preview()
     lead, split = kpis.payday(allocation)
     pr = allocation["proposal"]
     forecast = c.forecaster.forecast()
     bill_rows = [(p, c.planning.amount_in_base(p, p.still_owed, forecast.as_of)) for p in forecast.payments_before_income]
     relations = payday_relations(allocation, forecast, c.position.at(forecast.as_of))
     return render(request, "planning/payday.html", enabled=c.funding.enabled, allocation=allocation, relations=relations,
-                  forecast=forecast, bill_rows=bill_rows, expected=expected_by_payday(forecast), lead=lead, split=split,
+                  forecast=forecast, bill_rows=bill_rows, expected=expected_by_payday(forecast), lead=lead, split=split, changed=bool(typed),
                   status=status.payday(pr["available_before"], pr["unassigned"], c.funding.enabled, pr["assigned"]), **extra)
 
 
@@ -39,14 +45,27 @@ async def enable(request: Request):
     return redirect("/payday", "Cash funding preference saved.")
 
 
-@router.post("/apply")
-async def apply(request: Request):
+@router.post("/amounts")
+async def amounts(request: Request):
+    """NF-12AW: the person's own amounts, shown in the list and its bar before anything is saved."""
     c = container(request)
     form = await request.form()
-    amounts = {key.removeprefix("category_"): str(value) for key, value in form.items() if key.startswith("category_")}
-    reserves = {key.removeprefix("reserve_"): str(value) for key, value in form.items() if key.startswith("reserve_")}
+    try:
+        return _page(request, c, typed=_typed(form))
+    except LightningError as exc:
+        return _page(request, c, status_code=400, error=exc.message)
+
+
+@router.post("/apply")
+async def apply(request: Request):
+    """Share out the amounts as typed. The phone's one button also turns cash funding on, in the same save (NF-12AW)."""
+    c = container(request)
+    form = await request.form()
+    amounts, reserves = _typed(form)
     try:
         with settled_save(request, c):
+            if form.get("turn_on") == "1" and not c.funding.enabled:
+                c.settings.set("cash_funding_enabled", "1")
             c.funding.apply(str(form.get("fingerprint", "")), amounts, reserves)
     except LightningError as exc:
         return _page(request, c, status_code=400, error=exc.message)

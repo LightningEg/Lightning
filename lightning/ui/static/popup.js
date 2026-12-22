@@ -143,6 +143,7 @@ function initPopup() {
     const form = root?.querySelector("form");
     if (!form || form.dataset.popupInitialized) return;
     form.dataset.popupInitialized = "1";
+    window.lightningPaysBack?.(form);
     const kinds = [...form.querySelectorAll('[name="kind"]')];
     const amount = form.querySelector('[name="amount"]');
     const owner = form.querySelector('[name="owner_id"]');

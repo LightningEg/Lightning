@@ -1,11 +1,19 @@
 {# Add gold on the phone (IV-11AM3): the piece on one card, what you paid on the next; short choices are taps, not lists.
    Same fields as the PC form; the account shows only when the money came from one. #}
 {% extends "base.html" %}
+{% from "phone/partials/sheet.html" import sheet with context %}
 {% block title %}{{ 'Add gold'|tr(locale) }}{% endblock %}
 {% block heading %}<h1>{{ 'Add gold'|tr(locale) }}</h1>{% endblock %}
 {% block content %}
 {% set buying = values.paid_from not in ('', 'owned') or error_field == 'paid_from' %}
 {% macro bad(name) %}{{ ' has-error' if error_field == name }}{% endmacro %}
+{# NF-12AV: what a piece needs is on the page; the rest is under More options unless it already has a value or an error. #}
+{% set many = values.pieces|string not in ('', '1') or error_field == 'quantity' %}
+{% set f_pieces %}<div class="field{{ bad('quantity') }}"><label for="pieces">{{ 'How many'|tr(locale) }}</label><input id="pieces" name="pieces" value="{{ values.pieces }}" inputmode="numeric"></div>{% endset %}
+{% set f_work %}<div class="field{{ bad('workmanship') }}"><label for="workmanship">{{ 'Of it, workmanship'|tr(locale) }}</label><input id="workmanship" name="workmanship" value="{{ values.workmanship }}" inputmode="decimal"></div>{% endset %}
+{% set f_date %}<div class="field"><label for="date">{{ 'Date'|tr(locale) }}</label><input id="date" name="date" type="date" value="{{ values.date }}"></div>{% endset %}
+{% set f_notes %}<div class="field"><label for="notes">{{ 'Notes'|tr(locale) }}</label><input id="notes" name="notes" value="{{ values.notes }}" placeholder="{{ 'Optional'|tr(locale) }}"></div>{% endset %}
+{% set rare = [(f_work, values.workmanship|string not in ('', '0') or error_field == 'workmanship'), (f_date, values.date not in ('', today_iso)), (f_notes, values.notes)] %}
 <form method="post" class="form-cards">
   {% if error %}<p class="flash error" role="alert">{{ error|tr(locale) }}</p>{% endif %}
   <section class="phone-section phone-fields">
@@ -13,20 +21,17 @@
       <div class="phone-segment" data-three role="radiogroup" aria-labelledby="gold-kind">{% for k in kinds %}<label><input type="radio" name="kind" value="{{ k }}"{{ ' checked' if values.kind == k }}><span>{{ {'Bar': 'Bar', 'Coin': 'Coin', 'Jewelry': 'Jewellery'}[k]|tr(locale) }}</span></label>{% endfor %}</div></div>
     <div class="field{{ bad('karat') }}"><span class="phone-field-label" id="gold-karat">{{ 'Karat'|tr(locale) }}</span>
       <div class="phone-segment phone-segment-4" role="radiogroup" aria-labelledby="gold-karat">{% for k in (24, 22, 21, 18) %}<label><input type="radio" name="karat" value="{{ k }}"{{ ' checked' if values.karat == k|string }}><span>{{ k }}K</span></label>{% endfor %}</div></div>
-    <div class="field-pair">
-      <div class="field{{ bad('weight') }}"><label for="weight">{{ 'Weight of one (g)'|tr(locale) }}</label><input id="weight" name="weight" value="{{ values.weight }}" inputmode="decimal" placeholder="10" required></div>
-      <div class="field{{ bad('quantity') }}"><label for="pieces">{{ 'How many'|tr(locale) }}</label><input id="pieces" name="pieces" value="{{ values.pieces }}" inputmode="numeric"></div></div>
+    {% if many %}<div class="field-pair"><div class="field{{ bad('weight') }}"><label for="weight">{{ 'Weight of one (g)'|tr(locale) }}</label><input id="weight" name="weight" value="{{ values.weight }}" inputmode="decimal" placeholder="10" required></div>{{ f_pieces }}</div>{% else %}<div class="field{{ bad('weight') }}"><label for="weight">{{ 'Weight of one (g)'|tr(locale) }}</label><input id="weight" name="weight" value="{{ values.weight }}" inputmode="decimal" placeholder="10" required></div>{% endif %}
     <div class="field{{ bad('name') }}"><label for="name">{{ 'Name'|tr(locale) }}</label><input id="name" name="name" value="{{ values.name }}" placeholder="{{ 'e.g. 10g bar'|tr(locale) }}" required spellcheck="false" autocomplete="off"></div>
   </section>
   <section class="phone-section phone-fields" aria-labelledby="gold-paid"><h2 id="gold-paid">{{ 'What you paid'|tr(locale) }}</h2>
     <div class="phone-segment" data-two role="radiogroup" aria-labelledby="gold-paid"><label><input type="radio" name="paid_how" value="owned"{{ ' checked' if not buying }}><span>{{ 'I already own it'|tr(locale) }}</span></label><label><input type="radio" name="paid_how" value="buy"{{ ' checked' if buying }}><span>{{ 'I’m buying it now'|tr(locale) }}</span></label></div>
     <div class="field when-buying{{ bad('paid_from') }}"><label for="paid_from">{{ 'Paid from'|tr(locale) }}</label><select id="paid_from" name="paid_from" data-own-picker>{% for a in cash_accounts %}<option value="{{ a.id }}"{{ ' selected' if values.paid_from == a.id|string }}>{{ a.label }}</option>{% endfor %}</select></div>
-    <div class="field-pair">
-      <div class="field"><label for="total">{{ 'Paid in all'|tr(locale) }}</label><input id="total" name="total" value="{{ values.total }}" inputmode="decimal" placeholder="{{ 'Optional'|tr(locale) }}"></div>
-      <div class="field{{ bad('workmanship') }}"><label for="workmanship">{{ 'Of it, workmanship'|tr(locale) }}</label><input id="workmanship" name="workmanship" value="{{ values.workmanship }}" inputmode="decimal"></div></div>
-    <div class="field"><label for="date">{{ 'Date'|tr(locale) }}</label><input id="date" name="date" type="date" value="{{ values.date }}"></div>
-    <div class="field"><label for="notes">{{ 'Notes'|tr(locale) }}</label><input id="notes" name="notes" value="{{ values.notes }}" placeholder="{{ 'Optional'|tr(locale) }}"></div>
+    <div class="field"><label for="total">{{ 'Paid in all'|tr(locale) }}</label><input id="total" name="total" value="{{ values.total }}" inputmode="decimal" placeholder="{{ 'Optional'|tr(locale) }}"></div>
+    {% for html, used in rare if used %}{{ html }}{% endfor %}
   </section>
+  <section class="phone-section"><div class="phone-rows">{% set row %}<span>{{ 'More options'|tr(locale) }}</span><b>{{ chevron() }}</b>{% endset %}
+    {% call sheet('More options'|tr(locale), row, id='gold-more') %}<div class="phone-fields">{% if not many %}{{ f_pieces }}{% endif %}{% for html, used in rare if not used %}{{ html }}{% endfor %}</div>{% endcall %}</div></section>
   <button class="btn primary phone-save">{{ 'Add gold'|tr(locale) }}</button><a class="btn phone-save" href="/investments">{{ 'Cancel'|tr(locale) }}</a>
   <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
 {% endblock %}

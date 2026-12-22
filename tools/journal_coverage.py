@@ -31,9 +31,9 @@ WRITE_VERBS = (
 
 
 # Calls the verbs mistake for writes. `auto_link_transaction` only reports ambiguous reserve suggestions and
-# `from_transaction` only prefills a plan form; `forget` deletes shared-price files downloaded to this device.
+# `from_transaction` only prefills a plan form; `not_linked` only lists payments; `forget` deletes shared-price files downloaded to this device.
 NOT_WRITES = {"reserves.auto_link_transaction", "planning.from_transaction", "workflow.forget",
-              "journal_workflows.budget_settings_fingerprint", "journal_workflows.bulk_budget_fingerprint"}
+              "journal_workflows.budget_settings_fingerprint", "journal_workflows.bulk_budget_fingerprint", "paybacks.not_linked"}
 
 
 # Writes that run only for new free text: the route works without them, and with them the app's guard answers

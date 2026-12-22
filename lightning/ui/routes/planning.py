@@ -517,7 +517,7 @@ def _item_form(request: Request, c, values: dict, item=None, error: str = "", er
                   kinds=kinds, is_loan=kind == PlanKind.LOAN.value,
                   frequencies=[(f.value, FREQUENCY_LABELS[f]) for f in Frequency],
                   weekend_moves=[(m.value, WEEKEND_MOVE_LABELS[m]) for m in WeekendMove],
-                  accounts=accounts, matching_open=_matching_open(values, kind, error_field),
+                  accounts=accounts, matching_open=_matching_open(values, kind, error_field), today_iso=fmt_date(today()),
                   categories=_category_options(c, movement, values.get("category_id") if item else None), counterparties=c.counterparties.list_active(),
                   error=error, error_field=error_field, back=back, form_action=form_action,
                   promotion=promotion, promotion_currency=promotion["currency"] if promotion else None,

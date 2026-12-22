@@ -53,6 +53,10 @@
         {% if error_field == 'counterparty' %}<small class="field-error">{{ 'Choose a saved payee.'|tr(locale) }}</small>{% endif %}
       </div>
     </div>
+    {% if not txn_id %}<section class="pays-back-pc" data-pays-back="/paybacks/choices" aria-label="{{ 'Pays back'|tr(locale) }}" hidden>{# NF-12AT: money in, in an expense category, names what it pays back #}
+      <div class="pays-back-head"><b>{{ 'Pays back'|tr(locale) }}</b><span><span data-pays-line hidden></span><b class="num" data-pays-total></b></span></div>
+      <div class="pays-back-scroll" data-pays-list>{% for id in values.pays_back or [] %}<input type="hidden" name="pays_back" value="{{ id }}">{% endfor %}</div>
+    </section>{% endif %}
     <div class="field">
       <label for="popup-owner">{{ 'Held for'|tr(locale) }}</label>
       <select id="popup-owner" name="owner_id" data-own-picker><option value="">{{ 'You'|tr(locale) }}</option>

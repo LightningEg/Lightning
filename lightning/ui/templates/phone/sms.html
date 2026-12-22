@@ -10,6 +10,7 @@
 {% block heading %}<h1>{{ "From SMS"|tr(locale) }}</h1>{% endblock %}
 {% block section_tabs %}{# the Accounts tabs are not this page's: it is a way into Add, reached from Add (3AN5) #}{% endblock %}
 {% block content %}
+{% from "partials/rows.html" import row_icon with context %}
 {% macro paste_form(titled=True) %}{# in the sheet the sheet says the title #}
 <form method="post" action="/sms/paste" class="phone-form phone-sms-paste-form">
   {% if titled %}<h2>{{ "Paste bank messages"|tr(locale) }}</h2>{% endif %}<p id="sms-hint" class="phone-note">{{ "Copy them from your SMS app. Leave a blank line between two messages."|tr(locale) }}</p>
@@ -61,6 +62,23 @@
 </section>
 {% endif %}
 {% if items %}{% call sheet('Paste messages'|tr(locale), '', 'is-menu-only', id='sms-paste') %}{{ paste_form(False) }}{% endcall %}{% endif %}
+{# Something missing? (NF-12AU): the four ways on when a payment is not here. #}
+<section class="phone-section"><div class="phone-rows">
+  {% set row %}{{ row_icon('question') }}<span>{{ 'Something missing?'|tr(locale) }}</span><span class="phone-chevron" aria-hidden="true">{{ chevron() }}</span>{% endset %}
+  {% call sheet('Something missing?'|tr(locale), row, id='sms-missing') %}<div class="phone-rows">
+    {% if items %}<a class="phone-row" href="#sms-paste" data-open-sheet>{{ row_icon('message') }}<span>{{ 'Paste the message'|tr(locale) }}</span><span class="phone-chevron" aria-hidden="true">{{ chevron() }}</span></a>{% endif %}
+    <a class="phone-row" href="/accounts/add-transaction?return_to=%2Fsms" data-popup-open>{{ row_icon('plus', 'good') }}<span>{{ 'Add it yourself'|tr(locale) }}</span><span class="phone-chevron" aria-hidden="true">{{ chevron() }}</span></a>
+    {% if skipped %}<a class="phone-row" href="#sms-skipped" data-open-sheet>{{ row_icon('skip') }}<span>{{ 'Skipped messages'|tr(locale) }}</span><b>{{ skipped|length }}</b><span class="phone-chevron" aria-hidden="true">{{ chevron() }}</span></a>{% endif %}
+    <a class="phone-row" href="#sms-reads" data-open-sheet>{{ row_icon('loan', 'plain') }}<span>{{ 'Banks it reads'|tr(locale) }}</span><b>{{ reads|length }}</b><span class="phone-chevron" aria-hidden="true">{{ chevron() }}</span></a>
+  </div>{% endcall %}
+</div></section>
+{% if skipped %}{% call sheet('Skipped messages'|tr(locale), '', 'is-menu-only', id='sms-skipped') %}<div class="phone-rows">
+  {% for m in skipped %}<div class="phone-row">{{ row_icon('skip', 'plain') }}<span><span class="sms-skipped-name">{% if m.who %}<bdi translate="no">{{ m.who }}</bdi> · {% endif %}<bdi class="fig">{{ m.amount|amount_role('row') }}{% if m.currency %} {{ m.currency }}{% endif %}</bdi></span><small>{{ m.date|day(locale) }} · {{ m.said|tr(locale) }}</small></span>
+    {% if m.href %}<a class="row-act" href="{{ m.href }}">{{ 'Open'|tr(locale) }}</a>{% elif m.add %}<a class="row-act" href="{{ m.add }}" data-popup-open>{{ 'Add'|tr(locale) }}</a>{% endif %}</div>{% endfor %}
+</div>{% endcall %}{% endif %}
+{% call sheet('Banks it reads'|tr(locale), '', 'is-menu-only', id='sms-reads') %}{% from "partials/macros.html" import inst_tile with context %}<div class="phone-rows sms-reads">
+  {% for name in reads %}<div class="phone-row">{{ inst_tile(name) }}<span>{{ name|tr(locale) }}</span></div>{% endfor %}
+</div>{% endcall %}
 {% call sheet('Save by itself'|tr(locale), '', 'is-menu-only', id='sms-saving-sheet') %}
 <div class="phone-form">{% include "partials/sms_saving.html" %}</div>
 {% if permission == 'granted' %}<p class="phone-note">{{ 'Reads new bank messages when you open Overview or this page'|tr(locale) }}{% if last_read %} · {{ 'up to'|tr(locale) }} {{ last_read.strftime('%Y-%m-%d %H:%M') }}{% endif %}.</p>{% endif %}

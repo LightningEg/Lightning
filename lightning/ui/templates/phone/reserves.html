@@ -2,7 +2,8 @@
    each figure once (Set aside in the hero, the fund's amount on its meter, the top-up on its Refill button) and the
    explanations behind a "?". #}
 {% extends "base.html" %}
-{% from "partials/rows.html" import row_icon, section_head with context %}
+{% from "partials/rows.html" import name_icon, row_icon, section_head with context %}
+{% from "phone/partials/sheet.html" import sheet with context %}
 {% from "phone/partials/tip.html" import tip with context %}
 {% macro date_control(name, value, control_id) -%}
 <input id="{{ control_id }}" type="text" name="{{ name }}" value="{{ value or '' }}" placeholder="yyyy-mm-dd"
@@ -16,6 +17,7 @@
   {% if goals_set %}<div class="phone-wells"><span class="phone-well"><span>{{ fig.reserves.label }}</span><b class="fig">{{ emergency_set_aside|money(False, 0) }}</b></span><span class="phone-well"><span>{{ 'Goals'|tr(locale) }}</span><b class="fig">{{ goals_set|money(False, 0) }}</b></span></div>{% endif %}
 </section>{% endblock %}
 {% block content %}
+{% macro late_text(late) %}{% if late.reached %}{{ 'Your plan leaves {amt} a month for it: set that aside each month and it is ready in {month}.'|tr(locale, amt=late.can|money(False, 0), month=late.reached) }}{% else %}{{ 'Your plan leaves nothing for it yet.'|tr(locale) }}{% endif %}{% endmacro %}
 {% macro repeat_seg(current) %}<span class="phone-note">{{ "Repeat"|tr(locale) }}</span><div class="phone-segment phone-segment-4" role="radiogroup" aria-label="{{ 'Repeat'|tr(locale) }}">{% for value, text in [('NONE', 'Once'), ('WEEKLY', 'Weekly'), ('MONTHLY', 'Monthly'), ('YEARLY', 'Yearly')] %}<label{% if value == 'NONE' %} title="Does not repeat"{% endif %}><input type="radio" name="recurrence" value="{{ value }}"{% if value == current %} checked{% endif %}><span>{{ text|tr(locale) }}</span></label>{% endfor %}</div>{% endmacro %}
 {% macro match_by(reserve, label) %}
 <div class="reserve-match" role="group" aria-label="{{ label }}" data-reserve-match>
@@ -47,62 +49,51 @@
    card at the foot above a second card that repeats it. #}
 {% set goals_card %}<section class="phone-section is-green phone-form phone-fields">
   <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span><span class="phone-head-text"><h2>{{ 'Goals'|tr(locale) }}</h2><small>{{ "What are you saving for?"|tr(locale) }}</small></span></header>
-  {% if reserves %}
-  <ul class="reserve-rows">
-    {% for reserve in reserves %}{% set status = 'Spent in full' if reserve.spent >= reserve.target else ('Partly spent' if reserve.spent > 0 else 'Not spent yet') %}<li class="reserve-row" id="reserve-{{ reserve.id }}">
-      <div class="reserve-line">
-        <div class="reserve-what" data-reserve-refresh="name-{{ reserve.id }}"><b>{{ reserve.name }}</b><small class="phone-note">{{ ('Upcoming payment' if reserve.due_date else 'Savings goal') if reserve.kind == 'PROJECT' else 'Reserve' }}{% if reserve.due_date %} · due {{ reserve.due_date }}{% endif %}{% if reserve.recurrence != 'NONE' %} · {{ reserve.recurrence|lower }}{% endif %}</small></div>
-        <div class="reserve-set"><span class="phone-note" data-reserve-refresh="target-{{ reserve.id }}">Set aside of {{ reserve.target|money(False, 0) }}</span>{% if edit in ('all', reserve.id|string) %}<form method="post" action="/reserves/{{ reserve.id }}/allocate" class="reserve-allocate" data-autosave-form>
-        <input class="money-input" type="text" name="allocated" value="{{ reserve.allocated|money(False, 2) }}" inputmode="decimal" aria-label="Amount set aside for {{ reserve.name }}" required>
-        <span class="inline-save-status" aria-live="polite"></span>
-      <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% else %}<b class="num">{{ reserve.allocated|money(False, 0) }}</b><a class="quiet-link" href="/plan/reserves?edit={{ reserve.id }}#reserve-{{ reserve.id }}">{{ 'Edit'|tr(locale) }}</a>{% endif %}</div>
+  {# NF-12AW (owner's mockup, 2026-12-22): a goal is one row; its actions are one tap away, in plain words. #}
+  <div class="phone-rows goal-rows">
+    {% for reserve in reserves %}{% set open_goal = edit == reserve.id|string %}{% set to_go = [reserve.target - reserve.allocated, 0]|max %}
+    {% set row %}{{ name_icon(reserve.category_id, reserve.name) }}<span class="goal-what">{{ reserve.name }}{% if reserve.late %} <button type="button" class="info-tip is-warn" data-tip="{{ late_text(reserve.late) }}" aria-label="{{ late_text(reserve.late) }}">!</button>{% endif %}
+      {% set about %}{% if not to_go %}{{ 'Ready'|tr(locale) }}{% elif reserve.due_date %}{{ 'By {date}'|tr(locale, date=reserve.due_date|day(locale)) }}{% endif %}{% if to_go and reserve.a_month %}{{ ' · ' if reserve.due_date }}{{ '{amt} a month'|tr(locale, amt=reserve.a_month|money(False, 0)) }}{% endif %}{% endset %}{% if about|trim %}<small>{{ about|trim }}</small>{% endif %}
+      <i class="row-meter" aria-hidden="true"><i style="width:{{ '%.1f'|format(reserve.progress) }}%"></i></i></span><b><bdi class="fig">{{ reserve.allocated|money(False, 0) }}</bdi><small>{{ 'of {amt}'|tr(locale, amt=reserve.target|money(False, 0)) }}</small></b>{{ chevron() }}{% endset %}
+    {% call sheet(reserve.name, row, 'goal-row', open_goal, 'reserve-' ~ reserve.id) %}
+      <div class="phone-rows goal-acts">
+        {% if to_go %}<details name="goal-{{ reserve.id }}"><summary class="phone-row">{{ row_icon('plus', 'good') }}<span>{{ 'Add money'|tr(locale) }}</span><b>{{ '{amt} left'|tr(locale, amt=to_go|money(False, 0)) }}</b>{{ chevron() }}</summary>
+          <form method="post" action="/reserves/{{ reserve.id }}/allocate" class="phone-form phone-fields"><label>{{ 'Amount'|tr(locale) }} ({{ base }})<input class="money-input" type="text" name="add" inputmode="decimal"{% if reserve.a_month %} value="{{ [reserve.a_month, to_go]|min|money(False, 0) }}"{% endif %} required></label><button class="btn primary phone-save">{{ 'Add money'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form></details>{% endif %}
+        <a class="phone-row" href="/reserves/{{ reserve.id }}/payments" data-popup-open>{{ row_icon('check') }}<span>{{ 'I paid it'|tr(locale) }}</span>{{ chevron() }}</a>
+        <details name="goal-{{ reserve.id }}"{{ ' open' if open_goal }}><summary class="phone-row">{{ row_icon('edit', 'plain') }}<span>{{ 'Change the goal'|tr(locale) }}</span>{{ chevron() }}</summary>
+          <form method="post" action="/reserves/{{ reserve.id }}/edit" class="phone-form phone-fields">
+            <label>{{ 'Name'|tr(locale) }}<input type="text" name="name" value="{{ reserve.name }}" required spellcheck="false" autocomplete="off"></label>
+            <label>{{ "Target amount"|tr(locale) }}<input class="money-input" type="text" name="target" value="{{ reserve.target|money(False, 2) }}" inputmode="decimal" required></label>
+            <label>{{ "Amount set aside"|tr(locale) }}<input class="money-input" type="text" name="allocated" value="{{ reserve.allocated|money(False, 2) }}" inputmode="decimal" required></label>
+            <label>{{ 'Due date'|tr(locale) }}{{ date_control('due_date', reserve.due_date, 'reserve-due-' ~ reserve.id) }}</label>
+            {{ repeat_seg(reserve.recurrence or 'NONE') }}
+            <details class="phone-more goal-more"{{ ' open' if reserve.planned_item_id or reserve.account_id or reserve.counterparty_id or reserve.category_id }}><summary>{{ 'More options'|tr(locale) }}{{ chevron() }}</summary>
+              {{ match_by(reserve, 'Match payments for ' ~ reserve.name) }}
+              <label>{{ 'Bill funded by this reserve'|tr(locale) }} {{ tip("Payments use the cash saved here. Cash planning counts the remaining bill cost instead of a separate reserve top-up."|tr(locale)) }}
+                <select name="planned_item_id" data-own-picker>
+                  <option value="">{{ 'No linked bill'|tr(locale) }}</option>
+                  {% for bill in bills %}<option value="{{ bill.id }}"{% if reserve.planned_item_id == bill.id %} selected{% endif %}>{{ bill.name }}</option>{% endfor %}
+                  {% if reserve.planned_item_id and not bills|selectattr('id', 'equalto', reserve.planned_item_id)|list %}<option value="{{ reserve.planned_item_id }}" selected>{{ 'Bill no longer active'|tr(locale) }}</option>{% endif %}
+                </select></label></details>
+            <button class="btn primary phone-save">{{ 'Save'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form></details>
+        <details name="goal-{{ reserve.id }}"><summary class="phone-row">{{ row_icon('trash', 'bad') }}<span>{{ 'Delete'|tr(locale) }}</span>{{ chevron() }}</summary>
+          <form method="post" action="/reserves/{{ reserve.id }}/delete" class="phone-form"><button class="btn danger phone-save">{{ 'Delete {name}'|tr(locale, name=reserve.name) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form></details>
       </div>
-      <div class="reserve-line">
-        <div class="reserve-meter" data-reserve-refresh="progress-{{ reserve.id }}"><div class="bartrack"><div class="bar" style="width:{{ reserve.progress }}%"></div></div>
-          <small>{% if reserve.allocated >= reserve.target %}<span>Fully funded</span>{% else %}<span>{{ (reserve.target - reserve.allocated)|money(False, 0) }} to fund</span>{% endif %} · <span class="status-dot{{ ' is-done' if reserve.spent >= reserve.target }}">{{ status }}</span>{% if reserve.spent %} · {{ reserve.spent|money(False, 0) }} spent · {{ reserve.effective_allocated|money(False, 0) }} still set aside{% endif %}</small></div>
-        <div class="reserve-actions">
-      <form method="post" action="/reserves/{{ reserve.id }}/complete" class="reserve-complete"><button class="cat-icon" title="Complete" aria-label="Complete {{ reserve.name }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form></div>
-      </div>
-      <p class="phone-note" data-reserve-refresh="goal-{{ reserve.id }}"{% if not reserve.a_month and not reserve.late %} hidden{% endif %}>{% if reserve.a_month %}About {{ reserve.a_month|money(False, 0) }} {{ base }} a month. {% endif %}{% if reserve.late %}{% if reserve.late.reached %}Your plan leaves {{ reserve.late.can|money(False, 0) }} a month for it: set that aside each month and it is ready in {{ reserve.late.reached }}.{% else %}Your plan leaves nothing for it yet.{% endif %}{% endif %}</p>
-
-      <div class="reserve-foot small">{% for payment in reserve.payments %}<a href="/transactions/{{ payment.id }}">{{ payment.ref }} · {{ payment.date }} · {% if payment.amount < 0 %}{{ 'Back {amt}'|tr(locale, amt=(0 - payment.amount)|money) }}{% else %}{{ payment.amount|money }}{% endif %}</a> {% endfor %}<a href="/reserves/{{ reserve.id }}/payments" data-popup-open>{{ "Link or review a payment"|tr(locale) }}</a><details class="reserve-edit"><summary>{{ "Edit"|tr(locale) }}</summary>
-        <form method="post" action="/reserves/{{ reserve.id }}/edit" class="stack" data-reserve-autosave>
-          <label>{{ 'Name'|tr(locale) }}<input type="text" name="name" value="{{ reserve.name }}" required spellcheck="false" autocomplete="off"></label>
-          <label>{{ "Target amount"|tr(locale) }}<input class="money-input" type="text" name="target" value="{{ reserve.target|money(False, 2) }}" inputmode="decimal" required></label>
-          <label>Due date{{ date_control('due_date', reserve.due_date, 'reserve-due-' ~ reserve.id) }}</label>
-          {{ repeat_seg(reserve.recurrence or 'NONE') }}
-          {{ match_by(reserve, 'Match payments for ' ~ reserve.name) }}
-          <span class="inline-save-status" role="status" aria-live="polite"></span>
-        <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
-            <form method="post" action="/reserves/{{ reserve.id }}/bill" class="reserve-bill-link">
-        <label>{{ 'Bill funded by this reserve'|tr(locale) }}
-          <select name="planned_item_id" data-own-picker>
-            <option value="">{{ 'No linked bill'|tr(locale) }}</option>
-            {% for bill in bills %}<option value="{{ bill.id }}"{% if reserve.planned_item_id == bill.id %} selected{% endif %}>{{ bill.name }}</option>{% endfor %}
-            {% if reserve.planned_item_id and not bills|selectattr('id', 'equalto', reserve.planned_item_id)|list %}<option value="{{ reserve.planned_item_id }}" selected disabled>{{ 'Bill no longer active'|tr(locale) }}</option>{% endif %}
-          </select>
-        </label>
-        <small>{{ "Payments use the cash saved here. Cash planning counts the remaining bill cost instead of a separate reserve top-up."|tr(locale) }}</small>
-        <button class="btn small">{{ 'Save bill link'|tr(locale) }}</button>
-        <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
-      </form>
-</details></div>
-    </li>
-    {% endfor %}
-  </ul>{% endif %}
-  <details id="add-reserve" class="phone-more reserve-add" {{ 'open' if error }}>
-  <summary><b>{{ "Add a goal"|tr(locale) }}</b></summary>
-  
-  <form method="post" action="/reserves" class="reserve-create-form">
-    <label>{{ 'Name'|tr(locale) }}<input type="text" name="name" placeholder="e.g. Rent" required spellcheck="false" autocomplete="off"></label>
-    <label>{{ "Target amount"|tr(locale) }}<input class="money-input" type="text" name="target" inputmode="decimal" placeholder="e.g. 20,000" required></label>
-    <label>Due date{{ date_control('due_date', '', 'reserve-due-new') }}</label>
-    {{ repeat_seg('NONE') }}
-    {{ match_by(none, 'Match payments') }}
-    <label>{{ "Amount set aside"|tr(locale) }}<input class="money-input" type="text" name="allocated" inputmode="decimal" value="0.00"></label>
-    <button class="btn primary phone-save">{{ "Add reserve"|tr(locale) }}</button>
-  <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
-</details>
+      {% if reserve.payments %}<h3 class="phone-sheet-sub">{{ 'Paid so far'|tr(locale) }}</h3>
+      <div class="phone-rows">{% for payment in reserve.payments %}<a class="phone-row" href="/transactions/{{ payment.id }}/sheet">{{ row_icon('in' if payment.amount < 0 else 'out', 'good' if payment.amount < 0 else 'bad') }}<span>{{ payment.date|day(locale) }}</span><b><bdi class="fig">{{ payment.amount|abs|money(False, 0) }}</bdi></b></a>{% endfor %}</div>{% endif %}
+    {% endcall %}{% endfor %}
+    {% call sheet('Add a goal'|tr(locale), row_icon('plus', 'good') ~ ('<span>'|safe) ~ 'Add a goal'|tr(locale) ~ ('</span>'|safe) ~ chevron(), 'reserve-add', error and not reserves, 'add-reserve') %}
+      <form method="post" action="/reserves" class="phone-form phone-fields reserve-create-form">
+        <label>{{ 'Name'|tr(locale) }}<input type="text" name="name" placeholder="{{ 'e.g. New laptop'|tr(locale) }}" required spellcheck="false" autocomplete="off"></label>
+        <label>{{ "Target amount"|tr(locale) }}<input class="money-input" type="text" name="target" inputmode="decimal" placeholder="20,000" required></label>
+        <label>{{ 'Due date'|tr(locale) }}{{ date_control('due_date', '', 'reserve-due-new') }}</label>
+        <details class="phone-more goal-more"><summary>{{ 'More options'|tr(locale) }}{{ chevron() }}</summary>
+          <label>{{ "Amount set aside"|tr(locale) }}<input class="money-input" type="text" name="allocated" inputmode="decimal" value="0.00"></label>
+          {{ repeat_seg('NONE') }}
+          {{ match_by(none, 'Match payments') }}</details>
+        <button class="btn primary phone-save">{{ "Add a goal"|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
+    {% endcall %}
+  </div>
 </section>{% endset %}
 {% if not reserves %}{{ goals_card }}{% endif %}
 {# IV-11AM3: one card reads top to bottom: how much, how far, one thing to do now, then what it rests on. #}
@@ -161,7 +152,6 @@
   });
   update();
 });
-const createDetails=document.getElementById('add-reserve');document.querySelector('.reserve-add-link')?.addEventListener('click',()=>{if(createDetails)createDetails.open=true});if(location.hash==='#add-reserve'&&createDetails){createDetails.open=true;createDetails.scrollIntoView({block:'start'})}
 </script>
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('reserve-autosave.js') }}"></script>
 {% endblock %}
