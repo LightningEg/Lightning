@@ -510,7 +510,7 @@ class AskAIService:
 
     def _where(self, out, f, names, limits, base):
         add = out.append
-        total = f["flow"].outflows
+        total = f["flow"].spent
         categories = sorted(f["categories"], key=lambda g: g.value, reverse=True)
         add("## Where the money went")
         add("")

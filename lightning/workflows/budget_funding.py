@@ -27,7 +27,8 @@ class BudgetFunding:
         self.db = db
 
     def adjustments(self, start, end):
-        """Current links: past periods reflect today's confirmed assignments, dated by the expense."""
+        """Current links: past periods reflect today's confirmed assignments, on each entry's effective date. Keyed by
+        the transaction, or (payment, expense) for money back, and the category."""
         start = fmt_date(start) if not isinstance(start, str) else start
         end = fmt_date(end) if not isinstance(end, str) else end
         return {(txn_id, cid): amounts for (day, txn_id, cid), amounts in self._all_adjustments().items()
@@ -38,14 +39,15 @@ class BudgetFunding:
         # Read only transactions with a confirmed link, once per request. Each line follows the
         # reporting spending rule: owned, categorised, not custody, and not income-class inflow.
         rows = self.db.all(
-            "SELECT t.id,t.date,le.category_id,le.amount_base_e6,le.effect,c.income_class, "
+            "SELECT t.id,COALESCE(d.estimate_date,t.date) date,le.category_id,le.amount_base_e6,le.effect,c.income_class, "
             "COALESCE((SELECT SUM(l.amount_e6) FROM reserve_transaction_links l "
             "WHERE l.transaction_id=t.id),0) AS reserve_e6, "
             "COALESCE((SELECT SUM(p.principal_e6) FROM loan_extra_payments p "
             "WHERE p.transaction_id=t.id AND p.due_date IS NULL),0) AS principal_e6, "
             "EXISTS(SELECT 1 FROM budget_outside_plan o WHERE o.transaction_id=t.id) AS outside "
             "FROM transactions t JOIN ledger_entries le ON le.transaction_id=t.id "
-            "JOIN categories c ON c.id=le.category_id WHERE t.status='POSTED' "
+            "JOIN categories c ON c.id=le.category_id LEFT JOIN budget_estimate_dates d ON d.transaction_id=t.id "
+            "WHERE t.status='POSTED' "
             "AND le.owner_id IS NULL AND le.effect IN ('INFLOW','OUTFLOW') "
             "AND le.amount_base_e6<0 AND c.code!='EXP.SYSTEM.CUSTODY' "
             "AND t.id IN (SELECT transaction_id FROM reserve_transaction_links "
@@ -81,51 +83,58 @@ class BudgetFunding:
                 if txn_id in outside:
                     parts['outside'] = from_e6(amounts[cid] - principal_parts[cid] - reserve_parts[cid])
                 result[(dates[txn_id], txn_id, cid)] = parts
-        result.update(self._refunds_to_reserves())
-        if outside:  # every purchase kept outside is in `rows`, so none means no refund to read
-            result.update(self._refunds_outside_plan())
+        result.update(self._money_back())
         return result
 
-    def _refunds_outside_plan(self):
-        """NF-12AR1: money back for a purchase kept outside the plan stays outside it too, so its month's plan
-        spending is not reduced twice: a negative outside adjustment over the refund's lines in the purchase's
-        categories."""
+    def _money_back(self):
+        """What money back gives back to the funding of the expense it pays: a purchase paid from a reserve takes its
+        part back first (NF-12AK4), and one kept outside the plan stays outside it whole (NF-12AR1), so the plan is
+        never reduced twice. Each part is a negative adjustment on the money's effective date, keyed by the payment
+        and its expense."""
+        reserve = {(int(row['refund_id']), int(row['expense_id'])): int(row['amount_e6']) for row in self.db.all(
+            "SELECT refund_id,expense_id,SUM(amount_e6) amount_e6 FROM reserve_refunds GROUP BY refund_id,expense_id")}
         rows = self.db.all(
-            "SELECT t.id,t.date,le.category_id,SUM(le.amount_base_e6) total_e6 FROM transactions t "
-            "JOIN ledger_entries le ON le.transaction_id=t.id JOIN refund_links rl ON rl.refund_id=t.id "
-            "JOIN budget_outside_plan o ON o.transaction_id=rl.expense_id "
-            "WHERE t.status='POSTED' AND le.owner_id IS NULL AND le.effect IN ('INFLOW','OUTFLOW') "
-            "AND le.amount_base_e6>0 AND le.category_id IN (SELECT category_id FROM ledger_entries "
-            "WHERE transaction_id=rl.expense_id) GROUP BY t.id,le.category_id")
-        return {(row['date'], int(row['id']), int(row['category_id'])):
-                {'principal': ZERO, 'reserve': ZERO, 'outside': -from_e6(int(row['total_e6']))} for row in rows}
-
-    def _refunds_to_reserves(self):
-        """NF-12AK4 (owner, 2026-11-13): money back for a reserve-funded purchase returns to the reserve first, so the
-        refund's month takes that part off monthly-plan spending's reduction: a negative reserve adjustment, spread
-        over the refund's own money-back lines in its purchase's categories."""
-        back = {int(row['refund_id']): int(row['amount_e6']) for row in self.db.all(
-            "SELECT refund_id,SUM(amount_e6) amount_e6 FROM reserve_refunds GROUP BY refund_id")}
-        if not back:
-            return {}
-        marks = ','.join('?' * len(back))
-        rows = self.db.all(
-            "SELECT t.id,t.date,le.category_id,SUM(le.amount_base_e6) total_e6 FROM transactions t "
-            "JOIN ledger_entries le ON le.transaction_id=t.id JOIN refund_links rl ON rl.refund_id=t.id "
-            "WHERE t.status='POSTED' AND le.owner_id IS NULL AND le.effect IN ('INFLOW','OUTFLOW') "
-            "AND le.amount_base_e6>0 AND le.category_id IN (SELECT category_id FROM ledger_entries "
-            f"WHERE transaction_id=rl.expense_id) AND t.id IN ({marks}) GROUP BY t.id,le.category_id",
-            tuple(back))
-        weights, dates = defaultdict(dict), {}
+            "SELECT v.transaction_id payment_id,v.expense_id,v.category_id,v.effective_date,SUM(v.amount_e6) part_e6,"
+            "o.transaction_id IS NOT NULL outside FROM effective_lines v "
+            "LEFT JOIN budget_outside_plan o ON o.transaction_id=v.expense_id WHERE v.kind='refund' "
+            "AND (o.transaction_id IS NOT NULL OR v.expense_id IN (SELECT transaction_id FROM reserve_transaction_links)) "
+            "GROUP BY v.transaction_id,v.expense_id,v.category_id,v.effective_date")
+        parts, dates, outside = defaultdict(dict), {}, set()
         for row in rows:
-            weights[int(row['id'])][int(row['category_id'])] = int(row['total_e6'])
-            dates[int(row['id'])] = row['date']
+            key = (int(row['payment_id']), int(row['expense_id']))
+            parts[key][int(row['category_id'])] = int(row['part_e6'])
+            dates[key] = row['effective_date']
+            if row['outside']:
+                outside.add(key)
         result = {}
-        for refund_id, lines in weights.items():
-            amount = min(back[refund_id], sum(lines.values()))
-            for cid, part in _allocate(amount, lines).items():
-                result[(dates[refund_id], refund_id, cid)] = {'principal': ZERO, 'reserve': -from_e6(part)}
+        for key, lines in parts.items():
+            back = lines if key in outside else _allocate(min(reserve.get(key, 0), sum(lines.values())), lines)
+            name = 'outside' if key in outside else 'reserve'
+            for cid, part in back.items():
+                if part:
+                    result[(dates[key], key, cid)] = {'principal': ZERO, 'reserve': ZERO, name: -from_e6(part)}
+        if outside:
+            result.update(self._rest_outside_plan())
         return result
+
+    def _rest_outside_plan(self):
+        """The part of a refund beyond what its purchase still had to return, when that purchase is kept outside the
+        plan and is the only one it names: it stays outside too, on the refund's own date."""
+        rows = self.db.all(
+            "SELECT t.id,COALESCE(d.estimate_date,t.date) day,le.category_id,"
+            "SUM(le.amount_base_e6-COALESCE(w.amount_e6,0))-COALESCE((SELECT SUM(v.amount_e6) FROM effective_lines v "
+            "WHERE v.transaction_id=t.id AND v.kind<>'own' AND v.category_id=le.category_id),0) rest_e6 "
+            "FROM payback_links p JOIN budget_outside_plan o ON o.transaction_id=p.expense_id "
+            "JOIN transactions t ON t.id=p.payment_id JOIN ledger_entries le ON le.transaction_id=t.id "
+            "LEFT JOIN budget_estimate_dates d ON d.transaction_id=t.id "
+            "LEFT JOIN work_claim_line_totals w ON w.transaction_id=t.id AND w.line_no=le.line_no "
+            "WHERE p.kind='refund' AND t.status='POSTED' AND le.owner_id IS NULL AND le.effect IN ('INFLOW','OUTFLOW') "
+            "AND le.amount_base_e6>0 AND le.category_id IN (SELECT category_id FROM ledger_entries "
+            "WHERE transaction_id=p.expense_id) AND (SELECT COUNT(*) FROM payback_links n WHERE n.payment_id=t.id)=1 "
+            "GROUP BY t.id,le.category_id")
+        return {(row['day'], int(row['id']), int(row['category_id'])):
+                {'principal': ZERO, 'reserve': ZERO, 'outside': -from_e6(int(row['rest_e6']))}
+                for row in rows if row['rest_e6'] > 0}
 
     def by_category(self, start, end):
         totals = defaultdict(lambda: {'principal': ZERO, 'reserve': ZERO})

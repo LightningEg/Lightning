@@ -85,7 +85,7 @@ def test_still_owed_adds_what_claims_wait_for(c, setup):
         c.reimbursements.create_claim(expense.id, expected)
     assert still_owed(c.reimbursements.list_claims()) == D(130)
     page = _phone(c).get("/reimbursements").text
-    assert re.search(r"130 EGP is owed to you", page)
+    assert re.search(r"Still owed to you</h2><small>130</small>", page)
 
 
 def test_every_data_check_is_asked_as_a_question(c, setup):

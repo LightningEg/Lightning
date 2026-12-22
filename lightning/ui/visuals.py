@@ -21,7 +21,7 @@ from . import charts
 
 
 def spending_trend(c, end: date, category_code: str = "", count: int = 6) -> dict:
-    """Money out per month, with the month's plan as a dashed line when one exists."""
+    """Spent per month, with the month's plan as a dashed line when one exists."""
     keys = months_back(end, count, c.reporting.first_activity_date())
     if not keys:
         return charts.trend([], [])
@@ -35,14 +35,14 @@ def spending_trend(c, end: date, category_code: str = "", count: int = 6) -> dic
                                if g.code == category_code), ZERO))
     else:
         rows = {r["month"]: r for r in c.reporting.monthly_flow_between(parse_month(keys[0])[0], end)}
-        values = [rows.get(k, {}).get("outflows", ZERO) for k in keys]
+        values = [rows.get(k, {}).get("spent", ZERO) for k in keys]
     plan, over = None, None
     if not category_code:
         # Each month is over (or not) against its own plan; the dashed line is the latest month's.
         plans = [c.budgets.month_view(k, schedule=c.schedules.view()).available if c.budgets.has_plan(k, schedule=c.schedules.view()) else None for k in keys]
         over = [p is not None and v > p for p, v in zip(plans, values)]
         plan = plans[-1] or None
-    return charts.trend(keys, [{"name": "Money out", "tone": "hold", "values": values, "area": True, "over": over}],
+    return charts.trend(keys, [{"name": "Spent", "tone": "hold", "values": values, "area": True, "over": over}],
                         plan=plan)
 
 
@@ -52,7 +52,7 @@ def _leaf(name: str) -> str:
 
 def cash_flow_columns(c, first: date, last: date, cash_flow) -> dict:
     """Money in, less money out by top-level category (Personal, Work, ...), down to net flow."""
-    groups = [g for g in c.reporting.spending_by_category(first, last, depth=1) if g.value]
+    groups = [g for g in c.reporting.spending_by_category(first, last, depth=1, posted=True) if g.value]
     steps = [(_leaf(g.label), -g.value) for g in groups]
     rest = cash_flow.outflows - sum((g.value for g in groups), ZERO)
     if rest:  # anything the category tree does not carry, so the path still ends at net flow
@@ -63,7 +63,7 @@ def cash_flow_columns(c, first: date, last: date, cash_flow) -> dict:
 def money_out_groups(c, first: date, last: date) -> list[dict]:
     """Money out by top-level category, each linking to its transactions (the Cash flow list)."""
     rows = []
-    for g in c.reporting.spending_by_category(first, last, depth=1):
+    for g in c.reporting.spending_by_category(first, last, depth=1, posted=True):
         category = c.categories.get_by_code(g.code)
         query = urlencode({"category_id": category.id, "date_from": fmt_date(first), "date_to": fmt_date(last)})
         rows.append({"label": _leaf(g.label), "value": g.value, "href": f"/transactions?{query}"})
@@ -94,7 +94,7 @@ def money_sankey(c, first: date, last: date, cash_flow, sources_shown: int = 3, 
     if cash_flow.net < 0:
         sources.append({"label": "From what you had", "value": -cash_flow.net, "tone": "over"})
     spending, refunded = [], ZERO
-    for g in c.reporting.spending_by_category(first, last, depth=2):
+    for g in c.reporting.spending_by_category(first, last, depth=2, posted=True):
         if g.value < 0:
             refunded -= g.value  # a category whose refunds outweigh its spending: money that came back
             continue

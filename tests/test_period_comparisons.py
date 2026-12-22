@@ -32,7 +32,7 @@ def test_running_month_excludes_late_prior_payments_and_includes_refunds(c, setu
     assert row['usual'] == D('800')
     client = TestClient(create_app(c))
     page = client.get('/birdview/expenses?month=2026-10').text
-    assert 'Money out so far' in page
+    assert 'Spent so far' in page
     assert said('2026-09 days 1–14') in page
     assert 'the same days in earlier months' in page
     assert 'is-down' not in page.split('cluster-change')[1].split('>')[0]

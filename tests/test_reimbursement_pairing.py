@@ -170,7 +170,19 @@ def test_review_prefills_claim_then_confirms_existing_pair_on_pc_and_phone(
     before = state(c, payments[0])
     with TestClient(app) as browser:
         page = browser.get("/reimbursements")
-        assert page.status_code == 200 and ("Is this a refund?" if phone else "Possible reimbursement pairs") in page.text
+        if phone:  # NF-12AT: the phone offers the money itself; the expense it fits comes ticked, to confirm
+            href = f"/paybacks/{incoming.id}"
+            assert page.status_code == 200 and "Link money back" in page.text and href in page.text
+            assert f'name="pays_back" value="{payments[2].id}" checked' in browser.get(href).text
+            assert state(c, payments[0]) == before
+            c.reimbursements.create_claim(payments[2].id, "1200")
+            sent = browser.post(href, data={"sent": "1", "pays_back": str(payments[2].id), "return_to": "/reimbursements"},
+                                follow_redirects=False)
+            assert sent.status_code == 303 and sent.headers["location"].startswith("/reimbursements")
+            assert c.reimbursements.list_claims()[0]["outstanding"] == 0 and not pairs(c)
+            assert state(c, payments[0]) == before
+            return
+        assert page.status_code == 200 and "Possible reimbursement pairs" in page.text
         url = next(
             link.replace("&amp;", "&")
             for link in re.findall(r'href="([^"]+)"', page.text)
@@ -190,8 +202,7 @@ def test_review_prefills_claim_then_confirms_existing_pair_on_pc_and_phone(
         )
         claim = c.reimbursements.list_claims()[0]
         picked = browser.get(f"/reimbursements?receipt_id={incoming.id}").text
-        assert ('id="claims-waiting"' if phone else 'id="claims-title"') in picked  # where From SMS links to
-        assert not phone or f'id="claim-{claim["id"]}" open' in picked               # its receipt picker is in sight
+        assert 'id="claims-title"' in picked  # where From SMS links to
         assert f'<option value="{incoming.id}" selected>' in picked
         (pair,) = pairs(c)
         response = browser.post(

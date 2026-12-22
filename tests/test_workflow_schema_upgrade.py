@@ -53,9 +53,11 @@ def test_work_refund_reporting_upgrades_existing_claims_and_ledger(tmp_path, mon
             account = c.account_flows.open_account("Sample cash", "CASH", "2026-09-01", "50000")
             work = c.categories.get_by_code("EXP.WORK.TRANSPORT").id
             expense = c.transactions.record_outflow("2026-09-15", account.id, "1000", work)
-            claim = c.reimbursements.create_claim(expense.id, "1000")
-            c.reimbursements.mark_paid_for_work(claim["id"])
-            c.refunds.record_refund(expense.id, "2026-10-08", "400")
+            refund = c.transactions.record_inflow("2026-10-08", account.id, "400", work)
+            c.db.execute("INSERT INTO reimbursement_claims(expense_id,expected_e6,created_at,updated_at,paid_for_work) "
+                         "VALUES (?,1000000000,'x','x',1)", (expense.id,))
+            c.db.execute("INSERT INTO refund_links(refund_id,expense_id,amount_e6,created_at,updated_at) "
+                         "VALUES (?,?,400000000,'x','x')", (refund.id, expense.id))
             ledger = [tuple(row) for row in c.db.all("SELECT * FROM ledger_entries ORDER BY transaction_id,line_no")]
         finally:
             c.db.close()

@@ -48,22 +48,25 @@
 {% macro refund_body(r, txn, base) -%}
 {% import "partials/estimate_date.html" as dates with context %}{% set editable = not request.state.read_only|default(false) %}
   {% if r.role == 'refund' %}
-  {% if r.link %}<div class="{{ 'phone-row' if phone_mode() else 'compact-row' }} linked-row"><span><a class="linked-name" href="/transactions/{{ r.link.expense_id }}">{{ r.link.description or r.link.ref }}</a><small>{{ 'Estimate date'|tr(locale) }} · {{ (r.link.estimate_date_override or r.link.automatic_date)|day(locale) }}</small></span><b class="num">{{ r.link.amount|money }}</b>
+  {% if r.several %}{% for x in r.several %}{{ link_row('/transactions/' ~ x.expense_id, x.who, x.date|day(locale), x.amount|money) }}{% endfor %}
+  {% if editable and phone_mode() %}<p class="linked-actions"><a class="btn small" data-popup-open href="/paybacks/{{ txn.id }}?return_to=%2Ftransactions%2F{{ txn.id }}">{{ 'Choose'|tr(locale) }}</a></p>
+  {% elif editable %}<form method="post" action="/transactions/{{ txn.id }}/refund-link"><input type="hidden" name="action" value="unlink"><button class="btn small">{{ 'Remove link'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endif %}
+  {% elif r.link %}<div class="{{ 'phone-row' if phone_mode() else 'compact-row' }} linked-row"><span><a class="linked-name" href="/transactions/{{ r.link.expense_id }}">{{ r.link.description or r.link.ref }}</a><small>{{ 'Counts on'|tr(locale) }} · {{ (r.link.estimate_date_override or r.link.automatic_date)|day(locale) }}</small></span><b class="num">{{ r.link.amount|money }}</b>
     {% if editable %}<form method="post" action="/transactions/{{ txn.id }}/refund-link"><input type="hidden" name="action" value="unlink"><button class="btn small">{{ 'Remove link'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endif %}</div>
-  {% if editable %}<details class="phone-more"><summary>{{ 'Change estimate date'|tr(locale) }}</summary>
+  {% if editable %}<details class="phone-more"><summary>{{ 'Change the date it counts on'|tr(locale) }}</summary>
     <form method="post" action="/transactions/{{ txn.id }}/refund-link">
       <input type="hidden" name="action" value="estimate-date"><input type="hidden" name="link_id" value="{{ r.link.id }}"><input type="hidden" name="expense_id" value="{{ r.link.expense_id }}">
       {{ dates.field(r.link.estimate_date_override, r.link.automatic_date) }}
       <button class="btn small">{{ 'Save'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
     </form></details>{% endif %}
   {% else %}<p class="muted small">{{ 'Name the purchase this money returns, so budget averages count it in the month you bought it.'|tr(locale) }}</p>{% endif %}
-  {% if editable and r.candidates %}<form method="post" action="/transactions/{{ txn.id }}/refund-link">
+  {% if editable and r.candidates and not r.several %}<form method="post" action="/transactions/{{ txn.id }}/refund-link">
     <input type="hidden" name="action" value="link">
     <div class="field"><label for="refund-expense">{{ ('Another purchase' if r.link else 'Purchase')|tr(locale) }}</label><select id="refund-expense" data-estimate-purchase name="expense_id" data-own-picker required>
-      <option value="">{{ 'Type to find the purchase'|tr(locale) }}</option>{% for p in r.candidates %}<option value="{{ p.id }}" data-estimate-day="{{ p.automatic_date|day(locale) }}">{{ p.description or p.ref }} · {{ p.date|day(locale) }} · {{ 'Estimate date'|tr(locale) }} {{ p.automatic_date|day(locale) }} · {{ 'up to {amt}'|tr(locale, amt=p.max_amount|money) }}</option>{% endfor %}</select></div>
+      <option value="">{{ 'Type to find the purchase'|tr(locale) }}</option>{% for p in r.candidates %}<option value="{{ p.id }}" data-estimate-day="{{ p.automatic_date|day(locale) }}">{{ p.description or p.ref }} · {{ p.date|day(locale) }} · {{ 'Counts on'|tr(locale) }} {{ p.automatic_date|day(locale) }} · {{ 'up to {amt}'|tr(locale, amt=p.max_amount|money) }}</option>{% endfor %}</select></div>
     <p data-estimate-preview class="muted small" aria-live="polite" hidden><span>{{ 'Automatic date'|tr(locale) }}</span> · <time></time></p>
     <div class="field"><label for="refund-amount">{{ 'Amount it returns'|tr(locale) }}</label><input id="refund-amount" type="text" name="amount" inputmode="decimal" placeholder="{{ 'The whole refund'|tr(locale) }}"></div>
-    <details class="phone-more"><summary>{{ 'Estimate date'|tr(locale) }}</summary>{{ dates.field(purchase=true) }}</details>
+    <details class="phone-more"><summary>{{ 'Counts on'|tr(locale) }}</summary>{{ dates.field(purchase=true) }}</details>
     <div class="actions"><button class="btn primary{{ ' phone-save' if phone_mode() }}">{{ 'Link refund'|tr(locale) }}</button></div>
     <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
   </form>{% endif %}

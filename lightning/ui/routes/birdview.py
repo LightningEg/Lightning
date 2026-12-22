@@ -149,7 +149,7 @@ def _expense_stats(a, total, prior, prior_label, largest, selected, first, last,
         rows = payments(start, end)
         monthly.append(total_of(r["value"] for r in rows))
         counts.append(Decimal(len(rows)))
-    stats = [{"key": "out", "surface": "out", "label": label("money_out") + (" so far" if partial_months(first, last) else ""), "value": total, "kind": "money",  # not money
+    stats = [{"key": "out", "surface": "out", "label": label("spent") + (" so far" if partial_months(first, last) else ""), "value": total, "kind": "money",  # not money
               "spark": charts.sparkline(monthly), "spark_tone": "spend", "spark_values": monthly,
               "compare": [compare(f"Against {prior_label}" if prior_label else "Against the period before", total, prior),
                           compare(("Against the same days in earlier months" if partial_months(first, last) else f"Against your usual {'month' if months == 1 else 'months'}"), total,
@@ -170,7 +170,7 @@ def _expense_stats(a, total, prior, prior_label, largest, selected, first, last,
     top = a["rows"][0] if a["rows"] else None
     stats.append({"key": "top", "surface": "out", "label": f"Biggest · {top['name']}" if top else "Biggest category",
                   "value": top["value"] if top else None, "kind": "money", "empty": "—",
-                  "sub": f"{top['share']:.0f}% of money out" if top else "No spending yet",
+                  "sub": f"{top['share']:.0f}% of what you spent" if top else "No spending yet",
                   "meter": {"width": float(top["share"]), "tone": "spend"} if top else None, "href": top["href"] if top else ""})
     big = largest[0] if largest else None
     if top and big and big["value"] == top["value"] and big.get("category") == top["name"]:

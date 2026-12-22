@@ -55,6 +55,7 @@ from lightning.reimbursements import ReimbursementService
 from lightning.transactions.refunds import RefundLinkService
 from lightning.planning.funding import CashFundingService
 from lightning.workflows.dated_entries import DatedEntries
+from lightning.workflows.paybacks import PayBacks
 from lightning.deposits.receipts import DepositReceiptService
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -83,6 +84,7 @@ class Container:
     money_from_others: MoneyFromOthersService
     physical_items: PhysicalItemService
     dated_entries: DatedEntries
+    paybacks: PayBacks
     budgets: BudgetService
     investments: InvestmentService
     deposits: DepositService
@@ -290,6 +292,7 @@ def build(db_path: str | Path | None = None, backup_on_start: bool = False, *,
                                        accounts=accounts, reconciliation=reconciliation),
             prepare_validation=prepare_history_validation)
     reimbursements = ReimbursementService(db)
+    refunds = RefundLinkService(db, transactions)
     result = Container(
         db=db,
         data_dir=data_dir,
@@ -329,7 +332,8 @@ def build(db_path: str | Path | None = None, backup_on_start: bool = False, *,
         undo=undo,
         saved_views=SavedViewService(db, categories, transactions, reporting),
         reimbursements=reimbursements,
-        refunds=RefundLinkService(db, transactions),
+        refunds=refunds,
+        paybacks=PayBacks(db, refunds, reimbursements, categories),
         funding=CashFundingService(db, budgets, reporting, reserves, planning, categories, settings, schedules,
                                    position, forecaster),
         deposit_receipts=deposit_receipts,

@@ -308,14 +308,15 @@ def test_phone_review_and_category_return(phone, c):
             page.locator(".todo-hidden").wait_for(state="detached")   # no eval: the page's own policy refuses it
             page.locator(".todo-item").first.wait_for()
         if url == "/reimbursements":
-            page.locator("section[aria-labelledby=suggested-pairs] .row-act").first.wait_for()
+            page.locator("#suggested-pairs .row-act").first.wait_for()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), url
     claim = next(x["id"] for x in c.reimbursements.list_claims())
     page.goto(host.origin + "/todo")
     page.goto(host.origin + f"/reimbursements#claim-{claim}")                  # a link to one claim opens that claim
     page.locator(f"#claim-{claim}[open] .claim-body").wait_for()
     page.set_viewport_size({"width": 320, "height": 640})
-    name = page.locator("section[aria-labelledby=recovery-totals] .phone-row > span:not(.row-ic)").first
+    page.locator("#recovery-totals > summary").tap()
+    name = page.locator("#recovery-totals .phone-row > span:not(.row-ic)").first
     assert name.bounding_box()["width"] >= 100                                 # the button leaves the name its room
     page.locator(f'.recovery-add[href*="category_id={category.id}&"]').tap()
     page.wait_for_selector("#popup-amount")
@@ -465,3 +466,32 @@ def test_a_mic_tap_does_not_look_like_leaving_the_page(phone):
     page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
     # The answer stays "locked", so the page it goes to checks again and moves again: arriving is the evidence, not its load.
     page.wait_for_url("**/profiles", wait_until="commit")
+
+
+def test_income_names_what_it_pays_back_in_its_sheet(phone, c):
+    """NF-12AT: the row appears only for Income in an expense category; ticks change the button's words from the server."""
+    page, host = phone
+    page.set_default_timeout(6000)
+    trip = c.categories.get_by_code("EXP.PERSONAL.TRANSPORT")
+    page.goto(host.origin + "/accounts/add-transaction?kind=in&return_to=%2Fhome")
+    row = page.locator("[data-pays-back]")
+    assert row.is_hidden()
+    page.fill("#popup-amount", "300")
+    page.evaluate("""id => { const s = document.querySelector('[name=category_id]'); s.value = id;
+      s.dispatchEvent(new Event('change', { bubbles: true })); }""", str(trip.id))
+    row.wait_for(state="visible")
+    row.locator("summary").tap()
+    ticks = page.locator(".pays-back-list label")
+    done = page.locator("[data-pays-done]")
+    box = done.bounding_box()
+    assert box["y"] + box["height"] <= 640                                            # in sight under a long list
+    ticks.nth(0).tap()
+    page.locator("[data-pays-done]", has_text="Link ").wait_for()
+    ticks.nth(1).tap()
+    page.locator("[data-pays-done]", has_text="2 expenses").wait_for()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    done.tap()
+    assert row.locator("[data-pays-line]").text_content() == "2 expenses"
+    page.locator('label:has([name="kind"][value="out"])').first.tap()                 # an expense pays nothing back
+    row.wait_for(state="hidden")
+    assert not page.locator('[name="pays_back"]').count()

@@ -89,7 +89,17 @@
       {% if error_field == 'date' %}<small class="field-error">{{ 'Check the date.'|tr(locale) }}</small>{% endif %}
     </div>
     </div>
-    {% if fresh %}<button type="button" class="category-summary" aria-expanded="false" data-category-summary hidden>
+    {% if fresh %}{% from "partials/rows.html" import row_icon with context %}
+    <details class="phone-sheet-row pays-back" data-pays-back="/paybacks/choices" hidden>{# NF-12AT: Income in an expense category names what it pays back #}
+      <summary class="phone-row">{{ row_icon('swap') }}<span>{{ 'Pays back'|tr(locale) }}<small data-pays-line hidden></small></span><b data-pays-total>{{ 'Choose'|tr(locale) }}</b><span class="phone-chevron" aria-hidden="true">{{ chevron() }}</span></summary>
+      <div class="phone-sheet-panel" role="dialog" aria-label="{{ 'Pays back'|tr(locale) }}">
+        <span class="phone-grabber" aria-hidden="true"></span>
+        <h2 class="phone-sheet-title" data-pays-title></h2>
+        <div data-pays-list>{% for id in values.pays_back or [] %}<input type="hidden" name="pays_back" value="{{ id }}">{% endfor %}</div>
+        <button type="button" class="btn primary phone-save" data-sheet-close data-pays-done>{{ 'Done'|tr(locale) }}</button>
+      </div>
+    </details>
+    <button type="button" class="category-summary" aria-expanded="false" data-category-summary hidden>
       <span>{{ 'Category'|tr(locale) }}</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>
     </button>{% endif %}
     <div class="field money-only {{ 'has-error' if error_field == 'category' }}" {{ 'hidden' if values.kind == 'transfer' }} data-category-field>

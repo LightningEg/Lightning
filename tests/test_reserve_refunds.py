@@ -43,7 +43,9 @@ def test_a_refund_of_a_reserve_funded_purchase_goes_back_to_the_reserve(c, setup
     assert [r["name"] for r in c.reserves.refunds_back(money_back.id)] == ["New fridge"]
     assert [row["amount_e6"] for row in c.reserves.links_for_reserve(reserve["id"])] == [-200_000_000, 1_000_000_000]
     # Cash and balances never move for a link.
-    assert c.reporting.cash_flow(*parse_month("2026-10")) == cash_before
+    cash = c.reporting.cash_flow(*parse_month("2026-10"))
+    assert (cash.inflows, cash.outflows, cash.net) == (cash_before.inflows, cash_before.outflows, cash_before.net)
+    assert (cash_before.spent, cash.spent) == (D("-200"), D("0"))  # it counts in the purchase's month
     assert c.reporting.account_balance(accounts["cib"].id, "2026-10-31") == balance_before
 
     c.refunds.unlink(money_back.id)
@@ -63,7 +65,8 @@ def test_only_the_reserve_funded_part_returns_to_the_reserve(c, setup):
     c.refunds.link(first.id, purchase.id)
     c.refunds.link(second.id, purchase.id)
     assert c.reserves.get(reserve["id"])["spent"] == D("0")  # 500 + 100 of the second refill the 600
-    assert _plan(c, "2026-10", food) == D("-200")  # the rest lowers plan spending as before
+    # The purchase's month paid 400 from its plan and got the last 200 back; October spent nothing.
+    assert (_plan(c, "2026-09", food), _plan(c, "2026-10", food)) == (D("200"), D("0"))
     assert sum(r["amount"] for r in c.reserves.refunds_back(second.id)) == D("100")
 
 

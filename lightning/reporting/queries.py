@@ -20,7 +20,7 @@ CASH_ONLY = "le.asset_id IN (SELECT id FROM financial_assets WHERE is_cash = 1)"
 
 def _category_basis(personal: bool):
     if personal:
-        return ("LEFT JOIN work_claim_allocations w ON w.transaction_id=le.transaction_id AND w.line_no=le.line_no",
+        return ("LEFT JOIN work_claim_line_totals w ON w.transaction_id=le.transaction_id AND w.line_no=le.line_no",
                 "le.amount_base_e6-COALESCE(w.amount_e6,0)")
     return "", "le.amount_base_e6"
 
@@ -76,8 +76,39 @@ class ReportQueries:
         )
         return {r["effect"]: int(r["total"] or 0) for r in rows}
 
+    @request_cached
+    def effective_lines(self) -> list[dict]:
+        """Every part of a spending line that counts on its own terms (view ``effective_lines``): money that pays an
+        expense back counts on that expense's day, in its name and account; an entry with a chosen date on that day."""
+        return [dict(row) for row in self.db.all(
+            "SELECT v.kind,v.transaction_id payment_id,v.line_no,v.category_id,v.posting_date,v.effective_date,"
+            "v.amount_e6,le.effect,t.id transaction_id,t.ref,t.counterparty,t.counterparty_id,t.description,"
+            "CASE WHEN v.expense_id IS NULL THEN le.account_id ELSE (SELECT x.account_id FROM ledger_entries x "
+            "WHERE x.transaction_id=v.expense_id ORDER BY x.line_no LIMIT 1) END account_id "
+            "FROM effective_lines v JOIN ledger_entries le ON le.transaction_id=v.transaction_id AND le.line_no=v.line_no "
+            "JOIN transactions t ON t.id=COALESCE(v.expense_id,v.transaction_id) WHERE v.amount_e6<>0")]
+
+    def _on_effective_dates(self, rows, start: str, end: str, key_length: int = 0) -> list[dict]:
+        """Totals read by posting date, with each effective line taken off its posting day and put on its effective one."""
+        moved = self.effective_lines()
+        if not moved:
+            return rows
+        totals = {(row.get("key", ""), row["category_id"], row["effect"]): int(row["total"]) for row in rows}
+        left, arrived = set(), set()  # a day whose only line moved away spent nothing of its own: no row, not a zero
+        for line in moved:
+            for day, effect, amount, seen in ((line["posting_date"], line["effect"], -line["amount_e6"], left),
+                                              (line["effective_date"], "OUTFLOW", line["amount_e6"], arrived)):
+                if start <= day <= end:
+                    key = (day[:key_length], line["category_id"], effect)
+                    totals[key] = totals.get(key, 0) + amount
+                    seen.add(key)
+        return [{"key": key[0], "category_id": key[1], "effect": key[2], "total": total}
+                for key, total in totals.items() if total or key in arrived or key not in left]
+
     @request_cached(deep=True)
-    def category_totals(self, date_from: str, date_to: str, *, personal: bool = False) -> list[dict]:
+    def category_totals(self, date_from: str, date_to: str, *, personal: bool = False, posted: bool = False) -> list[dict]:
+        """``personal`` reads what counts as the person's own spending: less what work covers and, unless ``posted``
+        asks for the days money moved, on its effective date."""
         join, amount = _category_basis(personal)
         rows = self.db.all(
             f"SELECT le.category_id, le.effect, SUM({amount}) AS total"
@@ -89,7 +120,8 @@ class ReportQueries:
             " GROUP BY le.category_id, le.effect",
             (date_from, date_to),
         )
-        return [dict(r) for r in rows]
+        rows = [dict(r) for r in rows]
+        return self._on_effective_dates(rows, date_from, date_to) if personal and not posted else rows
 
     @request_cached(deep=True)
     def category_totals_by_date(self, date_from: str, date_to: str, key_length: int = 10, *, personal: bool = False) -> list[dict]:
@@ -105,7 +137,8 @@ class ReportQueries:
             " GROUP BY key, le.category_id, le.effect",
             (key_length, date_from, date_to),
         )
-        return [dict(r) for r in rows]
+        rows = [dict(r) for r in rows]
+        return self._on_effective_dates(rows, date_from, date_to, key_length) if personal else rows
 
     def work_spending_offsets(self, start, end, key_length):
         return self.db.all(
@@ -114,10 +147,11 @@ class ReportQueries:
 
     def spending_lines(self, date_from: str, date_to: str, *, personal: bool = True) -> list[dict]:
         """Categorised money in and out lines with their transaction, account and counterparty: the
-        same lines as category_totals, one row per line."""
+        same lines as category_totals, one row per line. Money that pays an expense back is that expense's own row,
+        with the payment in ``payment_id``."""
         join, amount = _category_basis(personal)
         rows = self.db.all(
-            f"SELECT le.transaction_id, le.date, le.account_id, le.category_id, le.effect, {amount} AS amount,"
+            f"SELECT le.transaction_id, le.line_no, le.date, le.account_id, le.category_id, le.effect, {amount} AS amount,"
             f" t.ref, t.counterparty, t.counterparty_id, t.description"
             f" FROM ledger_entries le {POSTED} {join}"
             f" WHERE le.date BETWEEN ? AND ? AND le.category_id IS NOT NULL"
@@ -126,7 +160,19 @@ class ReportQueries:
             " AND le.owner_id IS NULL",
             (date_from, date_to),
         )
-        return [dict(r) for r in rows]
+        lines = [dict(r) for r in rows]
+        moved = self.effective_lines() if personal else []
+        if not moved:
+            return lines
+        off: dict[tuple[int, int], int] = {}
+        for part in moved:
+            key = (part["payment_id"], part["line_no"])
+            off[key] = off.get(key, 0) + part["amount_e6"]
+        for line in lines:
+            line["amount"] -= off.get((line["transaction_id"], line["line_no"]), 0)
+        lines = [line for line in lines if line["amount"] or (line["transaction_id"], line["line_no"]) not in off]
+        return lines + [{**part, "date": part["effective_date"], "effect": "OUTFLOW", "amount": part["amount_e6"]}
+                        for part in moved if date_from <= part["effective_date"] <= date_to]
 
     def ai_analysis_lines(self, date_from: str, date_to: str) -> list[dict]:
         """Owned posted ledger lines for a local analysis workbook, without pagination."""

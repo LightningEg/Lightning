@@ -1,0 +1,11 @@
+{# The expenses a payment can pay back (NF-12AT): one row each, ticked or not. The first element carries the words the
+   sheet's row and button show, worked out by PayBacks.preview. No choices: nothing is drawn and the row stays away. #}
+{% from "partials/rows.html" import name_icon with context %}
+{% if preview and preview.rows %}{% set picked = preview.picked %}{% set one = picked[0] if picked|length == 1 else none %}
+<div class="phone-rows pays-back-list" data-pays-choices data-title="{{ '{name}, not paid back'|tr(locale, name=preview.category|tr(locale)) }}"
+  data-line="{{ one.who ~ ' · ' ~ one.date|day(locale) if one else '{n} expenses'|tr(locale, n=picked|length) if picked else '' }}"
+  data-total="{{ preview.covered|amount_role('total') if picked else 'Choose'|tr(locale) }}"
+  data-button="{{ 'Link {name}, {amt}'|tr(locale, name=one.who, amt=preview.covered|amount_role('total')) if one else 'Link {n} expenses, {amt}'|tr(locale, n=picked|length, amt=preview.covered|amount_role('total')) if picked else 'Done'|tr(locale) }}">
+  {% for r in preview.rows %}<label class="phone-row">{{ name_icon(r.category_id, r.who) }}<span>{{ r.who }}<small>{{ r.date|day(locale) }} · {{ r.payer or r.account }}</small></span><b>{{ r.left|amount_role('total') }}</b><input type="checkbox" name="pays_back" value="{{ r.id }}"{{ ' checked' if r.picked }}></label>
+  {% endfor %}
+</div>{% endif %}

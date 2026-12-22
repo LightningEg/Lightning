@@ -11,8 +11,8 @@
     <input id="{{ form_id }}-date" form="{{ form_id }}" type="text" name="date" aria-label="{{ 'Date'|tr(locale) }}" value="{{ v.get('date', '') }}" placeholder="yyyy-mm-dd"
            inputmode="numeric" autocomplete="off" data-smart-date title="yyyy-mm-dd, like 2026-01-31" required class="{{ 'bad' if error_field == 'date' }}">
     {# r59 P2: a new row asks only what it needs; the estimate date stays on an edited row #}{% if is_edit or v.get('estimate_date') %}<details class="estimate-date-disclosure"{% if v.get('estimate_date') %} open{% endif %}>
-      <summary>{{ 'Estimate date'|tr(locale) }}</summary>
-      <input form="{{ form_id }}" type="date" name="estimate_date" aria-label="{{ 'Count in spending estimates on'|tr(locale) }}" value="{{ v.get('estimate_date') or '' }}">
+      <summary>{{ 'Counts on'|tr(locale) }}</summary>
+      <input form="{{ form_id }}" type="date" name="estimate_date" aria-label="{{ 'Count this as spent on'|tr(locale) }}" value="{{ v.get('estimate_date') or '' }}">
     </details>{% endif %}
   </td>
   <td class="register-edit-counterparty">

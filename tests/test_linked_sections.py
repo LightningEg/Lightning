@@ -109,7 +109,8 @@ def test_a_counterparty_page_gathers_money_by_month_plans_claims_and_money_held(
     assert mom["side"] == "money_out" and mom["held"][0]["amount"] == Decimal("6900.00")
     uber = c.linked.counterparty(14)
     spent = c.reporting.spending_by_counterparty("2025-11-01", "2026-10-02")
-    assert uber["money_out"] == dict(spent)["Uber"]  # the same rule as Expense analysis
+    # Money paid to Uber keeps every trip; spending is less by the trip ACME paid back (two dates, NF-12AT).
+    assert uber["money_out"] == dict(spent)["Uber"] + Decimal("1200")
 
 
 def test_a_counterparty_page_lists_the_rules_that_look_at_its_names(sample):

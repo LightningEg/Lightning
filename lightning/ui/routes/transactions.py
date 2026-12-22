@@ -492,7 +492,8 @@ def _refund_context(c, txn) -> dict | None:
         candidates = c.refunds.candidates(txn.id)
         if not link and not candidates:
             return None
-        return {"role": "refund", "link": link, "candidates": candidates}
+        links = c.paybacks.linked(txn.id)  # NF-12AT: one payment can pay back several expenses
+        return {"role": "refund", "link": link, "candidates": candidates, "several": links if len(links) > 1 else []}
     refunds = c.refunds.refunds_of(txn.id)
     room = c.refunds.room_for_refund(txn.id)
     if not refunds and room is None:

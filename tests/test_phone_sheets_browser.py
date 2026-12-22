@@ -96,7 +96,7 @@ def test_save_without_a_category_says_what_is_missing(phone_page):
     page.fill("dialog input[name=amount]", "12")
     select = page.locator("dialog select[name=category_id]")
     assert select.evaluate("el => el.required") is False  # the hidden select cannot show a message
-    page.click("dialog button.phone-save")
+    page.click("dialog button.phone-save:not([type=button])")
     assert page.locator("dialog[open]").count() == 1  # not saved
     focused = page.evaluate("""() => ({tag: document.activeElement.tagName, role: document.activeElement.getAttribute('role'),
         message: document.activeElement.validationMessage})""")
@@ -125,7 +125,7 @@ def test_a_counterparty_with_a_learned_category_fills_it_in(phone_page):
     page.locator("dialog .counterparty-option", has_text=name).first.click()
     assert page.locator("dialog [name=category_id]").evaluate("el => el.value") == category
     page.fill("dialog input[name=amount]", "31.50")
-    page.click("dialog button.phone-save")
+    page.click("dialog button.phone-save:not([type=button])")
     page.wait_for_selector("dialog[open]", state="detached")
     page.get_by_text("Corner Kiosk").first.wait_for()  # the saved row is on the page
 
