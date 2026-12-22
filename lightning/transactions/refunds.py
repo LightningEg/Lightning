@@ -86,9 +86,8 @@ class RefundLinkService:
             "SELECT " + linked_refunds_sql("?", condition="rl.payment_id IS NOT ?"),
             (expense_id, besides_refund)) or 0)
         receipts = int(self.db.scalar(
-            "SELECT COALESCE(SUM(rr.amount_e6),0) FROM reimbursement_receipts rr "
-            "JOIN transactions r ON r.id=rr.receipt_id AND r.status='POSTED' "
-            "JOIN reimbursement_claims rc ON rc.id=rr.claim_id WHERE rc.expense_id=?", (expense_id,)) or 0)
+            "SELECT COALESCE(SUM(p.live_e6),0) FROM payback_links p JOIN transactions r ON r.id=p.payment_id "
+            "AND r.status='POSTED' WHERE p.kind='receipt' AND p.expense_id=?", (expense_id,)) or 0)
         return refunds + receipts
 
     def _transaction(self, transaction_id: int):
@@ -112,8 +111,9 @@ class RefundLinkService:
         """The refunds that name a purchase, oldest first."""
         expense_id = parse_row_id(expense_id, "expense_id")
         rows = self.db.all(
-            "SELECT rl.id,rl.refund_id,rl.amount_e6,t.ref,t.date,t.description,t.status FROM refund_links rl "
-            "JOIN transactions t ON t.id=rl.refund_id WHERE rl.expense_id=? ORDER BY t.date,rl.id", (expense_id,))
+            "SELECT p.link_id id,p.payment_id refund_id,p.live_e6 amount_e6,t.ref,t.date,t.description,t.status "
+            "FROM payback_links p JOIN transactions t ON t.id=p.payment_id "
+            "WHERE p.kind='refund' AND p.expense_id=? ORDER BY t.date,p.link_id", (expense_id,))
         return [{**dict(row), "amount": from_e6(row["amount_e6"])} for row in rows]
 
     def room_for_refund(self, expense_id) -> dict | None:

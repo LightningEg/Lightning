@@ -28,9 +28,10 @@ class PayBacks:
         self.db, self.refunds, self.reimbursements, self.categories = db, refunds, reimbursements, categories
 
     # ------------------------------------------------------------------ reads
-    def choices(self, category_id: int, on: str, payment_id: int | None = None) -> list[dict]:
+    def choices(self, category_id: int, on: str, payment_id: int | None = None, keep=()) -> list[dict]:
         """The category's expenses up to six months before ``on`` with something still to come back, newest first.
-        ``payment_id``'s own links do not count against them, so a saved payment shows its choices ticked."""
+        ``payment_id``'s own links do not count against them, so a saved payment shows its choices ticked. Those and
+        ``keep`` come first, so a long list never cuts them off."""
         last = date.fromisoformat(str(on)[:10])
         first = (last - timedelta(days=PICK_DAYS)).isoformat()
         rows = self.db.all(
@@ -61,7 +62,7 @@ class PayBacks:
             if left <= 0:
                 continue
             found.append({"id": int(row["id"]), "date": row["date"], "account": row["account"], "left": from_e6(left),
-                          "who": row["counterparty"] or row["description"] or row["ref"], "chosen": bool(row["chosen"]),
+                          "who": row["counterparty"] or row["description"] or row["ref"], "chosen": bool(row["chosen"]) or row["id"] in keep,
                           "category_id": int(category_id), "claim_id": claim["id"] if owed > 0 else None,
                           "payer": claim["payer_name"] if owed > 0 else None})
         return [*(x for x in found if x["chosen"]), *(x for x in found if not x["chosen"])][:MAX_CHOICES]
@@ -108,7 +109,7 @@ class PayBacks:
             "SELECT p.payment_id,p.expense_id,p.live_e6,t.date,t.ref,t.counterparty,t.description,m.counterparty payer,"
             "(SELECT MIN(category_id) FROM ledger_entries le WHERE le.transaction_id=t.id) category_id "
             "FROM payback_links p JOIN transactions t ON t.id=p.expense_id JOIN transactions m ON m.id=p.payment_id "
-            "WHERE p.kind='refund' AND p.live_e6>0 ORDER BY m.date DESC,p.link_id DESC LIMIT ?", (MAX_CHOICES,))]
+            "WHERE p.kind='refund' AND p.live_e6>0 AND m.status='POSTED' AND t.status='POSTED' ORDER BY m.date DESC,p.link_id DESC LIMIT ?", (MAX_CHOICES,))]
 
     def not_linked(self, on: date) -> list[dict]:
         """Money back in an expense category that names no expense yet, newest first, when there is one to choose."""
@@ -143,7 +144,7 @@ class PayBacks:
             if not wanted:
                 return []
             left, category_id, day = self.refunds.payment(payment_id)
-            offered = {row["id"]: row for row in self.choices(category_id, day, payment_id)}
+            offered = {row["id"]: row for row in self.choices(category_id, day, payment_id, keep=wanted)}
             for expense_id in sorted(wanted, key=lambda key: (offered[key]["date"], key) if key in offered else ("", key)):
                 expense = offered.get(expense_id)
                 if expense is None:
