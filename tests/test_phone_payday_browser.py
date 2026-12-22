@@ -40,25 +40,20 @@ def test_phone_payday_preview_and_enable(c, setup, monkeypatch):
                     page.goto(host.origin + '/payday')
                     assert page.locator('html').get_attribute('lang') == ('ar-EG' if language == 'ar' else 'en')
                     assert page.get_by_text('Preview rent', exact=False).count() == 1
-                    page.locator('.phone-customize > summary').click()
-                    if language == 'en':
-                        assert page.get_by_text('No bank transfer will be made', exact=False).count() == 1
-                        assert page.get_by_text('Bills protected', exact=True).count() == 1 and page.get_by_text('Left unassigned', exact=True).count() == 1  # IT-7BB: the relation line also names it
-                    # BV-3AS (IV-12Q1: the boxes sit behind Customize, tied to the Confirm form by form=): entry amounts at currency precision, and each name, note and field on its own line.
+                    # NF-12AW: one list whose rows open their amounts; entry amounts at currency precision, never disabled.
+                    page.locator('#payday-budget > summary').click()
                     values = page.eval_on_selector_all('input[type=text][form="payday-confirm"]', 'els => els.map(e => e.value)')
                     assert values and all(__import__('re').fullmatch(r'-?[\d,]+(\.\d{1,2})?', v) for v in values), values
-                    stacked = page.eval_on_selector_all('label:has(input[form="payday-confirm"])', '''els => els.every(l => {
-                        const n = l.querySelector('.field-name'), f = l.querySelector('input');
-                        return n && f && n.getBoundingClientRect().bottom <= f.getBoundingClientRect().top + 1; })''')
-                    assert stacked
-                    assert page.locator('input[form="payday-confirm"][name^="category_"]').first.is_disabled()
-                    assert page.locator('form[action="/payday/apply"] button[type=submit]').count() == 0
+                    assert page.locator('#payday-budget input[name^="category_"]').first.is_enabled()
+                    assert page.locator('form[action="/payday/apply"] button[type=submit]').count() == 1
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-                page.locator('form[action="/payday/enable"] button').click()
+                # An amount typed in the sheet shows in the list once the sheet closes, and nothing is saved by that.
+                box = page.locator('#payday-budget input[name^="category_"]').first
+                box.fill('1')
+                page.locator('#payday-budget [data-payday-use]').click()
                 page.wait_for_load_state('networkidle')
-                assert page.locator('input[form="payday-confirm"][name^="category_"]').first.is_enabled()
-                assert page.locator('form[action="/payday/apply"] button[type=submit]').count() == 1
-                assert c.db.scalar('SELECT count(*) FROM cash_funding') == before
+                assert page.locator('#payday-budget input[name^="category_"]').first.input_value() == '1'
+                assert c.db.scalar('SELECT count(*) FROM cash_funding') == before and not c.funding.enabled
                 context.close()
             browser.close()
     finally:
@@ -86,11 +81,12 @@ def test_phone_linked_reserve_and_payment_fit(c, setup, monkeypatch):
                 for width in (320, 360):
                     page.set_viewport_size({'width': width, 'height': 800})
                     page.goto(host.origin + '/plan/reserves')
-                    edit = page.locator(f'#reserve-{reserve} details.reserve-edit')
-                    edit.locator('summary').click()
-                    link = edit.locator('form.reserve-bill-link')
-                    assert link.is_visible()
-                    assert link.locator('select').input_value() == str(bill)
+                    goal = page.locator(f'#reserve-{reserve}')
+                    goal.locator('> summary').click()
+                    edit = goal.locator('.goal-acts > details').filter(has=page.locator('form[action$="/edit"]'))
+                    edit.locator('> summary').click()
+                    assert edit.locator('.goal-more').get_attribute('open') is not None   # a linked bill is in view
+                    assert edit.locator('select[name=planned_item_id]').input_value() == str(bill)
                     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                     for path in ('/plan/recurring', f'/plan/items/{bill}/pay?due=2026-12-20'):
                         page.goto(host.origin + path)
@@ -99,6 +95,41 @@ def test_phone_linked_reserve_and_payment_fit(c, setup, monkeypatch):
                         assert ('٨٠٠' if language == 'ar' else '800') in text and 'Cover fund' in text
                         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
                 context.close()
+            browser.close()
+    finally:
+        host.stop()
+
+
+def test_a_goal_takes_money_and_its_sheet_closes(c, setup, monkeypatch):
+    """NF-12AW: tap a goal, Add money, type, save: the sheet closes and the row shows the new amount; Delete asks once more."""
+    executable = require_chromium()
+    monkeypatch.setenv('LIGHTNING_TODAY', '2026-12-01')
+    goal = c.reserves.create('New laptop', '30000', due_date='2027-03-31')['id']
+    app = create_app(c)
+    async def phone_app(scope, receive, send):
+        scope.setdefault('state', {})['phone'] = True
+        await app(scope, receive, send)
+    host = Host(lambda _: phone_app).start()
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(executable_path=executable)
+            page = browser.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True).new_page()
+            page.goto(host.origin + '/plan/reserves')
+            row = page.locator(f'#reserve-{goal}')
+            row.locator('> summary').tap()
+            row.locator('.goal-acts summary', has_text='Add money').tap()
+            row.locator('input[name=add]').fill('500')
+            row.locator('form button', has_text='Add money').tap()
+            page.locator(f'#reserve-{goal}:not([open]) > summary', has_text='500').wait_for()
+            assert c.reserves.get(goal)['allocated'] == 500
+            page.locator('main .flash').first.wait_for()
+            page.reload()
+            row.locator('> summary').tap()
+            row.locator('.goal-acts summary', has_text='Delete').tap()
+            assert c.reserves.list_active()
+            row.locator('form[action$="/delete"] button').tap()
+            page.locator(f'#reserve-{goal}').wait_for(state='detached')
+            assert c.reserves.list_active() == []
             browser.close()
     finally:
         host.stop()

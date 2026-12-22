@@ -2458,3 +2458,22 @@ html.phone .phone-content .form-cards > .phone-section:is(.is-switches, :has(> .
 
 /* More options on a form (NF-12AV): the sheet's first field sits clear of its title. */
 .phone-sheet-title + .phone-fields, .phone-sheet-title + .stack, .phone-sheet-sub + .phone-fields { margin-top: 16px; }
+
+/* Goals as rows and the payday plan as one list (NF-12AW). */
+html.phone .phone-content .goal-rows .phone-sheet-summary.goal-row { align-items: center; padding-block: 12px; }
+.goal-what { flex: 1; min-width: 0; } .goal-what .row-meter { height: 6px; margin: 8px 0 0; } .goal-what .row-meter > i { display: block; height: 100%; }
+.goal-row > b { text-align: end; } .goal-row > b small { display: block; margin-top: 2px; color: var(--c-muted); font-size: 13px; font-weight: 500; }
+.goal-acts > details > summary { list-style: none; cursor: pointer; } .goal-acts > details > summary::-webkit-details-marker { display: none; } .goal-acts > details > summary::after { display: none !important; }
+.goal-acts > details[open] > summary .phone-chevron { transform: rotate(90deg); }
+.goal-acts > details > form { padding: 4px 0 16px; margin: 0; }
+.payday-where:not(#_) { padding-top: 18px; } .payday-head h2 { margin: 0 0 14px; } .phone-sheet-panel:has([data-payday-use]) > [data-sheet-close] { display: none; }
+.payday-where .kc-segments { margin-bottom: 8px; }
+.payday-box { display: flex; align-items: center; gap: 14px; min-height: 60px; border-top: 1px solid var(--v2-hair); } .payday-box:first-of-type { border-top: 0; }
+.payday-box > span { flex: 1; min-width: 0; } .payday-box small { display: block; margin-top: 2px; color: var(--c-muted); font-size: 13px; }
+html.phone .payday-box > input { width: 118px; flex: none; text-align: end; font-variant-numeric: tabular-nums; }
+button.phone-row { width: 100%; border: 0; background: none; font: inherit; color: inherit; text-align: start; }
+/* The same icon rows inside a popup: names start beside their icon, icons sit in the middle, the amount keeps its width. */
+html.phone #app-popup-content .phone-row > .row-ic { justify-content: center; }
+html.phone #app-popup-content .phone-row > .row-ic + span { display: block; flex: 1 1 auto; min-width: 0; text-align: start; } html.phone #app-popup-content .phone-row > .row-ic + span > small { display: block; }
+html.phone #app-popup-content .pick-amount .btn { flex: none; width: auto; margin: 0; }
+html.phone #app-popup-content .pick-amount input[type="text"] { flex: 1 1 auto; width: auto; margin: 0; }

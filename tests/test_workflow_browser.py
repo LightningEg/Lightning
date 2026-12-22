@@ -116,13 +116,13 @@ def test_workflow_pages_render_fit_and_keep_interactions_usable(c, setup, phone)
 
             # The optional funding preference can be switched from the page itself.
             page.goto(origin + "/payday", wait_until="networkidle")
-            enable = page.get_by_role("button", name="Turn it on" if phone else "Turn on cash funding")
+            enable = page.get_by_role("button", name="Share it out" if phone else "Turn on cash funding")
             if enable.count():
                 with page.expect_response(lambda response: response.request.method == "POST" and
-                                          response.url.endswith("/payday/enable")) as result:
+                                          response.url.endswith("/payday/apply" if phone else "/payday/enable")) as result:
                     enable.click()
                 assert result.value.status == 303
-                expect(page.get_by_role("button", name="Pause it" if phone else "Pause cash funding")).to_have_count(1)  # refreshed in place
+                expect(page.get_by_role("button", name="Stop sharing out" if phone else "Pause cash funding")).to_have_count(1)  # refreshed in place
 
             for error in page_errors:
                 pytest.fail(f"Browser JavaScript error: {error}")

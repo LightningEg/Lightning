@@ -18,6 +18,16 @@
     if (menu) menu.open = false;
     if (sheet) sheet.open = true;
   });
+  /* NF-12AW: amounts typed in a payday sheet are used however the sheet closes, so the list never shows older ones. */
+  document.addEventListener("toggle", (event) => {
+    const use = !event.target.open && event.target.querySelector?.("[data-payday-use]");
+    if (use && [...event.target.querySelectorAll("input")].some((box) => box.value !== box.defaultValue)) use.form.requestSubmit(use);
+  }, true);
+  /* A save from a goal's sheet closes it: the row behind shows the new amount. */
+  window.addEventListener("submit", (event) => {
+    const sheet = event.target.closest(".goal-rows .phone-sheet-row");
+    if (sheet) sheet.open = false;
+  }, true);   // before app.js notes which sections are open
   /* An address that names a sheet opens it (Home's Undo goes to From SMS, Saved for you). */
   if (/^#[\w-]+$/.test(location.hash)) {
     const named = document.querySelector(`details:is(.phone-sheet-row, .claim-row)${location.hash}`);

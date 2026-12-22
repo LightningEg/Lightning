@@ -13,7 +13,7 @@ RESERVE = dict(name=TEXT, target=AMOUNT, due_date=optional(DATE), recurrence=cho
 CONVERSION = dict(date=DATE, from_account_id=ref("accounts"), to_account_id=ref("accounts"), sent=AMOUNT, received=AMOUNT,
                   fee=optional(AMOUNT), description=TEXT, notes=LONG)
 # The emergency fund shortcut creates or edits, so it has no single target. Not covered: removing a currency (no
-# service), deleting a reserve (its history would name a removed reserve) and the profile currency (a setting).
+# service) and the profile currency (a setting).
 COMMANDS = {
     "currencies.register": Command("currencies.register", dict(code=TEXT, name=optional(TEXT))),
     "currencies.save_rate": Command("fx.save", dict(currency=TEXT, day=DATE, rate=RATE)),
@@ -30,6 +30,8 @@ COMMANDS = {
                                  target=("cash_reserves", "reserve_id")),
     "reserves.complete": Command("reserves.complete", dict(reserve_id=ref("cash_reserves")),
                                  target=("cash_reserves", "reserve_id")),
+    "reserves.remove": Command("reserves.remove", dict(reserve_id=ref("cash_reserves")),
+                               target=("cash_reserves", "reserve_id")),
     "reserves.link_payment": Command("reserves.set_expense_link", dict(
         reserve_id=ref("cash_reserves"), transaction_id=ref("transactions"), amount=AMOUNT),
         target=("cash_reserves", "reserve_id")),

@@ -198,6 +198,11 @@ async def edit_reserve(request: Request, reserve_id: int):
                                         str(form.get("due_date", "")) or None,
                                         str(form.get("recurrence", "NONE")),
                                         *_match_criteria(form))
+            # NF-12AW: the phone's Change the goal is one form; the PC saves these two on their own.
+            if "allocated" in form:
+                _allocate(c, reserve_id, str(form["allocated"]))
+            if "planned_item_id" in form:
+                c.reserves.set_planned_item(reserve_id, _bill_id(form))
     except LightningError as exc:
         if request.headers.get("X-Requested-With") == "fetch":
             return Response(translate(exc.message, ui_locale()), status_code=400, media_type="text/plain")
@@ -207,15 +212,19 @@ async def edit_reserve(request: Request, reserve_id: int):
     return redirect("/reserves", _with_plan(c, f"Saved {reserve['name']}."))
 
 
+def _bill_id(form) -> int | None:
+    value = str(form.get("planned_item_id", "")).strip()
+    if len(value) > 19:
+        raise LightningError("Choose an active bill or subscription.")
+    return parse_row_id(value, "planned_item_id", "Choose an active bill or subscription.", blank=True)
+
+
 @router.post("/{reserve_id:int}/bill")
 async def reserve_bill(request: Request, reserve_id: int):
     c = container(request)
     form = await request.form()
-    value = str(form.get("planned_item_id", "")).strip()
     try:
-        if len(value) > 19:
-            raise LightningError("Choose an active bill or subscription.")
-        selected = parse_row_id(value, "planned_item_id", "Choose an active bill or subscription.", blank=True)
+        selected = _bill_id(form)
         with settled_save(request, c):
             c.reserves.set_planned_item(reserve_id, selected)
     except LightningError as exc:
@@ -229,7 +238,13 @@ async def allocate_reserve(request: Request, reserve_id: int):
     form = await request.form()
     try:
         with settled_save(request, container(request)):
-            reserve = _allocate(c, reserve_id, str(form.get("allocated", "")))
+            amount = str(form.get("allocated", ""))
+            if "add" in form:  # NF-12AW: the phone asks how much to add, not for the new total
+                more = to_decimal(str(form["add"]), "Amount")
+                if more <= ZERO:
+                    raise LightningError("Enter an amount above zero.")
+                amount = str(c.reserves.get(reserve_id)["allocated"] + more)
+            reserve = _allocate(c, reserve_id, amount)
     except LightningError as exc:
         if request.headers.get("X-Requested-With") == "fetch":
             return Response(translate(exc.message, ui_locale()), status_code=400, media_type="text/plain")
@@ -248,6 +263,18 @@ async def complete_reserve(request: Request, reserve_id: int):
     except LightningError as exc:
         return redirect("/reserves", exc.message)
     return redirect("/reserves", _with_plan(c, f"Completed {reserve['name']}; its assigned cash is free again."))
+
+
+@router.post("/{reserve_id:int}/delete")
+async def delete_reserve(request: Request, reserve_id: int):
+    c = container(request)
+    try:
+        with settled_save(request, c):
+            name = c.reserves.get(reserve_id)["name"]
+            c.reserves.remove(reserve_id)
+    except LightningError as exc:
+        return redirect("/reserves", exc.message)
+    return redirect("/reserves", _with_plan(c, f"Deleted {name}; its assigned cash is free again."))
 
 
 @router.get("/{reserve_id:int}/payments")
