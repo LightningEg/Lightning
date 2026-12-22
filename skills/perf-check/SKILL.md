@@ -31,15 +31,15 @@ Measure first, change the one worst thing, measure again. Never read a service f
    `tests/test_reporting_performance.py::test_main_tabs_read_each_figure_once_and_show_the_same_pages_as_without_the_cache`). Run the suite and Mohab.
 6. **Record:** one Release-note and Detail trailer with the before and after numbers (queries and milliseconds), one branch per fix, merge.
 
-## Known hotspots (measured 2026-11-10 on the sample year; `python tools/perf_check.py`)
+## Known hotspots (measured 2026-12-22 on the sample year; `python tools/perf_check.py`)
 
 | Page | Warm ms | Queries | Cause | Item |
 | --- | --- | --- | --- | --- |
-| `/` | 102 | 338 | 28x the planning payments read (IT-9L cut the ledger read: 426 to 328 ms at 4,374 rows) | none |
-| `/plan/reserves` | 90 | 286 | 80x the planning payments read (under budget) | none |
-| `/investments` | 104 | 144 | 13x the planning payments read | none |
+| `/` | 90 | 308 | 25x the planning payments read (360 ms with ten more years, 8,494 rows) | none |
+| `/plan/reserves` | 61 | 145 | 25x the planning payments read | none |
+| `/needs-you` | 62 | 203 | 25x the planning payments read (255 ms with ten more years) | none |
 
-On the phone (`--phone`) Home is 213 queries, Money 228, Investments 250, Activity 202. These are measurements, not ideas: re-measure before acting.
+On the phone (`--phone`) Home is 213 queries, Money 302, Investments 185, Activity 210. These are measurements, not ideas: re-measure before acting.
 
 ## Report
 
