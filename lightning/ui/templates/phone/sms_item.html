@@ -9,7 +9,6 @@
 {% block heading %}{% endblock %}
 {% block content %}
 {% set row = item.row or {} %}
-{% set session %}<input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">{% endset %}
 {% macro account_chips() %}<div class="phone-cat-chips sms-chips">{% for a in accounts %}<label class="phone-chip"><input type="radio" name="account" value="{{ a.id }}" required{{ ' checked' if picked.account == a.id|string }}><bdi translate="no">{{ a.name }}</bdi></label>{% endfor %}</div>{% endmacro %}
 <section class="app-popup-content sms-sheet">
   <h2 data-popup-title class="sms-sheet-amount{{ ' pos' if item.inflow }}">{% if item.amount is none %}{{ item.kind|tr(locale) }}{% else %}<bdi class="fig">{{ (item.amount if item.inflow else item.amount|abs)|amount_role('row', item.inflow) }}</bdi> <small>EGP</small>{% endif %}</h2>
@@ -22,7 +21,7 @@
   <form method="post" action="{{ item.href }}" data-popup-return="popup" class="phone-form">
     <fieldset class="sms-ask"><legend>{{ 'Is this a payment you already entered?'|tr(locale) }}</legend>
       <div class="sms-links">{% for entry in links %}<button class="btn" type="submit" name="link" value="{{ entry.id }}"><span>{% if entry.counterparty or entry.notes %}<bdi translate="no">{{ entry.counterparty or entry.notes }}</bdi>{% else %}{{ 'Entry'|tr(locale) }}{% endif %}<small>{{ entry.date|day_label(locale) }}</small></span><b class="fig">{{ entry.amount|amount_role('row') }}</b></button>{% endfor %}</div></fieldset>
-    {{ session }}
+    <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
   </form>
   <a class="btn phone-save" href="{{ item.href }}?new=1" data-popup-open>{{ 'No, it is a new payment'|tr(locale) }}</a>
   {% elif asks == 'enter' %}
@@ -45,13 +44,13 @@
       <label class="phone-chip"><input type="radio" name="category" value="more" required{{ ' checked' if picked.category == 'more' }}>{{ 'More'|tr(locale) }}</label></div>
       <div class="field sms-more"><label for="sms-other-category">{{ 'Another category'|tr(locale) }}</label><select id="sms-other-category" name="other_category" data-own-picker><option value="">{{ 'Choose a category'|tr(locale) }}</option>{{ category_options(category_groups(other), picked.other_category) }}</select></div></fieldset>{% endif %}
     <button class="btn primary phone-save" type="submit">{{ ('Save' if last else 'Save, next')|tr(locale) }}</button>
-    {{ session }}
+    <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
   </form>
   {% endif %}
   <div class="sms-quiet">
     {% if asks != 'enter' and item.text %}<details><summary>{{ 'Show message'|tr(locale) }}</summary><p class="sms-message" dir="auto"><bdi translate="no">{{ item.text }}</bdi></p>{% if item.batch and asks != 'details' %}<a class="phone-quiet" href="/accounts/{{ item.batch.account_id }}/import/{{ item.batch.batch_id }}">{{ 'Review details'|tr(locale) }}</a>{% endif %}</details>{% endif %}
     {% if asks == 'card' %}<button class="phone-quiet-button" type="submit" form="sms-item-form" name="skip" value="1" formnovalidate>{{ 'Not a payment'|tr(locale) }}</button>
-    {% else %}<form method="post" action="{{ item.href }}" data-popup-return="popup"><button class="phone-quiet-button" type="submit" name="skip" value="1">{{ 'Not a payment'|tr(locale) }}</button>{{ session }}</form>{% endif %}
+    {% else %}<form method="post" action="{{ item.href }}" data-popup-return="popup"><button class="phone-quiet-button" type="submit" name="skip" value="1">{{ 'Not a payment'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endif %}
   </div>
 </section>
 {% endblock %}

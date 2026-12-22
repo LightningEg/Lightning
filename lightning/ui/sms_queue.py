@@ -53,7 +53,7 @@ def _row_item(batch: dict, row: dict) -> dict:
     kind = KIND_NOTES.get(row.get("_sms_kind") or "", "")
     asks = _asks(row)
     return {"key": f"r{batch['batch_id']}-{row['_import_row_id']}", "date": row["Date"], "amount": amount, "inflow": amount > 0,
-            "who": row["Counterparty"], "kind": kind or ("Money in" if amount > 0 else "Money out"), "account": batch["account"],
+            "who": row["Counterparty"], "kind": kind or KIND_NOTES["money_in" if amount > 0 else "money_out"], "account": batch["account"],
             "asks": asks, "row": row, "batch": batch, "text": row["_message"], "foreign": row.get("_foreign") or ""}
 
 
@@ -65,12 +65,11 @@ def items(c) -> list[dict]:
     for batch in c.bank_imports.waiting_all():
         if str(batch["file_name"]).startswith("SMS "):
             batch = dict(batch, account=names.get(batch["account_id"], ""))
-            found += [_row_item(batch, row) for row in c.bank_imports.preview(batch["batch_id"])[1]
-                      if row["_status"] == "REVIEW"]
+            found.extend(_row_item(batch, row) for row in c.bank_imports.preview(batch["batch_id"])[1]
+                         if row["_status"] == "REVIEW")
     for message in c.sms_imports.waiting_messages():
-        inflow = message["kind"] in ("transfer_in", "salary", "money_in")
-        found.append({"key": f"w{message['key']}", "date": message["when"][:10], "amount": Decimal(message["amount"]) * (1 if inflow else -1),
-                      "inflow": inflow, "who": "" if message["kind"] in ("salary", "withdrawal") else message.get("place", ""), "kind": KIND_NOTES[message["kind"]],
+        found.append({"key": f"w{message['key']}", "date": message["when"][:10], "amount": message["signed"],
+                      "inflow": message["inflow"], "who": "" if message["kind"] in ("salary", "withdrawal") else message.get("place", ""), "kind": KIND_NOTES[message["kind"]],
                       "account": "", "asks": "card", "ending": message["ending"], "bank": message.get("bank", ""),
                       "text": message.get("text", ""), "foreign": message.get("paid", ""), "message": message})
     for message in c.sms_imports.unread():
@@ -141,7 +140,7 @@ def sheet(c, found: list[dict], item: dict, *, new: bool = False, form=None) -> 
             c.counterparties.sms_payee(item["who"]) if item["who"] else None
         known = [row.get("_category_id")]
         if party:
-            known += [party["default_category_id"], *c.transactions.recent_payee_categories().get(party["name"], [])]
+            known.extend([party["default_category_id"], *c.transactions.recent_payee_categories().get(party["name"], [])])
         known = [int(cid) for cid in known if cid and int(cid) in names]
         usual = c.transactions.usual_capture_categories("in" if item["inflow"] else "out", USUAL)
         shown = list(dict.fromkeys([*known, *usual]))[:USUAL]
