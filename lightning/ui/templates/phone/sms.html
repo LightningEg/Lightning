@@ -12,10 +12,10 @@
 {% set lead = waiting or batches or unread %}
 {% macro paste_form() %}
 <form method="post" action="/sms/paste" class="phone-form phone-sms-paste-form">
+  <h2>{{ "Paste bank messages"|tr(locale) }}</h2><p id="sms-hint" class="phone-note">{{ "Copy them from your SMS app. Leave a blank line between two messages."|tr(locale) }}</p>
   <input type="hidden" name="return_to" value="/sms">
-  <div class="field"><label for="sms-messages">{{ "Messages"|tr(locale) }}</label><textarea id="sms-messages" name="messages" rows="6" required dir="auto" aria-describedby="sms-hint"></textarea></div>
-  <p id="sms-hint" class="phone-note">{{ "Paste one or more, a blank line between each."|tr(locale) }}</p>
-  <button class="btn primary phone-save" type="submit">{{ "Read them"|tr(locale) }}</button>
+  <div class="field"><label class="sr-only" for="sms-messages">{{ "Messages"|tr(locale) }}</label><textarea id="sms-messages" name="messages" rows="5" required dir="auto" aria-describedby="sms-hint" placeholder="{{ 'Your card ending 4821 was charged EGP 350.00 at VODAFONE on 12 Dec'|tr(locale) }}"></textarea></div>
+  <button class="btn primary phone-save" type="submit">{{ "Read the messages"|tr(locale) }}</button>
   <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
 </form>
 {% endmacro %}

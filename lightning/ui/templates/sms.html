@@ -50,7 +50,7 @@
   <p class="muted small">{{ 'CIB and NBE are read today; codes, declined payments and offers are skipped.'|tr(locale) }}</p>
   <form method="post" action="/sms/paste">
     <label for="sms-messages">{{ "Messages"|tr(locale) }}</label><textarea id="sms-messages" name="messages" rows="8" required dir="auto"></textarea>
-    <div class="actions"><button class="btn primary" type="submit">{{ "Read them"|tr(locale) }}</button></div>
+    <div class="actions"><button class="btn primary" type="submit">{{ "Read the messages"|tr(locale) }}</button></div>
     <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
   </form>
 </section>

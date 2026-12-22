@@ -1,5 +1,6 @@
 {# Catch up (IV-3AY6, C13): after days away, one question, then the two ways to bring the rest in, then Later. #}
 {% extends "phone/base.html" %}
+{% from "partials/rows.html" import row_icon, section_head with context %}
 {% block title %}Catch up{% endblock %}
 {% block phone_back %}<a class="phone-back" href="/home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Home'|tr(locale) }}</span></a>{% endblock %}
 {% block heading %}<h1>{{ 'Catch up'|tr(locale) }}</h1>{% endblock %}
@@ -8,16 +9,17 @@
 {% if not s.away %}{% from "partials/facts.html" import fact_row, empty_card, good_line with context %}{{ good_line('You are caught up.'|tr(locale)) }}
 {% else %}
 {% if s.days is not none and s.days >= 3 and s.last_entry %}<p class="phone-note">{{ 'Nothing recorded since {sa}.'|tr(locale, sa=s.last_entry) }}</p>{% endif %}
-{% if s.bills %}<section class="phone-section" aria-labelledby="missed-heading">
-  <header class="phone-section-head"><h2 id="missed-heading">{{ 'Did you pay these?'|tr(locale) }}</h2></header>
-  <div class="phone-rows">{% for b in s.bills %}<a class="phone-row" data-popup-open href="/plan/items/{{ b.payment.item.id }}/pay?due={{ b.payment.due_date }}&amp;back=%2Fcatch-up"><span>{{ b.payment.item.name }}<small>{{ 'Due {sa}'|tr(locale, sa=b.payment.due_date) }}</small></span><b><bdi class="fig">{{ b.payment.still_owed|money }}</bdi></b></a>{% endfor %}</div>
-  <p class="phone-note">{{ 'Tap one you paid. The rest wait here.'|tr(locale) }}</p>
-</section>{% endif %}
+{% if s.bills %}<section class="phone-section" aria-labelledby="missed-heading"><h2 id="missed-heading">{{ 'Did you pay these?'|tr(locale) }}</h2>
+  <p class="phone-note">{{ ('1 bill, {amt} {cur}. Tap Paid if you paid it.' if s.bills|length == 1 else '{n} bills, {amt} {cur}. Tap Paid on the ones you paid. The rest wait here.')|tr(locale, n=s.bills|length, amt=s.total|money(False, 0), cur=base) }}</p></section>
+{% for m in s.months %}<section class="phone-section" aria-labelledby="missed-{{ m.month }}">
+  {{ section_head('missed-' ~ m.month, m.month|month(locale)|replace(' ' ~ today[:4], ''), ('1 bill' if m.bills|length == 1 else '{n} bills')|tr(locale, n=m.bills|length) ~ ' · ' ~ m.total|money(False, 0), 'calendar') }}
+  <div class="phone-rows">{% for b in m.bills %}<a class="phone-row" data-popup-open href="/plan/items/{{ b.payment.item.id }}/pay?due={{ b.payment.due_date }}&amp;back=%2Fcatch-up">{{ row_icon({'LOAN': 'loan', 'SUBSCRIPTION': 'repeat'}.get(b.payment.item.kind.value, 'bill'), 'bad') }}<span>{{ b.payment.item.name }}<small>{{ b.payment.due_date|day(locale) }} · <b><bdi class="fig">{{ b.payment.still_owed|money }}</bdi></b></small></span><span class="row-act">{{ 'Paid'|tr(locale) }}</span></a>{% endfor %}</div>
+</section>{% endfor %}{% endif %}
 <section class="phone-section" aria-labelledby="bring-heading">
   <header class="phone-section-head"><h2 id="bring-heading">{{ 'Bring in what you missed'|tr(locale) }}</h2></header>
   <div class="phone-rows">
-    <a class="phone-row" href="/sms"><span>{{ ('Read bank messages' if s.has_sms else 'Paste SMS')|tr(locale) }}</span><b>{{ chevron() }}</b></a>
-    <a class="phone-row" href="/import"><span>{{ 'Import a statement'|tr(locale) }}</span><b>{{ chevron() }}</b></a>
+    <a class="phone-row" href="/sms">{{ row_icon('message') }}<span>{{ ('Read bank messages' if s.has_sms else 'Paste SMS')|tr(locale) }}</span><b>{{ chevron() }}</b></a>
+    <a class="phone-row" href="/import">{{ row_icon('file') }}<span>{{ 'Import a statement'|tr(locale) }}</span><b>{{ chevron() }}</b></a>
   </div>
 </section>
 {% endif %}

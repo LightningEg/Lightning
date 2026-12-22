@@ -19,6 +19,11 @@ from lightning.database.settings import SettingsStore
 from lightning.transactions.refunds import linked_refunds_sql
 
 
+def still_owed(claims: list[dict]) -> Decimal:
+    """What these claims together still wait for."""
+    return sum((claim["outstanding"] for claim in claims), Decimal(0))
+
+
 class ReimbursementService:
     def __init__(self, db: Database):
         self.db = db

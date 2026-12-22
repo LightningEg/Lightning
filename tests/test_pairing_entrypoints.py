@@ -1,5 +1,5 @@
 """Pairing entry points (BT-4L, NF-4M). On a PC, Connect to your phone leads: it finds the phone and asks for two
-digits (owner, 2026-11-12); the typed address is the fallback. Edit from your devices stays one tap away, and no screen
+digits (owner, 2026-11-12); the typed address is the fallback. Edit on your phone and PC stays one tap away, and no screen
 converts a profile on its own."""
 import re
 from html.parser import HTMLParser
@@ -101,7 +101,7 @@ def test_existing_profile_gets_explicit_setup_without_conversion(device, locale)
     setup = [item for item in parsed.links if item[0] == '/profiles/journal/setup']
     assert len(setup) == 1 and setup[0][2] == ()  # one tap away, never inside a fold
     assert ('/profiles/devices/pair', ()) in parsed.forms  # Pair a PC leads
-    assert ('التعديل من أجهزتك' if locale == 'ar' else 'Edit from your devices') in page.text
+    assert ('عدّل من الموبايل والكمبيوتر' if locale == 'ar' else 'Edit on your phone and PC') in page.text
     assert client.get('/profiles/journal/setup').status_code == 200
     assert app.session.journal is None
     if phone:

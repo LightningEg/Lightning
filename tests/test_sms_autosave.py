@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
+import re
 import pytest
 
 NBE_UBER = ("NBE", "تم خصم 147.87 EGP من بطاقة الخصم المباشر رقم 2093 عند Uber                  Dow يوم 06/10/26 "
@@ -120,7 +121,7 @@ def test_phone_saving_modes_with_a_top_up(c, known):
     assert client.post("/sms/read-one", data={"text": message}).json()["counterparty"] == "Vodafone"
     for mode, amount, expected in [("review", "51.00", 0), ("classified", "52.00", 0), ("known", "53.00", 1)]:
         page = client.post("/sms/saving", data={"mode": mode})
-        assert f'value="{mode}" selected' in page.text
+        assert re.search(rf'value="{mode}"[^>]* checked', page.text)
         result = c.sms_imports.read([(sender, message.replace("147.87", amount), when)])
         assert result["saved"] == expected
         row = c.bank_imports.preview(result["staged"][cib.id])[1][0]
