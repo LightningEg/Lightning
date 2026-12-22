@@ -2477,3 +2477,7 @@ html.phone #app-popup-content .phone-row > .row-ic { justify-content: center; }
 html.phone #app-popup-content .phone-row > .row-ic + span { display: block; flex: 1 1 auto; min-width: 0; text-align: start; } html.phone #app-popup-content .phone-row > .row-ic + span > small { display: block; }
 html.phone #app-popup-content .pick-amount .btn { flex: none; width: auto; margin: 0; }
 html.phone #app-popup-content .pick-amount input[type="text"] { flex: 1 1 auto; width: auto; margin: 0; }
+/* More options in the rule and goal forms (NF-12AX): the same row and arrow as a sheet's, its fields spaced as above it. */
+html.phone :is(.rule-more, .goal-more) > summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; list-style: none; }
+html.phone :is(.rule-more, .goal-more) > summary::after { display: none !important; } :is(.rule-more, .goal-more)[open] > summary .phone-chevron { transform: rotate(90deg); }
+.rule-more .field, .rule-more .phone-sheet-row { margin-top: 12px; }

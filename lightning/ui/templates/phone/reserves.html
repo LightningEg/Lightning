@@ -67,7 +67,7 @@
             <label>{{ "Amount set aside"|tr(locale) }}<input class="money-input" type="text" name="allocated" value="{{ reserve.allocated|money(False, 2) }}" inputmode="decimal" required></label>
             <label>{{ 'Due date'|tr(locale) }}{{ date_control('due_date', reserve.due_date, 'reserve-due-' ~ reserve.id) }}</label>
             {{ repeat_seg(reserve.recurrence or 'NONE') }}
-            <details class="phone-more goal-more"{{ ' open' if reserve.planned_item_id or reserve.account_id or reserve.counterparty_id or reserve.category_id }}><summary>{{ 'More options'|tr(locale) }}</summary>
+            <details class="phone-more goal-more"{{ ' open' if reserve.planned_item_id or reserve.account_id or reserve.counterparty_id or reserve.category_id }}><summary>{{ 'More options'|tr(locale) }}{{ chevron() }}</summary>
               {{ match_by(reserve, 'Match payments for ' ~ reserve.name) }}
               <label>{{ 'Bill funded by this reserve'|tr(locale) }} {{ tip("Payments use the cash saved here. Cash planning counts the remaining bill cost instead of a separate reserve top-up."|tr(locale)) }}
                 <select name="planned_item_id" data-own-picker>
@@ -87,7 +87,7 @@
         <label>{{ 'Name'|tr(locale) }}<input type="text" name="name" placeholder="{{ 'e.g. New laptop'|tr(locale) }}" required spellcheck="false" autocomplete="off"></label>
         <label>{{ "Target amount"|tr(locale) }}<input class="money-input" type="text" name="target" inputmode="decimal" placeholder="20,000" required></label>
         <label>{{ 'Due date'|tr(locale) }}{{ date_control('due_date', '', 'reserve-due-new') }}</label>
-        <details class="phone-more goal-more"><summary>{{ 'More options'|tr(locale) }}</summary>
+        <details class="phone-more goal-more"><summary>{{ 'More options'|tr(locale) }}{{ chevron() }}</summary>
           <label>{{ "Amount set aside"|tr(locale) }}<input class="money-input" type="text" name="allocated" inputmode="decimal" value="0.00"></label>
           {{ repeat_seg('NONE') }}
           {{ match_by(none, 'Match payments') }}</details>

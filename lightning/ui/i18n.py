@@ -153,6 +153,8 @@ ARABIC_UI = {
     'Your plan leaves {amt} a month for it: set that aside each month and it is ready in {month}.': 'خطتك سايبة له {amt} في الشهر: لو جنّبتهم كل شهر هيكمل في {month}.',
     'This is cash you already have; your next salary is not counted. Sharing it out moves no money between accounts and changes no budget limit.': 'دي فلوس معاك فعلًا، ومرتبك الجاي مش محسوب فيها. التوزيع مش بينقل فلوس بين الحسابات ومش بيغيّر حدود الميزانية.',
     'Delete goal': 'حذف الهدف',
+    'How the payee matches': 'الجهة تطابق إزاي',
+    'For One of, write the names with commas between them.': 'لو اخترت واحد من، اكتب الأسماء وبينها فاصلة.',
     'Several possible matches': 'في أكتر من تطابق ممكن',
     'Confirm pair': 'أكّد الربط',
     'Record repayment in the same category': 'سجّل الفلوس اللي رجعت في نفس التصنيف',
