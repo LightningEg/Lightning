@@ -126,3 +126,43 @@ def test_partial_work_claim_preserves_personal_refund_and_counts_refund_before_w
 
     c.transactions.void(refund["refund_id"])
     assert c.budgets.owned_spending(*sep)[work] == 800
+
+
+def test_spent_is_what_the_spending_categories_add_up_to(c, setup, monkeypatch):
+    """A 10,000 work trip put 10,400 over Spending while its only category said 400, 100%; the month work paid it back
+    said you spent less than nothing."""
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-20")
+    account = setup[0]["cib"]
+    work, food = (c.categories.get_by_code(code).id for code in ("EXP.WORK.TRANSPORT", "EXP.PERSONAL.FOOD"))
+    trip = c.transactions.record_outflow("2026-10-19", account.id, "10000", work)
+    c.transactions.record_outflow("2026-10-20", account.id, "400", food)
+    other = c.transactions.record_outflow("2026-10-20", account.id, "900", work)
+    claim = c.reimbursements.create_work_claim(trip.id)
+    c.reimbursements.create_work_claim(other.id, "600")
+    receipt = c.transactions.record_inflow("2026-10-20", account.id, "4000", work)
+    c.reimbursements.link_receipt(claim["id"], receipt.id, "4000")
+
+    october = parse_month("2026-10")
+    flow = c.reporting.cash_flow(*october)
+    assert (flow.outflows, flow.spent) == (7300, 700)
+    assert flow.spent == sum(g.value for g in c.reporting.spending_by_category(*october)) == c.reporting.day_payments("2026-10-20")[1]
+    for by in ("day", "month"):
+        rows = c.reporting.flows_by_date(*october, by).values()
+        assert sum(r["spent"] for r in rows) == sum(r["spending"] for r in rows) == 700
+    assert c.reporting.cash_flow("2026-10-20", "2026-10-20").spent == 700
+    page = TestClient(create_app(c)).get("/birdview/expenses?period=month&month=2026-10").text
+    lead = page[page.index("Spent so far"):][:400]
+    assert "700" in lead and "7,300" not in lead
+
+
+def test_the_calendar_day_lists_the_money_back_its_figure_counts(c, setup):
+    account, food = setup[0]["cib"].id, c.categories.get_by_code("EXP.PERSONAL.FOOD").id
+    c.transactions.record_outflow("2026-10-07", account, "500", food, counterparty="Zara")
+    c.transactions.record_inflow("2026-10-07", account, "200", food, counterparty="Noon")
+    tile, = c.reporting.spending_calendar("2026-10-07", "2026-10-07")
+    rows, total = c.reporting.day_payments("2026-10-07")
+    assert ([row["value"] for row in rows], total, tile["amount"]) == ([500, -200], 300, 300)
+    page = TestClient(create_app(c)).get("/spending/calendar?month=2026-10&day=2026-10-07").text
+    day = page[page.index('id="day-head"'):]
+    assert "1 payment · 300" in day and "Noon" in day
+    assert [row["value"] for row in c.reporting.largest_payments("2026-10-07", "2026-10-07")] == [500]

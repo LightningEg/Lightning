@@ -116,12 +116,14 @@ class CashFlow:
     work_outflows: Decimal
     investment_outflows: Decimal
     effective_shift: Decimal = ZERO  # money out that counts here on its effective date, less what counts elsewhere
+    work_covered: Decimal = ZERO     # what work pays of that money out, less what it paid back
 
     @property
     def spent(self) -> Decimal:
         """Spent: Money out on its effective date, so money that pays an expense back lowers that expense's own
-        month. Money out itself, Net flow and the savings rate stay on the day money moved."""
-        return self.outflows + self.effective_shift
+        month, without what work covers (NF-12AM): the total its categories add up to. Money out itself, Net flow and
+        the savings rate keep every movement on the day it happened."""
+        return self.outflows + self.effective_shift - self.work_covered
 
     @property
     def net(self) -> Decimal:
@@ -717,7 +719,9 @@ class ReportingService:
                 else:
                     personal += signed_outflow
         shift = sum((amount for day, _, amount in self._effective_shifts() if start <= day <= end), ZERO)
-        return CashFlow(start, end, inflow, household, investment, outflow, personal, work, investment_out, shift)
+        covered = -sum((from_e6(row["total"]) for row in self.q.work_spending_offsets(start, end, 10)
+                        if not self.categories.get(row["category_id"]).income_class), ZERO)
+        return CashFlow(start, end, inflow, household, investment, outflow, personal, work, investment_out, shift, covered)
 
     def _effective_shifts(self) -> list[tuple[str, int, Decimal]]:
         """(day, category, change in money out) for each part that counts on another day than it was posted."""
@@ -746,27 +750,30 @@ class ReportingService:
     def flows_by_date(self, date_from: date | str, date_to: date | str, by: str = "day",
                       code_prefix: str = "") -> dict[str, dict]:
         """Money in, money out and net flow per day (``by="day"``) or month (``"month"``), counted the
-        way cash_flow counts them; days with nothing are left out. ``spent`` is money out on its effective date
-        (CashFlow.spent) and ``spending`` is that less what work covers, limited to categories under ``code_prefix``
-        (all of it when empty)."""
+        way cash_flow counts them; days with nothing are left out. ``spent`` is CashFlow.spent and ``spending``
+        the same limited to categories under ``code_prefix`` (all of it when empty)."""
         start, end = self._day(date_from), self._day(date_to)
         out: dict[str, dict] = {}
         for row in self.q.category_totals_by_date(start, end, 10 if by == "day" else 7):
             cat = self.categories.get(row["category_id"])
-            item = out.setdefault(row["key"], {"inflows": ZERO, "outflows": ZERO, "spending": ZERO})
+            item = out.setdefault(row["key"], {"inflows": ZERO, "outflows": ZERO, "spending": ZERO, "spent": ZERO})
             money_in, signed_outflow = flow_of(row["effect"], from_e6(row["total"]), cat)
             if money_in:
                 item["inflows"] += money_in
                 continue
             item["outflows"] += signed_outflow
+            item["spent"] += signed_outflow
             if not code_prefix or cat.code.startswith(code_prefix):
                 item["spending"] += signed_outflow
         for row in self.q.work_spending_offsets(start, end, 10 if by == "day" else 7):
             cat = self.categories.get(row["category_id"])
-            if not cat.income_class and (not code_prefix or cat.code.startswith(code_prefix)):
+            if cat.income_class:
+                continue
+            out[row["key"]]["spent"] += from_e6(row["total"])
+            if not code_prefix or cat.code.startswith(code_prefix):
                 out[row["key"]]["spending"] += from_e6(row["total"])
         for item in out.values():
-            item["net"], item["spent"] = item["inflows"] - item["outflows"], item["outflows"]
+            item["net"] = item["inflows"] - item["outflows"]
         for day, category_id, amount in self._effective_shifts():
             if not start <= day <= end:
                 continue
@@ -890,6 +897,10 @@ class ReportingService:
 
     def largest_payments(self, date_from, date_to, limit: int = 5) -> list[dict]:
         """The biggest single payments in the period."""
+        return [e for e in self._by_payment(date_from, date_to) if e["value"] > ZERO][:limit]
+
+    def _by_payment(self, date_from, date_to) -> list[dict]:
+        """The period's spending per transaction, biggest first; money back is below zero, at the end."""
         by_txn: dict[int, dict] = {}
         for row in self._spending(date_from, date_to):
             entry = by_txn.setdefault(row["transaction_id"], {"id": row["transaction_id"], "date": row["date"],
@@ -897,11 +908,12 @@ class ReportingService:
                                                               "category_id": row["category_id"], "account_id": row["account_id"],
                                                               "value": ZERO})
             entry["value"] += row["value"]
-        return sorted((e for e in by_txn.values() if e["value"] > ZERO), key=lambda e: -e["value"])[:limit]
+        return sorted((e for e in by_txn.values() if e["value"]), key=lambda e: -e["value"])
 
     def day_payments(self, day) -> tuple[list[dict], Decimal]:
-        """One day's payments, biggest first, and what they add up to (IV-11AJ2, Spending's Calendar tab)."""
-        rows = self.largest_payments(day, day, 10 ** 6)
+        """One day's payments, biggest first, then money back that names no expense, and what they add up to: the
+        day's own figure in the calendar (IV-11AJ2, Spending's Calendar tab)."""
+        rows = self._by_payment(day, day)
         return rows, sum((row["value"] for row in rows), ZERO)
 
     def spending_vs_usual(self, date_from, date_to, months: int = 3, history: int = 6, depth: int = 2) -> list[dict]:
