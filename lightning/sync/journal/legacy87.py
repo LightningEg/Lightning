@@ -17,6 +17,9 @@ def fingerprint(rows):
     """Only represent data whose full financial contents fit the old ledger."""
     if any(rows.db.scalar(f"SELECT 1 FROM {table} LIMIT 1") for table in NEW_TABLES):
         raise NeedsNewSchema("This ledger contains records that require a newer peer")
+    if any(rows.db.scalar(f"SELECT 1 FROM {table} WHERE {column} IS NOT NULL GROUP BY {column} HAVING COUNT(*)>1 LIMIT 1")
+           for table, column in (("refund_links", "refund_id"), ("reimbursement_receipts", "receipt_id"))):
+        raise NeedsNewSchema("This ledger has a payment linked to several expenses, which needs a newer peer")
     # Most rows have identical wire encodings. Replace only the schema-dependent
     # hashes in the existing accumulator; avoid rereading every ledger entry.
     overrides = {}

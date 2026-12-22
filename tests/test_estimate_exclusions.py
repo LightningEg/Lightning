@@ -129,7 +129,7 @@ def test_its_linked_refunds_and_claim_receipts_leave_with_it(c, setup):
     assert _basis(c, food, "2026-11") == Decimal("300")  # its own 500 less the unlinked 200; the linked 2,000 left
     assert work not in c.budgets.estimate_spending(*parse_month("2026-10"))
     assert _basis(c, work, "2026-11") == Decimal("100")  # the receipt left with its expense
-    assert _spent(c, food, "2026-11") == Decimal("-1700")  # Spent keeps every refund on its real date
+    assert _spent(c, food, "2026-11") == Decimal("300")  # its own 500 less the unlinked 200
     c.budgets.set_left_out(purchase.id, False)
     assert _basis(c, food, "2026-09") == Decimal("4000")  # counted again: the linked refund back in its month
 

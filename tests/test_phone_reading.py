@@ -108,7 +108,7 @@ def test_spending_opens_on_this_month_with_the_lead_four_categories_other_and_mo
     assert re.search(r'<summary class="phone-period-now"[^>]*>%s</summary>' % said(month_of(today())), html)  # this month, not last
     assert "so-far-line" not in html
     where = html[html.index('id="where-heading"'):]
-    rows = re.findall(r'<a class="phone-row" href="[^"]+"><span>([^<]+)<small>\d+% of money out', where)
+    rows = re.findall(r'<a class="phone-row" href="[^"]+"><span>([^<]+)<small>\d+% of what you spent', where)
     assert 1 <= len(rows) <= 5 and ("Other" in rows or len(rows) <= 4)
     assert ">More analysis<" in where and 'data-fold-src="/birdview/expenses/more?' in where
     for heavy in ("treemap", "cal-months", "multiples", "cluster-bars", "chart-sankey", "phone-flow", "phone-months", "<table"):

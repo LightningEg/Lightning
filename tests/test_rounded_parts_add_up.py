@@ -36,7 +36,7 @@ def test_if_you_sold_today_parts_add_up_to_the_shown_total():
 def test_where_money_in_went_parts_add_up_to_the_shown_total(monkeypatch):
     monkeypatch.setattr(visuals, "money_in_groups", lambda c, a, b: [
         {"label": n, "value": D("100.4"), "href": ""} for n in "abc"])
-    reporting = SimpleNamespace(spending_by_category=lambda a, b, depth=1: [
+    reporting = SimpleNamespace(spending_by_category=lambda a, b, depth=1, posted=False: [
         SimpleNamespace(code=n, label=n, value=D("100.4")) for n in "xyz"])
     c = SimpleNamespace(reporting=reporting, categories=SimpleNamespace(get_by_code=lambda code: SimpleNamespace(id=1)))
     from lightning.reporting.service import CashFlow

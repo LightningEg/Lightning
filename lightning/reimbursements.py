@@ -37,7 +37,7 @@ class ReimbursementService:
     def set_estimate_date(self, link_id: int, estimate_date: str | None) -> None:
         self._require_writable()
         day = estimate_date_override(estimate_date)
-        with self.db.transaction(undo_label="Change estimate date"):
+        with self.db.transaction(undo_label="Change the date it counts on"):
             row = self.db.one("SELECT estimate_date_override FROM reimbursement_receipts WHERE id=?", (link_id,))
             if row is None:
                 raise NotFoundError("This recovery link no longer exists.")
@@ -192,6 +192,8 @@ class ReimbursementService:
             "FROM reimbursement_receipts rr LEFT JOIN transactions t ON t.id=rr.receipt_id "
             "WHERE rr.claim_id=? ORDER BY rr.id", (claim["id"],),
         )
+        live = {int(row["link_id"]): int(row["live_e6"]) for row in self.db.all(  # its part of a shared payment
+            "SELECT link_id,live_e6 FROM payback_links WHERE kind='receipt' AND claim_id=?", (claim["id"],))}
         receipt_rows = []
         received_e6 = 0
         issues = []
@@ -200,7 +202,7 @@ class ReimbursementService:
             link["amount"] = from_e6(link["amount_e6"])
             capacity = self._receipt_capacity(link["receipt_id"]) if link["receipt_id"] is not None else {
                 "eligible": False, "amount_e6": 0, "transaction": None}
-            valid_e6 = min(link["amount_e6"], int(capacity["amount_e6"])) if capacity["eligible"] else 0
+            valid_e6 = min(live.get(link["id"], 0), int(capacity["amount_e6"])) if capacity["eligible"] else 0
             link["counted"] = from_e6(valid_e6)
             link["issue"] = None
             if not capacity["eligible"]:
@@ -555,6 +557,22 @@ class ReimbursementService:
             raise ConflictError("This receipt is already linked to a reimbursement claim.", "receipt_id") from None
         return {"id": int(cur.lastrowid), "claim_id": claim_id, "receipt_id": transaction_id,
                 "amount": from_e6(value_e6)}
+
+    def add_receipt(self, claim_id: int, transaction_id: int, amount) -> dict:
+        """A claim's part of a payment, inside `PayBacks.set_links`, which has already shared the money out."""
+        self._require_writable()
+        if self.db.scalar("SELECT 1 FROM cd_interest_receipt_links WHERE transaction_id=?", (transaction_id,)):
+            raise ValidationError("This receipt is already matched to certificate interest.")
+        now = now_iso()
+        cur = self.db.execute(
+            "INSERT INTO reimbursement_receipts(claim_id,receipt_id,amount_e6,created_at,updated_at) VALUES (?,?,?,?,?)",
+            (claim_id, transaction_id, to_e6(self._money(amount, "amount")), now, now))
+        return {"id": int(cur.lastrowid)}
+
+    def clear_receipt(self, transaction_id: int) -> None:
+        """Take this money off every claim it paid, inside the caller's transaction."""
+        self._require_writable()
+        self.db.execute("DELETE FROM reimbursement_receipts WHERE receipt_id=?", (transaction_id,))
 
     def link_dated_receipt(self, claim_id, transaction_id, amount, estimate_date):
         with self.db.transaction(undo_label="Link reimbursement receipt"):

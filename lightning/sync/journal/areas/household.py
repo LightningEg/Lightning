@@ -1,5 +1,5 @@
 """Household records: saved register views, reimbursement claims and their receipts, refund links and the zakat settings."""
-from .spec import AMOUNT, DATE, FLAG, TEXT, Command, filtered, optional, ref
+from .spec import AMOUNT, DATE, FLAG, TEXT, Command, filtered, listof, optional, ref
 
 TABLES = ("saved_views", "reimbursement_claims", "reimbursement_receipts", "refund_links", "zakat_settings")
 # The one zakat row exists on every device from the start, so its identity is fixed rather than random.
@@ -46,6 +46,9 @@ COMMANDS = {
         dict(link_id=ref("refund_links"), estimate_date=optional(DATE)), target=("refund_links", "link_id")),
     "reimbursements.set_estimate_date": Command("reimbursements.set_estimate_date",
         dict(link_id=ref("reimbursement_receipts"), estimate_date=optional(DATE)), target=("reimbursement_receipts", "link_id")),
+    # NF-12AT: the expenses one payment pays back, as one choice.
+    "paybacks.set_links": Command("paybacks.set_links", dict(
+        payment_id=ref("transactions"), expense_ids=listof(ref("transactions"))), target=("transactions", "payment_id")),
     "refunds.unlink": Command("refunds.unlink", dict(refund_id=ref("transactions")),
                               target=("transactions", "refund_id")),
     # The settings are one row that always exists; the last save wins.

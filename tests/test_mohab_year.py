@@ -983,7 +983,7 @@ def test_free_cash_shows_what_was_taken_off(mohab):
 def test_september_spending_by_category(mohab):
     answer = mohab.answers["where"]
     assert route(mohab, "where") == ["/", "/birdview/expenses"]
-    assert answer.shows("Money out 23,390 EGP −1,364 · 6% Against 2026-08", "Housing & rent 12,000 · 51%")
+    assert answer.shows("Spent 23,390 EGP −1,364 · 6% Against 2026-08", "Housing & rent 12,000 · 51%")
     # Rent did not change and food moved by 5 EGP: both read 0%, never "+0%" or "−0%".
     assert answer.shows("Housing & rent 12,000 12,000 0%", "Food & groceries 4,666 4,671 0%")
 
@@ -1051,14 +1051,14 @@ def test_the_atm_fee_is_only_inside_others(mohab):
 
 
 def test_a_refund_lowers_money_out(mohab):
-    assert mohab.answers["refund"].shows("Money out 32,701 EGP +9,311 · 40% Against 2026-09")
+    assert mohab.answers["refund"].shows("Spent 32,701 EGP +9,311 · 40% Against 2026-09")
 
 
 def test_where_it_went_adds_up_to_money_out(mohab):
-    # Fixed 2026-10-04: the refund-only category is its own row, and shares are of Money out.
+    # Fixed 2026-10-04: the refund-only category is its own row, and shares are of what was spent.
     text = mohab.answers["refund"].screen.text
-    table = text[text.find("Show the numbers Category Money out Share"):text.find("Is this period unusual?")]
-    body, footer = table[:table.rfind(" Money out ")], table[table.rfind(" Money out "):]
+    table = text[text.find("Show the numbers Category Spent Share"):text.find("Is this period unusual?")]
+    body, footer = table[:table.rfind(" Spent ")], table[table.rfind(" Spent "):]
     rows = re.findall(r"([−+]?[\d,]+(?:\.\d\d)?) [−]?[\d.]+%", body)
     assert sum(money(m) for m in rows) == D("32701") == money(footer)
     assert "Refunds took 1,299 off money out: Shopping" in text
@@ -1089,7 +1089,7 @@ def test_the_dividends_list_says_how_much(mohab):
 
 def test_a_reimbursed_work_expense_leaves_no_spending(mohab):
     text = mohab.answers["work"].screen.text
-    assert mohab.answers["work"].shows("Money out 23,415 EGP 0 · 0% Against 2026-11")  # the same as November
+    assert mohab.answers["work"].shows("Spent 23,415 EGP 0 · 0% Against 2026-11")  # the same as November
     assert "Work" not in text[text.find("Where did it go?"):text.find("Is this period unusual?")]
 
 
@@ -1219,7 +1219,7 @@ def test_installments_are_owed_like_a_loan(mohab):
 
 
 def test_eid_gifts_given_are_spending_and_gifts_received_are_not(mohab):
-    assert mohab.answers["eid"].shows("Money out 26,415 EGP", "Gifts & donations 5,000 · 19%")
+    assert mohab.answers["eid"].shows("Spent 26,415 EGP", "Gifts & donations 5,000 · 19%")
 
 
 def test_a_tag_in_a_note_gathers_eid(mohab):
@@ -1336,7 +1336,7 @@ def test_the_year_on_the_overview(mohab):
 
 
 def test_the_years_spending(mohab):
-    assert mohab.answers["year_spending"].shows("Money out 333,266 EGP", "Housing & rent 148,800 · 45%")
+    assert mohab.answers["year_spending"].shows("Spent 333,266 EGP", "Housing & rent 148,800 · 45%")
 
 
 def test_the_years_investments(mohab):
@@ -1668,7 +1668,7 @@ def test_a_figure_reads_the_same_on_every_tab(mohab, period):
     overview, expenses, investments, budget = get("/"), get("/birdview/expenses"), get("/investments"), get("/budget")
     flat = lambda html: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))
     money_out = {"Overview": _figure(overview, r"<summary><span>Money out</span><b>([^<]+)</b>"),
-                 "Expense analysis": _figure(expenses, r'aria-label="Money out".*?stat-tile-value[^>]*>([^<]+)<'),
+                 "Expense analysis": _figure(expenses, r'aria-label="Spent".*?stat-tile-value[^>]*>([^<]+)<'),
                  # Budget's Spent covers only months with a plan, so it matches Money out within one month.
                  "Budget": _figure(flat(budget), r"Spent ([\d,]+) ") if "period=month" in period else None}
     assert len({money(v).copy_abs() for v in money_out.values() if v}) == 1, money_out

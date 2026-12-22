@@ -296,7 +296,8 @@ class CashForecaster:
             if (line["transaction_id"] in linked or line["category_id"] in left_out
                     or (line.get("counterparty_id"), line["category_id"]) in payees):
                 continue
-            key = (line["transaction_id"], line["category_id"])
+            paid_back = line.get("payment_id") not in (None, line["transaction_id"])
+            key = ((line["payment_id"], line["transaction_id"]) if paid_back else line["transaction_id"], line["category_id"])
             adjustment = adjustments.get(key) if line["value"] and key not in deducted else None  # a refund's is negative (NF-12AK4)
             amount = line["value"] - (funded_outside(adjustment) if adjustment else ZERO)
             if adjustment:

@@ -32,7 +32,7 @@
     {% endif %}
     {% if txn.counterparty %}<div><dt>{{ 'Payee'|tr(locale) }}</dt><dd>{% if touched.counterparty %}<a href="/counterparties/{{ touched.counterparty.id }}">{{ txn.counterparty }}</a>{% else %}{{ txn.counterparty }}{% endif %}</dd></div>{% endif %}
     {% for owner in touched.owners %}<div><dt>{{ 'Held for'|tr(locale) }}</dt><dd><a href="/counterparties/{{ owner.id }}">{{ owner.name }}</a></dd></div>{% endfor %}
-    {% for part in estimate_shifts %}<div><dt>{{ 'Estimate date'|tr(locale) }}</dt><dd><time datetime="{{ part.effective_date }}">{{ part.effective_date|day(locale) }}</time> · {{ part.amount|abs|money }} {{ base }}</dd></div>{% endfor %}
+    {% for part in estimate_shifts %}<div><dt>{{ 'Counts on'|tr(locale) }}</dt><dd><time datetime="{{ part.effective_date }}">{{ part.effective_date|day(locale) }}</time> · {{ part.amount|abs|money }} {{ base }}</dd></div>{% endfor %}
       {% if foreign %}<div><dt>{{ 'Paid in'|tr(locale) }}</dt><dd><bdi class="fig">{{ foreign.label }}</bdi> · {{ ("the bank’s pound debit" if foreign.settled else "pounds at the day’s rate until the bank’s debit")|tr(locale) }}</dd></div>{% endif %}
     {% if txn.notes %}<div><dt>{{ 'Notes'|tr(locale) }}</dt><dd>{{ txn.notes|tagged }}</dd></div>{% endif %}
     <div><dt>{{ 'Reference'|tr(locale) }}</dt><dd><bdi dir="ltr">{{ txn.ref }}</bdi></dd></div>

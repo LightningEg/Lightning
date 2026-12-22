@@ -30,8 +30,10 @@ def test_purchase_refund_and_remainder_can_use_three_dates(c, setup):
     assert basis() == [1500, 500, 500, 100]
     c.undo.replay()
     assert basis() == [1200, 500, 500, 400]
-    assert c.budgets.owned_spending(*parse_month("2026-10"))[food] == 1500
-    assert c.budgets.owned_spending(*parse_month("2026-11"))[food] == 100
+    # Spent reads the same effective dates (owner, 2026-12-22); cash stays on the posting dates.
+    months = [parse_month(f"2026-{m}") for m in ("09", "10", "11", "12")]
+    assert [c.budgets.owned_spending(*m)[food] for m in months] == basis()
+    assert [c.reporting.cash_flow(*m).outflows for m in months] == [500, 1500, 100, 500]
 
 
 @pytest.mark.parametrize("phone", [False, True])
@@ -99,7 +101,9 @@ def test_old_profile_uses_automatic_dates_after_upgrade(tmp_path, monkeypatch):
             bank = c.account_flows.open_account("Cash", "CASH", "2026-09-01", "5000").id
             food = c.categories.get_by_code("EXP.PERSONAL.FOOD").id
             purchase = c.transactions.record_outflow("2026-09-02", bank, 500, food)
-            c.refunds.record_refund(purchase.id, "2026-10-02", 100)
+            back = c.transactions.record_refund("2026-10-02", bank, 100, food)
+            c.db.execute("INSERT INTO refund_links(refund_id,expense_id,amount_e6,created_at,updated_at) "  # as that version saved it
+                         "VALUES (?,?,100000000,'2026-10-02','2026-10-02')", (back.id, purchase.id))
             before = [tuple(r) for r in c.db.all("SELECT * FROM ledger_entries ORDER BY id")]
         finally:
             c.db.close()

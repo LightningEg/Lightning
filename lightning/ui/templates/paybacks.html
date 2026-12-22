@@ -1,0 +1,21 @@
+{# Which expenses does this money pay back? (NF-12AT): one saved payment and the expenses of its category that are not
+   paid back yet. The same rows as the Add sheet's *Pays back*. #}
+{% extends "base.html" %}
+{% from "partials/rows.html" import empty_page with context %}
+{% set title = '{name}, not paid back'|tr(locale, name=preview.category|tr(locale)) %}
+{% block title %}{{ title }}{% endblock %}
+{% block phone_back %}<a class="phone-back" href="{{ return_to }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Back'|tr(locale) }}</span></a>{% endblock %}
+{% block heading %}{% endblock %}
+{% block content %}
+<section class="app-popup-content pays-back-page">
+  <h2 data-popup-title class="phone-sheet-title">{{ title }}</h2>
+  {% if error %}<div class="flash error" role="alert">{{ error|tr(locale) }}</div>{% endif %}
+  <p class="phone-note">{{ txn.counterparty or txn.description or txn.ref }} · {{ txn.date|day(locale) }} · <bdi class="fig">{{ preview.amount|amount_role('total') }}</bdi></p>
+  {% if preview.rows %}<form method="post" action="/paybacks/{{ txn.id }}" class="phone-form" data-pays-form>
+    <input type="hidden" name="sent" value="1"><input type="hidden" name="return_to" value="{{ return_to }}">
+    {% include "partials/pays_back_choices.html" %}
+    <button class="btn primary phone-save">{{ 'Save'|tr(locale) }}</button>
+    <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
+  </form>{% else %}{{ empty_page('check', 'Nothing here is waiting to be paid back.'|tr(locale)) }}{% endif %}
+</section>
+{% endblock %}

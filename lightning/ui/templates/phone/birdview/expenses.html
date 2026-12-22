@@ -12,7 +12,7 @@
 {% block content %}
 {% if error %}<div class="flash error">{{ error|tr(locale) }}</div>{% endif %}
 {% if category_filter %}<p class="phone-note"><a href="/birdview/expenses?period={{ period }}&amp;month={{ month }}&amp;date_from={{ custom_from }}&amp;date_to={{ custom_to }}">{{ 'All spending'|tr(locale) }}</a></p>{% endif %}
-{% set lead = {'key': 'out', 'label': fig.money_out.label ~ ((' ' ~ 'so far'|tr(locale)) if partial else ''), 'value': total, 'kind': 'money', 'compare': compare if total or rows else []} %}
+{% set lead = {'key': 'out', 'label': fig.spent.label ~ ((' ' ~ 'so far'|tr(locale)) if partial else ''), 'value': total, 'kind': 'money', 'compare': compare if total or rows else []} %}
 {{ stat_rows([lead], base) }}
 
 {% if rows %}
@@ -20,8 +20,8 @@
   <header class="phone-section-head"><h2 id="where-heading">{{ 'Where did it go?'|tr(locale) }}</h2><span>{{ date_from }} {{ 'to'|tr(locale) }} {{ date_to }}</span></header>
   <div class="phone-rows">
     {% set here_url = request.url.path ~ ('?' ~ request.url.query if request.url.query else '') %}{# IV-11AJ2: the category comes back here, month and all #}
-    {% for r in rows %}<a class="phone-row" href="{{ r.href ~ ('&return_to=' ~ here_url|urlencode if '/sheet' in r.href else '') }}"{% if '/sheet' in r.href %} data-popup-open{% endif %}><span>{{ r.name }}<small>{{ '{n}% of money out'|tr(locale, n='%.0f'|format(r.share)) }}</small></span><b>{{ r.value|amount_role('total') }}</b></a>{% endfor %}
-    {% if other %}<a class="phone-row" href="{{ other.href }}"><span>{{ 'Other'|tr(locale) }}<small>{{ '{n}% of money out'|tr(locale, n='%.0f'|format(other.share)) }}</small></span><b>{{ other.value|amount_role('total') }}</b></a>{% endif %}
+    {% for r in rows %}<a class="phone-row" href="{{ r.href ~ ('&return_to=' ~ here_url|urlencode if '/sheet' in r.href else '') }}"{% if '/sheet' in r.href %} data-popup-open{% endif %}><span>{{ r.name }}<small>{{ '{n}% of what you spent'|tr(locale, n='%.0f'|format(r.share)) }}</small></span><b>{{ r.value|amount_role('total') }}</b></a>{% endfor %}
+    {% if other %}<a class="phone-row" href="{{ other.href }}"><span>{{ 'Other'|tr(locale) }}<small>{{ '{n}% of what you spent'|tr(locale, n='%.0f'|format(other.share)) }}</small></span><b>{{ other.value|amount_role('total') }}</b></a>{% endif %}
     {% set row %}<span>{{ 'More analysis'|tr(locale) }}<small>{{ 'Days, months, money in and out'|tr(locale) }}</small></span><span class="phone-chevron" aria-hidden="true">{{ chevron() }}</span>{% endset %}
     {% call sheet('More analysis'|tr(locale), row) %}<div class="phone-sheet-more" data-fold-src="/birdview/expenses/more?{{ more_query }}"><p class="chart-empty">{{ 'Loading…'|tr(locale) }}</p></div>{% endcall %}
   </div>

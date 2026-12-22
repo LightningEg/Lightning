@@ -78,7 +78,9 @@ def facts(c, params) -> dict:
         for item in trend:
             item["outflows"] = selected_spending(item["date_from"], item["date_to"])
     else:
-        spending_total = flow.outflows
-        prior_spending = prior.outflows if prior else None
+        spending_total = flow.spent
+        prior_spending = prior.spent if prior else None
+        for item in trend:
+            item["outflows"] = item["spent"]
     prior_label = (prior_from.strftime("%Y-%m") + (f" days {prior_from.day}–{prior_to.day}" if partial_months(first, last) else "") if selected.key == "month" else "the period before") if prior else ""  # not money
     return {"selected": selected, "error": error, "first": first, "last": last, "flow": flow, "l1": l1, "l2": l2, "prior": prior, "prior_from": prior_from, "prior_to": prior_to, "trend": trend, "trend_truncated": trend_truncated, "category_filter": category_filter, "category_code": category_code, "category_name": category_name, "spending_total": spending_total, "prior_spending": prior_spending, "prior_label": prior_label}

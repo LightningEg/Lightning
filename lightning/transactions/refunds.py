@@ -1,7 +1,7 @@
 """A refund names its purchase (NF-12AK3, owner 2026-11-13).
 
-A link annotates two posted transactions: money back in an expense category (a refund) and the purchase it
-returns. It never posts or changes ledger entries, so Cash, Spent and every report keep their real dates; only
+A link annotates two posted transactions: money back in an expense category (a refund) and a purchase it
+returns; one payment can name several (NF-12AT, `workflows/paybacks.py`). It never posts or changes ledger entries, so Cash, Spent and every report keep their real dates; only
 the estimate basis (`BudgetService.estimate_spending`) reads it, counting the refund in the purchase's month.
 
 Capacity follows reimbursement links: a link is never more than the refund, and a purchase's refunds and
@@ -29,19 +29,18 @@ _OWNED = ("le.category_id IS NOT NULL AND le.owner_id IS NULL AND c.movement='OU
 
 
 def linked_refunds_sql(expense_id: str, *, condition: str = "1") -> str:
-    """Scalar SQL for posted refunds. Older dual-linked deposits count only as claim receipts."""
-    return ("(SELECT COALESCE(SUM(MIN(rl.amount_e6, ("
+    """Scalar SQL for posted refunds. A payment shared with a claim or another purchase counts only its own part."""
+    return ("(SELECT COALESCE(SUM(MIN(rl.live_e6, ("
             "SELECT COALESCE(SUM(le.amount_base_e6),0) FROM ledger_entries le "
             "JOIN categories c ON c.id=le.category_id JOIN financial_assets a ON a.id=le.asset_id "
             f"WHERE le.transaction_id=r.id AND {_OWNED} AND le.amount_base_e6>0 "
             "AND EXISTS (SELECT 1 FROM ledger_entries x WHERE x.transaction_id=rl.expense_id "
             "AND x.category_id=le.category_id AND x.owner_id IS NULL AND x.amount_base_e6<0)"
-            "))),0) FROM refund_links rl "
-            "JOIN transactions r ON r.id=rl.refund_id AND r.status='POSTED' AND r.type='IN' "
+            "))),0) FROM payback_links rl "
+            "JOIN transactions r ON r.id=rl.payment_id AND r.status='POSTED' AND r.type='IN' "
             "JOIN transactions e ON e.id=rl.expense_id AND r.date>=e.date "
-            f"WHERE rl.expense_id={expense_id} AND {condition} "
-            "AND NOT EXISTS (SELECT 1 FROM money_from_others m WHERE m.transaction_id=r.id) "
-            "AND NOT EXISTS (SELECT 1 FROM reimbursement_receipts rr WHERE rr.receipt_id=rl.refund_id))")
+            f"WHERE rl.kind='refund' AND rl.expense_id={expense_id} AND {condition} "
+            "AND NOT EXISTS (SELECT 1 FROM money_from_others m WHERE m.transaction_id=r.id))")
 
 
 class RefundLinkService:
@@ -52,7 +51,7 @@ class RefundLinkService:
     def set_estimate_date(self, link_id: int, estimate_date: str | None) -> None:
         self._require_writable()
         day = estimate_date_override(estimate_date)
-        with self.db.transaction(undo_label="Change estimate date"):
+        with self.db.transaction(undo_label="Change the date it counts on"):
             row = self.db.one("SELECT estimate_date_override FROM refund_links WHERE id=?", (link_id,))
             if row is None:
                 raise NotFoundError("This recovery link no longer exists.")
@@ -84,7 +83,7 @@ class RefundLinkService:
     def _returned_e6(self, expense_id: int, *, besides_refund: int | None = None) -> int:
         """What has already come back for a purchase: its other refund links and its claim's receipts."""
         refunds = int(self.db.scalar(
-            "SELECT " + linked_refunds_sql("?", condition="rl.refund_id IS NOT ?"),
+            "SELECT " + linked_refunds_sql("?", condition="rl.payment_id IS NOT ?"),
             (expense_id, besides_refund)) or 0)
         receipts = int(self.db.scalar(
             "SELECT COALESCE(SUM(rr.amount_e6),0) FROM reimbursement_receipts rr "
@@ -166,6 +165,31 @@ class RefundLinkService:
         refund_e6 = sum(refund_lines[c] for c in shared)
         net_e6 = sum(expense_lines.values()) - self._returned_e6(expense_id, besides_refund=refund_id)
         return max(min(refund_e6, net_e6), 0)
+
+    def payment(self, payment_id: int) -> tuple[int, int, str]:
+        """A payment that can pay expenses back: its amount (e6), its category and its date. A payment
+        split across categories names one purchase, from its own page."""
+        lines, payment = self._lines(payment_id, "IN"), self._transaction(payment_id)
+        if not lines:
+            raise ValidationError("Choose posted money back in an expense category.", "refund_id")
+        if len(lines) > 1:
+            raise ValidationError("This money is split across categories. Link it from its own page.", "pays_back")
+        category_id, amount_e6 = next(iter(lines.items()))
+        return amount_e6, category_id, payment["date"][:10]
+
+    def clear(self, refund_id: int) -> None:
+        """Forget every purchase this money names, inside the caller's transaction."""
+        self._require_writable()
+        self.db.execute("DELETE FROM refund_links WHERE refund_id=?", (refund_id,))
+
+    def add(self, refund_id: int, expense_id: int, amount) -> dict:
+        """One more purchase for this money, inside `PayBacks.set_links`, which has already shared the money out."""
+        self._require_writable()
+        now = now_iso()
+        cur = self.db.execute(
+            "INSERT INTO refund_links(refund_id,expense_id,amount_e6,created_at,updated_at) VALUES (?,?,?,?,?)",
+            (refund_id, expense_id, to_e6(self._money(amount, "amount")), now, now))
+        return {"id": int(cur.lastrowid)}
 
     # ------------------------------------------------------------------ writes
     def link(self, refund_id, expense_id, amount=None) -> dict:

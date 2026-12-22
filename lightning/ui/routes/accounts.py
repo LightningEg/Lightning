@@ -624,6 +624,10 @@ async def save_transaction_popup(request: Request, account_id: int):
             payload["shares"] = values["shares"]
     if values["estimate_date"]:
         payload["estimate_date"] = values["estimate_date"]
+    if values["kind"] == "in":  # NF-12AT: the expenses this money pays back
+        values["pays_back"] = [int(raw) for raw in form.getlist("pays_back") if str(raw).isdigit()]
+        if values["pays_back"]:
+            payload["pays_back"] = values["pays_back"]
     if values["kind"] == "out" and values["paid_for_work"] == "1":
         payload.update({key: values[key] for key in ("paid_for_work", "work_expected", "work_payer")})
     try:
@@ -638,6 +642,8 @@ async def save_transaction_popup(request: Request, account_id: int):
                 if not values["estimate_date"] and values["paid_for_work"] == "1" and values["kind"] == "out":
                     payer = int(values["work_payer"]) if values["work_payer"] else None
                     c.reimbursements.create_work_claim(txn.id, values["work_expected"] or None, payer)
+                if values.get("pays_back"):
+                    c.paybacks.set_links(txn.id, values["pays_back"])
                 _remember_sms(c, form, account_id)
         if earlier is not None:
             return redirect(values["return_to"], "Saved.")

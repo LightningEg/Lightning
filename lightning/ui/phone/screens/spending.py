@@ -56,7 +56,7 @@ def build(request, c) -> dict:
     earlier = None
     if total == 0 and selected.key == "month" and not category_filter:
         start = (first - timedelta(days=1)).replace(day=1)  # not money
-        spent = c.reporting.cash_flow(start, first - timedelta(days=1)).outflows  # not money: the dates
+        spent = c.reporting.cash_flow(start, first - timedelta(days=1)).spent  # not money: the dates
         if spent > 0:
             earlier = {"month": month_of(start), "value": spent,
                        "href": f"/birdview/expenses?period=month&month={month_of(start)}"}

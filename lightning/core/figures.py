@@ -202,7 +202,8 @@ _TABLE = [
     ("planned", "Planned", "What you plan to spend this month. The month's total also counts background "
      "estimates for untracked categories; one from a single month of spending is low confidence and shows a "
      "\"!\" that says why.", "Base budget + Carryover"),
-    ("spent", "Spent", "Money out in the category this month."),
+    ("spent", "Spent", "What you spent, on the date it counts. Money that pays an expense back lowers that expense's own "
+     "month, whenever it arrives; Money out and Net flow stay on the day the money moved."),
     ("left_in_plan", "Left in plan", "What is left of the plan; the Overview and Budget show the same month "
      "figure, and a negative one reads \"Over plan\". Categories outside the budget are left out of Spent.", "Planned − Spent"),
     ("everyday_plan", "Everyday plan", "Planned less the bills and loan payments scheduled in planned categories: "

@@ -110,13 +110,13 @@ def test_partial_work_claim_preserves_personal_refund_and_counts_refund_before_w
     c.reimbursements.link_receipt(claim["id"], receipt.id, "200")
     sep, oct_ = parse_month("2026-09"), parse_month("2026-10")
     assert c.reimbursements.list_claims()[0]["outstanding"] == 100
-    assert c.budgets.owned_spending(*sep)[work] == 400
-    assert c.budgets.owned_spending(*oct_)[work] == -400
+    assert c.budgets.owned_spending(*sep)[work] == 0  # its own 400 share came back, and counts in September
+    assert c.budgets.owned_spending(*oct_).get(work, 0) == 0
     assert c.budgets.estimate_spending(*sep).get(work, 0) == 0
     assert c.budgets.estimate_spending(*oct_).get(work, 0) == 0
 
     c.reimbursements.close_work_claim(claim["id"], "2026-11-01")
-    assert c.budgets.owned_spending(*sep)[work] == 500
+    assert c.budgets.owned_spending(*sep)[work] == 100
     assert c.budgets.estimate_spending(*sep)[work] == 100
     assert c.reimbursements.work_period(*oct_)[0]["owed"] == 100
     assert c.reimbursements.list_claims()[0]["outstanding"] == 0

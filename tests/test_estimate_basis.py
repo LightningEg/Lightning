@@ -48,7 +48,9 @@ def test_a_reimbursement_counts_in_its_expense_month(c, setup):
     c.reimbursements.link_receipt(claim["id"], receipt.id, "600")
     october, november = (c.budgets.estimate_spending(*parse_month(m)) for m in ("2026-10", "2026-11"))
     assert october[work] == Decimal("600") and work not in november
-    assert (_spent(c, work, "2026-10"), _spent(c, work, "2026-11")) == (Decimal("1200"), Decimal("-600"))
+    # Spent follows the effective date too (owner, 2026-12-22, NF-12AT); the bank keeps the day it arrived.
+    assert (_spent(c, work, "2026-10"), _spent(c, work, "2026-11")) == (Decimal("600"), Decimal("0"))
+    assert c.reporting.cash_flow(*parse_month("2026-11")).outflows == Decimal("-600")
     c.reimbursements.unlink_receipt(claim["id"], c.reimbursements.list_claims()[0]["receipts"][0]["id"])
     assert c.budgets.estimate_spending(*parse_month("2026-10"))[work] == Decimal("1200")
 

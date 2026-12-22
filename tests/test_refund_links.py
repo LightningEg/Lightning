@@ -31,7 +31,9 @@ def test_a_linked_refund_counts_in_its_purchase_month(c, setup):
     assert link["amount"] == Decimal("6000")
     assert _basis(c, "2026-09").get(food, 0) == 0  # 6,000 out, 6,000 back: nothing spent in September
     assert _basis(c, "2026-11")[food] == Decimal("500")  # November keeps only its own spending
-    assert (_spent(c, food, "2026-09"), _spent(c, food, "2026-11")) == (Decimal("6000"), Decimal("-5500"))
+    # Spent reads the effective date (owner, 2026-12-22); cash stays on the day the money moved.
+    assert (_spent(c, food, "2026-09"), _spent(c, food, "2026-11")) == (Decimal("0"), Decimal("500"))
+    assert [c.reporting.cash_flow(*parse_month(m)).outflows for m in ("2026-09", "2026-11")] == [6000, -5500]
     assert c.refunds.refunded_purchase(refund.id)["expense_id"] == purchase.id
     assert [r["refund_id"] for r in c.refunds.refunds_of(purchase.id)] == [refund.id]
 
