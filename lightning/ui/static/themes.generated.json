@@ -8,8 +8,8 @@
     "tier": "motion",
     "item": "christmas",
     "materials": {
-      "ground-texture": "snow",
-      "ground-texture-strength": "rich",
+      "ground-texture": "none",
+      "ground-texture-strength": "subtle",
       "ground-artwork": "none",
       "ground-vignette": "soft",
       "ground-ambient": "none",
@@ -55,7 +55,7 @@
     "materials": {
       "ground-texture": "none",
       "ground-texture-strength": "subtle",
-      "ground-artwork": "cookie-tree",
+      "ground-artwork": "none",
       "ground-vignette": "none",
       "ground-ambient": "none",
       "ground-equip": "unveil",

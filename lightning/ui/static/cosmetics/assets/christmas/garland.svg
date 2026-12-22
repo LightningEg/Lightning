@@ -1,10 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 9">
-  <title>Garland: one tile of a swag of pine with a red bauble and a silver bauble hanging from it. Christmas.</title>
-  <style>.p-ornament{color:#C8363D}.p-hero{color:#8E929C}.p-muted{color:#4E5D57}</style>
-  <path fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" d="M0 1.2Q15 7.4 30 1.2Q45 7.4 60 1.2"/>
-  <path fill="none" stroke="currentColor" stroke-width=".7" stroke-linecap="round" d="M5 2.9l-1.1-1.4M10 4l-.6-1.7M20 4l.6-1.7M25 2.9l1.1-1.4M35 2.9l-1.1-1.4M40 4l-.6-1.7M50 4l.6-1.7M55 2.9l1.1-1.4"/>
-  <rect class="p-muted" fill="currentColor" x="14.2" y="4.2" width="1.6" height="1.2" rx=".3"/>
-  <circle class="p-ornament" fill="currentColor" cx="15" cy="6.9" r="1.9"/>
-  <rect class="p-muted" fill="currentColor" x="44.2" y="4.2" width="1.6" height="1.2" rx=".3"/>
-  <circle class="p-hero" fill="currentColor" cx="45" cy="6.9" r="1.9"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 14">
+  <title>Garland: one tile of two pine swags, a red bauble and a silver one, and candle lights between them. Christmas.</title>
+  <style>.p-ornament{color:#C8363D}.p-hero{color:#8E929C}.p-pine{color:#3F6A57}.p-pine-light{color:#6F9483}.p-candle{color:#C9973A}</style>
+  <path class="p-pine" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M0 2.2Q24 12.4 48 2.2Q72 12.4 96 2.2"/>
+  <path class="p-pine" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round" d="M2 2.9l-2.2 -2M2 2.9l-1.8 2.4M2 2.9l2 -1.8M2 2.9l2.2 2.2M5 3.9l-2.2 -2M5 3.9l-1.8 2.4M5 3.9l2 -1.8M5 3.9l2.2 2.2M8 4.8l-2.2 -2M8 4.8l-1.8 2.4M8 4.8l2 -1.8M8 4.8l2.2 2.2M11 5.6l-2.2 -2M11 5.6l-1.8 2.4M11 5.6l2 -1.8M11 5.6l2.2 2.2M14 6.3l-2.2 -2M14 6.3l-1.8 2.4M14 6.3l2 -1.8M14 6.3l2.2 2.2M17 6.9l-2.2 -2M17 6.9l-1.8 2.4M17 6.9l2 -1.8M17 6.9l2.2 2.2M20 7.2l-2.2 -2M20 7.2l-1.8 2.4M20 7.2l2 -1.8M20 7.2l2.2 2.2M23 7.4l-2.2 -2M23 7.4l-1.8 2.4M23 7.4l2 -1.8M23 7.4l2.2 2.2M26 7.4l-2.2 -2M26 7.4l-1.8 2.4M26 7.4l2 -1.8M26 7.4l2.2 2.2M29 7.1l-2.2 -2M29 7.1l-1.8 2.4M29 7.1l2 -1.8M29 7.1l2.2 2.2M32 6.7l-2.2 -2M32 6.7l-1.8 2.4M32 6.7l2 -1.8M32 6.7l2.2 2.2M35 6.1l-2.2 -2M35 6.1l-1.8 2.4M35 6.1l2 -1.8M35 6.1l2.2 2.2M38 5.4l-2.2 -2M38 5.4l-1.8 2.4M38 5.4l2 -1.8M38 5.4l2.2 2.2M41 4.5l-2.2 -2M41 4.5l-1.8 2.4M41 4.5l2 -1.8M41 4.5l2.2 2.2M44 3.5l-2.2 -2M44 3.5l-1.8 2.4M44 3.5l2 -1.8M44 3.5l2.2 2.2M47 2.5l-2.2 -2M47 2.5l-1.8 2.4M47 2.5l2 -1.8M47 2.5l2.2 2.2M50 2.9l-2.2 -2M50 2.9l-1.8 2.4M50 2.9l2 -1.8M50 2.9l2.2 2.2M53 3.9l-2.2 -2M53 3.9l-1.8 2.4M53 3.9l2 -1.8M53 3.9l2.2 2.2M56 4.8l-2.2 -2M56 4.8l-1.8 2.4M56 4.8l2 -1.8M56 4.8l2.2 2.2M59 5.6l-2.2 -2M59 5.6l-1.8 2.4M59 5.6l2 -1.8M59 5.6l2.2 2.2M62 6.3l-2.2 -2M62 6.3l-1.8 2.4M62 6.3l2 -1.8M62 6.3l2.2 2.2M65 6.9l-2.2 -2M65 6.9l-1.8 2.4M65 6.9l2 -1.8M65 6.9l2.2 2.2M68 7.2l-2.2 -2M68 7.2l-1.8 2.4M68 7.2l2 -1.8M68 7.2l2.2 2.2M71 7.4l-2.2 -2M71 7.4l-1.8 2.4M71 7.4l2 -1.8M71 7.4l2.2 2.2M74 7.4l-2.2 -2M74 7.4l-1.8 2.4M74 7.4l2 -1.8M74 7.4l2.2 2.2M77 7.1l-2.2 -2M77 7.1l-1.8 2.4M77 7.1l2 -1.8M77 7.1l2.2 2.2M80 6.7l-2.2 -2M80 6.7l-1.8 2.4M80 6.7l2 -1.8M80 6.7l2.2 2.2M83 6.1l-2.2 -2M83 6.1l-1.8 2.4M83 6.1l2 -1.8M83 6.1l2.2 2.2M86 5.4l-2.2 -2M86 5.4l-1.8 2.4M86 5.4l2 -1.8M86 5.4l2.2 2.2M89 4.5l-2.2 -2M89 4.5l-1.8 2.4M89 4.5l2 -1.8M89 4.5l2.2 2.2M92 3.5l-2.2 -2M92 3.5l-1.8 2.4M92 3.5l2 -1.8M92 3.5l2.2 2.2M95 2.5l-2.2 -2M95 2.5l-1.8 2.4M95 2.5l2 -1.8M95 2.5l2.2 2.2"/>
+  <path class="p-pine-light" fill="none" stroke="currentColor" stroke-width=".7" stroke-linecap="round" d="M0 1.4Q24 11.4 48 1.4Q72 11.4 96 1.4"/>
+  <circle class="p-candle" fill="currentColor" cx="12" cy="7.6" r="1.7"/>
+  <circle class="p-ornament" fill="currentColor" cx="24" cy="10.2" r="2.7"/>
+  <circle class="p-candle" fill="currentColor" cx="36" cy="7.6" r="1.7"/>
+  <circle class="p-candle" fill="currentColor" cx="60" cy="7.6" r="1.7"/>
+  <circle class="p-hero" fill="currentColor" cx="72" cy="10.2" r="2.7"/>
+  <circle class="p-candle" fill="currentColor" cx="84" cy="7.6" r="1.7"/>
+  <path fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".75" d="M23.1 9.3h.01M71.1 9.3h.01"/>
 </svg>

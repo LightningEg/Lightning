@@ -1,13 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 60">
-  <title>Ribbon bow: a red bow with a silver edge, tied over the lead card's top edge like a gift. Christmas.</title>
-  <style>.p-ornament{color:#C8363D}.p-hero{color:#8E929C}</style>
-  <path class="p-ornament" fill="currentColor" d="M57 21L45 52L51 49L54 56L60 23Z"/>
-  <path class="p-ornament" fill="currentColor" d="M63 21L75 52L69 49L66 56L60 23Z"/>
-  <path class="p-ornament" fill="currentColor" d="M60 16C49 3 22 -2 11 8C4 15 13 27 31 27C42 27 52 22 60 19Z"/>
-  <path class="p-ornament" fill="currentColor" d="M60 16C71 3 98 -2 109 8C116 15 107 27 89 27C78 27 68 22 60 19Z"/>
-  <path class="p-hero" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" d="M60 16C49 3 22 -2 11 8C4 15 13 27 31 27C42 27 52 22 60 19M60 16C71 3 98 -2 109 8C116 15 107 27 89 27C78 27 68 22 60 19"/>
-  <path class="p-hero" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" d="M52 17C42 12 28 11 20 14M68 17C78 12 92 11 100 14"/>
-  <path class="p-hero" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" d="M57 21L45 52L51 49L54 56L60 23M63 21L75 52L69 49L66 56L60 23"/>
-  <rect class="p-ornament" fill="currentColor" x="53" y="11" width="14" height="13" rx="4.5"/>
-  <rect class="p-hero" fill="none" stroke="currentColor" stroke-width="1.4" x="53" y="11" width="14" height="13" rx="4.5"/>
+  <title>Ribbon bow: a red bow tied over the lead card's top edge, like a gift. Christmas.</title>
+  <style>.p-ornament{color:#C8363D}</style>
+  <path class="p-ornament" fill="currentColor" d="M57 21L45 55L51.5 51L55 58L61 23Z"/>
+  <path class="p-ornament" fill="currentColor" d="M63 21L75 55L68.5 51L65 58L59 23Z"/>
+  <path class="p-ornament" fill="currentColor" d="M60 16C49 3 22 -1 11 8C4 15 13 28 31 28C42 28 52 23 60 20Z"/>
+  <path class="p-ornament" fill="currentColor" d="M60 16C71 3 98 -1 109 8C116 15 107 28 89 28C78 28 68 23 60 20Z"/>
+  <path fill="#000" opacity=".14" d="M56 18C44 10 30 10 20 15C30 20 44 22 56 18ZM64 18C76 10 90 10 100 15C90 20 76 22 64 18Z"/>
+  <rect class="p-ornament" fill="currentColor" x="52.5" y="10.5" width="15" height="14.5" rx="5"/>
+  <path fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".55" d="M56 13.5Q60 12 64 13.5"/>
 </svg>
