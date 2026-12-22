@@ -85,9 +85,10 @@ def financial_sender(sender: str) -> bool:
 
 
 # A bank's own warning at the end of a payment message: "Never share your OTP", "لا تشارك الرقم السري مع أحد".
-_ADVICE = re.compile(r"(?:^|(?<=[.!,،؛;]))\s*(?:please\s+|برجاء\s+)?(?:never|do not|don't|لا ?(?:تشارك|تفصح|تعطي?|ترسل)|عدم ?(?:مشاركة|الإفصاح))"
+# These read text whose spaces are already single, so one literal space is enough (and a long run cannot slow them).
+_ADVICE = re.compile(r"(?:^|(?<=[.!,،؛;])) ?(?:please |برجاء )?(?:never|do not|don't|لا ?(?:تشارك|تفصح|تعطي?|ترسل)|عدم ?(?:مشاركة|الإفصاح))"
                      r"\b[^.!؛;\d]*(?:[.!؛;]|$)", re.IGNORECASE)
-_DONE = re.compile(r"\bcard\b.{0,40}?\bwas\s+(?:charged|used\s+for|debited)|تم\s*(?:سحب|خصم|شراء|إضافة|اضافة|تنفيذ)", re.IGNORECASE)
+_DONE = re.compile(r"\bcard\b.{0,40}?\bwas (?:charged|used for|debited)|تم ?(?:سحب|خصم|شراء|إضافة|اضافة|تنفيذ)", re.IGNORECASE)
 _SHOP_SITE = re.compile(r"(?:(?<=\bat )|(?<=\bin )|(?<=عند )|(?<=لدى ))www\.", re.IGNORECASE)
 
 

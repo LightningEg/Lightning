@@ -145,12 +145,12 @@
     }
     // Prepare a real link before the tap, including on WebViews without crypto.randomUUID.
     let nextId;
+    const language = () => lang.value === "ar-EG" ? "ar-EG" : "en-US";  // only ever one of the two, never the field's text
     function arm() {
       discard.remove();
       nextId = Array.from(crypto.getRandomValues(new Uint8Array(16)),
         byte => byte.toString(16).padStart(2, "0")).join("");
-      const language = lang.value === "ar-EG" ? "ar-EG" : "en-US";
-      mic.href = "/_voice/record?id=" + nextId + "&lang=" + language;
+      mic.href = "/_voice/record?id=" + nextId + "&lang=" + language();
       mic.textContent = micLabel;
     }
     function command(name, id, query = "") {
@@ -175,7 +175,7 @@
       };
       fetching = {id, update: state => { if (box.isConnected && !active && states[state]) status.textContent = states[state]; }};
       arm();
-      command("download", id, "&lang=" + lang.value);
+      command("download", id, "&lang=" + language());
     }
     function stop() {
       if (active?.receive !== receive) return;
