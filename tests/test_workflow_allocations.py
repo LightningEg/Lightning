@@ -81,7 +81,7 @@ def test_reimbursement_rechecks_changed_expense_before_adding_a_receipt(c):
     receipt = c.transactions.record_inflow("2026-10-02", account.id, "500",
                                            c.categories.get_by_code("EXP.WORK.SALARY").id)
     c.transactions.update_money(expense.id, "2026-10-01", account.id, "400", food.id)
-    with pytest.raises(ValidationError, match="current outstanding"):
+    with pytest.raises(ValidationError, match="more than you are still owed"):
         c.reimbursements.link_receipt(claim["id"], receipt.id, "500")
     summary = c.reimbursements.list_claims()[0]
     assert summary["received"] == Decimal("0")

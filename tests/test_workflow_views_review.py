@@ -130,7 +130,7 @@ def test_rule_past_preview_applies_only_selected_rows_and_rejects_stale_fingerpr
     assert changed == 1 and token and c.transactions.get(transactions[0].id).lines[0].category_id == utilities
     assert all(c.transactions.get(txn.id).lines[0].category_id == food for txn in transactions[1:])
 
-    with pytest.raises(ValidationError, match="preview changed"):
+    with pytest.raises(ValidationError, match="changed since this list was made"):
         c.rules.apply_past(rule_id, [transactions[1].id], fingerprint)
 
 
