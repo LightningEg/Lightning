@@ -691,8 +691,9 @@ def category_when_empty(c, name: str, notes: str, amount, account_id: int | None
     return category_for_party(party, c.transactions.usual_categories(), pickable) if party else None
 
 
-def _resolve(request: Request, row_account: int | None, values: dict, allow_missing_category: bool = False):
-    """Typed counterparty text -> internal account transfer or external transaction party."""
+def _resolve(request: Request, row_account: int | None, values: dict, allow_missing_category: bool = False, own=()):
+    """Typed counterparty text -> internal account transfer or external transaction party. ``own`` holds the categories
+    an edited row already has: it keeps one that was archived since, or that Lightning filed itself."""
     c = container(request)
     if row_account is None:
         raise ValidationError("Choose an account.", "account")
@@ -743,7 +744,7 @@ def _resolve(request: Request, row_account: int | None, values: dict, allow_miss
         category_choice = category_when_empty(c, raw, values.get("notes", ""), amount, row_account, party)
     if category_choice is not None:
         category = c.categories.get(category_choice)
-        if category.id not in {item.id for item in c.categories.pickable()}:
+        if category.id not in own and category.id not in {item.id for item in c.categories.pickable()}:
             raise ValidationError("Choose one of the suggested broad categories.", "category")
     else:
         exact = [item for item in c.categories.pickable()
@@ -877,7 +878,8 @@ async def update(request: Request, account_id: int | None, txn_id: int):
             cash_lines = [line for line in existing.lines if c.assets.get_asset(line.asset_id).is_cash]
             is_split = existing.type.value == "OUT" and len(cash_lines) > 1
             other_id, category_id, counterparty = _resolve(
-                request, row_account, values, allow_missing_category=is_split)
+                request, row_account, values, allow_missing_category=is_split,
+                own={line.category_id for line in existing.lines})
             category = c.categories.get(category_id) if category_id else None
             owner_name = (_transfer_custody_owner(c, values) if other_id else _custody_owner(c, values, category))
             owner_party = c.counterparties.resolve(owner_name) if owner_name else None
