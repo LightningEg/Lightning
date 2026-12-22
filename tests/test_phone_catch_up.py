@@ -69,3 +69,28 @@ def test_a_profile_that_is_up_to_date_says_so(sample):
         assert "You are caught up." in page and "Did you pay these?" not in page
     finally:
         patch.setenv("LIGHTNING_TODAY", "2026-10-11")
+
+
+def test_the_ticked_bills_are_saved_together_and_the_rest_wait(tmp_path, monkeypatch):
+    """IV-11AQ: one press for several bills, each on its due date from its usual account, and one Undo for them all."""
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-20")
+    c = build(tmp_path / "t.db")
+    load_mohab_2026(c)
+    day = date(2026, 10, 20)
+    with _page(c) as phone:   # one thread, so Undo's history (kept by the connection) lasts from page to page
+        bills = catch_up.build(c, day).bills
+        page = phone.get("/catch-up").text
+        assert all(f'value="{b.key}"' in page for b in bills) and "Save 1 paid" in page and "Tick all" in page
+        before = c.db.scalar("SELECT COUNT(*) FROM transactions")
+        done = phone.post("/catch-up", data={}).status_code
+        assert done in (404, 405)                                                 # one address saves, /plan/catch-up
+        done = phone.post("/plan/catch-up", data={"back": "/catch-up", "paid": [b.key for b in bills[:2]]})
+        assert "2 bills marked paid." in done.text and str(done.url).split("?")[0].endswith("/catch-up")
+        assert [b.key for b in catch_up.build(c, day).bills] == [b.key for b in bills[2:]]
+        assert c.db.scalar("SELECT COUNT(*) FROM transactions") == before + 2
+        dates = [r["date"] for r in c.db.all("SELECT date FROM transactions ORDER BY id DESC LIMIT 2")]
+        assert sorted(dates) == sorted(b.payment.due_date for b in bills[:2])
+        undo = re.search(r'/history/undo"?.*?name="group_id" value="([^"]+)"', done.text, re.S).group(1)
+        phone.post("/history/undo", data={"group_id": undo})
+        assert len(catch_up.build(c, day).bills) == len(bills)
+    c.db.close()

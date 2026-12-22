@@ -20,6 +20,7 @@ from lightning.planning.domain import (FREQUENCY_LABELS, KIND_LABELS, RECURRING_
                                        PaymentStatus, PlanKind, WeekendMove)
 from lightning.planning.afford import plan_tradeoff
 from lightning.planning.bill_state import CATCH_UP_FROM, late_payments
+from lightning.planning.catch_up import late_bills, settlement
 from lightning.planning.forecast import forecast_end
 from lightning.planning.schedule import describe
 from lightning.planning.service import LOAN_CATEGORY
@@ -844,55 +845,46 @@ async def settle_payment(request: Request, item_id: int):
     return redirect(back, message)
 
 
-def _catch_key(payment) -> str:
-    return f"{payment.item.id}:{payment.due_date}"
-
-
 @router.get("/catch-up")
 async def catch_up(request: Request):
-    """IV-12AA5: each late payment in turn, paid (on the pay page: a matching payment first, then the day and the
-    account) or not yet, then a summary of what this catch-up changed, with Undo. The list is fixed when it
-    starts (``start``), so a bill paid along the way stays in the summary; ``later`` holds the ones left for now."""
+    """Every late payment on one page (IV-12AA5; ticks IV-11AQ): tick the paid ones and save them in one press."""
     c = container(request)
     day = today()
-    q = request.query_params
-    if not q.get("start"):
-        late = late_payments(c.planning, day)
-        if not late:
-            return redirect("/plan", "Nothing is late.")
-        return redirect("/plan/catch-up?" + urlencode({"start": ",".join(_catch_key(p) for p in late)}))
-    start = [key for key in str(q.get("start", "")).split(",") if key]
-    later = [key for key in str(q.get("later", "")).split(",") if key in start]
-    here = "/plan/catch-up?" + urlencode({"start": ",".join(start), **({"later": ",".join(later)} if later else {})})
-    rows = []
-    for key in start:
-        item_id, _, due = key.partition(":")
-        try:
-            item = c.planning.get(int(item_id))
-        except (LightningError, ValueError):
-            continue
-        payment = next((p for p in c.planning.payments(item, due, day) if p.due_date == due), None)
-        if payment is not None:
-            rows.append({"key": key, "item": item, "payment": payment, "later": key in later})
-    waiting = [r for r in rows if r["payment"].outstanding and not r["later"]]
-    if waiting:
-        current = waiting[0]
-        p = current["payment"]
-        currency = c.accounts.get(p.item.account_id).currency if p.item.account_id else c.base_currency
-        return render(request, "planning/catch_up.html", step=current, number=rows.index(current) + 1, total=len(rows),  # not money: counts and keys
-                      amount=p.still_owed, currency=currency, late_days=p.days_late(day),
-                      pay_href=f"/plan/items/{p.item.id}/pay?" + urlencode({"due": p.due_date, "back": here}),
-                      later_href="/plan/catch-up?" + urlencode({"start": ",".join(start),
-                                                                "later": ",".join(later + [current["key"]])}),  # not money: counts and keys
-                      summary=None, here=here)
-    summary = {"paid": [r for r in rows if r["payment"].status == PaymentStatus.PAID],
-               "skipped": [r for r in rows if r["payment"].status == PaymentStatus.SKIPPED],
-               "not_yet": [r for r in rows if r["payment"].outstanding]}
-    for r in summary["paid"]:
-        p = r["payment"]
-        r["paid"] = p.paid_base
-    summary["paid_total"] = total(r["paid"] for r in summary["paid"])
-    return render(request, "planning/catch_up.html", step=None, summary=summary, total=len(rows), here=here)
+    late = late_payments(c.planning, day)
+    if not late:
+        return redirect("/plan", request.query_params.get("msg") or "Nothing is late.")
+    return render(request, "planning/catch_up.html", bills=late_bills(c.planning, late, day),
+                  total=c.planning.still_owed_in_base(late, day))
+
+
+@router.post("/catch-up")
+async def save_catch_up(request: Request):
+    """The ticked bills, each settled as its own pay page would, in one save with one Undo."""
+    c = container(request)
+    form = await request.form()
+    back = "/catch-up" if form.get("back") == "/catch-up" else "/plan/catch-up"
+    saved, name = 0, ""
+    try:
+        with settled_save(request, c):   # all of them or none
+            for key in dict.fromkeys(str(value) for value in form.getlist("paid")):
+                name = ""
+                settle = settlement(c.planning, key, today())
+                if settle is None:
+                    continue
+                payment, transaction_id = settle
+                item, name = payment.item, payment.item.name + ": "  # not money: text
+                if transaction_id:
+                    c.planning.mark_paid(item.id, payment.due_date, transaction_id)
+                else:
+                    c.planning.record_payment(item.id, payment.due_date, payment.due_date, str(payment.still_owed), item.account_id)
+                saved += 1  # not money: how many
+    except LightningError as exc:
+        return redirect(back, name + exc.message)  # not money: text
+    if not saved:
+        return redirect(back, "Tick the bills you paid first.")
+    if back == "/plan/catch-up" and not late_payments(c.planning, today()):
+        back = "/plan"
+    return redirect(back, "1 bill marked paid." if saved == 1 else f"{saved} bills marked paid.")
 
 
 # IV-12Q2: what needs a look first: a missing rate or price, an old one, then account checks and receipts.

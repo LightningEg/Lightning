@@ -3204,3 +3204,24 @@ document.addEventListener("click", (event) => {
     split.querySelector("[data-share-add]").focus();
   }
 });
+
+// IV-11AQ: a list ticked and saved in one press. The button appears with the first tick and says how many it saves.
+const tickSave = (form) => {
+  const count = form.querySelectorAll('.tick-list input[type="checkbox"]:checked').length;
+  const save = form.querySelector("[data-tick-save]");
+  save.hidden = !count;
+  if (count) save.textContent = JSON.parse(save.dataset.labels)[count - 1];
+};
+document.addEventListener("change", (event) => {
+  const form = event.target.closest?.("[data-tick-form]");
+  if (form) tickSave(form);
+});
+document.addEventListener("click", (event) => {
+  const form = event.target.closest?.("[data-tick-all]")?.closest("[data-tick-form]");
+  if (!form) return;
+  const boxes = [...form.querySelectorAll('.tick-list input[type="checkbox"]')];
+  const on = boxes.some((box) => !box.checked);
+  boxes.forEach((box) => { box.checked = on; });
+  tickSave(form);
+});
+window.addEventListener("pageshow", () => document.querySelectorAll("[data-tick-form]").forEach(tickSave));

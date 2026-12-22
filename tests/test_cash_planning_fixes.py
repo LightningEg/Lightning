@@ -42,7 +42,7 @@ def test_category_less_bill_can_be_paid_from_catch_up_and_failure_rolls_back(c):
     category = c.categories.get_by_code("EXP.PERSONAL.FOOD").id
     client = TestClient(create_app(c))
     step = client.get("/plan/catch-up").text
-    pay_url = re.search(r'class="btn primary" href="([^"]+)"', step).group(1).replace("&amp;", "&")
+    pay_url = re.search(r'class="tick-name" data-popup-open href="([^"]+)"', step).group(1).replace("&amp;", "&")
     query = parse_qs(urlsplit(pay_url).query)
     assert 'name="category_id"' in client.get(pay_url).text
     data = {"due": query["due"][0], "back": query["back"][0], "outcome": "record",
@@ -52,7 +52,7 @@ def test_category_less_bill_can_be_paid_from_catch_up_and_failure_rolls_back(c):
     assert c.planning.get(item).category_id is None
     data["amount"] = "100"
     result = client.post(f"/plan/items/{item}/pay", data=data)
-    assert "catch-up-summary" in result.text and "Marked paid" in result.text
+    assert "recorded and marked paid" in result.text
     assert c.planning.get(item).category_id == category
     payment = c.planning.payments(c.planning.get(item), "2026-11-11")[0]
     assert not payment.outstanding and payment.transaction_id
@@ -77,3 +77,19 @@ def test_category_less_bill_payment_on_a_journal_home(devices):
     assert response.status_code == 303
     assert home.c.planning.get(item).category_id == category
     assert not home.c.planning.payments(home.c.planning.get(item), "2026-11-11")[0].outstanding
+
+
+def test_ticked_bills_are_saved_on_a_journal_home(devices):
+    from lightning.sync.journal.proxy import JournalServices
+    from tests.test_journal_screens import Screen
+
+    home, _ = devices
+    services = JournalServices(home)
+    bank = next(a for a in home.c.accounts.list() if a.name == "Bank")
+    category = home.c.categories.get_by_code("EXP.PERSONAL.FOOD").id
+    items = [services.planning.create(kind="BILL", name=name, amount=amount, frequency="ONCE", start_date="2026-11-01",
+                                      account_id=bank.id, category_id=category, interval_count=1, notes="", weekend_move="none")
+             for name, amount in (("Water", "100"), ("Power", "300"))]
+    response = Screen(home).post("/plan/catch-up", data={"paid": [f"{item}:2026-11-01" for item in items]})
+    assert response.status_code == 303 and "2%20bills%20marked%20paid" in response.headers["location"]
+    assert not any(home.c.planning.payments(home.c.planning.get(item), "2026-11-11")[0].outstanding for item in items)

@@ -4096,3 +4096,15 @@ form:has(.file-drop input:invalid) button.primary { opacity:.5; }
 .pays-back-two { display:grid; grid-template-columns:repeat(auto-fit, minmax(340px, 1fr)); gap:20px; align-items:start; margin-bottom:20px; } .pays-back-two > .card { margin:0; }
 .claims-fold > summary { cursor:pointer; } .claims-fold > summary h2 { flex:1; margin:0; } .claims-fold { margin-bottom:20px; }
 .pays-back-page form > .btn { margin-top:16px; }
+
+/* IV-11AQ: a list ticked and saved in one press (Catch up). The name opens the thing itself; the circle is the tick. */
+.tick-list .tick-name { flex: 1; min-width: 0; color: inherit; text-decoration: none; }
+.tick-list .tick-name small { display: block; }
+.tick-list .tick-box, .tick-list .tick-open { display: inline-grid; place-items: center; flex: none; min-width: 44px; min-height: 44px; margin-inline-end: -9px; cursor: pointer; color: var(--muted); text-decoration: none; }
+.tick-list .compact-row { align-items: center; }
+.tick-list input[type="checkbox"]:not(#_) { appearance: none; width: 26px; height: 26px; min-height: 0; margin: 0; padding: 0; border: 1.5px solid var(--muted); border-radius: 50%; background: transparent center/15px no-repeat; cursor: pointer; }
+.tick-list input[type="checkbox"]:checked:not(#_) { border-color: var(--action); background-color: var(--action);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E"); }
+.tick-list input[type="checkbox"]:focus-visible:not(#_) { outline: 2px solid var(--action); outline-offset: 2px; }
+[data-tick-save][hidden]:not(#_) { display: none; }
+.tick-save { margin-top: 14px; }

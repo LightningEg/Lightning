@@ -17,7 +17,7 @@ def back_label(arrow, back: str, word: str):
     """The page's own arrow, pointed at To do when the person came from there."""
     if urlsplit(back).path != TODO:
         return arrow
-    return Markup(_ARROW.sub(lambda m: m[1] + str(escape(back)) + m[2] + str(escape(word)) + m[3], str(arrow), count=1))
+    return Markup(_ARROW.sub(lambda m: m[1] + str(escape(back)) + m[2] + str(escape(word)) + m[3], str(arrow), count=1))  # not money
 
 
 def jobs(c, page: str) -> set[tuple[str, str]]:
@@ -37,9 +37,9 @@ def landing(came_from: str, location: str, finished: bool) -> str:
             if to.path in ("/", "/home") or "return_to" in parse_qs(to.query):
                 return location
             query = f"{to.query}&" if to.query else ""
-            return f"{to.path}?{query}{urlencode({'return_to': TODO})}" + (f"#{to.fragment}" if to.fragment else "")
+            return f"{to.path}?{query}{urlencode({'return_to': TODO})}" + (f"#{to.fragment}" if to.fragment else "")  # not money
     message = parse_qs(to.query).get("msg")
-    return TODO + ("?" + urlencode({"msg": message[0]}) if message else "")
+    return TODO + ("?" + urlencode({"msg": message[0]}) if message else "")  # not money
 
 
 def install(app: FastAPI) -> None:
@@ -55,6 +55,6 @@ def install(app: FastAPI) -> None:
         before = jobs(container(request), came.path)
         response = await call_next(request)
         if response.status_code == 303:
-            finished = bool(before - jobs(container(request), came.path))
+            finished = bool(before - jobs(container(request), came.path))  # not money
             response.headers["location"] = landing(came_from, response.headers["location"], finished)
         return response
