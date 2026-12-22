@@ -39,6 +39,8 @@ class AccountRow:
     kind: str = ""          # IV-11M7: the account's short kind ("Bank account", "Certificates")
     institution: str = ""   # for its tile (logo or monogram)
     type: str = ""          # AccountType value, for the tile's icon and which card it joins
+    native_cash: Decimal | None = None  # IV-11AL1: its own-currency cash when no rate or price can value it (never a 0)
+    currency: str = ""
 
 
 @dataclass(frozen=True)
@@ -115,7 +117,8 @@ def _balances(c, day: date) -> list[AccountRow]:
         value = c.reporting.account_value(account.id, day)
         if value is not None:
             rows.append(AccountRow(account.id, account.name, value, account.type_short, account.institution or account.name,
-                                   "CASH_AT_HAND" if account.cash_at_hand else account.account_type.value))
+                                   "CASH_AT_HAND" if account.cash_at_hand else account.account_type.value,
+                                   c.reporting.cash_when_unvalued(account.id, day), account.currency))
     rows.sort(key=lambda r: (-r.balance, r.name.casefold()))
     return rows
 

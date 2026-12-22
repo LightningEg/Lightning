@@ -84,6 +84,7 @@ def test_foreign_sale_preview_uses_selected_pocket_and_refreshes_with_price(c, t
         with playwright.sync_playwright() as p, p.chromium.launch(executable_path=executable) as browser:
             page = browser.new_page()
             page.goto(host.origin + f"/accounts/{thndr.id}")
+            page.get_by_role("link", name="Add a trade").click()
             page.locator('[data-trade-action="sell"]').click()
             search = page.locator("#trade-instrument-search")
             search.fill("Preview stock")

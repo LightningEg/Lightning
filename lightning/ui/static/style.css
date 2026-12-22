@@ -4030,3 +4030,11 @@ a.fact-row:hover .fact-text { text-decoration:underline; }
 .empty-card .fact-tile svg, .good-line svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .good-line { display:flex; align-items:center; gap:8px; margin:8px 0 0; font-weight:600; color:var(--positive); }
 .good-line .good-tick { flex:none; display:grid; place-items:center; line-height:0; }
+
+/* IV-11AL: a form that opens from its button (a trade, an item's purchase or value), not left open on the page. */
+.open-on-target:not(:target):not(.is-open) { display:none; }
+#add-trade { scroll-margin-top:16px; }
+tr.open-on-target td { padding-block:14px; }
+/* One fold for what is read once in a while: its parts are plain sections, never cards in a card. */
+.inv-more > .inv-more-part { margin-bottom:20px; }
+.inv-more > .overview-section-head { margin-top:20px; }
