@@ -276,7 +276,7 @@ class TestTrades:
         c.investments.buy("2026-09-10", thndr, comi.id, "100", "95", fees="50")
         rows = c.reporting.register(thndr, "1900-01-01", "9999-12-31")
         buy = next(r for r in rows if r.type == "BUY")
-        assert buy.payment == D("9550") and "Buy 100 × STK:COMI @ 95" in buy.category_label
+        assert buy.payment == D("9550") and "Buy 100 × Commercial International Bank @ 95" in buy.category_label
         assert all(r.balance is None or r.balance >= 0 for r in rows)
 
 
@@ -392,7 +392,7 @@ class TestInvestmentPages:
         assert "Saved BUY-2026-09-10-001" in r.text  # lands on the THNDR register
         assert "Holdings" in r.text and "Commercial International Bank" in r.text and "\u22129,550" in r.text
         r = client.post("/investments/prices", data={"date": "2026-09-30", f"p_{comi.id}": "100"})
-        assert "Saved 1 price input; reevaluation catch-up completed." in r.text
+        assert "Saved 1 price. Your holdings are valued with them." in r.text
         assert c.investments.portfolio("2026-09-30").unrealized == D("450")
         assert "+450" in client.get("/investments?period=month&month=2026-09").text
         r = client.post("/investments/new?kind=sell", data={"date": "2026-09-30", "account_id": thndr.id,

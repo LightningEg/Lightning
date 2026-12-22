@@ -450,6 +450,14 @@ def container(request: Request) -> Container:
     return current
 
 
+def saved_locale(request: Request) -> str:
+    """The person's language, for a route that words something before (or without) drawing a page: ``ui_locale`` knows
+    it only while a page is being drawn, and says English until then (BT-11AS)."""
+    c = request.app.state.container
+    locale = c.settings.get("locale") if c is not None else "en"
+    return locale if locale in ("en", "ar") else "en"
+
+
 PRIVACY_COOKIE = "lightning_privacy"
 
 

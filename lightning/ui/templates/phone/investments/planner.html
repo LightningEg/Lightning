@@ -17,7 +17,7 @@
 <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
 {% if not planner_ready %}
 <section class="phone-section" aria-labelledby="planner-targets"><header class="phone-section-head"><h2 id="planner-targets">{{ "Set target allocation first"|tr(locale) }}</h2></header>
-  <p class="phone-note">Set positive target weights totaling at most 100% before using the helper. Current target total: {{ target_total|round(2) }}%</p>
+  <p class="phone-note">{{ 'Give your risk levels a target first, 100% at most together. Now they add up to {n}%.'|tr(locale, n=target_total|round(2)) }}</p>
   <a class="btn phone-save" href="/investments/targets">{{ "Set target allocation"|tr(locale) }}</a></section>
 {% else %}
 {% if target_total < 100 and not by_current_mix %}<p class="phone-note">{{ "Targets total {total}%. Suggestions scale them to 100%; your saved targets stay unchanged."|tr(locale, total=target_total|round(2)) }}</p>{% endif %}

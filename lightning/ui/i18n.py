@@ -4386,7 +4386,7 @@ ARABIC_UI = {
     "Unused money stays in your accounts.": "الفلوس اللي ما اتصرفتش بتفضل في حساباتك.",
     "Unused money moves to next month.": "الفلوس اللي ما اتصرفتش بتنقل للشهر الجاي.",
     "{n} categories move unused money to next month.": "{n} فئات بتنقل الفلوس اللي ما اتصرفتش للشهر الجاي.",
-    "Fill shows each one beside what you set; nothing changes until you choose.": "الملء بيوري كل واحد جنب اللي انت حاطه؛ مفيش حاجة بتتغير لحد ما تختار.",
+    "Fill shows each one beside what you set; nothing changes until you choose.": "«املا» بتوري كل واحد جنب اللي انت حاطه؛ مفيش حاجة بتتغير لحد ما تختار.",
     "1 change to look at in Budget": "تغيير واحد تبص عليه في الميزانية",
     "{n} changes to look at in Budget": "{n} تغييرات تبص عليها في الميزانية",
     '1 change to look at': 'تغيير واحد تبص عليه',
@@ -4663,13 +4663,16 @@ from lightning.ui.i18n_onboarding import ONBOARDING as _ONBOARDING  # noqa: E402
 
 ARABIC_UI.update(_ONBOARDING)
 from lightning.ui.i18n_errors import ERRORS_AR as _ERRORS_AR  # noqa: E402
+from lightning.ui.i18n_plain import PLAIN_AR as _PLAIN_AR  # noqa: E402
 
 ARABIC_UI.update(_ERRORS_AR)
 _ORIGINAL = frozenset(ARABIC_UI)
 for _key, _value in SYSTEM_TEXT.items():
     ARABIC_UI.setdefault(_key, _value)
+for _key, _value in _PLAIN_AR.items():
+    ARABIC_UI.setdefault(_key, _value)
 # The page script (`lightningT`) only needs what the browser looks up; server-side sentences stay out of it.
-BROWSER_UI = {k: v for k, v in ARABIC_UI.items() if k in _ORIGINAL or k not in SERVER_ONLY}
+BROWSER_UI = {k: v for k, v in ARABIC_UI.items() if k in _ORIGINAL or (k not in SERVER_ONLY and k not in _PLAIN_AR)}
 
 _DATE_WORDS = {**MONTHS, **FULL_MONTHS}
 _MONTH_YEAR = re.compile(r"(" + "|".join(sorted(_DATE_WORDS, key=len, reverse=True)) + r")( \d{4})?")
@@ -4686,8 +4689,37 @@ _SINGULARS = {"accounts": "account", "rows": "row", "items": "item", "rules": "r
 _COUNT_NOUN = re.compile(r"\{([a-z_]+)\} ((?:[a-z]+ )?)(" + "|".join(_SINGULARS) + r")\b")
 _PATTERNS: list[tuple[tuple[str, ...], re.Pattern, str]] | None = None
 _SEPARATORS = (" · ", " › ", " — ", ": ", ", ")
+_JOINED = re.compile(r"(· )?(.+?)( ·)?", re.S)
 _SENTENCES = re.compile(r"(?<=[.؟?]) (?=[A-Z\u201c\"])")
+# The words around these are short ("{used} of {plan}", "Paid {date}"), so each must look like what it is: otherwise a
+# person's own note ("Dinner of friends", "Paid by Karim") would be half translated (BT-11AS).
+_FIGURES = {"amount", "used", "plan", "planned", "spent", "limit", "total", "left", "paid", "price", "value", "count",
+            "pct", "rate", "done", "gross", "own", "owed", "units", "quantity", "weight", "over", "k", "karat"}
+_FIGURE = r"(?:[A-Z]{3} )?[^\w\s]{0,3}\d.*?"
+_FIGURE_A = {"{a} left", "{a} over", "{a} lost", "{a} to go", "{a} over plan", "{a} lost {b}"}  # {a} is an amount here
+_DAYS = {"date", "month", "first", "last", "start", "end", "opened"}
+_DAY = (r"(?:\d|[\u0600-\u06ff]|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|Mon|Tue|Wed|Thu|Fri|Sat|Sun)(?:[a-z]*)\b"
+        r"|(?:[Tt]oday|[Yy]esterday|[Tt]omorrow|this|last|next|the)\b).*?")
+_CODES = {"currency", "cur", "base"}
+_LONG = 30  # letters of its own from which a sentence can only be the app's, whatever its codes look like
 _NAME_NUMBER = re.compile(r"(.+?) ([-+\u2212]?[\d.,]+[kM]?%?)")
+
+
+def _shape(name: str, pattern: str) -> str:
+    """What a placeholder may stand for when a finished sentence is read back."""
+    if name.startswith("amt"):
+        return _MONEY
+    if name in _STAMPS:
+        return _STAMP
+    if name in _NUMERIC:
+        return _NUMBER
+    if name in _FIGURES or (name == "a" and pattern in _FIGURE_A):
+        return _FIGURE
+    if name == "ticker":
+        return r"[A-Z0-9.]+"
+    if name in _CODES and len(re.sub(r"\{[a-z_]+\}", "", pattern)) < _LONG:
+        return r"[A-Z]{3}"
+    return _DAY if name in _DAYS else ".+?"
 
 
 def _patterns():
@@ -4714,7 +4746,7 @@ def _patterns():
                         pieces.append(f"(?P={name})")
                     else:
                         seen.add(name)
-                        pieces.append(f"(?P<{name}>" + (_MONEY if name.startswith("amt") else _STAMP if name in _STAMPS else _NUMBER if name in _NUMERIC else ".+?") + ")")
+                        pieces.append(f"(?P<{name}>" + _shape(name, pattern) + ")")
                 else:
                     pieces.append(re.escape(part))
             regex = "".join(pieces)
@@ -4728,10 +4760,13 @@ def chunks_text(chunks: tuple[str, ...]) -> str:
     return "".join(chunks)
 
 
-def _translate_whole(value: str) -> str | None:
+def _translate_whole(value: str, *, across: bool = False) -> str | None:
+    """The entry this string is, or None. `across`: only an entry that is itself several sentences."""
     if value in ARABIC_UI and "{" not in value:
         return ARABIC_UI[value]
     for chunks, regex, translated in _patterns():
+        if across and not any(_SENTENCES.search(chunk) for chunk in chunks):
+            continue
         if all(chunk in value for chunk in chunks):
             match = regex.fullmatch(value)
             if match and " · " not in chunks_text(chunks) and any(" · " in v for v in match.groupdict().values()):
@@ -4748,9 +4783,20 @@ def _translate_whole(value: str) -> str | None:
 @lru_cache(maxsize=20000)
 def _translate_text(value: str) -> str:
     """One whole string, else each part of a `A · B`, `A › B`, `A — B` or `A: B` line on its own."""
+    sentences = _SENTENCES.split(value)
+    if len(sentences) > 1:  # known sentences side by side, before a name in the first can swallow the rest
+        across = _translate_whole(value, across=True)
+        if across is not None:  # but one entry that holds all of them is the closest of all
+            return across
+        known = [_translate_whole(part) for part in sentences]
+        if all(known):
+            return " ".join(known)
     whole = _translate_whole(value)
     if whole is not None:
         return whole
+    joined = _JOINED.fullmatch(value)
+    if joined and (joined.group(1) or joined.group(3)):  # "· due 5 Oct", the part of a line after a tag
+        return (joined.group(1) or "") + _translate_text(joined.group(2)) + (joined.group(3) or "")
     month = _MONTH_YEAR.fullmatch(value)
     if month:
         return _DATE_WORDS[month.group(1)] + (month.group(2) or "")
@@ -4761,11 +4807,10 @@ def _translate_text(value: str) -> str:
         if head != value[:-1]:
             return head + "."
     named = _NAME_NUMBER.fullmatch(value)
-    if named:
+    if named and not any(mark in named.group(1) for mark in _SEPARATORS):
         head = _translate_text(named.group(1))
         if head != named.group(1):
             return f"{head} {named.group(2)}"
-    sentences = _SENTENCES.split(value)
     if len(sentences) > 1:
         done = [_translate_text(part) for part in sentences]
         if done != sentences:

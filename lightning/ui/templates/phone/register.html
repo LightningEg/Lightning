@@ -113,7 +113,7 @@
 {# Views: a sheet that the ⋯ menu opens (3AN12); value updates are a link in the same menu. #}
 <details class="phone-period-sheet phone-reg-views" id="phone-views">
     <summary class="phone-period-now" aria-label="{{ 'Views'|tr(locale) }}"></summary>
-    <div class="phone-period-panel" role="dialog" aria-label="{{ 'Saved register views'|tr(locale) }}">
+    <div class="phone-period-panel" role="dialog" aria-label="{{ 'Saved views'|tr(locale) }}">
       <span class="phone-grabber" aria-hidden="true"></span>
       <h2 class="phone-sheet-title">{{ 'Views'|tr(locale) }}</h2>
       {% if saved_views %}<div class="phone-rows">{% for view in saved_views %}<a class="phone-row{{ ' is-chosen' if active_view and active_view.id == view.id }}" href="{{ base_url }}?saved_view={{ view.id }}"{{ ' aria-current=true' if active_view and active_view.id == view.id }}><span>{{ view.name }}</span><b></b></a>{% endfor %}</div>{% endif %}

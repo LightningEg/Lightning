@@ -117,7 +117,7 @@
   </div>
   <div class="field"><label for="notes">{{ 'Notes'|tr(locale) }}</label><textarea id="notes" name="notes" rows="2">{{ values.notes }}</textarea></div>
   <div class="actions">
-    {% if txn %}<span class="muted small">{{ "Changes save automatically."|tr(locale) }}</span><span class="inline-save-status" role="status" aria-live="polite"></span>{% else %}<button class="btn primary">{% if kind == 'return_of_capital' %}{{ 'Record return of capital'|tr(locale) }}{% else %}Record {{ kind }}{% endif %}</button>{% endif %}
+    {% if txn %}<span class="muted small">{{ "Changes save automatically."|tr(locale) }}</span><span class="inline-save-status" role="status" aria-live="polite"></span>{% else %}<button class="btn primary">{% if kind == 'return_of_capital' %}{{ 'Record return of capital'|tr(locale) }}{% else %}{{ 'Record {what}'|tr(locale, what=({'buy': 'Buy', 'sell': 'Sell', 'dividend': 'Dividend', 'bonus_or_split': 'Bonus or split', 'holding': 'Holding I already own'}.get(kind, kind)|tr(locale))|lower) }}{% endif %}</button>{% endif %}
     <a class="btn" href="/investments">{{ 'Cancel'|tr(locale) }}</a>
     {% if txn %}<a class="btn" href="/transactions/{{ txn.id }}">{{ "Details &amp; history"|tr(locale) }}</a>{% endif %}
   </div>

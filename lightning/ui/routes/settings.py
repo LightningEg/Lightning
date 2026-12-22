@@ -49,15 +49,13 @@ async def update_action(request: Request, action: str):
 FONTS = ("Bricolage Grotesque", "Manrope", "Noto Sans Arabic", "Readex Pro")  # static/fonts/LICENSE-FONTS.txt
 
 
-def licences(*, phone: bool = False, play: bool = False) -> list[dict]:
+def licences(*, play: bool = False) -> list[dict]:
     """The parts this build is made from, each with its own licence, read from the installed packages themselves, so
     the list is the build's (the phone's packages on the phone, the PC's on the PC), then the parts no package
-    names: Python, the fonts, and on Android what runs Python there and takes Google Play's payments."""
+    names: Python, the fonts, and in the Google Play app what takes its payments."""
     import platform
     from importlib import metadata
     parts = [("Python", platform.python_version(), "PSF-2.0"), *((font, "", "OFL-1.1") for font in FONTS)]
-    if phone:
-        parts.append(("Chaquopy", "", "MIT"))
     if play:
         parts.append(("Google Play Billing Library", "", "See its own files"))
     rows = {name.casefold(): {"name": name, "version": version, "licence": licence} for name, version, licence in parts}
@@ -81,7 +79,6 @@ def licences(*, phone: bool = False, play: bool = False) -> list[dict]:
 async def licences_page(request: Request):
     """About and licences (IV-11H): Lightning's licence, then every part it is built from with its licence."""
     return render(request, "settings/licences.html", licence_rows=licences(
-        phone=request.state.phone if hasattr(request.state, "phone") else False,
         play=getattr(request.app.state, "play_store", None) is not None))
 
 
@@ -315,7 +312,7 @@ async def unlock_theme(request: Request):
     devices unlock by themselves."""
     from ..entitlements import UnlockError, redeem, shared
     from ..i18n import translate
-    from ..web import ui_locale
+    from ..web import saved_locale
     from ..themes import theme_name
     form = await request.form()
     db = container(request).db
@@ -330,7 +327,7 @@ async def unlock_theme(request: Request):
         container(request).settings.set("appearance_theme", theme)
     done = ("{name} is unlocked for this profile and its other devices." if shared(theme)
             else "{name} is unlocked on this device.")  # sharing waits for the home, or this profile is read-only
-    return redirect("/settings", translate(done, ui_locale(), name=theme_name(theme)))
+    return redirect("/settings", translate(done, saved_locale(request), name=theme_name(theme)))
 
 
 @router.post("/theme/link")
@@ -374,13 +371,13 @@ def _play_news(request: Request) -> str:
         return ""
     from ..i18n import translate
     from ..themes import theme_name
-    from ..web import ui_locale
+    from ..web import saved_locale
     unlocked, message = desk.take_news()
     result = desk.billing.take_result() if request.query_params.get("play") else ""
     if unlocked:
         with settled_save(request, container(request)):
             container(request).settings.set("appearance_theme", unlocked[0])
-        return translate("{name} is unlocked for this profile and its other devices.", ui_locale(), name=theme_name(unlocked[0]))
+        return translate("{name} is unlocked for this profile and its other devices.", saved_locale(request), name=theme_name(unlocked[0]))
     return (message
             or ("The payment is not finished yet. It unlocks when Google Play confirms it." if desk.pending and result == "ok" else "")
             or ("Google Play could not finish the purchase. Nothing was charged." if result == "error" else ""))

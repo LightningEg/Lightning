@@ -7,7 +7,7 @@
 {% macro err(name) %}{{ 'has-error' if error_field == name }}{% endmacro %}
 <form method="post" action="{{ form_action or ('/plan/items/' ~ item.id ~ '/edit' if item else '/plan/items') }}" class="phone-form plan-form{{ ' loan-form' if is_loan }}" autocomplete="off">
   <input type="hidden" name="back" value="{{ back }}">
-  {% if promotion %}<input type="hidden" name="month_day" value="{{ promotion.values.month_day }}"><p class="phone-note">Transaction {{ promotion.transaction.ref }} · {{ promotion.transaction.date }} · {{ values.amount }} {{ promotion_currency }}. Adding this plan does not post or edit a transaction.</p>{% endif %}
+  {% if promotion %}<input type="hidden" name="month_day" value="{{ promotion.values.month_day }}"><p class="phone-note">{{ promotion.transaction.counterparty or promotion.transaction.description or promotion.transaction.ref }} · {{ promotion.transaction.date|day(locale) }} · {{ promotion.values.amount|money }} {{ promotion_currency }}. {{ 'Adding this plan does not post or edit a transaction.'|tr(locale) }}</p>{% endif %}
   {% set once = values.frequency == 'ONCE' %}
   {# NF-12AV (owner, 2026-12-22): the page asks only what the plan needs. The rest waits under More options, and a field
      that already has a value, or an error, stays on the page. #}

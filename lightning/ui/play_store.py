@@ -72,7 +72,7 @@ class PlayDesk:
         with self._lock:
             if profile != self.profile:
                 self._forget(profile)
-            elif not again and self.answered_at is not None and time.monotonic() - self.answered_at < self.FRESH:
+            elif not again and self.answered_at is not None and time.monotonic() - self.answered_at < self.FRESH:  # not money
                 return
         self._thread = threading.Thread(target=self._round, args=(profile, mine), name="play-store", daemon=True)
         self._thread.start()
@@ -104,7 +104,7 @@ class PlayDesk:
             prices = {}
         with self._lock:
             if profile == self.profile:  # the person may have opened another profile meanwhile
-                self._licences += licences
+                self._licences.extend(licences)
                 self.prices, self.pending, self._messages = prices, pending, messages
                 self.answered_at = time.monotonic()
 
