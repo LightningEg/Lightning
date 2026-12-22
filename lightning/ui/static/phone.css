@@ -31,6 +31,10 @@ html.phone, .phone-body { max-width: 100%; overflow-x: clip; }
 /* Four tools (search, hide amounts, Ask AI, the tab's gear) close up so the last never spills past a 360px screen;
    each keeps its 44px target (C05) */
 .phone-appbar-icons:has(> :nth-child(4)) { gap: 0; margin-right: -12px; }
+/* With four tools the back shows its chevron alone, so a long title (Investments) stays on one line at 360px */
+html.phone .phone-appbar:has(.phone-appbar-icons > :nth-child(4)) .phone-back > span:not(#_) { display: none; }
+html.phone .phone-appbar:has(.phone-appbar-icons > :nth-child(4)) .phone-back:not(#_) { min-width: 0; margin-inline-end: -6px; }
+html.phone .phone-appbar:has(.phone-appbar-icons > :nth-child(4)) .phone-appbar-title:not(#_) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .phone-icon { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0;
   border: 0; border-radius: 999px; background: transparent; color: var(--c-ink); cursor: pointer; }
 .phone-icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
