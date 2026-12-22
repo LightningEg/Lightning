@@ -1742,7 +1742,7 @@ SERVICES = {
     "CD portfolios cannot receive cash. Use the CD purchase action.": "محافظ الشهادات مبتستقبلش نقدية. استخدم إجراء شراء الشهادة.",
     "Legacy cash can only be moved out of a previous deposit account.": "النقدية القديمة بتتنقل بس من حساب وديعة قديم.",
     "Choose a cash, bank, or brokerage account.": "لازم اختيار حساب نقدية أو بنك أو وساطة.",
-    "Choose the expense category Dad paid for.": "لازم اختيار فئة المصروف اللي بابا دفعه.",
+    "Choose the expense category {name} paid for.": "اختار فئة المصروف اللي {name} دفعه.",
     "Choose two different owners.": "لازم اختيار مالكين مختلفين.",
     "A change must move between your money and one other person.": "التغيير لازم يكون بين فلوسك وشخص واحد تاني.",
     "CD portfolios cannot hold cash. Use the CD purchase or redemption action.": "محافظ الشهادات مبتحتفظش بنقدية. استخدم إجراء شراء الشهادة أو سحبها.",

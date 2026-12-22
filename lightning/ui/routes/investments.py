@@ -704,10 +704,10 @@ def _first_cd_portfolio(c):
 
 @router.get("/certificate")
 async def add_certificate(request: Request):
-    """The certificate door: an existing CD portfolio opens; none yet asks for the bank and opens one on the way."""
+    """The certificate door: an existing CD portfolio opens on its form; none yet asks for the bank and opens one on the way."""
     cd = _first_cd_portfolio(container(request))
     if cd:
-        return redirect(f"/accounts/{cd.id}")
+        return redirect(f"/deposits/{cd.id}?add=1#buy-certificate")
     return render(request, "investments/add_certificate.html", bank="", error="")
 
 
@@ -723,7 +723,7 @@ async def create_certificate_portfolio(request: Request):
             account = c.account_flows.open_account(f"{bank} CD", "DEPOSIT", today().isoformat(), "0", institution=bank)
     except LightningError as exc:
         return render(request, "investments/add_certificate.html", status_code=400, bank=bank, error=exc.message)
-    return redirect(f"/accounts/{account.id}", f"Opened {bank} CD. Add the certificate here.")
+    return redirect(f"/deposits/{account.id}?add=1", f"Opened {bank} CD. Add the certificate here.")
 
 
 @router.get("/new")
@@ -766,6 +766,8 @@ async def edit_trade(request: Request, txn_id: int):
     found = c.investments.values_of(txn_id)
     if not found.get("kind") or (txn.type == DocType.OPN and "asset_id" not in found):
         return redirect(f"/transactions/{txn_id}", "This is not an investment transaction.")
+    if found.get("asset_id") and c.assets.get_asset(int(found["asset_id"])).code.startswith("CD:"):
+        return redirect(f"/deposits/{found['account_id']}", "A certificate is changed on its own page.")
     values.update({k: ("" if v is None else str(v)) for k, v in found.items()})
     owner = c.money_from_others.investment_transaction_owner(txn_id)
     party = c.counterparties.resolve(owner) if owner else None
@@ -795,8 +797,13 @@ async def update_trade(request: Request, txn_id: int):
 def _asset_form(request: Request, values: dict, asset=None, error: LightningError | None = None, status=200):
     c = container(request)
     from lightning.market.iso import offered_venues, venue_name
+    classes = c.assets.investment_classes()
+    if asset is not None and asset.asset_class_id not in {k.id for k in classes}:
+        # A certificate's own type is not one you create here: offer only it, or the list's first type would be saved.
+        kept = c.assets.get_class(asset.asset_class_id)
+        classes = [{"code": kept.code, "name": kept.name, "depth": 0}]
     return render(request, "investments/asset_form.html", status_code=status, values=values, asset=asset,
-                  classes=c.assets.investment_classes(), venues=offered_venues(c.base_currency), error=error.message if error else "",
+                  classes=classes, venues=offered_venues(c.base_currency), error=error.message if error else "",
                   error_field=(error.field or "") if error else "",
                   catalogue=[{**row, "exchange": venue_name(row.get("mic"))} for row in instruments()] if asset is None else [])
 

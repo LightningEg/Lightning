@@ -423,14 +423,15 @@ def _transaction_popup_context(request, account, values, action, error=None, txn
     c = container(request)
     counterparties = c.counterparties.list_active()
     split_available = account.account_type.value in ("BANK", "CASH") and account.currency == c.base_currency
+    pickable = c.categories.pickable(keep=(values.get("category_id"),) if txn_id else ())
     return dict(account=account, values=values, action=action, txn_id=txn_id, hide_global_error=True,
                 title="Edit transaction" if txn_id else "Add transaction",
                 revision=values.get("revision", c.transactions.revision(txn_id)) if txn_id else "",
                 # A certificate is bought on its own page, never by a transfer: only an old one keeps it as its choice.
                 accounts=[a for a in c.accounts.list(active_only=True) if a.account_type != AccountType.DEPOSIT
                           or str(a.id) in (str(values.get("to_account_id", "")), str(account.id))],
-                categories=[cat for cat in c.categories.pickable()],
-                category_names={cat.id: c.categories.display_name(cat.id) for cat in c.categories.pickable()},
+                categories=pickable,
+                category_names={cat.id: c.categories.display_name(cat.id) for cat in pickable},
                 category_parent_names={cat.id: cat.name for cat in c.categories.tree() if cat.depth == 1},
                 counterparties=counterparties,
                 counterparty_categories=register.categories_for_parties(c, {row["name"]: row for row in counterparties}),

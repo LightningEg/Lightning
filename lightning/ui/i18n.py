@@ -4767,10 +4767,19 @@ def translate_template(text: str, locale: str = "en") -> str:
     return ARABIC_UI.get(str(text), str(text)) if locale == "ar" else str(text)
 
 
+def _one_of(template: str, values: dict) -> str:
+    """English for a count of one: "{n} days" with n=1 reads "1 day", wherever the sentence is written."""
+    ones = {key for key, value in values.items() if value == 1 or value == "1"}
+    if not ones:
+        return template
+    return _COUNT_NOUN.sub(lambda m: "{%s} %s%s" % (m.group(1), m.group(2), _SINGULARS[m.group(3)])
+                           if m.group(1) in ones else m.group(0), template)
+
+
 def translate(text: str, locale: str = "en", **values: object) -> str:
     value = str(text)
     if locale != "ar":
-        return value.format(**values) if values else value
+        return _one_of(value, values).format(**values) if values else value
     counts = dict(values)
     if values:  # a system name passed in (an asset class, a category) is shown in Arabic; a typed name has no entry
         values = {k: _translate_text(v) if isinstance(v, str) else v for k, v in values.items()}

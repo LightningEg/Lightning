@@ -147,7 +147,7 @@ def per_day_everyday(everyday) -> str:
         return "The month is over"
     if days == 1:
         return "Today is the last day of the month"
-    return f"About {fmt(everyday.per_day, 0)} a day for {days} days"
+    return f"About {fmt(everyday.per_day, 0)} a day for {counted(days, 'day', 'days')}"
 
 
 def per_day(left: Decimal, days_left: int) -> str:
@@ -158,7 +158,7 @@ def per_day(left: Decimal, days_left: int) -> str:
         return "The month is over"
     if days_left == 1:
         return "Today is the last day of the month"
-    return f"About {fmt(left_per_day(left, days_left), 0)} a day for {days_left} days"
+    return f"About {fmt(left_per_day(left, days_left), 0)} a day for {counted(days_left, 'day', 'days')}"
 
 
 def best_class(class_rows: list[dict]) -> dict | None:

@@ -285,9 +285,9 @@ class AssetService:
             raise ValidationError("Enter a name.", "name")
         class_id = asset.asset_class_id
         exposure = asset.exposure
-        if class_code:
+        if class_code and class_code != self.get_class(class_id).code:
             kind = INVESTMENT_KINDS.get(class_code)
-            if kind is None:
+            if kind is None or asset.code.startswith("CD:"):  # a certificate stays one: its page works out its interest
                 raise ValidationError("Choose what kind of investment this is.", "class_code")
             class_id, exposure = self.get_class_by_code(class_code).id, kind.exposure
         code_class = class_code or self.get_class(class_id).code

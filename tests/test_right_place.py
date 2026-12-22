@@ -88,7 +88,7 @@ def test_payments_transfers_and_gold_name_only_accounts_that_work(c, client, own
     c.currencies.register("USD")
     c.fx.save("USD", own.day, "50")
     dollars = c.account_flows.open_account("Dollar savings", "BANK", own.day, "0", currency="USD")
-    c.account_flows.open_account("Certificates", "DEPOSIT", own.day, "0")
+    c.account_flows.open_account("Certificates", "DEPOSIT", own.day, "0", institution="NBE")
     due = fmt_date(today())
     bill = c.planning.create(kind="BILL", name="Rent", amount="500", frequency="MONTHLY", start_date=due, account_id=str(own.bank.id),
                              category_id=str(c.categories.get_by_code("EXP.PERSONAL.HOUSING").id))
@@ -141,3 +141,85 @@ def test_a_plan_name_with_a_nul_character_is_kept_without_it(c, own):
     assert c.planning.get(c.planning.create(name="Wat\x00er", **values)).name == "Water"
     with pytest.raises(ValidationError):
         c.planning.create(name="\x00", **values)
+
+
+def test_saving_a_form_unchanged_changes_nothing(c, client, own):
+    """A certificate keeps its type, an income category keeps its paid-back setting (both were lost on Save)."""
+    certificate = c.assets.create_certificate_asset("NBE 3-year")
+    page = client.get(f"/investments/assets/{certificate.id}/edit").text
+    assert options(page, "class_code").count("<option") == 1 and "Fund ·" not in options(page, "class_code")
+    code = c.assets.get_class(certificate.asset_class_id).code
+    saved = client.post(f"/investments/assets/{certificate.id}/edit",
+                        data={"name": "NBE certificate", "class_code": code, "active": "1", "symbol": certificate.ticker})
+    now = c.assets.get_asset(certificate.id)
+    assert saved.status_code == 303
+    assert (now.name, now.asset_class_id, now.exposure) == ("NBE certificate", certificate.asset_class_id, certificate.exposure)
+    with pytest.raises(ValidationError):
+        c.assets.update_investment(certificate.id, "NBE", "STOCK")
+
+    salary = c.categories.get_by_code("EXP.WORK.SALARY")
+    client.post(f"/categories/{salary.id}/edit", data={"name": salary.name, "code": salary.code})
+    assert c.categories.get(salary.id).default_reimbursable == salary.default_reimbursable is True
+
+
+def test_a_certificate_purchase_is_edited_on_the_certificates_own_page(c, client, own):
+    saver = c.account_flows.open_account("Certificates", "DEPOSIT", own.day, "0", institution="NBE")
+    year = int(own.day[:4])
+    c.deposits.purchase(saver.id, "NBE 3-year", own.day, f"{year}-06-30", f"{year + 3}-01-01", "10000", "22",
+                        "SIMPLE", "MONTHLY", None, own.bank.id, own.bank.id)
+    bought = c.db.scalar("SELECT id FROM transactions WHERE type='BUY' ORDER BY id DESC LIMIT 1")
+    answer = client.get(f"/investments/{bought}/edit")
+    assert answer.status_code == 303 and answer.headers["location"].startswith(f"/deposits/{saver.id}?")
+
+
+def test_a_count_of_one_reads_as_one_in_any_sentence():
+    assert translate("{n} accounts, and all of it is yours.", n=1) == "1 account, and all of it is yours."
+    assert translate("Late · {n} days", n="1") == "Late · 1 day"
+    assert translate("{n} of {m} months", n=1, m=12) == "1 of 12 months"
+    assert translate("{n} days", n=21) == "21 days" and translate("{n} months", n="1.1") == "1.1 months"
+
+
+def test_a_new_phone_profile_can_add_its_first_transaction_from_activity(c):
+    from lightning.ui.phone.router import mount_phone
+    app = create_app(c)
+    mount_phone(app)
+
+    @app.middleware("http")
+    async def as_phone(request, call_next):
+        request.state.phone = True
+        return await call_next(request)
+
+    phone = TestClient(app, base_url="http://127.0.0.1")
+    links = set(re.findall(r'href="([^"]*add-transaction[^"]*)"', phone.get("/activity").text))
+    assert links and all(phone.get(link).status_code == 200 for link in links)
+
+
+def test_an_old_entry_is_edited_refunded_and_split_after_its_category_is_archived(c, client, own):
+    food, dining = (c.categories.get_by_code(f"EXP.PERSONAL.{code}") for code in ("FOOD", "DINING"))
+    spent = c.transactions.record_outflow(own.day, own.bank.id, "100", food.id)
+    back = c.transactions.record_refund(own.day, own.bank.id, "20", food.id)
+    bill = c.planning.create(kind="BILL", name="Club", amount="5", frequency="MONTHLY", start_date=own.day,
+                             category_id=str(food.id), account_id=str(own.bank.id))
+    assert c.categories.delete_or_archive(food.id)
+    for url in (f"/transactions/{spent.id}/edit-popup", f"/transactions/{back.id}/edit-popup", f"/plan/items/{bill}/edit"):
+        assert re.search(rf'value="{food.id}"[^>]*selected', options(client.get(url).text, "category_id")), url
+    new = options(client.get(f"/accounts/{own.bank.id}/transaction/new?kind=outflow").text, "category_id")
+    assert f'value="{food.id}"' not in new  # a new entry does not offer it
+    c.transactions.update_money(spent.id, own.day, own.bank.id, "90", food.id)
+    c.transactions.update_refund(back.id, own.day, own.bank.id, "10", food.id)
+    c.refunds.record_refund(spent.id, own.day, "5")
+    c.transactions.update_expense_split(spent.id, [(food.id, "50"), (dining.id, "40")])
+    with pytest.raises(ValidationError, match="is archived"):
+        c.transactions.update_refund(c.transactions.record_refund(own.day, own.bank.id, "1", dining.id).id,
+                                     own.day, own.bank.id, "1", food.id)
+
+
+def test_a_category_lightning_ships_with_is_archived_never_deleted(c, own):
+    """Dividends, fees and zakat find theirs by code: deleting an unused one stopped every dividend from saving."""
+    tax = c.categories.get_by_code("EXP.INVEST.TAX")
+    assert c.categories.delete_or_archive(tax.id) is True
+    assert c.categories.get_by_code("EXP.INVEST.TAX").active is False
+    with pytest.raises(ValidationError, match="code is fixed"):
+        c.categories.update(tax.id, tax.name, "EXP.INVEST.WITHHELD")
+    mine = c.categories.create(tax.parent_id, "Broker gifts")
+    assert c.categories.delete_or_archive(mine.id) is False  # one you added and never used is really deleted

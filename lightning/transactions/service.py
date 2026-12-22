@@ -97,15 +97,17 @@ class TransactionService:
 
     def record_refund(self, date: str, account_id: int, amount, category_id: int, description: str = "",
                       counterparty: str = "", notes: str = "", source: TxnSource = TxnSource.MANUAL,
-                      owner_id: int | None = None) -> Transaction:
-        """Money returned for a purchase; record it against the original expense category."""
+                      owner_id: int | None = None, allow_archived_category: bool = False) -> Transaction:
+        """Money returned for a purchase; record it against the original expense category.
+        ``allow_archived_category``: the refund names a purchase whose category was archived since."""
         account = self.accounts.require_usable(account_id)
         self._refuse_physical_asset(account)
         day = self._check_date(date)
         asset = self.assets.cash_asset(account.currency)
         value = self._positive_amount(amount, asset.quantity_decimals)
         category_obj = self.categories.get(category_id)
-        category = self.categories.require(category_id, Movement.OUTFLOW, allow_system=category_obj.is_system)
+        category = self.categories.require(category_id, Movement.OUTFLOW, allow_system=category_obj.is_system,
+                                           allow_inactive=allow_archived_category)
         if category.movement != Movement.OUTFLOW:
             raise ValidationError("Choose an expense category for a refund.", "category")
         if category.code == "EXP.SYSTEM.CUSTODY":
@@ -211,9 +213,10 @@ class TransactionService:
         day = self._check_date(date)
         cash = self.assets.cash_asset(account.currency)
         value = self._positive_amount(amount, cash.quantity_decimals)
-        category = self.categories.require(category_id, Movement.OUTFLOW)
+        category = self.categories.require(category_id, Movement.OUTFLOW, allow_inactive=txn_id is not None
+                                           and self._already_in(self.get(txn_id), category_id))
         if category.code == "EXP.SYSTEM.CUSTODY":
-            raise ValidationError("Choose the expense category Dad paid for.", "category")
+            raise ValidationError(f"Choose the expense category {person['name']} paid for.", "category")
         custody = self.categories.get_by_code("EXP.SYSTEM.CUSTODY")
         lines = [
             PostingLine.cash(account.id, cash.id, -value, Effect.OUTFLOW, category.id,
@@ -427,7 +430,8 @@ class TransactionService:
         asset = self.assets.cash_asset(account.currency)
         value = self._positive_amount(amount, asset.quantity_decimals)
         category_obj = self.categories.get(category_id)
-        category = self.categories.require(category_id, Movement.OUTFLOW, allow_system=category_obj.is_system)
+        category = self.categories.require(category_id, Movement.OUTFLOW, allow_system=category_obj.is_system,
+                                           allow_inactive=self._already_in(current, category_id))
         if category.movement != Movement.OUTFLOW:
             raise ValidationError("Choose an expense category for a refund.", "category")
         if category.code == "EXP.SYSTEM.CUSTODY":
@@ -664,12 +668,17 @@ class TransactionService:
             raise ValidationError("This cost is split with others; change it from the split itself.")
         movement = Movement.INFLOW if current.type == DocType.IN else Movement.OUTFLOW
         category = self.categories.get(category_id)
-        unchanged_category = any(line.category_id == category_id for line in current.lines)
+        unchanged_category = self._already_in(current, category_id)
         day, lines = self._money_lines(movement, date, account_id, amount, category_id,
                                        allow_system_category=category.is_system,
                                        allow_inactive_category=unchanged_category)
         lines = [replace(line, owner_id=owner_id) for line in lines]
         return self._update(current, day, lines, description, counterparty, notes)
+
+    @staticmethod
+    def _already_in(txn: Transaction, category_id: int) -> bool:
+        """An edit may keep the category the entry already has, even archived since; only a new choice must be active."""
+        return any(line.category_id == category_id for line in txn.lines)
 
     def update_metadata(self, txn_id: int, date: str, counterparty: str = "", notes: str = "") -> Transaction:
         """Edit transaction details without rebuilding or changing its ledger lines."""
@@ -741,7 +750,8 @@ class TransactionService:
             amount = check_places(to_decimal(raw_amount, "split_amount"), asset.quantity_decimals, "split_amount")
             if amount <= ZERO:
                 raise ValidationError("Each split amount must be greater than zero.", "split_amount")
-            category = self.categories.require(category_id, Movement.OUTFLOW)
+            category = self.categories.require(category_id, Movement.OUTFLOW,
+                                               allow_inactive=self._already_in(current, category_id))
             if category.movement != Movement.OUTFLOW:
                 raise ValidationError("Choose an expense category for each split row.", "split_category_id")
             if category.code == "EXP.SYSTEM.CUSTODY":

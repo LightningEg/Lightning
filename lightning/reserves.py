@@ -313,7 +313,8 @@ class CashReserveService:
         recurrence = self._recurrence(recurrence if recurrence is not None else reserve["recurrence"],
                                       reserve["kind"], day)
         self._validate_counterparty(counterparty_id)
-        self._validate_category(category_id)
+        if category_id != reserve.get("category_id"):  # the one it has stays, even archived since
+            self._validate_category(category_id)
         self._validate_account(account_id)
         recurrence_day = (date.fromisoformat(day).day if day != reserve["due_date"] else
                           (reserve.get("recurrence_day") or date.fromisoformat(day).day)) if day and recurrence != "NONE" else None

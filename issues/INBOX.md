@@ -9,6 +9,11 @@ Things seen, not yet planned. One line each: date, pillar, what and where (a pag
 - Lines older than 30 days that nobody picked are deleted in the next plan sweep.
 
 ## Lines
+- **"Reserves" means two things on the phone (own, 2026-12-22, bug hunt):** Home's *Reserves* is everything set aside (30,500 in the sample) while Plan › Reserves calls only the non-goal part *Reserves* (20,000) beside *Goals* 10,500; one of the two needs another name.
+- **A conversion on the phone's Home shows no currency (understand, 2026-12-22, bug hunt):** *Latest* prints a dollar conversion as a bare "1,000" with a stray " · " (`phone/partials/txn.html`); left while #911 holds the templates.
+- **"All 1 accounts" on phone Money, "(used from M5)" on the category form, "Buy 60 × STK:COMI" in descriptions (understand, 2026-12-22, bug hunt):** leftovers of internal words and a hand-built plural.
+- **A certificate's account page says "No transactions yet" (own, 2026-12-22, bug hunt):** its purchase moves cash in the paying account, so `/accounts/{id}` looks empty beside `/deposits/{id}`, which shows everything; the first could simply open the second.
+- **"Post ready rows" is the main button when no row is ready (capture, 2026-12-22, bug hunt):** import review with only *Needs you* rows; *Place them* should lead.
 - **"Loan · due None" on an early loan payment (own, 2026-12-22, bug hunt):** `partials/linked.html` prints the due date of a payment that settles no instalment (`loan_extra_payments.due_date` is empty; the sample's early payments show it); left while #911 held the templates.
 - **Two reports read more than they show (understand, 2026-12-22, bug hunt):** with 6,000 entries, Spending for all time took about 0.6 s, partly because `reporting/service.py` `_spending` is worked out up to ten times a page (no `@request_cached`), and `/transactions` for every account formats all rows once a monthly value update exists (`routes/register.py`, the branch that skips `matched_statement_page`); left while #911 held `lightning/reporting`.
 - **All-time Spending refuses an entry dated before 1900 (understand, 2026-12-22, bug hunt):** nobody can save one any more, but a profile that already holds one (a year typed as "26") gets "Choose a month from 1900 through 9998." from the comparison with the period before (`reporting/spending.py`); say which entry to correct.

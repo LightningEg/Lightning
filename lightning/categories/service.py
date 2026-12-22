@@ -12,9 +12,12 @@ from lightning.core.codes import path_segment, validate_path_code
 from lightning.core.errors import ConflictError, NotFoundError, ValidationError
 from lightning.core.memo import in_request, request_cached
 from lightning.database.connection import Database
+from lightning.database.seed import CATEGORIES as SEEDED
 
 from .domain import MAX_DEPTH, SYSTEM_CODE, Category, CategoryFamily, Direction, IncomeClass, Movement, Scope
 from .repository import CategoryRepository
+
+BUILT_IN = frozenset(code for code, _name, _extra in SEEDED)
 
 
 class CategoryService:
@@ -45,8 +48,12 @@ class CategoryService:
         walk(None, True)
         return ordered
 
-    def pickable(self, movement: Movement | None = None) -> list[Category]:
-        """L2 and L3 categories users can choose (an L2 with L3 detail can still be chosen)."""
+    def pickable(self, movement: Movement | None = None, keep=()) -> list[Category]:
+        """L2 and L3 categories users can choose (an L2 with L3 detail can still be chosen).
+
+        ``keep``: ids an existing record already uses. They stay in its list after they are archived, so opening
+        and saving an old entry or bill never drops its category."""
+        kept = {int(item) for item in keep if str(item or "").isdigit()}
         by_id = {item.id: item for item in self.repo.list()}  # one read for every name (backend roadmap B4)
 
         def shown(category_id: int) -> str:
@@ -57,7 +64,7 @@ class CategoryService:
             return " › ".join(reversed(names)) or current.name
 
         return sorted(
-            (c for c in self.tree(active_only=True) if not c.is_root and not c.is_system
+            (c for c in self.tree() if (c.active or c.id in kept) and not c.is_root and not c.is_system
              and 2 <= c.depth <= MAX_DEPTH and c.code.startswith("EXP.")
              and not (movement is not None and c.code == "EXP.SYSTEM.CUSTODY")
              and (movement is None or c.movement == movement)),
@@ -321,7 +328,7 @@ class CategoryService:
             raise ValidationError("Enter a name.", "name")
         new_code = cat.code
         if code and validate_path_code(code) != cat.code:
-            if cat.is_root or cat.is_system:
+            if cat.is_root or cat.is_system or cat.code in BUILT_IN:  # Zakat, fees and others are found by it
                 raise ValidationError("This category's code is fixed.", "code")
             parent = self.get(cat.parent_id)  # type: ignore[arg-type]
             new_code = self._child_code(parent, validate_path_code(code).rsplit(".", 1)[-1])
@@ -353,7 +360,7 @@ class CategoryService:
         return changed
 
     def delete_or_archive(self, category_id: int) -> bool:
-        """Delete an unused category; archive it when history or another record refers to it.
+        """Delete an unused category you added; archive one Lightning ships with or one that a record refers to.
 
         Returns True when archived and False when permanently deleted.
         """
@@ -361,7 +368,8 @@ class CategoryService:
         if category.is_root or category.is_system or category.depth < 2:
             raise ValidationError("Top-level activity categories cannot be deleted.")
         # Any record that refers to it (history, budgets, rules, plans, reserves, children...) keeps it archived.
-        references = self.db.referenced("categories", category_id)
+        # A category Lightning ships with is archived too: dividends, fees, zakat and balance checks look theirs up by code.
+        references = self.db.referenced("categories", category_id) or category.code in BUILT_IN
         with self.db.transaction():
             if references:
                 for item in [category, *self.descendants(category_id)]:

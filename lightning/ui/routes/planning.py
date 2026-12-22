@@ -42,11 +42,12 @@ TABS = (("plan", "Plan", "/plan"), ("upcoming", "Upcoming", "/plan/upcoming"), (
         ("loans", "Loans", "/plan/loans"), ("reserves", "Reserves", "/plan/reserves"))
 
 
-def _category_options(c, movement: Movement) -> list[dict]:
+def _category_options(c, movement: Movement, keep=None) -> list[dict]:
+    """The categories a planned item can use; ``keep`` is the one it has, offered even after it is archived."""
     by_id = {cat.id: cat for cat in c.categories.tree()}
     options = []
     for cat in by_id.values():
-        if not cat.active or cat.is_system or cat.depth != 2 or (cat.movement != movement and cat.direction != Direction.BOTH):
+        if not (cat.active or str(cat.id) == str(keep)) or cat.is_system or cat.depth != 2 or (cat.movement != movement and cat.direction != Direction.BOTH):
             continue
         parent = by_id.get(cat.parent_id)
         options.append({"id": cat.id, "label": f"{parent.name} › {cat.name}" if parent else cat.name})
@@ -145,7 +146,7 @@ async def plan_page(request: Request):
     # Needs you rows under it, each with Mark paid.
     lead = next((k for k in kpi_cards if k["key"] == "safe"), None)
     kpi_cards = [k for k in kpi_cards if k["key"] != "safe"]
-    needs = [{"label": f"{p.item.name} is late", "detail": f"Due {p.due_date} · {fmt(c.planning.amount_in_base(p, p.still_owed, day), 0)} · {p.days_late(day)} days late",
+    needs = [{"label": f"{p.item.name} is late", "detail": f"Due {p.due_date} · {fmt(c.planning.amount_in_base(p, p.still_owed, day), 0)} · {counted(p.days_late(day), 'day', 'days')} late",
               "href": f"/plan/items/{p.item.id}/pay?due={p.due_date}&back=%2Fplan", "popup": True, "action": "Mark paid"}
              for p in late]
     if len(late) >= CATCH_UP_FROM:
@@ -514,7 +515,7 @@ def _item_form(request: Request, c, values: dict, item=None, error: str = "", er
                   frequencies=[(f.value, FREQUENCY_LABELS[f]) for f in Frequency],
                   weekend_moves=[(m.value, WEEKEND_MOVE_LABELS[m]) for m in WeekendMove],
                   accounts=accounts, matching_open=_matching_open(values, kind, error_field),
-                  categories=_category_options(c, movement), counterparties=c.counterparties.list_active(),
+                  categories=_category_options(c, movement, values.get("category_id") if item else None), counterparties=c.counterparties.list_active(),
                   error=error, error_field=error_field, back=back, form_action=form_action,
                   promotion=promotion, promotion_currency=promotion["currency"] if promotion else None,
                   amount_currency=selected_account.currency if selected_account else c.transactions.base_currency)
@@ -772,7 +773,7 @@ async def pay_form(request: Request, item_id: int, error: str = ""):
     effects = _payment_effects(c, item, payment, min(payment.due_date, fmt_date(today()))) if payment.outstanding else None
     return render(request, "planning/pay.html", item=item, payment=payment, effects=effects, has_match=bool(exact_open),
                   exact=[r for r in exact if r["id"] not in linked], others=[r for r in others if r["id"] not in linked][:8],
-                  categories=_category_options(c, Movement.INFLOW if item.is_income else Movement.OUTFLOW),
+                  categories=_category_options(c, Movement.INFLOW if item.is_income else Movement.OUTFLOW, item.category_id),
                   accounts=[a for a in _paying_accounts(c) if a.currency == currency], currency=currency, bill_reserve=c.reserves.bill_reserve(item.id),
                   back=str(request.query_params.get("back", "/plan")), today=fmt_date(today()), error=error)
 
