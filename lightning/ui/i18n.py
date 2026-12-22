@@ -17,6 +17,14 @@ from lightning.core.figures import FIGURES
 from lightning.ui.i18n_system import FULL_MONTHS, MONTHS, SERVER_ONLY, SYSTEM_TEXT, WEEKDAYS
 
 ARABIC_UI = {
+    'Which expenses can I claim?': 'إيه المصاريف اللي أقدر أطالب بيها؟',
+    'By expense category': 'حسب فئة المصروف',
+    'Net spent': 'صافي المصروف',
+    'Record money back': 'سجّل فلوس رجعت',
+    'Record the expense as usual. When money comes back, choose Money in and the same category. You only need a claim to track a specific amount owed.': 'سجّل المصروف عادي. لما الفلوس ترجع، اختار فلوس داخلة ونفس الفئة. اعمل مطالبة بس لو عايز تتابع مبلغ محدد ليك.',
+    'Show optional matches': 'عرض المطابقات الاختيارية',
+    'Dismissed reminders': 'التذكيرات المخفية',
+    'Dismissing a reminder only hides it from To do.': 'إخفاء التذكير بيشيله من قائمة المهام بس.',
     'Spent {date}': 'اتصرفت {date}',
     'Received {date}': 'وصلت {date}',
     'The PC could not finish the hand-back file. Close other copies of Lightning, check free space and retry.': 'الكمبيوتر مقدرش يجهز ملف الإرجاع. اقفل النسخ التانية من Lightning واتأكد من المساحة وجرب تاني.',

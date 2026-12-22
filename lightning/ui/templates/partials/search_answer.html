@@ -4,6 +4,6 @@
   <p class="muted small">{{ answer.name }} · {{ answer.period }}</p>
   <p class="search-answer-total num">{{ answer.total|money(False, 0) }}</p>
   <p class="small">{{ answer.before_label }} <span class="num">{{ answer.before|money(False, 0) }}</span> · {% if answer.count == 1 %}{{ '1 payment'|tr(locale) }}{% else %}{{ '{n} payments'|tr(locale, n=answer.count) }}{% endif %}</p>
-  {% if answer.rows %}<ul class="search-answer-rows">{% for row in answer.rows %}<li><span>{{ row.counterparty or row.description }} <small class="muted">{{ row.date }}</small></span><span class="num">{{ row.amount|abs|money(False, 0) }}</span></li>{% endfor %}</ul>{% endif %}
+  {% if answer.rows %}<ul class="search-answer-rows">{% for row in answer.rows %}<li><span><a href="/transactions/{{ row.id }}">{{ row.counterparty or row.description or ("Payment"|tr(locale)) }}</a> <small class="muted">{{ row.date }}</small></span><span class="num">{{ row.amount|abs|money(False, 0) }}</span></li>{% endfor %}</ul>{% endif %}
   <a class="btn" href="{{ answer.href }}">{{ 'Open in Transactions'|tr(locale) }}</a>
 </div>{% endif %}

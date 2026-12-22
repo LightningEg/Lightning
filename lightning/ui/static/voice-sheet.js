@@ -25,7 +25,7 @@
     const micLabel = mic.textContent;
     const choices = box.querySelector("[data-voice-choices]");
     const prompt = status.textContent;
-    const lang = box.querySelector("select");
+    const lang = form.querySelector("[data-voice-language]");
     const discard = document.createElement("button");
     discard.type = "button";
     discard.className = "phone-chip";
@@ -89,12 +89,12 @@
           download: say(`${spoken()} speech isn’t on this phone yet.`, `الكلام ب${spoken()} لسه مش على الموبايل ده.`),
           downloading: say(`Android is still downloading ${spoken()} speech. Try again in a few minutes.`, `أندرويد لسه بينزّل ${spoken()}. جرّب كمان كام دقيقة.`),
           service: say("The phone’s speech service stopped. Tap to try again.", "خدمة الصوت على الموبايل وقفت. اضغط وجرّب تاني."),
-          unavailable: say("On-device speech isn’t available. Check Android speech settings or type the expense.", "التعرّف على الصوت مش متاح. راجع إعدادات الصوت أو اكتب المصروف."),
+          unavailable: say("On-device speech isn’t available. Check Android speech settings or use the keypad.", "التعرّف على الصوت مش متاح. راجع إعدادات الصوت أو استخدم لوحة الأرقام."),
           audio: say("Check that microphone access is on and close other recording apps.", "اتأكد إن الميكروفون شغّال واقفل أي تطبيق تاني بيسجّل."),
           busy: say("Speech recognition is busy. Try again in a moment.", "التعرّف على الصوت مشغول. جرّب كمان شوية."),
-          timeout: say("Voice input timed out. Tap to retry or type the expense.", "انتهى وقت التسجيل. جرّب تاني أو اكتب المصروف."),
-          permission: say("Allow microphone access in Android settings, or type the expense.", "اسمح باستخدام الميكروفون من إعدادات أندرويد أو اكتب المصروف."),
-          language: say(`This phone can’t understand ${spoken()} offline. Choose another language or type.`, `الموبايل ده مش بيفهم ${spoken()} من غير إنترنت. اختار لغة تانية أو اكتب المصروف.`)
+          timeout: say("Voice input timed out. Tap to retry or use the keypad.", "انتهى وقت التسجيل. جرّب تاني أو استخدم لوحة الأرقام."),
+          permission: say("Allow microphone access in Android settings, or use the keypad.", "اسمح باستخدام الميكروفون من إعدادات أندرويد أو استخدم لوحة الأرقام."),
+          language: say(`This phone can’t understand ${spoken()} offline. Choose another language or type.`, `الموبايل ده مش بيفهم ${spoken()} من غير إنترنت. اختار لغة تانية أو استخدم لوحة الأرقام.`)
         };
         missed = !errors[reason];
         status.textContent = errors[reason] || (follow ? say("Didn’t catch that. Try again or type.", "مسِمعتكش. جرّب تاني أو اكتب.")

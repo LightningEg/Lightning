@@ -45,6 +45,7 @@ def test_scoped_account_category_owner_counterparty_and_instrument_fields(c, set
                     else:
                         details.locator(':scope > summary').click()
                 if phone and selector == 'select[name=category_id]':
+                    page.locator('[data-category-summary]').click()
                     page.locator('[data-chip-other]').click()
                 input_ = select.locator('..').locator('input[role=combobox]')
                 input_.fill(query)

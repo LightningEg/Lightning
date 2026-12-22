@@ -50,7 +50,7 @@
   {% call sheet('Saved for you'|tr(locale), row, 'phone-txn-line', id='saved') %}
   {% for m in saved %}<div class="sms-unread">
     <p><a href="/t/{{ m.ref }}">{{ m.who or m.account }}</a> · <b>{{ m.amount|money }}</b></p><small class="muted">{{ m.account }} · {{ m.date }}{% if m.linked %} · {{ "linked to your entry"|tr(locale) }}{% endif %}</small>
-    <div class="sms-unread-actions">{% if m.receipt_id %}<a class="btn small" href="/reimbursements?receipt_id={{ m.receipt_id }}#claims-title">{{ "Match reimbursement"|tr(locale) }}</a>{% endif %}<form method="post" action="/sms/undo"><input type="hidden" name="return_to" value="/sms"><input type="hidden" name="ref" value="{{ m.ref }}"><button class="btn" type="submit">{{ "Undo"|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form></div>
+    <div class="sms-unread-actions">{% if m.receipt_id %}<a class="btn small" href="/reimbursements?receipt_id={{ m.receipt_id }}#claims-waiting">{{ "Match reimbursement"|tr(locale) }}</a>{% endif %}<form method="post" action="/sms/undo"><input type="hidden" name="return_to" value="/sms"><input type="hidden" name="ref" value="{{ m.ref }}"><button class="btn" type="submit">{{ "Undo"|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form></div>
   </div>{% endfor %}
   {% endcall %}
   {% endif %}

@@ -109,6 +109,8 @@ def test_weekly_rule_offers_need_repeated_same_corrections(c, setup):
     offers = WeeklyReview(c).rule_offers()
     offer = next(item for item in offers if item["name"] == "Waterworks")
     assert offer["count"] == 3 and offer["category"] == c.categories.get(utilities).name
+    c.transactions.update_money(ids[0], "2026-12-10", accounts["cib"].id, "30", utilities, counterparty="Other shop")
+    assert not any(item["name"] == "Waterworks" for item in WeeklyReview(c).rule_offers())
 
 
 def test_rule_past_preview_applies_only_selected_rows_and_rejects_stale_fingerprint(c, setup):
@@ -244,3 +246,17 @@ def test_rule_offer_query_count_is_bounded_with_many_corrections(c, setup):
     assert len(offers) == 1
     assert all(offer['count'] == 90 for offer in offers)
     assert len(selects) <= 10, f'{len(selects)} SELECTs for 90 corrections'
+
+
+def test_existing_incoming_rule_covers_weekly_corrections(c, setup):
+    accounts, cats = setup
+    bank = accounts["cib"].id
+    salary = cats["EXP.WORK.SALARY"].id
+    for day in ("10", "11", "12"):
+        txn = c.transactions.record_inflow(f"2026-10-{day}", bank, "500", cats["EXP.PERSONAL.FOOD"].id,
+                                            counterparty="Payroll")
+        c.transactions.update_money(txn.id, txn.date, bank, "500", salary, counterparty="Payroll")
+    assert len(WeeklyReview(c).rule_offers()) == 1
+    c.rules.save({"counterparty": "Payroll", "counterparty_op": "is", "account_id": str(bank),
+                  "direction": "in", "category_id": str(salary)})
+    assert WeeklyReview(c).rule_offers() == []

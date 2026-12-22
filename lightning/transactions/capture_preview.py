@@ -3,8 +3,6 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from lightning.core.dates import parse_date
 from lightning.core.money import fmt, to_decimal
-from lightning.core.refs import DocType
-from lightning.transactions.domain import TxnFilter
 
 
 def preview(c, fields) -> dict:
@@ -23,14 +21,7 @@ def preview(c, fields) -> dict:
     payee = fields.get("payee", "").strip().casefold()
     result = {}
     if payee:
-        query = TxnFilter(account_id=account.id, date_from=day, date_to=day, types=[DocType.OUT])
-        while True:
-            rows, total = c.transactions.find(query)
-            result["duplicate"] = any(r.counterparty.strip().casefold() == payee and abs(r.amount) == amount
-                                      for r in rows)
-            query.offset += len(rows)
-            if result["duplicate"] or not rows or query.offset >= total:
-                break
+        result["duplicate"] = c.transactions.repo.has_expense(account.id, day, payee, amount)
     if account.currency == c.base_currency and fields.get("category"):
         plan = c.budgets.plan_left(int(fields["category"]), day[:7], schedule=c.schedules.view())
         if plan and plan["left"] is not None:

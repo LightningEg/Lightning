@@ -685,6 +685,7 @@ class PlanningService:
             next_date = date(year, month, min(due_day, calendar.monthrange(year, month)[1]))
             tolerance = max(10, int((deviation * 100).to_integral_value(rounding=ROUND_CEILING)))
             out.append({"counterparty_id": party, "name": latest["counterparty"],
+                        "anchor": f"recurring-{party}-{effect}-{_account}-{category_id}",
                         "kind": "INCOME" if effect == "INFLOW" else "SUBSCRIPTION" if fixed else "BILL",
                         "amount": Decimal(typical).quantize(Decimal("0.01")), "currency": latest["currency"],
                         "day": due_day, "months": len(months), "start_date": next_date.isoformat(),

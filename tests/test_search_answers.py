@@ -61,7 +61,7 @@ def test_pc_and_phone_list_the_same_first_payments(sample):
     pc = re.findall(r'<a class="recent-row" href="/transactions/(\d+)"', page)[:5]
     phone = [str(row.txn_id) for row in phone_results(sample, "food")["payments"][:5]]
     assert pc and pc == phone
-    assert page.index("search-group") < page.index('href="/transactions/' + pc[0])
+    assert page.index("search-group") < page.index('<a class="recent-row" href="/transactions/' + pc[0])
 
 
 def test_an_account_answers_its_money_out(sample):
@@ -132,3 +132,21 @@ def test_search_window_keeps_register_order_and_both_sides_of_transfers(sample):
     expected = [r for r in reversed(c.reporting._rows(baseline, None)) if r.txn_id in sparse]
     assert c.reporting.rows_for_transactions(sparse) == expected
     assert len([r for r in expected if r.txn_id == transfer]) == 2
+
+
+def test_answer_finds_large_older_payment_beyond_first_500_and_only_counts_its_share(c, setup):
+    from datetime import date
+    from lightning.core.memo import request_cache
+
+    accounts, cats = setup
+    bank, food = accounts["cib"].id, cats["EXP.PERSONAL.FOOD"].id
+    with c.db.transaction():
+        first = c.transactions.record_outflow("2026-09-01", bank, "900", food, notes="#trip", counterparty="Cafe")
+        c.transactions.update_expense_split(first.id, [(food, "700"), (cats["EXP.WORK.SOFTWARE"].id, "200")])
+        for _ in range(500):
+            c.transactions.record_outflow("2026-09-02", bank, "1", food, counterparty="Cafe")
+    with request_cache(c.db):
+        for subject, count, largest in (("food", 501, 700), ("Cafe", 501, 900), ("#trip", 1, 900)):
+            got = answer(c, f"{subject} 2026-09", date(2026, 9, 30))
+            assert got["count"] == count
+            assert got["rows"][0].id == first.id and got["rows"][0].amount == -largest

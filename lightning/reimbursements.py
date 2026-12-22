@@ -252,6 +252,26 @@ class ReimbursementService:
                 receipts.append(info)
         return receipts
 
+    def category_recoveries(self, on: date) -> list[dict]:
+        """Actual owned cash by expense category. Claims never change these posted totals."""
+        rows = self.db.all("""
+            SELECT le.category_id, c.active, MAX(le.date) AS latest,
+                   SUM(CASE WHEN le.amount_base_e6 < 0 THEN -le.amount_base_e6 ELSE 0 END) AS paid,
+                   SUM(CASE WHEN le.amount_base_e6 > 0 THEN le.amount_base_e6 ELSE 0 END) AS returned
+            FROM ledger_entries le JOIN transactions t ON t.id = le.transaction_id
+            JOIN categories c ON c.id = le.category_id
+            JOIN financial_assets a ON a.id = le.asset_id
+            WHERE t.status = 'POSTED' AND le.date <= ? AND le.owner_id IS NULL AND a.is_cash = 1
+              AND le.effect IN ('INFLOW', 'OUTFLOW') AND c.movement = 'OUTFLOW' AND c.is_system = 0
+              AND c.code != 'EXP.SYSTEM.CUSTODY'
+            GROUP BY le.category_id
+            HAVING returned > 0 OR c.scope = 'WORK' OR c.default_reimbursable = 1
+            ORDER BY latest DESC, le.category_id
+        """, (on.isoformat(),))
+        return [{"category_id": row["category_id"], "active": bool(row["active"]), "paid": from_e6(row["paid"]),
+                 "returned": from_e6(row["returned"]), "net": from_e6(row["paid"] - row["returned"])}
+                for row in rows]
+
     def suggested_pairs(self, as_of: date | None = None, *, claims: list[dict] | None = None) -> list[dict]:
         """Reviewable same-category pairs, never automatic settlements or ledger changes.
 
