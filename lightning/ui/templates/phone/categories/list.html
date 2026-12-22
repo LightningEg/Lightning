@@ -2,6 +2,7 @@
    recurring or one-off, Save, Archive, Delete). Posts the same row form as the PC table, without script. #}
 {% extends "base.html" %}
 {% from "phone/partials/sheet.html" import sheet with context %}
+{% from "partials/rows.html" import row_icon, name_icon with context %}
 {% block title %}Categories{% endblock %}
 {% block heading %}<h1>{{ 'Categories'|tr(locale) }}</h1>{% endblock %}
 {% block content %}
@@ -13,7 +14,7 @@
   {% if not cat or cat.direction.value in ('OUT', 'BOTH') %}<label class="import-check"><input type="checkbox" name="one_off" value="1" {{ 'checked' if cat and cat.id in one_offs }}> {{ 'Outside the budget'|tr(locale) }} · {{ 'In cash flow, left out of the budget'|tr(locale) }}</label>{% endif %}
 {% endmacro %}
 {% macro category(cat, level, children=0) %}
-  {% set row %}<span>{{ cat.name|tr(locale) }}{% if cat.id in recurring or cat.id in one_offs or children %}<small>{% if cat.id in recurring %}{{ 'Recurring'|tr(locale) }}{% elif cat.id in one_offs %}{{ 'Outside the budget'|tr(locale) }}{% endif %}{% if children %}{% if cat.id in recurring or cat.id in one_offs %} · {% endif %}{{ children }}{% endif %}</small>{% endif %}</span><b>{{ chevron() }}</b>{% endset %}
+  {% set row %}{{ name_icon(cat.id, cat.name|tr(locale)) }}<span>{{ cat.name|tr(locale) }}{% if cat.id in recurring or cat.id in one_offs or children %}<small>{% if cat.id in recurring %}{{ 'Recurring'|tr(locale) }}{% elif cat.id in one_offs %}{{ 'Outside the budget'|tr(locale) }}{% endif %}{% if children %}{% if cat.id in recurring or cat.id in one_offs %} · {% endif %}{{ children }}{% endif %}</small>{% endif %}</span><b>{{ chevron() }}</b>{% endset %}
   {% call sheet(cat.name|tr(locale), row, 'level-' ~ level) %}
   <form class="phone-form" method="post" action="/categories/{{ cat.id }}/row"><input type="hidden" name="__session" value="{{ session }}">
     {{ fields(cat, level) }}
@@ -24,7 +25,7 @@
   </form>
   {% endcall %}
 {% endmacro %}
-<div class="phone-form" role="search"><input type="search" id="category-search" placeholder="{{ 'Find a category'|tr(locale) }}" aria-label="{{ 'Find a category'|tr(locale) }}"></div>
+<div class="phone-form search-pill" role="search"><input type="search" id="category-search" placeholder="{{ 'Find a category'|tr(locale) }}" aria-label="{{ 'Find a category'|tr(locale) }}"></div>
 {% for l1, rows in table %}
 <section class="phone-section" data-group aria-labelledby="cat-{{ l1.id }}">
   <header class="phone-section-head"><h2 id="cat-{{ l1.id }}">{{ l1.name|tr(locale) }}</h2><span>{{ rows|selectattr('level', 'equalto', 2)|list|length }}</span></header>
@@ -32,7 +33,7 @@
     {% for r in rows if r.level == 2 %}{% set kids = rows|selectattr('level', 'equalto', 3)|selectattr('parent.id', 'equalto', r.category.id)|list %}
     <div data-category-name="{{ (r.category.name|tr(locale))|lower }} {{ kids|map(attribute='category.name')|join(' ')|lower }}">{{ category(r.category, 2, kids|length) }}
       {% if kids %}<div class="phone-rows is-inner">{% for d in kids %}{{ category(d.category, 3) }}{% endfor %}</div>{% endif %}</div>{% endfor %}
-    {% set row %}<span>{{ 'Add category'|tr(locale) }}</span><b>+</b>{% endset %}
+    {% set row %}{{ row_icon('plus', 'good') }}<span>{{ 'Add category'|tr(locale) }}</span><b>{{ chevron() }}</b>{% endset %}
     {% call sheet('Add category'|tr(locale), row) %}
     <form class="phone-form" method="post" action="/categories/add-row"><input type="hidden" name="__session" value="{{ session }}"><input type="hidden" name="parent_id" value="{{ l1.id }}">
       {{ fields(none, 2) }}<button class="btn primary phone-save">{{ 'Add'|tr(locale) }}</button></form>

@@ -44,7 +44,7 @@
     <div class="field"><label for="phone-name">{{ 'This phone’s name'|tr(locale) }}</label><input id="phone-name" name="phone_name" type="text" required maxlength="60" value="{{ phone_name or 'My phone' }}" autocomplete="off" enterkeyhint="done"></div>
     <button class="btn primary phone-save" type="submit">{{ 'Pair a PC'|tr(locale) }}</button>
   </form>
-  {% if not lent_to %}<p class="phone-note"><a href="/profiles/journal/setup">{{ 'Edit from your devices'|tr(locale) }}</a></p>{% endif %}
+  {% if not lent_to %}<p class="phone-note"><a href="/profiles/journal/setup">{{ 'Edit on your phone and PC'|tr(locale) }}</a></p>{% endif %}
 </section>
 {% endif %}
 {% if peers %}

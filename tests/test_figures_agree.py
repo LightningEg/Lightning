@@ -124,7 +124,7 @@ def test_the_payday_proposal_lines_add_up_to_the_cash_they_share(household):
     c, _ = household
     text = _main_text(_client(c, False), "/payday")
     lines = re.search(r"Bills protected ([\d,]+) EGP .*? ([\d,]+) EGP Emergency and goals ([\d,]+) EGP Left unassigned ([\d,]+) EGP", text)
-    available = _n(re.search(r"Cash available to assign ([\d,]+)", text).group(1))
+    available = _n(re.search(r"Cash to share out ([\d,]+)", text).group(1))
     assert abs(sum(_n(x) for x in lines.groups()) - available) <= 2
 
 

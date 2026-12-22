@@ -20,7 +20,7 @@
   });
   /* An address that names a sheet opens it (Home's Undo goes to From SMS, Saved for you). */
   if (/^#[\w-]+$/.test(location.hash)) {
-    const named = document.querySelector(`details.phone-sheet-row${location.hash}`);
+    const named = document.querySelector(`details:is(.phone-sheet-row, .claim-row)${location.hash}`);
     if (named) named.open = true;
   }
 

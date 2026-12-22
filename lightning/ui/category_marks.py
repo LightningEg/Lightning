@@ -56,3 +56,14 @@ MARKS: dict[str, str] = {
 def mark(code: str) -> str:
     """The category's mark, or "" for a category a person made (its row keeps the arrow)."""
     return MARKS.get(code or "", "")
+
+
+INCOME = frozenset({"EXP.PERSONAL.GIFTS_RECEIVED", "EXP.PERSONAL.OTHER_INCOME", "EXP.WORK.SALARY", "EXP.WORK.BONUS",
+                    "EXP.WORK.BUSINESS", "INC.UNACCOUNTED", "EXP.INVEST.INTEREST", "EXP.INVEST.DIVIDEND", "EXP.INVEST.RENT"})
+NEUTRAL = frozenset({"EXP.SYSTEM.CUSTODY", "EXP.SYSTEM.TRANSFERS", "EXP.SYSTEM.CAPITAL", "EXP.SYSTEM.ADJUSTMENT"})
+
+
+def tone(code: str) -> str:
+    """The colour a category's icon wears in a list that has no amount (IV-11AM2, A03): good for money that comes in,
+    bad for money that goes out, info for money that only changes place."""
+    return "good" if code in INCOME else "info" if code in NEUTRAL else "bad"

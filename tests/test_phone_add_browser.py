@@ -308,9 +308,15 @@ def test_phone_review_and_category_return(phone, c):
             page.locator(".todo-hidden").wait_for(state="detached")   # no eval: the page's own policy refuses it
             page.locator(".todo-item").first.wait_for()
         if url == "/reimbursements":
-            page.locator(".optional-pairs summary").tap()
-            page.locator(".claim-pair").first.wait_for()
+            page.locator("section[aria-labelledby=suggested-pairs] .row-act").first.wait_for()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), url
+    claim = next(x["id"] for x in c.reimbursements.list_claims())
+    page.goto(host.origin + "/todo")
+    page.goto(host.origin + f"/reimbursements#claim-{claim}")                  # a link to one claim opens that claim
+    page.locator(f"#claim-{claim}[open] .claim-body").wait_for()
+    page.set_viewport_size({"width": 320, "height": 640})
+    name = page.locator("section[aria-labelledby=recovery-totals] .phone-row > span:not(.row-ic)").first
+    assert name.bounding_box()["width"] >= 100                                 # the button leaves the name its room
     page.locator(f'.recovery-add[href*="category_id={category.id}&"]').tap()
     page.wait_for_selector("#popup-amount")
     assert page.locator("#popup-amount").input_value() == ""

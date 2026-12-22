@@ -85,7 +85,7 @@ def test_every_ending_is_asked_in_one_form_with_its_likely_account_chosen(c, set
     picked = [s for s in SAMPLES["samples"] if s["bank"] == "NBE"]
     c.sms_imports.read([(s["sender"], s["text"], datetime.fromisoformat(s["received"])) for s in picked])
     page = client.get("/sms").text
-    assert page.count('action="/sms/assign"') == 1 and page.count("btn primary") == 2  # Review N, and Read them
+    assert page.count('action="/sms/assign"') == 1 and page.count("btn primary") == 2  # Review N, and Read the messages
     assert "Save and review" in page  # an ending with no likely account: the button promises no count
     assert all(g["guess"] is None for g in [g | {"guess": c.sms_imports.guess(g["ending"], g["banks"])}
                                             for g in c.sms_imports.waiting()])  # NBE messages, only a CIB account

@@ -532,7 +532,7 @@ def currencies(totals: dict, *, start: str, end: str) -> list[dict]:
 
 # ── Fund your payday plan (IV-12Q1) ───────────────────────────────────────────────────────────────────────────
 def payday(allocation: dict) -> tuple[dict, dict | None]:
-    """The Lead (Cash available to assign, against what stays unassigned) and the bar that splits it in four."""
+    """The Lead (Cash to share out, against what stays unassigned) and the bar that splits it in four."""
     pr = allocation["proposal"]
     available, left = pr["available_before"], pr["unassigned"]
     if available is None:

@@ -1,0 +1,32 @@
+{# IV-11AM (owner, 2026-12-22): a list is never bare text. Each row leads with a round icon in a colour by meaning
+   (A03: good, bad, warn, info, plain). Phone and PC share it. import with context. #}
+{% set MARKS = {
+  'bill': 'M4 2v20l3-2 3 2 3-2 3 2 3-2V2l-3 2-3-2-3 2-3-2-3 2zM8 8h8M8 12h8', 'loan': 'M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18',
+  'repeat': 'M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3', 'in': 'M12 19V5M6 11l6-6 6 6', 'out': 'M12 5v14M6 13l6 6 6-6',
+  'calendar': 'M4 5h16v16H4zM4 10h16M9 3v4M15 3v4', 'file': 'M6 2h8l5 5v15H6zM14 2v6h5', 'upload': 'M12 16V4M7 9l5-5 5 5M4 20h16',
+  'message': 'M4 4h16v12H9l-5 4z', 'check': 'M5 12l5 5L20 7', 'plus': 'M12 5v14M5 12h14', 'question': 'M9 9a3 3 0 1 1 4 2.8c-.7.3-1 .9-1 1.7M12 17h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
+  'people': 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 7M22 21a7 7 0 0 0-4-6', 'trash': 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14',
+  'shield': 'M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z', 'swap': 'M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4', 'price': 'M3 12V4h8l10 10-8 8zM7.5 8h.01',
+  'clock': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2', 'invest': 'M4 17l6-6 4 4 6-7M14 8h6v6', 'spark': 'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z',
+  'cash': 'M2 6h20v12H2zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM6 12h.01M18 12h.01', 'edit': 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', 'pie': 'M12 3a9 9 0 1 0 9 9h-9z' } %}
+{% macro path_icon(d) -%}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ d }}"/></svg>{%- endmacro %}
+{% macro mark(name) -%}{{ path_icon(MARKS[name]) }}{%- endmacro %}
+{% macro row_icon(name, tone='info') -%}<span class="row-ic is-{{ tone }}" aria-hidden="true">{{ mark(name) }}</span>{%- endmacro %}
+{# A name's icon: its category's mark in the in or out colour; with no category, its first letter. #}
+{% macro name_icon(category_id, name='') -%}
+{%- set d = category_mark(category_id) -%}
+<span class="row-ic {{ 'is-' ~ category_tone(category_id) if d else 'is-plain is-letter' }}" aria-hidden="true">{% if d %}{{ path_icon(d) }}{% else %}{{ (name or '?')|trim|first|upper }}{% endif %}</span>
+{%- endmacro %}
+{# A section's header: a white tile, the title, one short line under it. #}
+{% macro section_head(id, title, sub='', icon='') -%}
+<header class="phone-section-head">{% if icon %}<span class="phone-head-tile" aria-hidden="true">{{ mark(icon) }}</span>{% endif %}<span class="phone-head-text"><h2 id="{{ id }}">{{ title }}</h2>{% if sub %}<small>{{ sub }}</small>{% endif %}</span></header>
+{%- endmacro %}
+{# A page with nothing on it yet says what will be here (never one grey line on an empty page). #}
+{% macro empty_page(icon, line, sentence='') -%}
+<section class="phone-section empty-page">{{ row_icon(icon, 'plain') }}<h2>{{ line }}</h2>{% if sentence %}<p>{{ sentence }}</p>{% endif %}</section>
+{%- endmacro %}
+{# One place to give a file: a dashed box to tap, what it takes, then the chosen name. The button under it wakes once a
+   file is chosen (`required`, and :invalid in style.css), so nothing can be sent empty. #}
+{% macro file_drop(id, name, accept, title, hint, multiple=False) -%}
+<div class="field phone-file-field file-drop"><label class="file-drop-box" for="{{ id }}">{{ row_icon('upload') }}<b>{{ title }}</b><small>{{ hint }}</small></label><input id="{{ id }}" class="sr-only" type="file" name="{{ name }}" accept="{{ accept }}"{{ ' multiple' if multiple }} required data-file-pick><small class="phone-note" data-file-name>{{ 'No file chosen'|tr(locale) }}</small></div>
+{%- endmacro %}

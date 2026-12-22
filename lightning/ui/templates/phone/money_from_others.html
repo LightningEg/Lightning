@@ -3,28 +3,28 @@
 {% extends "base.html" %}
 {% from "phone/partials/sheet.html" import sheet with context %}
 {% from "phone/partials/hero.html" import hero with context %}
+{% from "partials/rows.html" import row_icon, name_icon with context %}
 {% block title %}{{ fig.held_for_others.label }}{% endblock %}
 {% block heading %}<h1>{{ fig.held_for_others.label }}</h1>{% endblock %}
 {# IV-11Z (r57 F1): a Money page however it opens: Back to where it came from (else Money), never the PC's Accounts tabs. #}
 {% block phone_back %}{% if back %}{{ super() }}{% else %}<a class="phone-back" href="/money"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Money'|tr(locale) }}</span></a><span class="phone-appbar-title">{{ fig.held_for_others.label }}</span>{% endif %}{% endblock %}
 {% block section_tabs %}{% endblock %}
 {% block content %}
-{{ hero('Total'|tr(locale), held_total|round(0), '') }}
-<section class="phone-section" aria-labelledby="mfo-cash"><header class="phone-section-head"><h2 id="mfo-cash">{{ 'Cash'|tr(locale) }}</h2></header>
-  {% if owners %}<div class="phone-rows">{% for row in owners %}
-    {% set r %}<span>{{ row.owner }}<small>{{ row.account_name }}</small></span><b><bdi class="fig">{{ row.amount|money }}</bdi></b>{% endset %}
-    {% if row.owner_id %}{% call sheet(row.owner, r) %}{% set q = 'owner_id=' ~ row.owner_id ~ '&counterparty=' ~ row.owner|urlencode ~ '&return_to=%2Fmoney-from-others' %}
-      {% if row.amount > 0 %}<a class="btn primary phone-save" data-popup-open href="/accounts/{{ row.account_id }}/transaction/new?kind=out&amp;amount={{ '%.2f'|format(row.amount) }}&amp;notes={{ 'Given back'|tr(locale)|urlencode }}&amp;{{ q }}">{{ 'Give back'|tr(locale) }}</a>
-      <a class="btn phone-save" data-popup-open href="/accounts/{{ row.account_id }}/transaction/new?kind=out&amp;{{ q }}">{{ 'Spend for them'|tr(locale) }}</a>{% endif %}
-      <a class="btn phone-save" data-popup-open href="/accounts/{{ row.account_id }}/transaction/new?kind=in&amp;notes={{ 'Received to hold'|tr(locale)|urlencode }}&amp;{{ q }}">{{ 'Receive more'|tr(locale) }}</a>
-    {% endcall %}{% else %}<div class="phone-row">{{ r }}</div>{% endif %}{% endfor %}</div>
-  {% else %}{% from "partials/facts.html" import fact_row, empty_card, good_line with context %}{{ empty_card('people', "No cash is held for others."|tr(locale)) }}{% endif %}
+{{ hero('You are holding'|tr(locale), held_total|round(0), '') }}
+{# IV-11AM2: a person is a card, what you can do for them on it, so nothing hides behind a tap. #}
+{% for row in owners %}<section class="phone-section" aria-label="{{ row.owner }}">
+  <div class="phone-row">{{ name_icon(none, row.owner) }}<span>{{ row.owner }}<small>{{ 'In {account}'|tr(locale, account=row.account_name) }}</small></span><b><bdi class="fig">{{ row.amount|money }}</bdi></b></div>
+  {% if row.owner_id %}{% set q = 'owner_id=' ~ row.owner_id ~ '&counterparty=' ~ row.owner|urlencode ~ '&return_to=%2Fmoney-from-others' %}<div class="row-acts">
+    {% if row.amount > 0 %}<a class="btn primary" data-popup-open href="/accounts/{{ row.account_id }}/transaction/new?kind=out&amp;amount={{ '%.2f'|format(row.amount) }}&amp;notes={{ 'Given back'|tr(locale)|urlencode }}&amp;{{ q }}">{{ 'Give back'|tr(locale) }}</a>
+    <a class="btn" data-popup-open href="/accounts/{{ row.account_id }}/transaction/new?kind=out&amp;{{ q }}">{{ 'Spend for them'|tr(locale) }}</a>{% endif %}
+    <a class="btn" data-popup-open href="/accounts/{{ row.account_id }}/transaction/new?kind=in&amp;notes={{ 'Received to hold'|tr(locale)|urlencode }}&amp;{{ q }}">{{ 'Receive more'|tr(locale) }}</a></div>{% endif %}
 </section>
+{% else %}<section class="phone-section">{% from "partials/facts.html" import fact_row, empty_card, good_line with context %}{{ empty_card('people', "No cash is held for others."|tr(locale)) }}</section>{% endfor %}
 {% if investments %}<section class="phone-section" aria-labelledby="mfo-inv"><header class="phone-section-head"><h2 id="mfo-inv">{{ 'Investments'|tr(locale) }}</h2></header>
-  <div class="phone-rows">{% for row in investments %}<div class="phone-row"><span>{{ row.asset_name }}<small>{{ row.owner }} · {{ row.account_name }} · <span>{{ row.units|units_of(row.unit) }}</span></small></span><b><bdi class="fig">{{ row.value|money if row.value is not none else '—' }}</bdi></b></div>{% endfor %}</div></section>
+  <div class="phone-rows">{% for row in investments %}<div class="phone-row">{{ row_icon('invest') }}<span>{{ row.asset_name }}<small>{{ row.owner }} · {{ row.account_name }} · <span>{{ row.units|units_of(row.unit) }}</span></small></span><b><bdi class="fig">{{ row.value|money if row.value is not none else '—' }}</bdi></b></div>{% endfor %}</div></section>
 {% endif %}
 <div class="phone-rows phone-section">
-  {% set r %}<span>{{ "Hold money for someone"|tr(locale) }}</span><b>+</b>{% endset %}
+  {% set r %}{{ row_icon('plus', 'good') }}<span>{{ "Hold money for someone"|tr(locale) }}<small>{{ 'It stays out of what you own'|tr(locale) }}</small></span><b>{{ chevron() }}</b>{% endset %}
   {% call sheet('Hold money for someone'|tr(locale), r) %}<form method="post" action="/money-from-others" class="phone-form" id="hold-money">
     <label>{{ 'Held for'|tr(locale) }}<input name="owner" list="hold-people" required autocomplete="off" placeholder="{{ 'Type and pick a saved person'|tr(locale) }}"><datalist id="hold-people">{% for party in counterparties %}<option value="{{ party.name }}">{% endfor %}</datalist></label>
     <label>{{ 'Account'|tr(locale) }}<select name="account_id">{% for account in accounts if account.account_type.value in ('BANK','CASH') %}<option value="{{ account.id }}">{{ account.name }}</option>{% endfor %}</select></label>
@@ -32,10 +32,10 @@
     <label>{{ 'Date'|tr(locale) }}<input name="date" type="date" value="{{ today_iso }}"></label>
     <label>{{ 'Notes'|tr(locale) }}<input name="notes"></label>
     <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><button class="btn primary phone-save" type="submit">{{ 'Hold money'|tr(locale) }}</button></form>{% endcall %}
-  {% set r %}<span>{{ "History"|tr(locale) }}</span><b>{{ entries|length }} {{ chevron() }}</b>{% endset %}
+  {% set r %}{{ row_icon('clock', 'plain') }}<span>{{ "History"|tr(locale) }}<small>{{ ('1 entry' if entries|length == 1 else '{n} entries')|tr(locale, n=entries|length) }}</small></span><b>{{ chevron() }}</b>{% endset %}
   {% call sheet('History'|tr(locale), r) %}<div class="phone-rows">{% for row in entries %}<div class="phone-row"><span>{{ row.owner }}<small>{{ row.date }} · {{ row.account_name }}{% if row.notes %} · {{ row.notes }}{% endif %}</small></span><b class="{{ row.amount|tone }}"><bdi class="fig">{{ row.amount|money(True) }} {{ row.currency }}</bdi></b></div>{% else %}<p class="phone-note">{{ "No entries yet."|tr(locale) }}</p>{% endfor %}</div>{% endcall %}
   {# IV-11Z (r57 F1): the investment history shows once there is one; a row of 0 said nothing. #}
-  {% if investment_entries %}{% set r %}<span>{{ "Investment ownership history"|tr(locale) }}</span><b>{{ investment_entries|length }} {{ chevron() }}</b>{% endset %}
+  {% if investment_entries %}{% set r %}{{ row_icon('invest', 'plain') }}<span>{{ "Investment ownership history"|tr(locale) }}<small>{{ ('1 entry' if investment_entries|length == 1 else '{n} entries')|tr(locale, n=investment_entries|length) }}</small></span><b>{{ chevron() }}</b>{% endset %}
   {% call sheet('Investment ownership history'|tr(locale), r) %}<div class="phone-rows">{% for row in investment_entries %}<div class="phone-row"><span>{{ row.asset_name }}<small>{{ row.date }} · {{ row.owner }} · {{ row.account_name }} · <bdi dir="ltr">{{ row.ref }}</bdi></small></span><b><bdi class="fig">{{ row.units|money(True, 4) }} {{ row.unit }}</bdi></b></div>{% else %}<p class="phone-note">{{ "No investment ownership changes yet."|tr(locale) }}</p>{% endfor %}</div>{% endcall %}{% endif %}
 </div>
 {% endblock %}

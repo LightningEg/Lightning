@@ -23,6 +23,7 @@ def _context(request: Request, error: str = "", values: dict | None = None):
                       for category_id in {pair["category_id"] for pair in (*pairs, *recoveries)}}
     for row in recoveries:
         row["category_name"] = category_names[row["category_id"]]
+        row["group"], _, row["name"] = row["category_name"].rpartition(" › ")  # a list never says "L1 › L2" (A16)
     for pair in pairs:
         pair["category_name"] = category_names[pair["category_id"]]
         pair["review_url"] = "/reimbursements?" + urlencode({

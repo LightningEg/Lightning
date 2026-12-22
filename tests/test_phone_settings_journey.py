@@ -85,4 +85,4 @@ def test_import_your_data_has_its_own_file_button(phone, c):
     html = phone.get("/exports/import?return_to=%2Fsettings").text
     if 'name="workbook"' not in html:
         pytest.skip("this profile is not empty: the workbook upload is not offered")
-    assert 'data-file-pick' in html and "Choose a file" in html and "No file chosen" in html
+    assert 'data-file-pick' in html and "Choose your workbook" in html and "No file chosen" in html
