@@ -94,7 +94,7 @@ def usual_accounts(repo, *, window: int, minimum: int, days: int) -> dict[str, i
 
 def usual_capture_categories(repo, categories, kind: str, limit: int, *, days: int, hour: int | None = None) -> list[int]:
     """The categories the Add sheet offers first as chips (3AN3): what this person files money of that kind
-    under most often in the last 180 days, then the other categories in the tree's own order until there are
+    under most often in the last 180 days, then the other categories, everyday personal ones first, until there are
     ``limit``. kind is "out" or "in"; transfers have no category. ``hour`` (local, 0-23) puts what was typed by hand in
     the same part of the day first. Ids only; the page names them."""
     if kind not in ("out", "in"):
@@ -108,7 +108,8 @@ def usual_capture_categories(repo, categories, kind: str, limit: int, *, days: i
     band = None if hour is None else ((5, 10) if 5 <= hour <= 10 else (11, 16) if 11 <= hour <= 16 else (17, 22) if 17 <= hour <= 22 else None)
     used = [int(row["category_id"]) for row in repo.category_use(movement.value, since, band)]
     chosen = [category_id for category_id in used if category_id in by_id][:limit]
-    for category in allowed:  # a thin history: the tree's own order fills the rest
+    # A thin history: a new profile is offered food and transport before investment fees or taxes.
+    for category in sorted(allowed, key=lambda c: (not c.code.startswith("EXP.PERSONAL."), c.id)):
         if len(chosen) >= limit:
             break
         if category.id not in chosen and not category.is_root:

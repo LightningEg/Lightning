@@ -216,3 +216,32 @@ def test_a_pc_address_never_opens_a_phone_sheet(inbox):
     key = sms_queue.items(c)[0]["key"]
     client = TestClient(create_app(c))
     assert client.get(f"/sms/item/{key}").url.path == "/sms" and client.get("/sms/checked").url.path == "/sms"
+
+
+def test_a_new_profile_is_offered_everyday_categories_and_the_shops_own_first(tmp_path):
+    """Seen in a first week walked by hand (2026-12-22): Talabat offered investment fees and property costs."""
+    from lightning.accounts.domain import AccountType
+    from lightning.bootstrap import build
+    c = build(tmp_path / "new.db")
+    try:
+        c.accounts.create("CIB Current", AccountType.BANK, "2026-01-01", institution="CIB")
+        _read(c, "TALABAT CAIRO", "420.00", ending="7351")
+        _read(c, "KIOSK NOUR", "35.00", ending="7351")
+        found = {item["who"]: item for item in sms_queue.items(c)}
+        codes = {cat.id: cat.code for cat in c.categories.pickable()}
+        for who, item in found.items():
+            sheet = sms_queue.sheet(c, list(found.values()), item)
+            chips = [codes[chip["id"]] for chip in sheet["chips"]]
+            assert len(chips) == sms_queue.USUAL and all(code.startswith("EXP.PERSONAL.") for code in chips), (who, chips)
+            assert not sheet["picked"]["category"]                       # offered first, never chosen for the person
+        talabat = sms_queue.sheet(c, list(found.values()), next(i for who, i in found.items() if "TALABAT" in who.upper()))
+        assert codes[talabat["chips"][0]["id"]] == "EXP.PERSONAL.DINING"
+    finally:
+        c.db.close()
+
+
+def test_a_shops_name_ends_before_the_banks_words_about_the_card(c, setup):  # noqa: F811
+    from lightning.sms_imports import parse_sms
+    found = parse_sms("HSBC: EGP 310.00 spent at SPINNEYS with your card ending 1188 on 06/12/2026.",
+                      received=datetime(2026, 12, 6, 12))
+    assert found.place == "SPINNEYS" and str(found.amount) == "310.00"

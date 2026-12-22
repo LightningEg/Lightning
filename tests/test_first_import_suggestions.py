@@ -35,6 +35,13 @@ def test_keywords_and_false_friends(c, setup):
     assert all("_category_suggestion" not in r for r in rows[2:])
 
 
+def test_a_branch_after_the_name_is_still_the_shop_but_another_service_is_not(c, setup):
+    _, _, rows = stage(c, setup, ["CARREFOUR MAADI", "POS PURCHASE TALABAT CAIRO", "Vodafone Cash", "UBER EATS", "Total Kitchen"])
+    codes = {cat.id: cat.code for cat in c.categories.pickable()}
+    assert [codes[r["_category_suggestion"]["id"]] for r in rows[:2]] == ["EXP.PERSONAL.FOOD", "EXP.PERSONAL.DINING"]
+    assert all("_category_suggestion" not in r for r in rows[2:]) and not any(r["_ready"] for r in rows)
+
+
 def test_personal_evidence_before_dictionary(c, setup):
     a, cats = setup
     food = cats["EXP.PERSONAL.FOOD"].id
