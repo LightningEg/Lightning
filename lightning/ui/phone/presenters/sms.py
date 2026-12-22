@@ -1,18 +1,9 @@
-"""The phone inbox shows the questions that can be answered directly on each SMS."""
-from lightning.categories.domain import Movement
+"""The phone's From SMS is one list of what still needs a person (owner, 2026-12-22): each row opens its own sheet."""
+from lightning.core.dates import today
+from lightning.ui import sms_queue
 
 
 def present(request, c, context):
-    extra = {"sms_counts": c.sms_imports.review_counts()}
-    if not context["batches"]:
-        return extra
-    items = []
-    similar = {}
-    for batch in context["batches"]:
-        for row in c.bank_imports.preview(batch["batch_id"])[1]:
-            if row["_status"] == "REVIEW":
-                items.append((batch, row))
-                if row["_quick_purchase"]:
-                    similar.setdefault(row["_sms_category_key"], []).append(row)
-    return dict(extra, sms_items=items, similar=similar, payees=c.counterparties.list_active(),
-                spending=[(cat.id, c.categories.display_name(cat.id)) for cat in c.categories.pickable(Movement.OUTFLOW)])
+    recent = c.sms_imports.saved_recently(today())
+    return {"items": sms_queue.items(c), "sms_counts": c.sms_imports.review_counts(),
+            "saved_count": recent or len(context["saved"]), "saved_recent": bool(recent)}

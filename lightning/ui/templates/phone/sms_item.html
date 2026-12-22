@@ -1,0 +1,57 @@
+{# One bank message's sheet on the phone (owner, 2026-12-22): the amount leads, then the one thing Lightning needs (a
+   category; the account of a card not seen before; is it an entry you already have; where a transfer went) and one
+   Primary that saves it and opens the next. Show message and Not a payment stay quiet under it. What a message asks and
+   how it is saved are lightning/ui/sms_queue.py's. #}
+{% extends "base.html" %}
+{% from "partials/macros.html" import category_options %}
+{% block title %}{{ 'From SMS'|tr(locale) }}{% endblock %}
+{% block phone_back %}<a class="phone-back" href="/sms"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'From SMS'|tr(locale) }}</span></a>{% endblock %}
+{% block heading %}{% endblock %}
+{% block content %}
+{% set row = item.row or {} %}
+{% set session %}<input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">{% endset %}
+{% macro account_chips() %}<div class="phone-cat-chips sms-chips">{% for a in accounts %}<label class="phone-chip"><input type="radio" name="account" value="{{ a.id }}" required{{ ' checked' if picked.account == a.id|string }}><bdi translate="no">{{ a.name }}</bdi></label>{% endfor %}</div>{% endmacro %}
+<section class="app-popup-content sms-sheet">
+  <h2 data-popup-title class="sms-sheet-amount{{ ' pos' if item.inflow }}">{% if item.amount is none %}{{ item.kind|tr(locale) }}{% else %}<bdi class="fig">{{ (item.amount if item.inflow else item.amount|abs)|amount_role('row', item.inflow) }}</bdi> <small>EGP</small>{% endif %}</h2>
+  <p class="phone-note">{% if item.who %}<bdi translate="no">{{ item.who }}</bdi> · {% endif %}{% if item.kind != 'Card purchase' and item.kind != 'Bank message' %}{{ item.kind|tr(locale) }} · {% endif %}<span>{{ item.date|day_label(locale) }}</span>{% if item.account %} · <bdi translate="no">{{ item.account }}</bdi>{% endif %}{% if item.foreign %} · <bdi translate="no">{{ item.foreign }}</bdi>{% endif %}</p>
+  {% if error %}<div class="flash error" role="alert">{{ error|tr(locale) }}</div>{% endif %}
+  {% if row._voided_earlier %}<p class="phone-note">{{ 'You deleted this payment before. Save it only if that was a mistake.'|tr(locale) }}</p>
+  {% elif asks == 'category' and not new and row._similarity_warning %}<p class="phone-note">{{ 'Same date and amount as a row you already have. Post it as new only if it is a second payment.'|tr(locale) }}</p>{% endif %}
+
+  {% if asks == 'link' %}
+  <form method="post" action="{{ item.href }}" data-popup-return="popup" class="phone-form">
+    <fieldset class="sms-ask"><legend>{{ 'Is this a payment you already entered?'|tr(locale) }}</legend>
+      <div class="sms-links">{% for entry in links %}<button class="btn" type="submit" name="link" value="{{ entry.id }}"><span>{% if entry.counterparty or entry.notes %}<bdi translate="no">{{ entry.counterparty or entry.notes }}</bdi>{% else %}{{ 'Entry'|tr(locale) }}{% endif %}<small>{{ entry.date|day_label(locale) }}</small></span><b class="fig">{{ entry.amount|amount_role('row') }}</b></button>{% endfor %}</div></fieldset>
+    {{ session }}
+  </form>
+  <a class="btn phone-save" href="{{ item.href }}?new=1" data-popup-open>{{ 'No, it is a new payment'|tr(locale) }}</a>
+  {% elif asks == 'enter' %}
+  <p class="sms-message" dir="auto"><bdi translate="no">{{ item.text }}</bdi></p>
+  {% if item.reason %}<p class="phone-note">{{ item.reason|tr(locale) }}</p>{% endif %}
+  <a class="btn primary phone-save" href="{{ item.enter }}" data-popup-open>{{ 'Enter it'|tr(locale) }}</a>
+  {% elif asks == 'details' %}
+  <p class="phone-note">{{ 'Only the full review can settle this one.'|tr(locale) }}</p>
+  <a class="btn primary phone-save" href="/accounts/{{ item.batch.account_id }}/import/{{ item.batch.batch_id }}">{{ 'Review details'|tr(locale) }}</a>
+  {% else %}
+  <form method="post" action="{{ item.href }}" data-popup-return="popup" class="phone-form" id="sms-item-form">
+    {% if new %}<input type="hidden" name="new" value="1">{% endif %}
+    {% if accounts %}<fieldset class="sms-ask"><legend>{% if to_account %}{{ ('Which account did this money come from?' if item.inflow else 'Which account received this transfer?')|tr(locale) }}{% elif item.card.kind == 'salary' %}{{ 'Which account is your salary paid into? Asked once.'|tr(locale) }}{% elif item.card.kind == 'wallet' %}{{ 'Which account is {name}? Asked once.'|tr(locale, name=item.card.name) }}{% else %}{{ 'Which account is card {digits}? Asked once.'|tr(locale, digits=item.card.name) }}{% endif %}</legend>{{ account_chips() }}</fieldset>{% endif %}
+    {% if asks == 'transfer' %}<p class="sms-move"><bdi translate="no">{{ row._transfer_target if item.inflow else item.account }}</bdi> → <bdi translate="no">{{ item.account if item.inflow else row._transfer_target }}</bdi></p>{% endif %}
+    {% if same_as %}<fieldset class="sms-ask"><legend>{{ 'Is it a shop you already have?'|tr(locale) }}</legend><div class="phone-cat-chips sms-chips">
+      <label class="phone-chip"><input type="radio" name="same_as" value=""{{ ' checked' if not picked.same_as }}>{{ 'No, a new one'|tr(locale) }}</label>
+      {% for name in same_as %}<label class="phone-chip"><input type="radio" name="same_as" value="{{ name }}"{{ ' checked' if picked.same_as == name }}><bdi translate="no">{{ name }}</bdi></label>{% endfor %}</div></fieldset>{% endif %}
+    {% if asks_category %}<fieldset class="sms-ask"><legend>{{ 'Category'|tr(locale) }}</legend><div class="phone-cat-chips sms-chips">
+      {% for chip in chips %}<label class="phone-chip"><input type="radio" name="category" value="{{ chip.id }}" required{{ ' checked' if picked.category == chip.id|string }}>{{ chip.label|tr(locale) }}</label>{% endfor %}
+      <label class="phone-chip"><input type="radio" name="category" value="more" required{{ ' checked' if picked.category == 'more' }}>{{ 'More'|tr(locale) }}</label></div>
+      <div class="field sms-more"><label for="sms-other-category">{{ 'Another category'|tr(locale) }}</label><select id="sms-other-category" name="other_category" data-own-picker><option value="">{{ 'Choose a category'|tr(locale) }}</option>{{ category_options(category_groups(other), picked.other_category) }}</select></div></fieldset>{% endif %}
+    <button class="btn primary phone-save" type="submit">{{ ('Save' if last else 'Save, next')|tr(locale) }}</button>
+    {{ session }}
+  </form>
+  {% endif %}
+  <div class="sms-quiet">
+    {% if asks != 'enter' and item.text %}<details><summary>{{ 'Show message'|tr(locale) }}</summary><p class="sms-message" dir="auto"><bdi translate="no">{{ item.text }}</bdi></p>{% if item.batch and asks != 'details' %}<a class="phone-quiet" href="/accounts/{{ item.batch.account_id }}/import/{{ item.batch.batch_id }}">{{ 'Review details'|tr(locale) }}</a>{% endif %}</details>{% endif %}
+    {% if asks == 'card' %}<button class="phone-quiet-button" type="submit" form="sms-item-form" name="skip" value="1" formnovalidate>{{ 'Not a payment'|tr(locale) }}</button>
+    {% else %}<form method="post" action="{{ item.href }}" data-popup-return="popup"><button class="phone-quiet-button" type="submit" name="skip" value="1">{{ 'Not a payment'|tr(locale) }}</button>{{ session }}</form>{% endif %}
+  </div>
+</section>
+{% endblock %}

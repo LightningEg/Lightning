@@ -1,0 +1,12 @@
+{# The end of From SMS's list: every message has its answer. Done closes the sheet; the page behind it reloads. #}
+{% extends "base.html" %}
+{% block title %}{{ 'All checked'|tr(locale) }}{% endblock %}
+{% block phone_back %}<a class="phone-back" href="/sms"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'From SMS'|tr(locale) }}</span></a>{% endblock %}
+{% block heading %}{% endblock %}
+{% block content %}
+<section class="app-popup-content phone-txn-sheet">
+  <h2 data-popup-title class="phone-sheet-title">{{ 'All checked'|tr(locale) }}</h2>
+  <p class="phone-note">{{ 'No bank message is waiting for you.'|tr(locale) }}</p>
+  <a class="btn primary phone-save" href="/sms" data-popup-close>{{ 'Done'|tr(locale) }}</a>
+</section>
+{% endblock %}

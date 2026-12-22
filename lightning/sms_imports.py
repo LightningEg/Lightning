@@ -477,6 +477,11 @@ class SmsImportService:
                 group["banks"].add(str(item["bank"]))
         return [dict(g, kinds=sorted(g["kinds"]), banks=sorted(g["banks"])) for g in groups.values()]
 
+    def waiting_messages(self) -> list[dict]:
+        """The same messages one by one, each with a key that names it until its account is said."""
+        return [item | {"key": hashlib.sha256("\0".join(str(item.get(part, "")) for part in (
+            "text", "when", "amount", "receipt")).encode("utf-8")).hexdigest()[:20]} for item in self._json(WAITING_KEY, [])]
+
     def choices(self) -> list:
         """The accounts an ending can be: active EGP bank accounts first, then wallets (a bank's card is never cash
         at hand, so that is left out)."""

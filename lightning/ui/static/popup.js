@@ -34,15 +34,21 @@ function initPopup() {
     const empty = () => { if (!dialog.open) content.replaceChildren(); };
     if (reopening || getComputedStyle(dialog).display === "none") content.replaceChildren();
     else setTimeout(empty, 260);
-    if (goBack && history.state?.lightningPopup) history.back();
+    const goingBack = goBack && !!history.state?.lightningPopup;
+    if (goingBack) history.back();
     else if (opener?.isConnected) opener.focus();
     window.scrollTo({ top: baseScroll, behavior: "instant" });
     if (pageStale && !reopening) {
       pageStale = false;
       // BV-12AF: a page with a part marked data-refresh takes the popup's change in place; any other page reloads.
       const reload = () => { sessionStorage.setItem("lightning-popup-scroll", String(baseScroll)); window.lightningReload(); };
-      if (document.querySelector("[data-refresh]")) window.lightningRefreshInPlace().then((done) => { if (!done) reload(); }, reload);
-      else reload();
+      const refresh = () => {
+        if (document.querySelector("[data-refresh]")) window.lightningRefreshInPlace().then((done) => { if (!done) reload(); }, reload);
+        else reload();
+      };
+      // history.back() finishes later: until then the address is still the sheet's, and a reload would open that.
+      if (goingBack) window.addEventListener("popstate", refresh, { once: true });
+      else refresh();
     }
     return true;
   };
@@ -328,7 +334,8 @@ function initPopup() {
           show(extract(doc), doc.title);
           pageStale = true;
           activePopupUrl = response.url;
-          history.pushState({ lightningPopup: true, baseUrl, baseScroll }, "", response.url);
+          // One step of history for the whole walk: Back and Done both return to the page behind, however many were saved.
+          history.replaceState({ lightningPopup: true, baseUrl, baseScroll }, "", response.url);
           return;
         }
         const next = new URL(goToResponse ? response.url : baseUrl, location.href);
