@@ -305,7 +305,8 @@ def test_phone_review_and_category_return(phone, c):
             page.locator(".todo-hidden").wait_for()
             page.locator(".todo-hidden summary").tap()
             page.locator(".todo-hidden button").first.tap()
-            page.wait_for_function("document.body && document.querySelector('.todo-item') && !document.querySelector('.todo-hidden')")
+            page.locator(".todo-hidden").wait_for(state="detached")   # no eval: the page's own policy refuses it
+            page.locator(".todo-item").first.wait_for()
         if url == "/reimbursements":
             page.locator(".optional-pairs summary").tap()
             page.locator(".claim-pair").first.wait_for()
