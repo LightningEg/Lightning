@@ -69,7 +69,6 @@ Things seen, not yet planned. One line each: date, pillar, what and where (a pag
 - **Any app can steer an open session to a page (protect, 2026-12-11, r64):** `reminder_href` is accepted from any caller (`MainActivity` safeHrefForActivity keeps it same-origin); require a per-install secret, or a non-exported alias. A market URL setting takes any scheme (`routes/investments.py`); require https.
 - **The PC's Needs you lists one missing rate three times (understand, 2026-12-22, IV-11AL):** each dollar account adds its own "Missing valuation"; the phone folds them into one line (`phone/presenters/needs_you.py`).
 - **A missing rate is called a missing price in the PC title (understand, 2026-12-22, IV-11AL):** Investments says "A price is missing" when only the dollar rate is.
-- **Money's totals leave out an account with no rate without saying so (understand, 2026-12-22, IV-11AL):** "Across 10 accounts" adds the dollar account as nothing; say "without Dollar savings".
 - **An empty certificate account still shows search and filters (polish, 2026-12-22, IV-11AL).**
 - **A payment's page keeps bare links (polish, 2026-12-22, IV-11AM):** "Change estimate date", "Claim reimbursement", "Make a recurring plan" and "Merge duplicate transactions" are plain text beside each other; rows would read better.
 - **Goals on Reserves say Edit twice (polish, 2026-12-22, IV-11AM):** each goal has one Edit by its amount and one under it.

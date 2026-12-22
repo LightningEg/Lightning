@@ -7,6 +7,7 @@
 {% from "phone/partials/sheet.html" import sheet with context %}
 {% from "phone/partials/txn.html" import txn_list with context %}
 {% from "phone/partials/todo.html" import todo_rows with context %}
+{% from "phone/partials/tip.html" import tip with context %}
 {% block title %}Home{% endblock %}
 {% block heading %}<h1>{{ 'Home'|tr(locale) }}</h1>{% endblock %}
 {% macro ring(pct, big, small, bad=False) -%}
@@ -75,7 +76,7 @@
     {% call sheet('Cash and banks'|tr(locale), rung('Cash and banks'|tr(locale), s.accounts_total, 'cash_in_accounts'), 'phone-rung is-cash') %}
       <p class="phone-sheet-sub">{{ ('Across 1 account' if s.accounts_count == 1 else 'Across {n} accounts')|tr(locale, n=s.accounts_count) }}</p>
       {% if s.accounts %}<span class="phone-share" aria-hidden="true">{% for a in s.accounts %}<i class="is-{{ loop.index }}" style="flex:{{ '%.1f'|format(a.share) }}"></i>{% endfor %}</span>
-      <div class="phone-hero-rows">{% for a in s.accounts %}<a class="phone-acct" href="{{ a.href }}"><span class="phone-acct-tile">{% if a.type %}{{ inst_tile(a.institution, kind=a.type) }}{% elif a.id %}<span class="inst-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6 4 4 6-7M14 8h6v6"/></svg></span>{% else %}<span class="inst-tile">···</span>{% endif %}<i class="is-{{ loop.index }}"></i></span><span class="phone-acct-text"><b>{{ a.name|tr(locale) if a.name == 'Other' else a.name }}</b><small>{{ a.kind|tr(locale, n=a.get('count', 0)) }}</small></span><b class="fig">{{ a.balance|money }}</b></a>{% endfor %}</div>{% endif %}
+      <div class="phone-hero-rows">{% for a in s.accounts %}{% set held = a.held is defined and a.held > 0 %}{% if held %}<div class="phone-acct has-tip">{% else %}<a class="phone-acct" href="{{ a.href }}">{% endif %}<span class="phone-acct-tile">{% if a.type %}{{ inst_tile(a.institution, kind=a.type) }}{% elif a.id %}<span class="inst-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6 4 4 6-7M14 8h6v6"/></svg></span>{% else %}<span class="inst-tile">···</span>{% endif %}<i class="is-{{ loop.index }}"></i></span><span class="phone-acct-text"><b>{% if held %}<a href="{{ a.href }}">{{ a.name }}</a> {{ tip(('{whole} is in the bank. {held} of it is held for others, so {own} is yours.' if a.type == 'BANK' else '{whole} is in this account. {held} of it is held for others, so {own} is yours.')|tr(locale, whole=a.in_account|money, held=a.held|money, own=a.balance|money)) }}{% else %}{{ a.name|tr(locale) if a.name == 'Other' else a.name }}{% endif %}</b><small>{{ a.kind|tr(locale, n=a.get('count', 0)) }}</small></span><b class="fig">{{ a.balance|money }}</b>{% if held %}</div>{% else %}</a>{% endif %}{% endfor %}</div>{% endif %}
       <a class="phone-quiet" href="/money/accounts">{{ 'Open its page'|tr(locale) }}</a>
     {% endcall %}
     {% call sheet(fig.free_cash.label, rung(fig.free_cash.label, s.free_cash, 'free_cash'), 'phone-rung is-free') %}{% if s.free_working %}{{ working_rows(s.free_working) }}{% endif %}{% endcall %}

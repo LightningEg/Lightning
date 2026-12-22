@@ -122,6 +122,12 @@ def investments(result: Decimal | None, has_holdings: bool, period_key: str, cur
 _NO_RATE = re.compile(r"^No ([A-Z]{3})/[A-Z]{3} rate")
 
 
+def missing_rate(reason: str) -> str:
+    """The currency whose rate a valuation's reason says is missing, "" when it is something else."""
+    found = _NO_RATE.match(reason)
+    return found.group(1) if found else ""
+
+
 def result_gap(missing: list[dict], period_key: str, current: bool) -> dict | None:
     """What to add before a result can be worked out, as one link and the words after it (IV-11AL2): the exchange rate
     when only that is missing, else the missing prices. ``missing`` is the investment report's own list."""

@@ -115,7 +115,7 @@ def _cash_accounts(c, position) -> tuple[tuple, Decimal, int]:
         a = r["account"]
         rows.append({"id": a.id, "name": a.name, "kind": a.type_short, "institution": a.institution or a.name,
                      "type": "CASH_AT_HAND" if a.cash_at_hand else a.account_type.value, "balance": r["value"],
-                     "href": f"/accounts/{a.id}"})
+                     "in_account": r["in_account"], "held": r["held"], "href": f"/accounts/{a.id}"})
     for item in position.counted_as_cash_items:
         value = getattr(item, "cash_value", item.value)  # a share of the holding once one is chosen (IV PR 762)
         rows.append({"id": item.account_id, "name": item.asset, "kind": label("counted_as_cash"), "institution": item.asset,

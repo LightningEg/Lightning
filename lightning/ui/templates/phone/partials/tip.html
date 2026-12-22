@@ -1,2 +1,8 @@
 {# A help "?" beside a heading or a short line: the rest of an explanation lives here, not as a paragraph on the card (owner, 2026-12-02). #}
 {% macro tip(text) %}<button type="button" class="info-tip" data-tip="{{ text }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button>{% endmacro %}
+{# A "!" beside a total that leaves accounts out for want of a rate or a price: never a sentence on the card (owner, 2026-12-22). #}
+{% macro left_out_tip(gap) %}{% if gap %}{% set names = gap.names %}
+{%- set why = ('the dollar rate is missing.' if gap.currency == 'USD' else 'the {currency} rate is missing.' if gap.currency else 'a rate or price is missing.')|tr(locale, currency=gap.currency) %}
+{%- if gap.partly %}{% set text = 'Not everything in {names} is counted yet: {why}'|tr(locale, names=names|join(', '), why=why) %}
+{%- elif names|length == 1 %}{% set text = '{names} is not counted yet: {why}'|tr(locale, names=names[0], why=why) %}
+{%- else %}{% set text = ('{a} and {b} are not counted yet: {why}' if names|length == 2 else '{a}, {b} and {n} more are not counted yet: {why}')|tr(locale, a=names[0], b=names[1], n=names|length - 2, why=why) %}{% endif %} <button type="button" class="info-tip is-warn" data-tip="{{ text }}" aria-label="{{ text }}">!</button>{% endif %}{% endmacro %}
