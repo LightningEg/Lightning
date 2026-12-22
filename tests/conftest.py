@@ -42,6 +42,22 @@ def pytest_make_collect_report(collector):
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "real_kdf: keep the shipped Argon2 costs instead of the cheap test ones")
+    if hasattr(config.option, "loadscopereorder"):
+        config.option.loadscopereorder = False  # the order below, not the number of tests, decides which file starts first
+
+
+def _starts_early(path) -> bool:
+    """Files that live a whole year or drive a real browser: minutes for a handful of tests."""
+    return "mohab" in path.name or "browser" in path.name
+
+
+def pytest_collection_modifyitems(items):
+    """With -n and --dist loadfile a file runs on one worker, in this order: slow files first, then the ones with the most
+    tests. Mohab's phone year has 7 tests, so it used to start last and the whole run waited for it (2026-12-22)."""
+    from collections import Counter
+    count = Counter(item.path for item in items)
+    year = lambda path: "mohab" not in path.name  # noqa: E731
+    items.sort(key=lambda item: (not _starts_early(item.path), year(item.path), -count[item.path], str(item.path)))
 
 
 @pytest.fixture(autouse=True)
