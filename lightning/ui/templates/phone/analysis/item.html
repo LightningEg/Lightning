@@ -13,9 +13,9 @@
   <div><dt>{{ 'Payments'|tr(locale) }}</dt><dd>{{ d.count }}</dd></div>
 </dl>
 <section class="phone-section" aria-labelledby="trend-head"><header class="phone-section-head"><h2 id="trend-head">{{ 'Month by month'|tr(locale) }}</h2></header>
-  <div class="phone-rows">{% for t in d.trend|reverse %}<div class="phone-row phone-bar-row"><span>{{ t.month }}<span class="phone-bar-track" aria-hidden="true"><i style="width:{{ t.pct }}%"></i></span></span><b><bdi class="fig">{{ t.value|money }}</bdi></b></div>{% endfor %}</div></section>
+  <div class="phone-rows">{% for t in d.trend|reverse %}<div class="phone-row phone-bar-row is-down"><span>{{ t.month }}<span class="phone-bar-track" aria-hidden="true"><i style="width:{{ t.pct }}%"></i></span></span><b><bdi class="fig">{{ t.value|money }}</bdi></b></div>{% endfor %}</div></section>
 <section class="phone-section" aria-labelledby="top-head"><header class="phone-section-head"><h2 id="top-head">{{ 'Biggest payments'|tr(locale) }}</h2></header>
   {% if not d.top %}{% from "partials/facts.html" import empty_card with context %}{{ empty_card('chart', 'No spending in the last 12 months.'|tr(locale)) }}{% else %}
-  <div class="phone-rows">{% for t in d.top %}<a class="phone-row" href="/transactions/{{ t.id }}/sheet"><span>{{ t.payee if kind != 'payee' else t.ref }}<small>{{ t.date }}</small></span><b><bdi class="fig">{{ t.value|money }}</bdi></b></a>{% endfor %}</div>{% endif %}</section>
+  <div class="phone-rows">{% for t in d.top %}<a class="phone-row" href="/transactions/{{ t.id }}/sheet"><span>{{ t.payee }}<small>{{ t.date }}</small></span><b><bdi class="fig">{{ t.value|money }}</bdi></b></a>{% endfor %}</div>{% endif %}</section>
 <a class="btn primary phone-save" href="{{ edit_href }}">{{ 'Edit all these transactions'|tr(locale) }}</a><a class="btn phone-save" href="{{ rule_href }}">{{ 'Make a rule'|tr(locale) }}</a>
 {% endblock %}

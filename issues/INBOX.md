@@ -63,3 +63,5 @@ Things seen, not yet planned. One line each: date, pillar, what and where (a pag
 - **An empty certificate account still shows search and filters (polish, 2026-12-22, IV-11AL).**
 - **A payment's page keeps bare links (polish, 2026-12-22, IV-11AM):** "Change estimate date", "Claim reimbursement", "Make a recurring plan" and "Merge duplicate transactions" are plain text beside each other; rows would read better.
 - **Goals on Reserves say Edit twice (polish, 2026-12-22, IV-11AM):** each goal has one Edit by its amount and one under it.
+- **Prices loses its field at 1024 px (everywhere, 2026-12-22, IV-12BB):** on a PC window narrower than the opening 1,200 px, `/investments/prices` runs its price field off the right, and Overview's value chart prints "Jan 2026" over "Feb" with the allocation legend past the edge.
+- **Fill this month's limit fields do not line up on the PC (polish, 2026-12-22, IV-12BB):** `/budget/fill`; and `/explain/free-cash` has a header with no title.

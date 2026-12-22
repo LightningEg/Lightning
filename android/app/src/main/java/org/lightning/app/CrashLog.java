@@ -51,13 +51,16 @@ final class CrashLog {
         File target = new File(context.getFilesDir(), FILE);
         boolean append = target.length() < KEEP;
         try (FileOutputStream out = new FileOutputStream(target, append)) {
-            String text = what + "\nLightning " + version + " · Android " + Build.VERSION.RELEASE + " (API "
-                    + Build.VERSION.SDK_INT + ") · " + Build.MANUFACTURER + " " + Build.MODEL + "\n" + "Thread: "
-                    + thread.getName() + " · " + new java.util.Date() + "\n\n" + where(error) + "\n";
-            out.write(text.getBytes(StandardCharsets.UTF_8));
+            out.write(details(thread, error, what).getBytes(StandardCharsets.UTF_8));
         } catch (Throwable ignored) {
             // nothing more can be done while the process ends
         }
+    }
+
+    static String details(Thread thread, Throwable error, String what) {
+        return what + "\nLightning " + version + " · Android " + Build.VERSION.RELEASE + " (API "
+                + Build.VERSION.SDK_INT + ") · " + Build.MANUFACTURER + " " + Build.MODEL + "\n" + "Thread: "
+                + thread.getName() + " · " + new java.util.Date() + "\n\n" + where(error) + "\n";
     }
 
     /** Where it stopped: each error's kind and its frames (Python's too, as Chaquopy adds them), never its
@@ -111,7 +114,7 @@ final class CrashLog {
         }
     }
 
-    private static void send(Activity activity, String details) {
+    static void send(Activity activity, String details) {
         Intent mail = new Intent(Intent.ACTION_SEND).setType("text/plain")
                 .putExtra(Intent.EXTRA_EMAIL, new String[]{"hello@lightningeg.com"})
                 .putExtra(Intent.EXTRA_SUBJECT, "Lightning hit a problem")

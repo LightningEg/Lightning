@@ -196,12 +196,6 @@ public final class MainActivity extends Activity {
         splash.addView(loading, bar);
         frame.addView(splash, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        TextView starting = new TextView(this);  // only if Python cannot start: what went wrong, selectable
-        starting.setPadding(48, 48, 48, 48);
-        starting.setTextColor(0xFF0D2233);
-        starting.setVisibility(View.GONE);
-        frame.addView(starting, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(frame);
         // Dark icons on the light start screen (BV-11Q), once the window has its view: before setContentView, Android
         // 16 closed the app here at every start (BT-11AE, r63: the crash Play rejected 1344 for).
@@ -209,19 +203,29 @@ public final class MainActivity extends Activity {
         CrashLog.offer(this);  // BT-11AE: if the app closed by itself last time, offer to send where it stopped
         // Notifications are asked for when the person first turns a reminder on (askForNotifications), not here.
         String files = getFilesDir().getAbsolutePath();
+        start(frame, splash, files);
+    }
+
+    /** Python on its own thread, over the start screen; if it cannot start, StartProblem's page and its "Try again". */
+    private void start(FrameLayout frame, View splash, String files) {
         new Thread(() -> {
             try {
                 String url = Python.getInstance().getModule("lightning_android").callAttr("start", files).toString();
                 runOnUiThread(() -> show(frame, url));
             } catch (Throwable error) {
-                String text = "Lightning could not start. Close it and open it again.\n\n" + Log.getStackTraceString(error);
+                Log.e("Lightning", "Python could not start", error);
+                String details = CrashLog.details(Thread.currentThread(), error, "Lightning could not start");
                 runOnUiThread(() -> {
-                    splash.setVisibility(View.GONE);
-                    starting.setVisibility(View.VISIBLE);
-                    starting.setTextSize(13);
-                    starting.setGravity(android.view.Gravity.START);
-                    starting.setText(text);
-                    starting.setTextIsSelectable(true);
+                    if (isFinishing() || isDestroyed()) return;
+                    frame.removeView(splash);
+                    View[] problem = new View[1];
+                    problem[0] = StartProblem.view(this, details, () -> {
+                        frame.removeView(problem[0]);
+                        frame.addView(splash);
+                        start(frame, splash, files);
+                    });
+                    frame.addView(problem[0], new FrameLayout.LayoutParams(
+                            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
                 });
             }
         }, "lightning-start").start();

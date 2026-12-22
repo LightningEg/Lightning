@@ -2,7 +2,7 @@
 
 On PC or Android, open **Settings → Appearance** and choose a theme. It applies immediately;
 free and unlocked themes save automatically with the current profile and return on your next launch.
-Choose **Lightning default** to switch back. A paid theme marked **try it** is a preview until unlocked.
+Choose **Original** to switch back. A paid theme marked **try it** is a preview until unlocked.
 
 For a purchased theme, get its one-time app code from your account on **lightningeg.com**.
 In **Settings → Appearance → Unlock a theme you bought**, choose the theme, paste the code and

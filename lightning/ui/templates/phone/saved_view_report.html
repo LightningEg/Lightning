@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ view.name }}{% endblock %}
-{% block heading %}<h1>{{ view.name }}</h1><p><bdi>{{ report.date_from }}</bdi> – <bdi>{{ report.date_to }}</bdi></p>{% endblock %}
+{% block heading %}<h1>{{ view.name }}</h1><p>{% if all_time %}{{ 'All time'|tr(locale) }}{% else %}<bdi>{{ report.date_from }}</bdi> – <bdi>{{ report.date_to }}</bdi>{% endif %}</p>{% endblock %}
 {% block content %}
 <section class="card phone-card"><h2>{{ 'Summary'|tr(locale) }}</h2><div class="phone-rows">
 <div class="phone-row"><span>{{ 'Transactions'|tr(locale) }}</span><b>{{ report.count }}</b></div>

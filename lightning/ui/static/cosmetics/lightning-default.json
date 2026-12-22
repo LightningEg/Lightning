@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "id": "lightning-default",
-  "name": "Lightning default",
+  "name": "Original",
   "version": 1,
   "status": "built-in-default",
   "priceCoins": null,

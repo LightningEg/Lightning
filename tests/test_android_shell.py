@@ -302,3 +302,17 @@ def test_dictation_requires_a_local_tap_and_releases_the_recognizer():
     assert '"/_voice/download".equals(target.getPath()) && request.hasGesture()' in route
     assert 'activity.voiceState(id, "listening")' in voice
     assert 'activity.voiceState(id, "processing")' in voice
+
+
+def test_a_failed_start_offers_try_again_and_keeps_the_details_behind_the_mark():
+    """IV-11AT: no stack trace on the page: "Could not start", "Try again" (starts Python again over the same splash)
+    and a "!" whose sheet holds where it stopped, never an error's message (CrashLog.where), to send or copy."""
+    problem = (JAVA / "StartProblem.java").read_text(encoding="utf-8")
+    start = MAIN[MAIN.index("private void start(FrameLayout frame"):MAIN.index("private void show(FrameLayout frame")]
+    assert "StartProblem.view(this, details" in start and start.count("start(frame, splash, files);") == 1
+    assert "CrashLog.details(Thread.currentThread(), error" in start and "getStackTraceString" not in MAIN
+    assert "isFinishing() || isDestroyed()" in start, "a closed window shows nothing"
+    for words in ("Could not start", "Try again", "What went wrong", "Send it to us", "Copy",
+                  "لايتنينج مفتحش", "جرّب تاني", "إيه اللي حصل", "ابعتهولنا", "انسخ"):
+        assert f'"{words}"' in problem, words
+    assert "CrashLog.send(activity, details)" in problem

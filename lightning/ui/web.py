@@ -10,6 +10,7 @@ import logging
 from contextlib import contextmanager
 
 import re
+from html import unescape as html_unescape
 import string
 import secrets
 import time
@@ -372,6 +373,21 @@ def _came_from_todo(arrow, back: str, word: str):
 
 
 templates.env.filters["came_from_todo"] = _came_from_todo
+
+_BAR_ROOM = 22  # letters the back label and the page's name can share beside the tools at 360px
+_BAR = re.compile(r'<a class="phone-back"(?=[^>]*>.*?<span>([^<]*)</span></a>.*?phone-appbar-title"[^>]*>(.*?)</span>)', re.S)
+
+
+def _short_back(bar):
+    """C03.2 (IV-11AT): beside a long page name the back shows its chevron alone, never a cut label ("I…"); a screen
+    reader still hears where it goes."""
+    def fitted(found: re.Match) -> str:
+        words = [html_unescape(re.sub(r"<[^>]+>", "", part)).strip() for part in found.groups()]
+        return found.group(0) if sum(map(len, words)) <= _BAR_ROOM else '<a data-short class="phone-back"'  # not money
+    return Markup(_BAR.sub(fitted, str(bar)))
+
+
+templates.env.filters["short_back"] = _short_back
 
 # IV-11AJ1 (C03.2, C03.4): on the phone every page below a slot's top has ‹. Tops: the slots and Plan's tabs.
 _PHONE_TOPS = frozenset({"/", "/home", "/budget", "/budget/flexible", "/plan", "/plan/recurring", "/plan/loans",
