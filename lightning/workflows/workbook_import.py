@@ -35,6 +35,14 @@ def _xml(data):
         raise ValueError('XML entities are not supported.') from None
 
 
+def _typed_number(text):
+    """The number a person sees in a number cell: Excel saves 45.1 as 45.100000000000001 (its nearest binary value) and
+    0.00001 as 1E-5. A number of up to six decimals is exact as it stands and is not touched."""
+    if text and re.fullmatch(r'[-+]?[0-9]+(\.[0-9]{7,}|(\.[0-9]+)?[eE][-+]?[0-9]{1,3})', text):
+        return format(Decimal(repr(float(text))), 'f')
+    return text
+
+
 def read_workbook(data):
     if len(data) > MAX_UPLOAD:
         raise ValueError('Choose a workbook smaller than 16 MB.')
@@ -100,6 +108,8 @@ def read_workbook(data):
                             pass  # plain text written without the shared table (Open XML SDK); formulas were refused above
                         elif kind == 'e':
                             raise ValueError(f'{name}: unsupported cell type; use plain values.')
+                        elif kind in (None, 'n'):
+                            value = _typed_number(value)
                         if value is not None and len(str(value)) > 32767:
                             raise ValueError('A workbook cell contains too much text.')
                         values[col - 1] = value
@@ -195,7 +205,7 @@ def _plain_database_error(text):
     return 'The workbook does not fit Lightning\'s records. ' + text
 
 
-def _from_excel_serial(value, dated):
+def from_excel_serial(value, dated):
     """Excel (or an AI tool) turns a typed date or time into a date cell, saved as days since 1899-12-30: put back
     the text Lightning keeps, a yyyy-mm-dd date or a local timestamp. Anything else is left for the checks below."""
     text = str(value)
@@ -262,7 +272,7 @@ def _convert(value, field, table):
             raise ValueError('use a number with at most six decimal places.') from None
     dated = name == 'date' or name.endswith('_date') or name in ('date_from', 'date_to', 'first_date')
     if (dated or name.endswith('_at')) and field['type'].upper() == 'TEXT':
-        value = _from_excel_serial(value, dated)
+        value = from_excel_serial(value, dated)
     if value and dated:
         try:
             if date.fromisoformat(str(value)).isoformat() != value:

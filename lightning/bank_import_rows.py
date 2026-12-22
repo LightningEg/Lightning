@@ -105,10 +105,15 @@ def normalize_csv_encoding(data: bytes, encoding: str = "auto") -> bytes:
     return normalized
 
 
+def _lines(text: str) -> list[str]:
+    """Its lines as a CSV has them. ``str.splitlines`` also breaks at marks that belong inside a note (U+2028)."""
+    return re.split(r"\r\n|\r|\n", text)
+
+
 def _header_line(text: str) -> int:
     """Index of the first line that reads as a header row (two or more known column names); 0 when none does, so a
     file with its own odd names keeps working as before. Preamble lines above it are the bank's, not rows."""
-    for index, line in enumerate(text.splitlines()[:40]):
+    for index, line in enumerate(_lines(text)[:40]):
         for delimiter in (",", ";", "\t"):
             if _is_header_row(next(csv.reader([line], delimiter=delimiter), [])):
                 return index
@@ -190,8 +195,9 @@ def _date(value: str, profile=None) -> str:
 
 def _decimal_amount(value: str) -> Decimal:
     try:
-        text = ascii_digits((value or "").strip())
-        text = text.replace("−", "-").replace("–", "-").replace(" ", "")
+        text = re.sub(r"[\u200e\u200f\u202a-\u202e\u2066-\u2069]", "", ascii_digits(value or "")).strip()  # direction marks
+        text = text.replace("−", "-").replace("–", "-")
+        text = re.sub(r"[ \u00a0\u202f]", "", text)
         if not text:
             return Decimal("0")
         # Strip a recognized currency wrapper, never arbitrary non-digit text: stripping
@@ -224,8 +230,10 @@ def _decimal_amount(value: str) -> Decimal:
         if not re.fullmatch(r"(?:[0-9][0-9.,]*|[.,][0-9]+)", text):
             raise ValueError("Enter a valid number.")
         if "," in text and ("." not in text or text.rfind(",") > text.rfind(".")):
-            tail = text.rsplit(",", 1)[1]
-            text = text.replace(".", "").replace(",", ".") if len(tail) == 2 else text.replace(",", "")
+            # 1,234 and 12,34,567 are groups; 12,5 and 0,125 and 1.234,50 have a decimal comma. Dropping the comma of
+            # 12,5 read ten times the money.
+            grouped = "." not in text and re.fullmatch(r"[1-9][0-9]{0,2}(?:,[0-9]{2,3})*,[0-9]{3}", text)
+            text = text.replace(",", "") if grouped else text.replace(".", "").replace(",", ".")
         else:
             text = text.replace(",", "")
         amount = Decimal(text)
@@ -285,11 +293,14 @@ def decode_csv(data: bytes) -> tuple[list[str], list[dict[str, str]]]:
     text = _decode_text(data)
     skipped = _header_line(text)
     if skipped:
-        text = "\n".join(text.splitlines()[skipped:]) + "\n"
+        text = "\n".join(_lines(text)[skipped:]) + "\n"
     try:
         sample = text[:4096]
         try:
-            options = {"dialect": csv.Sniffer().sniff(sample, delimiters=",;\t")} if sample else {}
+            # Only the delimiter is guessed. Quotes are always " doubled inside: the guess reads them from the first
+            # rows alone, and took the apostrophe of O'Neil for one, which put the next rows inside a note.
+            options = {"delimiter": csv.Sniffer().sniff(sample, delimiters=",;\t").delimiter,
+                       "skipinitialspace": True} if sample else {}
         except csv.Error:
             # A sample ending inside a quoted multiline field can defeat Sniffer.
             # Accept only a unique delimiter that parses the entire file consistently.
