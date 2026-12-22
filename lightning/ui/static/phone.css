@@ -2450,3 +2450,8 @@ html.phone .phone-content .form-cards > .phone-section:is(.is-switches, :has(> .
 .pays-back .phone-sheet-panel > .phone-save { position: sticky; bottom: 0; z-index: 1; }
 .pays-back-page .phone-save { position: sticky; bottom: calc(var(--safe-bottom, 0px) + 8px); z-index: 1; }
 .pays-back-page > .phone-note { margin: 0 0 8px; }
+
+/* Something missing? (NF-12AU): the banks it reads, and a skipped message's shop and amount on one line. */
+.sms-reads .phone-row { justify-content: flex-start; gap: 12px; }
+.sms-reads .phone-row .inst-tile { flex: none; width: 40px; height: 40px; }
+.sms-skipped-name { display: block; }

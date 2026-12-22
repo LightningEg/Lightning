@@ -125,7 +125,11 @@ async def paste(request: Request):
         return _page(request, c, error="Paste one or more bank messages, a blank line between each.")
     now = app_now()
     with settled_save(request, container(request)):
-        result = c.sms_imports.read([("", m, now) for m in messages])
+        pasted = [("", m, now) for m in messages]
+        missed = c.sms_imports.facts_of_skipped(pasted)  # before reading: after it, every message is one read before
+        result = c.sms_imports.read(pasted)
+        if missed:
+            c.sms_imports.note_skipped(missed)
     found = sum(row["_status"] == "REVIEW" for batch in result["staged"].values()  # not money: counts
                 for row in c.bank_imports.preview(batch)[1])
     parts = []

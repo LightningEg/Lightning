@@ -26,6 +26,29 @@ def enter_url(c, message: dict, back: str = "/sms") -> str:
     return "/accounts/add-transaction?" + urlencode({k: v for k, v in values.items() if v})
 
 
+SKIPPED_WHY = {"declined": "Payment declined", "offer": "Looked like an offer", "read": "Already saved",
+               "unclear": "Not read as a payment"}
+
+
+def skipped(c) -> list[dict]:
+    """Skipped messages (NF-12AU), each with why and the one thing to do: open what it became, or add it by hand. A
+    declined payment moved no money, so it offers nothing."""
+    rows = []
+    for item in c.sms_imports.skipped():
+        shown = item | {"said": SKIPPED_WHY[item["why"]], "href": f"/t/{item['ref']}" if item["ref"] else ""}
+        if item["why"] == "read" and not item["ref"]:
+            shown["said"] = "Read before"
+        if item["why"] in ("offer", "unclear"):
+            party = c.counterparties.sms_payee(item["who"]) if item["who"] else None
+            foreign = f"{item['currency']} {item['amount']}" if item["currency"] else ""
+            values = {"kind": item["kind"], "amount": "" if foreign else format(item["amount"], "f"), "date": item["date"],
+                      "counterparty": party["name"] if party else item["who"], "notes": foreign, "sms_fp": item["id"],
+                      "return_to": "/sms"}
+            shown["add"] = "/accounts/add-transaction?" + urlencode({k: v for k, v in values.items() if v})
+        rows.append(shown)
+    return rows
+
+
 def _money(text) -> Decimal | None:
     try:
         return Decimal(str(text))
