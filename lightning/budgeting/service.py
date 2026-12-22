@@ -309,7 +309,7 @@ class BudgetService:
                   schedule: ScheduleView) -> None:
         """Move plan from one category to another: both keep fixed amounts and the total is unchanged. With
         ``only_this_month`` it covers `month` alone (limits for this month only, the usual plan stays); otherwise it
-        changes the usual plan from `month` on (NF-12AJ)."""
+        changes the usual plan from `month` on (NF-12AJ), and a limit `month` has for itself moves by the same amount."""
         value = to_decimal(amount, "amount")
         if value <= 0:
             raise ValidationError("Move an amount above zero.", "amount")
@@ -321,8 +321,24 @@ class BudgetService:
             raise ValidationError("Both categories need a plan of their own this month.", "category")
         if give < value:
             raise ValidationError(f"{self.categories.get(from_id).name} plans only {fmt(give, 0)} this month.", "amount")
+        moved = {to_id: value, from_id: -value}
+        usual = self.usual_amounts(month, schedule=schedule)
+        # A limit for this month alone with no usual plan behind it becomes the usual plan, as any other limit does.
+        own = [cid for cid in moved if current[cid][1] and not only_this_month and usual.get(cid, (None,))[0] is not None]
+        if from_id in own and usual[from_id][0] < value:
+            raise ValidationError(f"{self.categories.get(from_id).name} usually plans only {fmt(usual[from_id][0], 0)} "
+                                  "a month.", "amount")
         with self.db.transaction():
-            self.save_month(month, {to_id: take + value, from_id: give - value}, only_this_month, schedule=schedule)
+            self.save_month(month, {cid: current[cid][0] + change for cid, change in moved.items() if cid not in own},
+                            only_this_month, schedule=schedule)
+            for cid in own:
+                category = self._budgetable(cid)
+                self._write_rule(cid, month, False, self._parse(usual[cid][0] + moved[cid], category), None, None)
+                self._write_rule(cid, month, True, self._parse(current[cid][0] + moved[cid], category), None, None)
+
+    def usual_amounts(self, month: str, *, schedule: ScheduleView) -> dict[int, tuple]:
+        """``amounts_for`` without the limits set for `month` alone: the plan its later months follow."""
+        return self._amounts(month, [e for e in self.repo.entries_up_to(month) if not e.one_off], schedule)
 
     @request_cached  # has_plan, loan_lines, bill_lines and month_view all ask for it
     def amounts_for(self, month: str, loans: bool = True, *, schedule: ScheduleView) -> dict[int, tuple[Decimal | None, bool, int | None, Decimal | None]]:
@@ -331,9 +347,18 @@ class BudgetService:
         With ``loans``, a category that has scheduled loan payments, bills or subscriptions and no rule
         of its own is planned at what is due that month (Planned = scheduled payments)."""
         parse_month(month)
+        result = self._amounts(month, self.repo.entries_up_to(month), schedule)
+        if loans:
+            for cid, amount in self.scheduled_payments(month, schedule=schedule).items():
+                if amount and cid not in result:
+                    result[cid] = (amount, False, None, None)
+        return result
+
+    def _amounts(self, month: str, entries, schedule: ScheduleView) -> dict[int, tuple[Decimal | None, bool, int | None, Decimal | None]]:
+        """The rules in ``entries`` (ordered by category, month) as amounts for `month`."""
         repeating: dict[int, tuple[Decimal | None, int | None, Decimal | None]] = {}
         one_off: dict[int, tuple[Decimal | None, int | None, Decimal | None]] = {}
-        for e in self.repo.entries_up_to(month):  # ordered by category, month
+        for e in entries:
             if e.one_off:
                 one_off[e.category_id] = (e.amount, e.average_months, e.income_percent)
             else:
@@ -353,10 +378,6 @@ class BudgetService:
                         children.setdefault(cat.parent_id, []).append(cat.id)
                 amount = self._rolling_average(cid, month, period, children, {})
             result[cid] = (amount, oneoff, period, percent)
-        if loans:
-            for cid, amount in self.scheduled_payments(month, schedule=schedule).items():
-                if amount and cid not in result:
-                    result[cid] = (amount, False, None, None)
         return result
 
     # -- category flags kept with the budget settings (one list each, edited from Categories or Budget)

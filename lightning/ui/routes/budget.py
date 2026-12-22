@@ -920,7 +920,11 @@ async def move_room_popup(request: Request):
     reason = _move_reason(c, month, to.id)
     next_month = month_of(parse_month(month)[1] + timedelta(days=1))  # not money
     later = c.budgets.amounts_for(next_month, loans=False, schedule=c.schedules.view())
-    return render(request, "budget_move.html", month=month, to=to, source=source, amount=amount,
+    # A limit set for this month alone moves too, but the later months follow the usual plan.
+    usual = {cid: row[0] for cid, row in c.budgets.usual_amounts(month, schedule=c.schedules.view()).items() if row[0] is not None}
+    own = any(plans[cat.id][1] and cat.id in usual for cat in (to, source))
+    return render(request, "budget_move.html", month=month, to=to, source=source, amount=amount, usual_from=next_month if own else month,
+                  to_usual=usual.get(to.id, to_plan) + amount, from_usual=max(usual.get(source.id, from_plan) - amount, ZERO),
                   to_plan=to_plan, from_plan=from_plan, reason=reason, scope=_move_scope(reason),
                   next_month=next_month, to_next=later.get(to.id, (None,))[0], from_next=later.get(source.id, (None,))[0])
 
