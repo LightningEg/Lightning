@@ -239,7 +239,7 @@ def _trade_choices(c, account, positions) -> list[dict]:
     """Typeahead choices: bundled stocks/funds plus any custom assets already in this account."""
     if not account or account.account_type not in INVESTMENT_ACCOUNT_TYPES:
         return []
-    assets = c.assets.investments(active_only=True)
+    assets = [a for a in c.investments.in_use() if c.investments.can_hold(account, a)]
     held = {position.asset_id: position.quantity for position in positions}
     methods = {}
     if account.account_type == AccountType.BROKERAGE:
@@ -278,7 +278,9 @@ def _trade_choices(c, account, positions) -> list[dict]:
     from lightning.market.packs import PACKS
     offered = _offered_abroad(c, account, assets)
     hidden = {mic for p in ("gcc", "europe") if p not in offered for mic in PACKS[p].venues}
-    catalogue = [item for item in catalog_instruments() if (item.get("mic") or "").upper() not in hidden]
+    # Shares and funds are held at a broker only: any other account is offered just what it can hold.
+    catalogue = [item for item in catalog_instruments() if (item.get("mic") or "").upper() not in hidden
+                 and account.account_type == AccountType.BROKERAGE]
     seen, duplicated = set(), set()
     for item in catalog_instruments():  # every row: a ticker on two exchanges names its exchange wherever it shows
         name = item["ticker"].casefold()

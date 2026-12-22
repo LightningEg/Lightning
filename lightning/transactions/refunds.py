@@ -238,7 +238,7 @@ class RefundLinkService:
             refund = self.transactions.record_refund(
                 date, int(account["account_id"]), amount, next(iter(lines)),
                 description=f"Refund: {expense['description']}" if expense["description"] else "Refund",
-                counterparty=expense["counterparty"] or "", notes=notes)
+                counterparty=expense["counterparty"] or "", notes=notes, allow_archived_category=True)
             link = self.link(refund.id, expense_id)
         return {**link, "ref": refund.ref}
 

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Request, Response
 
+from lightning.categories.domain import Movement
 from lightning.core.errors import LightningError
 
 from ..web import container, redirect, render, settled_save
@@ -138,6 +139,8 @@ async def update_category(request: Request, category_id: int):
     # The ordinary Save button preserves status; explicit Archive/Activate buttons set it.
     if "active" not in form:
         values["active"] = "1" if cat.active else ""
+    if cat.movement != Movement.OUTFLOW:  # the form asks this for spending only: saving an income category keeps it
+        values["default_reimbursable"] = "1" if cat.default_reimbursable else ""
     try:
         with settled_save(request, container(request)):
             c.categories.update(category_id, values["name"], values["code"] or None, active=bool(values["active"]),

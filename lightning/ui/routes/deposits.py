@@ -8,6 +8,7 @@ from fastapi import APIRouter, Request
 from lightning.accounts.domain import AccountType
 from lightning.core.dates import fmt_date, today
 from lightning.core.errors import LightningError, NotFoundError, ValidationError
+from lightning.core.money import fmt, quantize
 from lightning.core.plural import counted
 
 from ..web import container, redirect, render, settled_save
@@ -61,7 +62,7 @@ def _page(request: Request, account_id: int, values=None, error="", status_code=
                   liquid_accounts=liquid, liquid_by_id=liquid_by_id, sale_factor=factor, legacy=legacy,
                   legacy_cash=c.deposits.legacy_cash_balance(account_id), today_iso=fmt_date(today()),
                   interest_receipts=interest_receipts, suggestions=suggestions, outlooks=outlooks, next_payments=next_payments,
-                  terms_elapsed=terms_elapsed, redeem_id=_query_int(request, "redeem"))
+                  terms_elapsed=terms_elapsed, adding=request.query_params.get("add") == "1", redeem_id=_query_int(request, "redeem"))
 
 
 def _term_elapsed(t) -> dict | None:
@@ -208,8 +209,9 @@ async def confirm_interest_receipts(request: Request, account_id: int, certifica
     except (LightningError, ValueError) as exc:
         message = exc.message if isinstance(exc, LightningError) else "Choose valid bank receipts."
         return _page(request, account_id, error=message, status_code=400)
-    return redirect(f"/deposits/{account_id}",
-                    f"Matched {counted(len(result['receipts']), 'bank receipt', 'bank receipts')}; {result['remaining']} remains expected.")
+    matched = f"Matched {counted(len(result['receipts']), 'bank receipt', 'bank receipts')}"
+    left = quantize(result["remaining"], 2)  # a third of a piastre the bank rounded off is nothing left to expect
+    return redirect(f"/deposits/{account_id}", f"{matched}; {fmt(left)} remains expected." if left else f"{matched}.")
 
 
 @router.post("/{account_id:int}/certificates/{certificate_id:int}/interest/{event_date}/remove")

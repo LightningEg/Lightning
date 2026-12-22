@@ -9,7 +9,7 @@ from dataclasses import replace
 from decimal import Decimal
 
 from lightning.core.codes import slug, validate_asset_code
-from lightning.core.dates import fmt_date, parse_date, today
+from lightning.core.dates import entry_date, fmt_date, parse_date, today
 from lightning.core.errors import ConflictError, NotFoundError, ValidationError
 from lightning.core.memo import in_request, request_cached
 from lightning.core.money import ZERO, check_places, to_decimal
@@ -285,9 +285,9 @@ class AssetService:
             raise ValidationError("Enter a name.", "name")
         class_id = asset.asset_class_id
         exposure = asset.exposure
-        if class_code:
+        if class_code and class_code != self.get_class(class_id).code:
             kind = INVESTMENT_KINDS.get(class_code)
-            if kind is None:
+            if kind is None or asset.code.startswith("CD:"):  # a certificate stays one: its page works out its interest
                 raise ValidationError("Choose what kind of investment this is.", "class_code")
             class_id, exposure = self.get_class_by_code(class_code).id, kind.exposure
         code_class = class_code or self.get_class(class_id).code
@@ -397,7 +397,7 @@ class AssetService:
             raise ValidationError("Certificate value is set by its principal. Use the certificate workflow for terms or redemption.", "price")
         if asset.code.startswith("OTH:ITEM-"):
             raise ValidationError("Use the item's total valuation instead of a unit price.", "price")
-        day = parse_date(date)
+        day = entry_date(date)
         if day > today():
             raise ValidationError("Prices cannot be dated in the future.", "date")
         value = check_places(to_decimal(price, "price"), 6, "price")

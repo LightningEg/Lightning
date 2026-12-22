@@ -2,7 +2,7 @@
 from dataclasses import replace
 from decimal import Decimal, ROUND_UP
 
-from lightning.core.dates import fmt_date, parse_date, today
+from lightning.core.dates import entry_date, fmt_date, parse_date, today
 from lightning.core.errors import ValidationError
 from lightning.core.money import ZERO, check_places, from_e6, to_decimal
 from .domain import Frequency, PaymentStatus, PlanKind, PlannedItem
@@ -57,7 +57,7 @@ def purchase_quote(price, fee, months, first_date):
     monthly = (total / count).quantize(Decimal("0.01"), rounding=ROUND_UP)
     if total - monthly * (count - 1) <= ZERO:
         raise ValidationError("The price is too small for that many instalments.", "months")
-    start = fmt_date(parse_date(first_date, "first_date"))
+    start = fmt_date(entry_date(first_date, "first_date"))
     item = PlannedItem(0, PlanKind.LOAN, "Purchase", monthly, Frequency.MONTHLY, 1, start, None,
                        count, None, None, None, value, True, "")
     return {"price": value, "fee": charge, "months": count, "total": total, "monthly": monthly,
@@ -125,6 +125,6 @@ def _record_early_payment(planning, item_id, principal, fee, date_paid, account_
         txn = planning.transactions.record_outflow(preview["date_paid"], account.id, preview["cash_payment"],
                                                    item.category_id, counterparty=party,
                                                    description=item.name,
-                                                   notes=f"Loan payment · {item.name}")
+                                                   notes=f"Loan payment · {item.name}", allow_archived_category=True)
         planning.repo.add_extra_payment(item.id, txn.id, preview["principal"], preview["fee"], due_date)
     return txn.id

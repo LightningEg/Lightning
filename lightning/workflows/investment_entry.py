@@ -79,7 +79,7 @@ def record(c, account, values: dict):
     with c.db.transaction():
         if key.startswith("asset:") and key[6:].isdigit():
             asset = c.assets.get_asset(int(key[6:]))
-            if asset.is_cash or not asset.active:
+            if asset.is_cash or not (asset.active or c.investments.holds(asset.id)):
                 raise ValidationError("Choose an active investment.", "instrument")
         elif key.startswith("catalog:"):
             ticker, _, wanted_mic = key[8:].partition("@")

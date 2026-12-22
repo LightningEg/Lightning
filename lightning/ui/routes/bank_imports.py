@@ -687,7 +687,8 @@ def _decision(form, row) -> dict:
         decision["counterparty_choice"] = "typed"
     selected = decision["counterparty_choice"]
     if selected.startswith("existing:"):
-        decision["counterparty_id"] = int(selected.split(":", 1)[1])
+        picked = selected.split(":", 1)[1]
+        decision["counterparty_id"] = int(picked) if picked.isascii() and picked.isdigit() else None  # posting refuses the row
     elif selected == "new" and "new_counterparty" not in decision:
         decision["new_counterparty"] = typed
     whom_pick = own("whom_pick")

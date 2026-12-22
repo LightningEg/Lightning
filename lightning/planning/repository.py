@@ -147,7 +147,7 @@ class PlanningRepository:
     @request_cached
     def extra_payments(self, on: str) -> list[dict]:
         return [dict(row) for row in self.db.all(
-            "SELECT p.*,t.date FROM loan_extra_payments p JOIN transactions t ON t.id=p.transaction_id "
+            "SELECT p.*,t.date FROM loan_extra_payments p CROSS JOIN transactions t ON t.id=p.transaction_id "  # few extras, many entries
             "WHERE t.status='POSTED' AND t.date<=? ORDER BY t.date,p.id", (on,))]
 
     def add_extra_payment(self, item_id, transaction_id, principal, fee, due_date=None):
@@ -184,7 +184,8 @@ class PlanningRepository:
         rows = self.db.all(
             "SELECT t.id,t.ref,t.date,t.counterparty,t.counterparty_id,GROUP_CONCAT(l.category_id) category_ids,"
             "SUM(ABS(l.quantity_e6)) amount_e6 FROM transactions t "
-            "JOIN ledger_entries l ON l.transaction_id=t.id JOIN accounts a ON a.id=l.account_id WHERE " + " AND ".join(where) +
+            # CROSS JOIN reads the few days asked for first; SQLite's own order walks the account's whole history
+            "CROSS JOIN ledger_entries l ON l.transaction_id=t.id JOIN accounts a ON a.id=l.account_id WHERE " + " AND ".join(where) +
             " GROUP BY t.id ORDER BY t.date,t.id", tuple(params))
         return [dict(row) | {"amount": from_e6(row["amount_e6"]),
                              "category_ids": {int(x) for x in (row["category_ids"] or "").split(",") if x}}

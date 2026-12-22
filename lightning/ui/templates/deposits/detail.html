@@ -37,7 +37,7 @@
 
 {% block receipt_reconciliation %}{% include "deposits/receipt_events.html" %}{% endblock %}
 
-<details class="card" id="buy-certificate" style="margin-top:16px"{{ ' open' if error or not certificates or values.principal }}>
+<details class="card" id="buy-certificate" style="margin-top:16px"{{ ' open' if error or not certificates or values.principal or adding }}>
   <summary><b>{{ 'Buy a certificate'|tr(locale) }}</b></summary>
   {% if not account.institution %}<p class="error">{{ 'Set this portfolio account’s Institution to the bank name before adding CDs.'|tr(locale) }} <a href="/accounts/{{ account.id }}/edit">{{ 'Edit account'|tr(locale) }}</a>.</p>{% endif %}
   {% if not liquid_accounts %}<p class="error">Add a bank or cash account in {{ account.currency }} to fund the purchase and receive its payouts.</p>{% endif %}

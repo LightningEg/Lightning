@@ -8,7 +8,7 @@ from decimal import Decimal
 from lightning.bank_import_rows import _amount, _date, _decimal_amount
 from lightning.categories.domain import Movement
 from lightning.core.errors import ValidationError
-from lightning.core.refs import DocType
+from lightning.core.refs import DocType, parse_row_id
 from lightning.foreign_amounts import ForeignAmounts
 from lightning.transactions.domain import TxnSource
 
@@ -64,7 +64,7 @@ class ImportPoster:
         """The fee's category: the one picked beside the row's fee, else Fees & Charges."""
         chosen = str(decision.get("fee_category_id") or "").strip()
         if chosen:
-            category = self.categories.get(int(chosen))
+            category = self.categories.get(parse_row_id(chosen, "category", "Choose a valid category."))
             self.categories.require(category.id, Movement.OUTFLOW)
             return category.id
         return self.categories.repo.get_by_code("EXP.PERSONAL.FEES").id
@@ -81,7 +81,7 @@ class ImportPoster:
         if choice == "self" or (not choice and typed.casefold() in selfish):
             return None, None
         if choice.startswith("existing:"):
-            party = self.counterparties.get(int(choice.split(":", 1)[1]))
+            party = self.counterparties.get(parse_row_id(choice.split(":", 1)[1], "whom"))
             if not party or not party["active"]:
                 raise ValidationError(f"CSV row {line}: choose an active owner.", "whom")
             self.counterparties.ensure_person(party["name"])
@@ -177,7 +177,7 @@ class ImportPoster:
         choice = str(decision.get("counterparty_choice", ""))
         alias_text = str(decision.get("alias_text") or "").strip()  # the statement's own spelling, when the name was picked
         if choice.startswith("existing:"):
-            counterparty_id = int(choice.split(":", 1)[1])
+            counterparty_id = parse_row_id(choice.split(":", 1)[1], "counterparty")
         elif choice == "unlinked":
             counterparty_id = None
         elif choice == "typed":
@@ -197,7 +197,7 @@ class ImportPoster:
                 self.counterparties.add_alias(int(counterparty_id), cp_text)
         category_id = None if decision.get("force_uncategorized") else (decision.get("category_id") or row["_category_id"])
         if category_id:
-            category_id = int(category_id)
+            category_id = parse_row_id(category_id, "category", "Choose a valid category.")
         else:
             fallback_code = "EXP.UNACCOUNTED" if amount < 0 else "INC.UNACCOUNTED"
             category_id = self.categories.repo.get_by_code(fallback_code).id

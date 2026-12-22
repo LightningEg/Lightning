@@ -6,6 +6,7 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
 
+from lightning.categories.domain import Movement
 from lightning.transactions.domain import TxnFilter
 from lightning.foreign_amounts import ForeignAmounts
 from lightning.transactions.figures import cash_amount
@@ -261,7 +262,7 @@ async def edit_ownership_change(request: Request, txn_id: int):
               "revision": c.transactions.revision(txn_id)}
     return render(request, "accounts/ownership.html", account=account, values=values,
                   owners=c.counterparties.list_people(),
-                  categories=[cat for cat in c.categories.pickable() if cat.movement.value == "OUTFLOW"],
+                  categories=c.categories.pickable(Movement.OUTFLOW, keep=(values["category_id"],)),
                   action=f"/transactions/{txn_id}/ownership/edit", error="", error_field="", txn_id=txn_id)
 
 
@@ -306,7 +307,7 @@ async def save_ownership_change(request: Request, txn_id: int):
         error = exc if isinstance(exc, LightningError) else ValidationError("Check the date, amount, and choices.")
         return render(request, "accounts/ownership.html", status_code=400, account=account, values=values,
                       owners=c.counterparties.list_people(),
-                      categories=[cat for cat in c.categories.pickable() if cat.movement.value == "OUTFLOW"],
+                      categories=c.categories.pickable(Movement.OUTFLOW, keep=(values["category_id"],)),
                       action=action, error=error.message, error_field=error.field or "", txn_id=txn_id)
 
 
@@ -456,7 +457,7 @@ def detail_page(request: Request, txn_id: int, status_code: int = 200, error: st
     can_split = txn.type.value == "OUT" and bool(txn.lines) and all(
         c.assets.get_asset(line.asset_id).is_cash for line in txn.lines)
     expense_categories = [{"id": cat.id, "label": c.categories.display_name(cat.id)}
-                          for cat in c.categories.pickable() if cat.movement.value == "OUTFLOW"]
+                          for cat in c.categories.pickable(Movement.OUTFLOW, keep=[line.category_id for line in txn.lines])]
     split_lines = [{"category_id": line.category_id, "amount": -line.quantity}
                    for line in txn.lines if line.category_id is not None]
     review = None

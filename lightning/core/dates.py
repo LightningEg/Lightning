@@ -20,7 +20,7 @@ _MONTH_RE = re.compile(r"^\d{4}-\d{2}$")
 
 def estimate_date_override(value) -> str | None:
     """An empty date restores automatic estimate attribution."""
-    return parse_date(value, "estimate_date").isoformat() if value not in ("", None) else None
+    return entry_date(value, "estimate_date").isoformat() if value not in ("", None) else None
 
 
 def add_months(start: date, months: int) -> date:
@@ -64,6 +64,19 @@ def parse_date(value: object, field: str = "date") -> date:
         return date(year, month, day)
     except ValueError:
         raise ValidationError(f"{text} is not a real calendar date.", field) from None
+
+
+FIRST_YEAR, LAST_YEAR = 1900, 2999  # what the register, the months and the payment schedules read
+
+
+def entry_date(value: object, field: str = "date") -> date:
+    """A date a person gives for something Lightning saves. A date box sends "26" typed as the year as 0026, and
+    no page reads that far back: the money would move the balance and never be listed. Reading stored dates stays
+    with ``parse_date``."""
+    day = parse_date(value, field)
+    if not FIRST_YEAR <= day.year <= LAST_YEAR:
+        raise ValidationError("Write the year in full, such as 2026.", field)
+    return day
 
 
 def fmt_date(value: date) -> str:

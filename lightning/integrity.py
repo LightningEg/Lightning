@@ -11,6 +11,7 @@ from lightning.categories.domain import CategoryFamily
 from lightning.core.dates import fmt_date, month_of, parse_date, parse_month, today
 from lightning.core.memo import request_cached
 from lightning.core.money import ZERO, from_e6
+from lightning.planning.kept_apart import kept_apart_bills
 from lightning.reporting.service import ReportingService
 
 
@@ -143,6 +144,8 @@ class IntegrityService:
             ledger_cash += owned
         coverage = (sum(self.planning.bill_reserve_coverage(parse_date(day), parse_date(day)).values(), ZERO)
                     if self.planning is not None else ZERO)
+        if self.planning is not None:
+            coverage += sum(kept_apart_bills(self.planning, self.reporting, parse_date(day), parse_date(day)).values(), ZERO)
         # NF-7AU: investments the person counts as cash, valued as the holdings figures value them.
         expected = ledger_cash + shown.counted_as_cash - reserves - shown.bills_due + coverage
         return self._check(name, shown.free_cash, expected, detail, complete)

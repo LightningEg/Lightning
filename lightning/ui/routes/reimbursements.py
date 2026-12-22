@@ -150,6 +150,8 @@ async def change_receipt_estimate_date(request: Request, link_id: int):
     c = container(request)
     form = await request.form()
     try:
+        if "estimate_date" not in form:  # an empty date clears the choice, so a missing one must not
+            raise ValidationError("That request was not complete.", "estimate_date")
         with settled_save(request, c):
             c.reimbursements.set_estimate_date(link_id, form["estimate_date"] or None)
     except LightningError as exc:

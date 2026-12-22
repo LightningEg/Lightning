@@ -56,7 +56,7 @@ def test_review_changes_nothing_then_add_it_and_download_the_codes(parts):
     assert ledger.db.scalar("SELECT COUNT(*) FROM transactions") == before
     done = client.post("/exports/starter", data={"action": "confirm", "token": hidden(review.text, "token"),
                                                   "payload": hidden(review.text, "payload")})
-    assert done.status_code == 200 and "Your data is in" in done.text and "1 rows could not be placed" in done.text
+    assert done.status_code == 200 and "Your data is in" in done.text and "1 row could not be placed" in done.text
     link = re.search(r'href="(/exports/starter/result/[^"]+)"', done.text).group(1)
     result = client.get(link)
     sheets = read_workbook(result.content)
