@@ -227,7 +227,7 @@ def pair_set() -> None:
                 ph.fill("input[name=phone_name]", "Mohab’s phone")
                 ph.locator("form[action='/profiles/devices/pair'] button[type=submit]").click()
                 ph.goto(phone.origin + "/profiles/devices")
-                code = re.search(r'<p class="phone-lead"[^>]*>\s*(\d{2})\s*</p>', ph.content()).group(1)  # two digits since NF-4M
+                code = re.search(r'<p class="phone-lead"[^>]*>[\s\u2066-\u2069]*([0-9٠-٩]{2})[\s\u2066-\u2069]*</p>', ph.content()).group(1)  # two digits since NF-4M
                 pcp = page(b, 1440, 900, SCALE)
                 pcp.goto(pc.launch_url)
                 pcp.goto(pc.origin + "/profiles/connect")
