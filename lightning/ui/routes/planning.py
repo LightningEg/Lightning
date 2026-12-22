@@ -132,7 +132,7 @@ async def plan_page(request: Request):
     late = [p for p in next_payments if p.days_late(day) and not p.item.is_income]
     position = c.position.at(day)
     monthly_spending = c.budgets.spending_average(month_of(day)).amount
-    kpi_cards = kpis.cash_plan(forecast, day=day, before=plan["before_income"], late=late,
+    kpi_cards = kpis.cash_plan(forecast, day=day, before=plan["before_income"], gameya=plan["gameya_before"], late=late,
                                late_total=c.planning.still_owed_in_base(late, day),
                                free_then=past[-1][1] if past else None,
                                then=fmt_date(parse_month(past[-1][0])[1]) if past else "",
@@ -626,7 +626,7 @@ async def item_sheet(request: Request, item_id: int):
     paid = [p for p in reversed(payments) if p.status == PaymentStatus.PAID][:3]
     back = str(request.query_params.get("back", "/plan/recurring"))
     back = back if back.startswith("/") and not back.startswith("//") else "/plan/recurring"
-    return render(request, "planning/item_sheet.html", r=row, paid=paid, back=back,
+    return render(request, "planning/item_sheet.html", r=row, paid=paid, back=back, sheet_back=back,
                   late={(p.due_date): p.days_late(day) for p in row["due"]})
 
 

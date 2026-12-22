@@ -2057,6 +2057,7 @@ SERVICES = {
     "Make my plan": "اعمل خطتي",
     "{amt} this month.": "{amt} هذا الشهر.",
     "Includes {amt} held for others.": "فيها {amt} محفوظة لناس تانيين.",
+    "held for others": "محفوظة لناس تانيين",
     "Nothing is due soon.": "مفيش حاجة مستحقة قريب.",
     "1 bill is late": "فاتورة واحدة متأخرة",
     "{n} bills are late": "{n} فواتير متأخرة",

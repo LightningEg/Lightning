@@ -15,11 +15,11 @@
   {% for key,value in values.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
 {% else %}
   <label for="pp-name">{{ 'Name'|tr(locale) }}</label><input id="pp-name" name="name" {{ bad('name') }} value="{{ values.name }}" required class="{{ 'bad' if error_field == 'name' }}" spellcheck="false" autocomplete="off">
-  <label for="pp-price">{{ 'Price still to pay'|tr(locale) }} ({{ base }})</label><input id="pp-price" name="price" {{ bad('price') }} value="{{ values.price }}" inputmode="decimal" class="money-input {{ 'bad' if error_field == 'price' }}" required>
+  <label for="pp-price">{{ 'Price still to pay'|tr(locale) }} ({{ base }})</label><input id="pp-price" name="price" {{ bad('price') }} value="{{ (values.price)|prefill }}" inputmode="decimal" class="money-input {{ 'bad' if error_field == 'price' }}" required>
   <label for="pp-months">{{ 'Number of instalments'|tr(locale) }}</label><input id="pp-months" name="months" {{ bad('months') }} type="number" min="1" max="600" value="{{ values.months }}" inputmode="numeric" required class="{{ 'bad' if error_field == 'months' }}">
   <label for="pp-first">{{ 'First instalment'|tr(locale) }}</label><input id="pp-first" name="first_date" {{ bad('first_date') }} type="date" value="{{ values.first_date }}" required class="{{ 'bad' if error_field == 'first_date' }}">
   <label for="pp-account">{{ 'Pay from'|tr(locale) }}</label><select id="pp-account" name="account_id" {{ bad('account_id') }} data-own-picker><option value="">{{ 'Choose later'|tr(locale) }}</option>{% for a in accounts %}<option value="{{ a.id }}" {{ 'selected' if values.account_id == a.id|string }}>{{ a.name }}</option>{% endfor %}</select>
-  <label for="pp-fee">{{ 'Fee included in instalments'|tr(locale) }} ({{ base }})</label><input id="pp-fee" name="fee" {{ bad('fee') }} value="{{ values.fee }}" inputmode="decimal" class="money-input {{ 'bad' if error_field == 'fee' }}" placeholder="0">
+  <label for="pp-fee">{{ 'Fee included in instalments'|tr(locale) }} ({{ base }})</label><input id="pp-fee" name="fee" {{ bad('fee') }} value="{{ (values.fee)|prefill }}" inputmode="decimal" class="money-input {{ 'bad' if error_field == 'fee' }}" placeholder="0">
 {% endif %}
   <p class="phone-note">{{ 'This adds a loan plan. It does not record a cash payment today.'|tr(locale) }}</p>
   <button class="btn primary phone-save">{{ ('Add instalment plan' if quote else 'Preview')|tr(locale) }}</button>

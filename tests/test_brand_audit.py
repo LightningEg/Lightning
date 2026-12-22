@@ -310,7 +310,8 @@ def test_page_jump_stays_outside_the_figures(audit):
 
 
 def test_holding_average_cost_uses_neutral_reference(audit):
-    assert audit["holding_cost_reference"] == "rgb(197, 211, 208)"
+    # IV-11AJ4 (owner-approved mockup): "Price against what you paid" left the holding page; Value against cost tells it.
+    assert audit["holding_cost_reference"] is None
 
 
 def test_category_direction_text_uses_meaningful_colours(audit):

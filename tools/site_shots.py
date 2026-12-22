@@ -227,22 +227,23 @@ def pair_set() -> None:
                 ph.fill("input[name=phone_name]", "Mohab’s phone")
                 ph.locator("form[action='/profiles/devices/pair'] button[type=submit]").click()
                 ph.goto(phone.origin + "/profiles/devices")
-                code = re.search(r"([A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4})", ph.content()).group(1)
+                code = re.search(r'<p class="phone-lead"[^>]*>[\s\u2066-\u2069]*([0-9٠-٩]{2})[\s\u2066-\u2069]*</p>', ph.content()).group(1)  # two digits since NF-4M
                 pcp = page(b, 1440, 900, SCALE)
                 pcp.goto(pc.launch_url)
                 pcp.goto(pc.origin + "/profiles/connect")
+                pcp.locator("details > summary").click()  # the typed address is behind "Type the phone address instead"
                 pcp.fill("input[name=address]", f"127.0.0.1:{phone_devices.server.port}")
                 pcp.fill("input[name=code]", code)
                 pcp.fill("input[name=pc_name]", "Office PC")
-                pcp.locator("form[action='/profiles/connect'] button[type=submit]").click()
+                pcp.locator("details form[action='/profiles/connect'] button[type=submit]").click()
                 pcp.goto(pc.origin + "/profiles")
                 profile_id = re.search(r"/profiles/borrowed\?id=([0-9a-f-]{36})", pcp.content()).group(1)
                 pcp.goto(pc.origin + f"/profiles/borrowed?id={profile_id}")
                 pcp.fill("input[name=password]", password)
-                pcp.locator("form[action='/profiles/borrowed'] button[type=submit]").click()
+                pcp.locator("form[action='/profiles/borrowed'] button.button-primary").click()
                 show(pcp, pc.origin + "/?period=ytd", wait=800)  # within 5 s: the device line is a toast today
                 save(pcp.screenshot(), "sync-pc")
-                show(ph, phone.origin + "/?period=ytd", wait=800)
+                show(ph, phone.origin + "/", wait=800)  # Home, not the Report page
                 save(ph.screenshot(), "sync-phone")
                 b.close()
         finally:

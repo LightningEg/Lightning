@@ -22,6 +22,7 @@ class Tab:
     settings: tuple[str, ...] = ()              # Settings ?section= values whose page belongs to the tab
     gear: str = ""                              # the tab's settings, opened in the app's dialog
     gear_label: str = ""
+    short: str = ""                             # the phone's shorter name, so four tabs fit one row (C03.3)
 
 
 @dataclass(frozen=True)
@@ -41,6 +42,7 @@ _I = {  # tab icons
     "spending": "M5 3h14v18l-3-2-4 2-4-2-3 2zM8 8h8M8 12h8M8 16h5",
     "health": "M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z",
     "budget": "M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 9h18M16 14h3",
+    "calendar": "M4 5h16v15H4zM4 10h16M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2",
     "plan": "M3 3v16a2 2 0 0 0 2 2h16M7 15l4-4 3 3 6-6",
     "upcoming": "M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01",
     "recurring": "M17 2l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3",
@@ -70,7 +72,8 @@ SECTIONS: tuple[Section, ...] = (
     )),
     Section("spending", "Spending", "expenses", (       # Where did my money go?
         Tab("spending", "Spending", "/birdview/expenses", _I["spending"], ("/birdview/expenses",)),
-        Tab("compare", "Compare periods", "/spending/compare", _I["plan"], ("/spending/compare", "/analysis")),
+        Tab("compare", "Compare periods", "/spending/compare", _I["plan"], ("/spending/compare", "/analysis"), short="Compare"),
+        Tab("calendar", "Calendar", "/spending/calendar", _I["calendar"], ("/spending/calendar",)),
         Tab("reports", "Reports", "/reports", _I["data"], ("/reports",)),
     )),
     Section("budget", "Budget", "budget", (             # Am I on plan?

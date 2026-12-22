@@ -478,7 +478,8 @@ async def category_sheet(request: Request, category_id: int):
     tree = c.budgets.tree_ids(category_id)  # NF-12AK5: paid, returned, expected back and yours
     rec = c.budgets.recoveries(tree, first, last, expected_back=c.reimbursements.expected_back(tree, first, last))
     return render(request, "budget/category_sheet.html", category=category, group=group, r=r, rec=rec,
-                  spent=spent, planned=planned, editable=editable, **last_payments(c, category_id, month))
+                  spent=spent, planned=planned, editable=editable, sheet_back=f"/budget?month={month}",
+                  **last_payments(c, category_id, month))
 
 
 @router.get("/category/{category_id:int}/edit")

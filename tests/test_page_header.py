@@ -33,3 +33,18 @@ def test_the_account_header_has_a_tile_a_figure_strip_two_secondaries_and_a_menu
         assert item in actions.split('class="action-menu"')[1]
     for item in ("Convert currency", "Change ownership", "Bought in instalments"):
         assert item in actions.split('class="action-menu"')[0]
+
+
+def test_spending_and_investments_bands_carry_their_landscape(c, setup):
+    """IV-11AJ5 (A05): the band carries its section's scene at its end, in its own height; others carry none."""
+    client = TestClient(create_app(c), base_url="http://127.0.0.1")
+    for path in ("/investments", "/birdview/expenses"):
+        page = client.get(path).text
+        assert '<div class="topbar has-landscape">' in page and page.count("pc-landscape") == 1, path
+    assert "pc-landscape" not in client.get(f"/accounts/{setup[0]['cib'].id}").text
+    css = (STATIC / "style.css").read_text(encoding="utf-8")
+    assert re.search(r"\.pc-landscape \{[^}]*height:calc\(100% - 70px\)", css)
+    rtl = (STATIC / "style.rtl.css").read_text(encoding="utf-8")
+    assert "scaleX(-1)" in rtl[rtl.index("pc-landscape"):]
+    phone_css = (STATIC / "phone.css").read_text(encoding="utf-8")
+    assert re.search(r"phone-hero > \.phone-landscape \{[^}]*height:\s*96px", phone_css)

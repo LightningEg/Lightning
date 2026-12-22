@@ -1,13 +1,14 @@
 {# One category sheet for every tab (3G6): Budget, Spending and Transactions open it. Spent against the limit this
    month, the pace, the last payments, then Edit limit, Cover it and See transactions. Figures come from the route. #}
 {% extends "base.html" %}
+{% from "partials/macros.html" import page_title with context %}
 {% block title %}{{ category.name }}{% endblock %}
-{% block heading %}{% endblock %}
+{% block heading %}{% if not in_popup %}{{ page_title(category.name, sub=(group ~ ' · ' if group else '') ~ month) }}{% endif %}{% endblock %}
 {% block content %}
 
 <section class="app-popup-content category-sheet">
-  <h2 data-popup-title id="app-popup-title">{{ category.name }}</h2>
-  <p class="muted small">{% if group %}{{ group }} · {% endif %}{{ month }}</p>
+  {% if in_popup %}<h2 data-popup-title id="app-popup-title">{{ category.name }}</h2>
+  <p class="muted small">{% if group %}{{ group }} · {% endif %}{{ month }}</p>{% endif %}
   {% if r %}
   <p class="category-sheet-figure{{ ' is-over' if r.over }}"><b>{{ spent|money(False, 0) }}</b> <small>{{ 'of'|tr(locale) }} {{ planned|money(False, 0) }} {{ base }}</small></p>
   {% if r.width is not none %}<span class="category-sheet-bar{{ ' is-over' if r.over }}" role="img" aria-label="{{ spent|money(False, 0) }} {{ 'of'|tr(locale) }} {{ planned|money(False, 0) }}"><i style="width:{{ '%.1f'|format(r.width) }}%"></i>{% if r.pace is not none %}<s style="inset-inline-start:{{ '%.1f'|format(r.pace) }}%"></s>{% endif %}</span>{% endif %}

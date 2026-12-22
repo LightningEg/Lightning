@@ -20,6 +20,7 @@
     <tfoot><tr><th>{{ "Total"|tr(locale) }}</th><th class="num">100%</th><th class="num {{ '' if plan.complete else 'neg' }}">{{ plan.required|units }}%</th><th colspan="2" class="num">{{ plan.total|money }} {{ base }}</th></tr></tfoot>
   </table></div>
   {% if plan.required > 100 %}<p class="notice">Required shares add up to {{ plan.required|units }}%, more than 100%. Lower one of them; a new target can only use what is left.</p>{% elif not plan.complete %}<p class="muted small">Required shares add up to {{ plan.required|units }}%; {{ (100 - plan.required)|units }}% is still free. Leave a level empty to clear its target.</p>{% endif %}
+  <p class="muted small targets-counted">{{ "Counted: the {amt} you own across {n} investments. Units you hold for others and property are not counted."|tr(locale, amt=plan.total|money(places=0), n=plan.counted) }}</p>
   <p class="muted small">{{ "Each holding starts in its class's level. To move one, open it and change its risk level."|tr(locale) }} {{ "Value to adjust is how much to buy (or sell) of that level alone to reach its share, with every other level left as it is."|tr(locale) }}</p>
   <small class="save-state" role="status" aria-live="polite"></small>
 </div>

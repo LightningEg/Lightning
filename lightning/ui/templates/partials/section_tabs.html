@@ -10,8 +10,10 @@
 {% set from_money = phone and back_url(request) in ('/money', '/home', '/') %}{# IV-11S: the same for a page Home opens #}
 {% set plan_slot = not from_money and phone and (request.url.path == '/plan' or request.url.path in ('/plan/recurring', '/plan/loans', '/plan/reserves')) %}
 {# IV-11M6 (owner, 2026-11-14): the phone's Plan slot has its own four tabs; the Calendar (/plan/upcoming) has none (IV-11T). #}
+{# IV-11AJ1 (C03.3): on the phone a tab row shows only on its own tab pages, never on a form or a detail. #}
+{% set on_tab_page = not phone or request.url.path in tabs|map(attribute='href')|list %}
 {% if plan_slot %}{% set p = request.url.path %}<div class="section-bar"><nav class="plan-tabs-bar section-tabs" aria-label="{{ 'Plan'|tr(locale) }}">{% for href, label, on in (('/plan', 'Coming up', p == '/plan'), ('/plan/recurring', 'Recurring', p == '/plan/recurring'), ('/plan/loans', 'Loans', p == '/plan/loans'), ('/plan/reserves', fig.reserves.label, p == '/plan/reserves')) %}<a class="plan-tab" href="{{ href }}"{% if on %} aria-current="page"{% endif %}><span>{{ label|tr(locale) }}</span></a>{% endfor %}</nav></div>
-{% elif section and not from_money and not individual_account and not phone_off and (tabs|length > 1 or (tab.gear and phone)) %}<div class="section-bar">
-  {% if tabs|length > 1 %}<nav class="plan-tabs-bar section-tabs" aria-label="{{ section.label|tr(locale) }}">{% for t in tabs %}<a class="plan-tab" title="{{ t.label|tr(locale) }}" href="{{ t.href }}"{% if t.key == tab.key %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ t.icon }}"/></svg><span class="tab-name">{{ t.label|tr(locale) }}</span></a>{% endfor %}</nav>{% endif %}
+{% elif section and on_tab_page and not from_money and not individual_account and not phone_off and (tabs|length > 1 or (tab.gear and phone)) %}<div class="section-bar">
+  {% if tabs|length > 1 %}<nav class="plan-tabs-bar section-tabs" aria-label="{{ section.label|tr(locale) }}">{% for t in tabs %}<a class="plan-tab" title="{{ t.label|tr(locale) }}" href="{{ t.href }}"{% if t.key == tab.key %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ t.icon }}"/></svg><span class="tab-name">{{ ((t.short or t.label) if phone else t.label)|tr(locale) }}</span></a>{% endfor %}</nav>{% endif %}
   {% if tab.gear and phone %}{{ gear_link(tab) }}{% endif %}
 </div>{% endif %}

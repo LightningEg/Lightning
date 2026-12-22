@@ -208,7 +208,7 @@ def build(c, day: date, profile_name: str = "") -> HomeScreen:
                       month_bar=month_bar(plan["planned"], plan["spent"]) if plan else None,
                       everyday_left=everyday.everyday_left if everyday and everyday.current else None,
                       accounts=accounts, accounts_total=accounts_total, accounts_count=accounts_count,
-                      bills_before_payday=forecast.payments_before_income_total,
+                      bills_before_payday=forecast.due_before_payday,
                       spent_today=c.reporting.cash_flow(day, day).outflows,
                       greeting=_greeting(now().hour), name=welcome_name(c, profile_name), steps=steps,
                       today=day.isoformat(), days_to_payday=(parse_date(until) - day).days if until else None,  # not money: days

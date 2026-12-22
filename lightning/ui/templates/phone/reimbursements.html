@@ -15,7 +15,7 @@
     <b>{{ pair.amount|money }} {{ base }}</b>
   </div><div class="phone-suggest-actions">
     {% if pair.claim_id %}<form method="post" action="/reimbursements/{{ pair.claim_id }}/pair">
-      <input type="hidden" name="receipt_id" value="{{ pair.receipt_id }}"><input type="hidden" name="amount" value="{{ pair.amount }}">
+      <input type="hidden" name="receipt_id" value="{{ pair.receipt_id }}"><input type="hidden" name="amount" value="{{ (pair.amount)|prefill }}">
       <button class="phone-quiet">{{ 'Confirm pair'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
     </form>{% else %}<a class="phone-quiet" href="{{ pair.review_url }}">{{ 'Review pair'|tr(locale) }}</a>{% endif %}
   </div>{% endfor %}</div>
@@ -23,7 +23,7 @@
 
 <section class="phone-section" aria-labelledby="new-claim-title"><article class="card phone-card">
   <h2 id="new-claim-title" class="phone-card-title">{{ 'Add an expense claim'|tr(locale) }}</h2>
-  {% if not expenses %}<p class="phone-note">{{ 'No posted owned expenses are currently available for a claim.'|tr(locale) }}</p>{% else %}
+  {% if not expenses %}{% from "partials/facts.html" import fact_row, empty_card, good_line with context %}{{ empty_card('wallet', 'No posted owned expenses are currently available for a claim.'|tr(locale)) }}{% else %}
   <form method="post" action="/reimbursements" class="phone-form">
     <div class="field"><label for="claim-expense">{{ 'Expense'|tr(locale) }}</label><select id="claim-expense" name="transaction_id" data-own-picker required>
       <option value="">{{ 'Choose a posted expense'|tr(locale) }}</option>

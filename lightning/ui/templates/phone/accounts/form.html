@@ -33,7 +33,7 @@
       <div class="field {{ 'has-error' if error_field == 'opening_balance' }}">
         {% if account %}<input type="hidden" name="original_opening_balance" value="{{ values.original_opening_balance }}">{% endif %}
         <label for="opening_balance">{{ 'Balance'|tr(locale) }} (<bdi data-opening-currency>{{ chosen }}</bdi>)</label>
-        <input id="opening_balance" {% if not account %}aria-describedby="opening-help"{% endif %} name="opening_balance" type="text" inputmode="decimal" value="{{ values.opening_balance or '' }}" placeholder="0.00">
+        <input id="opening_balance" {% if not account %}aria-describedby="opening-help"{% endif %} name="opening_balance" type="text" inputmode="decimal" value="{{ values.opening_balance or '' }}" placeholder="0">
       </div>
       <div class="field {{ 'has-error' if error_field == 'opening_balance_date' }}">
         <label for="opening_balance_date">{{ 'As of'|tr(locale) }} </label>

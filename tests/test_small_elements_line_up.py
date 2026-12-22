@@ -49,7 +49,7 @@ def test_every_account_group_uses_the_same_figure_columns(mohab):
 
 def test_the_prices_total_column_is_right_aligned_like_its_header(mohab):
     page = _pc(mohab).get("/investments/prices").text
-    assert re.search(r"<td class=\"num\" data-label=\"Total value\">", page)
+    assert re.search(r"<td class=\"num\" data-label=\"Value\">", page)
 
 
 def test_watch_on_limits_is_not_coloured_good(mohab):

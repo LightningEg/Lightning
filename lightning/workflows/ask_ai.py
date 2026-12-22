@@ -650,7 +650,7 @@ class AskAIService:
             for income in ahead.income_before_payday_items:
                 add(f"  - counts {income.name}, {income.date}: {money(income.amount)} {base}")
         add(f"- Free cash (cash you can spend without touching reserves or leaving a bill unpaid): {money(ahead.free_cash)} {base}")
-        add(f"- Bills and payments due before then: {money(ahead.payments_before_income_total)} {base}")
+        add(f"- Bills, loans and gam'eya instalments due before then: {money(ahead.due_before_payday)} {base}")
         if ahead.next_income_date:
             add(f"- Next income expected: {ahead.next_income_date}" + (" (an estimate)" if ahead.next_income_estimated else ""))
         add("")

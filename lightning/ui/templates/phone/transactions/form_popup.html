@@ -52,7 +52,7 @@
     </div>{% endif %}
     <div class="field phone-amount {{ 'has-error' if error_field == 'amount' }}">
       <label for="popup-amount">{{ 'Amount'|tr(locale) }}</label>
-      <div class="phone-amount-box"><span class="phone-amount-sign" aria-hidden="true"></span><input id="popup-amount" name="amount" type="text" value="{{ values.amount }}" inputmode="decimal" placeholder="0" required autocomplete="off" enterkeyhint="next"{% if fresh %} autofocus{% endif %}{% if values.repeat %} data-repeat{% endif %} {{ 'readonly' if split_categories }}><span class="phone-amount-unit" aria-hidden="true">{{ account.currency }}</span></div>
+      <div class="phone-amount-box"><span class="phone-amount-sign" aria-hidden="true"></span><input id="popup-amount" name="amount" type="text" value="{{ (values.amount)|prefill }}" inputmode="decimal" placeholder="0" required autocomplete="off" enterkeyhint="next"{% if fresh %} autofocus{% endif %}{% if values.repeat %} data-repeat{% endif %} {{ 'readonly' if split_categories }}><span class="phone-amount-unit" aria-hidden="true">{{ account.currency }}</span></div>
       {% if error_field == 'amount' %}<small class="field-error">{{ error|tr(locale) }}</small>{% endif %}
     </div>
     {% if fresh %}<div class="phone-keypad" data-keypad hidden role="group" aria-label="{{ 'Amount keypad'|tr(locale) }}">

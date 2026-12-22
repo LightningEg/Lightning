@@ -173,6 +173,15 @@ class InvestmentService:
             " ORDER BY t.date,t.id", (start, end),
         )
 
+    @staticmethod
+    def detail_summary(rows: list[dict]) -> dict:
+        """IV-11AJ4: what a report detail leads with: the total of its amounts, its first and last dates and how many
+        rows it lists (the rows' own amounts, so the lead and the list agree)."""
+        amounts = [r["amount"] for r in rows if r.get("amount") is not None]
+        dates = sorted(r["date"] for r in rows)
+        return {"total": sum(amounts, ZERO) if amounts else None, "first": dates[0] if dates else "",
+                "last": dates[-1] if dates else "", "count": len(rows)}
+
     def money_added_transactions(self, start: str, end: str) -> list[dict]:
         """The transactions behind Money added: money that crossed into or out of investment accounts.
 

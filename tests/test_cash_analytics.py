@@ -89,6 +89,32 @@ def test_calendar_and_age_page(c, phone, locale):
             assert 'Age of money' not in page.text
 
 
+@pytest.mark.parametrize('phone', [False, True])
+def test_calendar_tab_lists_the_chosen_day_and_reports_hold_age_of_money(c, phone):
+    """IV-11AJ2: the Calendar is a Spending tab; the month comes from the period control (no Show form), a day is
+    chosen with ?day=, an empty day says so, and Age of money moved to Reports."""
+    a = bank(c)
+    salary(c, a, '2026-01-01', '1000')
+    c.transactions.record_outflow('2026-01-02', a.id, '100', c.categories.get_by_code('EXP.PERSONAL.FOOD').id,
+                                  counterparty='Koshary Corner')
+    app = create_app(c)
+    @app.middleware('http')
+    async def frame(request, call_next):
+        request.state.phone = phone
+        return await call_next(request)
+    with TestClient(app) as client:
+        page = client.get('/spending/calendar?month=2026-01&day=2026-01-02').text
+        assert 'Koshary Corner' in page and 'Show</button>' not in page and 'name="month"' in page
+        assert 'href="/spending/calendar"' in page and 'aria-current="page"' in page  # the tab row, Calendar chosen
+        assert 'Age of money' not in page
+        if not phone:
+            assert 'You spent on' in page and 'The biggest day was' in page and '2 Jan' in page
+        assert 'No spending' in client.get('/spending/calendar?month=2026-01&day=2026-01-03').text
+        # a day outside the month falls back to the month's first day with spending
+        assert 'Koshary Corner' in client.get('/spending/calendar?month=2026-01&day=2025-12-02').text
+        assert 'Age of money' in client.get('/reports').text
+
+
 def test_same_day_cash_age_uses_stable_references_instead_of_local_transaction_ids(tmp_path):
     from lightning.bootstrap import build
     ages=[]

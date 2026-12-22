@@ -139,3 +139,14 @@ def test_the_line_draws_three_five_or_seven_dates_and_nothing_on_a_day(c, days, 
     assert len(line["labels"]) == drawn and line["too_short"] == (drawn == 0)
     if drawn:
         assert line["labels"][0]["text"] == "2026-09-01" and line["labels"][-1]["text"] == (start + timedelta(days=days)).isoformat()
+
+
+def test_spending_and_investments_heroes_carry_their_landscape_once(phone):
+    """IV-11AJ5 (C04.1): the section's scene sits inside the hero, once per page; other sections carry none."""
+    for path, kind in (("/investments", "giza"), ("/birdview/expenses", "cairo")):
+        html = phone.get(path, params={"period": "month", "month": _months_ago(0)[0]}).text
+        assert html.count("phone-landscape") == 1, path
+        scene = html.index("phone-landscape")
+        assert html.rindex('class="phone-hero', 0, scene) > html.index('class="phone-header"'), path
+        assert f"phone-landscape is-{kind}" in html, path
+    assert "phone-landscape" not in phone.get("/money").text

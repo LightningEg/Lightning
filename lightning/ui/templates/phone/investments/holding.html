@@ -1,4 +1,4 @@
-{# A holding on the phone (3AY16): its value leads, then gain, total return and return as rows, value against cost over
+{# A holding on the phone (3AY16, IV-11AJ4): its value leads with the gain since purchase, then cost and time held, value against cost over
    time, the trades, and the rest (risk-free comparison, monthly moves, each purchase, planning) one sheet each. #}
 {% extends "base.html" %}
 {% from "phone/partials/sheet.html" import sheet with context %}
@@ -10,14 +10,15 @@
 {% set j = journey %}{% set session = request.state.session_token|default('') %}{% set back_to = request.url.path ~ ('?' ~ request.url.query if request.url.query else '') %}
 <section class="phone-hero has-seam" aria-labelledby="lead-heading"><div id="lead-heading" class="phone-hero-label" role="heading" aria-level="2">{{ 'Current value'|tr(locale) }}</div>
   <div class="phone-lead">{{ h.value|money if h.value is not none else '—' }} <small>{{ base }}</small></div>
-  <p class="phone-hero-line">{{ 'Price'|tr(locale) }} <bdi class="fig">{% if j.currency %}{{ h.price|money(False,2) if h.price is not none else '—' }} {{ j.currency }}{% else %}{{ h.price|money(False,2 if h.price is not none and h.price < 10 else 0) if h.price is not none else '—' }}{% endif %}</bdi> · {{ h.price_date or 'no price date' }}{% if h.price_source=='COST' %} · at cost{% endif %}{% if stale_price %} · <a href="/investments/prices">{{ 'out of date, update it'|tr(locale) }}</a>{% endif %}</p></section>
+  {# IV-11AJ4: how much at what price, then the gain since purchase; Cost and Held are the facts. #}
+  {% set cost_known = h.cost_basis is not none and h.cost_basis > 0 %}{% set show_total = total_return is not none and total_return != (h.unrealized or 0) %}
+  <p class="phone-hero-line"><span>{{ h.quantity|units_of(h.unit) }}</span> {{ 'at'|tr(locale) }} <bdi class="fig">{% if j.currency %}{{ h.price|money(False,2) if h.price is not none else '—' }} {{ j.currency }}{% else %}{{ h.price|money(False,2 if h.price is not none and h.price < 10 else 0) if h.price is not none else '—' }}{% endif %}</bdi> · {{ h.price_date|day(locale) if h.price_date else 'no price date' }}{% if h.price_source=='COST' %} · at cost{% endif %}{% if stale_price %} · <a href="/investments/prices">{{ 'out of date, update it'|tr(locale) }}</a>{% endif %}
+  {% if cost_known and h.unrealized is not none %}<br><b class="{{ h.unrealized|tone }}"><bdi class="fig">{{ h.unrealized|money(True) }}</bdi> {{ 'since purchase'|tr(locale) }}{% if gain_pct is not none %} ({{ gain_pct|signed_pct }}%){% endif %}</b>{% endif %}</p></section>
 <dl class="phone-facts">
-  <div><dt>{{ fig.unrealized_gain.label }}</dt><dd class="{{ h.unrealized|tone if h.unrealized is not none }}"><bdi class="fig">{{ h.unrealized|money(True) if h.unrealized is not none else '—' }}</bdi>{% if gain_pct is not none %} <small>{{ gain_pct|signed_pct }}%</small>{% endif %}</dd></div>
-  <div><dt>{{ fig.cost.label }}</dt><dd><bdi class="fig">{{ h.cost_basis|money }}</bdi></dd></div>
-  <div><dt>{{ 'Total return'|tr(locale) }}</dt><dd class="{{ total_return|tone }}"><bdi class="fig">{{ total_return|money(True) }}</bdi></dd></div>
-  <div><dt>{% if display_return and display_return.annualized and cumulative_return is not none %}{{ 'Total since purchase'|tr(locale) }} {{ cumulative_return|signed_pct }}% · {% endif %}{{ ('XIRR' if display_return and display_return.annualized else 'Return')|tr(locale) }}</dt><dd>{% if display_return and display_return.percent is not none %}{{ display_return.percent|signed_pct }}{{ ('% a year' if display_return.annualized else '%')|tr(locale) }}{% else %}—{% endif %}</dd></div>
+  <div><dt>{{ fig.cost.label }}</dt><dd>{% if cost_known %}<bdi class="fig">{{ h.cost_basis|money }}</bdi>{% else %}{{ 'Cost unknown'|tr(locale) }}{% endif %}</dd></div>
+  <div><dt>{{ 'Held'|tr(locale) }}</dt><dd>{% if display_return and display_return.days_held is not none %}{{ ('{n} day' if display_return.days_held == 1 else '{n} days')|tr(locale, n=display_return.days_held) }}{% if display_return.explanation %} · {{ display_return.explanation|tr(locale) }}{% elif display_return.annualized and display_return.percent is not none %} · {{ display_return.percent|signed_pct }}{{ '% a year'|tr(locale) }}{% endif %}{% elif display_return and display_return.explanation %}{{ display_return.explanation|tr(locale) }}{% else %}—{% endif %}</dd></div>
+  {% if show_total %}<div><dt>{{ 'Total return'|tr(locale) }}</dt><dd class="{{ total_return|tone }}"><bdi class="fig">{{ total_return|money(True) }}</bdi></dd></div>{% endif %}
 </dl>
-{% include "partials/holding_cash.html" %}
 {% set q = '&account=' ~ h.account_id ~ '&asset=' ~ h.asset_id %}
 <a class="btn primary phone-save" data-popup-open href="/investments/new?kind=buy{{ q }}">{{ 'Buy more'|tr(locale) }}</a>
 {% if j.value_cost and not j.value_cost.too_short %}<section class="phone-section phone-chart-card" aria-label="{{ 'Value against cost'|tr(locale) }}">{{ area_trend(j.value_cost, 'Value against cost'|tr(locale)) }}</section>{% endif %}
@@ -31,6 +32,8 @@
   <a class="phone-row" data-popup-open href="/investments/new?kind=sell{{ q }}"><span>{{ 'Sell'|tr(locale) }}</span><b>{{ chevron() }}</b></a>
   <a class="phone-row" data-popup-open href="/investments/new?kind=dividend{{ q }}"><span>{{ 'Record a dividend'|tr(locale) }}</span><b>{{ chevron() }}</b></a>
   <a class="phone-row" href="/investments/prices?date={{ day }}#asset-{{ h.asset_id }}"><span>{{ 'Update price'|tr(locale) }}</span><b>{{ chevron() }}</b></a>
+  {% if cash_item %}{% set row %}<span>{{ 'Count in free cash'|tr(locale) }}<small>{{ cash_preview }}</small></span><b>{{ chevron() }}</b>{% endset %}
+  {% call sheet('Count in free cash'|tr(locale), row) %}{% include "partials/holding_cash.html" %}{% endcall %}{% endif %}
   {% if not h.has_other_owners and (h.flows or []) %}
   {% set row %}<span>{{ 'Against the risk-free rate'|tr(locale) }}{% if bench and bench.shortfall is not defined %}<small class="{{ bench.gap|tone }}">{{ bench.gap|money(True) }} {{ base }}</small>{% endif %}</span><b>{{ chevron() }}</b>{% endset %}
   {% call sheet('Against the risk-free rate'|tr(locale), row) %}
@@ -57,17 +60,17 @@
     <div><dt>{{ 'Typical move'|tr(locale) }}</dt><dd>{% if j.typical is not none %}±{{ '%.1f'|format(j.typical) }}%{% else %}—{% endif %}</dd></div>
     {% if j.max_drawdown is not none %}<div><dt>{{ 'Fall from its high'|tr(locale) }}</dt><dd>{{ '%.1f'|format(j.max_drawdown)|replace('-', '−') }}%</dd></div>{% endif %}
   </dl>{% endcall %}
-  {% elif not j.flat and j.best %}<p class="phone-note">{{ 'Month-to-month moves appear after three month-ends.'|tr(locale) }} {{ 'So far: {pct}% in {month}.'|tr(locale, pct=(j.best[1])|signed_pct, month=j.best[0]) }}</p>{% endif %}
-  {% if purchases or sales %}
+  {% endif %}
+  {# One purchase repeats the cards, except in another currency, where its pound cost and return still explain it. #}{% if (purchases|length + sales|length) > 1 or (j.currency and purchases) %}
   {% set row %}<span>{{ 'Each purchase'|tr(locale) }}<small>{{ purchases|length + sales|length }}</small></span><b>{{ chevron() }}</b>{% endset %}
   {% call sheet('Each purchase'|tr(locale), row) %}<div class="phone-rows">
     {% for p in purchases %}<div class="phone-row"><span>{{ 'Bought'|tr(locale) }} {{ p.opened }}<small>{{ p.units|units }} · {{ 'Cost'|tr(locale) }} {{ p.cost|money }}{% if p.cagr is not none %} · {{ p.cagr|signed_pct }}% {{ 'Per year'|tr(locale) }}{% endif %}</small></span><b>{{ p.roi|signed_pct ~ '%' if p.roi is not none else '—' }}</b></div>{% endfor %}
     {% for s in sales %}<div class="phone-row"><span>{{ 'Sold'|tr(locale) }} {{ s.sold }}<small>{{ 'Bought'|tr(locale) }} {{ s.opened }} · {{ s.units|units }} · {{ 'Gain'|tr(locale) }} {{ s.gain|money }}</small></span><b>{{ s.roi|signed_pct ~ '%' if s.roi is not none else '—' }}</b></div>{% endfor %}
   </div>{% endcall %}{% endif %}
   {% if asset %}{% set row %}<span>{{ 'Planning'|tr(locale) }}<small>{{ bucket|tr(locale) if bucket else '' }}{% if horizon %} · {{ horizon|tr(locale) }}{% endif %}</small></span><b>{{ chevron() }}</b>{% endset %}
-  {% call sheet('Planning'|tr(locale), row) %}<p class="phone-note">{{ 'Horizon is your intended holding period: Short up to 1 year, Medium over 1 through 5 years, Long over 5 years. Edits save when you change them.'|tr(locale) }} {{ 'Risk level decides which target this holding counts toward.'|tr(locale) }}</p>
-  <form method="post" action="/investments/asset-plan/{{ asset.id }}" class="phone-form"><label>{{ 'Risk level'|tr(locale) }}<select name="allocation_bucket">{% for option in allocation_classes %}<option value="{{ option }}" {% if bucket==option %}selected{% endif %}>{{ option|tr(locale) }}{{ (' (' ~ ('its class'|tr(locale)) ~ ')') if option==default_risk }}</option>{% endfor %}</select></label><label>{{ 'Horizon'|tr(locale) }}<select name="investment_horizon"><option value="">{{ 'Unassigned'|tr(locale) }}</option>{% for option in ['Short','Medium','Long'] %}<option value="{{ option }}" {% if horizon==option %}selected{% endif %}>{{ option|tr(locale) }}</option>{% endfor %}</select></label><button class="btn primary phone-save">{{ 'Save'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ session }}"></form>
-  <p class="phone-note">Exposure {{ h.exposure }} · {{ fig.realized_gain.label }} in the period {{ period_realized|money(True) }} · {{ fig.dividends_and_interest.label }} in the period {{ period_dividends|money }}</p>{% endcall %}{% endif %}
+  {% call sheet('Planning'|tr(locale), row) %}{% from "phone/partials/tip.html" import tip with context %}
+  <form method="post" action="/investments/asset-plan/{{ asset.id }}" class="phone-form"><label>{{ 'Risk level'|tr(locale) }} {{ tip('Risk level decides which target this holding counts toward.'|tr(locale)) }}<select name="allocation_bucket">{% for option in allocation_classes %}<option value="{{ option }}" {% if bucket==option %}selected{% endif %}>{{ option|tr(locale) }}{{ (' (' ~ ('its class'|tr(locale)) ~ ')') if option==default_risk }}</option>{% endfor %}</select></label><label>{{ 'Horizon'|tr(locale) }} {{ tip('Horizon is your intended holding period: Short up to 1 year, Medium over 1 through 5 years, Long over 5 years. Edits save when you change them.'|tr(locale)) }}<select name="investment_horizon"><option value="">{{ 'Unassigned'|tr(locale) }}</option>{% for option in ['Short','Medium','Long'] %}<option value="{{ option }}" {% if horizon==option %}selected{% endif %}>{{ option|tr(locale) }}</option>{% endfor %}</select></label><button class="btn primary phone-save">{{ 'Save'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ session }}"></form>
+  <dl class="phone-facts"><div><dt>{{ 'Exposure'|tr(locale) }}</dt><dd>{{ h.exposure|tr(locale) }}</dd></div><div><dt>{{ fig.realized_gain.label }}</dt><dd class="{{ period_realized|tone }}"><bdi class="fig">{{ period_realized|money(True) }}</bdi></dd></div><div><dt>{{ fig.dividends_and_interest.label }}</dt><dd><bdi class="fig">{{ period_dividends|money }}</bdi></dd></div></dl>{% endcall %}{% endif %}
 </div>
 {% if h.price_source=='COST' %}<p class="phone-note">{{ 'No market valuation is available for this date; current value is shown at cost.'|tr(locale) }}</p>{% endif %}
 {% endblock %}

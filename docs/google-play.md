@@ -115,8 +115,8 @@ short description or graphics; "free" is said once, in the full description.
 
 | Field | English | Arabic |
 |---|---|---|
-| App name (30) | Lightning: Budget & Net Worth | لايتنينج: ميزانية وصافي ثروة |
-| Short description (80) | Reads your bank SMS into a budget for Egypt, private on your phone. No account. | بيقرا رسائل البنك ويعمل ميزانيتك لمصر، على موبايلك ومن غير حساب. |
+| App name (30; owner, 2026-12-22) | Lightning: Budget & Expenses | لايتنينج: مصاريف وميزانية |
+| Short description (80) | Track expenses and budget from bank SMS. Made for Egypt, private, no account. | مصاريفك وميزانيتك من رسائل البنك، على موبايلك ومن غير حساب. |
 | Category | Finance | |
 | Contact email | hello@lightningeg.com | |
 | Website | https://lightningeg.com | https://lightningeg.com/ar/ |

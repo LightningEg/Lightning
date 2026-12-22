@@ -131,6 +131,25 @@ def spending(total: Decimal, prior: Decimal | None, prior_label: str, period_key
     return sentence("You spent {amt} " + when + ".", amt=fmt(total, 0))
 
 
+def spending_calendar(days_spent: int, days: int, biggest: Decimal, on: str) -> dict:
+    """On how many days did I spend, and which day was the biggest? (IV-11AJ2, the Calendar tab)"""
+    if not days_spent:
+        return sentence("No spending in this month.")
+    return sentence("You spent on {n} of {d} days. The biggest day was {amt} on {on}.", n=days_spent, d=days,
+                    amt=fmt(biggest, 0), on=on)
+
+
+def report_detail(summary: dict) -> dict:
+    """IV-11AJ4: a report detail leads with its total and the dates it covers ("+124,450 between 1 Oct and 14 Dec")."""
+    if not summary["count"]:
+        return sentence("Nothing in this period.")
+    if summary["total"] is None:
+        return sentence("{n} transactions between {first} and {last}.", n=summary["count"], first=summary["first"],
+                        last=summary["last"])
+    return sentence("{amt} between {first} and {last}.", amt=fmt(summary["total"], 0, signed=True),
+                    first=summary["first"], last=summary["last"])
+
+
 def count(n: int, one: str, many: str, none: str) -> dict:
     """A page that lists things states how many (A05: a plain fact, never what the tab is for)."""
     if not n:

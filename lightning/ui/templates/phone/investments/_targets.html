@@ -18,6 +18,7 @@
   <div class="phone-row"><span><b>{{ "Total"|tr(locale) }}</b><small><bdi class="fig">{{ plan.total|money }} {{ base }}</bdi></small></span><b class="{{ '' if plan.complete else 'neg' }}">{{ plan.required|units }}%</b></div>
   </div>
   </section>
+  <p class="phone-note targets-counted">{{ "Counted: the {amt} you own across {n} investments. Units you hold for others and property are not counted."|tr(locale, amt=plan.total|money(places=0), n=plan.counted) }}</p>
   {% if plan.required > 100 %}<p class="phone-note">Required shares add up to {{ plan.required|units }}%, more than 100%. Lower one of them; a new target can only use what is left.</p>{% elif not plan.complete %}<p class="phone-note">Required shares add up to {{ plan.required|units }}%; {{ (100 - plan.required)|units }}% is still free. Leave a level empty to clear its target.</p>{% endif %}
   <small class="save-state" role="status" aria-live="polite"></small>
 </div>

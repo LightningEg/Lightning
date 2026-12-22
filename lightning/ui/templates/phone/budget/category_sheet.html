@@ -4,7 +4,8 @@
 {% extends "base.html" %}
 {% block title %}{{ category.name }}{% endblock %}
 {% block heading %}{% endblock %}
-{% block phone_back %}<a class="phone-back" href="/budget?month={{ month }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Budget'|tr(locale) }}</span></a><span class="phone-appbar-title">{{ category.name|tr(locale) }}</span>{% endblock %}
+{# IV-11AJ2: opened from Spending (return_to) it says ‹ Spending and keeps Money chosen; otherwise ‹ Budget #}
+{% block phone_back %}{% if back %}{{ super() }}{% else %}<a class="phone-back" href="/budget?month={{ month }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Budget'|tr(locale) }}</span></a><span class="phone-appbar-title">{{ category.name|tr(locale) }}</span>{% endif %}{% endblock %}
 {% block content %}
 {% from "phone/partials/txn.html" import arrow with context %}
 <div class="app-popup-content category-sheet category-page">
@@ -27,8 +28,8 @@
   {% if r and r.line %}<p class="phone-wide-soft phone-cat-note{{ ' is-bad' if r.over or r.risk }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 7 13.5 15.5 8.5 10.5 2 17M16 7h6v6"/></svg><span>{{ r.line.text|tr(locale, **r.line['values']) }}</span></p>{% endif %}
   <section class="phone-section is-rose" aria-labelledby="cat-month">
     <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span><span class="phone-head-text"><h2 id="cat-month">{{ 'This month'|tr(locale) }}</h2><small>{{ ('1 payment' if rows|length == 1 else '{n} payments')|tr(locale, n=rows|length) }}</small></span><a class="phone-quiet" href="{{ see_all }}">{{ 'All'|tr(locale) }}{{ chevron() }}</a></header>
-    {% if rows %}<div class="phone-rows">{% for t in rows %}<a class="phone-txn" href="/transactions/{{ t.id }}/sheet">{{ arrow('out' if t.amount < 0 else 'in', category_mark(category.id)) }}<span class="phone-txn-who"><b>{{ t.counterparty or t.description or t.type_label }}</b><small>{{ t.date|day_label(locale) }}</small></span><span class="phone-txn-amount"><b class="{{ 'pos' if t.amount > 0 }}"><bdi class="fig">{{ t.amount|amount_role('row', True) }}</bdi></b></span></a>{% endfor %}</div>
-    {% elif earlier %}<p class="phone-note"><a href="{{ see_last }}">{{ 'Last month'|tr(locale) }} {{ last_month }}</a> · <bdi class="fig">{{ earlier|money(False, 0) }}</bdi> {{ base }}</p>
+    {% if rows %}<div class="phone-rows">{% set here_url = request.url.path ~ ('?' ~ request.url.query if request.url.query else '') %}{# IV-11AJ2: a payment comes back to this category #}{% for t in rows %}<a class="phone-txn" href="/transactions/{{ t.id }}/sheet?return_to={{ here_url|urlencode }}">{{ arrow('out' if t.amount < 0 else 'in', category_mark(category.id)) }}<span class="phone-txn-who"><b>{{ t.counterparty or t.description or t.type_label }}</b><small>{{ t.date|day_label(locale) }}</small></span><span class="phone-txn-amount"><b class="{{ 'pos' if t.amount > 0 }}"><bdi class="fig">{{ t.amount|amount_role('row', True) }}</bdi></b></span></a>{% endfor %}</div>
+    {% elif earlier %}{% from "partials/facts.html" import fact_row, empty_card with context %}{{ fact_row(earlier|money(False, 0), 'Last month'|tr(locale) ~ ' · ' ~ last_month, see_last, 'calendar') }}
     {% else %}<p class="phone-note">{{ 'Nothing spent here yet this month.'|tr(locale) }}</p>{% endif %}
   </section>
 </div>
