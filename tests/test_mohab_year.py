@@ -349,7 +349,7 @@ def _first_evening(o: Mohab) -> None:
     o.notes["import_again"] = b.go("Transactions", "Accounts", "CIB Payroll", "Import statement")
     b.go("Imported activity needs a decision")
     b.click("See every row")
-    review = b.page.form("Post ready rows")
+    review = b.page.form("ready rows")
     # Rows like the register: he answers each row's own wells. Rows share an imported name, so he answers the
     # same way for each; a new counterparty is "+ New counterparty" in the well, a transfer is picking his account.
     accounts = {a.name: a.id for a in o.c.accounts.list()}
@@ -380,7 +380,7 @@ def _first_evening(o: Mohab) -> None:
     # THNDR: two shares with their fees, then a money market fund he adds himself.
     o.trade("buy", "11/8", "COMI", units="150", total="12,150", fees="35")
     o.trade("buy", "11/8", "FWRY", units="500", total="4,450", fees="18")
-    b.go("Investments", "Financial assets", "Add an investment")  # funds outside the catalogue: Holdings' gear
+    b.go("Investments", "Investment list", "Add an investment")  # funds outside the catalogue: Holdings' gear
     o.notes["new_fund"] = b.submit({"name": "Azimut money market fund", "class_code": Choose("Money Market"),
                                    "symbol": "AZMM"}, button="Save")
     o.trade("buy", "1/9", "Azimut", total="3,000", unit_price="120")
@@ -846,7 +846,7 @@ def _the_feedback_round(o: Mohab) -> None:
                                       "map_Reference": Choose("Reference")}, button="Preview rows")
     o.notes["big_questions"] = o.notes["big_review"]
     o.notes["big_review"] = b.click("See every row")
-    first = min(int(k.rsplit("_", 1)[1]) for k in b.page.form("Post ready rows").fields if k.startswith("notes_"))
+    first = min(int(k.rsplit("_", 1)[1]) for k in b.page.form("ready rows").fields if k.startswith("notes_"))
     o.notes["import_error"] = b.submit({f"date_{first}": "31/31/2026"}, button="Post ready rows")
 
     # He saves in dollars: 50,000 pounds become 1,000 dollars at the bank (50.00, with a 50 pound fee) while the
@@ -1365,7 +1365,7 @@ def test_cash_ownership_and_external_expense_keep_the_account_total(mohab):
 
 def _review_choices(screen: Screen, prefix: str) -> list[str]:
     """The choices one row's category picker offers (every row offers the same)."""
-    form = screen.form("Post ready rows")
+    form = screen.form("ready rows")
     first = next(name for name in form.fields if name.startswith(prefix))
     return [label for _, label in form.options[first]]
 
@@ -1397,7 +1397,7 @@ def test_thndr_can_be_where_a_transfer_went(mohab):
 
 def test_an_unanswered_category_starts_empty(mohab):
     # Nothing to delete before choosing: an empty "Choose a category"; "Uncategorized" is still a choice.
-    form = mohab.notes["review"].form("Post ready rows")
+    form = mohab.notes["review"].form("ready rows")
     categories = {name: value for name, value in form.fields.items() if re.fullmatch(r"category_\d+", name)}
     assert categories and all(value == "" for value in categories.values())
     assert "Uncategorized" in _review_choices(mohab.notes["review"], "category_")
@@ -1538,7 +1538,7 @@ def test_the_flat_can_be_given_a_new_value(mohab):
 
 
 def test_a_300_row_statement_with_seven_columns_reaches_review(mohab):
-    form = mohab.notes["big_review"].form("Post ready rows")
+    form = mohab.notes["big_review"].form("ready rows")
     # The review draws the first rows and offers the rest (IT-7AA8); unseen rows post with their suggestions.
     drawn = sum(name.startswith("notes_") for name in form.fields)
     assert 0 < drawn < 300 and "Show more rows" in mohab.notes["big_review"].text
@@ -1548,7 +1548,7 @@ def test_a_review_with_errors_still_has_a_way_on_and_a_way_back(mohab):
     screen = mohab.notes["import_error"]
     # The ready rows post; the row with the bad date, and every row still undecided, stay in review.
     assert screen.shows("Import updated: 168 posted", "Some rows still need review")
-    assert screen.form("Post ready rows")
+    assert screen.form("ready rows")
     assert screen.link("Finish later").href == "/accounts/3"
 
 

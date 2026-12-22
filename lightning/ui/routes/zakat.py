@@ -40,7 +40,8 @@ async def zakat_page(request: Request):
         return redirect("/settings", "Zakat is off. Turn it on in Settings.")
     a = c.zakat.assess(today())
     paid_meter = (charts.meter(a.paid, a.zakat_due) if a.zakat_due and a.zakat_day and a.paid is not None else None)
-    return render(request, "zakat.html", a=a, paid_meter=paid_meter, payment_link=_payment_link(c),
+    nisab_meter = charts.meter(a.zakatable_wealth, a.nisab) if a.nisab else None   # how near the line you are (IV-11AN3)
+    return render(request, "zakat.html", a=a, paid_meter=paid_meter, nisab_meter=nisab_meter, payment_link=_payment_link(c),
                   today_iso=fmt_date(today()))
 
 

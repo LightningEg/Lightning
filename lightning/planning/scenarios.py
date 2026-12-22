@@ -123,7 +123,7 @@ def compare_scenario(forecaster, day, end, *, income='', delay='', purchase='', 
         if selected is None or value < 0:
             raise ValidationError('Choose an outstanding bill and a nonnegative amount.')
         changed = [replace(p, amount_override=value) if p is selected else p for p in changed]
-        assumptions.append(f'{selected.item.name}: {selected.amount:f} → {value:f}')
+        assumptions.append(f'{selected.item.name}: {selected.amount:,f} → {value:,f}')
     if purchase:
         value = to_decimal(purchase, 'purchase')
         when = parse_date(purchase_date, 'purchase_date')
@@ -135,7 +135,7 @@ def compare_scenario(forecaster, day, end, *, income='', delay='', purchase='', 
             raise ValidationError('Choose a positive purchase, a cash account and a date inside the comparison period.')
         from lightning.deposits.domain import DepositEvent
         changed_events.append(DepositEvent(when.isoformat(), account.id, -value, 'SCENARIO', 0))
-        assumptions.append(f'{account.name}: −{value:f} {account.currency} · {when.isoformat()}')
+        assumptions.append(f'{account.name}: −{value:,f} {account.currency} · {when.isoformat()}')
     baseline = dated_cash_forecast(forecaster.reporting, payments, events, day, end)
     projected = dated_cash_forecast(forecaster.reporting, changed, changed_events, day, end)
     forecast = forecaster.forecast(day, match_payments=False)

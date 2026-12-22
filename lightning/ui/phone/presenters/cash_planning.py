@@ -132,7 +132,7 @@ def _phone_cash(c, f, next_payments, late, position, day) -> dict:
             "budget_can_cover_gap": f.budget_can_cover_gap,
             "covered": covered, "keep": keep, "safe": f.safe_to_spend, "until": until or "",
             "timeline": timeline, "bill_count": len(bills),
-            # IV-11T (r52 P4): Forecast inputs is a row on the Ahead card only when something is old or missing.
+            # IV-11T (r52 P4): Forecast gaps is a row on the Ahead card only when something is old or missing.
             "inputs": len(c.freshness.for_forecast(day))}
 
 

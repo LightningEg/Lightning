@@ -15,13 +15,17 @@
 {% macro edit_entry(txn, value, revision) -%}
 {% if can_date and not request.state.read_only|default(false) %}
 <details class="phone-more"><summary>{{ ('Change unlinked amount date' if txn.type.value == 'IN' and refund and refund.link else 'Change estimate date')|tr(locale) }}</summary>
-  <form method="post" action="/transactions/{{ txn.id }}/estimate-date">
+  {{ edit_form(txn, value, revision) }}
+</details>
+{% endif %}
+{%- endmacro %}
+
+{% macro edit_form(txn, value, revision) -%}
+  <form method="post" action="/transactions/{{ txn.id }}/estimate-date"{% if phone_mode() %} class="phone-form"{% endif %}>
     {{ field(value, txn.date) }}
     {% if txn.type.value == 'IN' %}<small class="muted">{{ 'Linked amounts have their own estimate date.'|tr(locale) }}</small>{% endif %}
     <input type="hidden" name="revision" value="{{ revision }}">
     <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
-    <button class="btn small">{{ 'Save'|tr(locale) }}</button>
+    <button class="btn {{ 'primary phone-save' if phone_mode() else 'small' }}">{{ 'Save'|tr(locale) }}</button>
   </form>
-</details>
-{% endif %}
 {%- endmacro %}

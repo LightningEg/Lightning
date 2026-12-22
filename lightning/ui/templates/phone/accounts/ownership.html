@@ -1,52 +1,33 @@
 {# Move money between owners on the phone (3AY17): one column. #}
-{% extends "base.html" %}
+{% extends "base.html" %}{% set hide_global_error = true %}{# the page prints it itself, once #}
 {% from "partials/macros.html" import category_options %}
-{% block title %}Change ownership · {{ account.name }}{% endblock %}
-{% block heading %}<h1>{{ "Change ownership"|tr(locale) }}</h1><p class="phone-note">{{ account.name }} · {{ account.currency }}. The account balance stays the same.</p>{% endblock %}
+{% block title %}{{ 'Whose money is it?'|tr(locale) }} · {{ account.name }}{% endblock %}
+{% block heading %}<h1>{{ 'Whose money is it?'|tr(locale) }}</h1>{% endblock %}
 {% block content %}
-<section class="phone-form phone-fields app-popup-content">
-  <h2>{{ "What happened?"|tr(locale) }}</h2>
-  {% if error %}<div class="flash error" role="alert">{{ error|tr(locale) }}</div>{% endif %}
-  <form method="post" action="{{ action }}" data-ownership-form>
-    {% if not txn_id %}<input type="hidden" name="submission" value="{{ new_submission() }}">{% endif %}
-    {% if txn_id %}<input type="hidden" name="revision" value="{{ values.revision }}">{% endif %}
-    <div class="field"><label for="ownership-mode">{{ "Activity"|tr(locale) }}</label><select id="ownership-mode" name="mode" data-own-picker>
-      <option value="assign" {{ 'selected' if values.mode != 'expense' }}>{{ "Change who owns this money"|tr(locale) }}</option>
-      <option value="expense" {{ 'selected' if values.mode == 'expense' }}>{{ "Someone paid an expense for you"|tr(locale) }}</option>
-    </select></div>
-    <div class="phone-fields">
-      <div class="field {{ 'has-error' if error_field == 'date' }}">
-        <label for="ownership-date">{{ 'Date'|tr(locale) }}</label>
-        <input id="ownership-date" type="text" name="date" value="{{ values.date }}" placeholder="yyyy-mm-dd" inputmode="numeric" data-smart-date required>
-      </div>
-      <div class="field {{ 'has-error' if error_field == 'amount' }}">
-        <label for="ownership-amount">Amount ({{ account.currency }})</label>
-        <input id="ownership-amount" type="text" name="amount" value="{{ values.amount }}" inputmode="decimal" placeholder="5,000" required>
-      </div>
+{# IV-11AN4: what happened as two choices; the expense category shows only for the one that needs it. #}
+{% macro people(field, selected) %}<select id="ownership-{{ field }}" name="{{ field }}_owner_id" data-own-picker><option value="">{{ 'You'|tr(locale) }}</option>{% for person in owners %}<option value="{{ person.id }}" {{ 'selected' if selected == person.id|string }}>{{ person.name }}</option>{% endfor %}</select>{% endmacro %}
+{% if error %}<div class="flash error" role="alert">{{ error|tr(locale) }}</div>{% endif %}
+<form method="post" action="{{ action }}" class="form-cards app-popup-content" data-ownership-form>
+  {% if not txn_id %}<input type="hidden" name="submission" value="{{ new_submission() }}">{% endif %}
+  {% if txn_id %}<input type="hidden" name="revision" value="{{ values.revision }}">{% endif %}
+  <section class="phone-section choice-form"><fieldset><legend>{{ 'What happened?'|tr(locale) }}</legend>
+    <p class="choice-note">{{ 'The balance of {account} stays the same.'|tr(locale, account=account.name) }}</p>
+    <div class="choices">{% for value, label, what in [('assign', 'This money belongs to someone else', 'Move part of it to another person, or back to you'), ('expense', 'Someone paid an expense for you', 'You will owe them, and it counts as your spending')] %}
+      <label class="choice"><input type="radio" name="mode" value="{{ value }}"{{ ' checked' if (values.mode == 'expense') == (value == 'expense') }}><span><b>{{ label|tr(locale) }}</b><small>{{ what|tr(locale) }}</small></span></label>{% endfor %}</div>
+  </fieldset></section>
+  <section class="phone-section phone-fields">
+    <div class="field {{ 'has-error' if error_field == 'amount' }}"><label for="ownership-amount">{{ 'Amount'|tr(locale) }} ({{ account.currency }})</label><input id="ownership-amount" type="text" name="amount" value="{{ values.amount }}" inputmode="decimal" placeholder="5,000" required></div>
+    <div class="field-pair">
+      <div class="field {{ 'has-error' if error_field == 'from_owner_id' }}"><label for="ownership-from">{{ 'From'|tr(locale) }}</label>{{ people('from', values.from_owner_id) }}</div>
+      <div class="field {{ 'has-error' if error_field == 'to_owner_id' }}"><label for="ownership-to"><span class="when-assign">{{ 'To'|tr(locale) }}</span><span class="when-expense">{{ 'Who paid'|tr(locale) }}</span></label>{{ people('to', values.to_owner_id) }}</div>
     </div>
-    <div class="phone-fields">
-      <div class="field {{ 'has-error' if error_field == 'from_owner_id' }}">
-        <label for="ownership-from">{{ 'From'|tr(locale) }}</label>
-        <select id="ownership-from" name="from_owner_id" data-own-picker><option value="">{{ 'You'|tr(locale) }}</option>
-          {% for person in owners %}<option value="{{ person.id }}" {{ 'selected' if values.from_owner_id == person.id|string }}>{{ person.name }}</option>{% endfor %}
-        </select>
-      </div>
-      <div class="field {{ 'has-error' if error_field == 'to_owner_id' }}">
-        <label for="ownership-to">{{ "To / person who paid"|tr(locale) }}</label>
-        <select id="ownership-to" name="to_owner_id" data-own-picker><option value="">{{ 'You'|tr(locale) }}</option>
-          {% for person in owners %}<option value="{{ person.id }}" {{ 'selected' if values.to_owner_id == person.id|string }}>{{ person.name }}</option>{% endfor %}
-        </select>
-      </div>
-    </div>
-    <div class="field {{ 'has-error' if error_field in ('category_id','category') }}">
-      <label for="expense-category">{{ "Expense category"|tr(locale) }}<span class="phone-note">{{ "(required for “Someone paid”)"|tr(locale) }}</span> {% from "phone/partials/tip.html" import tip with context %}{{ tip("For an ownership change, choose who it moves from and to; leave Expense category empty. For someone who paid for you, choose You as From, that person as To, and the expense category. CIB stays at the same total."|tr(locale)) }}</label>
-      <select id="expense-category" name="category_id" data-own-picker><option value="">{{ "Choose an expense category"|tr(locale) }}</option>
+    <div class="field when-expense {{ 'has-error' if error_field in ('category_id','category') }}"><label for="expense-category">{{ 'Expense category'|tr(locale) }}</label><select id="expense-category" name="category_id" data-own-picker><option value="">{{ "Choose an expense category"|tr(locale) }}</option>
         {{ category_options(category_groups(categories|map(attribute='id')|list), values.category_id) }}
-      </select>
-    </div>
-    <div class="field"><label for="ownership-notes">{{ "Note"|tr(locale) }}<span class="phone-note">{{ "(optional)"|tr(locale) }}</span></label><input id="ownership-notes" name="notes" value="{{ values.notes }}" placeholder="For example, Dad paid October rent"></div>
-    <div class="phone-actions"><a class="btn phone-save" href="/accounts/{{ account.id }}">{{ 'Cancel'|tr(locale) }}</a><button class="btn primary phone-save">{{ 'Save'|tr(locale) }}</button></div>
-    <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
-  </form>
-</section>
+      </select></div>
+    <div class="field {{ 'has-error' if error_field == 'date' }}"><label for="ownership-date">{{ 'Date'|tr(locale) }}</label><input id="ownership-date" type="text" name="date" value="{{ values.date }}" placeholder="yyyy-mm-dd" inputmode="numeric" data-smart-date required></div>
+    <div class="field"><label for="ownership-notes">{{ 'Note'|tr(locale) }} <span class="phone-note">{{ '(optional)'|tr(locale) }}</span></label><input id="ownership-notes" name="notes" value="{{ values.notes }}" placeholder="{{ 'For example, Dad’s rent money'|tr(locale) }}"></div>
+  </section>
+  <button class="btn primary phone-save">{{ 'Save'|tr(locale) }}</button><a class="btn phone-save" href="/accounts/{{ account.id }}">{{ 'Cancel'|tr(locale) }}</a>
+  <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
+</form>
 {% endblock %}

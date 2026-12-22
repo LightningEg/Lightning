@@ -1,4 +1,4 @@
-"""Financial assets say where they trade (ISO 10383 MIC, ISO 3166 country, ISIN) and can all be edited."""
+"""The Investment list: assets say where they trade (ISO 10383 MIC, ISO 3166 country, ISIN) and can all be edited."""
 
 import shutil
 
@@ -79,6 +79,6 @@ def test_the_financial_assets_page_lists_and_edits_everything(c, setup):
     refused = client.post(f"/investments/assets/{comi.id}/edit", data={
         "name": "CIB", "class_code": "STOCK", "symbol": "COMI", "isin": "EGS60121C019", "mic": "XCAI", "active": "1"})
     assert refused.status_code == 400 and "check digit" in refused.text
-    # Financial assets are the Holdings tab's settings: its gear opens them (two levels, 2026-10-06).
+    # The Investment list is the Holdings tab's settings: its gear opens it (two levels, 2026-10-06).
     assert 'href="/investments" aria-current="page">' in page
-    assert 'href="/investments/assets" data-popup-open aria-label="Financial assets"' in client.get("/investments").text
+    assert 'href="/investments/assets" data-popup-open aria-label="Investment list"' in client.get("/investments").text

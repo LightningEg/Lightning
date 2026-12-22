@@ -1,10 +1,13 @@
-{# Forecast inputs on the phone (3AY16, IV-12Q2): one row per account or currency, each with one action. #}
+{# Forecast gaps on the phone (3AY16, IV-12Q2; Forecast inputs until IV-11AO3): what is old or missing first, one row per
+   account or currency with the one thing to do, then the accounts never checked. #}
 {% extends "base.html" %}{% from "partials/forecast_inputs_rows.html" import input_rows with context %}
-{% block title %}{{ 'Forecast inputs'|tr(locale) }}{% endblock %}
+{% from "partials/rows.html" import section_head, empty_page with context %}
+{% block title %}{{ 'Forecast gaps'|tr(locale) }}{% endblock %}
 {% block phone_back %}<a class="phone-back" href="/plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Cash planning'|tr(locale) }}</span></a>{% endblock %}
-{% block heading %}<h1 id="app-popup-title">{{ 'Forecast inputs'|tr(locale) }}</h1>{% endblock %}
-{% block content %}{% if status %}<p class="phone-hero-line">{{ status.text|tr(locale, **status['values']) }}</p>{% endif %}
-{% if to_fix %}<div class="phone-rows phone-section">{{ input_rows(to_fix, true) }}</div>{% endif %}
-{% if never_checked %}<section class="phone-section" aria-labelledby="never-checked"><header class="phone-section-head"><h2 id="never-checked">{{ 'Never checked with the bank'|tr(locale) }}</h2><span>{{ never_checked|length }}</span></header>
-<div class="phone-rows">{% for subject, group in never_checked %}<a class="phone-row" href="{{ group[0].link }}" data-freshness="no_check"><span>{{ subject }}</span><b>{{ chevron() }}</b></a>{% endfor %}</div></section>{% endif %}
-{% if not notes %}<p class="phone-note">{{ 'No old or missing inputs were found.'|tr(locale) }}</p>{% endif %}{% endblock %}
+{% block heading %}<h1 id="app-popup-title">{{ 'Forecast gaps'|tr(locale) }}</h1>{% endblock %}
+{% block content %}
+{% if to_fix %}<section class="phone-section" aria-labelledby="to-fix">{{ section_head('to-fix', 'Fix these first'|tr(locale), ('What has no rate or price is left out until then' if left_out else 'The forecast uses old figures until then')|tr(locale), 'question') }}
+<div class="phone-rows">{{ input_rows(to_fix, true) }}</div></section>{% endif %}
+{% if never_checked %}<section class="phone-section" aria-labelledby="never-checked">{{ section_head('never-checked', 'Never checked with the bank'|tr(locale), ('1 account. Compare its balance once' if never_checked|length == 1 else '{n} accounts. Compare each balance once')|tr(locale, n=never_checked|length), 'bank') }}
+<div class="phone-rows">{% for subject, group in never_checked %}<a class="phone-row" href="{{ group[0].link }}" data-freshness="no_check"><span class="row-ic is-plain is-letter" aria-hidden="true">{{ subject|trim|first|upper }}</span><span>{{ subject }}</span><b class="row-act">{{ 'Check'|tr(locale) }}</b></a>{% endfor %}</div></section>{% endif %}
+{% if not notes %}{{ empty_page('check', 'Nothing old or missing'|tr(locale), 'No old or missing inputs were found.'|tr(locale)) }}{% endif %}{% endblock %}

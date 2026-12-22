@@ -1,0 +1,30 @@
+{# A property or vehicle on its account's page (NF-9C, IV-11AO1): its figures as rows, then one row per thing to record,
+   each opening its form. The PC's card is partials/asset_details.html; the forms are shared. #}
+{% from "phone/partials/sheet.html" import sheet with context %}{% from "partials/rows.html" import row_icon, section_head with context %}
+{% set prop = asset.property %}{% set deal = prop.contract if prop else none %}{% set unit = account.currency %}
+{% macro fact(title, sub, figure, tone='') %}<div class="phone-row"><span>{{ title }}{% if sub %}<small>{{ sub }}</small>{% endif %}</span><b class="{{ tone }}"><bdi class="fig">{{ figure }}</bdi></b></div>{% endmacro %}
+{% macro entry(icon, title, sub='', tone='plain') %}{{ row_icon(icon, tone) }}<span>{{ title }}{% if sub %}<small>{{ sub }}</small>{% endif %}</span><b>{{ chevron() }}</b>{% endmacro %}
+<section class="phone-section" id="asset-details" aria-labelledby="asset-heading">
+{{ section_head('asset-heading', ('Your property' if prop else 'Property or vehicle')|tr(locale), 'Value now {amount}'|tr(locale, amount=asset.value|money(places=0) ~ ' ' ~ unit) ~ (' · ' ~ asset.value_date|day(locale) if asset.value_date else ''), 'home' if prop else 'price') }}
+<div class="phone-rows">
+{% if asset.details %}
+  {% if asset.change is not none %}{{ fact('Since you bought it'|tr(locale), ('Paid so far {paid} of {price}'|tr(locale, paid=deal.paid|money(places=0), price=deal.price|money(places=0) ~ ' ' ~ unit) if deal else 'Bought for {price}'|tr(locale, price=asset.price|money(places=0) ~ ' ' ~ unit) ~ (' · ' ~ asset.details.purchase_date|day(locale) if asset.details.purchase_date else '')), asset.change|money(True, 0) ~ (' · ' ~ asset.change_pct|signed_pct ~ '%' if asset.change_pct is not none else ''), asset.change|tone) }}{% endif %}
+  {% if prop and (prop.since.rent or prop.since.costs) %}{{ fact('Rent less costs, last 12 months'|tr(locale), 'Rent {rent} · costs {costs}'|tr(locale, rent=prop.year.rent|money(places=0), costs=prop.year.costs|money(places=0)) ~ (' · ' ~ 'yield {pct}%'|tr(locale, pct='%.1f'|format(prop.returns.yield_pct)) if prop.returns.yield_pct is not none else ''), prop.year.net|money(True, 0), prop.year.net|tone) }}
+  {% if prop.returns.total is not none %}{{ fact('Total return'|tr(locale), 'Gain {gain} and rent less costs {net} since you bought it'|tr(locale, gain=prop.returns.gain|money(True, 0), net=prop.since.net|money(True, 0)), prop.returns.total|money(True, 0) ~ (' · ' ~ prop.returns.total_pct|signed_pct ~ '%' if prop.returns.total_pct is not none else ''), prop.returns.total|tone) }}{% endif %}{% endif %}
+  {% if deal %}{{ fact('Left to pay the developer'|tr(locale), '{done} of {count} instalments paid · not a debt'|tr(locale, done=deal.done, count=deal.count), deal.left|money(places=0)) }}
+  {% if deal.next %}<form method="post" action="/accounts/{{ account.id }}/instalment" class="phone-row"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><input type="hidden" name="due_date" value="{{ deal.next.due_date }}">
+    <span>{{ 'Next instalment'|tr(locale) }} · <bdi class="fig">{{ deal.next.amount|money(places=0) }}</bdi><small>{{ deal.next.due_date|day(locale) }}{% if deal.due|length > 1 %} · {{ '{n} due'|tr(locale, n=deal.due|length) }}{% endif %}</small></span><button class="row-act is-main" aria-label="{{ 'Pay instalment'|tr(locale) }}">{{ 'Pay'|tr(locale) }}</button></form>{% endif %}{% endif %}
+  {% if asset.loan %}<a class="phone-row" href="/plan/loans"><span>{{ 'Left on the loan'|tr(locale) }}<small>{{ asset.loan.name }}</small></span><b><bdi class="fig">{{ asset.loan.left|money(places=0) }}{% if asset.loan.currency != unit %} {{ asset.loan.currency }}{% endif %}</bdi> {{ chevron() }}</b></a>
+  {% if asset.loan.equity is not none %}{{ fact('Value less what is left to pay'|tr(locale), '', asset.loan.equity|money(True, 0), asset.loan.equity|tone) }}{% endif %}{% endif %}
+{% endif %}
+  {% set row %}{{ entry('price', ('What is it, and what did you pay?' if not asset.details else 'What did you pay for it?' if asset.price is none else 'What you paid')|tr(locale), ('Not filled in yet' if not asset.details else 'Add it to see how much it gained' if asset.price is none else 'Change the price, the date or the loan')|tr(locale)) }}{% endset %}
+  {% call sheet('What it is and what you paid'|tr(locale), row, id='purchase-details') %}{% include "partials/asset_purchase_form.html" %}{% endcall %}
+  {% if prop %}{% set row %}{{ entry('in', 'Record rent or a cost'|tr(locale), 'Rent you got, or a repair you paid'|tr(locale), 'good') }}{% endset %}
+  {% call sheet('Record rent or a cost'|tr(locale), row, id='property-income') %}{% include "partials/asset_income_form.html" %}{% endcall %}
+  {% set row %}{{ entry('calendar', 'Paying by instalments'|tr(locale), ('Change the payment plan' if deal else 'Add the developer’s payment plan')|tr(locale)) }}{% endset %}
+  {% call sheet('Paying by instalments'|tr(locale), row, id='property-contract') %}{% include "partials/asset_contract_form.html" %}{% endcall %}{% endif %}
+  {% if asset.history|length > 1 %}{% set row %}{{ entry('invest', 'Its value over time'|tr(locale), '{n} updates'|tr(locale, n=asset.history|length)) }}{% endset %}
+  {% call sheet('Its value over time'|tr(locale), row, id='value-history') %}<div class="phone-rows">{% for x in asset.history %}<div class="phone-row"><span><bdi class="fig">{{ x.value|money(places=0) }}</bdi><small>{{ x.date|day(locale) }}</small></span><b class="{{ x.change|tone if x.change is not none }}"><bdi class="fig">{{ x.change|money(True, 0) if x.change is not none else '—' }}</bdi></b></div>{% endfor %}</div>{% endcall %}{% endif %}
+</div>
+{% if prop %}<datalist id="asset-cash">{% for a in prop.cash_accounts %}<option value="{{ a.label }}" data-pick="{{ a.id }}"></option>{% endfor %}</datalist>{% endif %}
+</section>

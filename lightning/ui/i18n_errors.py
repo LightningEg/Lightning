@@ -33,7 +33,7 @@ ERRORS_AR = {
     "That transaction no longer exists.": "المعاملة دي مبقتش موجودة.",
     "Choose a valid saved item.": "اختار عنصر محفوظ صحيح.",
     "{a} is archived. Turn it on in Categories first, or choose another category.": "{a} متأرشفة. فعّلها من الفئات الأول، أو اختار فئة تانية.",
-    "{a} is hidden. Show it in lists under Financial assets first.": "{a} مخفي. أظهره في القوايم من الأصول المالية الأول.",
+    "{a} is hidden. Show it in lists in the Investment list first.": "{a} مخفي. أظهره من قايمة الاستثمارات الأول.",
     "A certificate is changed on its own page.": "الشهادة بتتعدّل من صفحتها.",
     "Matched {n} bank receipts.": "اتطابق {n} إيصال من البنك.",
     "Matched {n} bank receipts; {amt} remains expected.": "اتطابق {n} إيصال من البنك، ولسه متوقع {amt}.",

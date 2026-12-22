@@ -100,12 +100,12 @@ def test_messages_are_checked_on_an_sms_review_not_the_statement_one(month):
     c.sms_imports.read([("CIB", message, datetime(2026, 10, 4, 19, 29))])
     batch = c.sms_imports.assign("7351", accounts["cib"].id)
     path = f"/accounts/{accounts['cib'].id}/import/{batch}"
-    for client in (_phone(c), TestClient(create_app(c))):
+    for client, save in ((_phone(c), "Save the ready messages"), (TestClient(create_app(c)), "Post ready rows")):
         page = client.get(path).text
         assert "Check bank messages" in page and "Review import" not in page
         assert "CIB KZ IRAN ZAMALEK" in page and "1 message" in page          # the message itself, beside its row
         assert "Transfer across currencies" not in page and "Fee inside this amount" not in page
-        assert page.count("Post ready rows") == 1 and 'href="/sms"' in page  # one Primary; Finish later goes back
+        assert page.count(save) == 1 and 'href="/sms"' in page  # one Primary; Finish later goes back
         assert "Discard these messages" in page
     session = re.search(r'name="__session" value="([^"]*)"', page).group(1)
     gone = TestClient(create_app(c)).post(f"{path}/discard", data={"__session": session}, follow_redirects=False)

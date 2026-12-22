@@ -885,7 +885,7 @@ class InvestmentService:
         if asset.is_cash:
             raise ValidationError("Choose a stock, fund or gold — not a currency.", "asset")
         if not asset.active and not self.holds(asset.id):
-            raise ValidationError(f"{asset.name} is hidden. Show it in lists under Financial assets first.", "asset")
+            raise ValidationError(f"{asset.name} is hidden. Show it in lists in the Investment list first.", "asset")
         return asset
 
     @staticmethod

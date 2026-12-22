@@ -868,7 +868,7 @@ async def update_asset(request: Request, asset_id: int):
 
 @router.get("/assets")
 async def list_assets(request: Request):
-    """Financial assets: everything you can hold, with its exchange and ISIN, each one editable."""
+    """The Investment list: everything you can hold, with its exchange and ISIN, each one editable."""
     c = container(request)
     classes = {k.id: k for k in c.assets.list_classes()}
     rows = [{"asset": a, "class": classes.get(a.asset_class_id)} for a in c.assets.list_assets()

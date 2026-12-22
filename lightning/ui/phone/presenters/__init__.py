@@ -29,6 +29,8 @@ PRESENTERS: dict[str, str] = {
     "reimbursements.html": "reimbursements",
     "planning/plan.html": "cash_planning",
     "planning/upcoming.html": "upcoming",
+    "planning/inputs.html": "forecast_gaps",
+    "investments/assets.html": "asset_list",
     "financial_health.html": "health",
     "transactions/form_popup.html": "capture",
     "investments/index.html": "investments",

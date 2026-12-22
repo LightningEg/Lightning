@@ -1458,7 +1458,6 @@ ARABIC_UI = {
     'Sale factors': 'عوامل التسييل',
     'Financial health limits': 'حدود الصحة المالية',
     'Budget settings': 'إعدادات الميزانية',
-    'Financial assets': 'الأصول المالية',
     'Target allocation': 'التوزيع المستهدف',
     'Price files': 'ملفات الأسعار',
     'Prices today': 'أسعار النهارده',
@@ -2366,7 +2365,7 @@ ARABIC_UI = {
     'Spent in {month}': 'المصروف في {month}',
     'Carried over': 'اللي اترحّل',
     'base': 'أساسي',
-    # IV-12Q2: Compare scenarios and Forecast inputs
+    # IV-12Q2: What if? and Forecast inputs
     'Scheduled bills, income and certificates only. Cash planning’s lowest point ahead also counts your usual everyday spending, so it is lower.': 'الفواتير والدخل والشهادات المجدولة بس. أقل نقطة قدامك في تخطيط النقد بتحسب كمان إنفاقك اليومي المعتاد، فبتكون أقل.',
     "on your plan’s lowest point": 'على أقل نقطة في خطتك',
     "on last month": 'عن الشهر اللي فات',

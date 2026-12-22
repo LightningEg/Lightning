@@ -2,23 +2,26 @@
    ledger lines one level deep. The row sheet (/transactions/{id}/sheet) is the usual way in; this is "More". #}
 {% extends "base.html" %}
 {% from "partials/macros.html" import amount, category_options with context %}
-{% from "partials/linked.html" import touched_panel, refund_panel, suggested_links with context %}
+{% from "partials/linked.html" import link_row, touched_rows, refund_body, suggested_body with context %}
 {% from "phone/partials/sheet.html" import sheet with context %}
-{% from "partials/rows.html" import row_icon with context %}
+{% from "partials/rows.html" import row_icon, name_icon, section_head with context %}
 {% block title %}{{ txn.ref }}{% endblock %}
-{% block heading %}<h1>{{ ('Refund' if txn.type.value == 'IN' and lines and lines[0].effect == 'OUTFLOW' else summary.type_label)|tr(locale) }}</h1>
-<p class="phone-note">{# IV-11AJ1: the kind names the page; the reference is a row below #}{% if estimate_shifts %}{{ 'Posting date'|tr(locale) }} {{ txn.date }}{% elif txn.type.value == 'OUT' %}{{ 'Spent {date}'|tr(locale, date=txn.date) }}{% elif txn.type.value in ('IN', 'DIV') %}{{ 'Received {date}'|tr(locale, date=txn.date) }}{% else %}{{ txn.date }}{% endif %}{% if txn.source == 'SYSTEM' %} · {{ 'System-generated'|tr(locale) }}{% endif %}{% if txn.is_void %} · {{ 'deleted'|tr(locale) }}{% endif %}</p>{% endblock %}
+{% block heading %}<h1>{{ ('Refund' if txn.type.value == 'IN' and lines and lines[0].effect == 'OUTFLOW' else summary.type_label)|tr(locale) }}</h1>{% endblock %}
 {% block content %}
 {% set session = request.state.session_token|default('') %}
+{% set when %}{# IV-11AJ1: the kind names the page; the reference is a row below #}{% if estimate_shifts %}{{ 'Posting date'|tr(locale) }} {{ txn.date }}{% elif txn.type.value == 'OUT' %}{{ 'Spent {date}'|tr(locale, date=txn.date) }}{% elif txn.type.value in ('IN', 'DIV') %}{{ 'Received {date}'|tr(locale, date=txn.date) }}{% else %}{{ txn.date }}{% endif %}{% if txn.source == 'SYSTEM' %} · {{ 'System-generated'|tr(locale) }}{% endif %}{% if txn.is_void %} · {{ 'deleted'|tr(locale) }}{% endif %}{% endset %}
 <section class="phone-section" aria-labelledby="txn-what">
 {% if txn.type == 'CNV' %}{# IV-11AM1: a conversion reads as what it did: what left, what arrived, then the rate and what it cost. #}
-  <h2 id="txn-what">{{ 'You changed {a} to {b}'|tr(locale, a=summary.currency, b=summary.to_currency) }}</h2>
+  <h2 id="txn-what">{{ 'You changed {a} to {b}'|tr(locale, a=summary.currency, b=summary.to_currency) }}</h2><p class="phone-note">{{ when }}</p>
   <div class="swap-pair"><div class="phone-well"><span>{{ summary.account_label }}</span><b class="fig">−{{ summary.amount|money }} <small>{{ summary.currency }}</small></b></div>
     {{ row_icon('swap', 'plain') }}<div class="phone-well"><span>{{ summary.to_account_label }}</span><b class="fig pos">+{{ summary.to_amount|money }} <small>{{ summary.to_currency }}</small></b></div></div>
-{% else %}  <header class="phone-section-head"><h2 id="txn-what">{% if txn.description or summary.counterparty %}{{ txn.description or summary.counterparty }}{% else %}{{ txn.type_label|tr(locale) }}{% endif %}</h2></header>
+{% else %}{# IV-11AO1: who, when and how much lead together; the facts follow. #}
+  {% set who = txn.description or summary.counterparty or txn.type_label|tr(locale) %}
+  <header class="txn-lead">{% if txn.type.value in ('IN', 'OUT') %}{{ name_icon(split_lines[0].category_id if split_lines else none, who) }}{% else %}{{ row_icon('swap' if txn.type == 'TRF' else 'invest' if txn.type in ('BUY', 'SEL', 'DIV') else 'cash', 'plain') }}{% endif %}
+    <span><h2 id="txn-what">{{ who }}</h2><small>{{ when }}</small></span>
+    <b>{% if txn.type == 'TRF' %}<bdi class="fig">{{ summary.amount|money }}</bdi> <small>{{ summary.currency }}</small>{% else %}{{ amount(summary.amount, summary.currency, True) }}{% endif %}</b></header>
 {% endif %}
   <dl class="phone-facts">
-    {% if txn.type != 'CNV' %}<div><dt>{{ 'Amount'|tr(locale) }}</dt><dd>{% if txn.type == 'TRF' %}<bdi class="fig">{{ summary.amount|money }} {{ summary.currency }}</bdi>{% else %}{{ amount(summary.amount, summary.currency, True) }}{% endif %}</dd></div>{% endif %}
     {% if txn.type in ('TRF', 'CNV') %}
     {% if txn.type == 'TRF' %}<div><dt>{{ 'From'|tr(locale) }}</dt><dd>{{ summary.account_label }}</dd></div>
     <div><dt>{{ 'To'|tr(locale) }}</dt><dd>{{ summary.to_account_label }}</dd></div>{% endif %}
@@ -37,7 +40,6 @@
     {% if txn.notes %}<div><dt>{{ 'Notes'|tr(locale) }}</dt><dd>{{ txn.notes|tagged }}</dd></div>{% endif %}
     <div><dt>{{ 'Reference'|tr(locale) }}</dt><dd><bdi dir="ltr">{{ txn.ref }}</bdi></dd></div>
   </dl>
-    {% import "partials/estimate_date.html" as dates with context %}{{ dates.edit_entry(txn, estimate_date, revision) }}
   {% if not txn.is_void %}<div class="phone-pair">
     {% if txn.source == 'SYSTEM' %}<p class="phone-note">{{ 'Deleting this value update removes its effect from the account.'|tr(locale) }}</p>
     {% elif txn.type == 'CNV' %}<a class="btn primary phone-save" href="/transactions/{{ txn.id }}/convert/edit">{{ 'Edit'|tr(locale) }}</a>
@@ -49,13 +51,26 @@
   {% elif replaced_revaluation %}<p class="phone-note">{{ 'Replaced by a newer revaluation; nothing to restore.'|tr(locale) }}</p>
   {% else %}<form method="post" action="/transactions/{{ txn.id }}/restore" class="phone-form"><button class="btn phone-save">{{ 'Restore'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ session }}"></form>{% endif %}
 </section>
-{% if txn.type != 'CNV' %}{{ touched_panel(touched, txn, base) }}
-{% endif %}{{ refund_panel(refund, txn, base) }}
-{% if review and (review.can_recategorize or review.planned_choices or review.reserve_choices) %}{{ suggested_links(review, base) }}{% endif %}
-<div class="phone-rows phone-section">
+{# IV-11AO1 (owner, 2026-12-22): everything you can do with it is one list in plain words; a form opens on tap. #}
+{% macro go(icon, title, sub, href) %}<a class="phone-row" href="{{ href }}">{{ row_icon(icon, 'plain') }}<span>{{ title }}<small>{{ sub }}</small></span><b>{{ chevron() }}</b></a>{% endmacro %}
+{% set cash = not txn.is_void and txn.type.value in ('IN', 'OUT') %}{% set editable = not request.state.read_only|default(false) %}
+{% set offer = touched.reimbursement %}{% set back = refund if refund and refund.role == 'purchase' else none %}
+{% set actions %}
+{% if cash %}{% if offer.create is not none %}{{ go('people', 'Someone will pay me back'|tr(locale), 'Start a reimbursement claim'|tr(locale), '/reimbursements?expense_id=' ~ txn.id ~ '&expected=' ~ offer.create) }}{% elif txn.type.value == 'OUT' and not touched.claims %}{{ go('people', 'Someone will pay me back'|tr(locale), 'Start a reimbursement claim'|tr(locale), '/reimbursements?expense_id=' ~ txn.id) }}{% endif %}
+{% if offer.match %}{{ go('people', 'It pays back a claim'|tr(locale), 'Match it with what you are waiting for'|tr(locale), '/reimbursements?receipt_id=' ~ txn.id) }}{% endif %}
+{% if not touched.settled %}{{ go('repeat', 'It happens every month'|tr(locale), 'Make a recurring plan from it'|tr(locale), '/plan/from-transaction/' ~ txn.id) }}{% endif %}{% endif %}
+{% if review and (review.can_recategorize or review.planned_choices or review.reserve_choices) %}
+  {% set row %}{{ row_icon('check', 'plain') }}<span>{{ ('It paid something you planned' if review.planned_choices else 'Change its category')|tr(locale) }}<small>{{ ('Link it to that payment, or change its category' if review.planned_choices else 'Or link it to a reserve' if review.reserve_choices else 'Type and pick another one')|tr(locale) }}</small></span><b>{{ chevron() }}</b>{% endset %}
+  {% call sheet(('It paid something you planned' if review.planned_choices else 'Change its category')|tr(locale), row, id='suggested-links') %}{{ suggested_body(review, base) }}{% endcall %}{% endif %}
+{% if back and editable and back.room and back.room.left > 0 %}
+  {% set row %}{{ row_icon('in', 'plain') }}<span>{{ 'I got a refund'|tr(locale) }}<small>{{ '{amt} not returned yet'|tr(locale, amt=back.room.left|money(False, 0)) }}</small></span><b>{{ chevron() }}</b>{% endset %}
+  {% call sheet('I got a refund'|tr(locale), row, id='refund-link') %}{{ refund_body(refund, txn, base) }}{% endcall %}
+{% elif refund and refund.role == 'refund' and editable and (refund.link or refund.candidates) %}
+  {% set row %}{{ row_icon('in', 'plain') }}<span>{{ 'It is a refund'|tr(locale) }}<small>{{ (refund.link.description or refund.link.ref) if refund.link else 'Say which purchase it returns'|tr(locale) }}</small></span><b>{{ chevron() }}</b>{% endset %}
+  {% call sheet('This refunds…'|tr(locale), row, id='refund-link') %}{{ refund_body(refund, txn, base) }}{% endcall %}{% endif %}
 {% if can_split and not txn.is_void %}
-  {% set row %}{{ row_icon('price', 'plain') }}<span>{{ 'Expense categories'|tr(locale) }}<small>{{ split_lines|length or 1 }}</small></span><b>{{ chevron() }}</b>{% endset %}
-  {% call sheet('Expense categories'|tr(locale), row) %}
+  {% set row %}{{ row_icon('pie', 'plain') }}<span>{{ 'Split it between categories'|tr(locale) }}<small>{{ ('1 category now' if split_lines|length <= 1 else '{n} categories now')|tr(locale, n=split_lines|length) }}</small></span><b>{{ chevron() }}</b>{% endset %}
+  {% call sheet('Split it between categories'|tr(locale), row) %}
   <p class="phone-note">Split the total across categories. The amounts must add up to {{ abs(summary.amount)|money }} {{ summary.currency }}. Refunds should be entered as money in under the original expense category.</p>
   <form method="post" action="/transactions/{{ txn.id }}/split" id="expense-split-form" class="phone-form">
     <input type="hidden" name="revision" value="{{ revision }}">
@@ -68,16 +83,29 @@
   {% endcall %}
 {% endif %}
 {% if txn.type.value == 'OUT' and not txn.is_void %}
-  {% set row %}{{ row_icon('shield', 'plain') }}<span>{{ 'Assign payment to a reserve'|tr(locale) }}</span><b>{{ chevron() }}</b>{% endset %}
-  {% call sheet('Assign payment to a reserve'|tr(locale), row) %}
+  {% set row %}{{ row_icon('shield', 'plain') }}<span>{{ 'It came from a reserve'|tr(locale) }}<small>{{ 'Take it off the money set aside'|tr(locale) }}</small></span><b>{{ chevron() }}</b>{% endset %}
+  {% call sheet('It came from a reserve'|tr(locale), row) %}
   <p class="phone-note">{{ 'Link this payment to the plan it covers. Its amount will stop counting as cash still set aside, while the project keeps its progress. Repeating projects advance when linked payments reach the target. Matching payments are suggested for your confirmation in the account transaction list.'|tr(locale) }}</p>
   {% if reserves %}<form method="post" action="/transactions/{{ txn.id }}/reserve" class="phone-form">
-    <select name="reserve_id" required aria-label="Reserve" data-own-picker>{% for reserve in reserves %}<option value="{{ reserve.id }}">{{ reserve.name }} · {{ reserve.effective_allocated|money }} available</option>{% endfor %}</select>
-    <input type="text" name="amount" value="{{ (abs(summary.amount))|prefill }}" inputmode="decimal" aria-label="Amount paid from reserve" required>
+    <select name="reserve_id" required aria-label="{{ 'Reserve'|tr(locale) }}" data-own-picker>{% for reserve in reserves %}<option value="{{ reserve.id }}">{{ reserve.name }} · {{ '{amt} available'|tr(locale, amt=reserve.effective_allocated|money) }}</option>{% endfor %}</select>
+    <input type="text" name="amount" value="{{ (abs(summary.amount))|prefill }}" inputmode="decimal" aria-label="{{ 'Amount paid from reserve'|tr(locale) }}" required>
     <button class="btn primary phone-save">{{ 'Apply payment'|tr(locale) }}</button>
   <input type="hidden" name="__session" value="{{ session }}"></form>{% else %}<p class="phone-note">{{ 'Create a reserve before assigning payments to one.'|tr(locale) }}</p>{% endif %}
   {% endcall %}
 {% endif %}
+{% if can_date and editable %}{% import "partials/estimate_date.html" as dates with context %}
+  {% set part = txn.type.value == 'IN' and refund and refund.link %}
+  {% set row %}{{ row_icon('calendar', 'plain') }}<span>{{ ('Count the rest in another month' if part else 'Count it in another month')|tr(locale) }}<small>{{ 'For spending estimates only'|tr(locale) }}</small></span><b>{{ chevron() }}</b>{% endset %}
+  {% call sheet('Count it in another month'|tr(locale), row, id='estimate-date') %}{{ dates.edit_form(txn, estimate_date, revision) }}{% endcall %}{% endif %}
+{% if cash %}{{ go('file', 'It is here twice'|tr(locale), 'Merge it with its copy'|tr(locale), '/transactions?select=1&pick=' ~ txn.id) }}{% endif %}
+{% endset %}
+{% if actions|trim %}<section class="phone-section" aria-labelledby="txn-more">{{ section_head('txn-more', 'Do more with it'|tr(locale), '', 'plus') }}
+<div class="phone-rows">{{ actions }}</div></section>{% endif %}
+{% if touched.count or (refund and (refund.link or refund.refunds)) %}<section class="phone-section" aria-labelledby="touched-title">{{ section_head('touched-title', 'Linked to'|tr(locale), '', 'link') }}
+<div class="phone-rows">{{ touched_rows(touched, txn, base) }}
+{% if refund and refund.link %}{{ link_row('/transactions/' ~ refund.link.expense_id, refund.link.description or refund.link.ref, 'The purchase it refunds'|tr(locale), refund.link.amount|money(False, 0), icon='in') }}{% endif %}
+{% for x in (refund.refunds if refund and refund.refunds else []) %}{{ link_row('/transactions/' ~ x.refund_id, x.description or x.ref, 'Returned {date}'|tr(locale, date=x.date|day(locale)), x.amount|money, icon='in') }}{% endfor %}</div>{% if back and back.refunds and not (back.room and back.room.left > 0) %}<p class="phone-note">{{ 'Fully returned'|tr(locale) }}</p>{% endif %}</section>{% endif %}
+<div class="phone-rows phone-section">
   {% set row %}{{ row_icon('clock', 'plain') }}<span>{{ 'History'|tr(locale) }}<small>{{ 'Recorded'|tr(locale) }} {{ recorded_at[:16] }}{% if history %} · {{ ('1 change' if history|length == 1 else '{n} changes')|tr(locale, n=history|length) }}{% endif %}</small></span><b>{{ chevron() }}</b>{% endset %}
   {% call sheet('History'|tr(locale), row) %}
   <p class="phone-note">{{ 'Recorded'|tr(locale) }} <time datetime="{{ txn.created_at }}">{{ recorded_at[:16] }}</time>{% if txn.updated_at != txn.created_at %} · {{ 'Updated'|tr(locale) }} <time datetime="{{ txn.updated_at }}">{{ updated_at[:16] }}</time>{% endif %}</p>
@@ -86,7 +114,6 @@
   {% endcall %}
   {% set row %}{{ row_icon('invest') }}<span>{{ 'What this changed'|tr(locale) }}<small>{{ 'Each account and category it moved'|tr(locale) }}</small></span><b>{{ chevron() }}</b>{% endset %}
   {% call sheet('What this changed'|tr(locale), row) %}
-  {% if txn.type == 'CNV' %}{{ touched_panel(touched, txn, base) }}{% endif %}
   {% if cash_effects %}<div class="phone-rows">{% for effect in cash_effects %}<div class="phone-row"><span>{{ effect.account }}{% if effect.owner != 'you' %}<small>{{ 'Held for'|tr(locale) }} {{ effect.owner }}</small>{% endif %}</span><b class="{{ 'pos' if effect.quantity > 0 }}"><bdi class="fig">{{ effect.quantity|money(True) }} {{ effect.currency }}</bdi></b></div>{% endfor %}</div>
   <h3>{{ 'How this transaction affects balances'|tr(locale) }}</h3>{% endif %}
   <div class="phone-rows">{% for l in lines %}<div class="phone-row"><span>{{ l.account }}<small><bdi dir="ltr">{{ l.ref }}</bdi> · {{ {'INFLOW': 'Money in', 'OUTFLOW': 'Money out', 'INTERNAL': 'Internal', 'OPENING': 'Opening', 'REVALUATION': 'Revaluation'}.get(l.effect, l.effect)|tr(locale) }}{% if l.category %} · {{ l.category.split(' › ')|map('tr', locale)|join(' · ') }}{% endif %}</small></span><b><bdi class="fig">{{ l.amount_base|money(True) }}</bdi></b></div>{% endfor %}</div>

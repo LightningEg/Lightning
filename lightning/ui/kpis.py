@@ -548,7 +548,7 @@ def payday(allocation: dict) -> tuple[dict, dict | None]:
     return lead, split
 
 
-# ── Compare scenarios (IV-12Q2) ───────────────────────────────────────────────────────────────────────────────
+# ── What if? (IV-12Q2) ───────────────────────────────────────────────────────────────────────────────
 def scenario(result) -> tuple[dict | None, dict | None]:
     """The Lead (Lowest point ahead with the change, against the plan's) and the chart: the plan and the scenario as
     two lines over the forecast's months, the scenario's lowest month marked."""
