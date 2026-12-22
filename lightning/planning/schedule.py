@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import calendar
+from dataclasses import replace
 from datetime import date, timedelta
 
 from lightning.core.dates import add_months
@@ -70,6 +71,34 @@ def payment_dates(item: PlannedItem, until: str | date) -> list[tuple[int, str]]
     return [(number, due) for number, _, due in scheduled_dates(item, until)]
 
 
+def moved_due_dates(old: PlannedItem, new: PlannedItem, dues) -> dict[str, str]:
+    """Where each of ``dues`` (dates on the old schedule) falls once an item's day or weekend rule changed.
+
+    A payment keeps its place: rent paid on 5 May is still May's when the rent moves to the 10th. A start moved by up
+    to half a period moves every payment with it; a longer move keeps each payment in its own month (or, for a weekly
+    item, its nearest week). Another frequency has no such places, so nothing moves."""
+    if (old.frequency, old.interval_count) != (new.frequency, new.interval_count) or not dues:
+        return {}
+    first, start = date.fromisoformat(old.start_date), date.fromisoformat(new.start_date)
+    if old.frequency == Frequency.ONCE:
+        earlier = 0
+    elif old.frequency == Frequency.WEEKLY:
+        earlier = round((start - first).days / (7 * old.interval_count))
+    else:
+        step = _MONTH_STEP[old.frequency] * old.interval_count
+        months = 0 if abs((start - first).days) <= 15 * step else (
+            (start.year - first.year) * 12 + start.month - first.month)
+        if months % step:
+            return {}
+        earlier = months // step
+    until = date.fromisoformat(max(dues)) + timedelta(days=800)
+    before = scheduled_dates(replace(old, payment_count=None, end_date=None), until)
+    after = {number: due for number, _, due in scheduled_dates(replace(new, payment_count=None, end_date=None), until)}
+    place = {day: number for number, day, _ in before} | {due: number for number, _, due in before}
+    return {due: after[place[due] - earlier] for due in dues
+            if due in place and after.get(place[due] - earlier, due) != due}
+
+
 def previous_due(item: PlannedItem, due: str) -> str | None:
     """The date one period before ``due``, even before the item's first payment (None for a one-off).
 
@@ -93,9 +122,9 @@ def describe(item: PlannedItem) -> str:
     elif item.frequency == Frequency.MONTHLY:
         text = ("Monthly" if every == 1 else f"Every {every} months") + f" on day {item.month_day or start.day}"
     elif item.frequency == Frequency.QUARTERLY:
-        text = ("Every 3 months" if every == 1 else f"Every {3 * every} months") + f" on day {start.day}"
+        text = ("Every 3 months" if every == 1 else f"Every {3 * every} months") + f" on day {item.month_day or start.day}"
     else:
-        text = ("Yearly" if every == 1 else f"Every {every} years") + f" on {start.day} {start:%b}"
+        text = ("Yearly" if every == 1 else f"Every {every} years") + f" on {item.month_day or start.day} {start:%b}"
     if item.weekend_move != WeekendMove.NONE:
         text += " · " + ("Previous" if item.weekend_move == WeekendMove.BEFORE else "Next") + " working day if on a weekend or holiday"
     if item.payment_count:

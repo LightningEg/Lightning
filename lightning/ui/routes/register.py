@@ -890,7 +890,7 @@ async def update(request: Request, account_id: int | None, txn_id: int):
                 c.money_from_others.sync_transaction(txn_id, values["date"], None, row_account, ZERO, "")
             values["_notice"] = " ".join(filter(None, (
                 c.reserves.carry_links(reserve_links, txn.id) if reserve_links else "",
-                c.planning.review_links(txn.id))))
+                c.planning.review_links(txn.id, existing))))
             amount = to_decimal(values["amount"], "amount")
             if other_id:
                 source, target = (other_id, row_account) if amount > ZERO else (row_account, other_id)

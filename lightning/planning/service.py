@@ -19,7 +19,7 @@ from lightning.fx import rate_for
 from .domain import (Frequency, Payment, PaymentStatus, PlanKind, PlannedItem, WeekendMove, WhatYouOwe, per_year)
 from .loan_cost import FLAT, REDUCING, LoanCost, loan_cost
 from .repository import PlanningRepository
-from .schedule import payment_dates, previous_due, scheduled_dates
+from .schedule import moved_due_dates, payment_dates, previous_due, scheduled_dates
 
 # New planned items start with the existing matching policy.
 MATCH_WINDOW_DAYS = 7
@@ -203,10 +203,13 @@ class PlanningService:
         if item_id in self.repo.installment_terms() and any(
                 clean[key] != getattr(old, key) for key in ("amount", "payment_count", "frequency", "interval_count")):
             raise ValidationError("This purchase’s payment amount and count come from its price and fee.")
-        if clean["start_date"] == old.start_date and clean["frequency"] == Frequency.MONTHLY and "month_day" not in values:
+        if (clean["start_date"] == old.start_date and clean["frequency"] == old.frequency.value
+                and "month_day" not in values):
             clean["month_day"] = old.month_day
         with self.db.transaction():
             self.repo.update(item_id, clean)
+            # A new day or weekend rule moves the schedule, not the history: what was paid stays paid.
+            self.repo.move_due_dates(item_id, moved_due_dates(old, self.get(item_id), self.repo.due_dates(item_id)))
 
     def start_after_paid(self, item_id: int, as_of: date | None = None) -> str | None:
         """The user says payments dated up to today are already paid: link any posted transaction
@@ -523,12 +526,18 @@ class PlanningService:
                 self.repo.settle(item.id, due_date, "PAID", transaction_id, txn["amount"])
                 self.reserves.fund_bill_payment(item.id, transaction_id)
 
-    def review_links(self, transaction_id: int) -> str:
+    def review_links(self, transaction_id: int, before=None) -> str:
         """After a linked transaction was edited, keep each bill or income link it still fits and refresh the paid
         amount from it; unlink the rest and say which (7U, owner 2026-11-02). Fits means the same as a hand link:
         the same kind of posted transaction, within the item's date window (at least 45 days) and amount tolerance
-        (at least 50%). Loan payments refuse the edit instead, so they are left alone. Returns a sentence for the
-        Save message, or an empty text."""
+        (at least 50%). Only what the edit changed is judged: the item may have moved on since it was paid (a new
+        rent, a new day), so ``before``, the transaction as it was, keeps its link through a new note, and an amount
+        left alone still fits. Loan payments refuse the edit instead, so they are left alone. Returns a sentence for
+        the Save message, or an empty text."""
+        after = self.transactions.get(transaction_id)
+        if before is not None and before.id == after.id and before.counterparty == after.counterparty and (
+                self.transactions.same_posting(before, date.fromisoformat(after.date), after.lines)):
+            return ""
         dropped = []
         for row in self.repo.payments_of_transaction(transaction_id):
             item = self.get(row["planned_item_id"])
@@ -544,7 +553,8 @@ class PlanningService:
                 expected = scheduled.amount
                 tolerance = Decimal(max(item.match_tolerance_pct, 50)) / Decimal(100)
                 fits = (abs((date.fromisoformat(txn["date"]) - due).days) <= max(item.match_window_days, 45)
-                        and abs(txn["amount"] - expected) <= expected * tolerance)
+                        and (txn["amount"] == from_e6(row["amount_e6"])
+                             or abs(txn["amount"] - expected) <= expected * tolerance))
             if fits:
                 self.repo.set_paid_amount(item.id, row["due_date"], txn["amount"])
             else:

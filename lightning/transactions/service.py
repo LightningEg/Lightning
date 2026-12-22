@@ -1176,7 +1176,7 @@ class TransactionService:
             known_balance.hold(self, account_id, saved=tuple(txn_ids))
 
     @staticmethod
-    def _same_posting(current: Transaction, day, lines) -> bool:
+    def same_posting(current: Transaction, day, lines) -> bool:
         fields = ("account_id", "asset_id", "quantity", "unit_price", "fx_rate", "amount", "amount_base",
                   "effect", "category_id", "memo", "owner_id")
         def values(line):
@@ -1184,9 +1184,15 @@ class TransactionService:
         return (current.date == str(day) and
                 [values(line) for line in current.lines] == [values(line) for line in lines])
 
+    def _own_expense(self, lines) -> tuple[Decimal, Decimal]:
+        """The user's own cash spent by these lines: in the account's currency, and in the profile's."""
+        own = [line for line in lines if line.owner_id is None and line.effect == Effect.OUTFLOW
+               and self.assets.get_asset(line.asset_id).is_cash]
+        return -sum((line.quantity for line in own), ZERO), -sum((line.amount_base for line in own), ZERO)
+
     def _refuse_linked_loan_edit(self, current, day, lines):
         """A confirmed repayment's principal/fee allocation cannot be guessed after a ledger edit."""
-        if self._same_posting(current, day, lines):
+        if self.same_posting(current, day, lines):
             return
         if self.db.scalar("SELECT 1 FROM loan_extra_payments WHERE transaction_id=?", (current.id,)):
             raise ValidationError("Void this loan repayment and record a corrected payment from Loans.")
@@ -1233,9 +1239,13 @@ class TransactionService:
             if canonical:
                 updated.counterparty = canonical["name"]
             self.repo.update_header(updated, canonical["id"] if canonical else None)
-            # Metadata-only saves keep the actual rows and confirmed reserve links (2W).
-            # Financial edits still invalidate reserve use through the database trigger.
-            if not self._same_posting(current, day, lines):
+            # Metadata-only saves keep the actual rows and confirmed reserve links (2W). Replacing the rows clears the
+            # links through the database trigger; they come back while the expense still spends the same money, so a new
+            # category, date or split from any screen never loses them. A new amount does lose them: the entry form
+            # puts back what still fits (ReserveService.carry_links).
+            if not self.same_posting(current, day, lines):
+                spent_before, spent_after = self._own_expense(current.lines), self._own_expense(lines)
+                reserve_links = self.repo.reserve_links(current.id) if spent_before[0] == spent_after[0] else []
                 old_cleared = self.db.all(
                     "SELECT account_id,asset_id,quantity_e6,effect,category_id,memo,cleared "
                     "FROM ledger_entries WHERE transaction_id=? ORDER BY line_no", (current.id,))
@@ -1249,6 +1259,7 @@ class TransactionService:
                                            ("account_id", "asset_id", "quantity_e6", "effect", "category_id", "memo"))
                         if same_posting and old["cleared"]:
                             self.db.execute("UPDATE ledger_entries SET cleared=1 WHERE id=?", (new["id"],))
+                self.repo.restore_reserve_links(reserve_links, spent_after[1])
             self._check_holdings(list(current.lines) + list(lines))
             if current.type != DocType.OPN:
                 known_balance.hold_all(self, list(current.lines) + list(lines))

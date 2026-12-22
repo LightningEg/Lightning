@@ -186,7 +186,7 @@ async def save_transaction_popup(request: Request, txn_id: int):
             if shown:  # NF-12AK2: only an expense can be left out; any other kind counts as it always did
                 c.budgets.set_left_out(updated.id, values["left_out"] == "1" and values["kind"] == "out")
             notice = " ".join(filter(None, (c.reserves.carry_links(reserve_links, updated.id) if reserve_links else "",
-                                            c.planning.review_links(updated.id))))  # 7R, 7U
+                                            c.planning.review_links(updated.id, txn))))  # 7R, 7U
             return redirect(values["return_to"],
                             f"Saved. {register._budget_feedback(c, updated)} {notice}".strip())
     except (LightningError, ValueError) as exc:
