@@ -43,6 +43,8 @@ def test_an_empty_profile_is_the_first_run_with_no_hero(tmp_path, monkeypatch):
     c = build(tmp_path / "empty.db")
     screen = home.build(c, date(2026, 10, 4))
     assert screen.state == "first_run" and screen.safe is None
+    c.account_flows.open_account("CIB Current", "BANK", "2026-10-04", "15000")
+    assert dict(home.build(c, date(2026, 10, 4)).steps) == {"account": True, "payday": False, "payment": False}
     c.db.close()
 
 

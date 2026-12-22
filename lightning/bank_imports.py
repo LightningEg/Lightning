@@ -459,6 +459,8 @@ class BankImportService:
                     # Validation used temporary postings to check dependent rows;
                     # roll all of them back so this CSV remains completely unposted.
                     raise _ImportReviewRequired(errors)
+                if str(batch["file_name"]).startswith("SMS "):
+                    self._keep_typed_balances([int(row_id) for row_id in decisions])
                 if learned:  # IT-7Z1: next month's file from the same app resolves these names before review
                     self.remember_names(batch["account_id"], learned)
                 remaining = self.db.scalar(
@@ -469,6 +471,15 @@ class BankImportService:
         except _ImportReviewRequired as exc:
             errors = exc.errors
         return self.summary(batch_id) | {"errors": errors, "ambiguous_reserves": ambiguous_reserves}
+
+    def _keep_typed_balances(self, row_ids: list[int]) -> None:
+        """Bank SMS older than the balance the person typed for the account do not change it (owner, 2026-12-22)."""
+        marks = ",".join("?" for _ in row_ids)
+        saved = [int(row["transaction_id"]) for row in self.db.all(
+            f"SELECT transaction_id FROM bank_import_rows WHERE id IN ({marks}) AND status='POSTED' "
+            "AND transaction_id IS NOT NULL", tuple(row_ids))] if row_ids else []
+        if saved:
+            self.transactions.keep_balances_known_before(saved)
 
     def remembered_names(self, account_id: int) -> dict[str, int]:
         """The category a person chose for each of a file's own category names, kept per account (IT-7Z1)."""

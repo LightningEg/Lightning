@@ -20,11 +20,16 @@ MERCHANTS = (
     ("WE Telecom", "UTILITIES", ("we internet", "telecom egypt", "المصرية للاتصالات", "وي انترنت")),
     ("Fawry", "UTILITIES", ("fawry bill payment", "فوري", "فورى")),
     ("Carrefour", "FOOD", ("carrefour egypt", "كارفور")),
+    ("Spinneys", "FOOD", ("spinneys egypt", "سبينيس")),
     ("Seoudi", "FOOD", ("seoudi market", "سعودي", "سعودى ماركت")),
     ("Shell Egypt", "TRANSPORT", ("shell station", "محطة شل")),
     ("TotalEnergies", "TRANSPORT", ("total energies", "محطة توتال")),
     ("Mobil Egypt", "TRANSPORT", ("mobil station", "محطة موبيل")),
 )
+# Names no other shop starts with: a branch or city after them ("CARREFOUR MAADI") is still that shop. The words after
+# them that mean another service (a wallet, food delivery) are left for the person to say.
+_BRANCHED = ("talabat", "uber", "careem", "vodafone", "carrefour", "spinneys", "seoudi", "طلبات", "كارفور")
+_ANOTHER = {"cash", "pay", "wallet", "eats", "food", "quik", "كاش"}
 KEYWORDS = {"pharmacy": "HEALTH", "صيدلية": "HEALTH"}
 _UNSAFE = re.compile(r"\b(?:otp|pin|code|password|transfer|instapay|p2p|تحويل|رمز|كود|حوالة)\b|one time")
 
@@ -41,7 +46,17 @@ def identity(name):
     key = descriptor(name)
     key = re.sub(r"^(?:pos purchase|card purchase|pos) ", "", key)
     merchant = _MERCHANT.get(key)
+    first, *rest = key.split() or [""]
+    if not merchant and first in _BRANCHED and not _ANOTHER & set(rest):
+        merchant = _MERCHANT[first]
     return (descriptor(merchant[0]) if merchant else key), merchant
+
+
+def merchant_category(name, categories) -> int | None:
+    """The category a known shop usually means, to offer first: never a default to save under."""
+    merchant = identity(name)[1]
+    code = merchant and f"EXP.PERSONAL.{merchant[1]}"
+    return next((c.id for c in categories.pickable() if c.active and c.code == code), None) if code else None
 
 
 def _eligible(row: dict) -> bool:
