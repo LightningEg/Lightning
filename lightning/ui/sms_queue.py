@@ -9,6 +9,7 @@ from urllib.parse import quote, urlencode
 
 from lightning.categories.domain import Movement
 from lightning.core.errors import LightningError, ValidationError
+from lightning.rules.import_suggestions import merchant_category
 from lightning.sms_imports import KIND_NOTES, SALARY_ENDING, WALLET_PREFIX, prefill, wallet_name
 
 USUAL = 4  # category chips before More
@@ -143,7 +144,8 @@ def sheet(c, found: list[dict], item: dict, *, new: bool = False, form=None) -> 
             known.extend([party["default_category_id"], *c.transactions.recent_payee_categories().get(party["name"], [])])
         known = [int(cid) for cid in known if cid and int(cid) in names]
         usual = c.transactions.usual_capture_categories("in" if item["inflow"] else "out", USUAL)
-        shown = list(dict.fromkeys([*known, *usual]))[:USUAL]
+        hint = None if item["inflow"] else merchant_category(item["who"], c.categories)
+        shown = list(dict.fromkeys([*known, *([hint] if hint in names else []), *usual]))[:USUAL]
         if picked["category"].isdigit() and int(picked["category"]) in names and int(picked["category"]) not in shown:
             shown.insert(0, int(picked["category"]))
         out["chips"] = [{"id": cid, "label": names[cid]} for cid in shown]

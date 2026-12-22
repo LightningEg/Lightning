@@ -52,6 +52,7 @@
     if (conjunction && ["and", "و"].includes(parts[i])) i++;
     let word = parts[i] || "";
     if (conjunction && word.startsWith("و") && !numbers.has(word)) word = word.slice(1);
+    if (!conjunction && word.startsWith("ب") && !numbers.has(word)) word = word.slice(1);  // "بمية وعشرين": for 120
     const pair = word + " " + parts[i + 1];
     if (numbers.has(pair)) return {value: numbers.get(pair), end: i + 2};
     if (numbers.has(word)) return {value: numbers.get(word), end: i + 1};
@@ -64,7 +65,7 @@
     const parts = words.replace(/([a-z])-(?=[a-z])/g, "$1 ").split(/\s+/);
     const found = [];
     for (let i = 0; i < parts.length;) {
-      const token = parts[i].replace(/^و(?=\d)/, "");
+      const token = parts[i].replace(/^[وب](?=\d)/, "");
       if (/^\d[\d,.]*$/.test(token)) {
         const valid = /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(token);
         if (/^\d{1,3}$/.test(token) && thousand.has(parts[i + 1])) {  // "3 thousand", "٣ آلاف"
@@ -76,7 +77,12 @@
         i++;
         continue;
       }
-      const head = group(parts, i, false) || (token.startsWith("و") && group(parts, i, true));
+      let head = group(parts, i, false);
+      if (!head && token.startsWith("و")) {
+        head = group(parts, i, true);
+        // "... وعشرين" with no number read before it is the end of one that was not understood: ask, never save the tail.
+        if (head && !found.length && i > 0) { found.push(""); i = head.end; continue; }
+      }
       if (!head) {
         if (["thousand", "hundred", "الاف"].includes(token)) found.push("");
         i++;
@@ -112,9 +118,10 @@
   const everyday = [
     [["transportation","المواصلات"], "fuel petrol gas taxi uber careem metro bus microbus parking train بنزين سولار تاكسي اوبر مترو اتوبيس ميكروباص مواصلات جراج ركنه قطر"],
     [["eating out","المطاعم"], "restaurant lunch dinner breakfast coffee cafe pizza burger مطعم غدا عشا فطار قهوه كافيه بيتزا كشري شاورما"],
-    [["food & groceries","الاكل والبقاله"], "groceries grocery supermarket food vegetables fruit بقاله سوبرماركت اكل خضار فاكهه لحمه فراخ عيش"],
+    [["food & groceries","الاكل والبقاله"], "groceries grocery supermarket market food vegetables fruit bread milk بقاله سوبرماركت ماركت لبن اكل خضار فاكهه لحمه فراخ عيش"],
     [["utilities & bills","المرافق والفواتير"], "electricity water internet phone bill كهربا كهرباء مياه نت انترنت غاز فاتوره"],
     [["housing & rent","السكن والايجار"], "rent ايجار"],
+    [["health","الصحه"], "pharmacy medicine doctor صيدليه دوا ادويه دكتور"],
     [["shopping","التسوق"], "clothes shoes هدوم لبس جزمه"],
     [["entertainment","الترفيه"], "cinema movie سينما فيلم"]
   ].map(([names, words]) => [names.map(normalize), new Set(words.split(" ").map(normalize))]);
