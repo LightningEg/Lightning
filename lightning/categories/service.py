@@ -17,6 +17,8 @@ from lightning.database.seed import CATEGORIES as SEEDED
 from .domain import MAX_DEPTH, SYSTEM_CODE, Category, CategoryFamily, Direction, IncomeClass, Movement, Scope
 from .repository import CategoryRepository
 
+# Moving your own money is a transfer, never spending: no list offers these for a new entry (owner, 2026-12-22).
+NOT_OFFERED = frozenset({"EXP.SYSTEM.TRANSFERS", "EXP.SYSTEM.CAPITAL"})
 BUILT_IN = frozenset(code for code, _name, _extra in SEEDED)
 
 
@@ -64,7 +66,7 @@ class CategoryService:
             return " › ".join(reversed(names)) or current.name
 
         return sorted(
-            (c for c in self.tree() if (c.active or c.id in kept) and not c.is_root and not c.is_system
+            (c for c in self.tree() if (c.id in kept or c.active and c.code not in NOT_OFFERED) and not c.is_root and not c.is_system
              and 2 <= c.depth <= MAX_DEPTH and c.code.startswith("EXP.")
              and not (movement is not None and c.code == "EXP.SYSTEM.CUSTODY")
              and (movement is None or c.movement == movement)),
@@ -110,7 +112,8 @@ class CategoryService:
         wanted = " ".join((text or "").split()).casefold()
         if not wanted:
             return "Choose a category — or pick one of your accounts for a transfer."
-        options = self.pickable()
+        # A file or a typed name may still mean an old entry's category that the lists no longer offer.
+        options = self.pickable(keep=[c.id for c in self.tree(active_only=True) if c.code in NOT_OFFERED])
         for key in (lambda c: self.display_name(c.id), lambda c: c.name, lambda c: c.code):
             matches = [c for c in options if key(c).casefold() == wanted]
             if len(matches) == 1:

@@ -9,6 +9,7 @@ Things seen, not yet planned. One line each: date, pillar, what and where (a pag
 - Lines older than 30 days that nobody picked are deleted in the next plan sweep.
 
 ## Lines
+- **"6 every month" on the phone's Recurring counts yearly bills too (plan, 2026-12-22, bug hunt):** the Bills header should count bills ("6 bills") now that a yearly row shows its real amount.
 - **"Reserves" means two things on the phone (own, 2026-12-22, bug hunt):** Home's *Reserves* is everything set aside (30,500 in the sample) while Plan › Reserves calls only the non-goal part *Reserves* (20,000) beside *Goals* 10,500; one of the two needs another name.
 - **A conversion on the phone's Home shows no currency (understand, 2026-12-22, bug hunt):** *Latest* prints a dollar conversion as a bare "1,000" with a stray " · " (`phone/partials/txn.html`); left while #911 holds the templates.
 - **"All 1 accounts" on phone Money, "(used from M5)" on the category form, "Buy 60 × STK:COMI" in descriptions (understand, 2026-12-22, bug hunt):** leftovers of internal words and a hand-built plural.

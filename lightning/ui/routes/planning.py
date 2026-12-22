@@ -9,6 +9,7 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, Request
 
 from lightning.categories.domain import Direction, Movement
+from lightning.categories.service import NOT_OFFERED
 from lightning.core.dates import WEEK_STARTS, fmt_date, month_of, parse_month, today
 from lightning.core.errors import LightningError, ValidationError
 from lightning.core.figures import label
@@ -47,7 +48,7 @@ def _category_options(c, movement: Movement, keep=None) -> list[dict]:
     by_id = {cat.id: cat for cat in c.categories.tree()}
     options = []
     for cat in by_id.values():
-        if not (cat.active or str(cat.id) == str(keep)) or cat.is_system or cat.depth != 2 or (cat.movement != movement and cat.direction != Direction.BOTH):
+        if not (str(cat.id) == str(keep) or cat.active and cat.code not in NOT_OFFERED) or cat.is_system or cat.depth != 2 or (cat.movement != movement and cat.direction != Direction.BOTH):
             continue
         parent = by_id.get(cat.parent_id)
         options.append({"id": cat.id, "label": f"{parent.name} › {cat.name}" if parent else cat.name})
@@ -262,6 +263,8 @@ async def recurring_page(request: Request):
     shares = totals.share_bars()
     for r in rows:
         r["share"], r["a_month"] = shares[r["item"].id], a_month(r["per_year"])
+        # The phone leads with what is really paid; a bill that is not monthly adds its month beside it (owner, 2026-12-22).
+        r["amount_base"] = c.planning.amount_in_base(r["item"], r["item"].amount, day)
     bill_bars = charts.bars([{"label": r["item"].name, "value": a_month(r["per_year"]),
                               "note": r["item"].kind_label + (" · " + r["category"] if r["category"] else "")}  # not money
                              for r in rows if not r["item"].is_income])

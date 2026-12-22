@@ -12,6 +12,7 @@ from lightning.core.errors import ValidationError
 from lightning.core.money import ZERO, check_places, from_e6, to_decimal, to_e6
 from lightning.database.portable_ids import portable_ids
 from lightning.planning.bill_state import next_income_date
+from lightning.planning.kept_apart import kept_apart_bills
 from lightning.planning.salary_day import review_identity, salary_review
 
 
@@ -56,6 +57,7 @@ class CashFundingService:
         payday = next_income_date(self.planning, day)
         through = parse_date(payday) - timedelta(days=1) if payday else day  # not money: the day before payday
         bill_coverage = self.planning.bill_reserve_coverage(day, through)
+        apart = kept_apart_bills(self.planning, self.reporting, day, through)
         for payment in self.planning.all_payments(through, day):
             if not payment.outstanding or payment.item.is_income:
                 continue
@@ -64,7 +66,8 @@ class CashFundingService:
             if rate is None:
                 missing.add(account.currency)
             amount = (payment.still_owed * rate.rate).quantize(Decimal("0.000001")) if rate else ZERO
-            due.append((payment, max(amount - bill_coverage.get((payment.item.id, payment.due_date), ZERO), ZERO)))
+            key = (payment.item.id, payment.due_date)
+            due.append((payment, max(amount - bill_coverage.get(key, ZERO) - apart.get(key, ZERO), ZERO)))
         rows = []
         for cid, cat in selected.items():
             ids = {cid, *(child.id for child in self.categories.descendants(cid))}
@@ -225,7 +228,7 @@ def payday_relations(preview: dict, forecast, position) -> dict | None:
         return None
     funded = preview["funded"]
     reserves_gap = preview["reserved"] - (position.reserves or ZERO)  # reserves the proposal keeps beyond Free cash's
-    bills_due = position.bills_due - position.bill_reserve_coverage
+    bills_due = position.bills_due - position.bill_reserve_coverage - position.kept_apart_bills
 
     def working(key: str, total: Decimal, rows: list[tuple[str, Decimal]]) -> Working:
         # A row under half a pound would show as 0: it joins the last row instead.

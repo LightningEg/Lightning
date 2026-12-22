@@ -170,6 +170,7 @@ class ForecastMonth:
     circle_in: Decimal = ZERO         # gam'eya payout (and estimated interest) landing in the month
     circle_out: Decimal = ZERO        # gam'eya instalments falling in the month
     reserved_bills: Decimal = ZERO    # payments already covered by assigned cash, excluded from opening free cash
+    kept_apart_bills: Decimal = ZERO  # payments their own kept-apart account pays, also outside free cash
 
     @property
     def money_in(self) -> Decimal:

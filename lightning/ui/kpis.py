@@ -245,7 +245,7 @@ def cash_plan(f, *, day: date, before: list, late: list, gameya: tuple = (), lat
     else:
         safe_compare = compare("No free cash today")
     saving = f.taken_off(*(figure_label(k) for k in ("saving_for_goals", "emergency_top_up", "savings_target_rest")))
-    due = f.taken_off(figure_label("bills_and_loans_before_payday"), figure_label("bill_reserve_coverage"),
+    due = f.taken_off(figure_label("bills_and_loans_before_payday"), figure_label("bill_reserve_coverage"), figure_label("kept_apart_bills"),
                       "Gam'eya instalments before next income")
     cards = [card(figure_label("safe_to_spend"), f.safe_to_spend, safe_compare, tone="hold" if f.safe_to_spend >= 0 else "over",
                   key="safe", chip_=chip("today"),

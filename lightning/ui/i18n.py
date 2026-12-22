@@ -1601,7 +1601,9 @@ ARABIC_UI = {
     'Bill reserve updated.': 'اتحدّث ربط الفاتورة بالمبلغ المحجوز.',
     'Saved for this bill: {amount} {currency} in {name}.': 'محجوز للفاتورة دي: {amount} {currency} في {name}.',
     'Bill cash already set aside': 'مبلغ الفواتير المحجوز بالفعل',
+    'Bills paid from money kept apart': 'فواتير بتتدفع من الفلوس المحجوزة على جنب',
     'Bills and loan payments from Free cash': 'الفواتير وأقساط القروض من النقدية المتاحة',
+    '{amount} paid from money kept apart': '{amount} بتتدفع من الفلوس المحجوزة على جنب',
     '{amount} already covered by reserves': '{amount} مغطاة بالفعل من المبالغ المحجوزة',
     'Choose an active project reserve.': 'اختيار مبلغ محجوز نشط لهدف.',
     'Choose an active bill or subscription.': 'اختيار فاتورة أو اشتراك نشط.',
@@ -2317,6 +2319,7 @@ ARABIC_UI = {
     'Tick a category to leave it out of the budget, its averages and the forecast.': 'علّم على الفئة عشان تطلّعها من الميزانية ومتوسطاتها والتوقع.',
     'The same as': 'زي',
     # IV-12Q4: Recurring
+    '{amount} a month': '{amount} في الشهر',
     'About {amount} a month': 'حوالي {amount} في الشهر',
     # IV-12Q3: Change limit, Fill this month, Carryover
     'Spent this month': 'المصروف الشهر ده',
