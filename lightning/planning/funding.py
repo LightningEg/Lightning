@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 from hashlib import sha256
-from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
+from decimal import ROUND_DOWN, ROUND_HALF_UP, ROUND_UP, Decimal
 import json
 
 from lightning.accounts.domain import AccountType
@@ -118,9 +118,13 @@ class CashFundingService:
             pool -= max(add - protected, ZERO)
             to_plan += max(add - protected, ZERO)
         reserve_rows = []
-        monthly = self._monthly_needs(reserves, month, day)
+        monthly, fund_target = self._monthly_needs(reserves, month, day)
         for reserve in reserves:
             gap = max(reserve["target"] - reserve["allocated"], ZERO)
+            if reserve["kind"] == "EMERGENCY":
+                # Its target is six months of today's average, not the one stored when it was last typed: a fund set
+                # up before the first month of spending kept its own amount as the target and was never topped up.
+                gap = max(gap, (fund_target or ZERO) - reserve["effective_allocated"])
             # IV-12Q1 (owner, 2026-11-09): a reserve is topped up by what it needs this month (the emergency
             # top-up, a dated goal's monthly share), less what it was given this month, never with all free cash.
             need = monthly.get(reserve["id"], ZERO)
@@ -128,7 +132,7 @@ class CashFundingService:
             add = ZERO if reserve.get("planned_item_id") else min(gap, need.quantize(WHOLE, rounding=ROUND_HALF_UP),
                                                                   pool).quantize(WHOLE, rounding=ROUND_DOWN)
             pool -= add
-            reserve_rows.append({"id": reserve["id"], "name": reserve["name"], "allocated": reserve["allocated"],
+            reserve_rows.append({"id": reserve["id"], "name": reserve["name"], "kind": reserve["kind"], "allocated": reserve["allocated"],
                                  "effective": reserve["effective_allocated"], "gap": gap, "monthly": need,
                                  "suggested": add})
         ids = portable_ids(self.db, {"categories": [r["id"] for r in rows],
@@ -208,14 +212,16 @@ class CashFundingService:
     def _monthly_needs(self, reserves, month, day):
         """What each reserve asks of this month: the Emergency fund top-up for the emergency fund, Saving for goals
         for a dated goal; an undated goal asks nothing. Both are already the month's ask fixed on the 1st less what
-        was moved in since (BT-7AV1), so a confirmed assignment is not offered again."""
+        was moved in since (BT-7AV1), so a confirmed assignment is not offered again. With them, the emergency fund's
+        target (None without a fund or an average)."""
         from lightning.planning.forecast import emergency_fund
         from lightning.planning.schedule_view import reserve_goal_needs
         needs = {row["id"]: row["amount"] for row in reserve_goal_needs(self.reserves, month, day)}
         emergency = next((r for r in reserves if r["kind"] == "EMERGENCY"), None)
-        if emergency:
-            needs[emergency["id"]] = emergency_fund(self.reserves, self.budgets, month, self.schedules.view()).top_up
-        return needs
+        if not emergency:
+            return needs, None
+        fund = emergency_fund(self.reserves, self.budgets, month, self.schedules.view())
+        return needs | {emergency["id"]: fund.top_up}, fund.target
 
     def apply(self, fingerprint, amounts, reserve_additions):
         if not self.enabled:
@@ -238,7 +244,10 @@ class CashFundingService:
                                 "ON CONFLICT(month,category_id) DO UPDATE SET amount_e6=excluded.amount_e6,updated_at=excluded.updated_at",
                                 (plan["month"], row["id"], to_e6(row["actual"] + targets[row["id"]]), now_iso()))
             for row in plan["reserves"]:
-                if additions[row["id"]]:
+                if additions[row["id"]] and row["kind"] == "EMERGENCY":  # its target keeps up with what it holds
+                    self.reserves.set_emergency_fund(row["effective"] + additions[row["id"]],
+                                                     (row["effective"] + row["gap"]).quantize(WHOLE, rounding=ROUND_UP))
+                elif additions[row["id"]]:
                     self.reserves.allocate(row["id"], row["allocated"] + additions[row["id"]])
             salary = salary_review(self.db, today())
             if salary:
