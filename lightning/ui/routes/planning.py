@@ -107,6 +107,11 @@ def _back(form, default: str) -> str:
     return back if back.startswith("/plan") else default
 
 
+def _from_review(form) -> str:
+    """The suggestion was answered on Activity's To review, which has the next one, or on Recurring (IV-11AP)."""
+    return "/activity?tab=review" if form.get("return_to") == "/activity?tab=review" else "/plan/recurring"
+
+
 # ------------------------------------------------------------------- tabs
 @router.get("")
 async def plan_page(request: Request):
@@ -685,8 +690,9 @@ async def restore_suggestion(request: Request, counterparty_id: int):
 
 @router.post("/suggestions/{counterparty_id:int}/not-recurring")
 async def not_recurring(request: Request, counterparty_id: int):
+    form = await request.form()
     name = container(request).planning.not_recurring(counterparty_id)
-    return redirect("/plan/recurring", f"{name} will not be suggested again.")
+    return redirect(_from_review(form), f"{name} will not be suggested again.")
 
 
 @router.post("/items/{item_id:int}/amount")

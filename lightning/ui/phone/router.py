@@ -8,6 +8,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.routing import APIRoute
 from starlette.routing import Match
 
+from lightning.ui.phone import from_todo
 from lightning.ui.web import container, redirect, render
 
 PHONE_TEMPLATES = "phone/"
@@ -391,3 +392,4 @@ def mount_phone(app: FastAPI, router: APIRouter | None = None) -> None:
     app.include_router(router if router is not None else phone_router())
     added = [route for route in app.router.routes if route not in existing]
     app.router.routes[:] = added + existing  # not money: routes
+    from_todo.install(app)

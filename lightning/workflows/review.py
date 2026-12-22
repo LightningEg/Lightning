@@ -449,7 +449,7 @@ class ReviewInbox:
             if figure.key == "emergency_fund":
                 items.append({"label": "Emergency fund needs you",
                               "detail": f"{fmt(figure.value, 1)} months of cover. Review your emergency reserve.",
-                              "href": "/financial-health", "action": "Review", "priority": 2,
+                              "href": "/plan/reserves", "action": "Review", "priority": 2,
                               "glance": glance("Emergency fund", "Top up", self.c.health.emergency_fund(on).top_up or None,
                                                "this month")})
                 continue

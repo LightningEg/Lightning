@@ -95,7 +95,8 @@ def _recurring_cards(c, day: date) -> list[ReviewCard]:
                            "match_tolerance_pct": s.get("match_tolerance_pct", "")})
         cards.append(ReviewCard("recurring", s["name"], "Looks monthly. Track it so the plan expects it.",
                                 Decimal(str(s["amount"])), "", "Track it", href=f"/plan/items/new?{query}",
-                                change="/plan/recurring", popup=True))
+                                second={"label": "Not recurring", "action": f"/plan/suggestions/{s['counterparty_id']}/not-recurring",
+                                        "fields": {"return_to": "/activity?tab=review"}}, popup=True))
     return cards
 
 

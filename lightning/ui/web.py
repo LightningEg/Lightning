@@ -15,7 +15,7 @@ import secrets
 import time
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from urllib.parse import parse_qsl, quote, urlencode, urlparse, urlsplit
+from urllib.parse import parse_qs, parse_qsl, quote, urlencode, urlparse, urlsplit
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
@@ -350,6 +350,9 @@ def _back_url(request) -> str:
         # The desktop window has no browser Back: detail pages opened from a chart, a row or a
         # report fall back to the in-app page that linked here (same origin only, checked below).
         raw = str(request.headers.get("referer", "") or "")
+    if not raw and request.method == "POST":
+        # The page a save answers with keeps the way back of the page it was sent from (IV-11AP).
+        raw = parse_qs(urlsplit(str(request.headers.get("referer", "") or "")).query).get("return_to", [""])[0]
     parts = urlsplit(raw)
     if parts.netloc and parts.netloc != request.url.netloc:
         return ""
@@ -361,6 +364,14 @@ def _back_url(request) -> str:
 
 
 templates.env.globals["back_url"] = _back_url
+
+
+def _came_from_todo(arrow, back: str, word: str):
+    from lightning.ui.phone.from_todo import back_label  # the phone's package imports this module
+    return back_label(arrow, back, word)
+
+
+templates.env.filters["came_from_todo"] = _came_from_todo
 
 # IV-11AJ1 (C03.2, C03.4): on the phone every page below a slot's top has ‹. Tops: the slots and Plan's tabs.
 _PHONE_TOPS = frozenset({"/", "/home", "/budget", "/budget/flexible", "/plan", "/plan/recurring", "/plan/loans",

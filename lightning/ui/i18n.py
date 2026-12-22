@@ -155,6 +155,7 @@ ARABIC_UI = {
     'Delete goal': 'حذف الهدف',
     'How the payee matches': 'الجهة تطابق إزاي',
     'For One of, write the names with commas between them.': 'لو اخترت واحد من، اكتب الأسماء وبينها فاصلة.',
+    'No row is ready yet. Answer one first.': 'مفيش صف جاهز لسه. جاوب على واحد الأول.',
     'Several possible matches': 'في أكتر من تطابق ممكن',
     'Confirm pair': 'أكّد الربط',
     'Record repayment in the same category': 'سجّل الفلوس اللي رجعت في نفس التصنيف',
