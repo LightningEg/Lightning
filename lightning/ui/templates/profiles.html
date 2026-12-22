@@ -77,7 +77,7 @@
       </section>
       {% else %}
       <section class="intro" aria-labelledby="page-title">
-        {% if not stepped and mode not in ['setup', 'recovery-key'] %}<p class="eyebrow">Your data, on this {{ 'phone' if on_phone else 'computer' }}</p>{% endif %}
+        {% if not stepped and mode not in ['setup', 'recovery-key'] and not (on_phone and mode == 'manage') %}<p class="eyebrow">Your data, on this {{ 'phone' if on_phone else 'computer' }}</p>{% endif %}
         {% if mode == 'choose' %}
           <h1 id="page-title">{{ 'Choose a profile'|tr(locale) }}</h1>
           <p>{{ 'Each profile keeps its financial data in a separate database.'|tr(locale) }}</p>

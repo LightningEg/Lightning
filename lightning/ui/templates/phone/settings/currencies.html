@@ -4,7 +4,6 @@
 {% from "partials/rows.html" import row_icon, section_head with context %}{% from "phone/partials/tip.html" import tip with context %}
 {% set SIGNS = {'EGP': 'E£', 'USD': '$', 'EUR': '€', 'GBP': '£', 'JPY': '¥', 'CNY': '¥', 'INR': '₹', 'TRY': '₺'} %}
 {% macro sign(code) %}<span class="row-ic is-plain is-letter" aria-hidden="true" dir="ltr">{{ SIGNS.get(code, code[:2]) }}</span>{% endmacro %}
-{% macro token() %}<input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">{% endmacro %}
 <div class="currency-settings">
   <nav class="phone-segment" data-two aria-label="{{ 'Currency settings'|tr(locale) }}">
     <a {% if currency_tab != 'rates' %}aria-current="page"{% endif %} href="/settings?section=currencies"><span>{{ 'Currencies'|tr(locale) }}</span></a>
@@ -15,7 +14,7 @@
   {% set registered_codes = currencies|map(attribute='code')|list %}
   {% macro row(currency, mine) %}<div class="phone-row" data-currency-row{% if not mine %} data-currency-more hidden{% endif %} data-search="{{ (currency.code ~ ' ' ~ currency.name)|lower }}">{{ sign(currency.code) }}<span>{{ currency.name|tr(locale) }}<small><bdi dir="ltr">{{ currency.code }}</bdi>{% if mine and currency_accounts.get(currency.code) %} · {{ currency_accounts[currency.code]|join(', ') }}{% endif %}</small></span>
     {%- if currency.code == base %}<b class="good-pill">{{ 'Your main currency'|tr(locale) }}</b>
-    {%- else %}<form method="post" action="/settings/currency"><input type="hidden" name="action" value="{{ 'base' if mine else 'register' }}"><input type="hidden" name="{{ 'base_currency' if mine else 'code' }}" value="{{ currency.code }}">{{ token() }}<button class="row-act" type="submit">{{ ('Make main' if mine else 'Add')|tr(locale) }}</button></form>{% endif %}</div>{% endmacro %}
+    {%- else %}<form method="post" action="/settings/currency"><input type="hidden" name="action" value="{{ 'base' if mine else 'register' }}"><input type="hidden" name="{{ 'base_currency' if mine else 'code' }}" value="{{ currency.code }}"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><button class="row-act" type="submit">{{ ('Make main' if mine else 'Add')|tr(locale) }}</button></form>{% endif %}</div>{% endmacro %}
   <section class="phone-section"><div class="phone-rows" data-currency-mine>
     {% for currency in currencies if currency.code == base %}{{ row(currency, true) }}{% endfor %}
     {% for currency in currencies if currency.code != base %}{{ row(currency, true) }}{% endfor %}
@@ -26,7 +25,7 @@
       {% for currency in currency_suggestions if currency.code not in registered_codes %}{{ row(currency, false) }}{% endfor %}
       <p class="phone-note" data-currency-empty hidden>{{ 'No currencies match your search.'|tr(locale) }}</p>
     </div>
-    <div class="phone-rows">{% set line %}{{ row_icon('plus', 'good') }}<span>{{ 'Not in the list?'|tr(locale) }}<small>{{ 'Add a currency by its code'|tr(locale) }}</small></span><b>{{ chevron() }}</b>{% endset %}{% call sheet('Add a custom currency code'|tr(locale), line) %}<form method="post" action="/settings/currency" class="phone-form"><input type="hidden" name="action" value="register"><label>{{ 'Currency code'|tr(locale) }}<input name="code" maxlength="3" placeholder="XYZ" required></label><label>{{ 'Currency name'|tr(locale) }}<input name="name" required spellcheck="false" autocomplete="off"></label>{{ token() }}<button class="btn primary phone-save" type="submit">{{ 'Add currency'|tr(locale) }}</button></form>{% endcall %}</div>
+    <div class="phone-rows">{% set line %}{{ row_icon('plus', 'good') }}<span>{{ 'Not in the list?'|tr(locale) }}<small>{{ 'Add a currency by its code'|tr(locale) }}</small></span><b>{{ chevron() }}</b>{% endset %}{% call sheet('Add a custom currency code'|tr(locale), line) %}<form method="post" action="/settings/currency" class="phone-form"><input type="hidden" name="action" value="register"><label>{{ 'Currency code'|tr(locale) }}<input name="code" maxlength="3" placeholder="XYZ" required></label><label>{{ 'Currency name'|tr(locale) }}<input name="name" required spellcheck="false" autocomplete="off"></label><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><button class="btn primary phone-save" type="submit">{{ 'Add currency'|tr(locale) }}</button></form>{% endcall %}</div>
   </section>
   {% else %}
   {% set other_currencies = currencies|rejectattr('code', 'equalto', base)|list %}
@@ -35,7 +34,7 @@
     <div class="field"><label for="fx-currency">{{ 'Currency'|tr(locale) }}</label><input id="fx-currency" name="currency" list="fx-currencies" autocomplete="off" required value="{{ other_currencies[0].code if other_currencies|length == 1 }}"><datalist id="fx-currencies">{% for currency in other_currencies %}<option value="{{ currency.code }}">{{ currency.name }}</option>{% endfor %}</datalist></div>
     <div class="field"><label for="fx-rate">{{ 'One was worth ({base})'|tr(locale, base=base) }}</label><input id="fx-rate" name="rate" inputmode="decimal" required></div>
     <div class="field"><label for="fx-date">{{ 'On this date'|tr(locale) }}</label><input id="fx-date" name="date" type="date" value="{{ today_iso }}" required></div>
-    {{ token() }}<button class="btn primary phone-save" type="submit">{{ 'Save the rate'|tr(locale) }}</button></section></form>
+    <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><button class="btn primary phone-save" type="submit">{{ 'Save the rate'|tr(locale) }}</button></section></form>
   {% else %}<section class="phone-section"><p class="phone-note">{{ 'Add another currency before entering its rate.'|tr(locale) }}</p></section>{% endif %}
   {% macro rate_row(rate) %}<div class="phone-row">{{ sign(rate.currency) }}<span>{{ rate.date }}<small><bdi dir="ltr">{{ rate.currency }}</bdi></small></span><b><bdi>{{ rate.rate }}</bdi> {{ base }}</b></div>{% endmacro %}
   {% if fx_rates %}<section class="phone-section" aria-labelledby="fx-rates">{{ section_head('fx-rates', 'Rates you saved'|tr(locale), 'Newest first'|tr(locale), 'clock') }}
