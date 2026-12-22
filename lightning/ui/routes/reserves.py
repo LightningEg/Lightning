@@ -240,10 +240,7 @@ async def allocate_reserve(request: Request, reserve_id: int):
         with settled_save(request, container(request)):
             amount = str(form.get("allocated", ""))
             if "add" in form:  # NF-12AW: the phone asks how much to add, not for the new total
-                more = to_decimal(str(form["add"]), "Amount")
-                if more <= ZERO:
-                    raise LightningError("Enter an amount above zero.")
-                amount = str(c.reserves.get(reserve_id)["allocated"] + more)
+                amount = str(c.reserves.total_with(reserve_id, form["add"]))
             reserve = _allocate(c, reserve_id, amount)
     except LightningError as exc:
         if request.headers.get("X-Requested-With") == "fetch":

@@ -72,6 +72,7 @@ class Answer:
 
 class Mohab:
     """One user and his browser tab."""
+    LET_GOAL_GO = "/complete"   # what a goal he gives up offers: Complete here, Delete on the phone (NF-12AW)
 
     def __init__(self, c):
         self.c = c
@@ -608,7 +609,7 @@ def _live_the_year(o: Mohab) -> None:
     # The new model is out in the autumn: he lets the laptop goal go and its 60,000 is free again.
     o.ask_needs("laptop_late", "The laptop's date has passed. What now?", "Cash and goals")
     screen = b.go("Safety", "Reserves")
-    o.notes["laptop_done"] = b.submit({}, action=screen.action_after("New laptop", "/complete"))
+    o.notes["laptop_done"] = b.submit({}, action=screen.action_after("New laptop", o.LET_GOAL_GO))
     b.go("Safety", "Reserves")
     b.submit({"name": "Sahel trip", "target": "15,000", "due_date": "2027-08-15", "allocated": "15,000"},
              button="Add reserve")

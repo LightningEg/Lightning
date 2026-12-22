@@ -13,6 +13,7 @@ OTHER_BOUNDARIES = {
     "accounts": {"investment_entry", "register_entry", "register_update"},
     "investments": {"market_fill", "market_update", "test_price_sources"},  # _fill_from owns the save after fetch.
     "sms": {"allow", "read_one_message"},  # OS permission and read-only parsing.
+    "payday": {"amounts"},  # Read-only: the proposal worked out again with typed amounts; apply owns the save.
     "planning": {"not_recurring"},  # Suggestion visibility, a single settings write.
     "dashboard": {"add_demo_household", "add_sample_2026", "add_sample_story", "needs_you_state"},
     "settings": {"ask_ai", "prepare_ai_analysis", "backup_now", "start_fresh", "save_privacy", "update_action", "buy_theme", "link_profile"},  # Exports, dedicated file workflows, the display preference, the update buttons, Play's purchase sheet (the licence is saved when Settings settles it) and linking the profile on the website (nothing saved here) (no undo group, no settlement, no ledger write).

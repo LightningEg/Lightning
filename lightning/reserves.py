@@ -326,6 +326,13 @@ class CashReserveService:
         )
         return self.get(reserve_id)
 
+    def total_with(self, reserve_id: int, added) -> Decimal:
+        """What the reserve holds once ``added`` more is put into it (NF-12AW: the phone asks how much to add)."""
+        more = self._money(added, "allocated")
+        if more <= ZERO:
+            raise ValidationError("Enter an amount above zero.", "allocated")
+        return self.get(reserve_id)["allocated"] + more
+
     def allocate(self, reserve_id: int, amount):
         """Set what the reserve holds. The first amount, given as the reserve is set up, is written into its creation
         rows so it is not read as money moved in this month (BT-7AV1)."""

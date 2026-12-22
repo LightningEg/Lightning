@@ -73,6 +73,7 @@ MOVED = {"Accounts", "Cash planning", "Investments", "Financial health", "Health
 BUTTONS = {"Post ready rows": "Save the ready rows",   # the import review in plain words (IV-11AN1)
            "Lock profile": "Lock Lightning", "Preview": "See the plan first",   # IV-11AN4
            "Adjust balance": "Compare",   # IV-11AL4: nothing is adjusted by the first press
+           "Add reserve": "Add a goal",   # NF-12AW: the phone's own word for it
            "Custom": "Apply", "This year": "Year to date", "Monthly": "This month", "Search": None}  # the phone's Search is live: no button, Enter sends it (3AN6)
 
 # What happened, on Whose money is it? (IV-11AN4): the PC's label, the phone's words, the value both send.
@@ -157,6 +158,7 @@ class PhoneBrowser(screens.Browser):
 
 class PhoneMohab(Mohab):
     """Mohab with the phone in his hand."""
+    LET_GOAL_GO = "/delete"
 
     def __init__(self, c):
         super().__init__(c)
