@@ -58,7 +58,7 @@ def test_create_circle_through_the_screens_on_pc_and_phone(c, setup):
         saved = c.gameya.get(circle_id)
         assert saved.annual_rate == 0 and saved.payout == Decimal("20000.00")
         page = client.get(path)
-        for text in ("Where you stand", "0 of 10", "2026-10-05", "Record instalment", "Record payout",
+        for text in ("Run by Um Ali" if phone else "Where you stand", "0 of 10", "2026-10-05", "Record instalment", "Record payout",
                      "No recorded balance yet.", 'value="2000"'):  # IV-11Z: whole pounds, no .00
             assert text in page.text, (phone, text)
         paid = client.post(path + "/instalment", data={"date": "2026-10-05", "amount": "2000.00", "account_id": cib})
@@ -70,7 +70,7 @@ def test_create_circle_through_the_screens_on_pc_and_phone(c, setup):
         taken = client.post(path + "/payout", data={"date": "2026-12-05", "amount": "20000.00", "account_id": cib})
         assert taken.status_code == 303
         page = client.get(path).text
-        assert "You owe the circle" in page and "18,000" in page
+        assert ("You still owe the circle" if phone else "You owe the circle") in page and "18,000" in page
         register = client.get(f"/accounts/{circle_id}")  # the register still works, with a way to the circle
         assert register.status_code == 200 and f"/gameya/{circle_id}" in register.text
         if not phone:

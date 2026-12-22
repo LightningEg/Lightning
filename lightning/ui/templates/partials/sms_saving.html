@@ -1,10 +1,18 @@
-<form method="post" action="/sms/saving">
-  <label for="sms-saving">{{ "New SMS payments"|tr(locale) }}</label>
-  <select id="sms-saving" name="mode">
-    {% for value, label in [('review', 'Review every payment'), ('classified', 'Auto-save classified payments'), ('known', 'Also auto-save known purchases without a category')] %}
-    <option value="{{ value }}" {{ 'selected' if save_mode == value }}>{{ label|tr(locale) }}</option>
+{# IV-11AM1 (owner, 2026-12-22): what happens to a new bank message, as three described choices saved on tap (the Save
+   button is only for a browser with no script). Phone and PC share it; the three values are sms_imports.SAVE_MODES. #}
+<form method="post" action="/sms/saving" class="choice-form" id="sms-saving">
+  <fieldset>
+    <legend>{{ "When a bank message arrives"|tr(locale) }}</legend>
+    <p class="choice-note">{{ "Choose how much Lightning saves by itself. What it saves stays in Saved for you, with Undo."|tr(locale) }}</p>
+    <div class="choices">
+    {% for value, label, what in [
+      ('review', 'Ask me every time', 'Each payment waits until you check it.'),
+      ('classified', 'Save the ones it knows', 'Saved when the account, payee and category are clear. The rest wait for you.'),
+      ('known', 'Save even without a category', 'Also saves payees it knows. You choose the category later.')] %}
+    <label class="choice"><input type="radio" name="mode" value="{{ value }}" data-submit-on-change{{ ' checked' if save_mode == value }}><span><b>{{ label|tr(locale) }}</b><small>{{ what|tr(locale) }}</small></span></label>
     {% endfor %}
-  </select>
-  <button class="btn" type="submit">{{ "Save"|tr(locale) }}</button>
+    </div>
+  </fieldset>
+  <noscript><button class="btn" type="submit">{{ "Save"|tr(locale) }}</button></noscript>
   <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
 </form>

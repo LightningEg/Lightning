@@ -1,6 +1,7 @@
 {# The starter workbook on the phone (3AY17): download it, upload it, review what will be added, confirm. #}
 {% extends "base.html" %}
 {% from "phone/partials/tip.html" import tip with context %}
+{% from "partials/rows.html" import file_drop with context %}
 {% block title %}{{ 'Fill in a starter workbook'|tr(locale) }}{% endblock %}
 {% block phone_back %}<a class="phone-back" href="/exports/import"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Back'|tr(locale) }}</span></a>{% endblock %}
 {% block heading %}<h1>{{ 'Fill in a starter workbook'|tr(locale) }}</h1>{% endblock %}
@@ -30,6 +31,6 @@
   <p class="phone-note">{{ 'Download a workbook with examples, write your accounts, categories and entries by name, then upload it here.'|tr(locale) }} {{ tip('Lightning shows you a preview first, then gives you the codes back.'|tr(locale)) }}</p>
   <a class="btn phone-save" href="/exports/starter/template">{{ 'Download the starter workbook'|tr(locale) }}</a></section>
 <section class="phone-section"><header class="phone-section-head"><h2>{{ 'Upload your workbook'|tr(locale) }}</h2></header>
-  <form method="post" action="/exports/starter" enctype="multipart/form-data" class="phone-form"><div class="field phone-file-field"><span class="phone-field-label">{{ 'Excel workbook'|tr(locale) }}</span><label class="btn phone-file-pick" for="workbook-starter">{{ 'Choose a file'|tr(locale) }}</label><input id="workbook-starter" class="sr-only" type="file" name="workbook" accept=".xlsx" required data-file-pick><small class="phone-note" data-file-name>{{ 'No file chosen'|tr(locale) }}</small></div><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><button class="btn primary phone-save">{{ 'Review workbook'|tr(locale) }}</button></form></section>
+  <form method="post" action="/exports/starter" enctype="multipart/form-data" class="phone-form">{{ file_drop('workbook-starter', 'workbook', '.xlsx', 'Choose your workbook'|tr(locale), 'The starter workbook you filled in (.xlsx)'|tr(locale)) }}<input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><button class="btn primary phone-save">{{ 'Review workbook'|tr(locale) }}</button></form></section>
 {% endif %}
 {% endblock %}

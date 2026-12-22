@@ -1,7 +1,7 @@
-"""BT-12AD: the payday proposal's four lines are disjoint and add up to Cash available to assign.
+"""BT-12AD: the payday proposal's four lines are disjoint and add up to Cash to share out.
 
 Mohab's year on 2026-10-21 had Bills protected 15,740 inside its spending line as well (35,018 + 98,183 was 15,740
-more than the 117,461 it shared out). Owner, 2026-11-10: Cash available to assign is stated before those bills and
+more than the 117,461 it shared out). Owner, 2026-11-10: Cash to share out is stated before those bills and
 Bills protected is one of its parts; the second line is named "To your plan", not the registry's Everyday spending."""
 from __future__ import annotations
 

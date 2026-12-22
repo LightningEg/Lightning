@@ -104,6 +104,8 @@ def test_workflow_pages_render_fit_and_keep_interactions_usable(c, setup, phone)
 
             # Verify the owned-record picker remains usable and posts a real selected value.
             page.goto(origin + "/reimbursements", wait_until="networkidle")
+            if phone:
+                page.get_by_text("Add money you’re owed").click()  # the form opens from its button (IV-11AM3)
             picker = page.locator('.counterparty-picker input[role="combobox"]').first
             picker.fill("Browser grocery")
             choice = page.locator('.counterparty-results [role="option"]').filter(has_text="Browser grocery").first
@@ -113,13 +115,13 @@ def test_workflow_pages_render_fit_and_keep_interactions_usable(c, setup, phone)
 
             # The optional funding preference can be switched from the page itself.
             page.goto(origin + "/payday", wait_until="networkidle")
-            enable = page.get_by_role("button", name="Turn on cash funding")
+            enable = page.get_by_role("button", name="Turn it on" if phone else "Turn on cash funding")
             if enable.count():
                 with page.expect_response(lambda response: response.request.method == "POST" and
                                           response.url.endswith("/payday/enable")) as result:
                     enable.click()
                 assert result.value.status == 303
-                expect(page.get_by_role("button", name="Pause cash funding")).to_have_count(1)  # refreshed in place
+                expect(page.get_by_role("button", name="Pause it" if phone else "Pause cash funding")).to_have_count(1)  # refreshed in place
 
             for error in page_errors:
                 pytest.fail(f"Browser JavaScript error: {error}")

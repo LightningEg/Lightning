@@ -1,5 +1,14 @@
-{# Link a payment to a reserve on the phone (3AY17): each posted expense a row with its amount and Link. #}
-{% extends "base.html" %}{% block title %}Link payment{% endblock %}
+{# Link a payment to a reserve on the phone (3AY17; IV-11AM1): each payment a row with its icon; tapping one opens its
+   amount and Link under it (one open at a time, the newest first). #}
+{% extends "base.html" %}
+{% from "partials/rows.html" import name_icon, empty_page with context %}
+{% block title %}{{ 'Link payment'|tr(locale) }}{% endblock %}
 {% block phone_back %}<a class="phone-back" href="/plan/reserves"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Reserves'|tr(locale) }}</span></a>{% endblock %}
-{% block heading %}<h1>Mark {{ reserve.name }} payment</h1><p class="phone-note">{{ "Choose a posted owned expense. Partial payments stay open; you can link another payment later."|tr(locale) }}</p>{% endblock %}
-{% block content %}<div class="phone-rows">{% for txn in payments %}<form method="post" action="/reserves/{{ reserve.id }}/payments" class="phone-row"><input type="hidden" name="transaction_id" value="{{ txn.id }}"><span>{{ txn.counterparty or txn.description or txn.type_label }}<small>{{ txn.date }} · {{ txn.account_label }}</small></span><input type="text" name="amount" value="{{ ((-txn.amount)|money(False, 2))|prefill }}" inputmode="decimal" aria-label="{{ 'Amount'|tr(locale) }}" data-row-amount><button class="btn small">{{ "Link payment"|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% else %}<p class="phone-note">{{ "No posted expenses are available."|tr(locale) }}</p>{% endfor %}</div>{% endblock %}
+{% block heading %}<h1>{{ 'Paid for {name}'|tr(locale, name=reserve.name) }}</h1>{% endblock %}
+{% block content %}{% if payments %}
+<section class="phone-section" aria-labelledby="which-payment"><h2 id="which-payment">{{ 'Which payment was it?'|tr(locale) }}</h2>
+  <p class="phone-note">{{ 'Tap the payment that used this money. If only part of it did, change the amount. You can link another one later.'|tr(locale) }}</p></section>
+<section class="phone-section"><div class="phone-rows">{% for txn in payments %}{% set who = txn.counterparty or txn.description or txn.type_label|tr(locale) %}
+  <details class="icon-fold" name="reserve-payment"{% if loop.first %} open{% endif %}><summary class="phone-row">{{ name_icon(txn.category_id, who) }}<span>{{ who }}<small>{{ txn.date }} · {{ txn.account_label }}</small></span><b><bdi class="fig">{{ (-txn.amount)|money }}</bdi> {{ chevron() }}</b></summary>
+    <form method="post" action="/reserves/{{ reserve.id }}/payments" class="icon-fold-body pick-amount"><input type="hidden" name="transaction_id" value="{{ txn.id }}"><input type="text" name="amount" value="{{ ((-txn.amount)|money(False, 2))|prefill }}" inputmode="decimal" aria-label="{{ 'Amount'|tr(locale) }}" data-row-amount><button class="btn primary">{{ 'Link'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form></details>{% endfor %}</div></section>
+{% else %}{{ empty_page('bill', 'No payments to link yet'|tr(locale), 'Record the expense first. It will show here.'|tr(locale)) }}{% endif %}{% endblock %}

@@ -278,6 +278,8 @@ async def create_gold(request: Request):
     form = await request.form()
     keys = ("kind", "name", "weight", "karat", "pieces", "total", "workmanship", "date", "paid_from", "notes")
     values = {key: str(form.get(key, "")).strip() for key in keys}
+    if form.get("paid_how") == "owned":  # the phone asks this first; the account field stays filled behind it
+        values["paid_from"] = "owned"
     try:
         karat = int(values["karat"])
         if values["kind"] not in GOLD_KINDS:

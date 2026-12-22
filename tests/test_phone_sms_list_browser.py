@@ -83,15 +83,15 @@ def test_a_first_week_never_meets_a_sheet_with_no_way_forward(tmp_path, monkeypa
         page.locator("#app-popup .sms-sheet a.phone-save").tap()
         page.locator("#app-popup input[name=name]").fill("CIB Current")
         page.locator("#app-popup input[name=opening_balance]").fill("15000")
-        page.locator("#app-popup button.phone-save, #app-popup button.primary").last.tap()
-        page.wait_for_url("**/sms*")                                          # back where the message waits
+        with page.expect_navigation(url="**/sms?msg=*"):                      # back where the message waits, once it has reloaded
+            page.locator("#app-popup button.phone-save, #app-popup button.primary").last.tap()
         page.locator(".sms-list a").first.tap()
         page.locator("#app-popup .sms-sheet button.primary").tap()            # its card's account, the only one
         page.locator("#app-popup .sms-sheet a.phone-save[href*='type=CASH']").tap()
         assert page.locator("#app-popup select[name=account_type]").input_value() == "CASH"
         page.locator("#app-popup input[name=name]").fill("Cash")
-        page.locator("#app-popup button.phone-save, #app-popup button.primary").last.tap()
-        page.wait_for_url("**/sms*")
+        with page.expect_navigation(url="**/sms?msg=*"):                      # already on /sms, so wait for the reload itself
+            page.locator("#app-popup button.phone-save, #app-popup button.primary").last.tap()
         page.locator(".sms-list a").first.tap()
         page.locator("#app-popup .sms-sheet button.primary").tap()
         page.locator("#app-popup a[data-popup-close]").wait_for()

@@ -142,7 +142,7 @@ class CashFundingService:
         if salary:
             state["salary_review"] = review_identity(salary)
         token = sha256(json.dumps(state, sort_keys=True).encode()).hexdigest()
-        # The proposal in four disjoint lines that add up to Cash available to assign (F12 r24, BT-12AD): the bills
+        # The proposal in four disjoint lines that add up to Cash to share out (F12 r24, BT-12AD): the bills
         # kept, what goes to your plan beyond them, what goes to reserves and goals, and what stays unassigned.
         available = None if ready is None else ready + unfunded_due
         reserves_added = sum((row["suggested"] for row in reserve_rows), ZERO)
@@ -153,7 +153,7 @@ class CashFundingService:
         return {"month": month, "rows": rows, "reserves": reserve_rows, "cash": own_cash, "gameya": gameya,
                 "funded": funded, "reserved": assigned_reserves, "unfunded_due": unfunded_due,
                 "ready": ready, "left_after_preview": pool, "missing": sorted(set(missing)), "token": token,
-                # Cash available to assign (BT-12AD, owner 2026-11-10): owned cash after reserves and funded
+                # Cash to share out (BT-12AD, owner 2026-11-10): owned cash after reserves and funded
                 # spending, before the bills due outside those funds, which are one of its parts.
                 "available": available,
                 "proposal": proposal}
@@ -216,7 +216,7 @@ class CashFundingService:
 
 def payday_relations(preview: dict, forecast, position) -> dict | None:
     """IT-7BB (r40 M1): how the payday step's two figures relate to the ones every other screen leads with, as two
-    workings whose rows add up: Cash available to assign from Free cash, and Left unassigned from Safe to spend
+    workings whose rows add up: Cash to share out from Free cash, and Left unassigned from Safe to spend
     today. Each row is a figure the person has seen elsewhere; a row that is zero is left out, and anything the
     named rows do not explain is one last row, so the line never claims a sum that does not hold."""
     from lightning.core.figures import label

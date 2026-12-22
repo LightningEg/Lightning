@@ -3,8 +3,9 @@
 {% extends "base.html" %}
 
 {% from "phone/partials/sheet.html" import sheet with context %}
+{% from "partials/rows.html" import row_icon, name_icon, section_head with context %}
 {% block title %}Payees{% endblock %}
-{% block heading %}<h1>{{ 'Payees'|tr(locale) }}</h1><p class="phone-note">{{ page_status.count(total_parties, '1 saved name.', '{n} saved names.', 'No saved names yet.')|status_text }}</p>{% endblock %}
+{% block heading %}<h1>{{ 'Payees'|tr(locale) }}</h1>{% endblock %}
 {% block content %}
 {% import "partials/payee_directory.html" as directory with context %}
 {% if error %}<div class="flash error" role="alert">{{ error|tr(locale) }}</div>{% endif %}
@@ -16,10 +17,10 @@
   <a class="btn phone-save" href="/counterparties">{{ 'Cancel'|tr(locale) }}</a>
 </section>
 {% endif %}
-<form method="get" action="/counterparties" class="phone-form" role="search"><input type="search" name="q" value="{{ query }}" placeholder="{{ 'Search names and aliases'|tr(locale) }}" aria-label="{{ 'Search names and aliases'|tr(locale) }}" autocomplete="off"></form>
+<form method="get" action="/counterparties" class="phone-form search-pill" role="search"><input type="search" name="q" value="{{ query }}" placeholder="{{ ('Search {n} names'|tr(locale, n=total_parties)) if total_parties else 'Search names and aliases'|tr(locale) }}" aria-label="{{ 'Search names and aliases'|tr(locale) }}" autocomplete="off"></form>
 {% if search_suggestions %}<p class="phone-note">Did you mean {% for name, score in search_suggestions %}<a href="/counterparties?q={{ name|urlencode }}">{{ name }}</a>{% if not loop.last %} · {% endif %}{% endfor %}?</p>{% endif %}
 <div class="phone-rows">
-  {% set row %}<span>{{ "Add a payee"|tr(locale) }}</span><b>+</b>{% endset %}
+  {% set row %}{{ row_icon('plus', 'good') }}<span>{{ "Add a payee"|tr(locale) }}</span><b>{{ chevron() }}</b>{% endset %}
   {% call sheet('Add a payee'|tr(locale), row) %}
   <form method="post" action="/counterparties" class="phone-form">
     <label>{{ 'Name'|tr(locale) }} {% from "phone/partials/tip.html" import tip with context %}{{ tip("Use one saved name across transactions. You can set a suggested category; each transaction can still use a different one."|tr(locale)) }}<input type="text" name="name" value="{{ entered_name or '' }}" placeholder="e.g. Talabat" required spellcheck="false" autocomplete="off"></label>
@@ -29,10 +30,10 @@
 </div>
 {% if parties %}
 {% if merge_choices|default([]) %}<datalist id="merge-parties">{% for other in merge_choices %}<option value="{{ other.name }}" data-pick="counterparty:{{ other.id }}">{% endfor %}</datalist>{% endif %}
-<section class="phone-section" aria-labelledby="cp-list"><header class="phone-section-head"><h2 id="cp-list">{{ "Find and correct names"|tr(locale) }}</h2>{% if parties|length < total_parties %}<span>{{ parties|length }} / {{ total_parties }}</span>{% endif %}</header>
+<section class="phone-section" aria-labelledby="cp-list">{{ section_head('cp-list', "Your payees"|tr(locale), 'Tap one to rename it or change its category'|tr(locale), 'people') }}{% if parties|length < total_parties %}<p class="phone-note list-count">{{ 'Showing {n} of {total}'|tr(locale, n=parties|length, total=total_parties) }}</p>{% endif %}
 <div class="phone-rows">{% for party in parties %}{% set aliases = aliases_by_id.get(party.id, []) %}
   {% set learned = (usual or {}).get(party.name) %}{% set learned_label = category_labels.get(learned.category_id) if learned else none %}{% set own_label = category_labels.get(party.default_category_id) if party.default_category_id else none %}
-  {% set row %}<span>{{ party.name }}<small>{% if party.kind == 'PERSON' %}{{ 'Person'|tr(locale) }} · {% elif party.kind == 'BUSINESS' %}{{ 'Business'|tr(locale) }} · {% endif %}{% if own_label %}{{ own_label.split(' › ')[-1]|tr(locale) }}{% elif learned_label %}{{ 'Learned'|tr(locale) }}: {{ learned_label.split(' › ')[-1]|tr(locale) }}{% else %}{{ 'No default'|tr(locale) }}{% endif %}{% if aliases %} · {{ aliases|length }} {{ 'Alias'|tr(locale) }}{% endif %}{% if not party.active %} · {{ 'Archived'|tr(locale) }}{% endif %}</small></span><b>{{ chevron() }}</b>{% endset %}
+  {% set row %}{{ name_icon(party.default_category_id or (learned.category_id if learned else none), party.name) }}<span>{{ party.name }}<small>{% if party.kind == 'PERSON' %}{{ 'Person'|tr(locale) }} · {% elif party.kind == 'BUSINESS' %}{{ 'Business'|tr(locale) }} · {% endif %}{% if own_label %}{{ own_label.split(' › ')[-1]|tr(locale) }}{% elif learned_label %}{{ learned_label.split(' › ')[-1]|tr(locale) }}{% else %}{{ 'No category yet'|tr(locale) }}{% endif %}{% if aliases %} · {{ aliases|length }} {{ 'Alias'|tr(locale) }}{% endif %}{% if not party.active %} · {{ 'Archived'|tr(locale) }}{% endif %}</small></span><b>{{ chevron() }}</b>{% endset %}
   {% call sheet(party.name, row, 'is-muted' if not party.active else '') %}
   <a class="btn primary phone-save" href="/counterparties/{{ party.id }}">{{ 'Open {name}'|tr(locale, name=party.name) }}</a>
   <form method="post" action="/counterparties" class="phone-form"><input type="hidden" name="counterparty_action" value="rename"><input type="hidden" name="counterparty_id" value="{{ party.id }}">

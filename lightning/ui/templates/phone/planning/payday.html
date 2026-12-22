@@ -1,19 +1,22 @@
 {% extends "base.html" %}
-{% from "phone/partials/hero.html" import hero %}{% from "partials/macros.html" import expected_block %}
+{% from "phone/partials/hero.html" import hero %}
+{% from "phone/partials/tip.html" import tip with context %}
+{% from "partials/rows.html" import row_icon, section_head with context %}
 {% block title %}{{ 'Fund your payday plan'|tr(locale) }}{% endblock %}
 {% block heading %}<h1>{{ 'Fund your payday plan'|tr(locale) }}</h1>{% endblock %}
 {# r41: no Cash planning button here; Plan's tabs, which hold this step, and the tab bar lead back (it doubled the first tab). #}
 {% block content %}
 {# IV-12Q1: one short step on the phone too: the figure, the bar and four rows, Confirm; the boxes behind Customize. #}
 {% set a = allocation %}{% set phone = true %}
-{{ hero(lead.label, lead.value, (lead.compare.figure ~ ' ' ~ lead.compare.text|tr(locale))|trim, fig='cash_available_to_assign') }}
-{% if a.missing %}<p class="flash error">{{ 'Add current exchange rates before assigning cash.'|tr(locale) }} {{ a.missing|join(', ') }}</p>{% endif %}
+{% set line %}{% if a.missing %}<a class="phone-hero-link" href="/settings?section=currencies&tab=rates">{{ ('Add the dollar rate to work it out' if a.missing == ['USD'] else 'Add the {list} rate to work it out')|tr(locale, list=a.missing|join(', ')) }}</a>{% else %}{{ (lead.compare.figure ~ ' ' ~ lead.compare.text|tr(locale))|trim }}{% endif %}{% endset %}
+{{ hero(lead.label, lead.value, line, fig='cash_available_to_assign') }}
 {% if a.ready is not none %}{% include "partials/payday_proposal.html" %}{% include "partials/payday_customize.html" %}{% endif %}
-<section class="card phone-card"><h2>{{ 'Before your next payday'|tr(locale) }}</h2>
-{% for payment, amount in bill_rows %}<div class="compact-row"><span>{{ payment.item.name }} <small class="muted">{{ payment.due_date|day(locale) }}</small></span><b>{{ amount|money(places=0) }} {{ base }}</b></div>{% else %}<p class="muted">{{ 'Nothing is due before payday.'|tr(locale) }}</p>{% endfor %}
-<p class="muted">{{ fig.payments_before_next_income.label }} {{ forecast.due_before_payday|money(places=0) }} {{ base }} · {{ 'Safe to spend today'|tr(locale) }} {{ forecast.safe_to_spend|money(places=0) }} {{ base }}</p>
-{{ expected_block(expected, base) }}
+<section class="phone-section" aria-labelledby="before-payday">{{ section_head('before-payday', 'Before your next payday'|tr(locale), ('{amt} due by {date}'|tr(locale, amt=forecast.due_before_payday|money(places=0), date=expected.date|day(locale)) if expected and bill_rows else ''), 'calendar') }}
+  <div class="phone-rows">{% for payment, amount in bill_rows %}<div class="phone-row">{{ row_icon({'LOAN': 'loan', 'SUBSCRIPTION': 'repeat'}.get(payment.item.kind.value, 'bill'), 'bad') }}<span>{{ payment.item.name }}<small>{{ payment.due_date|day(locale) }}</small></span><b><bdi class="fig">{{ amount|money(places=0) }}</bdi></b></div>{% else %}<div class="phone-row">{{ row_icon('check', 'good') }}<span>{{ 'Nothing is due before payday.'|tr(locale) }}</span></div>{% endfor %}</div>
+  <div class="phone-wells"><span class="phone-well"><span>{{ 'Safe to spend today'|tr(locale) }}</span><b class="fig">{{ forecast.safe_to_spend|money(places=0) }}</b></span>{% if expected %}<span class="phone-well" id="expected-by-payday" data-fig="expected_by_payday"><span>{{ expected.label|tr(locale) }}</span><b class="fig">{{ expected.value|money(places=0) }}</b></span>{% endif %}</div>
+  {% if expected and expected.incomes %}<p class="phone-note">{{ 'Expected income counted'|tr(locale) }}: {% for i in expected.incomes %}{{ i.name }} · {{ i.date|keep_dates }} · {{ i.amount|money(places=0) }} {{ base }}{{ '; ' if not loop.last }}{% endfor %}</p>{% endif %}
 </section>
-<form class="phone-form" method="post" action="/payday/enable"><input type="hidden" name="__session" value="{{ session_token }}"><input type="hidden" name="enabled" value="{{ '0' if enabled else '1' }}"><button class="btn{{ ' primary phone-save' if not enabled }}" type="submit">{{ ('Pause cash funding' if enabled else 'Turn on cash funding')|tr(locale) }}</button></form>
-<details class="phone-note-details"><summary>{{ 'About cash funding'|tr(locale) }}</summary><div class="card phone-card"><p>{{ 'Assign cash you already own. Expected salary is excluded; reserves and unpaid bills stay protected. This does not change budget limits or move money. Cash in another account or brokerage still needs a transfer before payment.'|tr(locale) }}</p></div></details>
+<section class="phone-section" aria-labelledby="every-pound"><h2 id="every-pound">{{ 'Give every pound a job'|tr(locale) }}</h2>
+  <p class="phone-note">{{ 'Share the cash you already have between bills, goals and spending. No money moves and your budget stays the same.'|tr(locale) }} {{ tip('Assign cash you already own. Expected salary is excluded; reserves and unpaid bills stay protected. This does not change budget limits or move money. Cash in another account or brokerage still needs a transfer before payment.'|tr(locale)) }}</p>
+  <form method="post" action="/payday/enable"><input type="hidden" name="__session" value="{{ session_token }}"><input type="hidden" name="enabled" value="{{ '0' if enabled else '1' }}"><button class="btn{{ ' primary' if not enabled }} phone-save" type="submit">{{ ('Pause it' if enabled else 'Turn it on')|tr(locale) }}</button></form></section>
 {% endblock %}
