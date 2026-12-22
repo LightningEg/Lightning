@@ -336,6 +336,15 @@ class BudgetService:
                 self._write_rule(cid, month, False, self._parse(usual[cid][0] + moved[cid], category), None, None)
                 self._write_rule(cid, month, True, self._parse(current[cid][0] + moved[cid], category), None, None)
 
+    def usual_after_move(self, month: str, to_id: int, from_id: int, amount: Decimal, *,
+                         schedule: ScheduleView) -> tuple[Decimal, Decimal, bool]:
+        """What the usual plan of both categories becomes when a move changes it, and whether that starts the month
+        after `month` (True: a limit `month` has for itself moves too, and keeps to `month`)."""
+        plans = self.amounts_for(month, loans=False, schedule=schedule)
+        usual = {cid: row[0] for cid, row in self.usual_amounts(month, schedule=schedule).items() if row[0] is not None}
+        later = any(plans[cid][1] and cid in usual for cid in (to_id, from_id))
+        return (usual.get(to_id, plans[to_id][0]) + amount, max(usual.get(from_id, plans[from_id][0]) - amount, ZERO), later)
+
     def usual_amounts(self, month: str, *, schedule: ScheduleView) -> dict[int, tuple]:
         """``amounts_for`` without the limits set for `month` alone: the plan its later months follow."""
         return self._amounts(month, [e for e in self.repo.entries_up_to(month) if not e.one_off], schedule)

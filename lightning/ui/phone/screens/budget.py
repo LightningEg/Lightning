@@ -10,7 +10,7 @@ from decimal import Decimal
 
 from lightning.workflows.review import ReviewInbox
 from lightning.ui.answers import budget_step
-from lightning.budgeting.domain import spent_outside
+from lightning.budgeting.domain import spent_alone, spent_outside
 from lightning.core.dates import month_of, parse_month
 from lightning.planning.domain import plan_parts
 from lightning.ui.charts import ranked_donut
@@ -192,13 +192,7 @@ def spend_donut(rows: list[CategoryRow], spent: Decimal, parents: dict[int, int 
     Fixed bills and savings), so the slices add up to Everyday spending, which the view names; any spending they leave
     out joins Other. A row holds its subcategories' spending, so one listed under it with a limit of its own comes out
     of its slice."""
-    value = {r.category_id: r.spent for r in rows}
-    for r in rows:
-        above = parents.get(r.category_id)
-        while above is not None and above not in value:
-            above = parents.get(above)
-        if above is not None:
-            value[above] -= r.spent
+    value = spent_alone({r.category_id: r.spent for r in rows}, parents)
     slices = [{"label": r.name, "value": value[r.category_id], "category_id": r.category_id} for r in rows]
     rest = spent_outside(spent, value.values())
     if rest > 0:
