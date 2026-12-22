@@ -100,3 +100,15 @@ def test_a_listing_can_trade_in_another_currency_than_its_exchange(c):
     from lightning.core.errors import ValidationError
     with pytest.raises(ValidationError):
         c.assets.create_investment("Iceland share", "STOCK", "ICE1", currency="ISK")
+
+
+def test_a_bill_in_a_three_decimal_currency_keeps_its_third_decimal(c):
+    """Its edit form showed 12.34 for 12.345, so saving a new name also changed the amount."""
+    CurrencyRegistry(c.db).register("KWD")
+    c.fx.save("KWD", "2026-09-01", "160")
+    kuwait = c.account_flows.open_account("Kuwait", "BANK", "2026-09-01", "1000", currency="KWD")
+    bill = c.planning.create(kind="BILL", name="Phone", amount="12.345", frequency="MONTHLY", start_date="2026-09-20",
+                             category_id=c.categories.get_by_code("EXP.PERSONAL.UTILITIES").id, account_id=kuwait.id)
+    client = TestClient(create_app(c), base_url="http://127.0.0.1")
+    for page in (f"/plan/items/{bill}/edit", f"/plan/items/{bill}/pay?due=2026-09-20"):
+        assert 'value="12.345"' in client.get(page).text
