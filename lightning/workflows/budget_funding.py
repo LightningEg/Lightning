@@ -39,7 +39,8 @@ class BudgetFunding:
         # Read only transactions with a confirmed link, once per request. Each line follows the
         # reporting spending rule: owned, categorised, not custody, and not income-class inflow.
         rows = self.db.all(
-            "SELECT t.id,COALESCE(d.estimate_date,t.date) date,le.category_id,le.amount_base_e6,le.effect,c.income_class, "
+            "SELECT t.id,COALESCE(d.estimate_date,t.date) date,le.category_id,"
+            "le.amount_base_e6-COALESCE(w.amount_e6,0) amount_base_e6,le.effect,c.income_class, "  # work's part is out already
             "COALESCE((SELECT SUM(l.amount_e6) FROM reserve_transaction_links l "
             "WHERE l.transaction_id=t.id),0) AS reserve_e6, "
             "COALESCE((SELECT SUM(p.principal_e6) FROM loan_extra_payments p "
@@ -47,6 +48,7 @@ class BudgetFunding:
             "EXISTS(SELECT 1 FROM budget_outside_plan o WHERE o.transaction_id=t.id) AS outside "
             "FROM transactions t JOIN ledger_entries le ON le.transaction_id=t.id "
             "JOIN categories c ON c.id=le.category_id LEFT JOIN budget_estimate_dates d ON d.transaction_id=t.id "
+            "LEFT JOIN work_claim_line_totals w ON w.transaction_id=le.transaction_id AND w.line_no=le.line_no "
             "WHERE t.status='POSTED' "
             "AND le.owner_id IS NULL AND le.effect IN ('INFLOW','OUTFLOW') "
             "AND le.amount_base_e6<0 AND c.code!='EXP.SYSTEM.CUSTODY' "
@@ -66,7 +68,7 @@ class BudgetFunding:
                 outside.add(txn_id)
             dates[txn_id] = row['date']
             categories[txn_id][row['category_id']] -= row['amount_base_e6']
-        result = {}
+        result, in_plan = {}, {}  # in_plan: what each purchase left inside its month's plan
         for txn_id, (principal, reserve) in wanted.items():
             amounts = categories.get(txn_id, {})
             total = sum(amounts.values())
@@ -77,38 +79,49 @@ class BudgetFunding:
             principal_parts = _allocate(principal, amounts)
             remaining_weights = {cid: amount - principal_parts[cid] for cid, amount in amounts.items()}
             reserve_parts = _allocate(reserve, remaining_weights)
+            in_plan[txn_id] = total - principal - reserve
             for cid in amounts:
                 # NF-12AR1: a purchase kept outside its month's plan funds the rest of each line outside it.
                 parts = {'principal': from_e6(principal_parts[cid]), 'reserve': from_e6(reserve_parts[cid])}
                 if txn_id in outside:
                     parts['outside'] = from_e6(amounts[cid] - principal_parts[cid] - reserve_parts[cid])
                 result[(dates[txn_id], txn_id, cid)] = parts
-        result.update(self._money_back())
+        result.update(self._money_back(in_plan))
         return result
 
-    def _money_back(self):
-        """What money back gives back to the funding of the expense it pays: a purchase paid from a reserve takes its
-        part back first (NF-12AK4), and one kept outside the plan stays outside it whole (NF-12AR1), so the plan is
-        never reduced twice. Each part is a negative adjustment on the money's effective date, keyed by the payment
-        and its expense."""
+    def _money_back(self, in_plan):
+        """What money back gives back to the funding of the expense it pays: a refund goes back to the reserve that
+        paid the purchase first (NF-12AK4), what someone who owed you paid lowers the plan's part first and the
+        reserve's only beyond it (the reserve keeps its spending), and money for a purchase kept outside the plan
+        stays outside it whole (NF-12AR1), so the plan is never reduced twice. Each part is a negative adjustment on
+        the money's effective date, keyed by the payment and its expense."""
         reserve = {(int(row['refund_id']), int(row['expense_id'])): int(row['amount_e6']) for row in self.db.all(
             "SELECT refund_id,expense_id,SUM(amount_e6) amount_e6 FROM reserve_refunds GROUP BY refund_id,expense_id")}
         rows = self.db.all(
-            "SELECT v.transaction_id payment_id,v.expense_id,v.category_id,v.effective_date,SUM(v.amount_e6) part_e6,"
+            "SELECT v.kind,v.transaction_id payment_id,v.expense_id,v.category_id,v.effective_date,SUM(v.amount_e6) part_e6,"
             "o.transaction_id IS NOT NULL outside FROM effective_lines v "
-            "LEFT JOIN budget_outside_plan o ON o.transaction_id=v.expense_id WHERE v.kind='refund' "
+            "LEFT JOIN budget_outside_plan o ON o.transaction_id=v.expense_id WHERE v.kind<>'own' "
             "AND (o.transaction_id IS NOT NULL OR v.expense_id IN (SELECT transaction_id FROM reserve_transaction_links)) "
-            "GROUP BY v.transaction_id,v.expense_id,v.category_id,v.effective_date")
-        parts, dates, outside = defaultdict(dict), {}, set()
+            "GROUP BY v.kind,v.transaction_id,v.expense_id,v.category_id,v.effective_date "
+            "ORDER BY v.kind='receipt',v.posting_date,v.transaction_id")  # refunds first: they set what the plan still holds
+        parts, dates, outside, receipts = defaultdict(dict), {}, set(), set()
         for row in rows:
             key = (int(row['payment_id']), int(row['expense_id']))
             parts[key][int(row['category_id'])] = int(row['part_e6'])
             dates[key] = row['effective_date']
             if row['outside']:
                 outside.add(key)
+            if row['kind'] == 'receipt':
+                receipts.add(key)
         result = {}
         for key, lines in parts.items():
-            back = lines if key in outside else _allocate(min(reserve.get(key, 0), sum(lines.values())), lines)
+            if key in outside:
+                back = lines
+            else:
+                amount, plan = sum(lines.values()), in_plan.get(key[1], 0)
+                undone = max(0, amount - plan) if key in receipts else min(reserve.get(key, 0), amount)
+                in_plan[key[1]] = max(0, plan - (amount - undone))
+                back = _allocate(undone, lines)
             name = 'outside' if key in outside else 'reserve'
             for cid, part in back.items():
                 if part:

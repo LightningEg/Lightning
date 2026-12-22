@@ -3,6 +3,8 @@
 month shows 0 plan spending, not -200; Cash and the account balance are unchanged."""
 from decimal import Decimal
 
+import pytest
+
 from lightning.core.dates import parse_month
 
 D = Decimal
@@ -80,3 +82,39 @@ def test_reserve_balances_without_refund_links_are_unchanged(c, setup):
     c.transactions.record_refund("2026-10-05", accounts["cib"].id, "100", food)  # not linked: an ordinary refund
     row = c.reserves.get(reserve["id"])
     assert (row["spent"], row["effective_allocated"]) == (D("300"), D("600"))
+
+
+@pytest.mark.parametrize("claimed", ["nobody", "someone", "work"])
+@pytest.mark.parametrize("funded", ["reserve", "outside the plan"])
+def test_money_back_never_takes_a_purchase_off_the_plan_twice(c, setup, claimed, funded):
+    """A purchase the month's plan did not pay leaves the plan as it was, whoever pays it back: with a claim on it the
+    plan's Spent fell below zero (-4,000 after a 5,000 trip came back)."""
+    bank, food = setup[0]["cib"].id, _food(c)
+    trip = c.transactions.record_outflow("2026-09-10", bank, "5000", food).id
+    c.transactions.record_outflow("2026-09-11", bank, "1000", food)
+    if funded == "reserve":
+        reserve = c.reserves.create("Trips", "6000")["id"]
+        c.reserves.allocate(reserve, "6000")
+        c.reserves.set_expense_link(reserve, trip, "5000")
+    else:
+        c.budgets.set_outside_plan(trip, True)
+    if claimed == "someone":
+        c.reimbursements.create_claim(trip, "5000")
+    elif claimed == "work":
+        c.reimbursements.create_work_claim(trip)
+    assert _plan(c, "2026-09", food) == D("1000")
+    c.paybacks.set_links(c.transactions.record_inflow("2026-10-05", bank, "5000", food).id, [trip])
+    assert (_plan(c, "2026-09", food), _plan(c, "2026-10", food)) == (D("1000"), D("0"))
+    assert c.budgets.estimate_spending(*parse_month("2026-09"))[food] == D("1000")
+
+
+def test_part_of_a_reserve_funded_purchase_owed_by_someone_lowers_the_plans_part_first(c, setup):
+    bank, food = setup[0]["cib"].id, _food(c)
+    trip = c.transactions.record_outflow("2026-09-10", bank, "5000", food).id
+    reserve = c.reserves.create("Trips", "3000")["id"]
+    c.reserves.allocate(reserve, "3000")
+    c.reserves.set_expense_link(reserve, trip, "3000")  # 2,000 came from the monthly plan
+    c.reimbursements.create_claim(trip, "4000")
+    for day, amount, left in (("2026-10-05", "1500", "500"), ("2026-10-20", "2500", "0")):
+        c.paybacks.set_links(c.transactions.record_inflow(day, bank, amount, food).id, [trip])
+        assert _plan(c, "2026-09", food) == D(left)
