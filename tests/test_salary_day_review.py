@@ -37,8 +37,10 @@ def test_salary_review_requires_a_real_settlement_and_renews_for_new_salary(c, s
     c.settings.set('locale', 'ar')
     ar = client.get('/payday')
     assert 'قبل المرتب الجاي' in ar.text
-    needs_ar = client.get('/needs-you')
-    assert 'المرتب وصل' in needs_ar.text
+    monkeypatch.setenv('LIGHTNING_TODAY', '2026-11-30')   # To do offers the plan the day the salary arrives (C13)
+    needs_ar = client.get('/todo')
+    monkeypatch.setenv('LIGHTNING_TODAY', '2026-12-31')
+    assert 'وصل الراتب' in needs_ar.text
     c.settings.set('locale', 'en')
     assert c.db.scalar('SELECT count(*) FROM transactions') == count
     assert c.db.scalar('SELECT count(*) FROM cash_funding') == before_funding
@@ -212,12 +214,12 @@ def test_missing_income_row_and_notification_are_translated_on_both_surfaces(c, 
             await inner(scope, receive, send)
         app = phone_app
     client = TestClient(app)
-    en = client.get('/needs-you/payments')
+    en = client.get('/todo')
     assert en.status_code == 200 and 'المرتب has not arrived' in en.text
     c.settings.set('locale', 'ar')
-    ar = client.get('/needs-you/payments')
+    ar = client.get('/todo')
     assert ar.status_code == 200 and 'المرتب لسه ما وصلش' in ar.text
-    assert 'سجّله لما يوصل.' in ar.text and 'has not arrived' not in ar.text
+    assert 'has not arrived' not in ar.text
     notice, = [item for item in client.get('/reminders/due.json').json()['items']
                if item['label'] == 'المرتب لسه ما وصلش']
     assert 'سجّله لما يوصل.' in notice['detail'] and 'Expected' not in notice['detail']

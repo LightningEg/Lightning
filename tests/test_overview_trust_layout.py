@@ -12,9 +12,8 @@ def test_needs_you_rows_name_each_decision_and_the_count(c, setup, monkeypatch):
     page = TestClient(create_app(c)).get("/").text
     section = page[page.index('<section class="needs"'):page.index("</section>", page.index('<section class="needs"'))]
 
-    assert "<span>· 2</span>" in section  # Needs you · 2: every item, a group row says how many (A09.2; r38)
-    assert "Bills and payments · 2" in section and "Loan payment due: Car loan, Bill due: Electricity" in section
-    assert section.count('class="needs-row"') == 1 and "needs-mark" in section  # one row per kind, the mark as bullet
+    assert "To do <span>· 2</span>" in section and "Electricity" in section   # every item counted, the first shown (IV-11AR)
+    assert section.count('class="needs-row"') == 1 and "needs-mark" in section and 'href="/todo"' in section
 
 
 def test_the_overview_has_no_investments_row(c, setup):

@@ -47,10 +47,6 @@ class ReminderService:
             zakat = c.zakat.forecast(day)
             if zakat and day.isoformat() <= str(zakat.day) <= tomorrow.isoformat():
                 items.append({"label": "Zakat day is approaching", "detail": str(zakat.day), "href": "/zakat", "priority": 1})
-        last = c.settings.get("weekly_review_at")
-        if not last or (day - parse_date(last[:10])).days >= 7:
-            items.append({"label": "Weekly review is ready", "detail": "Review pending decisions and record your progress.",
-                          "href": "/review", "priority": 2})
         backups = c.backup_files()
         if backups:
             from datetime import datetime

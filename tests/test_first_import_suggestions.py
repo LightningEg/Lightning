@@ -94,7 +94,7 @@ def test_group_choice_respects_row_exceptions_and_rule_saving_is_optional(c, set
     rule_url = re.search(r'href="(/rules/new\?counterparty_op=is[^\"]+)"', details)[1].replace("&amp;", "&")
     rule = client.get(rule_url)
     assert rule.status_code == 200 and "Uber Trip" in rule.text and not c.rules.list()
-    assert client.post(url + "/confirm", data={"view": "summary"}).status_code == 200
+    assert client.post(url + "/confirm", data={"view": "summary"}).status_code == 400   # nothing answered: it says so (IV-11AP)
     assert c.bank_imports.summary(batch)["posted"] == 0
     assert client.post(url + "/confirm", data={"suggested_group": "0" * 64}).status_code == 409
     food = setup[1]["EXP.PERSONAL.FOOD"].id

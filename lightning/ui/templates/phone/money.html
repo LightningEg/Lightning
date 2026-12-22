@@ -43,7 +43,7 @@
   <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span><span class="phone-head-text"><h2 id="activity-heading">{{ 'Activity'|tr(locale) }}</h2></span></header>
   <div class="phone-rows">
     <a class="phone-row phone-acct-row" href="/activity"><span class="phone-txn-av is-flat" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span><span class="phone-acct-text"><b>{{ 'All transactions'|tr(locale) }}</b><small>{{ '{n} so far this month'|tr(locale, n=s.month_count) }}</small></span><b>{{ chevron() }}</b></a>
-    <a class="phone-row phone-acct-row" href="/activity?tab=review"><span class="phone-txn-av is-out" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8"/></svg></span><span class="phone-acct-text"><b>{{ 'To review'|tr(locale) }}</b><small>{{ ('Nothing waits' if not s.review_total else '1 waits for you' if s.review_total == 1 else '{n} wait for you')|tr(locale, n=s.review_total) }}</small></span><b>{% if s.review_total %}<span class="neg">{{ s.review_total }}</span> {% endif %}{{ chevron() }}</b></a>
+    <a class="phone-row phone-acct-row" href="/todo?return_to=/money"><span class="phone-txn-av is-out" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8"/></svg></span><span class="phone-acct-text"><b>{{ 'To do'|tr(locale) }}</b><small>{{ ('Nothing waits' if not s.todo_total else '1 waits for you' if s.todo_total == 1 else '{n} wait for you')|tr(locale, n=s.todo_total) }}</small></span><b>{% if s.todo_total %}<span class="neg">{{ s.todo_total }}</span> {% endif %}{{ chevron() }}</b></a>
   </div>
 </section>
 <section class="phone-section" aria-label="{{ 'Investments'|tr(locale) }}">
@@ -60,7 +60,6 @@
     {# The month's change is the hero's own line, so Report names what came in (one figure, one home). #}
     {{ place('/money/report', 'Report', 'Money in this month: {amt}'|tr(locale, amt=s.in_this_month|money) if s.in_this_month else '', 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5') }}
     {{ place('/birdview/expenses?return_to=/money', 'Spending', 'Money out this month'|tr(locale), 'M21 12A9 9 0 1 1 12 3v9zM15 3.5A9 9 0 0 1 20.5 9H15z', 'is-out', s.spent_this_month) }}
-    {{ place('/review', 'Weekly review', ('All clear' if not s.review_count else '1 to look at' if s.review_count == 1 else '{n} to look at')|tr(locale, n=s.review_count), 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2M9 16l2 2 4-4') }}
   </div>
 </section>
 <section class="phone-section is-green" aria-labelledby="plans-heading">

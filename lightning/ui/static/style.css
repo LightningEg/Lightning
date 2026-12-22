@@ -4108,3 +4108,12 @@ form:has(.file-drop input:invalid) button.primary { opacity:.5; }
 .tick-list input[type="checkbox"]:focus-visible:not(#_) { outline: 2px solid var(--action); outline-offset: 2px; }
 [data-tick-save][hidden]:not(#_) { display: none; }
 .tick-save { margin-top: 14px; }
+/* To do on the PC (IV-11AR): one row a thing, its verb, and the X that hides it. */
+.todo-list .compact-row { align-items: center; gap: 12px; }
+.todo-list .todo-what { flex: 1; min-width: 0; }
+.todo-list .todo-what small { display: block; }
+.todo-list form { margin: 0; }
+.todo-list .todo-x:not(#_) { display: inline-grid; place-items: center; width: 32px; height: 32px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink-2); cursor: pointer; }
+.todo-list .todo-x:hover:not(#_) { background: var(--hover); color: var(--ink); }
+.todo-list .todo-x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.todo-hidden > summary { cursor: pointer; font-weight: 700; }

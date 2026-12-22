@@ -68,7 +68,7 @@ SECTIONS: tuple[Section, ...] = (
     # Question-led (owner, 2026-10-28): each section answers one of the users' main questions, in the order
     # they ask them (issues/3-polish-and-arabic/r14-users-main-questions).
     Section("overview", "Overview", "overview", (       # Where do I stand?
-        Tab("summary", "Summary", "/", _I["summary"], ("=/", "=/birdview", "/explain", "/birdview/class", "/review", "/activity", "/reimbursements", "/needs-you"),
+        Tab("summary", "Summary", "/", _I["summary"], ("=/", "=/birdview", "/explain", "/birdview/class", "/todo", "/activity", "/reimbursements"),
             settings=("valuations", "assets-valuations"), gear="/settings?section=valuations", gear_label="Sale factors"),
     )),
     Section("spending", "Spending", "expenses", (       # Where did my money go?

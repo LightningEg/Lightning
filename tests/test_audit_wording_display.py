@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal
 
 from lightning.ui.web import create_app
-from lightning.workflows.review import ReviewInbox, grouped
+from lightning.workflows.review import ReviewInbox
 from tests.screens import _ScreenClient, visible_text
 
 
@@ -24,10 +24,9 @@ def test_an_unpaid_bill_past_its_date_says_how_many_days_late(c, setup):
     assert upcoming.days_late(day) == 0
     item = next(i for i in ReviewInbox(c).items(day) if i["label"] == "Bill due: Landlord")
     assert item["late_days"] == 11
-    assert grouped([item])[0]["late_days"] == 11
 
 
-def test_the_late_chip_shows_on_the_plan_and_the_review(c, setup):
+def test_the_days_late_show_on_the_plan_and_to_do(c, setup):
     accounts, _ = setup
     _overdue_bill(c, accounts)
     browser = _ScreenClient(create_app(c), "http://testserver")
@@ -35,7 +34,8 @@ def test_the_late_chip_shows_on_the_plan_and_the_review(c, setup):
     # IV-12Z2: a late bill is a Needs you row with its days late; the calendar below shows the month.
     assert "Landlord is late" in plan and "11 days late" in plan
     assert "Late · 11 days" not in plan
-    assert "Late · 11 days" in visible_text(browser.get("/review").text)
+    todo = visible_text(browser.get("/todo").text)   # a bill this late is To do's Catch up, with its figure
+    assert "1 bill long overdue" in todo and "12,000" in todo
 
 
 def test_months_in_cash_sit_beside_the_emergency_fund(c, setup):

@@ -2,8 +2,8 @@
 from datetime import date
 from decimal import Decimal
 
+from lightning.workflows import rule_offers
 from lightning.workflows.review import ReviewInbox, group_of
-from lightning.workflows.weekly import WeeklyReview
 
 
 def test_existing_suggestions_share_inbox_visibility_and_do_not_post(c, setup, monkeypatch):
@@ -12,7 +12,7 @@ def test_existing_suggestions_share_inbox_visibility_and_do_not_post(c, setup, m
                       account_id=accounts['cib'].id, amount=Decimal('400'))
     rule = dict(name='Shop', count=3, category='Food', href='/rules/new?category_id=7', id='offer')
     monkeypatch.setattr(c.planning, 'suggestions', lambda on: [suggestion])
-    monkeypatch.setattr(WeeklyReview, 'rule_offers', lambda self: [rule])
+    monkeypatch.setattr(rule_offers, 'rule_offers', lambda c: [rule])
     before = c.db.scalar('SELECT COUNT(*) FROM transactions')
     plans = c.db.scalar('SELECT COUNT(*) FROM planned_items')
     inbox, day = ReviewInbox(c), date(2026, 12, 31)
@@ -38,7 +38,7 @@ def test_existing_suggestions_share_inbox_visibility_and_do_not_post(c, setup, m
 def test_rule_suggestion_can_be_reviewed_without_hiding_recurring(c, setup, monkeypatch):
     monkeypatch.setattr(c.planning, 'suggestions', lambda on: [])
     offers = [dict(name='Shop', count=3, category='Food', href='/rules/new?category_id=7', id='offer')]
-    monkeypatch.setattr(WeeklyReview, 'rule_offers', lambda self: offers)
+    monkeypatch.setattr(rule_offers, 'rule_offers', lambda c: offers)
     inbox, day = ReviewInbox(c), date(2026, 12, 31)
     item = next(i for i in inbox.items(day) if i['label'] == 'Make a rule')
     inbox.decide(item['review_id'], 'reviewed', day)
@@ -68,7 +68,7 @@ def test_used_emergency_reserve_is_offered_for_refill(c, setup):
 def test_emergency_alert_uses_existing_health_band_and_ignores_unknown(c, setup, monkeypatch):
     from dataclasses import replace
     monkeypatch.setattr(c.planning, 'suggestions', lambda on: [])
-    monkeypatch.setattr(WeeklyReview, 'rule_offers', lambda self: [])
+    monkeypatch.setattr(rule_offers, 'rule_offers', lambda c: [])
     figure = next(f for f in c.health.figures(date(2026, 12, 31)) if f.key == 'emergency_fund')
     figure = replace(figure, value=Decimal('0.8'), band='alert')
     monkeypatch.setattr(c.health, 'figures', lambda on: (figure,))

@@ -39,7 +39,7 @@ def test_every_surface_reads_the_same_bills(sample, today):
     owed = {(r.payment.item.id, r.due_date) for r in rows if r.due_date <= today}
     assert owed == {(p.item.id, p.due_date) for p in c.planning.what_you_owe(day).bills_due_items}
     # Home's To do: a Pay row per late or due-soon bill; a stale one is counted by Catch up instead (3AY10).
-    from lightning.ui.phone.screens import todo
+    from lightning.workflows import todo
     todo_rows = todo.build(c, day).rows
     wanted = [r for r in rows if r.state in (bs.BillState.LATE, bs.BillState.DUE_SOON)]
     assert len([r for r in todo_rows if r.kind == "bill"]) == len(wanted)

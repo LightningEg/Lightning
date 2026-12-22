@@ -70,7 +70,6 @@ GROUPS = (("checks", "Data checks", ("/checks",)),
           ("budget", "Budget and saving", ("/budget", "/financial-health")),
           ("cash", "Cash and goals", ("/plan", "/payday")),
           ("prices", "Prices and valuations", ("/investments/", "/settings")))
-GROUP_LABELS = {key: label for key, label, _ in GROUPS}
 
 
 def group_of(item: dict) -> str:
@@ -79,29 +78,18 @@ def group_of(item: dict) -> str:
 
 # NF-3AZ10: the same items by job and consequence, whatever page shows them: what puts money at risk, events that
 # do not yet agree with the bank or the ledger, and cleanup that can wait. Reviewed and snoozed items are still open.
-CONSEQUENCES = (("risk", "Late or due"), ("unreconciled", "To match"), ("cleanup", "Optional cleanup"))
-CONSEQUENCE_LABELS = dict(CONSEQUENCES)
+CONSEQUENCES = ("risk", "unreconciled", "cleanup")  # late or due, to match, optional cleanup
 _UNRECONCILED = ("/sms", "/accounts/", "/transactions", "/activity", "/deposits/", "/reimbursements")
 
 
 def consequence_of(item: dict) -> str:
     explicit = item.get("consequence")
-    if explicit in CONSEQUENCE_LABELS:
+    if explicit in CONSEQUENCES:
         return explicit
     label = item.get("label", "")
     if item["href"].startswith(_UNRECONCILED) or "arrived early" in label or "paid early" in label:
         return "unreconciled" if not item["label"].startswith(("Bill due", "Loan payment due")) else "risk"
     return "risk" if item.get("priority", 2) <= 1 else "cleanup"
-
-
-def by_consequence(items: list[dict]) -> list[dict]:
-    """The inbox as three sections, each with its items in the inbox's order; an empty section is left out."""
-    out = []
-    for key, label in CONSEQUENCES:
-        mine = [item for item in items if item.get("consequence") == key]
-        if mine:
-            out.append({"key": key, "label": label, "items": mine, "count": len(mine)})
-    return out
 
 
 # Each page shows its own items under its Lead (guideline A09); the Overview shows them all. First match wins.
@@ -111,34 +99,6 @@ PAGES = (("budget", ("/budget",)), ("health", ("/financial-health",)), ("cash", 
 
 def page_of(item: dict) -> str:
     return next((key for key, prefixes in PAGES if item["href"].startswith(prefixes)), "overview")
-
-
-def grouped(items: list[dict]) -> list[dict]:
-    """The inbox as groups, most urgent first: key, label, its items, and where the row leads. A group of one
-    leads straight to its item, so a single decision is still one click away."""
-    groups: dict[str, dict] = {}
-    for item in items:
-        key = group_of(item)
-        group = groups.setdefault(key, {"key": key, "label": GROUP_LABELS.get(key, "Other"), "items": []})
-        group["items"].append(item)
-    out = []
-    for group in groups.values():
-        first = group["items"][0]
-        group["priority"] = min(item["priority"] for item in group["items"])
-        # IV-3AM O2: Strong rose means Needs you as a problem (A03); a group with no money at risk is a to-do
-        group["risk"] = any(consequence_of(item) == "risk" for item in group["items"])
-        if len(group["items"]) == 1:  # shown as itself: its own words, detail and action
-            group.update(label=first["label"], detail=first["detail"], href=first["href"],
-                         popup=bool(first.get("popup")), action=first.get("action") or "Review", count=1,
-                         late_days=first.get("late_days", 0))
-        else:
-            names = ", ".join(i["label"] for i in group["items"][:2])
-            more = f" and {len(group['items']) - 2} more" if len(group["items"]) > 2 else ""
-            group.update(detail=names + more, href=f"/needs-you/{group['key']}", popup=False, action="See them",
-                         count=len(group["items"]))
-        out.append(group)
-    order = [key for key, _, _ in GROUPS] + ["other"]
-    return sorted(out, key=lambda g: (g["priority"], order.index(g["key"])))
 
 
 class _Same:
@@ -156,10 +116,10 @@ class _Same:
 
 
 @request_cached(deep=True)
-def _inbox(key: _Same, on: date, include_handled: bool) -> tuple[list[dict], dict, object]:
+def _inbox(key: _Same, on: date) -> tuple[list[dict], dict, object]:
     """One page asks for the inbox up to three times (Home's To do, Money's two counts): build it once per request."""
     inbox = ReviewInbox(key.c)
-    items = inbox._items(on, include_handled=include_handled)
+    items = inbox._items(on)
     return items, inbox.handled, getattr(inbox, "forecast", None)
 
 
@@ -170,12 +130,13 @@ class ReviewInbox:
 
     def items(self, on: date, *, include_handled: bool = False) -> list[dict]:
         """Everything waiting on the user on `on`, most urgent first (priority 0, then 1, then 2)."""
-        items, self.handled, forecast = _inbox(_Same(self.c), on, include_handled)
+        items, self.handled, forecast = _inbox(_Same(self.c), on)
         if forecast is not None:
             self.forecast = forecast
-        return items
+        return items if include_handled else [item for item in items if item.get("review_state", "active") == "active"]
 
-    def _items(self, on: date, *, include_handled: bool = False) -> list[dict]:
+    def _items(self, on: date) -> list[dict]:
+        """Every item, the reviewed and snoozed ones too, each with its ``review_state``."""
         c = self.c
         items = [{"label": "Missing valuation", "detail": item, "priority": 0,
                   # a missing exchange rate is typed in Settings; a missing price on the prices page
@@ -301,13 +262,11 @@ class ReviewInbox:
                 tracked = [p for p in pairs if p["claim_id"] is not None]
                 count = len(tracked or pairs)
                 items.append({"label": "Reimbursement receipts to pair",
-                              "review_only": not tracked,
                               "source_version": [(p["expense_id"], p["receipt_id"], p["claim_id"], str(p["amount"]))
                                                  for p in tracked or pairs],
                               "detail": f"{count} possible pairs in the original expense category. Review before linking.",
                               "href": "/reimbursements#suggested-pairs", "priority": 2, "action": "Review",
-                              "glance": glance("Reimbursement receipts", "Pair", None,
-                                               "1 to pair" if count == 1 else "{n} to pair", count)})
+                              "glance": glance("Money back", "Link", None, "1 to link" if count == 1 else "{n} to link", count)})
             for claim in claims:
                 if claim["issues"] or (claim["outstanding"] and claim["due_date"] and claim["due_date"] <= on.isoformat()):
                     expense = dict(claim["expense"] or {})
@@ -374,14 +333,14 @@ class ReviewInbox:
                                        "This month's plan is short for your emergency fund",
                               "detail": f"It leaves {fmt(check.plan_saves, 0)} {c.base_currency}; {check.needs_label} "
                                         f"{fmt(check.needs, 0)}. Plan {fmt(check.over_by, 0)} less.",
-                              "href": f"/budget?month={check.month}", "priority": 2,
+                              "href": f"/budget?month={check.month}", "priority": 2, "explains": True,
                               "glance": glance("This month's plan", "Plan less", check.over_by,
                                                "short for your goals" if check.goals else "short for your emergency fund")})
             else:
                 items.append({"label": "This month's plan is below your savings target",
                               "detail": f"It saves {fmt(check.planned_savings_rate, 0)}% of income; your target is "
                                         f"{fmt(check.target_percent, 0)}%. Plan {fmt(check.over_by, 0)} {c.base_currency} less.",
-                              "href": f"/budget?month={check.month}", "priority": 2,
+                              "href": f"/budget?month={check.month}", "priority": 2, "explains": True,
                               "glance": glance("This month's plan", "Plan less", check.over_by, "below your savings target")})
         items.extend(self._smarter_plan(on, forecast.free_cash))
         items.extend(self._health_alerts(on, items))
@@ -404,16 +363,15 @@ class ReviewInbox:
                 self._stamp(item, on)
             if item["review_state"] in self.handled:
                 self.handled[item["review_state"]] += 1   # still open: never counted as resolved
-            if include_handled or item["review_state"] == "active":
-                if item.get("overspend_id"):
-                    item = dict(item, href=f"/budget?month={month_of(on)}#overspend-{item['overspend_id']}",
-                                popup=False, action="See it")
-                visible.append(item)
+            if item.get("overspend_id"):
+                item = dict(item, href=f"/budget?month={month_of(on)}#overspend-{item['overspend_id']}",
+                            popup=False, action="See it")
+            visible.append(item)
         return visible
 
     def _smart_suggestions(self, on: date) -> list[dict]:
         """Existing suggestion engines, routed through the same durable review decisions."""
-        from lightning.workflows.weekly import WeeklyReview
+        from lightning.workflows.rule_offers import rule_offers
         items = []
         for offer in self.c.planning.suggestions(on):
             currency = offer.get("currency") or self.c.base_currency
@@ -424,7 +382,7 @@ class ReviewInbox:
                           "action": "Track", "priority": 2,
                           "glance": glance(offer["name"], verb, offer["amount"], "every month"),
                           "source_version": str(offer["counterparty_id"])})
-        for offer in WeeklyReview(self.c).rule_offers():
+        for offer in rule_offers(self.c):
             items.append({"label": "Make a rule",
                           "detail": f"{offer['name']} · {offer['count']} corrections · {offer['category']}.",
                           "href": offer["href"], "action": "Make a rule", "popup": True,
@@ -515,7 +473,7 @@ class ReviewInbox:
             found.append({"label": f"{goal['name']} will not be ready by its date",
                           "detail": f"Due {goal['due_date']} · it needs {fmt(goal['need'], 0)} {cur} a month and your plan "
                                     f"leaves {fmt(goal['can'], 0)} for it. {pace} {way}",
-                          "href": "/plan/reserves", "action": "See reserves", "priority": 2,
+                          "href": "/plan/reserves", "action": "See reserves", "priority": 2, "explains": True,
                           "glance": glance(goal["name"], "Set aside", goal["need"], "a month")})
         short = c.health.short_month(on)
         if short:

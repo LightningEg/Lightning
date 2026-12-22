@@ -12,7 +12,6 @@ from lightning.core.memo import request_cache
 from lightning.planning.domain import Frequency, PaymentStatus, PlanKind, PlannedItem, WeekendMove
 from lightning.planning.schedule import describe, on_working_day, payment_dates
 from lightning.ui.web import create_app
-from tests.screens import said
 
 
 def _item(**kw) -> PlannedItem:
@@ -260,12 +259,10 @@ def test_overview_lists_due_bills_under_needs_you(c, setup, monkeypatch):
     start = page.index('<section class="needs"')
     attention = page[start:page.index("</section>", start)]  # rows under the Lead (guideline 3.33, A09)
     assert page.index("lead-card") < start < page.index('class="kpi-row')
-    assert "Needs you" in attention and "<span>· 2</span>" in attention  # the count is every item (owner, 2026-11-22, r38)
-    # Feedback ticket 84: both are payments, so they are one row that opens their own page.
-    assert "Bills and payments · 2" in attention and "Loan payment due: Car loan, Bill due: Electricity" in attention
-    group = TestClient(create_app(c), base_url="http://127.0.0.1").get("/needs-you/payments").text
-    assert "Bill due: Electricity" in group and said("Due 2026-09-25 · 480") in group
-    assert "Loan payment due: Car loan" in group and "Mark paid" in group
+    assert "To do" in attention and "<span>· 2</span>" in attention and "Electricity" in attention  # every item (r38), the first shown
+    listed = TestClient(create_app(c), base_url="http://127.0.0.1").get("/todo").text
+    assert "Electricity" in listed and "480 · 5 days late" in listed and ">Pay</a>" in listed
+    assert "1 bill long overdue" in listed and 'href="/plan/catch-up' in listed   # the car loan, 25 days late: Catch up
 
 
 def test_a_due_bill_inside_a_budget_is_not_counted_twice(c, setup, monkeypatch):

@@ -1,0 +1,31 @@
+{# One by one (IV-11AR; the cards of 3AY8, C11.4): To do's rows one at a time: its progress, the card, Up next. #}
+{% extends "phone/base.html" %}
+{% from "partials/todo_words.html" import todo_name, todo_when, todo_why with context %}
+{% block title %}{{ 'One by one'|tr(locale) }}{% endblock %}
+{% block phone_back %}<a class="phone-back" href="/todo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'To do'|tr(locale) }}</span></a><span class="phone-appbar-title">{{ 'One by one'|tr(locale) }}</span>{% endblock %}
+{% block heading %}<h1 class="sr-only">{{ 'One by one'|tr(locale) }}</h1>{% endblock %}
+{% block content %}
+{% set s = screen %}{% set card = s.card %}{% set r = card.row %}
+{% set link, mark, frag = card.href.partition('#') %}
+{% set href = link ~ ('&' if '?' in link else '?') ~ 'return_to=' ~ s.here|urlencode ~ mark ~ frag if link and 'return_to=' not in link and 'back=' not in link and not card.popup else card.href %}
+{% macro posted(answer, words, look) %}<form method="post" action="{{ answer.action }}"{% if look == 'primary' %} class="phone-form"{% endif %}>{% for k, v in answer.fields.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><button class="btn{{ ' primary phone-save' if look == 'primary' }}" type="submit">{{ words|tr(locale) }}</button></form>{% endmacro %}
+<div class="phone-review-progress"><p role="status"><b>{{ '{n} of {total}'|tr(locale, n=s.index + 1, total=s.total) }}</b><span>{% if s.waiting %}{{ ('1 payment' if s.waiting == 1 else '{n} payments')|tr(locale, n=s.waiting) }}{% endif %}</span></p><span class="phone-progress" aria-hidden="true"><i style="width:{{ '%.1f'|format((s.index + 1) / s.total * 100) }}%"></i></span></div>
+<section class="phone-section phone-review-card is-rose" aria-labelledby="card-heading">
+  <header class="phone-section-head"><h2 id="card-heading">{{ todo_name(r) }}{{ todo_why(r) }}</h2>{% if r.amount is not none %}<b><bdi class="fig">{{ r.amount|money(False, 0) }}</bdi></b>{% endif %}{# A16: the card's headline is whole pounds #}</header>
+  {% if card.day %}<p class="phone-note">{{ card.day }}</p>{% endif %}
+  {% set line = card.note|tr(locale) if card.note else todo_when(r) %}{% if line %}<p class="review-card-detail">{{ line }}</p>{% endif %}
+  {# 3AY8 (owner 2026-11-11): the row's own verb is the Primary; its other answer and Skip sit beside it #}
+  {% if card.post %}{{ posted(card.post, card.verb, 'primary') }}
+  {% else %}<a class="btn primary phone-save" href="{{ href }}"{% if card.popup %} data-popup-open{% endif %}>{{ card.verb|tr(locale) }}</a>{% endif %}
+  <div class="phone-segment" data-two>
+    {% if card.change %}<a class="btn" href="{{ card.change }}"{% if card.popup %} data-popup-open{% endif %}>{{ card.change_label|tr(locale) }}</a>{% endif %}
+    {% if card.second %}{{ posted(card.second, card.second.label, '') }}{% endif %}
+    {% if card.hide %}{{ posted({'action': '/todo/visibility', 'fields': {'key': r.key, 'action': 'dismiss'}}, 'Hide', '') }}{% endif %}
+    {% if s.skip %}<a class="btn" href="{{ s.skip }}">{{ 'Skip'|tr(locale) }}</a>{% endif %}
+  </div>
+</section>
+{% if s.up_next %}<section class="phone-section" aria-labelledby="next-heading">
+  <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span><span class="phone-head-text"><h2 id="next-heading">{{ 'Up next'|tr(locale) }}</h2><small>{{ ('1 more' if s.total == 2 else '{n} more')|tr(locale, n=s.total - 1) }}</small></span></header>
+  <div class="phone-rows">{% for n in s.up_next %}<a class="phone-row" href="/todo/cards?i={{ (s.index + loop.index) % s.total }}"><span>{{ todo_name(n) }}</span>{% if n.amount is not none %}<b><bdi class="fig">{{ n.amount|money(False, 0) }}</bdi></b>{% endif %}</a>{% endfor %}</div>
+</section>{% endif %}
+{% endblock %}

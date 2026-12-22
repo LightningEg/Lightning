@@ -11,8 +11,7 @@ from lightning.core.errors import NotFoundError, ValidationError
 from lightning.desktop.window import _origin, _safe_reminder_href
 from lightning.ui.web import create_app
 from lightning.workflows.reminders import ReminderService
-from lightning.workflows.weekly import WeeklyReview
-from lightning.workflows.review import ReviewInbox
+from lightning.workflows.rule_offers import rule_offers
 
 
 def test_saved_view_date_presets_are_live_and_cover_boundaries(c):
@@ -78,24 +77,7 @@ def test_saved_view_all_time_scope_and_validation_limits(c, setup):
         c.saved_views.get("0")
 
 
-def test_weekly_completion_records_progress_without_dismissing_inbox(c, setup):
-    accounts, _ = setup
-    uncategorized = c.categories.get_by_code("EXP.UNACCOUNTED")
-    c.transactions.record_outflow("2026-12-20", accounts["cib"].id, "14", uncategorized.id,
-                                  allow_system_category=True)
-    review = WeeklyReview(c)
-    snapshot = review.snapshot()
-    pending = [item for item in ReviewInbox(c).items(date(2026, 12, 31))
-               if "no category" in item["label"]]
-    assert pending
-    review.complete(snapshot["token"])
-    assert c.settings.get("weekly_review_at")
-    assert [item["label"] for item in ReviewInbox(c).items(date(2026, 12, 31)) if "no category" in item["label"]]
-    with pytest.raises(ValidationError, match="review changed"):
-        review.complete("stale")
-
-
-def test_weekly_rule_offers_need_repeated_same_corrections(c, setup):
+def test_rule_offers_need_repeated_same_corrections(c, setup):
     accounts, cats = setup
     food = cats["EXP.PERSONAL.FOOD"].id
     utilities = c.categories.get_by_code("EXP.PERSONAL.UTILITIES").id
@@ -106,11 +88,11 @@ def test_weekly_rule_offers_need_repeated_same_corrections(c, setup):
         ids.append(txn.id)
         c.transactions.update_money(txn.id, txn.date, accounts["cib"].id, "30", utilities,
                                     counterparty="Waterworks")
-    offers = WeeklyReview(c).rule_offers()
+    offers = rule_offers(c)
     offer = next(item for item in offers if item["name"] == "Waterworks")
     assert offer["count"] == 3 and offer["category"] == c.categories.get(utilities).name
     c.transactions.update_money(ids[0], "2026-12-10", accounts["cib"].id, "30", utilities, counterparty="Other shop")
-    assert not any(item["name"] == "Waterworks" for item in WeeklyReview(c).rule_offers())
+    assert not any(item["name"] == "Waterworks" for item in rule_offers(c))
 
 
 def test_rule_past_preview_applies_only_selected_rows_and_rejects_stale_fingerprint(c, setup):
@@ -181,7 +163,7 @@ def test_reminder_schedule_has_days_and_kinds_only(c, setup, tmp_path, monkeypat
     c.planning.create(kind="BILL", name="Rent", amount="5250", frequency="ONCE", start_date="2026-11-13",
                       account_id=accounts["cib"].id, category_id=cats["EXP.PERSONAL.FOOD"].id)
     client = TestClient(create_app(c))
-    client.post("/reminders/settings", data={"enabled": "1", "__session": client.get("/review").text.split('name="__session" value="')[1].split('"')[0]})
+    client.post("/reminders/settings", data={"enabled": "1", "__session": client.get("/settings").text.split('name="__session" value="')[1].split('"')[0]})
     text = path.read_text(encoding="utf-8")
     data = json.loads(text)
     assert {"day": "2026-11-12", "kind": "payment"} in [{k: i[k] for k in ("day", "kind")} for i in data["items"]]
@@ -200,7 +182,7 @@ def test_turning_reminders_off_removes_the_schedule(c, tmp_path, monkeypatch):
     path = tmp_path / "reminder-schedule.json"
     monkeypatch.setenv(reminder_schedule.ENV, str(path))
     client = TestClient(create_app(c))
-    token = client.get("/review").text.split('name="__session" value="')[1].split('"')[0]
+    token = client.get("/settings").text.split('name="__session" value="')[1].split('"')[0]
     client.post("/reminders/settings", data={"enabled": "1", "__session": token})
     assert path.exists()
     assert not reminder_schedule.refresh(c)  # already written today
@@ -239,7 +221,7 @@ def test_rule_offer_query_count_is_bounded_with_many_corrections(c, setup):
     statements = []
     c.db.conn.set_trace_callback(statements.append)
     try:
-        offers = WeeklyReview(c).rule_offers()
+        offers = rule_offers(c)
     finally:
         c.db.conn.set_trace_callback(None)
     selects = [s for s in statements if s.lstrip().upper().startswith('SELECT')]
@@ -248,7 +230,7 @@ def test_rule_offer_query_count_is_bounded_with_many_corrections(c, setup):
     assert len(selects) <= 10, f'{len(selects)} SELECTs for 90 corrections'
 
 
-def test_existing_incoming_rule_covers_weekly_corrections(c, setup):
+def test_existing_incoming_rule_covers_corrections(c, setup):
     accounts, cats = setup
     bank = accounts["cib"].id
     salary = cats["EXP.WORK.SALARY"].id
@@ -256,7 +238,7 @@ def test_existing_incoming_rule_covers_weekly_corrections(c, setup):
         txn = c.transactions.record_inflow(f"2026-10-{day}", bank, "500", cats["EXP.PERSONAL.FOOD"].id,
                                             counterparty="Payroll")
         c.transactions.update_money(txn.id, txn.date, bank, "500", salary, counterparty="Payroll")
-    assert len(WeeklyReview(c).rule_offers()) == 1
+    assert len(rule_offers(c)) == 1
     c.rules.save({"counterparty": "Payroll", "counterparty_op": "is", "account_id": str(bank),
                   "direction": "in", "category_id": str(salary)})
-    assert WeeklyReview(c).rule_offers() == []
+    assert rule_offers(c) == []

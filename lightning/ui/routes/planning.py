@@ -25,7 +25,7 @@ from lightning.planning.forecast import forecast_end
 from lightning.planning.schedule import describe
 from lightning.planning.service import LOAN_CATEGORY
 from lightning.planning.totals import (LoanTotals, RecurringEntry, RecurringTotals, a_month, budget_effect,
-                                       reserve_effect, total)
+                                       reserve_effect)
 
 from .. import charts, keynotes, kpis, visuals, status as page_status
 from ..answers import afford_answer as _afford_answer, paying_accounts as _paying_accounts

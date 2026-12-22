@@ -1,12 +1,14 @@
 """IV-11AP: jobs that broke on the way (section 3, 2026-12-22). A real browser for what a tap does, the app for the rest."""
 import html
 import re
+from datetime import date
 
 from fastapi.testclient import TestClient
 
 from lightning.samples import load_mohab_2026
 from lightning.ui.phone.router import mount_phone
 from lightning.ui.web import create_app
+from lightning.workflows import todo
 from tests.test_phone_add_browser import phone  # noqa: F401  (the fixture)
 
 
@@ -67,7 +69,7 @@ def test_top_up_opens_the_page_that_tops_up(c, monkeypatch):
     load_mohab_2026(c)
     client = _phone(c)
     row = re.search(r'<a [^>]*href="([^"]+)"[^>]*>(?:(?!</a>).)*Top up', client.get("/todo").text, re.S)
-    assert row and row.group(1) == "/plan/reserves"
+    assert row and row.group(1).split("?")[0] == "/plan/reserves"
     assert 'action="/reserves/emergency"' in client.get(row.group(1)).text
 
 
@@ -75,12 +77,14 @@ def test_a_recurring_card_offers_an_answer_not_a_page_in_a_sheet(c, monkeypatch)
     monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-20")
     load_mohab_2026(c)
     client = _phone(c)
-    page = client.get("/activity?tab=review").text
+    rows = todo.build(c, date(2026, 10, 20)).rows
+    here = "/todo/cards?i=" + str(next(i for i, row in enumerate(rows) if row.href.startswith("/plan/recurring#")))
+    page = client.get(here).text
     assert 'href="/plan/recurring' not in page.split("<main", 1)[1].split("Up next", 1)[0]
     action = re.search(r'action="(/plan/suggestions/\d+/not-recurring)"', page).group(1)
     names = [s["name"] for s in c.planning.suggestions()]
-    answer = client.post(action, data={"return_to": "/activity?tab=review"})
-    assert answer.headers["location"].startswith("/activity?tab=review")
+    answer = client.post(action, headers={"referer": "http://testserver" + here})
+    assert answer.headers["location"].startswith(here)
     assert len(c.planning.suggestions()) == len(names) - 1
     elsewhere = client.post(action, data={"return_to": "//example.com"})
     assert elsewhere.headers["location"].startswith("/plan/recurring")
@@ -120,7 +124,7 @@ def test_every_page_opened_from_to_do_goes_back_to_it(c, monkeypatch):
 
 def test_the_save_that_finishes_a_job_returns_to_to_do(c, monkeypatch):
     """The page stays open while it still has something waiting; the save that ends it lands on To do."""
-    from lightning.ui.phone import from_todo
+    from lightning.ui import from_todo
     monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-20")
     load_mohab_2026(c)
     here = "http://testserver/plan/reserves?return_to=/todo"

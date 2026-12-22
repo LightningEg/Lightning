@@ -124,8 +124,9 @@ def test_one_overspend_points_to_one_confirmed_budget_decision(c, setup, phone):
     link, = [r for r in inbox.items(TODAY) if r.get("overspend_id")]
     assert link["review_id"] == row["review_id"]
     assert link["href"].endswith(f"#overspend-{food}")
-    todo = client.get("/todo" if phone else "/needs-you/budget").text
-    assert escape(link["href"]) in todo
+    todo = client.get("/todo").text
+    page, _, anchor = link["href"].partition("#")   # the row carries its way back before the #
+    assert escape(page) in todo and f"#{anchor}" in todo
     page = client.get(link["href"]).text
     assert page.count(f'id="overspend-{food}"') == 1 and page.count(escape(row["href"])) == 1
     choice = f"{source}/15.00"

@@ -19,7 +19,8 @@ from lightning.core.money import ZERO, fmt, to_decimal
 from lightning.core.working import Working, WorkingRow
 from lightning.investments.report import investing_rate, investment_period, saved_and_invested
 from lightning.planning.position import net_worth_bridge
-from lightning.workflows.review import GROUP_LABELS, ReviewInbox, by_consequence, group_of, grouped
+from lightning.workflows import todo
+from lightning.workflows.review import ReviewInbox
 
 from ..web import container, render, settled_save
 from ..web import redirect
@@ -95,10 +96,9 @@ async def dashboard(request: Request):
                          for row in c.reporting.owned_brokerage_cash_by_account(position_day))
     owe = position.owe
     read_phone_sms(request, c)  # new bank messages join the review before Needs you is counted
-    # One review inbox: every decision waiting on the user (lightning/workflows/review.py).
+    listed = todo.build(c, today())   # To do, the one list: the same rows and count as its page and the phone
     inbox = ReviewInbox(c)
-    attention = inbox.items(today())
-    attention_groups = grouped(attention)
+    inbox.items(today())
     setup = _setup_steps(c, accounts)
     change, _ = c.position.change_in_net_worth(first, as_of, since_first_record=period.key == "all")
     cash_flow = c.reporting.cash_flow(first, as_of)
@@ -175,7 +175,7 @@ async def dashboard(request: Request):
         waffle=saved_and_invested(cash_flow, closing_report["net_money"]), dates_note=dates_note, lead_change=lead_change,
         welcome=_welcome(request, c), bridge=bridge, pos=position, cash_accounts=cash_accounts, owe=owe,
         kept_apart_accounts=c.reporting.owned_cash_kept_apart_by_account(position.as_of),
-        attention=attention, attention_groups=attention_groups, attention_handled=inbox.handled, setup=setup,
+        todo_rows=listed.rows, todo_hidden=len(listed.dismissed), setup=setup,
         investment_report=investment_report, cash_flow=cash_flow,
         # NF-12AB3: Net flow opens its working in place (the service's Money in and Money out, signed)
         net_flow_working=Working("net_flow", cash_flow.net, (WorkingRow(label("money_in"), cash_flow.inflows, "/birdview/expenses"),
@@ -508,21 +508,10 @@ async def explain_overview_figure(request: Request, kind: str):
                   note_days=lambda note: c.freshness.days_old(note, day))
 
 
-@router.get("/needs-you")
-async def needs_you_inbox(request: Request):
-    items = ReviewInbox(container(request)).items(today(), include_handled=True)
-    handled = request.query_params.get("tab") == "handled"
-    counts = {state: sum(item["review_state"] == state for item in items)  # not money
-              for state in ("active", "reviewed", "snoozed")}
-    selected = [item for item in items if (item["review_state"] != "active") == handled]
-    return render(request, "needs_you.html", label="Needs you", items=selected, counts=counts,
-                  sections=by_consequence(selected), handled=handled, snooze_default=(today() + timedelta(days=7)).isoformat())  # not money
-
-
 @router.post("/needs-you/state")
 async def needs_you_state(request: Request):
     form = await request.form()
-    back = "/needs-you?tab=handled" if form.get("tab") == "handled" else "/needs-you"
+    back = "/todo"
     asked = str(form.get("back", ""))
     if asked.startswith("/budget?month=") and "//" not in asked:  # NF-12AL3: Dismiss on Budget's card returns there
         back = asked
@@ -532,15 +521,6 @@ async def needs_you_state(request: Request):
     except LightningError as exc:
         return redirect(back, exc.message)
     return redirect(back)
-
-
-@router.get("/needs-you/{key}")
-async def needs_you_group(request: Request, key: str):
-    """One group of Needs you (feedback ticket 84): its decisions, each with the action that settles it."""
-    c = container(request)
-    items = [item for item in ReviewInbox(c).items(today()) if group_of(item) == key]
-    return render(request, "needs_you.html", label=GROUP_LABELS.get(key, "Other"), items=items,
-                  snooze_default=(today() + timedelta(days=7)).isoformat())  # not money
 
 
 @router.get("/money-from-others")

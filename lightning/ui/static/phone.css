@@ -1540,6 +1540,8 @@ html.phone .phone-review-card .btn.primary.phone-save { width: 100%; min-height:
 html.phone .phone-review-card .phone-segment .btn { min-height: 48px; border-radius: 16px; background: var(--v2-card); border: 1px solid var(--v2-edge); }
 html.phone .phone-content .phone-review-card:not(#_) { display: block; }
 html.phone .phone-content .phone-review-card > * { width: auto; max-width: 100%; }
+html.phone .phone-content .phone-review-card > .phone-section-head { max-width: none; }  /* its margins reach the card's edges */
+.phone-review-card .review-card-detail::first-letter { text-transform: uppercase; }
 html.phone .phone-search-field input[type="search"]:not(#_) { padding-inline-start: 48px; background: var(--v2-card); border: 1px solid var(--v2-edge); border-radius: 18px; }
 
 /* Budget v2.0 (IV-11M5): six months as bars with the usual line; the current month strong. */
@@ -2150,6 +2152,7 @@ html.phone .phone-content .phone-section > .phone-card + .phone-card:not(#_) {
 .phone-content :is(.phone-card,.phone-section,.phone-fields) .phone-note { line-height: 1.5; overflow-wrap: anywhere; }
 .phone-content :is(.phone-card,.phone-section,.phone-fields) > .phone-form { margin-block: 12px; }
 .phone-content :is(.phone-card,.phone-section,.phone-fields) summary { min-height: 44px; padding-block: 10px; line-height: 1.45; }
+html.phone .phone-content .phone-hero .todo-cards { display: inline-flex; align-items: center; width: auto; min-height: 44px; margin-top: 12px; padding: 0 20px; border-radius: 999px; }
 .phone-content .todo-hidden > summary {
   font-size: 16px; font-weight: 700; padding-block: 16px; color: var(--c-ink);
 }

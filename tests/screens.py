@@ -344,9 +344,12 @@ class Browser:
 
     def click(self, text: str) -> Screen:
         assert self.page is not None, "Open a page first"
-        target = urljoin(self.page.url, self.page.link(text).href)
-        response = self.client.get(target)
-        assert response.status_code == 200, f"{text!r} on {self.page.path} led to {response.status_code}"
+        return self.follow(self.page.link(text).href, text)
+
+    def follow(self, href: str, text: str = "") -> Screen:
+        """Open a link of the current page, as a click on it does."""
+        response = self.client.get(urljoin(self.page.url, href))
+        assert response.status_code == 200, f"{text or href!r} on {self.page.path} led to {response.status_code}"
         self.page = Screen(response)
         self.trail.append(self.page.path)
         return self.page
