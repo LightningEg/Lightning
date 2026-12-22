@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from dataclasses import replace
 from decimal import Decimal
-from datetime import timedelta
+from datetime import date
 from itertools import zip_longest
 from urllib.parse import urlencode
 
@@ -772,7 +772,7 @@ def _bank_check_page(request, c, account_id: int, through: str, raw_balance: str
     dated = len(through) == 10 and through[4] == "-"
     recent = []
     if dated:  # the account's last rows beside the form: what to compare the bank's figure with
-        first = (parse_date(through) - timedelta(days=60)).isoformat()  # not money
+        first = date.fromordinal(max(1, parse_date(through).toordinal() - 60)).isoformat()  # not money: a date
         recent = list(reversed(c.reporting.statement(account_id, first, through).rows))[:6]
     return render(request, "accounts/reconcile.html", account=account, recent=recent, through=through, balance_input=raw_balance,
                   lightning_balance=c.reconciliation.balance(account_id, through) if dated else None,

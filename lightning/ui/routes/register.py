@@ -328,6 +328,10 @@ def _period_filters(c, qp, account_id, error: str):
     from_query, to_query = qp.get("date_from", "").strip(), qp.get("date_to", "").strip()
     preset = qp.get("preset", "").strip()
     active_view = None
+    try:
+        parse_month(month) if month else None
+    except ValidationError as exc:  # whatever else the address asks for: the phone's stepper counts from this month
+        error, month = error or exc.message, ""
     if qp.get("saved_view", "").strip():
         try:
             active_view = c.saved_views.get(qp.get("saved_view"), account_id)
@@ -360,12 +364,9 @@ def _period_filters(c, qp, account_id, error: str):
         except ValidationError as exc:
             error, from_query, to_query = error or exc.message, "", ""
     elif month:
-        try:
-            first, last = parse_month(month)
-            date_from, date_to = fmt_date(first), fmt_date(last)
-            from_query, to_query, preset = date_from, date_to, ""
-        except ValidationError as exc:
-            error, month = error or exc.message, ""
+        first, last = parse_month(month)
+        date_from, date_to = fmt_date(first), fmt_date(last)
+        from_query, to_query, preset = date_from, date_to, ""
     return q, month, preset, from_query, to_query, date_from, date_to, active_view, error
 
 
