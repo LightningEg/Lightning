@@ -126,7 +126,7 @@ def build(c, day: date, month: str = "") -> BudgetScreen:
                         shown_needs, max(len(needs) - ATTENTION, 0), listed, planned, paid, count,  # not money
                         raise_offer,
                         month_bar(e.everyday_plan, e.everyday_spent), spend_donut(rows, e.everyday_spent),
-                        working=e.everyday_left_working,
+                        working=e.everyday_left_working("/money/bills"),
                         payday=budget_step(c, day) if state == "current" else None,
                         everyday_plan=e.everyday_plan, everyday_spent=e.everyday_spent, days_left=e.days_left,
                         trend=spending_trend(c, shown, day), work=work_claims(c),

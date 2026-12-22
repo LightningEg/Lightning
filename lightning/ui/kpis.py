@@ -141,7 +141,7 @@ def budget_month(e, *, over: list[dict], check, raise_offer: dict | None, move: 
         # the printed equation; the figures come from EverydayBudget, nothing is added up here.
         left_compare = compare(f"of {fmt(e.planned, 0)} planned")
         pair = {"key": "everyday-left", "fig": "everyday_left", "label": figure_label("everyday_left"),
-                "value": e.everyday_left, "working": e.everyday_left_working, "tip": PAIR_TIP, "kind": "money", "signed": False, "tone": "in",
+                "value": e.everyday_left, "working": e.everyday_left_working(), "tip": PAIR_TIP, "kind": "money", "signed": False, "tone": "in",
                 "compare": (compare(f"about {fmt(e.per_day, 0)} a day for {counted(e.days_left, 'day', 'days')}")
                             if e.everyday_left > 0 else compare("bills take the rest"))}
         left_line = line(f"{fmt(e.left, 0)} − {fmt(e.bills_to_pay, 0)} bills still to pay = {fmt(e.everyday_left, 0)}")
@@ -484,7 +484,7 @@ def recurring(*, monthly_out: Decimal, fixed, limit: Decimal | None, band: str |
     and what is due now. ``fixed`` is FinancialHealth's fixed_costs_to_income ratio."""
     # the period is the chip (A08.1), not a line under the card that says only "a month"
     cards = [card("Bills and subscriptions", monthly_out, compare(f"{fmt(a_year(monthly_out), 0)} a year"), tone="out",
-                  chip_=chip("a month"), href="#recurring-totals", key="bills")]
+                  chip_=chip("a month"), href="#recurring-list", key="bills")]
     pct = fixed.percent
     text, tone = _BAND_CHIP.get(band, ("", "quiet"))
     cards.append(card(figure_label(fixed.key), pct,

@@ -4,7 +4,7 @@ import calendar
 from dataclasses import dataclass
 from datetime import date
 
-from lightning.core.dates import fmt_date, month_of, parse_month
+from lightning.core.dates import FIRST_YEAR, fmt_date, month_of, parse_month
 from lightning.core.errors import ValidationError
 
 
@@ -48,7 +48,8 @@ def parse_period(query, today: date, first_activity: str | None = None) -> Perio
     """Parse all|ytd|month|custom. Invalid selections raise a user-facing error."""
     key = str(query.get("period", "month"))
     if key == "all":
-        start = date.fromisoformat(first_activity) if first_activity else today
+        # an entry once saved under the year 26 must not take the comparison before the first year there is
+        start = max(date.fromisoformat(first_activity), date(FIRST_YEAR, 1, 1)) if first_activity else today
         return Period("all", "All time", start, today)
     if key == "ytd":
         return Period("ytd", "This year", date(today.year, 1, 1), today)

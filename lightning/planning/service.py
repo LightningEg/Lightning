@@ -6,7 +6,7 @@ from dataclasses import replace
 from datetime import date, timedelta
 from decimal import Decimal, ROUND_HALF_UP, ROUND_CEILING
 
-from lightning.core.dates import fmt_date, parse_date, parse_month, today
+from lightning.core.dates import entry_date, fmt_date, parse_date, parse_month, today
 from lightning.core.errors import NotFoundError, ValidationError
 from lightning.core.memo import request_cached
 from lightning.core.money import ZERO, check_places, from_e6, to_decimal
@@ -267,6 +267,14 @@ class PlanningService:
         end = until if isinstance(until, str) else fmt_date(until)
         return self._payments(item, end, as_of or today())
 
+    def scheduled_payment(self, item: PlannedItem, due, as_of: date | None = None) -> Payment | None:
+        """The item's payment due on ``due``, or None: also for text that is no date the schedule can reach."""
+        try:
+            day = fmt_date(entry_date(due, "due_date"))
+        except ValidationError:
+            return None
+        return next((p for p in self.payments(item, day, as_of) if p.due_date == day), None)
+
     @request_cached
     def _payments(self, item: PlannedItem, end: str, day: date) -> list[Payment]:
         settled = self.repo.settled()
@@ -477,8 +485,8 @@ class PlanningService:
     def _mark_paid(self, item_id: int, due_date: str, transaction_id: int) -> None:
         item = self.get(item_id)
         try:
-            due = date.fromisoformat(due_date)
-        except (TypeError, ValueError):
+            due = entry_date(date.fromisoformat(due_date))
+        except (TypeError, ValueError, ValidationError):
             raise ValidationError("Choose a scheduled payment date.") from None
         scheduled = next((payment for payment in self.payments(item, due) if payment.due_date == due_date), None)
         if not scheduled:
@@ -550,7 +558,7 @@ class PlanningService:
         """Post the payment as a normal transaction and link it."""
         item = self.get(item_id)
         try:
-            due = fmt_date(parse_date(due_date, "due_date"))
+            due = fmt_date(entry_date(due_date, "due_date"))
         except ValidationError:
             raise ValidationError("Choose a scheduled payment date.", "due_date") from None
         selected_account = (account_id if account_id is not None and str(account_id).strip() else item.account_id)
@@ -611,8 +619,8 @@ class PlanningService:
     def skip(self, item_id: int, due_date: str) -> None:
         item = self.get(item_id)
         try:
-            due = fmt_date(date.fromisoformat(str(due_date)))
-        except (TypeError, ValueError):
+            due = fmt_date(entry_date(date.fromisoformat(str(due_date))))
+        except (TypeError, ValueError, ValidationError):
             raise ValidationError("Choose a scheduled payment date.", "due_date") from None
         with self.db.transaction():
             # Read under the writer lock: a stale page or second window must not skip a paid one. A skipped date
@@ -900,9 +908,9 @@ class PlanningService:
             raise ValidationError("Repeat every 1 to 52 periods.", "interval_count") from None
         if not 1 <= interval <= 52:
             raise ValidationError("Repeat every 1 to 52 periods.", "interval_count")
-        start = fmt_date(parse_date(values.get("start_date"), "start_date"))
+        start = fmt_date(entry_date(values.get("start_date"), "start_date"))
         end_raw = str(values.get("end_date") or "").strip()
-        end = fmt_date(parse_date(end_raw, "end_date")) if end_raw else None
+        end = fmt_date(entry_date(end_raw, "end_date")) if end_raw else None
         if end and end < start:
             raise ValidationError("The last date must be on or after the first date.", "end_date")
         count_raw = str(values.get("payment_count") or "").strip()
@@ -916,6 +924,8 @@ class PlanningService:
             raise ValidationError("Enter how many payments are left, or the last payment date.", "payment_count")
         principal_raw = str(values.get("principal") or "").strip()
         principal = to_decimal(principal_raw, "principal") if principal_raw else None
+        if principal is not None and principal <= ZERO:
+            raise ValidationError("Enter the amount borrowed above zero, or leave it empty.", "principal")
         account_id = self._id(values.get("account_id"), "account_id")
         if account_id:
             try:

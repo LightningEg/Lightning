@@ -9,7 +9,7 @@ from dataclasses import replace
 from decimal import Decimal
 
 from lightning.core.codes import slug, validate_asset_code
-from lightning.core.dates import fmt_date, parse_date, today
+from lightning.core.dates import entry_date, fmt_date, parse_date, today
 from lightning.core.errors import ConflictError, NotFoundError, ValidationError
 from lightning.core.memo import in_request, request_cached
 from lightning.core.money import ZERO, check_places, to_decimal
@@ -397,7 +397,7 @@ class AssetService:
             raise ValidationError("Certificate value is set by its principal. Use the certificate workflow for terms or redemption.", "price")
         if asset.code.startswith("OTH:ITEM-"):
             raise ValidationError("Use the item's total valuation instead of a unit price.", "price")
-        day = parse_date(date)
+        day = entry_date(date)
         if day > today():
             raise ValidationError("Prices cannot be dated in the future.", "date")
         value = check_places(to_decimal(price, "price"), 6, "price")

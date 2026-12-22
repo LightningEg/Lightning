@@ -6,7 +6,7 @@ import calendar
 from datetime import date, datetime, timedelta
 from decimal import ROUND_DOWN, Decimal
 
-from lightning.core.dates import now_iso, today
+from lightning.core.dates import entry_date, now_iso, today
 from lightning.core.errors import ConflictError, NotFoundError, ValidationError
 from lightning.core.memo import request_cached
 from lightning.core.money import ZERO, check_places, from_e6, to_decimal, to_e6
@@ -611,8 +611,8 @@ class CashReserveService:
     @staticmethod
     def _date(value: str) -> str:
         try:
-            return date.fromisoformat(str(value)).isoformat()
-        except (TypeError, ValueError):
+            return entry_date(date.fromisoformat(str(value))).isoformat()
+        except (TypeError, ValueError, ValidationError):
             raise ValidationError("Enter a valid due date.", "due_date") from None
 
     @staticmethod

@@ -31,7 +31,7 @@ from lightning import DISPLAY_VERSION
 from lightning.bootstrap import Container
 from lightning.core.dates import WEEK_STARTS, fmt_date, month_of, today
 from lightning.ui.date_text import day_text, human_dates, month_chip, month_short, month_text, range_text, weekday_text
-from lightning.core.errors import NotFoundError, ValidationError
+from lightning.core.errors import LightningError, NotFoundError, ValidationError
 from lightning.core.figures import FIGURES
 from lightning.core.memo import request_cache
 from lightning.core.money import ZERO, fmt, quantize, signed_pct as _signed_pct, to_decimal
@@ -854,8 +854,8 @@ def create_app(c: Container | None = None) -> FastAPI:
     for module in (dashboard, financial_health, accounts, deposits, gameya, bank_imports, birdview, transactions, budget, investments, physical_items, planning, payday, reimbursements, reserves, history, activity, merge, weekly, integrity, counterparties, categories, rules, settings, search, exports, sms, zakat, analysis, workbench):
         app.include_router(module.router)
 
-    @app.exception_handler(ValidationError)
-    async def invalid_request(request: Request, exc: ValidationError):
+    @app.exception_handler(LightningError)  # every expected refusal, a plain LightningError or a ConflictError too
+    async def invalid_request(request: Request, exc: LightningError):
         if request.url.path.endswith(".json"):
             return JSONResponse({"error": exc.message}, status_code=422)
         return render(request, "validation_error.html", status_code=422, message=exc.message, back_path=_back_path(request))
@@ -863,6 +863,15 @@ def create_app(c: Container | None = None) -> FastAPI:
     @app.exception_handler(NotFoundError)
     async def not_found(request: Request, exc: NotFoundError):
         return render(request, "not_found.html", status_code=404, message=exc.message)
+
+    @app.exception_handler(OverflowError)
+    async def too_large_a_number(request: Request, exc: OverflowError):
+        """A record number past SQLite's integers names no record: nothing was read or saved with it."""
+        if "SQLite" not in str(exc):
+            raise exc
+        if request.url.path.endswith(".json"):
+            return JSONResponse({"error": _HTTP_MESSAGES[400]}, status_code=400)
+        return render(request, "error.html", status_code=400, message=_HTTP_MESSAGES[400])
 
     @app.exception_handler(StarletteHTTPException)
     async def http_problem(request: Request, exc: StarletteHTTPException):

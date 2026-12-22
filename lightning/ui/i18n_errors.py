@@ -31,6 +31,9 @@ ERRORS_AR = {
     "That investment action is not available.": "إجراء الاستثمار ده مش متاح.",
     "Record this from the transaction screen.": "سجّل ده من شاشة المعاملة.",
     "That transaction no longer exists.": "المعاملة دي مبقتش موجودة.",
+    "Choose a valid saved item.": "اختار عنصر محفوظ صحيح.",
+    "Write the year in full, such as 2026.": "اكتب السنة كاملة، زي 2026.",
+    "Enter the amount borrowed above zero, or leave it empty.": "اكتب مبلغ القرض أكبر من صفر، أو سيبه فاضي.",
     # IV-3BD2: every ValidationError / NotFoundError / ProfileError sentence a person can read.
     "Enter the institution's name.": "اكتب اسم المؤسسة.",
     "Keep the institution's name under 80 characters.": "خلّي اسم المؤسسة أقل من 80 حرف.",

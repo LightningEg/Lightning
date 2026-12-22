@@ -4,7 +4,7 @@ from datetime import date, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 
 from lightning.accounts.domain import AccountType
-from lightning.core.dates import fmt_date, parse_date, today
+from lightning.core.dates import entry_date, fmt_date, parse_date, today
 from lightning.core.errors import NotFoundError, ValidationError
 from lightning.core.ledger import Effect, PostingLine
 from lightning.core.money import ZERO, check_places, fmt, from_e6, to_decimal, to_e6
@@ -190,7 +190,7 @@ class DepositService:
         name = (name or "").strip()
         if not name:
             raise ValidationError("Enter a name for this certificate.", "name")
-        start = parse_date(start_date, "start_date")
+        start = entry_date(start_date, "start_date")
         maturity = _maturity_date(start, maturity_date, term_years)
         lockup = parse_date(lockup_end_date or maturity, "lockup_end_date")
         if start > today():
@@ -401,8 +401,8 @@ class DepositService:
             raise ValidationError("Choose a destination in the same currency as the CD.",
                                   "destination_account_id")
 
-        start = parse_date(start_date, "start_date")
-        maturity = parse_date(maturity_date, "maturity_date")
+        start = entry_date(start_date, "start_date")
+        maturity = _maturity_date(start, maturity_date, None)
         if start >= maturity:
             raise ValidationError("Maturity must be after the start date.", "maturity_date")
         lockup_end = parse_date(lockup_end_date if lockup_end_date is not None else maturity,
@@ -579,17 +579,21 @@ class DepositService:
 
 
 _add_months = schedule.add_months  # lightning/deposits/gameya.py reads it from here
+LONGEST_TERM_YEARS = 100
 
 
 def _maturity_date(start: date, maturity_date, term_years) -> date:
     """Use an explicitly selected date, or calculate one from a term in quarter-years."""
     if str(maturity_date or "").strip():
-        return parse_date(maturity_date, "maturity_date")
+        maturity = entry_date(maturity_date, "maturity_date")
+        if maturity > _add_months(start, LONGEST_TERM_YEARS * 12):  # the interest schedule is worked out to the end
+            raise ValidationError("That term is outside the supported date range.", "maturity_date")
+        return maturity
     if not str(term_years or "").strip():
         raise ValidationError("Choose a maturity date or enter a term in years.", "maturity_date")
     years = to_decimal(term_years, "term_years")
     months = years * 12
-    if years < Decimal("0.25") or years > Decimal("100") or months != months.to_integral_value():
+    if years < Decimal("0.25") or years > LONGEST_TERM_YEARS or months != months.to_integral_value():
         raise ValidationError("Enter a term from 0.25 to 100 years in three-month increments.",
                               "term_years")
     try:

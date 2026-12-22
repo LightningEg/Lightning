@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 from lightning.accounts.domain import AccountType
-from lightning.core.dates import now_iso, parse_date
+from lightning.core.dates import entry_date, now_iso
 from lightning.core.errors import ValidationError
 from lightning.core.money import check_places, from_e6, to_decimal, to_e6
+from lightning.core.refs import parse_row_id
 from lightning.database.connection import Database
 
 
@@ -24,7 +25,7 @@ class OtherAssetValuationRepository:
     def save(self, account, effective_date: str, amount, notes: str = "") -> dict:
         if account.account_type != AccountType.OTHER_ASSET:
             raise ValidationError("Choose an Other asset account.", "account")
-        day = parse_date(effective_date, "date")
+        day = entry_date(effective_date, "date")
         from lightning.core.dates import today
         if day > today():
             raise ValidationError("A value date cannot be in the future.", "date")
@@ -72,7 +73,7 @@ class OtherAssetDetailsRepository:
         day = None
         if str(purchase_date or "").strip():
             from lightning.core.dates import today
-            when = parse_date(purchase_date, "purchase_date")
+            when = entry_date(purchase_date, "purchase_date")
             if when > today():
                 raise ValidationError("A purchase date cannot be in the future.", "purchase_date")
             day = when.isoformat()
@@ -83,7 +84,7 @@ class OtherAssetDetailsRepository:
                 raise ValidationError("Enter a price of zero or more.", "purchase_price")
         loan = None
         if str(loan_item_id or "").strip():
-            loan = int(loan_item_id)
+            loan = parse_row_id(loan_item_id, "loan_item_id", "Choose one of your loans.")
             found = self.db.one("SELECT kind FROM planned_items WHERE id=?", (loan,))
             if not found or found["kind"] != "LOAN":
                 raise ValidationError("Choose one of your loans.", "loan_item_id")

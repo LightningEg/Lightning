@@ -14,7 +14,7 @@ from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 
 from lightning.accounts.domain import AccountType
-from lightning.core.dates import fmt_date, parse_date, today
+from lightning.core.dates import entry_date, fmt_date, parse_date, today
 from lightning.core.errors import NotFoundError, ValidationError
 from lightning.core.money import ZERO, check_places, fmt, from_e6, to_decimal, to_e6
 from lightning.database.connection import Database
@@ -124,7 +124,7 @@ class GameyaService:
             frequency_v = GameyaFrequency(frequency or "MONTHLY")
         except (ValueError, TypeError):
             raise ValidationError("Choose a monthly gam'eya.", "frequency") from None
-        first = parse_date(first_date, "first_date")
+        first = entry_date(first_date, "first_date")
         try:
             turn = int(str(my_turn).strip())
         except (TypeError, ValueError):

@@ -17,7 +17,7 @@ from lightning.assets.service import AssetService
 from lightning.categories.domain import Direction, Movement
 from lightning.categories.service import CategoryService
 from lightning.counterparties import CounterpartyService
-from lightning.core.dates import fmt_date, parse_date, today
+from lightning.core.dates import entry_date, fmt_date, parse_date, today
 from lightning.core.errors import LightningError, NotFoundError, ValidationError
 from lightning.core.ledger import Effect, PostingLine, split_line_e6, validate_posting
 from lightning.core.money import ONE, ZERO, check_places, fmt, from_e6, to_decimal, to_e6
@@ -617,7 +617,7 @@ class TransactionService:
         Called by the workflow layer when an account is opened or edited.
         """
         account = self.accounts.get(account_id)
-        day = parse_date(date, "opening_date")
+        day = entry_date(date, "opening_date")
         asset = self.assets.cash_asset(account.currency)
         amount = check_places(to_decimal(amount, "opening_balance"), asset.quantity_decimals, "opening_balance")
         existing_id = self.repo.opening_txn_id(account_id)  # the cash opening balance
@@ -1301,7 +1301,7 @@ class TransactionService:
                 raise ValidationError(f"{label} has already paid you its pot.")
 
     def _check_date(self, date: str):
-        day = parse_date(date)
+        day = entry_date(date)
         if day > today():
             raise ValidationError(
                 f"{fmt_date(day)} is in the future. Record transactions on or after the day they happen.", "date")

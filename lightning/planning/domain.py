@@ -231,17 +231,17 @@ class EverydayBudget:
         return Working("left_in_plan", self.left, (WorkingRow("Planned", self.planned, "/budget"),
                                                    WorkingRow("Spent", -self.spent, "/budget")), home="/budget")
 
-    @property
-    def everyday_left_working(self):
-        """NF-12AB4: the phone Budget hero's figure, Left in plan less the bills still to pay."""
+    def everyday_left_working(self, bills_page: str = "/plan"):
+        """NF-12AB4: the phone Budget hero's figure, Left in plan less the bills still to pay. ``bills_page`` is where
+        the bills rows lead: the PC lists them on Planning, a phone on its own page."""
         from lightning.core.working import Working, WorkingRow
         rows = [WorkingRow("Planned", self.planned, "/budget"), WorkingRow("Spent", -self.spent, "/budget"),
-                WorkingRow("Bills to pay", -self.bills_to_pay, "/money/bills")]
+                WorkingRow("Bills to pay", -self.bills_to_pay, bills_page)]
         # IT-7BB: the figure is floored at zero, so bills beyond what is left get their own row; without it the
         # shown rows were bent to add up (Planned 34,417 here, 34,416 on Budget).
         beyond = self.everyday_left - sum((row.amount for row in rows), ZERO)
         if beyond:
-            rows.append(WorkingRow("Bills beyond the plan", beyond, "/money/bills"))
+            rows.append(WorkingRow("Bills beyond the plan", beyond, bills_page))
         return Working("everyday_left", self.everyday_left, tuple(rows), home="/budget")
 
     @property

@@ -14,6 +14,7 @@ from lightning.core.errors import LightningError, ValidationError
 from lightning.core.figures import label
 from lightning.core.money import ZERO, fmt, to_decimal
 from lightning.core.plural import counted
+from lightning.core.refs import parse_row_id
 from lightning.planning.domain import (FREQUENCY_LABELS, KIND_LABELS, RECURRING_KINDS, WEEKEND_MOVE_LABELS, Frequency,
                                        PaymentStatus, PlanKind, WeekendMove)
 from lightning.planning.afford import plan_tradeoff
@@ -254,7 +255,7 @@ async def recurring_page(request: Request):
     fixed_tiles = [_ratio_tile(fixed, fmt_date(day),
                                f"{fmt(fixed.part, 0)} a month of {fmt(fixed.whole or ZERO, 0)} income · bills, subscriptions and loans",
                                "Set your income categories to measure it" if fixed.part else "No bills, subscriptions or loans yet",
-                               "#recurring-totals")]
+                               "#recurring-list")]
     monthly_in = totals.income_a_month
     # IV-12Q4: each row of the one list carries its share bar and its month (worked out in planning/totals.py).
     shares = totals.share_bars()
@@ -760,7 +761,7 @@ async def pay_form(request: Request, item_id: int, error: str = ""):
     c = container(request)
     item = c.planning.get(item_id)
     due = str(request.query_params.get("due", ""))
-    payment = next((p for p in c.planning.payments(item, due or fmt_date(today()), today()) if p.due_date == due), None)
+    payment = c.planning.scheduled_payment(item, due, today())
     if not payment:
         return redirect("/plan", "That payment is not on the schedule.")
     exact = c.planning.candidates(payment, any_account=True)  # a person reviews: any cash account counts
@@ -787,10 +788,11 @@ async def settle_payment(request: Request, item_id: int):
     try:
         with settled_save(request, container(request)):
             if action == "link":
-                c.planning.mark_paid(item_id, due, int(str(form.get("transaction_id", "0"))))
+                c.planning.mark_paid(item_id, due, parse_row_id(str(form.get("transaction_id", "")), "transaction_id",
+                                                                "Choose a posted, owned transaction for this account and payment."))
                 message = f"{item.name} · {due} marked paid."
             elif action == "record":
-                due_payment = next((p for p in c.planning.payments(item, due, today()) if p.due_date == due), None)
+                due_payment = c.planning.scheduled_payment(item, due, today())
                 if due_payment and due_payment.outstanding and not form.get("different_payment") and any(
                         r["id"] not in c.planning.linked_transaction_ids()
                         for r in c.planning.candidates(due_payment, any_account=True)):
@@ -816,8 +818,8 @@ async def settle_payment(request: Request, item_id: int):
                 message = (f"{item.name} · {due} moved to the end of the loan." if item.kind == PlanKind.LOAN
                            else f"{item.name} · {due} skipped.")
             elif action == "reopen":
-                was_skipped = any(p.due_date == due and p.status == PaymentStatus.SKIPPED
-                                  for p in c.planning.payments(item, due, today()))
+                payment = c.planning.scheduled_payment(item, due, today())
+                was_skipped = payment is not None and payment.status == PaymentStatus.SKIPPED
                 c.planning.reopen(item_id, due)
                 message = f"{item.name} · {due} is " + ("back on the schedule." if was_skipped else "unpaid again.")
             else:
