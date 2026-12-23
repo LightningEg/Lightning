@@ -407,6 +407,7 @@ class ReportQueries:
         rows = self.db.all(
             f"SELECT le.date, le.account_id, SUM(le.quantity_e6) AS quantity_e6, SUM(le.amount_e6) AS amount_e6,"
             f" SUM(le.amount_base_e6) AS amount_base_e6,"
+            f" SUM(CASE WHEN {CATEGORISED} THEN le.amount_base_e6 END) AS flow_e6,"
             f" MAX(le.effect) AS effect, CASE WHEN COUNT(*)=1 THEN MAX(le.category_id) END AS category_id,"
             f" CASE WHEN COUNT(DISTINCT le.category_id)>1 THEN 'Split · ' || COUNT(DISTINCT le.category_id) || ' categories' ELSE MAX(le.memo) END AS memo,"
             f" t.id AS txn_id, t.ref, t.type, t.description, t.counterparty, t.notes,"

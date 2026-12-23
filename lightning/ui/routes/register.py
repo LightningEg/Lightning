@@ -633,6 +633,9 @@ def page(request: Request, account_id: int | None, entry: dict | None = None, ed
         group=c.accounts.reporting_group(account) if account else "",
         account_value=account_value, account_owned_value=account_owned_value,
         account_native_value=_native_value(c, account, account_value),
+        shared_cash=(c.reporting.shared_cash(account.id, fmt_date(today()))
+                     if account and account.currency != c.base_currency
+                     and account.account_type in (AccountType.BANK, AccountType.CASH) else None),
         unvalued_cash=c.reporting.cash_when_unvalued(account.id, today()) if account else None,
         held_total=held_total, month_flows=month_flows,
         account_held_value=account_held_value, account_asset_breakdown=account_asset_breakdown,

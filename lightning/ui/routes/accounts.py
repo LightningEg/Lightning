@@ -16,6 +16,7 @@ from lightning.core.dates import fmt_date, parse_date, today
 from lightning.core.errors import LightningError, ValidationError
 from lightning.core.figures import label
 from lightning.core.money import ZERO, fmt, to_decimal
+from lightning.database.currencies import minor_units
 
 from . import register
 from .. import charts, kpis, status as page_status
@@ -775,6 +776,7 @@ def _bank_check_page(request, c, account_id: int, through: str, raw_balance: str
         first = date.fromordinal(max(1, parse_date(through).toordinal() - 60)).isoformat()  # not money: a date
         recent = list(reversed(c.reporting.statement(account_id, first, through).rows))[:6]
     return render(request, "accounts/reconcile.html", account=account, recent=recent, through=through, balance_input=raw_balance,
+                  places=minor_units(account.currency),
                   lightning_balance=c.reconciliation.balance(account_id, through) if dated else None,
                   check=check, checked_through=c.reconciliation.checked_through(account_id), error=error,
                   month_start=through[:8] + "01" if dated else "", status_code=status_code)

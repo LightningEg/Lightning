@@ -13,7 +13,7 @@
 {% for r in rows if not (show_account and r.type == 'TRF' and r.amount > 0) %}
   {% if not limit or ns.shown < limit %}
   {% set ns.shown = ns.shown + 1 %}
-  {% if day_in_note %}{% if loop.first %}<div class="phone-day-rows">{% endif %}{% set ns.day = r.date %}{% elif r.date != ns.day %}{% if not loop.first and ns.day %}</div></section>{% endif %}<section class="phone-daycard"><div class="phone-day" role="heading" aria-level="3"><span>{{ r.date|day_label(locale) }}</span>{% if r.date in nets %}<span class="phone-day-net">{{ nets[r.date]|amount_role('total', True) }}</span>{% endif %}</div><div class="phone-day-rows">{% set ns.day = r.date %}{% endif %}
+  {% if day_in_note %}{% if loop.first %}<div class="phone-day-rows">{% endif %}{% set ns.day = r.date %}{% elif r.date != ns.day %}{% if not loop.first and ns.day %}</div></section>{% endif %}<section class="phone-daycard"><div class="phone-day" role="heading" aria-level="3"><span>{{ r.date|day_label(locale) }}</span>{% if r.date in nets %}<span class="phone-day-net">{{ nets[r.date]|amount_role('total', True) }}{% if account and account.currency != base %} {{ base }}{% endif %}</span>{% endif %}</div><div class="phone-day-rows">{% set ns.day = r.date %}{% endif %}
   {% if r.type == 'VALS' %}
   <a class="phone-txn" href="/investments">
     {{ arrow('invest') }}

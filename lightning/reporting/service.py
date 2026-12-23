@@ -207,6 +207,7 @@ class StatementRow:
     other_account_label: str = ""
     amount_base: Decimal = ZERO
     currency: str = ""
+    net_flow: Decimal | None = None  # owned income less spending, in the profile currency
 
     @property
     def payment(self) -> Decimal | None:
@@ -262,6 +263,13 @@ class ReportingService:
     def base_currency(self, code: str) -> None:
         # The valuer and the FX-positions page keep their own copy; setting the base here moves all three (2I).
         self._base_currency = self.valuer.base = self.fx_positions.base = code
+
+    def shared_cash(self, account_id: int, day: str) -> dict[str, Decimal] | None:
+        """A cash account's ownership split in its own currency, independent of exchange rates."""
+        balance, owned = self._balance_and_owned(account_id, day)
+        if balance == owned:
+            return None
+        return {"balance": balance, "owned": owned, "held": balance - owned}
 
     def _balance_and_owned(self, account_id: int, day: str) -> tuple[Decimal, Decimal]:
         balance = self.account_balance(account_id, day)
@@ -1144,7 +1152,8 @@ class ReportingService:
                 r["date"], r["txn_id"], r["ref"], r["type"], DOC_LABELS[DocType(r["type"])], r["counterparty"],
                 r["description"], r["notes"], category, amount, running, r["account_id"],
                 account.label, r["category_id"], r["other_account_id"], other_label,
-                from_e6(r["amount_base_e6"]), account.currency))
+                from_e6(r["amount_base_e6"]), account.currency,
+                from_e6(r["flow_e6"]) if r["flow_e6"] is not None else None))
         return rows
 
     def sidebar(self, as_of: date | str) -> tuple[Decimal, Decimal, list[Group]]:
