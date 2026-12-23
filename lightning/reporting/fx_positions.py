@@ -32,6 +32,8 @@ from lightning.fx import Rate, rate_for, spread_cost
 CENT = Decimal("0.01")
 SIX = Decimal("0.000001")
 FOREIGN_ACCOUNTS = (AccountType.CASH, AccountType.BANK, AccountType.BROKERAGE)
+# Property valuations use cash units too. Only cash accounts belong in the FX cost pool.
+_CASH_ACCOUNTS = "le.account_id IN (SELECT id FROM accounts WHERE account_type IN (?,?,?))"
 
 
 @dataclass
@@ -121,8 +123,8 @@ class FxPositions:
             "SELECT le.date,le.quantity_e6,le.amount_base_e6 FROM ledger_entries le "
             "JOIN transactions t ON t.id=le.transaction_id JOIN financial_assets a ON a.id=le.asset_id "
             "WHERE a.is_cash=1 AND a.currency=? AND le.owner_id IS NULL AND t.status='POSTED' "
-            "AND t.type NOT IN ('VAL','TRF') AND le.date<=? AND le.quantity_e6<>0 "
-            "ORDER BY le.date,t.id,le.line_no", (currency, end))
+            f"AND {_CASH_ACCOUNTS} AND t.type NOT IN ('VAL','TRF') AND le.date<=? AND le.quantity_e6<>0 "
+            "ORDER BY le.date,t.id,le.line_no", (currency, *FOREIGN_ACCOUNTS, end))
 
     @staticmethod
     def walk(rows, start: str, end: str, checkpoints: list[str] | None = None):
@@ -209,7 +211,8 @@ class FxPositions:
         """Foreign currencies you hold or ever held in cash, or have an account in."""
         rows = self.db.all(
             "SELECT DISTINCT a.currency FROM ledger_entries le JOIN financial_assets a ON a.id=le.asset_id "
-            "WHERE a.is_cash=1 AND a.currency<>? AND le.owner_id IS NULL ORDER BY a.currency", (self.base,))
+            f"WHERE a.is_cash=1 AND a.currency<>? AND le.owner_id IS NULL AND {_CASH_ACCOUNTS} "
+            "ORDER BY a.currency", (self.base, *FOREIGN_ACCOUNTS))
         held = {row["currency"] for row in rows}
         held |= {a.currency for a in self.accounts.list() if a.currency != self.base and a.account_type in FOREIGN_ACCOUNTS}
         return sorted(held)
