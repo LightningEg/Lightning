@@ -39,6 +39,8 @@ Measure first, change the one worst thing, measure again. Never read a service f
 | `/plan/reserves` | 61 | 145 | 25x the planning payments read | none |
 | `/todo` (was `/needs-you`) | 62 | 203 | 25x the planning payments read (255 ms with ten more years) | none |
 
+With four years of records (2,570 entries, processor ms before and after IT-1AA): Reserves 174 to 119 (sample year), Spending 154 to 91, all time 350 to 240, Money 176 to 143, Home 154 to 117, PC Overview 175 to 159. A `deep=True` cache on `ReportingService._spending` saved nothing: the copy costs what the read did.
+
 On the phone (`--phone`) Home is 213 queries, Money 302, Investments 185, Activity 210. These are measurements, not ideas: re-measure before acting.
 
 ## Report
