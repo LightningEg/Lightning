@@ -164,3 +164,15 @@ Also fixed: the title bar turned solid too late, so the header's text slid under
 over its limit now shows a dry Nilometer. Settings keep three groups and *Other*. Checked with scripts at 390 and 360
 wide and on the PC at 1440 and 1100: nothing cut off or overlapping, no section of a main page above three items, and 29
 click-through steps with the same figures as before. Still a drawing with sample figures; nothing in the app changed.
+
+### The direction turned down (2026-12-23)
+
+The owner's words on the redrawn mockup: "ugly, non artistic and not cohesive"; "we need to design how numbers appear
+(different colour or font or size) and how sections are divided"; "your illustrations are also far away, not everything
+needs to be a drawing, you can have charts and simple graphs". So the drawn scenes, the cartouche and the card made for
+each job are out; the page structure (431 a day first, one Spending page, three items then *Other*) was not objected to.
+
+[A small study](evidence/v2-numbers-and-sections.html) asks only those two things, on Home, Spending and Money at once,
+with no drawing in it: numbers as *Fading* (today's typeface, the last three digits step back), *Tall* (a narrow face,
+very large) or *By colour* (a slab face, coloured by what the money is); sections as *Bands*, *Lines* or *Cards*. In all
+nine, each page has one colour and one simple chart, and the line under every row is its bar. It waits for the owner's pick.
