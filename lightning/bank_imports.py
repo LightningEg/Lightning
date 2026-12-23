@@ -459,8 +459,10 @@ class BankImportService:
                     # Validation used temporary postings to check dependent rows;
                     # roll all of them back so this CSV remains completely unposted.
                     raise _ImportReviewRequired(errors)
-                if str(batch["file_name"]).startswith("SMS "):
-                    self._keep_typed_balances([int(row_id) for row_id in decisions])
+                # A statement's rows say so themselves, so an import recorded before this rule replays as it was saved.
+                keeps = (list(decisions) if str(batch["file_name"]).startswith("SMS ")
+                         else [row_id for row_id, decision in decisions.items() if decision.get("keeps_typed_balance")])
+                self._keep_typed_balances([int(row_id) for row_id in keeps])
                 if learned:  # IT-7Z1: next month's file from the same app resolves these names before review
                     self.remember_names(batch["account_id"], learned)
                 remaining = self.db.scalar(
@@ -473,7 +475,8 @@ class BankImportService:
         return self.summary(batch_id) | {"errors": errors, "ambiguous_reserves": ambiguous_reserves}
 
     def _keep_typed_balances(self, row_ids: list[int]) -> None:
-        """Bank SMS older than the balance the person typed for the account do not change it (owner, 2026-12-22)."""
+        """Payments older than the balance the person typed for the account do not change it (owner, 2026-12-22 for bank SMS,
+        2026-12-23 for statements)."""
         marks = ",".join("?" for _ in row_ids)
         saved = [int(row["transaction_id"]) for row in self.db.all(
             f"SELECT transaction_id FROM bank_import_rows WHERE id IN ({marks}) AND status='POSTED' "

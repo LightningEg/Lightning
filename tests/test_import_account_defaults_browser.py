@@ -1,4 +1,5 @@
-"""BT-7AG: selecting an institution updates Type once, while a later manual choice survives."""
+"""BT-7AG: selecting an institution sets a Type nobody chose. One the person chose, on a tile, in Type or when the
+account was saved, stays whatever the institution (owner, 2026-12-23, IV-12BD)."""
 from types import SimpleNamespace
 
 import pytest
@@ -48,6 +49,9 @@ def test_institution_switches_types_and_preserves_manual_override(c, account_pag
     assert page.locator("#opening-balance-section").is_hidden()
     institution = page.locator("#institution")
     institution.fill("  thndr  ")
+    assert page.locator("#account_type").input_value() == "DEPOSIT"
+    page.goto(origin + "/accounts/new")
+    institution.fill("  thndr  ")
     assert page.locator("#account_type").input_value() == "BROKERAGE"
     assert page.locator("#opening-balance-section").is_visible()
     institution.fill("cib")
@@ -57,8 +61,8 @@ def test_institution_switches_types_and_preserves_manual_override(c, account_pag
     assert page.locator("#account_type").input_value() == "DEPOSIT"
     institution.fill("")
     institution.fill("CIB")
-    assert page.locator("#account_type").input_value() == "BANK"
-    _type(page, "GAMEYA")
+    assert page.locator("#account_type").input_value() == "DEPOSIT"
+    page.goto(origin + "/accounts/new")
     institution.fill(c.institutions.match("thndr").arabic_name)
     assert page.locator("#account_type").input_value() == "BROKERAGE"
     institution.fill("Example unknown institution")
@@ -73,7 +77,7 @@ def test_edit_hydration_keeps_saved_specialized_account_type(c, account_page):
     page.locator("#institution").dispatch_event("change")
     assert page.locator("#account_type").input_value() == "DEPOSIT"
     page.locator("#institution").fill("thndr")
-    assert page.locator("#account_type").input_value() == "BROKERAGE"
+    assert page.locator("#account_type").input_value() == "DEPOSIT"
 
 
 def test_larger_register_page_can_select_and_edit_one_hundred_entries(c, setup, account_page):

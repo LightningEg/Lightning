@@ -24,8 +24,9 @@
 {% endblock %}
 {% block section_tabs %}{{ super() }}
 {# 3AY10 (r25 › Money › An account): Check against the bank first. Yes protects the history checked so far; Fix it
-   opens Adjust balance. Gone once this account is checked through today. #}
-{% if account and account.active and account.account_type.value in ('CASH','BANK') and account_balance is not none and checked_through != today_iso %}
+   opens Adjust balance. Gone once this account is checked through today, and on the
+   day its starting balance was typed (owner, 2026-12-23). #}
+{% if account and account.active and account.account_type.value in ('CASH','BANK') and account_balance is not none and checked_through != today_iso and balance_typed_on != today_iso %}
 {# IV-11AL3: one line with its two answers, not a card with a heading. #}
 {% set ask = ('Does {name} say {amount}?'|tr(locale, name=account.institution or account.name, amount='@@'))|e %}{% set says = account_balance|money ~ ('' if account.currency == base else ' ' ~ account.currency) %}
 <section class="fact-row bank-check" aria-label="{{ 'Check against the bank'|tr(locale) }}"><span class="fact-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/></svg></span>
@@ -102,7 +103,7 @@
 </div>{% endif %}
 {% if reg.period == 'custom' %}<p class="phone-note phone-reg-dates">{{ date_from }} {{ 'to'|tr(locale) }} {{ date_to }}</p>{% endif %}
 
-{% if account %}{{ find_block }}{% endif %}
+{% if account and not certificate_rows %}{{ find_block }}{% endif %}
 {# This period (D2, C08.3): the money in and out of what is shown, one quiet line, by the one cash-flow rule (the rows' own when
    a search, tag or category narrows them). The sign sits left of the figure in both languages. #}
 {% if reg.tiles and (not account or q or filter_tag or filter_category) %}<p class="phone-money-line" aria-label="{{ 'This period'|tr(locale) }}"><span>{{ 'In'|tr(locale) }} <b class="{{ 'is-in' if reg.money_in }}"><bdi class="fig">{{ reg.money_in|amount_role('total', reg.money_in != 0) }}</bdi></b></span><span class="phone-money-sep" aria-hidden="true">·</span><span>{{ 'Out'|tr(locale) }} <b><bdi class="fig">{{ reg.money_out|amount_role('total', reg.money_out != 0) }}</bdi></b></span></p>{% endif %}
@@ -122,10 +123,11 @@
     </div>
   </details>
 
+{% if certificate_rows %}{% include "partials/certificate_rows.html" %}{% else %}
 <section class="phone-list phone-reg-list" aria-label="{{ 'Transactions'|tr(locale) }}">
 {% from "phone/partials/txn.html" import txn_list with context %}
 {% if rows %}{{ txn_list(rows, show_account, not show_account, selecting, picked, base_url, keep_qs, reserve_suggestions=reserve_suggestions, day_net=True, sort_qs=reg.sort_qs) }}{% else %}{% if reg and reg.earlier %}<div class="phone-rows"><a class="phone-row" href="{{ reg.earlier.href }}"><span>{{ 'Last month'|tr(locale) }}<small>{{ reg.earlier.month }}</small></span><b>{{ 'In {a} · out {b}'|tr(locale, a=reg.earlier['in']|amount_role('total'), b=reg.earlier.out|amount_role('total')) }}</b></a></div>{% endif %}<p class="empty">{{ 'Nothing matches.' if q or month or chosen_kind or preset or date_from or filter_tag or filter_category else 'No transactions yet.' }}</p>{% endif %}
-</section>
+</section>{% endif %}
 {% if selecting %}{# C08.5: the bar replaces the tab bar with the count, Change category and Delete. #}
 {% from "partials/macros.html" import category_options %}
 <form id="phone-bulk" class="phone-select-bar" method="post" action="/transactions/bulk-category">

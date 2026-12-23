@@ -197,8 +197,8 @@ def _budget_feedback_text(c, txn) -> str:
                 parent = c.categories.get(parent).parent_id
         label = budget_line.name if shown is budget_line else f"inside {shown.name}"
         if shown.remaining is None:
-            state = "no covering limit"
-        elif shown.remaining < 0:
+            continue  # nothing planned for it: "Saved." says enough (owner, 2026-12-23)
+        if shown.remaining < 0:
             state = f"{fmt_amount(-shown.remaining)} over this month"
         else:
             state = f"{fmt_amount(shown.remaining)} left this month"
@@ -211,7 +211,7 @@ def _budget_feedback_text(c, txn) -> str:
         phrase = ("Monthly plan: {amt} left across all categories." if left >= ZERO
                   else "Monthly plan: {amt} over across all categories.")
         balance = translate(phrase, c.settings.get("locale") or "en", amt=fmt_amount(abs(left)))
-        return f"{feedback} {balance}"
+        return f"{feedback} {balance}".strip()
     return feedback
 
 
@@ -604,6 +604,13 @@ def page(request: Request, account_id: int | None, entry: dict | None = None, ed
     base_url = base_url_for(account_id)
     reserve_rows = [row.txn_id for row in rows if row.type == DocType.OUT]
     reserve_suggestions = c.reserves.suggested_reserves_for_transactions(reserve_rows)
+    certificate_rows = []
+    if account and account.account_type.value == "DEPOSIT" and not total_rows and not (
+            q or month or preset or kind or filter_tag or filter_category):
+        certificate_rows = [{"name": cert.terms.name, "maturity": cert.terms.maturity_date,
+                             "next": c.deposits.next_payment(cert, today()),
+                             "href": f"/investments/holding/{cert.terms.asset_id}?account={account.id}"}
+                            for cert in c.deposits.list_certificates(account.id)]
     return render(
         request, "register.html", status_code=status_code,
         account=account,
@@ -618,6 +625,7 @@ def page(request: Request, account_id: int | None, entry: dict | None = None, ed
         broker=c.accounts.broker_of(account) if account and account.account_type == AccountType.BROKERAGE else None,
         today=fmt_date(today()),
         account_balance=c.reporting.account_balance(account.id, today()) if account else None,
+        balance_typed_on=c.transactions.balance_typed_on(account.id) if account else None,
         balance_trend=visuals.account_balance_trend(c, account.id, today())
             if account and account.account_type in (AccountType.CASH, AccountType.BANK) and not q else None,
         asset=_asset_view(c, account),
@@ -629,6 +637,7 @@ def page(request: Request, account_id: int | None, entry: dict | None = None, ed
         held_total=held_total, month_flows=month_flows,
         account_held_value=account_held_value, account_asset_breakdown=account_asset_breakdown,
         holdings=holdings,
+        certificate_rows=certificate_rows,
         composition=account_composition(account_asset_breakdown, account_value, account_owned_value, account_held_value) if account_asset_breakdown else None,
         can_invest=can_invest, trade_choices=trade_choices,
         move_targets=[a for a in c.accounts.list(active_only=True)

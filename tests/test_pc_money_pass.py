@@ -51,12 +51,13 @@ def test_a_note_shows_whole_under_the_payee(pc):
 
 
 def test_chart_months_read_as_words(pc):
-    """P4 (owner, 2026-12-05): "Oct 2026", then "Nov", "Dec"; never month numbers."""
+    """P4 (owner, 2026-12-05): "Oct 2026", then "Nov", "Dec"; never month numbers. The year sits under its month
+    (owner, 2026-12-23), so the labels never overlap in a narrow window."""
     c, client = pc
     acct = next(a for a in c.accounts.list() if a.name == "CIB Payroll")
     html = client.get(f"/accounts/{acct.id}").text
     axis = html[html.index('class="chart-x"'):][:1500]
-    assert re.search(r'%">(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) 20\d\d<', axis)
+    assert re.search(r'%">(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)<small class="chart-year">20\d\d<', axis)
     assert not re.search(r'%">\d\d<', axis)
 
 

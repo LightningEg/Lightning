@@ -125,7 +125,7 @@
 
 {# IV-11AL3: the entry form shows once Add a trade is pressed (:target), or when an entry comes back refused. #}{% if not asset %}<div id="add-trade" class="open-on-target{{ ' is-open' if investment_error_field or error }}">{% include "partials/investment_entry.html" %}</div>{% endif %}
 
-{% if holdings %}
+{% if holdings and not certificate_rows %}
 <div class="card holdings-strip">
   <div class="strip-head"><b>{{ 'Holdings'|tr(locale) }}</b><a class="small" href="/investments">{{ 'All investments'|tr(locale) }}</a></div>
   <div class="chips">
@@ -142,6 +142,7 @@
 
 {% if balance_trend and not balance_trend.too_short %}{% from "partials/charts.html" import trend %}{# owner, 2026-11-29: a deep page shows a visual: where this account's money has been #}
 <section class="card account-trend" aria-labelledby="account-trend-h"><h2 id="account-trend-h">{{ 'Balance over time'|tr(locale) }}</h2>{{ trend(balance_trend, 'Balance over time'|tr(locale), 'Plan', 110) }}</section>{% endif %}
+{% if certificate_rows %}{% include "partials/certificate_rows.html" %}{% else %}
 {% if account %}<div class="register-intro section-head"><div><h2>{{ ('Money in and out'|tr(locale)) if asset else ('Transactions'|tr(locale)) }}</h2></div></div>{% endif %}
 <div class="toolbar register-filters">
   <form method="get" class="toolbar-filters" data-auto-filter>
@@ -255,7 +256,7 @@
 </div>
 {% include "partials/register_page_size.html" %}
 {% if total_pages > 1 %}<nav class="register-pagination" aria-label="Transaction pages"><span class="muted small">Showing {{ (page_number-1)*page_size+1 }}–{{ [page_number*page_size,total_rows]|min }} of {{ total_rows }}</span>{% if page_number > 1 %}<a class="btn small" href="{{ base_url }}?{{ page_base_qs ~ '&' if page_base_qs else '' }}page={{ page_number-1 }}">{{ 'Previous'|tr(locale) }}</a>{% endif %}{% if page_number < total_pages %}<a class="btn small" href="{{ base_url }}?{{ page_base_qs ~ '&' if page_base_qs else '' }}page={{ page_number+1 }}">{{ 'Next'|tr(locale) }}</a>{% endif %}</nav>{% endif %}
-
+{% endif %}
 <div id="transaction-context-menu" class="context-menu" role="menu" hidden>
   <button type="button" role="menuitem" data-context-save hidden>{{ 'Save'|tr(locale) }}</button>
   <button type="button" role="menuitem" data-context-edit>{{ 'Edit'|tr(locale) }}</button>
