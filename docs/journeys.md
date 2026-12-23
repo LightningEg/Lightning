@@ -16,16 +16,16 @@ Alternatives: transfer (`TRF`), conversion (`CNV`, executed rate, optional fee),
 
 ## WF-2 Import a bank file
 
-1. Upload CSV for an account (`/accounts/{id}/import`), map columns (`.../import/map`).
+1. Upload the bank's file (CSV, Excel or CIB text PDF) for an account (`/accounts/{id}/import`), map columns (`.../import/map`).
 2. Rows are staged; rules and counterparty matching suggest categories; duplicates detected.
 3. User reviews the batch (`.../import/{batch_id}`); only then rows post through `TransactionService`.
 4. An import can be undone as a batch (`/import/{batch_id}/undo` in workbench).
 
-SMS (phone): parser reads CIB/NBE-style messages, unknown wording is flagged *Check this*, staged into the same review. Nothing posts unreviewed.
+SMS (phone): messages from supported bank and wallet senders are read into the same review; unknown wording is flagged *Check this*. Payments Lightning is sure about save by themselves (**⋯ → Save by itself** changes that, **Saved for you** undoes them); the rest wait in **From SMS**.
 
 ## WF-3 Month-end valuation
 
-On unlock/start, due checkpoints value holdings at the latest price/rate and post only the **change** as a zero-quantity `VAL` journal. A missing price or rate stays pending in *Needs you*.
+On unlock/start, due checkpoints value holdings at the latest price/rate and post only the **change** as a zero-quantity `VAL` journal. A missing price or rate stays pending in *To do*.
 
 ## WF-4 Plan versus real money
 
@@ -53,4 +53,4 @@ Phone is *home*; other devices pair (discover nearby home → pick matching numb
 
 ## WF-7 Restore a backup
 
-Choose a backup of the same named profile → password → private candidate migrated → hash manifest → promotion P0–P5 under lock. If a restore stops partway (power cut, crash), unlock says so and links to **Repair an interrupted restore**: one password, and Lightning undoes a restore that had not changed the profile yet or finishes one that had started. If neither is certain the profile stays locked, every file is kept, and **Restore needs checking** puts back the copy from before. Status: built; the reboot drill on an ordinary PC is with the owner's checks (#579).
+Choose a backup of the same named profile → password → private candidate migrated → hash manifest → promotion P0–P5 under lock. If a restore stops partway (power cut, crash), unlock says so and links to **Repair an interrupted restore**: one password, and Lightning undoes a restore that had not changed the profile yet or finishes one that had started. If neither is certain the profile stays locked, every file is kept, and **Restore needs checking** puts back the copy from before. Status: built; the owner waived the reboot drill on an ordinary PC (2026-11-22), so it has not been run there.

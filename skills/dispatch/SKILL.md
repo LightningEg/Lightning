@@ -21,7 +21,7 @@ The plan is the GitHub issues. One issue is one pull request of work. Any actor 
 
 1. `python tools/board.py` and take only what it lists under *Ready* and not marked `taken`.
 2. Claim it by opening a **draft pull request** whose body says `Closes #n`, from branch `who/short-name`. That is the claim; an AI session does not assign itself (sessions share the owner's account). A person comments `/take`.
-3. Work per AGENTS.md section 3 and skill `ship-pr`. One issue, one pull request; a second finding is a new issue, not a wider diff.
+3. Work per AGENTS.md section 3 and skill `ship-pr`. One issue, one pull request; a second finding is a line in `issues/INBOX.md`, not a wider diff.
 4. Hand off with one comment on the issue, the same for people and AIs: **Done** (PR links) · **Left** · **Next**. Mark the pull request ready; merging closes the issue.
 5. A stale claim is released by the dispatcher: it comments on the pull request, and closes it if nobody answers in a day.
 

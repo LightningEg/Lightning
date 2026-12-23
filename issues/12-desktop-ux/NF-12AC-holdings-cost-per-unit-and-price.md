@@ -9,6 +9,8 @@ created: 2026-11-12
 by: owner
 ---
 
+**PC built (code read 2026-12-23):** `investments/index.html` shows *Avg cost* and *Price now*. Left: the phone's holdings list and the two-lot test.
+
 ## Report
 Owner, 2026-11-12: the holdings table (Investments) shows Cost, Value, Total gain and Total return only. It needs the cost per unit (the weighted average of what was paid) and the current price per unit beside them, for stocks and funds.
 

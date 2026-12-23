@@ -5,7 +5,7 @@ description: Check that Lightning's Arabic screens are fully Arabic, correctly r
 
 # Arabic check
 
-Tool-neutral. Arabic is not a translation layer on top of English: it is Egyptian, written for a salaried person in Egypt (guideline `guideline/brand-voice.md`, A14 and B10). The website keeps English screenshots
+Tool-neutral. Arabic is not a translation layer on top of English: it is Egyptian, written for a salaried person in Egypt (guideline `guideline/brand-voice.md` and A14). The website keeps English screenshots
 (a decision recorded in the hand-off), so website Arabic pages describe the app without Arabic screenshots.
 
 ## How it works (read once)
@@ -13,7 +13,7 @@ Tool-neutral. Arabic is not a translation layer on top of English: it is Egyptia
 - The profile's `locale` setting is `en` or `ar` (`SettingsStore`, key `locale`). `lightning/ui/web.py` reads it per request and renders the page in that locale.
 - Text is translated at render time by `translate(text, locale)` and `localize_html(page)` in `lightning/ui/i18n.py`. The dictionaries are keyed by the **exact English string**:
   `lightning/ui/i18n.py` (page text) and `lightning/ui/i18n_system.py` (system messages, `{a}`/`{cur}`/`{n}` placeholders). A missing key shows English.
-- Visible digits and separators in Arabic text are Arabic-Indic (٠١٢٣); inputs, identifiers, codes and dates inside inputs stay Western. Dates are `yyyy-mm-dd` and must not be reordered by right-to-left text.
+- Visible digits and separators in Arabic text are Arabic-Indic (٠١٢٣); inputs, identifiers, codes and dates inside inputs stay Western. Dates on a screen read as guideline A06.1 says, with Egyptian month names (النهارده، ٨ نوفمبر); fields, files and exports keep `yyyy-mm-dd`, which right-to-left text must not reorder.
 - Layout mirrors through `lightning/ui/static/style.rtl.css`, `phone.rtl.css`, `profiles.rtl.css`.
 
 ## Token rules
@@ -32,13 +32,13 @@ Let the tests find untranslated strings; do not read the dictionaries (they are 
    short, calm, concrete, no exclamation marks, "you" as the second person, whole numbers and EGP as the guideline says. Keep placeholders identical (`{a}`, `{cur}`, `{n}`). Grep the key first to avoid a duplicate.
    For a singular and a plural English string (for example "Held {n} day" and "Held {n} days") add both.
 4. **Check by eye** (one screenshot per screen at 1280 and 390 wide, only for changed pages): text aligns right; icons that point (back, forward, chevrons) mirror; tables read right to left; numbers keep their sign next to them;
-   dates read as `yyyy-mm-dd` left to right (wrap them in a bidi-isolating element if they scramble); nothing overflows sideways; no half-English labels; charts keep their labels in Arabic.
+   dates read as the rule above says, and a `yyyy-mm-dd` one stays left to right (wrap it in a bidi-isolating element if it scrambles); nothing overflows sideways; no half-English labels; charts keep their labels in Arabic.
 5. **Voice.** Read `guideline/brand-voice.md` once, and keep to its words list: the same term for the same thing everywhere (use the glossary `ai/GLOSSARY.md` names). No literal word-by-word translations.
 6. **Tests and merge.** Re-run step 1, then the changed-area tests and Mohab. Add a test only for logic (a new plural, a new pattern); strings are covered by the no-English test. One branch (`claude/arabic-<what>`), release-note trailer, merge.
 
 ## Report
 
-**Where findings go.** Read `issues/README.md` once. Fix a small finding now (branch, test, release-note trailer) and file **no** item. File anything bigger as one item in
+**Where findings go.** Read `issues/README.md` once. Fix a small finding now (branch, test, release-note trailer) and file **no** item. Anything bigger is one line in `issues/INBOX.md`; wrong money, lost data, or work that starts now gets one item in
 the big picture it belongs to, `issues/<n>-<name>/<TAG>-<code>-<what>.md` (code from `python tools/issues.py next <n>`; this skill's name in `skills`, your model in `by`, `app_version`
 from `pyproject.toml`, `commit` from `git rev-parse --short HEAD`), then run `python tools/issues.py`. Finishing an item means deleting its file in the same commit and adding its code to the milestone's `done:`. Never leave a finding only in chat.
 
