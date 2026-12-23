@@ -9,6 +9,7 @@
 {% macro txn_list(rows, show_account=False, show_balance=False, selecting=False, picked='', base_url='', keep_qs='', limit=0, with_account=True, reserve_suggestions={}, day_net=False, sort_qs='', day_in_note=False) %}
 {% set rows = rows|group_value_updates %}
 {% set nets = day_nets(rows, show_account) if day_net else {} %}
+{% if day_net and edge_nets %}{% set nets = dict(nets, **edge_nets) %}{% endif %}
 {% set ns = namespace(day='', shown=0) %}
 {% for r in rows if not (show_account and r.type == 'TRF' and r.amount > 0) %}
   {% if not limit or ns.shown < limit %}

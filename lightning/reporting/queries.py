@@ -254,19 +254,18 @@ class ReportQueries:
         return {int(row["account_id"]): int(row["quantity_e6"] or 0)
                 for row in self.db.all(sql, tuple(params))}
 
-    def category_totals_for(self, txn_ids: list[int]) -> list[dict]:
-        """The same totals as category_totals, for the given transactions instead of a date range."""
+    def category_totals_for(self, txn_ids: list[int], account_id: int | None = None) -> list[dict]:
+        """Category totals for the selected transactions, restricted to this account on its register."""
         rows: list[dict] = []
-        for at in range(0, len(txn_ids), 500):  # SQLite allows a limited number of parameters
+        scope = " AND le.account_id = ?" if account_id is not None else ""
+        for at in range(0, len(txn_ids), 500):
             chunk = txn_ids[at:at + 500]
+            params = chunk if account_id is None else [*chunk, account_id]
             rows += [dict(r) for r in self.db.all(
                 f"SELECT le.category_id, le.effect, SUM(le.amount_base_e6) AS total"
                 f" FROM ledger_entries le {POSTED}"
-                f" WHERE le.transaction_id IN ({','.join('?' * len(chunk))}) AND le.category_id IS NOT NULL"
-                f" AND le.effect IN ('INFLOW','OUTFLOW')"
-                " AND COALESCE(le.category_id,0) NOT IN (SELECT id FROM categories WHERE code='EXP.SYSTEM.CUSTODY')"
-                " AND le.owner_id IS NULL"
-                " GROUP BY le.category_id, le.effect", tuple(chunk))]
+                f" WHERE le.transaction_id IN ({','.join('?' * len(chunk))}) AND {CATEGORISED}{scope}"
+                " GROUP BY le.category_id, le.effect", tuple(params))]
         return rows
 
     def account_category_totals_for(self, txn_ids: list[int]) -> list[dict]:
@@ -357,6 +356,13 @@ class ReportQueries:
     # One register row per transaction, account and date, oldest first. The account breaks ties so
     # the two rows of a transfer keep one order, and a page boundary never repeats or skips one.
     _STATEMENT_GROUP = " GROUP BY le.date,le.account_id,t.id ORDER BY le.date, t.id, le.account_id"
+
+    def statement_day_flows(self, account_id: int | None, day: str):
+        """Read only row keys and owned flow when a day can extend past the page."""
+        where, params = self._statement_filter(account_id, day, day, one_transfer_row=True)
+        return self.db.all(
+            f"SELECT t.id, SUM(CASE WHEN {CATEGORISED} THEN le.amount_base_e6 END) AS flow_e6 "
+            f"FROM ledger_entries le {POSTED} WHERE {where} GROUP BY le.account_id, t.id", tuple(params))
 
     def statement_lines(self, account_id: int | None, date_from: str, date_to: str,
                         limit: int = -1, offset: int = 0, one_transfer_row: bool = False) -> list[dict]:

@@ -87,3 +87,34 @@ def test_foreign_account_ownership_matches_native_balance(c, fresh):
             page = client.get(f"/accounts/{bank.id}")
             text = visible_text(page.text)
             assert "10,000 USD" in text and "8,000 USD" in text and "2,000 USD" in text
+
+
+def test_phone_daily_net_stays_whole_across_pages_and_search(c):
+    from test_phone_capture import _phone
+
+    bank = c.account_flows.open_account("Bank", "BANK", "2026-12-01", "10000")
+    food = c.categories.get_by_code("EXP.PERSONAL.FOOD").id
+    for _ in range(52):
+        c.transactions.record_outflow("2026-12-31", bank.id, "1", food, counterparty="Lunch")
+    c.transactions.record_outflow("2026-12-31", bank.id, "8", food, counterparty="Dinner")
+    with _phone(c) as client:
+        for query, expected in [("", "−60"), ("Lunch", "−52")]:
+            for number in (1, 2):
+                page = client.get(f"/accounts/{bank.id}", params={"q": query, "page": number, "page_size": 50})
+                assert page.status_code == 200
+                net = page.text.split('class="phone-day-net">')[1].split("</span>")[0]
+                assert net == expected
+
+
+def test_conversion_fee_belongs_only_to_sending_account_in_search(c):
+    day = "2026-12-31"
+    CurrencyRegistry(c.db).register("USD")
+    c.fx.save("USD", day, "50")
+    bank = c.account_flows.open_account("Bank", "BANK", day, "10000")
+    usd = c.account_flows.open_account("Dollars", "BANK", day, "0", currency="USD")
+    c.transactions.record_conversion(day, bank.id, usd.id, "500", "10", fee="5", notes="ExchangeDesk")
+    with TestClient(create_app(c)) as client:
+        for path, fee in [(f"/accounts/{bank.id}", 5), (f"/accounts/{usd.id}", 0), ("/transactions", 5)]:
+            page = client.get(path, params={"q": "ExchangeDesk"})
+            assert page.status_code == 200 and page.context["rows"]
+            assert page.context["matched_flows"] == (0, fee)

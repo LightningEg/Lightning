@@ -526,7 +526,7 @@ def page(request: Request, account_id: int | None, entry: dict | None = None, ed
         rows, total_rows, page_number, ids = c.reporting.register_search_page(
             account_id, date_from, date_to, matched_ids, _int(qp.get("page")) or 1, page_size, show_val)
         replace_ids = ids
-        matched_flows = c.reporting.money_in_out(set(ids))
+        matched_flows = c.reporting.money_in_out(set(ids), account_id)
         if page_size < total_rows <= 2000:
             matching_ids = ids
     else:  # a search, category or kind filter, or value updates folded: filter in Python; balances stay per row
@@ -540,7 +540,7 @@ def page(request: Request, account_id: int | None, entry: dict | None = None, ed
         replace_ids = list(dict.fromkeys(row.txn_id for row in all_rows))
         total_rows = len(all_rows)
         if matched_ids is not None:  # the totals cover exactly the rows counted
-            matched_flows = c.reporting.money_in_out({row.txn_id for row in all_rows})
+            matched_flows = c.reporting.money_in_out(set(replace_ids), account_id)
         if matched_ids is not None and page_size < total_rows <= 2000:
             # a transfer shows once per account here; one id each, so "Select all N" counts transactions
             matching_ids = list(dict.fromkeys(row.txn_id for row in all_rows))
