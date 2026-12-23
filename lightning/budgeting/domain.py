@@ -49,6 +49,7 @@ class BudgetLine:
     income_percent: Decimal | None = None
     from_loans: bool = False  # planned amount = loan payments scheduled this month (no rule set)
     from_bills: bool = False  # planned amount includes bills and subscriptions scheduled this month
+    outside: bool = False  # outside the budget: its spending is the section's one_off, never its actual
 
     @property
     def remaining(self) -> Decimal | None:
@@ -80,7 +81,7 @@ class BudgetSection:
 
     @property
     def actual(self) -> Decimal:
-        return sum((g.actual for g in self.groups), ZERO)
+        return sum((g.actual for g in self.groups if not g.outside), ZERO)
 
     @property
     def planned_actual(self) -> Decimal:
@@ -163,6 +164,18 @@ def over_plan_total(overs: list[Decimal]) -> Decimal:
 def spent_outside(total: Decimal, by_category: list[Decimal]) -> Decimal:
     """Spending the listed categories leave out: the total less what they spent (a category under zero counts nothing)."""
     return total - sum((value for value in by_category if value > 0), ZERO)
+
+
+def spent_alone(spent: dict[int, Decimal], parents: dict[int, int | None]) -> dict[int, Decimal]:
+    """Each listed category's spending without the listed categories under it, so a chart counts each pound once."""
+    alone = dict(spent)
+    for category_id, amount in spent.items():
+        above = parents.get(category_id)
+        while above is not None and above not in alone:
+            above = parents.get(above)
+        if above is not None:
+            alone[above] -= amount
+    return alone
 
 
 @dataclass(frozen=True)

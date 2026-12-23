@@ -180,3 +180,38 @@ def test_recurring_figures_lead_to_the_list_below_them(sample):
     for anchor in re.findall(r'href="#(recurring-[a-z]+)"', page):
         assert f'id="{anchor}"' in page, anchor
     assert 'href="#recurring-list"' in page
+
+
+# ── what a crawl of every page and form found (2026-12-22) ─────────────────────────────────────────────────
+@pytest.mark.parametrize("address", ["/transactions?month=abc&date_from=x&date_to=y", "/transactions?month=1.5&preset=nope",
+                                     "/transactions?month=2026-13&preset=custom"])
+def test_a_month_that_is_no_month_opens_the_phones_register(c, setup, address):
+    """Something else in the address skipped the month's own check, and the stepper failed counting from it."""
+    from lightning.ui.phone.router import mount_phone
+    inner = create_app(c)
+    mount_phone(inner)
+
+    async def phone(scope, receive, send):
+        if scope["type"] == "http":
+            scope.setdefault("state", {})["phone"] = True
+        await inner(scope, receive, send)
+    with TestClient(phone, follow_redirects=False) as client:
+        page = client.get(address)
+    assert page.status_code == 200 and ("Use the month format" in page.text or "is not a valid month" in page.text)
+
+
+def test_checking_an_account_on_the_first_day_there_is(sample):
+    c, client = sample
+    account = c.accounts.list()[0].id
+    assert client.get(f"/accounts/{account}/reconcile?date=0001-01-01&balance=5").status_code == 200
+
+
+def test_a_name_with_a_hidden_character_still_makes_the_import_workbook(c, setup):
+    """Excel refuses control characters, so one pasted into a category's name stopped the template for good."""
+    from io import BytesIO
+    from openpyxl import load_workbook
+    from lightning.workflows.starter_workbook import starter_workbook
+
+    c.categories.create(c.categories.get_by_code("EXP.PERSONAL.FOOD").id, "Bak\x0bery")
+    names = {row[0].value for row in load_workbook(BytesIO(starter_workbook(c)))["Lists"]["E1:E200"]}
+    assert "Bakery" in names

@@ -5,9 +5,11 @@ from dataclasses import replace
 import shutil
 from decimal import Decimal
 
+
 import pytest
 
 from lightning.core.dates import today
+from lightning.core.errors import ValidationError
 from lightning.database import migrator
 from lightning.database.connection import Database
 from lightning.ui.web import create_app
@@ -377,6 +379,25 @@ def test_move_room_covers_this_month_or_changes_the_usual_plan(c, setup, only_th
     assert after[MONTH][2] == before[MONTH][2] and after[NEXT][2] == before[NEXT][2]  # the total plan is unchanged
     c.undo.replay()
     assert _plans(c, food, transport) == before  # undo restores both months
+
+
+def test_a_usual_move_leaves_a_limit_for_this_month_only_out_of_the_later_months(c, setup):
+    """December alone gave Food 1,000 more; moving 500 out of Food for good put that extra in every later month."""
+    from tests.test_budget_exclusions_ui import client_for
+    food, transport = _salaried(c, setup)
+    view = c.schedules.view
+    c.budgets.move_room(MONTH, food, transport, "1000", True, schedule=view())
+    before = _plans(c, food, transport)
+    page = visible_text(client_for(c, False, "en").get(f"/budget/move?month={MONTH}&to={transport}&from={food}&amount=500").text)
+    assert "Every month from January 2027 · Transportation 3,500 · Food & groceries 4,500" in page
+    c.budgets.move_room(MONTH, transport, food, "500", schedule=view())
+    after = _plans(c, food, transport)
+    assert after[MONTH] == (Decimal("5500"), Decimal("2500"), before[MONTH][2])
+    assert after[NEXT] == (Decimal("4500"), Decimal("3500"), before[NEXT][2])
+    c.budgets.move_room(MONTH, transport, food, "500", schedule=view())  # its new usual limit is this month's own one
+    assert _plans(c, food, transport)[NEXT] == (Decimal("4000"), Decimal("4000"), before[NEXT][2])
+    with pytest.raises(ValidationError, match="usually plans only 4,000 a month"):
+        c.budgets.move_room(MONTH, transport, food, "4500", schedule=view())
 
 
 @pytest.mark.parametrize("phone", [False, True])

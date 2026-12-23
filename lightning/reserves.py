@@ -381,9 +381,10 @@ class CashReserveService:
         with self.db.transaction():
             return self._set_expense_link(reserve_id, transaction_id, amount)
 
-    def _set_expense_link(self, reserve_id: int, transaction_id: int, amount):
+    def _set_expense_link(self, reserve_id: int, transaction_id: int, amount, again: bool = False):
+        """``again``: a link the expense already had, so the reserve it completed takes it back and starts no new cycle."""
         reserve = self.get(reserve_id)
-        if reserve["status"] != "ACTIVE":
+        if reserve["status"] != "ACTIVE" and not again:
             raise ValidationError("Choose one of your goals.")
         value = self._money(amount, "amount")
         if value <= ZERO:
@@ -429,7 +430,7 @@ class CashReserveService:
             "SELECT COALESCE(SUM(l.amount_e6),0) FROM reserve_spending l WHERE l.reserve_id=?",
             (reserve_id,),
         ) or 0)
-        if reserve["recurrence"] != "NONE" and total_spent >= int(reserve["target_e6"]):
+        if reserve["recurrence"] != "NONE" and reserve["status"] == "ACTIVE" and total_spent >= int(reserve["target_e6"]):
             next_due = self._next_due(reserve)
             if next_due:
                 self.db.execute("UPDATE cash_reserves SET status='COMPLETE',updated_at=? WHERE id=?",
@@ -564,10 +565,12 @@ class CashReserveService:
             "ORDER BY r.name COLLATE NOCASE", (refund_id,))]
 
     def carry_links(self, before: list[dict], transaction_id: int) -> str:
-        """After an expense was edited (the edit clears its reserve links), put back each link that still fits and say
-        which ones no longer do (7R, owner 2026-11-02). A link still fits while the transaction is a posted expense
-        and the reserve still holds enough assigned cash; its amount follows the expense if that fell. Returns a
-        sentence for the Save message, or an empty text when every link was kept."""
+        """After an expense was edited (a new amount clears its reserve links), put back each link that still fits and
+        say which ones no longer do (7R, owner 2026-11-02). A link still fits while the transaction is a posted expense
+        and the reserve still holds enough assigned cash; its amount follows the expense if that fell. A reserve this
+        expense completed keeps it too. Returns a sentence for the Save message, or an empty text when every link was
+        kept."""
+        kept = {link["reserve_id"]: link["amount"] for link in self.links_for_transaction(transaction_id)}
         total = from_e6(int(self.db.scalar(
             "SELECT COALESCE(SUM(ABS(le.amount_base_e6)),0) FROM ledger_entries le "
             "JOIN financial_assets a ON a.id=le.asset_id WHERE le.transaction_id=? AND a.is_cash=1 "
@@ -575,10 +578,14 @@ class CashReserveService:
         dropped = []
         for link in before:
             amount = min(link["amount"], total)
+            others = sum((value for reserve_id, value in kept.items() if reserve_id != link["reserve_id"]), ZERO)
+            if link["reserve_id"] in kept and kept[link["reserve_id"]] == min(amount, total - others):
+                continue  # kept by the save itself, at what the expense still leaves for it
             try:
                 if amount <= ZERO:
                     raise ValidationError("No expense amount.")
-                self.set_expense_link(link["reserve_id"], transaction_id, amount)
+                with self.db.transaction():
+                    self._set_expense_link(link["reserve_id"], transaction_id, amount, again=True)
                 if link.get("planned_item_id") is not None:
                     self.db.execute("UPDATE reserve_transaction_links SET planned_item_id=? "
                                     "WHERE reserve_id=? AND transaction_id=?",

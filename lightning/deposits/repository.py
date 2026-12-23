@@ -149,13 +149,16 @@ class DepositRepository:
 
     @request_cached(deep=True)
     def list_certificates(self, account_id: int | None = None) -> list[Certificate]:
+        """One portfolio's certificates, or all of them. One whose purchase was deleted is not a certificate (it was
+        listed as redeemed); restoring the purchase brings it back."""
         rows = self.db.all(
             "SELECT cd.*,COALESCE((SELECT SUM(le.quantity_e6) FROM ledger_entries le "
             "JOIN transactions t ON t.id=le.transaction_id WHERE t.status='POSTED' AND le.owner_id IS NULL "
             "AND le.account_id=cd.account_id AND le.asset_id=cd.asset_id),0) AS units_e6,"
             "EXISTS(SELECT 1 FROM cd_redemptions r JOIN transactions rt ON rt.id=r.transaction_id "
             "WHERE rt.status='POSTED' AND r.certificate_id=cd.id) AS redeemed "
-            "FROM cd_certificates cd " + ("WHERE cd.account_id=? " if account_id is not None else "")
+            "FROM cd_certificates cd JOIN transactions p ON p.id=cd.purchase_transaction_id AND p.status='POSTED' "
+            + ("WHERE cd.account_id=? " if account_id is not None else "")
             + "ORDER BY cd.maturity_date,cd.id", (account_id,) if account_id is not None else (),
         )
         return [self._certificate(row) for row in rows]
@@ -184,6 +187,11 @@ class DepositRepository:
             "INSERT INTO cd_rate_changes(certificate_id,effective_date,annual_rate) VALUES (?,?,?) "
             "ON CONFLICT(certificate_id,effective_date) DO UPDATE SET annual_rate=excluded.annual_rate,"
             "updated_at=CURRENT_TIMESTAMP", (certificate_id, effective_date, str(annual_rate)))
+
+    def expect_receipt(self, certificate_id: int, event_date: str, amount: Decimal) -> None:
+        """The payout already matched on this date is now expected to pay this much."""
+        self.db.execute("UPDATE cd_interest_receipt_events SET expected_amount_e6=? WHERE certificate_id=? AND event_date=?",
+                        (to_e6(amount), certificate_id, event_date))
 
     def record_redemption(self, transaction_id: int, certificate_id: int, destination_account_id: int) -> None:
         # A voided redemption no longer redeems; the new one replaces its row, so restoring the old one is a

@@ -207,3 +207,19 @@ def test_each_existing_entry_answers_one_duplicate_row_with_its_own_reference(c)
     made = si.confirm(c, workbook([acct("Salary account")], [], rows))
     again = si.prepare(c, workbook([acct("Salary account")], [], rows))
     assert sorted(r.ref for r in again.entries) == sorted(r.ref for r in made.entries) and len({r.ref for r in again.entries}) == 2
+
+
+def test_a_file_saved_by_excel_reads_as_typed(c):
+    """Excel stores a typed date as a day number and -45.1 as -45.100000000000001; every such row was refused."""
+    from datetime import date
+    from zipfile import ZipFile
+    data = workbook([acct("Salary account", bal=5000.5, day=date(2026, 1, 1))], (),
+                    [entry(date(2026, 1, 5), "Salary account", "Food & groceries", "Corner shop", -45.1)])
+    saved = BytesIO()
+    with ZipFile(BytesIO(data)) as source, ZipFile(saved, "w") as target:
+        for name in source.namelist():
+            target.writestr(name, source.read(name).replace(b"<v>-45.1</v>", b"<v>-45.100000000000001</v>"))
+    preview = si.prepare(c, saved.getvalue())
+    assert not preview.problems
+    assert (preview.accounts[0].date, preview.accounts[0].balance) == ("2026-01-01", D("5000.5"))
+    assert (preview.entries[0].date, preview.entries[0].amount) == ("2026-01-05", D("-45.1"))
