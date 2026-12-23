@@ -13,7 +13,7 @@ None.
 
 ## Next
 
-- **V2 look (12-23):** the owner turned down the illustrated mockup: no drawings, not cohesive. A study of how numbers look and how sections are divided waits for their pick. Build nothing yet. **Read:** `issues/11-phone-ux/r66-v2-look/report.md` › The direction turned down.
+- **V2 look (12-23):** the owner turned down the illustrated mockup: no drawings, not cohesive. Picked in a study: numbers in Manrope, large; sections as sheets with a coloured inside edge. Which edge (rim, layers, glow) waits for their pick. Build nothing yet. **Read:** `issues/11-phone-ux/r66-v2-look/report.md` › The direction turned down.
 
 - **Plan cut (owner, 11-11):** 29 parked, 3H and 9A dropped; findings go to `issues/INBOX.md`. **Read:** AGENTS §3.
 

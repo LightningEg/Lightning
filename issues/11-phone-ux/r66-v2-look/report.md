@@ -178,7 +178,12 @@ with no drawing in it. Each page has one colour and one simple chart, and the li
 - **First round:** numbers *Fading*, *Tall* (a narrow face) or *By colour* (a slab face); sections *Bands*, *Lines* or
   *Cards*. The owner: "something between bands and cards, I dislike your numbers, tall is not it, it looks weird, you can
   make it size bigger but not tall or elongated".
-- **Second round, waiting for the pick:** every number in a face of normal width, larger than in the app, in its page's
-  own colour: *Clean* (Manrope, the app's text face), *Round* (Red Hat Display) or *Wide* (Sora). Sections as *Sheets* (a
-  band with a card's round shoulders, each lying over the one before) or *Blocks* (a card's shape filled with a band's
-  colour, almost edge to edge).
+- **Second round:** three faces of normal width (*Clean*, *Round*, *Wide*) and two shapes (*Sheets*, *Blocks*). **The owner
+  picked Clean:** every number in Manrope, the app's text face, large. And "sheets but not monotonous, make the inside
+  edge has a colour or something".
+- **Third round, waiting for the pick:** sheets (a band with a card's round shoulders, each lying over the one before)
+  whose inside edge carries the colour of the money in it: pink goes out, green is yours to spend, blue you hold, teal
+  is invested, ink is the record. The edge is *Rim* (one coloured edge, tinted sheet), *Layers* (three steps of the
+  colour, white sheet) or *Glow* (the colour fades into the sheet). Sections no longer repeat one chart: bills on a
+  timeline, columns by category, October beside September, a line for what is invested, and bars under rows only where a
+  row has a limit or a share.
