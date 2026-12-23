@@ -19,7 +19,7 @@ from lightning.reserves import EmergencyRefill, effective_after, would_exceed_ca
 
 from lightning.core.figures import FIGURES
 from .. import charts, keynotes, kpis, status as page_status
-from ..web import container, redirect, render, ui_locale, settled_save
+from ..web import container, redirect, render, saved_locale, settled_save
 from ..i18n import translate
 
 router = APIRouter(prefix="/reserves")
@@ -159,7 +159,7 @@ async def create_reserve(request: Request):
                 _allocate(c, reserve["id"], allocated)
     except LightningError as exc:
         if request.headers.get("X-Requested-With") == "fetch":
-            return Response(translate(exc.message, ui_locale()), status_code=400, media_type="text/plain")
+            return Response(translate(exc.message, saved_locale(request)), status_code=400, media_type="text/plain")
         return render(request, "reserves.html", status_code=400, **_context(request, exc.message))
     return redirect("/reserves", _with_plan(c, f"Created {reserve['name']}."))
 
@@ -181,7 +181,7 @@ async def save_emergency_fund(request: Request):
             reserve = c.reserves.set_emergency_fund(amount, salary_target)
     except LightningError as exc:
         if request.headers.get("X-Requested-With") == "fetch":
-            return Response(translate(exc.message, ui_locale()), status_code=400, media_type="text/plain")
+            return Response(translate(exc.message, saved_locale(request)), status_code=400, media_type="text/plain")
         return render(request, "reserves.html", status_code=400, **_context(request, exc.message))
     if request.headers.get("X-Requested-With") == "fetch":
         return render(request, "reserves.html", **_context(request))
@@ -205,7 +205,7 @@ async def edit_reserve(request: Request, reserve_id: int):
                 c.reserves.set_planned_item(reserve_id, _bill_id(form))
     except LightningError as exc:
         if request.headers.get("X-Requested-With") == "fetch":
-            return Response(translate(exc.message, ui_locale()), status_code=400, media_type="text/plain")
+            return Response(translate(exc.message, saved_locale(request)), status_code=400, media_type="text/plain")
         return redirect("/reserves", exc.message)
     if request.headers.get("X-Requested-With") == "fetch":
         return render(request, "reserves.html", **_context(request))
@@ -244,7 +244,7 @@ async def allocate_reserve(request: Request, reserve_id: int):
             reserve = _allocate(c, reserve_id, amount)
     except LightningError as exc:
         if request.headers.get("X-Requested-With") == "fetch":
-            return Response(translate(exc.message, ui_locale()), status_code=400, media_type="text/plain")
+            return Response(translate(exc.message, saved_locale(request)), status_code=400, media_type="text/plain")
         return redirect("/reserves", exc.message)
     if request.headers.get("X-Requested-With") == "fetch":
         return render(request, "reserves.html", **_context(request))

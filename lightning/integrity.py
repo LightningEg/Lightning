@@ -65,15 +65,15 @@ class IntegrityService:
         budget = self.budgets.month_view(month, schedule=self.schedules.view())
         checks.append(self._check("Budget actual equals categorized spending", budget.actual,
                                   sum((value for cid, value in by_category.items() if cid not in investment), ZERO),
-                                  "Budget actuals should reconcile to posted money-out categories, "
-                                  "leaving out investment fees and taxes as the budget does."))
+                                  "What the budget shows as spent should equal the money out of the same categories. "
+                                  "Investment fees and taxes are in neither."))
 
         if self.position is not None:
             checks.append(self._free_cash_check(day))
 
         bridge = self.reporting.bridge(first, parse_date(day))
         checks.append(self._check("Month-to-date net-worth bridge", bridge.expected_closing, bridge.closing,
-                                  "Opening + income − spending + valuation changes + new balances + custody changes.",
+                                  "Opening + income − spending + price changes + new balances + changes in money held for others.",
                                   complete))
         if self.investments is not None:
             checks.extend(self._investment_checks(day))

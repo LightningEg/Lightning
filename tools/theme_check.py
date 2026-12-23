@@ -1,4 +1,4 @@
-"""Prove a theme moves nothing and costs no frames, against Lightning default (guideline/themes.md sections 5 and 6).
+"""Prove a theme moves nothing and costs no frames, against Original (guideline/themes.md sections 5 and 6).
 Needs Playwright and Chromium. Uses Mohab's sample year on the PC layout.
 
     python tools/theme_check.py --themes id[,id]
@@ -50,7 +50,7 @@ NIGHT = """async on => { const t = document.querySelector('meta[name=lightning-s
 
 def wear(page, origin, theme):
     """Wear a theme the way Settings does and wait until a fresh page paints it. Setting it and navigating at once
-    lost the save, so every page measured Lightning default (audit 2026-11-02). A night version is its day theme with
+    lost the save, so every page measured Original (audit 2026-11-02). A night version is its day theme with
     Night chosen."""
     night = theme.endswith("-night")
     page.goto(origin + "/settings")

@@ -136,7 +136,9 @@ def analyse(c, kind: str, item, now: date | None = None) -> dict:
         keys.append(cursor.strftime("%Y-%m"))
         cursor = add_months(cursor, 1)
     this_key, last_key = now.strftime("%Y-%m"), add_months(now.replace(day=1), -1).strftime("%Y-%m")
-    data = item_trend(keys, lines, _payee, this_key, last_key, TOP_SHOWN)
+    # on a payee's own page the name says nothing, so each payment says what it was for
+    name = (lambda row: c.categories.get(row["category_id"]).name) if kind == "payee" else _payee
+    data = item_trend(keys, lines, name, this_key, last_key, TOP_SHOWN)
     top = data.pop("top")
     return {**data, "date_from": fmt_date(first), "date_to": fmt_date(now), "top": top}
 
@@ -282,7 +284,7 @@ async def spending_calendar_page(request: Request):
     from lightning.core.dates import WEEK_STARTS
     from lightning.ui.date_text import day_text
     from .. import status as page_status
-    from ..web import ui_locale
+    from ..web import saved_locale
     c = container(request)
     this_month = month_of(today())
     month = request.query_params.get('month', this_month)
@@ -295,7 +297,7 @@ async def spending_calendar_page(request: Request):
     by_date = {row["date"]: row for row in rows}
     empty = lambda d: {"date": str(d), "amount": ZERO, "transactions": 0}  # noqa: E731
     weeks = [[None if d.month != first.month else by_date.get(str(d), empty(d)) for d in week]
-             for week in calendar.Calendar().monthdatescalendar(first.year, first.month)]
+             for week in calendar.Calendar(WEEK_STARTS).monthdatescalendar(first.year, first.month)]
     tiles = [[None if d.month != first.month else {**by_date.get(str(d), empty(d)), "weekday": d.strftime("%a"), "n": d.day}
               for d in week]
              for week in calendar.Calendar(WEEK_STARTS).monthdatescalendar(first.year, first.month)]
@@ -311,11 +313,11 @@ async def spending_calendar_page(request: Request):
     for row in payments:
         row["category"] = c.categories.get(row["category_id"]).name if row["category_id"] else ""
         row["account"] = c.accounts.get(row["account_id"]).name if row.get("account_id") else ""
-    locale = ui_locale()
+    locale = saved_locale(request)
     days = (upto - first).days + 1  # not money: days in the month so far
     status = page_status.spending_calendar(len(spent), days, biggest["amount"] if biggest else ZERO,
                                            day_text(biggest["date"], locale) if biggest else "")
     return render(request, "analysis/calendar.html", month=month, this_month=this_month, period="month",
-                  date_from=fmt_date(first), date_to=fmt_date(last), weeks=weeks, tiles=tiles, steps=steps, days=rows,
+                  date_from=fmt_date(first), date_to=fmt_date(last), weeks=weeks, tiles=tiles, weekdays=[d.strftime("%a") for d in calendar.Calendar(WEEK_STARTS).monthdatescalendar(first.year, first.month)[0]], steps=steps, days=rows,
                   day=day, payments=payments, day_total=day_total, status=status,
                   today=str(now), base=c.base_currency)

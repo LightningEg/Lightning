@@ -10,7 +10,7 @@
     {% for d in chart.series[0].dots %}{% set value = ('%.1f'|format(d.value) ~ '%') if percent else (d.value|money) %}<span class="chart-dot tone-{{ chart.series[0].tone }}" style="left:{{ '%.2f'|format(d.x) }}%;top:{{ '%.2f'|format(d.y) }}%" tabindex="0" data-tip="{{ d.label }} · {{ value }}" aria-label="{{ d.label }} · {{ value }}"></span>{% endfor %}
     {% for e in trend_end_labels(chart, 180) %}<span class="chart-end is-{{ e.side }}" style="left:{{ '%.2f'|format(e.x) }}%;top:{{ '%.2f'|format(e.y) }}%">{% if percent %}{{ '%.1f'|format(e.value) }}%{% else %}{{ e.value|money }}{% endif %}</span>{% endfor %}
   </div>
-  <div class="chart-x">{% for lab in chart.labels %}<span style="left:{{ '%.2f'|format(lab.x) }}%">{{ lab.text[5:] }}{% if loop.first or lab.text[5:] == '01' %}<small class="chart-year">{{ lab.text[:4] }}</small>{% endif %}</span>{% endfor %}</div>
+  <div class="chart-x">{% for lab in chart.labels %}<span style="left:{{ '%.2f'|format(lab.x) }}%">{{ lab.text|month_short(locale) }}{% if loop.first or lab.text[5:] == '01' %}<small class="chart-year">{{ lab.text[:4] }}</small>{% endif %}</span>{% endfor %}</div>
   {% endif %}<figcaption class="sr-only">{{ caption }}</figcaption>
 </figure>
 {% endmacro %}

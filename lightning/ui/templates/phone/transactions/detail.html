@@ -13,8 +13,8 @@
 <section class="phone-section" aria-labelledby="txn-what">
 {% if txn.type == 'CNV' %}{# IV-11AM1: a conversion reads as what it did: what left, what arrived, then the rate and what it cost. #}
   <h2 id="txn-what">{{ 'You changed {a} to {b}'|tr(locale, a=summary.currency, b=summary.to_currency) }}</h2><p class="phone-note">{{ when }}</p>
-  <div class="swap-pair"><div class="phone-well"><span>{{ summary.account_label }}</span><b class="fig">−{{ summary.amount|money }} <small>{{ summary.currency }}</small></b></div>
-    {{ row_icon('swap', 'plain') }}<div class="phone-well"><span>{{ summary.to_account_label }}</span><b class="fig pos">+{{ summary.to_amount|money }} <small>{{ summary.to_currency }}</small></b></div></div>
+  <div class="swap-pair"><div class="phone-well"><span>{{ summary.account_label }}</span><b class="fig">−{{ summary.amount|money|replace('.00', '') }} <small>{{ summary.currency }}</small></b></div>
+    {{ row_icon('swap', 'plain') }}<div class="phone-well"><span>{{ summary.to_account_label }}</span><b class="fig pos">+{{ summary.to_amount|money|replace('.00', '') }} <small>{{ summary.to_currency }}</small></b></div></div>
 {% else %}{# IV-11AO1: who, when and how much lead together; the facts follow. #}
   {% set who = txn.description or summary.counterparty or txn.type_label|tr(locale) %}
   <header class="txn-lead">{% if txn.type.value in ('IN', 'OUT') %}{{ name_icon(split_lines[0].category_id if split_lines else none, who) }}{% else %}{{ row_icon('swap' if txn.type == 'TRF' else 'invest' if txn.type in ('BUY', 'SEL', 'DIV') else 'cash', 'plain') }}{% endif %}

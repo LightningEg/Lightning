@@ -1114,6 +1114,9 @@ class ReportingService:
     def _rows(self, lines: list[dict], opening: Decimal | None) -> list[StatementRow]:
         running = opening
         rows = []
+        # The ledger's memo of a trade names the asset by its code; a row shows its name.
+        traded = ({asset.code: asset for asset in self.assets.list_assets()}
+                  if any(r["type"] in ("BUY", "SEL") and r["memo"] for r in lines) else {})
         for r in lines:
             movement = from_e6(r["quantity_e6"])
             amount = from_e6(r["amount_e6"]) if r["effect"] == "REVALUATION" else movement
@@ -1124,7 +1127,8 @@ class ReportingService:
             if r["memo"].startswith("Split · "):
                 category = r["memo"]
             elif r["type"] in ("BUY", "SEL") and r["memo"]:
-                category = r["memo"]
+                asset = traded.get(r["memo"].split(" × ")[-1].split(" @ ")[0])
+                category = r["memo"].replace(asset.code, asset.name) if asset else r["memo"]
             elif r["category_id"]:
                 category = self.categories.display_name(r["category_id"])
             elif r["type"] == "TRF":

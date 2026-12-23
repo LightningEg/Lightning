@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
-from decimal import Decimal, InvalidOperation
+from decimal import Context, Decimal, InvalidOperation
 from io import BytesIO
 import posixpath
 import re
@@ -39,7 +39,13 @@ def _typed_number(text):
     """The number a person sees in a number cell: Excel saves 45.1 as 45.100000000000001 (its nearest binary value) and
     0.00001 as 1E-5. A number of up to six decimals is exact as it stands and is not touched."""
     if text and re.fullmatch(r'[-+]?[0-9]+(\.[0-9]{7,}|(\.[0-9]+)?[eE][-+]?[0-9]{1,3})', text):
-        return format(Decimal(repr(float(text))), 'f')
+        value = Decimal(text)
+        for digits in (15, 16):  # the shortest number the stored value can stand for
+            seen = Context(prec=digits).create_decimal(value)
+            if abs(seen - value) <= abs(value) * Decimal('2E-16'):
+                value = seen.normalize()
+                break
+        return format(value, 'f')
     return text
 
 

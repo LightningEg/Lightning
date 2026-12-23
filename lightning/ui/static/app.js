@@ -3225,3 +3225,24 @@ document.addEventListener("click", (event) => {
   tickSave(form);
 });
 window.addEventListener("pageshow", () => document.querySelectorAll("[data-tick-form]").forEach(tickSave));
+
+// Google Play's prices arrive after the page (BT-12BA): Settings asks quietly until they are in, for at most 45 seconds.
+(() => {
+  const fill = async (box) => {
+    if (box.dataset.playAsking) return;
+    box.dataset.playAsking = "1";
+    const back = new URLSearchParams(location.search).get("play") === "1" ? "?play=1" : "";
+    for (let tries = 0; tries < 60 && box.isConnected; tries += 1) {
+      await new Promise((done) => window.setTimeout(done, tries < 10 ? 300 : 850));
+      let answer;
+      try { answer = await fetch(`/settings/play${back}`, { headers: { "X-Lightning-Quiet": "1" } }); } catch { return; }
+      if (answer.status === 204) continue;
+      if (answer.status === 205) { location.replace("/settings?play=done"); return; }  // a purchase has news to say
+      if (answer.ok && !answer.redirected && box.isConnected) box.outerHTML = await answer.text();
+      return;
+    }
+  };
+  const look = (root) => root.querySelectorAll("[data-play-waiting]").forEach(fill);
+  look(document);
+  document.addEventListener("lightning:page", (event) => look(event.detail.root));
+})();

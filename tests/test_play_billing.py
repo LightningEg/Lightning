@@ -6,6 +6,7 @@ unchanged. A real Ed25519 key stands in for the store's; Play and the store are 
 import base64
 import json
 import re
+import threading
 from io import BytesIO
 from pathlib import Path
 from urllib.error import HTTPError
@@ -48,6 +49,43 @@ class FakePlay:
         return result
 
 
+def settle(play):
+    """One full round of the desk: ask, wait for the thread, keep. (unlocked, pending, messages)"""
+    desk = play_store.PlayDesk(play)
+    desk.ask()
+    desk.wait()
+    desk.collect()
+    return desk.unlocked, desk.pending, desk._messages
+
+
+def desk_offers(play):
+    desk = play_store.PlayDesk(play)
+    desk.ask()
+    desk.wait()
+    return desk.offers()
+
+
+def redeem_play(product, token, opener):
+    """Ask the store and keep the licence, as the desk does in two halves."""
+    return entitlements.keep(*entitlements.fetch_play(product, token, entitlements.profile_id(), opener=opener))
+
+
+def _desk(browser):
+    """The app's desk, behind its guard and gate (None on the PC and in the GitHub APK)."""
+    app = browser.app
+    while not hasattr(app, "state"):
+        app = getattr(app, "gate", None) or app.app
+    return app.state.play_store
+
+
+def settings(browser):
+    """Settings with Google Play's answer in: the first page never waits for it (BT-12BA)."""
+    browser.get("/settings")
+    if _desk(browser) is not None:
+        _desk(browser).wait()
+    return browser.get("/settings").text
+
+
 @pytest.fixture
 def store(tmp_path, monkeypatch):
     key = Ed25519PrivateKey.generate()
@@ -87,7 +125,7 @@ def test_the_shipped_store_names_the_play_function():
 
 def test_a_play_purchase_becomes_the_same_signed_licence(store):
     seen = []
-    assert entitlements.redeem_play("papyrus", "token-abcdefghijkl", opener=play_answer(store("papyrus"), seen=seen)) == "papyrus"
+    assert redeem_play("papyrus", "token-abcdefghijkl", opener=play_answer(store("papyrus"), seen=seen)) == "papyrus"
     assert entitlements.owned() == frozenset({"papyrus"}) and seen[0]["purchase_token"] == "token-abcdefghijkl"
 
 
@@ -95,9 +133,9 @@ def test_christmas_is_the_play_product_christmas_and_its_night_comes_with_it(sto
     """The owner's Play product id for Christmas is christmas (2026-12-05): the theme carries that id, so Play, the store
     and the licence name the same thing, and its night mode is worn on the same purchase."""
     assert "christmas" in entitlements.paid_themes() and "christmas-night" not in entitlements.paid_themes()
-    assert "christmas" in play_store.offers(FakePlay(), [{"id": "christmas", "owned": False}])
+    assert "christmas" in desk_offers(FakePlay())
     seen = []
-    assert entitlements.redeem_play("christmas", "token-abcdefghijkl", opener=play_answer(store("christmas"), seen=seen)) == "christmas"
+    assert redeem_play("christmas", "token-abcdefghijkl", opener=play_answer(store("christmas"), seen=seen)) == "christmas"
     assert seen[0]["product_id"] == "christmas"
     assert entitlements.wearable("christmas") and entitlements.wearable("christmas-night")
 
@@ -106,26 +144,26 @@ def test_christmas_is_the_play_product_christmas_and_its_night_comes_with_it(sto
                                           (400, "does not know")])
 def test_the_store_refusals_are_said_plainly(store, status, words):
     with pytest.raises(entitlements.UnlockError, match=words):
-        entitlements.redeem_play("papyrus", "token-abcdefghijkl", opener=play_answer(status=status))
+        redeem_play("papyrus", "token-abcdefghijkl", opener=play_answer(status=status))
     assert entitlements.owned() == frozenset()
 
 
 def test_a_licence_for_another_profile_is_refused(store):
     with pytest.raises(entitlements.UnlockError, match="did not verify"):
-        entitlements.redeem_play("papyrus", "token-abcdefghijkl",
-                                 opener=play_answer(store("papyrus", profile="bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")))
+        redeem_play("papyrus", "token-abcdefghijkl",
+                    opener=play_answer(store("papyrus", profile="bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")))
 
 
 def test_settle_unlocks_paid_purchases_once_and_waits_for_pending(store, monkeypatch):
     calls = []
-    monkeypatch.setattr(play_store, "redeem_play", lambda product, token: calls.append(product) or entitlements.redeem_play(
-        product, token, opener=play_answer(store(product))))
+    monkeypatch.setattr(play_store, "fetch_play", lambda product, token, profile: calls.append(product) or entitlements.fetch_play(
+        product, token, profile, opener=play_answer(store(product))))
     play = FakePlay([{"product": "papyrus", "token": "t-papyrus-123", "state": "purchased"},
                      {"product": "nile", "token": "t-nile-12345", "state": "pending"},
                      {"product": "not-a-theme", "token": "t-other-1234", "state": "purchased"}])
-    unlocked, pending, messages = play_store.settle(play)
+    unlocked, pending, messages = settle(play)
     assert unlocked == ["papyrus"] and pending == ["nile"] and messages == [] and calls == ["papyrus"]
-    assert play_store.settle(play)[0] == [] and calls == ["papyrus"], "an owned theme is not redeemed again"
+    assert settle(play)[0] == [] and calls == ["papyrus"], "an owned theme is not redeemed again"
 
 
 def _phone(tmp_path, billing):
@@ -142,7 +180,7 @@ def test_the_play_build_shows_plays_price_and_buy_and_no_website(tmp_path, monke
     play = FakePlay()
     browser = _phone(tmp_path, play)
     try:
-        page = browser.get("/settings").text
+        page = settings(browser)
         assert "EGP 99.99" in page and 'action="/settings/theme/buy"' in page
         assert "marketplace" not in page and "See prices" not in page and "account page" not in page
         outside = {link for link in re.findall(r'href="(https://[^"#?]+)', page)}
@@ -158,7 +196,7 @@ def test_the_play_build_shows_plays_price_and_buy_and_no_website(tmp_path, monke
 def test_the_github_apk_and_the_pc_keep_the_website(tmp_path):
     browser = _phone(tmp_path, None)
     try:
-        page = browser.get("/settings").text
+        page = settings(browser)
         assert "See prices" in page and "lightningeg.com/marketplace" in page and "/settings/theme/buy" not in page
     finally:
         browser.__exit__(None, None, None)
@@ -181,19 +219,19 @@ def test_one_purchase_unlocks_a_second_profile_on_the_same_google_account(store,
     second = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
     sent = []
     monkeypatch.setattr(entitlements, "_PROFILE", lambda: second)
-    monkeypatch.setattr(play_store, "redeem_play", lambda product, token: entitlements.redeem_play(
-        product, token, opener=lambda request, timeout: (sent.append(json.loads(request.data)["profile_id"]),
+    monkeypatch.setattr(play_store, "fetch_play", lambda product, token, profile: entitlements.fetch_play(
+        product, token, profile, opener=lambda request, timeout: (sent.append(json.loads(request.data)["profile_id"]),
                                                           BytesIO(json.dumps(store(product, profile=second)).encode()))[1]))
     play = FakePlay([{"product": "papyrus", "token": "t-papyrus-123", "state": "purchased"}])
-    assert play_store.settle(play)[0] == ["papyrus"] and sent == [second]
+    assert settle(play)[0] == ["papyrus"] and sent == [second]
     assert entitlements.owned() == frozenset({"papyrus"})
-    assert "papyrus" not in play_store.offers(play, entitlements.store_themes()), "no Buy for a theme it wears"
+    assert "papyrus" not in desk_offers(play), "no Buy for a theme it wears"
 
 
 def test_the_play_build_says_one_purchase_covers_every_profile(tmp_path):
     browser = _phone(tmp_path, FakePlay())
     try:
-        page = browser.get("/settings").text
+        page = settings(browser)
         assert "every profile on this Google account wears it" in page
     finally:
         browser.__exit__(None, None, None)
@@ -204,7 +242,7 @@ def test_a_play_that_does_not_answer_is_said_once(tmp_path):
     quiet line, not the same sentence under every theme."""
     browser = _phone(tmp_path, FakePlay(prices={}))
     try:
-        page = browser.get("/settings").text
+        page = settings(browser)
         assert page.count("Google Play is not answering") == 1 and "data-play-offer" not in page
     finally:
         browser.__exit__(None, None, None)
@@ -218,5 +256,106 @@ def test_trying_a_theme_in_the_play_build_points_at_buy_not_a_code():
     assert unlock.index("[data-play-offer=") < unlock.index("details.open = true") and "return; }" in unlock
     assert "'Trying it for this session. Buy it below to keep it.'" in js
     source = (Path(__file__).parents[1] / "lightning/ui/entitlements.py").read_text(encoding="utf-8")
-    redeem = source[source.index("def redeem("):source.index("def redeem_play(")]
+    redeem = source[source.index("def redeem("):source.index("def fetch_play(")]
     assert "account page" not in redeem, "the code field's answers name no outside account"
+
+
+class SlowPlay(FakePlay):
+    """Google Play that answers only when it is let go (BT-12BA)."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.go = threading.Event()
+
+    def purchases(self):
+        self.go.wait(20)
+        return super().purchases()
+
+
+def test_settings_never_waits_for_google_play(tmp_path):
+    play = SlowPlay()
+    browser = _phone(tmp_path, play)
+    try:
+        page = browser.get("/settings").text
+        assert "data-play-waiting" in page and "Google Play is not answering" not in page, "still asking is not a failure"
+        assert browser.get("/settings/play").status_code == 204
+        play.go.set()
+        _desk(browser).wait()
+        part = browser.get("/settings/play")
+        assert part.status_code == 200 and "EGP 99.99" in part.text and "data-play-waiting" not in part.text
+        assert "data-play-waiting" not in browser.get("/settings").text
+    finally:
+        play.go.set()
+        browser.__exit__(None, None, None)
+
+
+def _bought(monkeypatch, refused=""):
+    """A paid purchase Play reports for whichever profile is open; `refused` is the store's answer instead of a licence."""
+    asked = []
+
+    def fetch(product, token, profile):
+        asked.append(profile)
+        if refused:
+            raise entitlements.UnlockError(refused)
+        return [product], {"payload": f"{product} for {profile}"}
+    monkeypatch.setattr(play_store, "fetch_play", fetch)
+    return asked, SlowPlay([{"product": "papyrus", "token": "t-papyrus-123", "state": "purchased"}])
+
+
+def test_a_purchase_is_confirmed_when_the_profile_opens(tmp_path, monkeypatch):
+    """Google refunds a purchase nobody confirmed for 3 days; it used to wait until Settings was opened."""
+    monkeypatch.setenv("LIGHTNING_LICENSE_DIR", str(tmp_path / "licences"))
+    asked, play = _bought(monkeypatch)
+    bought, play.list = play.list, []
+    play.go.set()
+    browser = _phone(tmp_path, play)
+    try:
+        settings(browser)
+        play.list = bought
+        _desk(browser)._forget("")  # the app closed with Play's sheet still open, and started again
+        browser.get("/")
+        _desk(browser).wait()
+        assert len(asked) == 1 and re.fullmatch(r"[0-9a-f-]{36}", asked[0])
+        browser.get("/")
+        assert "papyrus for" in (tmp_path / "licences" / "licenses.json").read_text(), "kept on the next page, Settings unopened"
+        assert "is unlocked for this profile" in browser.get("/settings").text
+        assert "is unlocked for this profile" not in browser.get("/settings").text, "said once"
+    finally:
+        browser.__exit__(None, None, None)
+
+
+def test_a_refunded_purchase_is_said_once_and_settings_still_opens(tmp_path, monkeypatch):
+    """Play keeps reporting a purchase the store refuses. Settings answered each load with a redirect to itself."""
+    asked, play = _bought(monkeypatch, "This purchase was refunded or cancelled.")
+    browser = _phone(tmp_path, play)
+    try:
+        assert "refunded" not in browser.get("/settings").text
+        play.go.set()
+        _desk(browser).wait()
+        page = browser.get("/settings").text
+        assert "This purchase was refunded or cancelled." in page and "Language" in page
+        browser.get("/settings?play=1")  # asks Play again
+        _desk(browser).wait()
+        assert "refunded" not in browser.get("/settings").text and len(asked) == 2
+    finally:
+        play.go.set()
+        browser.__exit__(None, None, None)
+
+
+def test_coming_back_from_plays_sheet_asks_play_again(tmp_path):
+    play = SlowPlay()
+    play.go.set()
+    browser = _phone(tmp_path, play)
+    try:
+        settings(browser)
+        play.go.clear()
+        play.list, play.result = [{"product": "papyrus", "token": "t-papyrus-123", "state": "pending"}], "ok"
+        assert "data-play-waiting" in browser.get("/settings?play=1").text
+        play.go.set()
+        _desk(browser).wait()
+        assert browser.get("/settings/play?play=1").status_code == 205, "the page loads again to say how it ended"
+        page = browser.get("/settings?play=done").text
+        assert "The payment is not finished yet" in page and "Payment pending" in page
+    finally:
+        play.go.set()
+        browser.__exit__(None, None, None)

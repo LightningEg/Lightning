@@ -215,11 +215,12 @@ class SessionGate:
                         selected = str(form.get("db", ""))
                 except Exception:
                     valid = False
-                if not valid and request.url.path == "/profiles/unlock":
-                    # The unlock form sent twice (Enter and a click): the first opened the profile and renewed the
-                    # token. Open the app, or show the form again with the password empty, never an error (2AC).
-                    if self.session.container is not None:
-                        return await RedirectResponse("/", 303)(scope, receive, send)
+                if (not valid and request.url.path in ("/profiles/unlock", "/profiles/confirm")
+                        and self.session.container is not None):
+                    # The unlock form, or a new profile's last step, sent twice (Enter and a click, or a slow phone's
+                    # second tap): the first opened the profile and renewed the token. Open the app (2AC, BT-12BA).
+                    return await RedirectResponse("/", 303)(scope, receive, send)
+                if not valid and request.url.path == "/profiles/unlock":  # still locked: the form again, password empty
                     again = "/profiles/unlock" + (f"?{urlencode({'db': selected})}" if selected else "")
                     return await RedirectResponse(again, 303)(scope, receive, send)
                 if not valid:
@@ -235,6 +236,9 @@ class SessionGate:
                                                   device_line=line, device_action=device_action,
                                                   device_line_values=device_values)
             self.app.state.container = self.session.container
+            play = getattr(self.app.state, "play_store", None)
+            if play is not None and self.session.container is not None and scope["method"] == "GET":
+                play.tend()  # never waits: Google Play is asked in a thread of its own (BT-12BA)
             updates = getattr(self, "updates", None)
             if self.session.journal is not None and self.session.journal.task is None:
                 self.session.journal.start(self, files_dir=self.session.root.parent if getattr(self, "phone", False) else None)
@@ -285,7 +289,8 @@ def profile_app(credentials: Credentials, root: Path | str | None = None, device
     app.include_router(journal_enrollment_router(session))
     app.include_router(journal_recovery_router(session))
     app.state.sms_source = sms
-    app.state.play_billing = billing if phone else None
+    from lightning.ui.play_store import PlayDesk
+    app.state.play_store = PlayDesk(billing) if phone and billing is not None else None
     if phone and files is not None:
         from .phone_files import PhoneSaves
         gate = SessionGate(PhoneSaves(app, files), session)  # inside the gate: only authorized files (2F)

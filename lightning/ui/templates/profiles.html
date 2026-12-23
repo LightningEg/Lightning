@@ -123,7 +123,7 @@
       {% endif %}
 
       {% if error %}<div class="alert alert-error" role="alert" aria-live="assertive">{{ error|tr(locale) }}</div>{% endif %}
-      {% if error and selected and mode == 'unlock' %}<p><a class="text-link" href="/profiles/journal/setup?db={{ selected|urlencode }}">{{ 'استكمال إعداد التعديل من الأجهزة' if locale == 'ar' else 'Finish device editing setup' }}</a></p>{% endif %}
+      {% if finish_setup and selected and mode == 'unlock' %}<p><a class="text-link" href="/profiles/journal/setup?db={{ selected|urlencode }}">{{ 'استكمال إعداد التعديل من الأجهزة' if locale == 'ar' else 'Finish device editing setup' }}</a></p>{% endif %}
       {% if restore_repair and selected and mode in ['unlock', 'restore'] %}<p><a class="text-link" href="/profiles/restore/resume?db={{ selected|urlencode }}">{{ 'Repair the interrupted restore →'|tr(locale) }}</a></p>{% endif %}
       {% if notice and not stepped %}<div class="alert alert-notice" role="status">{{ notice|tr(locale) }}</div>{% endif %}
       {% if mode == 'devices' %}<p><a class="text-link" href="/profiles">{{ '← Back to profile settings'|tr(locale) }}</a></p>{% elif mode not in ['choose', 'manage', 'checking', 'recovery-key'] and not stepped %}<p><a class="text-link" href="/profiles">{{ '← Back to profiles'|tr(locale) }}</a></p>{% endif %}
@@ -150,7 +150,7 @@
           {% if profiles %}
             <ul class="profile-list">
               {% for profile in profiles %}
-                <li><a class="profile-choice" href="/profiles/unlock?db={{ profile.db_path|urlencode }}"><span class="profile-mark" aria-hidden="true">{{ profile.name[:1]|upper }}</span><span class="profile-copy"><strong>{{ profile.name }}</strong>{% if not on_phone %}<small>{{ profile.path }}</small>{% endif %}</span><span class="choice-arrow" aria-hidden="true">{{ chevron() }}</span></a></li>
+                <li><a class="profile-choice" href="/profiles/unlock?db={{ profile.db_path|urlencode }}"><span class="profile-mark" aria-hidden="true">{{ profile.shown[:1]|upper }}</span><span class="profile-copy"><strong>{{ profile.shown }}</strong>{% if not on_phone %}<small>{{ profile.path }}</small>{% endif %}</span><span class="choice-arrow" aria-hidden="true">{{ chevron() }}</span></a></li>
               {% endfor %}
             </ul>
           {% else %}
@@ -269,7 +269,7 @@ f.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')&&
             <div class="recovery-value" id="recovery-text" aria-label="Recovery key">{{ recovery }}</div>
           </div>
           <div class="v2-key-actions"><button type="button" class="button button-secondary" data-copy-key><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><span data-copy-label>{{ 'Copy'|tr(locale) }}</span></button><button type="button" class="button button-secondary" data-print-key><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg>{{ 'Print'|tr(locale) }}</button></div>
-          <p class="key-plain">{{ 'Keep it somewhere safe, away from this computer. With your security answer, it sets a new password if you forget yours.'|tr(locale) }}</p>
+          <p class="key-plain">{{ ('Keep it somewhere safe, away from this phone. With your security answer, it sets a new password if you forget yours.' if on_phone else 'Keep it somewhere safe, away from this computer. With your security answer, it sets a new password if you forget yours.')|tr(locale) }}</p>
           {% if chosen_password %}<p class="key-plain">{{ 'Your password:'|tr(locale) }} <strong class="suggestion-value">{{ chosen_password }}</strong>. {{ 'Write it down too.'|tr(locale) }}</p>{% endif %}
           <form method="post" action="/profiles/confirm" class="form-stack">
             <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -282,7 +282,7 @@ f.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')&&
       {% elif mode == 'recovery-key' %}
         <section class="panel form-panel" aria-labelledby="key-heading">
           <h2 id="key-heading">{{ 'Your recovery key'|tr(locale) }}</h2>
-          <p class="key-warning">{{ 'Write it down and keep it away from this computer. It opens nothing on its own: it needs your security answer too. If you lose your password and either the key or the answer, your data cannot be recovered.'|tr(locale) }}</p>
+          <p class="key-warning">{{ ('Write it down and keep it away from this phone. It opens nothing on its own: it needs your security answer too. If you lose your password and either the key or the answer, your data cannot be recovered.' if on_phone else 'Write it down and keep it away from this computer. It opens nothing on its own: it needs your security answer too. If you lose your password and either the key or the answer, your data cannot be recovered.')|tr(locale) }}</p>
           {% if on_phone %}<div class="recovery-card"><small>{{ 'Recovery key'|tr(locale) }}</small>{% endif %}<div class="recovery-value" id="recovery-text" aria-label="Recovery key">{{ recovery }}</div>{% if on_phone %}</div>{% endif %}
           {% if on_phone %}<div class="v2-key-actions"><button type="button" class="button button-secondary" data-copy-key><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>{{ 'Copy'|tr(locale) }}</button><button type="button" class="button button-secondary" data-save-key><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>{{ 'Save as a file'|tr(locale) }}</button></div>
           <script nonce="{{ request.state.csp_nonce|default('') }}">(()=>{const text=()=>document.getElementById('recovery-text').textContent.trim();document.querySelector('[data-copy-key]').addEventListener('click',()=>{try{navigator.clipboard.writeText(text())}catch(e){}});document.querySelector('[data-save-key]').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text()+'\n'],{type:'text/plain'}));a.download='lightning-recovery-key.txt';document.body.appendChild(a);a.click();a.remove()})})();</script>{% endif %}

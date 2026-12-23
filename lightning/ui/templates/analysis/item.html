@@ -15,14 +15,14 @@
 </section>
 <div class="analysis-split">
 <section class="card" aria-labelledby="trend-head"><div class="section-head"><div><h2 id="trend-head">{{ 'Month by month'|tr(locale) }}</h2></div></div>
-  <div class="month-bars" role="img" aria-label="{% for t in d.trend %}{{ t.month }} {{ t.value|money }}{{ ', ' if not loop.last }}{% endfor %}">
-    {% for t in d.trend %}<div class="month-bar" title="{{ t.month }} · {{ t.value|money }}"><i style="height:{{ t.pct }}%"></i><small>{{ t.month[5:] }}</small></div>{% endfor %}
+  <div class="month-bars" role="img" aria-label="{% for t in d.trend %}{{ t.month|month(locale) }} {{ t.value|money }}{{ ', ' if not loop.last }}{% endfor %}">
+    {% for t in d.trend %}<div class="month-bar" title="{{ t.month|month(locale) }} · {{ t.value|money }}"><i style="height:{{ t.pct }}%"></i><small>{{ t.month|month_short(locale) }}</small></div>{% endfor %}
   </div>
-  <details class="chart-table"><summary>{{ 'Show the numbers'|tr(locale) }}</summary><table class="figures"><tbody>{% for t in d.trend %}<tr><td>{{ t.month }}</td><td class="num">{{ t.value|money }}</td></tr>{% endfor %}</tbody></table></details>
+  <details class="chart-table"><summary>{{ 'Show the numbers'|tr(locale) }}</summary><table class="figures"><tbody>{% for t in d.trend %}<tr><td>{{ t.month|month(locale) }}</td><td class="num">{{ t.value|money }}</td></tr>{% endfor %}</tbody></table></details>
 </section>
 <section class="card data-panel" aria-labelledby="top-head"><div class="section-head"><div><h2 id="top-head">{{ 'Biggest payments'|tr(locale) }}</h2></div></div>
   {% if not d.top %}<p class="muted">{{ 'No spending in the last 12 months.'|tr(locale) }}</p>{% else %}
-  <table class="figures"><tbody>{% for t in d.top %}<tr><td><a href="/transactions/{{ t.id }}">{{ t.date }}</a></td><td>{% if kind != 'payee' %}<a href="/analysis/payee?name={{ t.payee|urlencode }}">{{ t.payee }}</a>{% else %}{{ t.ref }}{% endif %}</td><td class="num">{{ t.value|money }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+  <table class="figures"><tbody>{% for t in d.top %}<tr><td><a href="/transactions/{{ t.id }}">{{ t.date }}</a></td><td>{% if kind != 'payee' %}<a href="/analysis/payee?name={{ t.payee|urlencode }}">{{ t.payee }}</a>{% else %}{{ t.payee }}{% endif %}</td><td class="num">{{ t.value|money }}</td></tr>{% endfor %}</tbody></table>{% endif %}
 </section>
 </div>
 {% endblock %}

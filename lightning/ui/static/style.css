@@ -2880,6 +2880,7 @@ html[dir="rtl"] td[dir="ltr"], html[dir="rtl"] li.code { text-align: right; }
 
 /* Import review (T12 to T14): rows like the register, grouped only to fold and to tick. */
 .main .import-chips { display:flex; flex-wrap:wrap; gap:8px; margin:4px 0 12px; }
+.main .import-chips[hidden] { display:none; }  /* IV-11AT: the summary counts for itself; these would all read 0 */
 .main .import-chips .chip { cursor:pointer; font:600 var(--fs-2)/1 var(--body); }
 .main .import-chips .chip.is-on { background:var(--action); border-color:var(--action); color:var(--on-action); }
 .main .import-bulk { position:sticky; top:0; z-index:var(--z-sticky); display:flex; flex-wrap:wrap; align-items:center; gap:10px 12px; margin:0 0 12px; padding:12px 14px; border-radius:var(--r-md); background:var(--tint-held); box-shadow:var(--shadow-card); }
@@ -3282,7 +3283,7 @@ table.figures tfoot th { border-top: 1px solid var(--line); }
 @media (max-width: 1100px) { .analysis-split { grid-template-columns: 1fr; } }
 .month-bars { display: flex; align-items: end; gap: 6px; height: 160px; padding-top: 8px; }
 .month-bar { flex: 1; display: flex; flex-direction: column; justify-content: end; align-items: center; height: 100%; gap: 4px; }
-.month-bar i { display: block; width: 100%; min-height: 2px; background: var(--accent); border-radius: 3px 3px 0 0; opacity: .85; }
+.month-bar i { display: block; width: 100%; min-height: 2px; background: var(--tone-spend); border-radius: 3px 3px 0 0; opacity: .85; }
 .month-bar small { font-size: 11px; color: var(--muted); }
 
 .drop-zone { display: grid; place-items: center; gap: 6px; padding: 40px 16px; border: 2px dashed var(--line); border-radius: 12px; cursor: pointer; text-align: center; }
@@ -3637,6 +3638,9 @@ p { text-wrap:pretty; }
 /* IV-12Q3: an empty Fill source's next steps sit in one row */
 .fill-empty-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
 .limit-spent { margin:8px 0 16px; }
+.limit-spent:not(.is-over) .chart-meter-track i { background:var(--tone-spend); }  /* A03: spent of plan is soft rose */
+.main .form-card > form + .actions { margin-top:14px; }
+.overview-position > .wide-card + .flow-disclosure, .main .flow-disclosure.data-panel + .flow-disclosure.data-panel { margin-top:14px; }
 /* IV-12Q4: a row's share of its kind on Recurring (soft rose out, green in; A03) */
 .row-share { display:block; width:100%; height:4px; margin-top:6px; max-width:240px; border-radius:2px; background:var(--track, #E6EFEC); overflow:hidden; }
 .row-share i { display:block; height:100%; border-radius:2px; background:var(--tone-spend, #E68CA8); }

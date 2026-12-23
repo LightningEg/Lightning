@@ -231,10 +231,10 @@ ARABIC_UI = {
     "Use {amount} from now on": "استخدم {amount} من دلوقتي",
 
     'Appearance': 'المظهر',
-    'Choose a theme to apply it immediately. Free and unlocked themes save automatically with this profile. Choose Lightning default to switch back.': 'السمة بتتطبّق أول ما تتختار. السمات المجانية والمفتوحة بتتحفظ تلقائيًا مع الملف ده. وللرجوع، اختيار سمة Lightning الافتراضية.',
+    'Choose a theme to apply it immediately. Free and unlocked themes save automatically with this profile. Choose Original to switch back.': 'السمة بتتطبّق أول ما تتختار. السمات المجانية والمفتوحة بتتحفظ تلقائيًا مع الملف ده. وللرجوع، اختيار السمة الأصلية.',
     'Theme saved.': 'السمة اتحفظت.',
     'Theme': 'السمة',
-    'Lightning default': 'مظهر لايتنينج الأساسي',
+    'Original': 'الأصلي',
     'Nile': 'النيل',
     'Cotton': 'قطن',
     'Papyrus': 'بردي',
@@ -321,7 +321,7 @@ ARABIC_UI = {
     'Upload a complete Lightning workbook into a new, empty profile. Review every sheet before importing. Existing records are never merged or overwritten.': 'ارفع ملف Lightning كامل في ملف شخصي جديد وفاضي. راجع كل الصفحات قبل الاستيراد. السجلات الحالية مش هتتدمج ولا هتتغير.',
     'Review workbook': 'راجع الملف',
     'Prepare your workbook': 'جهّز ملفك',
-    'Download the template from an empty profile, then give it and your old records to your AI tool with this setup prompt.': 'نزّل النموذج من ملف شخصي فاضي، وبعدها اديه لأداة الذكاء الاصطناعي مع سجلاتك القديمة وتعليمات الإعداد دي.',
+    'Give the template and your old records to your AI tool with this setup prompt.': 'ادي النموذج لأداة الذكاء الاصطناعي مع سجلاتك القديمة وتعليمات الإعداد دي.',
     'Download template': 'نزّل النموذج',
     'Copy setup prompt': 'انسخ تعليمات الإعداد',
     'View setup prompt': 'اعرض تعليمات الإعداد',
@@ -1517,7 +1517,7 @@ ARABIC_UI = {
     'One square is 1% of income': 'كل مربع يمثل 1% من الدخل',
     'Darker squares show spending beyond income': 'المربعات الداكنة توضح الإنفاق الذي يتجاوز الدخل',
     'Saved and invested': 'المدخر والمستثمر',
-    'Spent of plan': 'المنفق من الخطة',
+    'Spent of plan': 'المصروف من الخطة',
     'Spending by group': 'الإنفاق حسب المجموعة',
     'No holdings yet': 'لسه مفيش مقتنيات',
     'Valued as of': 'القيمة حتى',
@@ -1613,7 +1613,7 @@ ARABIC_UI = {
     'Base budget': 'الميزانية الأساسية',
     'Carryover': 'المبلغ المرحّل',
     'Planned': 'المخطط',
-    'Spent': 'المنفق',
+    'Spent': 'المصروف',
     'Left in plan': 'المتبقي في الخطة',
     'Left for everyday': 'المتبقي للصرف اليومي',
     'Everyday plan': 'خطة اليومي',
@@ -2426,6 +2426,7 @@ ARABIC_UI = {
     'Three short steps. Your profile is encrypted on this computer.': 'تلات خطوات قصيرة. ملفك متشفّر على الكمبيوتر ده.',
     'The one way back in if you forget your password.': 'الطريق الوحيد ترجع بيه لو نسيت كلمة المرور.',
     'Keep it somewhere safe, away from this computer. With your security answer, it sets a new password if you forget yours.': 'احفظه في مكان أمان بعيد عن الكمبيوتر ده. مع إجابة سؤال الأمان، بيعمل كلمة مرور جديدة لو نسيت بتاعتك.',
+    'Keep it somewhere safe, away from this phone. With your security answer, it sets a new password if you forget yours.': 'احفظه في مكان أمان بعيد عن الموبايل ده. مع إجابة سؤال الأمان، بيعمل كلمة مرور جديدة لو نسيت بتاعتك.',
     'Print': 'اطبع',
     'Copied': 'اتنسخ',
     'Three short steps, and Lightning shows what is safe to spend.': 'تلات خطوات قصيرة، وLightning يوريك تقدر تصرف قد إيه.',
@@ -2852,6 +2853,7 @@ ARABIC_UI = {
     'Create profile': 'إنشاء الملف الشخصي',
     'Your recovery key': 'مفتاح الاستعادة',
     'Write it down and keep it away from this computer. It opens nothing on its own: it needs your security answer too. If you lose your password and either the key or the answer, your data cannot be recovered.': 'اكتبه واحتفظ به بعيدًا عن الكمبيوتر. المفتاح وحده مش كفاية؛ لازم إجابة الأمان كمان. لو نسيت كلمة المرور وفقدت المفتاح أو الإجابة، مش هتقدر تستعيد بياناتك.',
+    'Write it down and keep it away from this phone. It opens nothing on its own: it needs your security answer too. If you lose your password and either the key or the answer, your data cannot be recovered.': 'اكتبه واحتفظ به بعيدًا عن الموبايل. المفتاح وحده مش كفاية؛ لازم إجابة الأمان كمان. لو نسيت كلمة المرور وفقدت المفتاح أو الإجابة، مش هتقدر تستعيد بياناتك.',
     'Your password:': 'كلمة مرورك:',
     'Write it down too.': 'اكتبها واحتفظ بيها كمان.',
     'I saved it, create the profile': 'حفظته، أنشئ الملف الشخصي',
@@ -4384,7 +4386,7 @@ ARABIC_UI = {
     "Unused money stays in your accounts.": "الفلوس اللي ما اتصرفتش بتفضل في حساباتك.",
     "Unused money moves to next month.": "الفلوس اللي ما اتصرفتش بتنقل للشهر الجاي.",
     "{n} categories move unused money to next month.": "{n} فئات بتنقل الفلوس اللي ما اتصرفتش للشهر الجاي.",
-    "Fill shows each one beside what you set; nothing changes until you choose.": "الملء بيوري كل واحد جنب اللي انت حاطه؛ مفيش حاجة بتتغير لحد ما تختار.",
+    "Fill shows each one beside what you set; nothing changes until you choose.": "«املا» بتوري كل واحد جنب اللي انت حاطه؛ مفيش حاجة بتتغير لحد ما تختار.",
     "1 change to look at in Budget": "تغيير واحد تبص عليه في الميزانية",
     "{n} changes to look at in Budget": "{n} تغييرات تبص عليها في الميزانية",
     '1 change to look at': 'تغيير واحد تبص عليه',
@@ -4635,7 +4637,7 @@ ARABIC_UI = {
     'Recorded the refund and linked it to this purchase.': 'اتسجّل الاسترداد واتربط بالشراء ده.',
     # NF-12AK2: one expense left out of estimates.
     'Leave out of estimates': 'استبعده من التقديرات',
-    'Budget averages skip it and its refunds. Cash flow and Spent still count it.': 'متوسطات الميزانية بتتجاهله هو واستردّاداته. التدفق النقدي والمنفق لسه بيحسبوه.',
+    'Budget averages skip it and its refunds. Cash flow and Spent still count it.': 'متوسطات الميزانية بتتجاهله هو واستردّاداته. التدفق النقدي والمصروف لسه بيحسبوه.',
     'Count in estimates': 'احسبه في التقديرات',
     # NF-12G6: Lend, paid back and forgive on the person's page (owner's words, 2026-11-08).
     'Lend': 'سلّف',
@@ -4661,13 +4663,16 @@ from lightning.ui.i18n_onboarding import ONBOARDING as _ONBOARDING  # noqa: E402
 
 ARABIC_UI.update(_ONBOARDING)
 from lightning.ui.i18n_errors import ERRORS_AR as _ERRORS_AR  # noqa: E402
+from lightning.ui.i18n_plain import PLAIN_AR as _PLAIN_AR  # noqa: E402
 
 ARABIC_UI.update(_ERRORS_AR)
 _ORIGINAL = frozenset(ARABIC_UI)
 for _key, _value in SYSTEM_TEXT.items():
     ARABIC_UI.setdefault(_key, _value)
+for _key, _value in _PLAIN_AR.items():
+    ARABIC_UI.setdefault(_key, _value)
 # The page script (`lightningT`) only needs what the browser looks up; server-side sentences stay out of it.
-BROWSER_UI = {k: v for k, v in ARABIC_UI.items() if k in _ORIGINAL or k not in SERVER_ONLY}
+BROWSER_UI = {k: v for k, v in ARABIC_UI.items() if k in _ORIGINAL or (k not in SERVER_ONLY and k not in _PLAIN_AR)}
 
 _DATE_WORDS = {**MONTHS, **FULL_MONTHS}
 _MONTH_YEAR = re.compile(r"(" + "|".join(sorted(_DATE_WORDS, key=len, reverse=True)) + r")( \d{4})?")
@@ -4684,8 +4689,37 @@ _SINGULARS = {"accounts": "account", "rows": "row", "items": "item", "rules": "r
 _COUNT_NOUN = re.compile(r"\{([a-z_]+)\} ((?:[a-z]+ )?)(" + "|".join(_SINGULARS) + r")\b")
 _PATTERNS: list[tuple[tuple[str, ...], re.Pattern, str]] | None = None
 _SEPARATORS = (" · ", " › ", " — ", ": ", ", ")
+_JOINED = re.compile(r"(· )?(.+?)( ·)?", re.S)
 _SENTENCES = re.compile(r"(?<=[.؟?]) (?=[A-Z\u201c\"])")
+# The words around these are short ("{used} of {plan}", "Paid {date}"), so each must look like what it is: otherwise a
+# person's own note ("Dinner of friends", "Paid by Karim") would be half translated (BT-11AS).
+_FIGURES = {"amount", "used", "plan", "planned", "spent", "limit", "total", "left", "paid", "price", "value", "count",
+            "pct", "rate", "done", "gross", "own", "owed", "units", "quantity", "weight", "over", "k", "karat"}
+_FIGURE = r"(?:[A-Z]{3} )?[^\w\s]{0,3}\d.*?"
+_FIGURE_A = {"{a} left", "{a} over", "{a} lost", "{a} to go", "{a} over plan", "{a} lost {b}"}  # {a} is an amount here
+_DAYS = {"date", "month", "first", "last", "start", "end", "opened"}
+_DAY = (r"(?:\d|[\u0600-\u06ff]|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec|Mon|Tue|Wed|Thu|Fri|Sat|Sun)(?:[a-z]*)\b"
+        r"|(?:[Tt]oday|[Yy]esterday|[Tt]omorrow|this|last|next|the)\b).*?")
+_CODES = {"currency", "cur", "base"}
+_LONG = 30  # letters of its own from which a sentence can only be the app's, whatever its codes look like
 _NAME_NUMBER = re.compile(r"(.+?) ([-+\u2212]?[\d.,]+[kM]?%?)")
+
+
+def _shape(name: str, pattern: str) -> str:
+    """What a placeholder may stand for when a finished sentence is read back."""
+    if name.startswith("amt"):
+        return _MONEY
+    if name in _STAMPS:
+        return _STAMP
+    if name in _NUMERIC:
+        return _NUMBER
+    if name in _FIGURES or (name == "a" and pattern in _FIGURE_A):
+        return _FIGURE
+    if name == "ticker":
+        return r"[A-Z0-9.]+"
+    if name in _CODES and len(re.sub(r"\{[a-z_]+\}", "", pattern)) < _LONG:
+        return r"[A-Z]{3}"
+    return _DAY if name in _DAYS else ".+?"
 
 
 def _patterns():
@@ -4712,7 +4746,7 @@ def _patterns():
                         pieces.append(f"(?P={name})")
                     else:
                         seen.add(name)
-                        pieces.append(f"(?P<{name}>" + (_MONEY if name.startswith("amt") else _STAMP if name in _STAMPS else _NUMBER if name in _NUMERIC else ".+?") + ")")
+                        pieces.append(f"(?P<{name}>" + _shape(name, pattern) + ")")
                 else:
                     pieces.append(re.escape(part))
             regex = "".join(pieces)
@@ -4726,10 +4760,13 @@ def chunks_text(chunks: tuple[str, ...]) -> str:
     return "".join(chunks)
 
 
-def _translate_whole(value: str) -> str | None:
+def _translate_whole(value: str, *, across: bool = False) -> str | None:
+    """The entry this string is, or None. `across`: only an entry that is itself several sentences."""
     if value in ARABIC_UI and "{" not in value:
         return ARABIC_UI[value]
     for chunks, regex, translated in _patterns():
+        if across and not any(_SENTENCES.search(chunk) for chunk in chunks):
+            continue
         if all(chunk in value for chunk in chunks):
             match = regex.fullmatch(value)
             if match and " · " not in chunks_text(chunks) and any(" · " in v for v in match.groupdict().values()):
@@ -4746,9 +4783,20 @@ def _translate_whole(value: str) -> str | None:
 @lru_cache(maxsize=20000)
 def _translate_text(value: str) -> str:
     """One whole string, else each part of a `A · B`, `A › B`, `A — B` or `A: B` line on its own."""
+    sentences = _SENTENCES.split(value)
+    if len(sentences) > 1:  # known sentences side by side, before a name in the first can swallow the rest
+        across = _translate_whole(value, across=True)
+        if across is not None:  # but one entry that holds all of them is the closest of all
+            return across
+        known = [_translate_whole(part) for part in sentences]
+        if all(known):
+            return " ".join(known)
     whole = _translate_whole(value)
     if whole is not None:
         return whole
+    joined = _JOINED.fullmatch(value)
+    if joined and (joined.group(1) or joined.group(3)):  # "· due 5 Oct", the part of a line after a tag
+        return (joined.group(1) or "") + _translate_text(joined.group(2)) + (joined.group(3) or "")
     month = _MONTH_YEAR.fullmatch(value)
     if month:
         return _DATE_WORDS[month.group(1)] + (month.group(2) or "")
@@ -4759,11 +4807,10 @@ def _translate_text(value: str) -> str:
         if head != value[:-1]:
             return head + "."
     named = _NAME_NUMBER.fullmatch(value)
-    if named:
+    if named and not any(mark in named.group(1) for mark in _SEPARATORS):
         head = _translate_text(named.group(1))
         if head != named.group(1):
             return f"{head} {named.group(2)}"
-    sentences = _SENTENCES.split(value)
     if len(sentences) > 1:
         done = [_translate_text(part) for part in sentences]
         if done != sentences:

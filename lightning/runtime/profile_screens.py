@@ -69,7 +69,7 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
         values = dict(mode=mode, csrf=session.csrf, error=error, root=str(session.root), borrowed=[],
                       journal_enabled=session.journal is not None,
                       is_borrowed=session.borrowed is not None, writable=session.role.writable,
-                      profiles=[], backups=[], evidence=[], restore_repair=False, selected="", backup="", name="", recovery="",
+                      profiles=[], backups=[], evidence=[], restore_repair=False, finish_setup=False, selected="", backup="", name="", recovery="",
                       active_name=session.name, notice="", suggestion="", chosen_password="",
                       questions=SUGGESTED_QUESTIONS, question="", new_recovery="", locale=locale,
                       profile_currencies=CASH_ASSETS, currency="EGP", legacy="", legacy_found=[],
@@ -104,12 +104,13 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
             return result or RedirectResponse("/" if session.container else "/profiles", 303)
         except ProfileError as exc:
             return page(request, mode, error=str(exc), status=400,
-                        restore_repair=isinstance(exc, RestoreNeedsRepair), **context)
+                        restore_repair=isinstance(exc, RestoreNeedsRepair),
+                        finish_setup=not str(exc).startswith(("The password is incorrect", "Too many wrong tries")), **context)
         except Exception as exc:
             # Never render native exception strings (paths, SQL, secrets); the error's kind alone helps a report.
             return page(request, mode, error="The operation could not finish. Your existing database was not "
                         f"replaced. Check the folder permissions, available space and app version ({type(exc).__name__}).",
-                        status=400, **context)
+                        status=400, finish_setup=True, **context)
 
     @app.get("/profiles")
     async def profiles(request: Request):
@@ -193,7 +194,7 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
             pending = session.prepare(str(form.get("name", "")), password, confirm,
                                       str(form.get("question", "")), str(form.get("answer", "")), currency,
                                       legacy_source=legacy_choice(legacy))
-            return page(request, "recovery-key", recovery=pending.recovery, name=pending.paths.profile.name, owner=str(form.get("name", "")).strip(),
+            return page(request, "recovery-key", recovery=pending.recovery, name=pending.paths.profile.shown, owner=str(form.get("name", "")).strip(),
                         chosen_password=chosen)  # r62 O3: no file path; the key is the one thing on this page
         return await action(request, "setup", operation, name=str(form.get("name", "")), suggestion=suggestion,
                             question=str(form.get("question", "")), currency=currency, legacy=legacy)
@@ -211,7 +212,7 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
                 return RedirectResponse("/start", 303)
             return None
         return await action(request, "recovery-key", operation,
-                            recovery=pending.recovery, name=pending.paths.profile.name if pending.paths.profile else "")
+                            recovery=pending.recovery, name=pending.paths.profile.shown if pending.paths.profile else "")
 
     @app.get("/profiles/open-file")
     async def open_file_page(request: Request):
