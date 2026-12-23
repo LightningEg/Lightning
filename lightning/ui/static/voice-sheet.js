@@ -47,6 +47,7 @@
     let follow = "";
     let amountQuestion = "";
     let categoryChoices = [];
+    let guesses = [];  // what a word nobody knows was probably meant to be
     let unclearDate = false;
     const refresh = () => { box.hidden = !window.lightningVoiceAvailable || field("kind").value !== "out"; };
     let context;
@@ -75,6 +76,14 @@
       if (follow === "category_id" && categoryChoices.length) {
         questions.category_id = say("Which category fits this expense?", "أنهي فئة تناسب المصروف ده؟");
         for (const item of categoryChoices) choice(item.label, () => { write("category_id", item.value); ask(); });
+      } else if (follow === "category_id" && guesses.length) {
+        questions.category_id = say("Did you mean…", "تقصد…");
+        for (const item of guesses) choice(item.label, () => {
+          if (item.payee) write("counterparty", item.payee);
+          if (item.category) write("category_id", item.category);
+          guesses = [];
+          ask();
+        });
       }
       status.textContent = questions[follow] || say("Review, then save your expense.", "راجع المصروف وبعدين احفظه.");
       if (follow === "amount") field("amount").focus();
@@ -151,6 +160,7 @@
       if (!follow || follow === "category_id" || draft.category) {
         write("category_id",draft.category);
         if (!follow || draft.choices.length) categoryChoices = draft.choices;
+        if (!follow || draft.guesses.length) guesses = draft.guesses;
       }
       ask();
     }
