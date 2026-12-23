@@ -1,7 +1,8 @@
 # Lightning handbook
 
 A plain-language guide to what Lightning is, how it is built, and where it falls short.
-Written from the code at version **1.5.2** (schema migration **0068**), 2026-10-30.
+Written from the code at version **1.5.2** (schema migration **0068**), 2026-10-30. Counts, versions and
+status words are of that day unless a row says otherwise; the app has moved on (now 2.5.0, migration 0098), so check the code.
 
 > **How this relates to the other docs.** People read the plain pages in `docs/`:
 > [product](../../docs/product.md), [how it is built](../../docs/how-it-is-built.md) and

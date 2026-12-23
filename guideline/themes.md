@@ -1,10 +1,10 @@
 # Lightning themes: how to make one
 
-A theme is something a member buys **once** that dresses **every surface Lightning has**: the main website (guideline Part B), For Geeks (Part D) and, when app themes ship, the PC app and the phone (Parts A and C). It is one item with one name and one price. Each surface draws its **own version** of it in its own guideline: Nile on For Geeks is a terminal at night, and Nile on the main site is a Part B page with a light and a dark side. A theme that works on one surface only is not finished.
+A theme is something a member buys **once** that dresses **every surface Lightning has**: the main website (Part B of the website's own guideline), For Geeks (its Part D) and the PC app and the phone (Parts A and C, here). It is one item with one name and one price. Each surface draws its **own version** of it in its own guideline: Nile on For Geeks is a terminal at night, and Nile on the main site is a Part B page with a light and a dark side. A theme that works on one surface only is not finished.
 
 A theme is built from **parts**. Each part is a compartment, such as buttons, cards or the header. A part may change only the colours listed for it below, and every theme fills the parts the same way. That is what lets a new theme ship without breaking a page, and lets someone change one part (say, buttons) across every theme at once.
 
-This file sits beside the four guideline documents and is copied to both repositories, like `brand-voice.md`. Change both copies in the same session.
+This file sits beside the app's two guideline documents. The website repository keeps its own guideline, its own theme file included, and the two need not match: what this page says about the sites is how a theme reaches them, and the website's files decide how it looks there.
 
 ## 1. What is on sale now
 
@@ -99,7 +99,7 @@ To change how one part looks in every theme (say, buttons), change that part's r
 
 ## 5. Making a theme, step by step
 
-One flow for every theme and every maker, person or AI. Each step names its files and the check that closes it. A worked example, with what each step found, is the Dendera report (app repository, `reports/2026-10-26-dendera-theme/report.md`).
+One flow for every theme and every maker, person or AI. Each step names its files and the check that closes it. A worked example, with what each step found, is the Dendera report (`ai/archive/reports/r9-dendera-theme/report.md`).
 
 **The order of care (owner, 2026-10-26): function first, then clarity and polish, then looks.** Texture and motion are welcome, never at the cost of a working screen, speed or a clear reading. When a look and a reading disagree, the reading wins.
 

@@ -15,7 +15,7 @@
 
 ## Repository map
 
-`lightning/` app · `tests/` (271 files, ≈2,170 test functions) · `docs/` · `guideline/` brand (mirrored to the website repo) · `issues/` the plan · `reports/` audits · `feedback/` · `skills/` repeatable procedures · `android/`, `packaging/`, `cloudflare/journal/` delivery · `tools/` maintenance scripts · `theme-kit/` themes · `NOW.md` hand-off.
+`lightning/` app · `tests/` (271 files, ≈2,170 test functions) · `docs/` · `guideline/` the app's brand (the website has its own) · `issues/` design files and audits (`issues/REPORTS.md`) · `feedback/` · `skills/` repeatable procedures · `android/`, `packaging/`, `cloudflare/journal/` delivery · `tools/` maintenance scripts · `theme-kit/` themes · `NOW.md` hand-off.
 
 ## Patterns
 
@@ -46,7 +46,7 @@ None in the server sense. Work happens at startup and unlock (backup, due valuat
 
 | Kind | Examples |
 |---|---|
-| Acceptance | `tests/test_mohab_year.py` (a year through the screens; `known_gap` marks wrong screens) |
+| Acceptance | `tests/test_mohab_year.py` (a year through the screens; a wrong screen has its own direct assertion) |
 | Architecture | `tests/test_architecture.py`, `tests/test_docs_structure.py` |
 | Figures | `tests/test_figures.py` (registry vs Glossary) |
 | Devices/journal | `tests/test_two_devices.py`, `tests/test_journal_*.py`, `tests/test_edit_journal.py` |

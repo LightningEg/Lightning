@@ -43,7 +43,7 @@ Verification: test files are examples; run `pytest -q tests/<file>`.
 |---|---|---|---|---|---|
 | FR-040 | CSV bank import | Map, stage, review, post; duplicates detected | `bank_imports.py` | Must | I |
 | FR-041 | SMS import (phone) | READ_SMS; never phone-number senders; reviewed | `sms_imports.py` | Should | I |
-| FR-042 | PDF/Excel statements | — | — | Could | Not implemented (NF-7B) |
+| FR-042 | PDF/Excel statements | Literal .xlsx and aligned CIB text PDFs use the CSV review; a PDF without text is refused with a copyable AI-to-CSV prompt | `statement_files.py` | Could | I |
 
 ## Budget, plan, safety
 
@@ -57,7 +57,7 @@ Verification: test files are examples; run `pytest -q tests/<file>`.
 | FR-061 | Loans and instalments | Schedules, not debt accounts | `planning/` | Should | I |
 | FR-062 | Cash forecast, Safe to spend | Obligations count, forecasts never | `planning/forecast.py`, `position.py` | Must | I |
 | FR-063 | Financial health ratios | — | `planning/health.py` | Should | I |
-| FR-064 | Weekly review and reminders | Computed on read | `workflows/weekly.py`, `reminders.py` | Could | I |
+| FR-064 | To do list and reminders | Computed on read; replaced the weekly review (IV-11AR) | `workflows/todo.py`, `workflows/reminders.py` | Could | I |
 
 ## Investments and instruments
 
@@ -67,7 +67,7 @@ Verification: test files are examples; run `pytest -q tests/<file>`.
 | FR-071 | Positions and returns | One computation, shared | `investments/`, `planning/position.py` | Must | I |
 | FR-072 | Prices: packs, live, manual | Typed beats fetched | `market/`, `workflows/live_prices.py` | Must | I |
 | FR-073 | Month-end revaluation | Zero-quantity VAL journal | `reevaluations.py` | Must | I |
-| FR-074 | Per-purchase lots, ROI, splits | — | — | Should | Not implemented (5A–5E) |
+| FR-074 | Per-purchase lots, ROI, splits | Average cost or FIFO; lots are derived, not stored | `investments/lots.py`, `investments/events.py` | Should | I |
 | FR-080 | Certificates of deposit | Terms, lock-up shown separately | `deposits/` | Should | I |
 | FR-081 | Gam'eya | Instalments, payout | `deposits/`, `ui/routes/gameya.py` | Should | I (early-turn display bug BV-5I) |
 | FR-082 | Physical gold | Weight × karat valuation | `physical_items.py` | Should | I |

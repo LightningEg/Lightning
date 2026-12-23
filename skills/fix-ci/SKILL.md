@@ -9,7 +9,7 @@ Tool-neutral. CI minutes cost money (2,000 a month, Windows counts double; AGENT
 
 ## Never
 
-Skip, delete, `xfail` or loosen a test to go green; add `continue-on-error`; re-run a red job hoping it passes; push an empty commit or close and reopen to restart CI; change a workflow's permissions to fix a failure. A `known_gap` in Mohab's test stays strict.
+Skip, delete, `xfail` or loosen a test to go green; add `continue-on-error`; re-run a red job hoping it passes; push an empty commit or close and reopen to restart CI; change a workflow's permissions to fix a failure. An assertion in Mohab's test changes only with the fix it describes.
 
 ## Steps
 
