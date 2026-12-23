@@ -37,19 +37,14 @@ def phone(tmp_path, monkeypatch):
     c.db.close()
 
 
-@pytest.mark.parametrize("greeting,part", [("Good morning", "morning"), ("Good afternoon", "afternoon"), ("Good evening", "evening")])
-def test_the_welcome_is_a_scene_of_the_hour(phone, monkeypatch, greeting, part):
-    """P0: the hour's scene (palms, pyramids, a felucca), the name in the brand gradient, the felucca still under reduced motion."""
+@pytest.mark.parametrize("greeting", ["Good morning", "Good afternoon", "Good evening"])
+def test_home_greets_by_the_hour_over_the_river(phone, monkeypatch, greeting):
+    """P0, V2: the hour's greeting, on the Nile at noon."""
     import lightning.ui.phone.screens.home as home
     monkeypatch.setattr(home, "_greeting", lambda hour: greeting)
     html = phone.get("/").text
-    welcome = html[html.index('<header class="phone-welcome'):html.index("</header>", html.index('<header class="phone-welcome'))]
-    assert f'class="phone-welcome is-{part}"' in welcome and 'class="boat"' in welcome and "palm" in welcome
-    assert ('class="stars"' in welcome) == (part == "evening")
-    assert 'class="phone-welcome-hi"' in welcome and "grey" not in welcome
-    assert "background: var(--name); -webkit-background-clip: text" in CSS and "--name: var(--vivid)" in CSS
-    motion = CSS[CSS.index("@media (prefers-reduced-motion: no-preference) {\n  .phone-welcome-scene .boat"):][:300]
-    assert "welcome-sail" in motion and "welcome-bob" in motion
+    head = html[html.index('<header class="rv-head'):].split("</header>", 1)[0]
+    assert greeting in head.split('class="rv-hello"', 1)[1].split("</p>", 1)[0] and 'class="rv-ground"' in head and "<svg" in head
 
 
 def test_budget_s_salary_is_one_bar_in_plain_words(phone):
@@ -71,10 +66,9 @@ def test_add_s_empty_amount_is_not_money_out(phone):
 def test_plan_rows_wear_their_kind_and_ahead_speaks_plainly(phone):
     """P4: a gam'eya instalment is Azure (it moves your own money) with people; a loan has its bank; no notes-to-self."""
     html = phone.get("/plan").text
-    gameya = html[html.index("Office gam"):][:10] and html[:html.index("Office gam")].rsplit('<a class="phone-row', 1)[-1]
-    assert 'phone-txn-av is-move' in gameya
-    loan = html[:html.index("Car loan")].rsplit('<a class="phone-row', 1)[-1]
-    assert "phone-txn-av is-out" in loan and "M2 10l10-7 10 7z" in loan
+    gameya, loan = (html[:html.index(name)].rsplit("<a ", 1)[-1] for name in ("Office gam", "Car loan"))
+    assert 'href="/gameya/' in gameya and "/plan/items/" not in gameya   # the circle's own page, not a bill's
+    assert 'href="/plan/' in loan or 'href="/loans/' in loan, loan
     assert "your safe to spend</small>" not in html and ">Forecast gaps<" not in html
 
 

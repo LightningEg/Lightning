@@ -10,10 +10,7 @@ from decimal import Decimal
 
 from lightning.workflows.review import ReviewInbox
 from lightning.ui.answers import budget_step
-from lightning.budgeting.domain import spent_alone, spent_outside
 from lightning.core.dates import month_of, parse_month
-from lightning.planning.domain import plan_parts
-from lightning.ui.charts import ranked_donut
 from lightning.ui.budget_exclusions import exclusion_context
 
 ZERO = Decimal(0)
@@ -51,15 +48,12 @@ class BudgetScreen:
     fixed_paid: Decimal
     fixed_count: int
     raise_offer: dict | None = None   # recurring pay above the plan's average, or below it from a date (kind "drop"; a current month only)
-    month_bar: dict | None = None     # IV-11D2: the everyday plan as one bar: spent, left, over (amounts add to the plan)
-    spend: dict | None = None         # IV-11D5: where the month went: a donut of four categories then Other, and its rows
     working: object = None            # NF-12AB4: the hero's working, for its sheet
     payday: dict | None = None        # IV-12AQ: the payday step (ui.answers.budget_step) until this month is planned
     everyday_plan: Decimal = ZERO     # IV-11M5: the hero's Planned and Spent wells
     everyday_spent: Decimal = ZERO
     days_left: int = 0
     work: tuple = ()                  # IV-11M5: other open reimbursement claims
-    trend: dict | None = None         # IV-11M5 Spending: six months of spending, the usual month, daily average, biggest day
     exclusions: tuple = ()
     work_period: tuple[dict, ...] = ()
     plan_gap: Decimal = ZERO
@@ -115,7 +109,6 @@ def build(c, day: date, month: str = "") -> BudgetScreen:
             rows.append(CategoryRow(line.category_id, line.name, limit, spent, gap, share,
                                     state != "past" and kind in ("over", "ahead"), kind, line.one_off))
     rows.sort(key=lambda r: (r.left, r.name.casefold()))
-    parents = {cat.id: cat.parent_id for cat in c.categories.tree()}
     needs = [r for r in rows if r.attention]
     shown_needs = tuple(needs[:ATTENTION])
     listed = tuple(r for r in rows if r not in shown_needs)     # a category is never listed twice
@@ -127,11 +120,10 @@ def build(c, day: date, month: str = "") -> BudgetScreen:
                         e.spent_less_pace if state == "current" else None, e.per_day,
                         shown_needs, max(len(needs) - ATTENTION, 0), listed, planned, paid, count,  # not money
                         raise_offer,
-                        month_bar(e.everyday_plan, e.everyday_spent), spend_donut(rows, e.everyday_spent, parents),
                         working=e.everyday_left_working("/money/bills"),
                         payday=budget_step(c, day) if state == "current" else None,
                         everyday_plan=e.everyday_plan, everyday_spent=e.everyday_spent, days_left=e.days_left,
-                        trend=spending_trend(c, shown, day), work=work_claims(c),
+                        work=work_claims(c),
                         exclusions=exclusion_context(c)["estimate_exclusions"], work_period=work_period,
                         plan_gap=c.health.plan_check(shown).over_by if state == "current" else ZERO,
                         changes=[item for item in changes if not item["href"].startswith("/budget/raise")]
@@ -149,57 +141,6 @@ def work_claims(c) -> tuple:
         rows.append({"id": claim["id"], "name": t.get("counterparty") or t.get("description") or "", "payer": claim.get("payer_name") or "",
                      "outstanding": claim["outstanding"]})
     return tuple(rows[:3])
-
-
-def spending_trend(c, month: str, day: date) -> dict | None:
-    """Six months of spending ending with ``month``, the usual month, this month's daily average and its biggest day
-    (the reporting service's ``spending_pattern``); here only the bars' heights."""
-    keys = []
-    cursor = parse_month(month)[0]
-    for _ in range(6):  # not money: six months back
-        keys.insert(0, month_of(cursor))
-        cursor = (cursor - timedelta(days=1)).replace(day=1)  # not money: the month before
-    if parse_month(month)[0] > day:
-        return None
-    pattern = c.reporting.spending_pattern(keys, day)
-    months, usual = pattern["months"], pattern["usual"]
-    low = min(ZERO, *months.values())
-    span = max(ZERO, *months.values()) - low or Decimal(1)  # not money: chart range
-
-    def position(value):
-        return float((value - low) / span * 100)  # not money: vertical position
-
-    return {"months": [{"month": k, "spent": v, "base": position(min(v, ZERO)),
-                        "share": float(abs(v) / span * 100), "current": k == month}  # not money: bar height
-                       for k, v in months.items()],
-            "zero": position(ZERO), "usual": usual, "usual_share": position(usual) if usual is not None else None,
-            "daily": pattern["daily"], "daily_usual": pattern["daily_usual"], "biggest": pattern["biggest"]}
-
-
-def month_bar(plan: Decimal, spent: Decimal) -> dict | None:
-    """IV-11D2: spent, left in plan and over as one bar. ``spent + left`` is the plan; ``over`` is spending past it.
-    Widths are shares of the longer of plan and spent, so an overspent bar shows where the plan ended."""
-    if plan <= 0 and spent <= 0:
-        return None
-    part_spent, part_left, part_over = plan_parts(plan, spent)
-    whole = part_spent + part_left + part_over  # not money: the bar's length, for the widths
-    return {"spent": part_spent, "left": part_left, "over": part_over, "plan": plan,
-            "w_spent": float(part_spent / whole * 100), "w_left": float(part_left / whole * 100),  # not money
-            "w_over": float(part_over / whole * 100)}  # not money
-
-
-def spend_donut(rows: list[CategoryRow], spent: Decimal, parents: dict[int, int | None]) -> dict | None:
-    """IV-11D5, BV-12O: where the month went. Since BV-12AP the rows are each category's everyday part (bills sit in
-    Fixed bills and savings), so the slices add up to Everyday spending, which the view names; any spending they leave
-    out joins Other. A row holds its subcategories' spending, so one listed under it with a limit of its own comes out
-    of its slice."""
-    value = spent_alone({r.category_id: r.spent for r in rows}, parents)
-    slices = [{"label": r.name, "value": value[r.category_id], "category_id": r.category_id} for r in rows]
-    rest = spent_outside(spent, value.values())
-    if rest > 0:
-        slices.append({"label": "Other", "value": rest, "other": True})
-    d = ranked_donut(slices)
-    return d if d["segments"] else None
 
 
 @dataclass(frozen=True)

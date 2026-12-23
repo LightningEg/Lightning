@@ -1,5 +1,5 @@
 """IV-11AJ2 (approved mockup 2026-12-18): a category opened from Spending stays in Spending. On the phone it says
-‹ Spending and keeps Money chosen; its payment opens and ‹ comes back to it; ‹ again returns to Spending on the month it
+‹ Spending and keeps Spending chosen; its payment opens and ‹ comes back to it; ‹ again returns to Spending on the month it
 was opened from, where it was scrolled to."""
 from urllib.parse import urlsplit
 
@@ -48,7 +48,7 @@ def test_phone_category_from_spending_comes_back_to_the_month_and_place(c, phone
     month = _month_of_spending(c)  # last month: not the month Spending opens on, so keeping it is seen
     page, origin = phone
     page.goto(f'{origin}/birdview/expenses?period=month&month={month}')
-    row = page.locator('a.phone-row[href*="/sheet"]').first
+    row = page.locator('main a[href*="/sheet"]').first
     row.scroll_into_view_if_needed()
     page.mouse.wheel(0, 120)
     page.wait_for_timeout(200)
@@ -58,15 +58,15 @@ def test_phone_category_from_spending_comes_back_to_the_month_and_place(c, phone
     page.wait_for_url(lambda u: urlsplit(u).path.endswith('/sheet'))
     sheet = page.locator('#app-popup-content')
     assert sheet.is_visible()  # the category opens over Spending, which stays chosen under it
-    assert page.locator('.phone-tab.is-chosen').inner_text().strip() == 'Money'
+    assert page.locator('.phone-tab.is-chosen').inner_text().strip() == 'Spending'
     sheet.locator('a.phone-txn').first.click()
     page.wait_for_url(lambda u: urlsplit(u).path.startswith('/transactions/'))
     assert page.locator('.phone-back:visible').first.inner_text().strip() == 'Category'
-    assert page.locator('.phone-tab.is-chosen').inner_text().strip() == 'Money'
+    assert page.locator('.phone-tab.is-chosen').inner_text().strip() == 'Spending'
     page.locator('.phone-back:visible').first.click()
     page.wait_for_url(lambda u: urlsplit(u).path.startswith('/budget/category/'))
     assert page.locator('.phone-back:visible').first.inner_text().strip() == 'Spending'
-    assert page.locator('.phone-tab.is-chosen').inner_text().strip() == 'Money'
+    assert page.locator('.phone-tab.is-chosen').inner_text().strip() == 'Spending'
     page.locator('.phone-back:visible').first.click()
     page.wait_for_url(lambda u: urlsplit(u).path == '/birdview/expenses')
     assert f'month={month}' in page.url

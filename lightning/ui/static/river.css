@@ -281,7 +281,7 @@ html.phone .rv-page .main.phone-content:not(#_) { padding:0 0 calc(84px + env(sa
    the same sheets. They keep their own templates and classes, and only their look is set here. */
 .rv-inner.phone-body:not(#_) { background:linear-gradient(var(--t0), var(--t1) 200px) var(--t1); }
 html.phone .rv-inner .main.phone-content:not(#_) { position:relative; isolation:isolate; align-content:start; overflow:clip; box-sizing:border-box; min-height:calc(100dvh - 60px); padding:0 0 calc(84px + env(safe-area-inset-bottom)); background:none; }
-.rv-inner .phone-content > * { margin-inline:24px; } .rv-inner .phone-content > :is(.phone-header, .targets, .section-bar) { margin-inline:0; }
+.rv-inner .phone-content > * { margin-inline:24px; } .rv-inner .phone-content > :is(.card, .overview-block):not(#_) { width:auto; max-width:none; } .rv-inner .phone-content > :is(.phone-header, .targets, .section-bar) { margin-inline:0; }
 .rv-inner .phone-header > :not(.phone-hero) { margin-inline:24px; } .rv-inner .targets > .phone-note { margin-inline:24px; }
 /* It wears its section's deep sky, as the main pages do (owner, 2026-12-23), all the way down to the first sheet, so every
    word on it is one tone and the small figures keep a soft green (in) and rose (out). Whatever has a surface of its own

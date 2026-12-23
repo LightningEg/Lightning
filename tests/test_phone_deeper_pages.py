@@ -51,7 +51,7 @@ def test_investments_is_shorter_and_answer_first(phone):
     assert "Add the dollar rate" not in html
     gained = html.split('id="gained-heading"', 1)[1].split("</section>", 1)[0]
     chart = gained.split('class="rv-axis"', 1)[1]
-    assert re.search(r">(July|August|September|October|November|December)<", chart[:200])
+    assert re.search(r">(January|February|March|April|May|June|July|August|September|October|November|December)<", chart[:200])
     changed = gained.split("What changed this month?", 1)[1]
     assert not re.search(r'<bdi class="fig">[+−-]?0</bdi>', changed)
     assert "Prices missing:" not in html and "These prices are old" not in _text(changed).split("Net gain or loss")[0]

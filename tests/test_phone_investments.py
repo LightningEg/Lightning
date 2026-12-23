@@ -86,7 +86,7 @@ def test_what_you_hold_lists_the_biggest_then_the_rest_as_one_figure(phone):
     assert re.search(r'<small class="is-(good|bad)">[+−][\d,]+</small>', short)  # what it gained since you bought, under its value
     more = re.search(r'<a class="rv-other[^"]*"[^>]*href="(/investments\?[^"]*holdings=all)"', short)
     assert more and "more" in short
-    full = phone.get(more.group(1)).text
+    full = phone.get(html_lib.unescape(more.group(1))).text
     listed = full.split('class="rv-stack"', 1)[1].split('<nav class="phone-tabbar"', 1)[0]
     count = int(re.search(r"(\d+) holdings", full).group(1))
     assert len(re.findall(row, listed)) == count > invest.SHOWN

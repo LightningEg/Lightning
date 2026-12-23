@@ -15,7 +15,6 @@ from lightning.ui.expected import expected_by_payday
 from lightning.ui.no_job import no_job_yet
 from lightning.ui import river
 from lightning.ui.phone.screens import ahead
-from lightning.ui.phone.screens.budget import month_bar
 from lightning.planning import bill_state
 from lightning.planning.domain import PlanKind
 from lightning.transactions.domain import DocType
@@ -76,7 +75,6 @@ class HomeScreen:
     left_in_plan: Decimal | None       # None when the month has no plan
     month: str
     catch_up: bill_state.CatchUp
-    month_bar: dict | None = None      # IV-11D2: the plan as one bar (spent, left, over); None without a plan
     everyday_left: Decimal | None = None  # IV-12P: Left in limits (owner, 2026-11-09); None with no plan
     accounts: tuple = ()               # Cash and banks: spendable accounts and holdings counted as cash (dicts: id, name, kind, institution, balance, share, href)
     accounts_total: Decimal = Decimal(0)
@@ -211,7 +209,6 @@ def build(c, day: date, profile_name: str = "") -> HomeScreen:
                       todo=shown, todo_total=len(rows), dismissed_count=len(dismissed), latest=latest,
                       spent=c.reporting.cash_flow(day.replace(day=1), day).spent,
                       left_in_plan=plan["left"] if plan else None, month=month, catch_up=away,
-                      month_bar=month_bar(plan["planned"], plan["spent"]) if plan else None,
                       everyday_left=everyday.everyday_left if everyday and everyday.current else None,
                       accounts=accounts, accounts_total=accounts_total, accounts_count=accounts_count,
                       bills_before_payday=forecast.due_before_payday,

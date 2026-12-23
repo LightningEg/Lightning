@@ -5,8 +5,6 @@ from types import SimpleNamespace
 
 import pytest
 
-from lightning.ui.date_text import month_text
-
 from lightning.runtime.app import SessionGate
 from lightning.runtime.http import Guard, Host
 from lightning.runtime.roles import SessionRole
@@ -52,25 +50,29 @@ def phone(c, monkeypatch):
 
 def test_tabs_links_and_the_month_stepper_swap_the_page_and_keep_working(phone):
     page = phone.page
-    page.click(".phone-tabbar a[href='/budget']")
-    page.wait_for_function("() => location.pathname === '/budget' && document.title.startsWith('Budget')")
-    assert phone.same() and page.locator(".phone-tab.is-chosen").inner_text().strip() == "Budget"
+    page.click(".phone-tabbar a[href='/birdview/expenses']")
+    page.wait_for_function("() => location.pathname === '/birdview/expenses' && document.title.startsWith('Spending')")
+    assert phone.same() and page.locator(".phone-tab.is-chosen").inner_text().strip() == "Spending"
+    page.locator("main a[href^='/budget?month=']").first.click()   # V2: every limit is inside Spending
+    page.wait_for_function("() => location.pathname === '/budget' && document.title.startsWith('All categories')")
+    assert phone.same() and page.locator(".phone-tab.is-chosen").inner_text().strip() == "Spending"
 
-    # The new Budget's month stepper is two plain links: each swaps the page and the address carries the month.
+    # All categories' month stepper is two plain links: each swaps the page and the address carries the month.
     arrived = "(m) => new URLSearchParams(location.search).get('month') === m && !document.querySelector('main[aria-busy]')"
-    shown = lambda: page.locator(".phone-month-chip > span").first.inner_text().strip()  # noqa: E731
+    shown = lambda: page.locator(".rv-step > b").first.inner_text().strip()  # noqa: E731
     now = shown()
-    page.click(".phone-month-chip a[aria-label='Earlier month']")
+    page.click(".rv-step a[aria-label='Earlier month']")
     page.wait_for_function("() => new URLSearchParams(location.search).get('month')")
     earlier = page.evaluate("() => new URLSearchParams(location.search).get('month')")
     page.wait_for_function(arrived, arg=earlier)
-    assert shown() == month_text(earlier) != now and phone.same()  # the chip says the month in words (IV-3BK)
-    page.click(".phone-month-chip a[aria-label='Later month']")  # the stepper of the swapped page works too
+    before = shown()
+    assert before != now and before.split()[-1] == earlier[:4] and before.split()[0].isalpha() and phone.same()  # the month in words (IV-3BK)
+    page.click(".rv-step a[aria-label='Later month']")  # the stepper of the swapped page works too
     page.wait_for_function("(m) => new URLSearchParams(location.search).get('month') > m", arg=earlier)
     assert phone.same() and shown() == now
 
     page.go_back()
-    page.wait_for_function("(m) => document.querySelector('.phone-month-chip > span')?.textContent.trim() === m", arg=month_text(earlier))
+    page.wait_for_function("(m) => document.querySelector('.rv-step > b')?.textContent.trim() === m", arg=before)
     assert phone.same()
 
     page.click(".phone-tabbar a[href='/plan']")   # IV-11M1: the Plan slot

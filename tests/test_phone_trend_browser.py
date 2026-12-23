@@ -28,25 +28,20 @@ def test_the_latest_trend_point_sits_in_its_months_column(c, monkeypatch, locale
         with sync_playwright() as p:
             with p.chromium.launch(executable_path=executable) as browser:
                 page = browser.new_page(viewport={"width": 360, "height": 800}, reduced_motion="reduce")
-                for path, chart, dot, labels in (
-                    ("/money", ".phone-chart-trend", ".phone-chart-trend-dot.is-last", ".phone-chart-trend-x > span"),
-                    ("/investments", ".chart-trend", ".chart-dot", ".chart-x > span"),
-                ):
+                for path in ("/money", "/investments"):
                     page.goto(host.origin + path)
                     page.wait_for_function("document.fonts.status === 'loaded'")
-                    if path == "/money":   # IV-11M7 (mockup v2.0): Money's line lives in Net worth's sheet
-                        page.locator("details.phone-sheet-row:has(.phone-rung.is-safe) > summary").first.click()
-                    figure = page.locator(chart).first
-                    point = figure.locator(dot).last.bounding_box()
-                    newest = figure.locator(labels).last.bounding_box()
-                    oldest = figure.locator(labels).first.bounding_box()
+                    figure = page.locator(".rv-c:has(.rv-line)").first
+                    point = figure.locator(".rv-dot").last.bounding_box()
+                    newest = figure.locator(".rv-axis > .is-end").bounding_box()
+                    oldest = figure.locator(".rv-axis > .is-start").bounding_box()
                     assert point and newest and oldest
                     x = point["x"] + point["width"] / 2
                     assert newest["x"] - 1 <= x <= newest["x"] + newest["width"] + 1
                     assert newest["x"] > oldest["x"]
-                    # The plotted line ends at the same position as the focusable dot.
-                    endpoint = figure.locator("polyline").first.evaluate("""line => {
-                        const p = line.points.getItem(line.points.numberOfItems - 1);
+                    # The plotted line ends at the same position as its last dot.
+                    endpoint = figure.locator("path.rv-line").first.evaluate("""line => {
+                        const p = line.getPointAtLength(line.getTotalLength());
                         return new DOMPoint(p.x, p.y).matrixTransform(line.getScreenCTM()).x;
                     }""")
                     assert abs(endpoint - x) < 1

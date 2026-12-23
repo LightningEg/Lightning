@@ -179,19 +179,6 @@ def test_add_sheet_returns_to_its_slot_and_offers_bills(sample):
     assert bills.status_code == 200 and "/plan/items/" in bills.text
 
 
-def test_home_month_bar_adds_to_the_plan_and_agrees_with_left_in_plan(c, monkeypatch):
-    """IV-11D2: the bar under This month is the plan's spent and left; its parts add to the plan."""
-    from datetime import date
-    from lightning.samples import load_mohab_2026
-    from lightning.ui.phone.screens import home as screen
-    monkeypatch.setenv("LIGHTNING_PRICES_OFFLINE", "1")
-    monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-12")
-    load_mohab_2026(c)
-    s = screen.build(c, date(2026, 10, 12))
-    b = s.month_bar
-    assert b and b["spent"] + b["left"] == b["plan"] and b["left"] == max(s.left_in_plan, 0)
-
-
 def test_every_to_do_row_has_a_figure_and_a_verb_and_the_hero_says_a_day(sample):
     """IV-11E (guideline C11.1): a To do row is the thing's name, its figure (an amount or a count), when, and one verb
     that says what happens, never "Review"; the hero's line is about how much a day, Budget's own figure (BV-12A)."""
