@@ -11,7 +11,7 @@
   <h2 id="theme-heading">{{ ('Appearance and region' if section == 'general' else 'Appearance and language')|tr(locale) }}</h2>
   <div class="settings-row"><div><label for="app-theme">{{ 'Theme'|tr(locale) }}</label></div>
     <div class="settings-control"><select id="app-theme" data-theme-select aria-describedby="theme-status"></select><span id="theme-status" class="settings-status" data-theme-status role="status"></span></div></div>
-  <div class="settings-row" data-theme-night hidden><div><label for="theme-night">{{ 'Night version'|tr(locale) }}</label><small>{{ "Day, night, or follow this computer’s light or dark setting."|tr(locale) }}</small></div>
+  <div class="settings-row" data-theme-night hidden><div><label for="theme-night">{{ 'Night version'|tr(locale) }}</label></div>
     <div class="settings-control"><select id="theme-night"><option value="day">{{ 'Day'|tr(locale) }}</option><option value="night">{{ 'Night'|tr(locale) }}</option><option value="follow">{{ 'Follow this computer'|tr(locale) }}</option></select></div></div>
   {% if section == 'general' %}<div class="settings-row"><div><label for="ui-locale">{{ 'Language'|tr(locale) }}</label></div>
     <form method="post" action="/settings/locale" class="settings-control"><select id="ui-locale" name="locale" data-locale-auto><option value="en" {{ 'selected' if locale == 'en' }}>{{ 'English'|tr(locale) }}</option><option value="ar" {{ 'selected' if locale == 'ar' }}>{{ 'العربية'|tr(locale) }}</option></select><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form></div>{% endif %}
@@ -24,7 +24,7 @@
       <li>{{ 'On your account page, press Get app code.'|tr(locale) }}</li>
       <li>{{ "Paste it here. Do this once: your profile’s other devices unlock by themselves."|tr(locale) }}</li>
     </ol>
-    <p class="muted small">{{ 'Your other profiles unlock free, each with its own code, up to 5.'|tr(locale) }}</p>{% else %}<p class="muted small">{{ "Have an unlock code? Paste it here. Your profile’s other devices unlock by themselves."|tr(locale) }}</p>{% endif %}
+   <button type="button" class="info-tip" data-tip="{{ 'Your other profiles unlock free, each with its own code, up to 5.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button>{% else %}<button type="button" class="info-tip" data-tip='{{ "Have an unlock code? Paste it here. Your profile’s other devices unlock by themselves."|tr(locale) }}' aria-label="{{ 'More about this'|tr(locale) }}">?</button>{% endif %}
     {% set mine = paid|selectattr('owned')|map(attribute='name')|list %}{% if mine %}<p>{{ 'Yours on this profile:'|tr(locale) }} {% for n in mine %}<b>{{ n|tr(locale) }}</b>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
     <form method="post" action="/settings/theme/unlock" class="theme-unlock-form">
       <label for="unlock-code">{{ ('Code from your account page' if play_offers is none else 'Unlock code')|tr(locale) }}</label>
@@ -46,7 +46,7 @@
 {% set settings_section = 'valuations' if section in ('valuations', 'assets-valuations') else section %}
 
 
-{% if section in ('valuations','assets-valuations') %}<section id="assets-valuations" class="card data-panel"><div class="section-head"><div><h2>{{ 'Sale factors'|tr(locale) }}</h2><p class="muted small">{{ "The share of each class’s value you would expect to get if you sold today. Used for {after_sale} and {sold_today}."|tr(locale, after_sale=fig.holdings_after_sale.label|lower, sold_today=fig.if_you_sold_today.label|lower) }}</p></div></div>{% block factor_list %}<table class="factor-table"><colgroup><col><col class="c-num"><col class="c-factor"><col class="c-num"></colgroup>
+{% if section in ('valuations','assets-valuations') %}<section id="assets-valuations" class="card data-panel"><div class="section-head"><div><h2>{{ 'Sale factors'|tr(locale) }} <button type="button" class="info-tip" data-tip="{{ 'Leave a kind empty to use its class’s factor. Clear a class to use the 95% default.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button></h2><p class="muted small">{{ "The share of each class’s value you would expect to get if you sold today. Used for {after_sale} and {sold_today}."|tr(locale, after_sale=fig.holdings_after_sale.label|lower, sold_today=fig.if_you_sold_today.label|lower) }}</p></div></div>{% block factor_list %}<table class="factor-table"><colgroup><col><col class="c-num"><col class="c-factor"><col class="c-num"></colgroup>
 <thead><tr><th>{{ 'Class'|tr(locale) }}</th><th class="num">{{ 'Value you own'|tr(locale) }}</th><th>{{ 'Sale factor'|tr(locale) }}</th><th class="num">{{ 'After sale (estimate)'|tr(locale) }}</th></tr></thead>
 {% for g in factor_groups %}{% set r = g.root %}<tbody class="factor-group">
 <tr class="factor-head"><th data-label="{{ 'Class'|tr(locale) }}">{{ r.name }}</th><td class="num" data-label="{{ 'Value you own'|tr(locale) }}">{{ g.value|money }}</td>
@@ -56,7 +56,7 @@
   <td data-label="{{ 'Sale factor'|tr(locale) }}"><form class="factor-form" action="/settings/liquidation-factor/{{ row.id }}"><label class="sr-only" for="factor-{{ row.id }}">{{ '{name} sale factor'|tr(locale, name=row.name) }}</label><span class="row-field-unit"><input class="row-field" id="factor-{{ row.id }}" name="factor" type="number" min="0" max="100" step="1" value="{{ '%g'|format(row.own) if row.own is not none }}" placeholder="{{ '%g'|format(row.factor) }}"><i>%</i></span>{% if row.own is none %}<small class="factor-from">from {{ row.from }}</small>{% endif %}<small class="inline-save-status" role="status"></small></form></td>
   <td class="num" data-label="{{ 'After sale (estimate)'|tr(locale) }}">{{ row.estimate|money }}{% for item in row.locked %}<small class="muted">{{ item.asset }} · {{ item.value|money }} · {{ "not counted until {date}"|tr(locale, date=item.locked_until) }}</small>{% endfor %}</td></tr>{% endfor %}
 </tbody>{% else %}<tbody><tr><td colspan="4">{{ "No investment classes are configured."|tr(locale) }}</td></tr></tbody>{% endfor %}
-</table>{% endblock %}<p class="muted small">{{ 'Leave a kind empty to use its class’s factor. Clear a class to use the 95% default.'|tr(locale) }}</p>
+</table>{% endblock %}
 <details><summary>{{ 'View configured classes and assets'|tr(locale) }}</summary>{% block configured_list %}<table>{% for c in classes %}<tr><td class="indent-{{ c.depth }}">{{ c.name }}</td></tr>{% endfor %}</table><h3>{{ 'Investment list'|tr(locale) }}</h3><table>{% for a in assets %}<tr><td>{{ a.name }}</td></tr>{% endfor %}</table>{% endblock %}</details></section>
 {% elif section=='budget' %}{% include 'settings/budget_section.html' %}
 {% elif section=='financial-health' %}{% include 'settings/financial_health_section.html' %}
@@ -66,18 +66,18 @@
 {% elif section=='general' %}{# r39 (owner: better grouping): two columns, the everyday settings left, the rest right #}<div class="settings-columns"><div class="settings-col">
 {{ appearance }}
 <section class="card settings-list" aria-labelledby="data-heading"><h2 id="data-heading">{{ 'Your data'|tr(locale) }}</h2>
-  <div class="settings-row"><div><span class="settings-name">{{ 'Backup'|tr(locale) }}</span><small>{{ 'One is made each time the app starts.'|tr(locale) }}{% if backups %} <details class="settings-more"><summary>{{ 'Recent backups'|tr(locale) }} ({{ backups|length }})</summary><ul class="small code">{% for b in backups %}<li>{{ b }}</li>{% endfor %}</ul></details>{% endif %}</small></div>
+  <div class="settings-row"><div><span class="settings-name">{{ 'Backup'|tr(locale) }}</span><small>{% if backups %}<details class="settings-more"><summary>{{ 'Recent backups'|tr(locale) }} ({{ backups|length }})</summary><ul class="small code">{% for b in backups %}<li>{{ b }}</li>{% endfor %}</ul></details>{% endif %}</small></div>
     <form method="post" action="/settings/backup" class="settings-control"><button class="btn small">{{ 'Back up now'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">{% if backups %}<a class="btn small" href="/settings/backup/latest">{{ 'Save a copy'|tr(locale) }}</a>{% endif %}</form></div>
-  <div class="settings-row" id="data-portability"><div><span class="settings-name">{{ 'Move your data'|tr(locale) }}</span><small>{{ 'A full copy for a backup or another computer, or records in from another profile. Not the file for an AI.'|tr(locale) }}</small></div>
+  <div class="settings-row" id="data-portability"><div><span class="settings-name">{{ 'Move your data'|tr(locale) }}</span></div>
     <div class="settings-control"><a class="btn small" href="/exports/all" data-popup-open>{{ 'Export your data'|tr(locale) }}</a><a class="btn small" href="/exports/import">{{ 'Import your data'|tr(locale) }}</a></div></div>
   {% if request.state.secure_profiles|default(false) %}<div class="settings-row" id="delete-data"><div><span class="settings-name">{{ 'Delete your data'|tr(locale) }}</span></div><div class="settings-control"><button type="button" class="btn small danger" data-sheet-open="delete-sheet">{{ 'Delete'|tr(locale) }}</button></div></div>{% include "partials/delete_sheet.html" %}{% endif %}
 </section>
 <section class="card settings-list" id="zakat-switch" aria-labelledby="features-heading"><h2 id="features-heading">{{ 'Features and guide'|tr(locale) }}</h2>
-  <form method="post" action="/zakat/enabled" class="settings-row"><div><label for="zakat-on">{{ 'Show zakat'|tr(locale) }}</label><small>{{ 'A zakat estimate under Transactions.'|tr(locale) }}</small></div>
+  <form method="post" action="/zakat/enabled" class="settings-row"><div><label for="zakat-on">{{ 'Show zakat'|tr(locale) }}</label></div>
     <div class="settings-control"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><label class="switch"><input id="zakat-on" type="checkbox" name="on" value="1" {{ 'checked' if zakat_on }} data-autosubmit><span class="sr-only">{{ 'Show zakat'|tr(locale) }}</span></label><noscript><button class="btn small">{{ 'Save'|tr(locale) }}</button></noscript></div></form>
-  <form method="post" action="/reminders/settings" class="settings-row"><div><label for="reminders-on">{{ 'Reminders'|tr(locale) }}</label><small>{{ 'A nudge when a bill is due or something needs you.'|tr(locale) }}</small></div>
+  <form method="post" action="/reminders/settings" class="settings-row"><div><label for="reminders-on">{{ 'Reminders'|tr(locale) }}</label></div>
     <div class="settings-control"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><label class="switch"><input id="reminders-on" type="checkbox" name="enabled" value="1" {{ 'checked' if reminders_on }} data-autosubmit><span class="sr-only">{{ 'Reminders'|tr(locale) }}</span></label><noscript><button class="btn small">{{ 'Save'|tr(locale) }}</button></noscript></div></form>
-  <div class="settings-row"><div><span class="settings-name">{{ 'Setup guide'|tr(locale) }}</span><small>{{ 'Shows the first steps on Overview again.'|tr(locale) }}</small></div>
+  <div class="settings-row"><div><span class="settings-name">{{ 'Setup guide'|tr(locale) }}</span></div>
     <form method="post" action="/setup/guide" class="settings-control"><input type="hidden" name="action" value="show"><button class="btn small">{{ "Show setup guide"|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form></div>
 </section>
 </div><div class="settings-col">
@@ -85,9 +85,9 @@
 
 
 <section class="card settings-list" aria-labelledby="help-heading"><h2 id="help-heading">{{ 'Help and about'|tr(locale) }}</h2>
-  <div class="settings-row" id="glossary-link"><div><span class="settings-name" id="glossary-link-heading">{{ 'Glossary'|tr(locale) }}</span><small>{{ 'The words Lightning uses, in plain language'|tr(locale) }}</small></div><div class="settings-control"><a class="btn small" href="/settings/glossary">{{ 'Open'|tr(locale) }}</a></div></div>
-  <div class="settings-row" id="ask-ai-link"><div><span class="settings-name" id="ask-ai-heading">{{ 'Ask an AI'|tr(locale) }}</span><small>{{ 'One file of your figures for the AI tool you already use.'|tr(locale) }}</small></div><div class="settings-control"><a class="btn small" href="/settings/ask-ai">{{ 'Open'|tr(locale) }}</a></div></div>
-  <div class="settings-row" id="privacy-notice"><div><span class="settings-name">{{ 'Privacy'|tr(locale) }}</span><small>{{ 'What the app sends, to whom, and how to delete it.'|tr(locale) }}</small></div>
+  <div class="settings-row" id="glossary-link"><div><span class="settings-name" id="glossary-link-heading">{{ 'Glossary'|tr(locale) }}</span></div><div class="settings-control"><a class="btn small" href="/settings/glossary">{{ 'Open'|tr(locale) }}</a></div></div>
+  <div class="settings-row" id="ask-ai-link"><div><span class="settings-name" id="ask-ai-heading">{{ 'Ask an AI'|tr(locale) }}</span></div><div class="settings-control"><a class="btn small" href="/settings/ask-ai">{{ 'Open'|tr(locale) }}</a></div></div>
+  <div class="settings-row" id="privacy-notice"><div><span class="settings-name">{{ 'Privacy'|tr(locale) }}</span></div>
     <div class="settings-control"><a class="btn small" href="{{ outside_url('privacy', locale) }}#app" target="_blank" rel="noopener">{{ 'Open'|tr(locale) }}</a></div></div>
   {# r38: the version is shown once, in Lightning version below (it was also an App version row) #}
   {% include "settings/_update.html" %}
@@ -95,9 +95,9 @@
 <details class="card settings-list settings-advanced start-fresh"><summary><h2>{{ 'Advanced'|tr(locale) }}</h2></summary>
   <div class="settings-row settings-facts"><div><span class="settings-name">{{ 'Database file'|tr(locale) }}</span><small dir="ltr" class="code">{{ db_path }}</small></div></div>
   <div class="settings-row"><div><span class="settings-name">{{ 'Start fresh'|tr(locale) }}</span>
-{% if request.state.secure_profiles|default(false) %}<small>{{ 'Opens a new, empty profile. This one stays in Profiles.'|tr(locale) }}</small></div>
+{% if request.state.secure_profiles|default(false) %} <button type="button" class="info-tip" data-tip="{{ 'Opens a new, empty profile. This one stays in Profiles.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button></div>
   <form method="post" action="/settings/fresh" class="settings-control"><button class="btn small">{{ 'Start a new profile'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form></div>
-{% else %}<small>{{ 'Opens an empty database. This one is backed up and kept.'|tr(locale) }}</small></div>
+{% else %} <button type="button" class="info-tip" data-tip="{{ 'Opens an empty database. This one is backed up and kept.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button></div>
   <form method="post" action="/settings/fresh" class="settings-control" data-confirm-delete="{{ 'Start a fresh, empty database? Your current one is backed up and kept as a separate file, but the app will open the empty one from now on.'|tr(locale) }}"><button class="btn small">{{ 'Start a fresh database'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form></div>
 {% endif %}</details>
 </div></div>

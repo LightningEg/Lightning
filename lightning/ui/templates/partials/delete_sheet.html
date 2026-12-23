@@ -1,6 +1,6 @@
 {# Settings › Delete your data (owner, 2026-12-23): 30 days to change your mind, or for good with the password. On the phone and the PC. #}
 {% from "partials/quiet_sheet.html" import quiet_sheet with context %}
-{% set on_phone = request.state.phone|default(false) %}{% set wrong = request.query_params.get('delete', '') %}{% set who = '\u2068' ~ profile_name ~ '\u2069' if locale == 'ar' else profile_name %}
+{% set on_phone = request.state.phone|default(false) %}{% set wrong = request.query_params.get('delete', '') %}{% set owner = request.state.profile_name|default('') or 'this profile'|tr(locale) %}{% set who = '\u2068' ~ owner ~ '\u2069' if locale == 'ar' else owner %}
 {% if request.state.borrowed_from is not none %}{% call quiet_sheet('delete-sheet', 'These records live on {name}'|tr(locale, name=request.state.borrowed_from or 'your phone'|tr(locale))) %}
   <p>{{ 'Delete them there. Lock here to give them back first.'|tr(locale) }}</p>
   <form method="post" action="/profiles/lock"><input type="hidden" name="csrf" value="{{ request.state.csrf }}"><button class="btn primary quiet-sheet-act">{{ 'Lock Lightning'|tr(locale) }}</button></form>{% endcall %}

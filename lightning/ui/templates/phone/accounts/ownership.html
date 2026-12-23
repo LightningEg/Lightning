@@ -11,7 +11,7 @@
   {% if not txn_id %}<input type="hidden" name="submission" value="{{ new_submission() }}">{% endif %}
   {% if txn_id %}<input type="hidden" name="revision" value="{{ values.revision }}">{% endif %}
   <section class="phone-section choice-form"><fieldset><legend>{{ 'What happened?'|tr(locale) }}</legend>
-    <p class="choice-note">{{ 'The balance of {account} stays the same.'|tr(locale, account=account.name) }}</p>
+   
     <div class="choices">{% for value, label, what in [('assign', 'This money belongs to someone else', 'Move part of it to another person, or back to you'), ('expense', 'Someone paid an expense for you', 'You will owe them, and it counts as your spending')] %}
       <label class="choice"><input type="radio" name="mode" value="{{ value }}"{{ ' checked' if (values.mode == 'expense') == (value == 'expense') }}><span><b>{{ label|tr(locale) }}</b><small>{{ what|tr(locale) }}</small></span></label>{% endfor %}</div>
   </fieldset></section>

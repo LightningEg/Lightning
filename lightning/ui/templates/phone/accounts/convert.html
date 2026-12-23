@@ -28,8 +28,8 @@
     </section>
     <section class="phone-section phone-fields">
       <div class="field{{ ' has-error' if error_field == 'date' }}"><label for="convert-date">{{ 'Date'|tr(locale) }}</label><input id="convert-date" type="text" name="date" value="{{ values.date }}" placeholder="yyyy-mm-dd" inputmode="numeric" data-smart-date required></div>
-      <div class="field{{ ' has-error' if error_field == 'fee' }}"><label for="convert-fee">{{ 'Fee'|tr(locale) }}</label><input id="convert-fee" type="text" name="fee" value="{{ values.fee }}" inputmode="decimal" placeholder="{{ 'Optional'|tr(locale) }}" autocomplete="off">
-        <small class="phone-note">{{ 'In the currency you sent. It counts as spending, in Fees & charges.'|tr(locale) }}</small></div>
+      <div class="field{{ ' has-error' if error_field == 'fee' }}"><label for="convert-fee">{{ 'Fee'|tr(locale) }} <button type="button" class="info-tip" data-tip="{{ 'In the currency you sent. It counts as spending, in Fees & charges.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button></label><input id="convert-fee" type="text" name="fee" value="{{ values.fee }}" inputmode="decimal" placeholder="{{ 'Optional'|tr(locale) }}" autocomplete="off">
+       </div>
       <div class="field"><label for="convert-notes">{{ 'Note'|tr(locale) }}</label><input id="convert-notes" name="notes" value="{{ values.notes }}" placeholder="{{ 'e.g. dollars from Banque Misr'|tr(locale) }}"></div>
     </section>
     <button class="btn primary phone-save">{{ 'Convert'|tr(locale) }}</button><a class="btn phone-save" href="{{ back }}">{{ 'Cancel'|tr(locale) }}</a>

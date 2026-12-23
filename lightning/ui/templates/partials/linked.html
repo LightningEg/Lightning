@@ -109,7 +109,6 @@
     <div class="actions"><button class="btn primary{{ ' phone-save' if phone_mode() }}">{{ ('Save' if phone_mode() else 'Apply selected review')|tr(locale) }}</button></div>
     <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
   </form>
-  {% if not phone_mode() %}<p class="muted small">{{ 'Choices are checked again when you apply them. Ambiguous suggestions are never linked automatically.'|tr(locale) }}</p>{% endif %}
 {%- endmacro %}
 
 {# 7T3: what depends on an account. `d` is LinkedSections.account; left out when nothing does. #}

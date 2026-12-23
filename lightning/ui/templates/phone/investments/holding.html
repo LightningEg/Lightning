@@ -36,7 +36,7 @@
   </div>{% endcall %}{% endif %}
   {# IV-11AL2: four rows read once in a while share one sheet. #}
   {% set moves = (j.up or 0) + (j.down or 0) %}
-  {% set row %}<span>{{ 'More about it'|tr(locale) }}<small>{{ 'Ups and downs, risk, free cash'|tr(locale) }}</small></span><b>{{ chevron() }}</b>{% endset %}
+  {% set row %}<span>{{ 'More about it'|tr(locale) }}</span><b>{{ chevron() }}</b>{% endset %}
   {% call sheet('More about it'|tr(locale), row) %}
   {% if not j.flat and moves >= 3 %}<h3>{{ 'How bumpy has it been?'|tr(locale) }}</h3>
   <dl class="phone-facts">
@@ -46,8 +46,8 @@
     <div><dt>{{ 'Typical move'|tr(locale) }}</dt><dd>{% if j.typical is not none %}±{{ '%.1f'|format(j.typical) }}%{% else %}—{% endif %}</dd></div>
     {% if j.max_drawdown is not none %}<div><dt>{{ 'Fall from its high'|tr(locale) }}</dt><dd>{{ '%.1f'|format(j.max_drawdown)|replace('-', '−') }}%</dd></div>{% endif %}
   </dl>{% endif %}
-  {% if not h.has_other_owners and (h.flows or []) %}<h3 id="risk-free">{{ 'Against the risk-free rate'|tr(locale) }}</h3>
-  <p class="phone-note">{{ 'The same money on the same dates, if it had earned a T-bill or certificate rate you type.'|tr(locale) }}</p>
+  {% if not h.has_other_owners and (h.flows or []) %}<h3 id="risk-free">{{ 'Against the risk-free rate'|tr(locale) }} <button type="button" class="info-tip" data-tip="{{ 'The same money on the same dates, if it had earned a T-bill or certificate rate you type.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button></h3>
+ 
   {% if bench and bench.shortfall is defined %}<p>{{ "Benchmark withdrawal shortfall"|tr(locale) }} · {{ bench.day }} · {{ bench.shortfall|money }} {{ base }}</p>{% elif bench %}<dl class="phone-facts">
     <div><dt>{{ ('Ahead of the risk-free rate' if bench.gap >= 0 else 'Behind the risk-free rate')|tr(locale) }}</dt><dd class="{{ bench.gap|tone }}"><bdi class="fig">{{ bench.gap|money(True) }}</bdi></dd></div>
     <div><dt>{{ 'Yearly, against the risk-free rate'|tr(locale) }}</dt><dd>{% if bench.rate is not none and xirr_pct is not none %}{{ (xirr_pct - bench.rate * 100)|signed_pct }} {{ 'percentage points per year'|tr(locale) }}{% else %}—{% endif %}</dd></div></dl>

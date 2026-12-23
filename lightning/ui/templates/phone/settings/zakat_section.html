@@ -3,7 +3,7 @@
 {% from "partials/rows.html" import row_icon with context %}
 {% macro basis(key, title, sub) %}<label class="choice"><input type="radio" name="nisab_basis" value="{{ key }}"{{ ' checked' if zakat_settings.nisab_basis == key }}><span><b>{{ title }}</b><small>{{ sub }}</small></span></label>{% endmacro %}
 <form method="post" action="/zakat/settings" class="form-cards zakat-settings"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
-  <section class="phone-section"><h2><label for="zakat-day">{{ 'Your zakat day'|tr(locale) }}</label></h2><p class="phone-note">{{ 'The next zakat day is 354 days after this one: it follows the lunar year.'|tr(locale) }}</p>
+  <section class="phone-section"><h2><label for="zakat-day">{{ 'Your zakat day'|tr(locale) }}</label> <button type="button" class="info-tip" data-tip="{{ 'The next zakat day is 354 days after this one: it follows the lunar year.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button></h2>
     <div class="field"><input id="zakat-day" name="zakat_day" type="date" value="{{ zakat_settings.zakat_day or '' }}"></div></section>
   <section class="phone-section choice-form"><fieldset><legend>{{ 'What is the nisab based on?'|tr(locale) }}</legend>
     <div class="choices">{{ basis('gold', 'Gold'|tr(locale), 'The price of 85 g of gold'|tr(locale)) }}{{ basis('silver', 'Silver'|tr(locale), 'The price of 595 g. You type the gram price'|tr(locale)) }}{{ basis('lower', 'The lower of the two'|tr(locale), 'Whichever is worth less that day'|tr(locale)) }}</div>

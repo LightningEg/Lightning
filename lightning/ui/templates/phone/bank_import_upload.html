@@ -19,7 +19,7 @@
   <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
 </section></div>
 <div class="phone-rows phone-section">
-  {% set row %}{{ row_icon('message') }}<span>{{ 'No file like that?'|tr(locale) }}<small>{{ 'An AI assistant can make one from your statement'|tr(locale) }}</small></span><b>{{ chevron() }}</b>{% endset %}
+  {% set row %}{{ row_icon('message') }}<span>{{ 'No file like that?'|tr(locale) }}</span><b>{{ chevron() }}</b>{% endset %}
   {% call sheet('Prepare this CSV with an AI assistant'|tr(locale), row, id='ai-handoff') %}
     {% set ai_text = ai_prompt %}<div class="handoff-row"><p>{{ 'Fill the CSV from your statement'|tr(locale) }}</p><div class="phone-actions">{% include "partials/ai_prompt.html" %}</div></div>
     <div class="handoff-row"><p>{{ 'Start from a blank CSV'|tr(locale) }}</p><div class="phone-actions"><a class="btn phone-save" href="/accounts/{{ account.id }}/import/ai-template.csv">{{ 'Download CSV template'|tr(locale) }}</a></div></div>
@@ -30,7 +30,7 @@
     {% set ai_text = pdf_prompt %}
     <div class="handoff-row"><p>{{ 'Convert a PDF to CSV with AI'|tr(locale) }}</p><div class="phone-actions">{% include "partials/ai_prompt.html" %}</div></div>
   {% endcall %}
-  {% set row %}{{ row_icon('edit', 'plain') }}<span>{{ 'Arabic letters look wrong?'|tr(locale) }}<small>{{ 'Pick how the file’s text was saved. It is automatic now'|tr(locale) }}</small></span><b>{{ chevron() }}</b>{% endset %}
+  {% set row %}{{ row_icon('edit', 'plain') }}<span>{{ 'Arabic letters look wrong?'|tr(locale) }}</span><b>{{ chevron() }}</b>{% endset %}
   {% call sheet('Arabic letters look wrong?'|tr(locale), row, id='file-text') %}<div class="phone-form"><div class="field"><label for="csv-encoding">{{ 'CSV encoding'|tr(locale) }}</label><select id="csv-encoding" name="encoding" form="statement-form" data-native>
 <option value="auto">{{ 'Automatic (Unicode or Windows Arabic)'|tr(locale) }}</option><option value="cp1256">{{ 'Windows Arabic'|tr(locale) }}</option><option value="cp1252">{{ 'Windows Western'|tr(locale) }}</option><option value="utf-8-sig">UTF-8</option><option value="utf-16">UTF-16</option><option value="utf-16-le">UTF-16 LE</option><option value="utf-16-be">UTF-16 BE</option></select></div></div>{% endcall %}
 </div>

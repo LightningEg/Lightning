@@ -21,8 +21,8 @@
   {% if proposal.rows %}
     {% if source == 'goal' %}
       <section class="card wide-card">
-        <h2>{{ "Saving goals"|tr(locale) }}</h2>
-        <p class="muted">{{ "These are monthly amounts to set aside in Reserves. They do not become spending limits."|tr(locale) }}</p>
+        <h2>{{ "Saving goals"|tr(locale) }} <button type="button" class="info-tip" data-tip='{{ "These are monthly amounts to set aside in Reserves. They do not become spending limits."|tr(locale) }}' aria-label="{{ 'More about this'|tr(locale) }}">?</button></h2>
+       
         <table class="setup-table"><thead><tr><th>{{ "Goal"|tr(locale) }}</th><th class="num">{{ "Monthly amount"|tr(locale) }}</th></tr></thead><tbody>
         {% for row in proposal.rows %}<tr><td>{{ row.category_name }}<small>{{ row.note }} · {{ row.conflict }}</small></td><td class="num">{{ row.amount|money }} {{ base }}</td></tr>{% endfor %}
         </tbody></table>

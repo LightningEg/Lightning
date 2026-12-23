@@ -37,7 +37,7 @@ def test_the_page_names_the_account_the_date_and_the_basis(c, setup, monkeypatch
     count = c.db.scalar("SELECT count(*) FROM transactions")
     page = TestClient(create_app(c)).get(f"/plan?afford=2000&afford_account={cib.id}&afford_date=2026-11-12")
     assert "Fits your plan" in page.text and cib.name in page.text and "2026-11-12" in page.text
-    assert "Basis: posted cash plus bills" in page.text and "Nothing is recorded until you save it" in page.text
+    assert "Basis: posted cash plus bills" in page.text
     assert "Record this purchase" not in page.text and "Plan this purchase" in page.text
     today = TestClient(create_app(c)).get(f"/plan?afford=2000&afford_account={cib.id}")
     assert f"/accounts/{cib.id}/transaction/new?" in today.text

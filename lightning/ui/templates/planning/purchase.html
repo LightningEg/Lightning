@@ -20,7 +20,7 @@
   </div>
   <details {{ 'open' if error_field == 'fee' }}><summary>{{ 'Fee included in instalments'|tr(locale) }}</summary><label>{{ 'Fee'|tr(locale) }} ({{ base }})<input name="fee" {{ 'aria-invalid=true' if error_field == 'fee' }} value="{{ values.fee }}" inputmode="decimal" class="money-input {{ 'bad' if error_field == 'fee' }}" placeholder="0"></label></details>
 {% endif %}
-  <p class="muted small">{{ 'This adds a loan plan. It does not record a cash payment today.'|tr(locale) }}</p>
+ 
   <div class="actions"><button class="btn primary">{{ ('Add instalment plan' if quote else 'Preview')|tr(locale) }}</button><a class="btn" href="{{ edit_url if quote else '/plan/loans' }}" {{ 'data-popup-open' if quote else 'data-popup-close' }}>{{ ('Edit' if quote else 'Cancel')|tr(locale) }}</a></div>
   <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
 </form>{% endblock %}

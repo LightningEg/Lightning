@@ -2971,6 +2971,7 @@ INSIGHTS = {
     "Not on Mubasher": "مش على مباشر",
     "Type its price": "اكتب سعره",
     "Another currency": "بعملة تانية",
+    "this profile": "الملف ده",
     "Backups": "النسخ الاحتياطية",
     "Last backup": "آخر نسخة",
     "Kept on this phone": "محفوظ على الموبايل ده",

@@ -27,8 +27,8 @@
   {% if proposal.rows %}
     {% if source == 'goal' %}
       <section class="phone-section" aria-labelledby="fill-goals">
-        <header class="phone-section-head"><h2 id="fill-goals">{{ "Saving goals"|tr(locale) }}</h2></header>
-        <p class="phone-note">{{ "These are monthly amounts to set aside in Reserves. They do not become spending limits."|tr(locale) }}</p>
+        <header class="phone-section-head"><h2 id="fill-goals">{{ "Saving goals"|tr(locale) }} <button type="button" class="info-tip" data-tip='{{ "These are monthly amounts to set aside in Reserves. They do not become spending limits."|tr(locale) }}' aria-label="{{ 'More about this'|tr(locale) }}">?</button></h2></header>
+       
         <div class="phone-rows">{% for row in proposal.rows %}<div class="phone-row"><span>{{ (row.category_name.split(' › ')|last)|tr(locale) }}<small>{% for g in row.category_name.split(' › ')[:-1] %}{{ g|tr(locale) }} · {% endfor %}{{ row.note }}{% if row.conflict %} · {{ row.conflict }}{% endif %}</small></span><b><bdi class="fig">{{ row.amount|money }}</bdi></b></div>{% endfor %}</div>
         <a class="btn phone-save" href="/plan/reserves">{{ "Open Reserves"|tr(locale) }}</a>
       </section>

@@ -9,7 +9,7 @@
 {% if waiting %}
 <section class="card form-card" aria-labelledby="endings-heading">
   <h2 id="endings-heading">{{ 'Which account is each card?'|tr(locale) }}</h2>
-  <p class="muted">{{ "Asked once: Lightning remembers your answers."|tr(locale) }}</p>
+ 
   <form method="post" action="/sms/assign">
     {% for group in waiting %}
     <label for="account-{{ group.ending }}">{% if group.ending == salary %}{{ 'Your salary'|tr(locale) }}{% elif group.ending.startswith(wallet_prefix) %}{{ 'Wallet {name}'|tr(locale, name=wallet_name(group.ending)) }}{% else %}{{ 'Card ending {digits}'|tr(locale, digits=group.ending) }}{% endif %}<small class="muted"> · {% if group.banks %}{{ group.banks|join(', ') }} · {% endif %}{{ group.count }} {{ ('message' if group.count == 1 else 'messages')|tr(locale) }}</small></label>
@@ -38,8 +38,8 @@
 {% include "partials/work_sms_matches.html" %}
 {% if saved %}
 <section class="card" id="saved" aria-labelledby="saved-heading">
-  <h2 id="saved-heading">{{ "Saved for you"|tr(locale) }}</h2>
-  <p class="muted">{{ "Undo returns a saved payment to review."|tr(locale) }}</p>
+  <h2 id="saved-heading">{{ "Saved for you"|tr(locale) }} <button type="button" class="info-tip" data-tip='{{ "Undo returns a saved payment to review."|tr(locale) }}' aria-label="{{ 'More about this'|tr(locale) }}">?</button></h2>
+ 
   {% for m in saved %}<div class="compact-row"><span><a href="/t/{{ m.ref }}">{{ m.who or m.account }}</a> <small class="muted">{{ m.account }} · {{ m.date }}{% if m.linked %} · {{ "linked to your entry"|tr(locale) }}{% endif %}</small>{% if m.text %}<small class="muted" dir="auto"> · {{ m.text }}</small>{% endif %}</span>
     <span class="actions"><b>{{ m.amount|money }}</b>{% if m.receipt_id %}<a class="btn small" href="/reimbursements?receipt_id={{ m.receipt_id }}#claims-title">{{ "Match reimbursement"|tr(locale) }}</a>{% endif %}<form method="post" action="/sms/undo"><input type="hidden" name="ref" value="{{ m.ref }}"><button class="btn small" type="submit">{{ "Undo"|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form></span></div>{% endfor %}
 </section>
@@ -47,7 +47,7 @@
 <section class="card form-card" aria-labelledby="paste-heading">
   <h2 id="paste-heading">{{ "Paste messages"|tr(locale) }}</h2>
   <ol class="step-strip"><li><b>1</b>{{ 'Copy messages from your SMS app'|tr(locale) }}</li><li><b>2</b>{{ 'Leave a blank line between them'|tr(locale) }}</li><li><b>3</b>{{ 'Paste, then check each one'|tr(locale) }}</li></ol>
-  <p class="muted small">{{ 'CIB and NBE are read today; codes, declined payments and offers are skipped.'|tr(locale) }}</p>
+ 
   <form method="post" action="/sms/paste">
     <label for="sms-messages">{{ "Messages"|tr(locale) }}</label><textarea id="sms-messages" name="messages" rows="8" required dir="auto"></textarea>
     <div class="actions"><button class="btn primary" type="submit">{{ "Read the messages"|tr(locale) }}</button></div>

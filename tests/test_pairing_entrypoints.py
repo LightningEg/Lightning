@@ -52,7 +52,7 @@ def test_locked_picker_leads_to_nearby_pairing(device, locale):
     page = client.get('/profiles')
     links = Links(page.text).links
     if phone:
-        # IV-11AU: the empty phone's Welcome leads with Show me how and Skip to setup; pairing is folded under
+        # IV-11AU: the empty phone's Welcome leads with Get started and Skip to setup; pairing is folded under
         # "Already have a profile?"
         assert ('/profiles/journal/join', 'nile-link', (False,)) in links
     else:
@@ -108,7 +108,7 @@ def test_existing_profile_gets_explicit_setup_without_conversion(device, locale)
     assert app.session.journal is None
     if phone:
         settings = client.get('/settings').text
-        assert ('اربط موبايلك أو الكمبيوتر' if locale == 'ar' else 'Pair your phone or PC') in settings
+        assert 'href="/profiles/devices' in settings
 
 
 def test_pending_pairing_and_damaged_record_keep_the_existing_flow(device, monkeypatch):

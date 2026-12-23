@@ -1,5 +1,5 @@
 """r62 (owner, 2026-12-05), IV-11AD and IV-11AU (owner, 2026-12-23): onboarding on the PC sails down the Nile. No profile
-yet opens the river at night with one promise, Show me how and Skip to setup; the three ways in come next. The profile is
+yet opens the river at night with one promise, Get started and Skip to setup; the three ways in come next. The profile is
 made in three short steps, name, password (the suggested words are one switch) and security question. The recovery key
 has Copy and Print and no file path. After it comes the morning with your name, then the first home, which greets you by
 name over the scene, with the three steps to your first answer and the account kinds as tiles."""

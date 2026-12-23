@@ -75,7 +75,7 @@
 {% if has_accounts and (afford or afford_error) %}<section class="phone-section phone-afford" aria-labelledby="afford-h">
   {# Owner, 2026-11-25: one row that opens its sheet; after Check the sheet opens again on the answer. #}
   <details class="phone-sheet-row"{% if afford or afford_error %} open{% endif %}>
-    <summary class="phone-row phone-sheet-summary phone-acct-row"><span class="phone-txn-av is-flat" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 7h12l-1 13H7zM9 7a3 3 0 0 1 6 0"/></svg></span><span class="phone-acct-text"><b id="afford-h">{{ 'Would an extra purchase fit?'|tr(locale) }}</b><small>{{ 'Checks an expense on top of your monthly spending plan.'|tr(locale) }}</small></span><b>{{ chevron() }}</b></summary>
+    <summary class="phone-row phone-sheet-summary phone-acct-row"><span class="phone-txn-av is-flat" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 7h12l-1 13H7zM9 7a3 3 0 0 1 6 0"/></svg></span><span class="phone-acct-text"><b id="afford-h">{{ 'Would an extra purchase fit?'|tr(locale) }}</b></span><b>{{ chevron() }}</b></summary>
     <div class="phone-sheet-panel" role="dialog" aria-label="{{ 'Would an extra purchase fit?'|tr(locale) }}">
       <span class="phone-grabber" aria-hidden="true"></span>
       <h2 class="phone-sheet-title">{{ 'Would an extra purchase fit?'|tr(locale) }}</h2>
@@ -92,7 +92,7 @@
       {% if afford_account %}{% set aa = afford_account.answer %}{% include "partials/afford_account.html" %}{% endif %}
       {% if afford %}<p class="phone-note" role="status">{% include "partials/afford_verdict.html" %}</p>
       {% if afford_account and afford_account.record_url %}<a class="phone-row" href="{{ afford_account.record_url }}"><span>{{ 'Record this purchase'|tr(locale) }}</span><b>{{ chevron() }}</b></a>{% endif %}
-      {% if afford_plan_url %}<a class="phone-row" href="{{ afford_plan_url }}"><span>{{ 'Plan this purchase'|tr(locale) }}<small>{{ 'Nothing is saved until you save it.'|tr(locale) }}</small></span><b>{{ chevron() }}</b></a>{% endif %}
+      {% if afford_plan_url %}<a class="phone-row" href="{{ afford_plan_url }}"><span>{{ 'Plan this purchase'|tr(locale) }}</span><b>{{ chevron() }}</b></a>{% endif %}
       {% elif afford_error %}<div class="flash error" role="alert">{{ afford_error|tr(locale) }}</div>{% endif %}
       <button type="button" class="btn phone-save" data-sheet-close>{{ 'Done'|tr(locale) }}</button>
     </div>
@@ -136,7 +136,7 @@
       {% endfor %}</div>
     {% endcall %}
     {% if has_accounts %}<a class="phone-row" href="/plan/scenarios?what=purchase&amp;return_to=%2Fplan"><span>{{ 'Can I afford it?'|tr(locale) }}</span><span class="phone-chevron" aria-hidden="true">{{ chevron() }}</span></a>{% endif %}
-    {% if cash.inputs %}<a class="phone-row" href="/plan/inputs?return_to=%2Fplan"><span>{{ ('1 balance or price to update' if cash.inputs == 1 else '{n} balances or prices to update')|tr(locale, n=cash.inputs) }}<small>{{ 'So the forecast stays right'|tr(locale) }}</small></span><span class="phone-chevron" aria-hidden="true">{{ chevron() }}</span></a>{% endif %}
+    {% if cash.inputs %}<a class="phone-row" href="/plan/inputs?return_to=%2Fplan"><span>{{ ('1 balance or price to update' if cash.inputs == 1 else '{n} balances or prices to update')|tr(locale, n=cash.inputs) }}</span><span class="phone-chevron" aria-hidden="true">{{ chevron() }}</span></a>{% endif %}
   </div>
   {% else %}
   <article class="card phone-card" id="plan-forecast">
@@ -150,7 +150,7 @@
 <section class="phone-section" aria-labelledby="zakat-section">
   <header class="phone-section-head"><h2 id="zakat-section">{{ 'Zakat'|tr(locale) }}</h2><span>{{ zakat.day }}</span></header>
   <article class="card phone-card" id="plan-zakat"><div class="phone-rows">
-    <a class="phone-row" href="/zakat"><span>{{ 'Zakat day'|tr(locale) }}<small>{{ 'An estimate at today’s figures. It changes no balance and is not in the forecast above.'|tr(locale) }}</small></span><b>{% if zakat.amount %}{{ zakat.amount|money }} <small>{{ base }}</small>{% else %}{{ 'Nothing due'|tr(locale) }}{% endif %}</b></a>
+    <a class="phone-row" href="/zakat"><span>{{ 'Zakat day'|tr(locale) }}</span><b>{% if zakat.amount %}{{ zakat.amount|money }} <small>{{ base }}</small>{% else %}{{ 'Nothing due'|tr(locale) }}{% endif %}</b></a>
   </div></article>
 </section>
 {% endif %}

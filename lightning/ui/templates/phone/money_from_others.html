@@ -24,7 +24,7 @@
   <div class="phone-rows">{% for row in investments %}<div class="phone-row">{{ row_icon('invest') }}<span>{{ row.asset_name }}<small>{{ row.owner }} · {{ row.account_name }} · <span>{{ row.units|units_of(row.unit) }}</span></small></span><b><bdi class="fig">{{ row.value|money if row.value is not none else '—' }}</bdi></b></div>{% endfor %}</div></section>
 {% endif %}
 <div class="phone-rows phone-section">
-  {% set r %}{{ row_icon('plus', 'good') }}<span>{{ "Hold money for someone"|tr(locale) }}<small>{{ 'It stays out of what you own'|tr(locale) }}</small></span><b>{{ chevron() }}</b>{% endset %}
+  {% set r %}{{ row_icon('plus', 'good') }}<span>{{ "Hold money for someone"|tr(locale) }}</span><b>{{ chevron() }}</b>{% endset %}
   {% call sheet('Hold money for someone'|tr(locale), r) %}<form method="post" action="/money-from-others" class="phone-form" id="hold-money">
     <label>{{ 'Held for'|tr(locale) }}<input name="owner" list="hold-people" required autocomplete="off" placeholder="{{ 'Type and pick a saved person'|tr(locale) }}"><datalist id="hold-people">{% for party in counterparties %}<option value="{{ party.name }}">{% endfor %}</datalist></label>
     <label>{{ 'Account'|tr(locale) }}<select name="account_id">{% for account in accounts if account.account_type.value in ('BANK','CASH') %}<option value="{{ account.id }}">{{ account.name }}</option>{% endfor %}</select></label>

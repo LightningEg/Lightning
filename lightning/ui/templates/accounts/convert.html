@@ -44,9 +44,9 @@
     <p class="convert-quote muted" data-convert-quote aria-live="polite"><span data-quote-rate></span> <span data-quote-spread></span></p>
     <div class="row">
       <div class="field {{ 'has-error' if error_field == 'fee' }}">
-        <label for="convert-fee">{{ 'Fee'|tr(locale) }} <span class="muted">{{ '(optional)'|tr(locale) }}</span></label>
+        <label for="convert-fee">{{ 'Fee'|tr(locale) }} <span class="muted">{{ '(optional)'|tr(locale) }}</span> <button type="button" class="info-tip" data-tip="{{ 'In the currency you sent. It is an expense in Fees & Charges, not part of the rate.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button></label>
         <input id="convert-fee" type="text" name="fee" value="{{ values.fee }}" inputmode="decimal" placeholder="0.00" autocomplete="off">
-        <small class="muted">{{ 'In the currency you sent. It is an expense in Fees & Charges, not part of the rate.'|tr(locale) }}</small>
+       
       </div>
       <div class="field">
         <label for="convert-notes">{{ 'Note'|tr(locale) }} <span class="muted">{{ '(optional)'|tr(locale) }}</span></label>

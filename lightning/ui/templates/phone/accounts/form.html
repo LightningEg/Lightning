@@ -18,22 +18,20 @@
       </select>
     </div>
     <div class="field {{ 'has-error' if error_field == 'currency' }}">
-      <label for="currency">{{ 'Currency'|tr(locale) }}</label>
+      <label for="currency">{{ 'Currency'|tr(locale) }} <button type="button" class="info-tip" data-tip='{{ "An account’s currency cannot be changed after it is created."|tr(locale) }}' aria-label="{{ 'More about this'|tr(locale) }}">?</button></label>
       {% set chosen = account.currency if account else (values.currency or base) %}
       <select id="currency" name="currency" data-own-picker {% if not account %}data-add-href="/settings?section=currencies" data-add-label="+ Add a currency"{% endif %} {{ 'disabled' if account }} required>{% for currency in currencies %}<option value="{{ currency.code }}" data-short="{{ currency.code }}" {{ 'selected' if currency.code == chosen }}>{{ currency.code }} — {{ currency.name }}</option>{% endfor %}</select>
-      {% if account %}<div class="phone-note">{{ "An account’s currency cannot be changed after it is created."|tr(locale) }}</div>{% endif %}
       {% if error_field == 'currency' %}<small class="flash error">{{ error }}</small>{% endif %}
     </div>
     {{ field('name', 'Name', values, error_field, placeholder='e.g. CIB Current', attrs='required') }}
   </div>
   <section class="phone-section" id="opening-balance-section" {% if values.account_type in ('DEPOSIT', 'GAMEYA') %}hidden style="display:none"{% endif %}>
-    <h2>{{ 'Starting balance'|tr(locale) }}</h2>
-    {% if not account %}<p id="opening-help" class="muted small">{{ 'Enter what you already had on this date. Record only payments and income that came after that balance.'|tr(locale) }}</p>{% endif %}
+    <h2>{{ 'Starting balance'|tr(locale) }} <button type="button" class="info-tip" data-tip="{{ 'Enter what you already had on this date. Record only payments and income that came after that balance.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button></h2>
     <div class="phone-fields">
       <div class="field {{ 'has-error' if error_field == 'opening_balance' }}">
         {% if account %}<input type="hidden" name="original_opening_balance" value="{{ values.original_opening_balance }}">{% endif %}
         <label for="opening_balance">{{ 'Balance'|tr(locale) }} (<bdi data-opening-currency>{{ chosen }}</bdi>)</label>
-        <input id="opening_balance" {% if not account %}aria-describedby="opening-help"{% endif %} name="opening_balance" type="text" inputmode="decimal" value="{{ values.opening_balance or '' }}" placeholder="0">
+        <input id="opening_balance" name="opening_balance" type="text" inputmode="decimal" value="{{ values.opening_balance or '' }}" placeholder="0">
       </div>
       <div class="field {{ 'has-error' if error_field == 'opening_balance_date' }}">
         <label for="opening_balance_date">{{ 'As of'|tr(locale) }} </label>

@@ -23,12 +23,11 @@
   {% if others %}<p class="phone-note">{{ 'These look like this payment but fall outside its usual date or amount range, or match only part of its details. Nothing is linked unless you choose it.'|tr(locale) }}</p>{{ matches(others, 'Link this payment') }}{% endif %}
 </section>{% endif %}
 {% if effects and (effects.reserve or effects.budget) %}<section class="phone-section" id="pay-effects" aria-labelledby="pay-effects-h">
-  <header class="phone-section-head"><h2 id="pay-effects-h">{{ 'If you record it'|tr(locale) }}</h2></header>
+  <header class="phone-section-head"><h2 id="pay-effects-h">{{ 'If you record it'|tr(locale) }} <button type="button" class="info-tip" data-tip="{{ 'Left in the budget before and after this payment.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button></h2></header>
   <dl class="phone-facts">
     {% if effects.reserve %}<div><dt>{{ effects.reserve.name }}</dt><dd><bdi class="fig">{{ effects.reserve.before|money(places=0) }} → {{ effects.reserve.after|money(places=0) }}</bdi></dd></div>{% endif %}
     {% if effects.budget %}<div><dt>{{ effects.budget.name }}</dt><dd class="{{ 'is-over' if effects.budget.over }}"><bdi class="fig">{{ effects.budget.left_before|money(places=0) }} → {{ effects.budget.left_after|money(places=0) }}</bdi></dd></div>{% endif %}
   </dl>
-  {% if effects.budget %}<p class="phone-note">{{ 'Left in the budget before and after this payment.'|tr(locale) }}</p>{% endif %}
 </section>{% endif %}
 <section class="phone-section" aria-labelledby="pay-record">
   <header class="phone-section-head"><h2 id="pay-record">{{ 'Record it now'|tr(locale) }}</h2></header>

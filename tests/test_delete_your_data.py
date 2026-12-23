@@ -18,7 +18,7 @@ def device(tmp_path, request):
 
 def csrf(device, address="/settings"):
     page = device.b.get(address).text
-    assert 'data-sheet-open="delete-sheet"' in page and "Clear Lightning" not in page
+    assert 'data-sheet-open="delete-sheet"' in page and "Clear Lightning" not in page and "Delete Mohab?" in page
     return token(page.split('id="delete-sheet"', 1)[1])
 
 

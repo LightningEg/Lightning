@@ -3,7 +3,7 @@
 {% extends "base.html" %}{% from "partials/rows.html" import section_head, empty_page with context %}
 {% block title %}{{ 'Investment list'|tr(locale) }}{% endblock %}
 {% block phone_back %}<a class="phone-back" href="/investments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Investments'|tr(locale) }}</span></a>{% endblock %}
-{% block heading %}<h1>{{ 'Investment list'|tr(locale) }}</h1>{% if groups %}<p class="phone-note">{{ 'The names you pick from when you buy or sell. Tap one to edit it.'|tr(locale) }}</p>{% endif %}{% endblock %}
+{% block heading %}<h1>{{ 'Investment list'|tr(locale) }}</h1>{% endblock %}
 {% block content %}
 {% for g in groups %}<section class="phone-section" aria-labelledby="kind-{{ loop.index }}">{{ section_head('kind-' ~ loop.index, g.title|tr(locale), '', g.icon) }}
 <div class="phone-rows">{% for r in g.rows %}{% set a = r.asset %}
