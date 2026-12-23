@@ -6,6 +6,7 @@ import os
 import re
 import secrets
 import time
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -441,6 +442,24 @@ class ProfileSession:
         except BaseException:
             lock.close()
             raise
+
+    @contextmanager
+    def proved(self, selected: str, password: str):
+        """The locked profile's paths and data key for one action on its files, with its lock held and no database opened. A
+        wrong password counts like any other wrong try."""
+        paths = self._select(selected)
+        attempts = self.attempts(paths)
+        attempts.check()
+        with closing(self._acquire(paths)):
+            try:
+                key = unwrap_key(read_keys(paths), password)
+            except ProfileError:
+                raise
+            except ValueError as exc:
+                attempts.failed()
+                raise ProfileError("The password is incorrect.") from exc
+            attempts.succeeded()
+            yield paths, key
 
     def _open(self, paths: ProfilePaths, lock: InstanceLock, document: dict, key: bytes, role: SessionRole) -> None:
         """What follows any unlock that has the data key, whichever way it was obtained: put back a missing key

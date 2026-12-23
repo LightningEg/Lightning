@@ -1,0 +1,18 @@
+{# The PC's three ways in (r62 O1; IV-11AU), and the folder choices behind one disclosure. #}
+{% extends "onboarding/base.html" %}
+{% block name %}{{ 'How to start'|tr(locale) }}{% endblock %}
+{% block scene %}{{ nile('start', before='build', after='name') }}{% endblock %}
+{% block corner %}{{ language() }}{% endblock %}
+{% block top %}{{ title('How do you want to start?'|tr(locale)) }}{% endblock %}
+{% block panel %}
+<nav class="nile-doors" aria-label="{{ 'How to start'|tr(locale) }}">
+  <a class="nile-door is-main" href="/profiles/new">{{ ic('leaf') }}<span>{{ 'Start fresh'|tr(locale) }}</span></a>
+  <a class="nile-door" href="/profiles/open-file">{{ ic('folder') }}<span>{{ 'Open a saved copy'|tr(locale) }}</span></a>
+  <a class="nile-door" href="/profiles/connect">{{ ic('phone') }}<span>{{ 'Bring it from my phone'|tr(locale) }}</span></a>
+</nav>
+<p class="nile-quiet">{{ 'Already paired a phone or PC?'|tr(locale) }} <a class="text-link" href="/profiles/journal/join">{{ 'Find your phone or PC'|tr(locale) }}</a></p>
+<details class="nile-more"><summary>{{ 'Keep your profiles in another folder?'|tr(locale) }}</summary>
+  <form method="get" action="/profiles" class="nile-form"><div><label class="nile-label" for="profile-root">{{ 'Profiles folder'|tr(locale) }}</label><input class="nile-well" id="profile-root" name="root" type="text" value="{{ root }}" autocomplete="off"></div><button class="nile-chip" type="submit">{{ 'Scan folder'|tr(locale) }}</button></form>
+  <form method="get" action="/profiles/unlock" class="nile-form"><div><label class="nile-label" for="database-path">{{ 'Open a database file'|tr(locale) }}</label><input class="nile-well" id="database-path" name="db" type="text" placeholder="{{ 'Full database path'|tr(locale) }}" autocomplete="off"></div><button class="nile-chip" type="submit">{{ 'Continue'|tr(locale) }}</button></form>
+</details>
+{% endblock %}

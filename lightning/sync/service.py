@@ -22,6 +22,7 @@ into writing.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import shutil
 import threading
@@ -37,8 +38,8 @@ from .control import ControlStore, Peer, new_id
 from .copies import (CHUNK, CopyRejected, content_fingerprint, fsync_directory, fsync_file, profile_id_of,
                      publish_replacement, sha256_file, verify_copy)
 from .domain import (MAX_CANDIDATE_BYTES, Accepted, BorrowActivated, BorrowCancel, BorrowGrant, BorrowRequest,
-                     Cancelled, Checkpoint, Compatibility, Prefetch, Received, ReturnBegin, ReturnStatus, Status,
-                     StatusReply)
+                     Cancelled, Checkpoint, Compatibility, Prefetch, Received, Released, ReleaseHome, ReturnBegin,
+                     ReturnStatus, Status, StatusReply, to_fields)
 from .state import BorrowerModel, BorrowerState, HomeProtocolModel, HomeState, ProtocolError
 
 PROTOCOL = 1
@@ -103,6 +104,30 @@ class HomeBridge(Protocol):
         mode drains requests first, so no write is in flight afterwards."""
 
 
+RELEASED_NAME = "released.json"  # beside the control record: this profile's home is another device now (NF-4O)
+
+
+def released_to(control_folder: str | Path) -> dict | None:
+    """Who the profile went to, once this device stepped down as its home; None while it is still the home. An
+    unreadable mark counts as stepped down: never two homes."""
+    path = Path(control_folder) / RELEASED_NAME
+    if not path.exists():
+        return None
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+        return record if isinstance(record, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def mark_released(control_folder: str | Path, name: str, **more) -> None:
+    folder = Path(control_folder)
+    partial = folder / f"{RELEASED_NAME}.part"
+    partial.write_text(json.dumps({"name": name, **more}), encoding="utf-8")
+    fsync_file(partial)
+    publish_replacement(partial, folder / RELEASED_NAME)
+
+
 class HomeNode:
     """One profile on the device that holds it. Calls come from the transport thread, one at a time."""
 
@@ -147,6 +172,32 @@ class HomeNode:
 
     def _checkpoint_path(self, checkpoint_id: str) -> Path:
         return self.checkpoints / f"{checkpoint_id}.db"
+
+    def _require_home(self) -> None:
+        gone = released_to(self.store.path.parent)
+        if gone is not None:
+            raise ProtocolError("STALE_AUTHORITY", f"This profile lives on {gone.get('name') or 'another device'} now. "
+                                "Connect to that device to open it here.")
+
+    def release(self, message: ReleaseHome, *, peer: str) -> Released:
+        """The device that has the records borrowed takes over as their home. Recorded before the answer, and the same
+        request gets the same answer again. Every state before this point is an ordinary lend."""
+        with self._lock:
+            gone = released_to(self.store.path.parent)
+            if gone is not None:
+                if gone.get("checkout_id") == message.checkout_id and gone.get("device_id") == peer:
+                    return Released(message.checkout_id, self.profile_id)
+                self._require_home()
+            self._require_paired(peer)
+            home = self.model
+            grant = home.active.grant if home.active is not None else None
+            if (home.state is not HomeState.LENT or grant is None or message.borrower_id != peer
+                    or (grant.checkout_id, grant.borrower_id, grant.epoch) != (message.checkout_id, peer, message.epoch)):
+                raise ProtocolError("STALE_AUTHORITY", "The other device no longer counts these records as lent here.")
+            holder = self.store.peer(peer)
+            mark_released(self.store.path.parent, holder.name if holder else "", device_id=peer,
+                          checkout_id=message.checkout_id, request=to_fields(message))
+            return Released(message.checkout_id, home.profile_id)
 
     def _require_paired(self, peer: str) -> None:
         if peer not in self.model.paired_devices:
@@ -402,13 +453,14 @@ class HomeNode:
 
     def writable(self) -> bool:
         """Whether the home may open its ledger for writing now."""
-        return self.model.state is HomeState.AT_HOME and self.store.unresolved_promotion() is None
+        return released_to(self.store.path.parent) is None and self.model.state is HomeState.AT_HOME and self.store.unresolved_promotion() is None
 
     def take_back(self, *, reopen: bool = True) -> None:
         """Owner's choice when the PC is lost: the phone's last accepted copy becomes the ledger again under a
         new lineage. That PC's later edits can never come back in (plan section 10). `reopen=False` when the
         caller already holds the request gate and reopens the session itself."""
         with self._owner_step():
+            self._require_home()
             if self.store.unresolved_promotion() is not None:
                 raise ProtocolError("BUSY", "The phone is taking in the PC's copy. Lock and unlock Lightning to "
                                     "finish, then the ledger is home with the PC's changes.")
@@ -433,6 +485,7 @@ class Link(Protocol):
     def cancel(self, message: BorrowCancel) -> Cancelled: ...
     def send_return(self, begin: ReturnBegin, source: BinaryIO) -> Received | Accepted: ...
     def return_status(self, message: ReturnStatus) -> Received | Accepted: ...
+    def release(self, message: ReleaseHome) -> Released: ...
 
 
 class BorrowerNode:

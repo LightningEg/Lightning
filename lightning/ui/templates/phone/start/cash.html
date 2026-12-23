@@ -1,34 +1,25 @@
-{# Setup step 5 (IV-11N2; owner, 2026-11-20): a cash wallet is made by default, and how to keep it without logging
-   every small purchase is told as one week's story: count, log the gap once, track on its own only what you follow. #}
-{% extends "phone/start/base.html" %}
-{% block title %}{{ 'Your cash wallet'|tr(locale) }}{% endblock %}
-{% block intro %}<h1 id="page-title">{{ 'Your cash wallet'|tr(locale) }}</h1>
-<p>{{ 'This account is your real wallet: the notes and coins you carry. It does not mean logging every small purchase.'|tr(locale) }}</p>{% endblock %}
-{% block content %}
-{% macro story() %}
-<section class="start-story" aria-labelledby="story-heading">
-  <h2 id="story-heading">{{ 'One week with your wallet'|tr(locale) }}</h2>
-  <ol>
-    <li><b>{{ 'Saturday'|tr(locale) }}</b><span>{{ 'You have 2,000 in your wallet. That is the balance you type above.'|tr(locale) }}</span></li>
-    <li><b>{{ 'During the week'|tr(locale) }}</b><span>{{ 'Tea, a microbus, a snack. You pay and move on: nothing to log.'|tr(locale) }}</span></li>
-    <li><b>{{ 'Friday'|tr(locale) }}</b><span>{{ 'Count your wallet: 1,500 left. Log the missing 500 as one expense in a general category, like Other personal. One minute, and your wallet matches.'|tr(locale) }}</span></li>
-  </ol>
-  <p class="start-tip"><b>{{ 'Want to follow one kind of spending?'|tr(locale) }}</b> {{ 'If you want to see what transport costs you, log each ride in Transportation as it happens. Everything else stays in the one weekly sum.'|tr(locale) }}</p>
-  <p class="start-small">{{ 'Cash from an ATM moves here by itself once bank messages are on.'|tr(locale) }}</p>
-</section>
-{% endmacro %}
+{# Setup step 7 (IV-11N2, IV-11AU; owner, 2026-11-20): a cash wallet is made by default. How to keep it without logging
+   every small purchase is one week's story behind "?": count, log the gap once, follow only what you want to. #}
+{% extends "phone/start/base.html" %}{% from "phone/start/fields.html" import skip with context %}
+{% block name %}{{ 'Your cash wallet'|tr(locale) }}{% endblock %}
+{% block top %}{{ title('What is in your wallet now?'|tr(locale)) }}
+<p>{{ 'Count it once a week. That is all.'|tr(locale) }} {{ ask('sheet-week', 'One week with your wallet') }}</p>{% endblock %}
+{% block panel %}
 {% if wallet %}
-<p class="start-note">{{ '{name} is ready.'|tr(locale, name=wallet.name) }}</p>
-{{ story() }}<form method="post" action="/start/cash"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><div class="form-actions"><button class="button button-primary v2-big" type="submit">{{ 'Continue'|tr(locale) }}{{ chevron() }}</button></div></form>
+<p>{{ '{name} is ready.'|tr(locale, name=wallet.name) }}</p>
+<form method="post" action="/start/cash" class="nile-actions"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><button class="nile-go" type="submit">{{ 'Continue'|tr(locale) }}</button></form>
 {% else %}
-<form method="post" action="/start/cash" class="form-stack">
-  <div class="field{{ ' has-error' if error_field == 'opening_balance' }}"><label for="start-cash">{{ 'Cash in your wallet now'|tr(locale) }} ({{ base }}) <small>{{ 'optional'|tr(locale) }}</small></label>
-    <input id="start-cash" name="opening_balance" type="text" inputmode="decimal" value="{{ values.opening_balance }}" autocomplete="off" placeholder="0"></div>
-  {{ story() }}
+<form method="post" action="/start/cash" class="nile-form">
+  <div class="nile-amount{{ ' has-error' if error_field == 'opening_balance' }}"><input class="nile-big" id="start-cash" name="opening_balance" type="text" inputmode="decimal" value="{{ values.opening_balance }}" autocomplete="off" placeholder="0" aria-label="{{ 'Cash in your wallet now'|tr(locale) }}" data-amount><span>{{ base }}</span></div>
   <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
-  <div class="form-actions"><button class="button button-primary v2-big" type="submit">{{ 'Add my cash wallet'|tr(locale) }}{{ chevron() }}</button></div>
+  <button class="nile-go" type="submit">{{ 'Add my cash wallet'|tr(locale) }}</button>
 </form>
-{% if not salary_in_cash %}<form method="post" action="/start/skip" class="start-skip"><input type="hidden" name="step" value="cash"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><button class="text-button" type="submit">{{ 'I never use cash'|tr(locale) }}</button></form>
-{% else %}<p class="start-small">{{ 'Your salary arrives in cash, so it needs this wallet.'|tr(locale) }}</p>{% endif %}
+{% if not salary_in_cash %}{{ skip('cash', 'I never use cash') }}{% else %}<p>{{ 'Your salary arrives in cash, so it needs this wallet.'|tr(locale) }}</p>{% endif %}
 {% endif %}
+<div class="nile-sheet" id="sheet-week" popover role="dialog" aria-labelledby="sheet-week-title"><h2 id="sheet-week-title">{{ 'One week with your wallet'|tr(locale) }}</h2>
+  <p><b>{{ 'Saturday'|tr(locale) }}</b> {{ 'You have 2,000 in your wallet. That is the balance you type.'|tr(locale) }}</p>
+  <p><b>{{ 'During the week'|tr(locale) }}</b> {{ 'Tea, a microbus, a snack. You pay and move on: nothing to log.'|tr(locale) }}</p>
+  <p><b>{{ 'Friday'|tr(locale) }}</b> {{ 'Count your wallet: 1,500 left. Log the missing 500 as one expense in a general category, like Other personal. One minute, and your wallet matches.'|tr(locale) }}</p>
+  <p><b>{{ 'Want to follow one kind of spending?'|tr(locale) }}</b> {{ 'If you want to see what transport costs you, log each ride in Transportation as it happens. Everything else stays in the one weekly sum.'|tr(locale) }}</p>
+  <p>{{ 'Cash from an ATM moves here by itself once bank messages are on.'|tr(locale) }}</p>{{ got_it('sheet-week') }}</div>
 {% endblock %}

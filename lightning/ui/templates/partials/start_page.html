@@ -1,0 +1,138 @@
+{# The start page of a locked Lightning (NF-4O, approved mockup 2026-12-23): the Nile at this hour, your profiles with the
+   latest one ready for its password, one menu per profile, and three ways to add one. Each card is a link to its own
+   screen, which `start.js` opens in place; the dialogs hold plain forms. Needs `rows` and `targets` from
+   `lightning.runtime.start_screens`, the page's `welcome_scene`, `on_phone` and `other_location`. #}
+{% macro ic(d, cls="") %}<svg class="start-ic {{ cls }}" viewBox="0 0 24 24" aria-hidden="true">{{ d|safe }}</svg>{% endmacro %}
+{% set PC = '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>' %}
+{% set PHONE = '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>' %}
+{% set DEVICES = '<rect x="2.5" y="5" width="13" height="10" rx="1.5"/><path d="M6 19h6"/><rect x="17" y="9" width="5" height="10" rx="1.2"/>' %}
+{% set SPROUT = '<path d="M12 21v-9"/><path d="M12 12c0-4 3-7 8-7 0 5-3 8-8 7z"/><path d="M12 15c0-3-2.5-5.5-7-5.5 0 4 2.5 6.5 7 5.5z"/>' %}
+{% set FILE = '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5 12 16l2.5-2.5"/>' %}
+{% set MOVE = '<path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/>' %}
+{% set SAVE = '<path d="M12 4v10M8 10.5l4 4 4-4M5 19h14"/>' %}
+{% set BACK = '<path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/>' %}
+{% set BIN = '<path d="M5 7h14M10 7V4.5h4V7M7 7l.8 12.5h8.4L17 7"/>' %}
+{% set LOCK = '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>' %}
+{% set here = 'this phone' if on_phone else 'this PC' %}
+{% macro hidden(row) %}<input type="hidden" name="csrf" value="{{ csrf }}">{% if row.id %}<input type="hidden" name="id" value="{{ row.id }}">{% else %}<input type="hidden" name="db" value="{{ row.db }}">{% endif %}{% endmacro %}
+{% macro password(row, where) %}<div class="field"><label for="{{ where }}-pw-{{ row.n }}">{{ 'Password for {name}'|tr(locale, name=row.said) }}</label><input id="{{ where }}-pw-{{ row.n }}" name="password" type="password" required autocomplete="current-password"></div>{% endmacro %}
+{% macro feet(label, cls="button-primary", fresh="") %}<div class="start-feet"><button class="button button-secondary" type="button" data-close>{{ 'Cancel'|tr(locale) }}</button><button class="button {{ cls }}" type="submit"{% if fresh %} data-fresh="{{ fresh }}"{% endif %}>{{ label }}</button></div>{% endmacro %}
+
+<section class="start-night is-{{ part|default('evening') }}">
+  {{ welcome_scene(part|default('evening'), "start-scene", "start-sky") }}
+  <div class="start-hello">
+    {% if on_phone %}<img src="/static/lightning-mark.svg" alt="" width="24" height="33">{% endif %}
+    <h1 id="page-title">{{ {'morning': 'Good morning', 'afternoon': 'Good afternoon'}.get(part, 'Good evening')|tr(locale) }}</h1>
+    {% if not on_phone %}<p>{{ ic(LOCK) }}<span>{{ 'Locked, and only on your devices'|tr(locale) }}</span></p>{% endif %}
+  </div>
+</section>
+
+<section class="start-list" aria-labelledby="who">
+  <div class="start-title"><h2 id="who">{{ 'Your profiles'|tr(locale) }}</h2>{% if on_phone %}{{ language_switch() }}{% endif %}</div>
+  {% if notice %}<div class="alert alert-notice" role="status">{{ notice|tr(locale) }}</div>{% endif %}
+  {% if error and not rows|selectattr('error')|list %}<div class="alert alert-error" role="alert" aria-live="assertive">{% for part_of in error.split('\n') %}{{ part_of|tr(locale) }}{{ ' ' if not loop.last }}{% endfor %}</div>{% endif %}
+  {% for row in rows %}
+  <article class="start-card{{ ' is-open' if row.open }}" data-card>
+    <div class="start-head">
+      <a class="start-pick" href="{% if row.id %}/profiles/borrowed?id={{ row.id|urlencode }}{% else %}/profiles/unlock?db={{ row.db|urlencode }}{% endif %}" data-pick aria-expanded="{{ 'true' if row.open else 'false' }}" aria-controls="start-body-{{ row.n }}">
+        <span class="start-initial is-{{ row.tint }}" aria-hidden="true">{{ row.name[:1]|upper }}</span>
+        <span class="start-copy"><strong><bdi translate="no">{{ row.name }}</bdi></strong><small>{{ ic(PHONE if row.id and row.on_phone or (not row.id and on_phone) else PC) }}<span>{{ row.where|tr(locale) }}</span>{% if row.changed %}<span class="start-when">{{ row.changed|tr(locale) }}</span>{% endif %}</small></span>
+      </a>
+      <button class="start-more" type="button" data-open="start-menu-{{ row.n }}" data-anchor aria-haspopup="dialog" aria-label="{{ 'More for {name}'|tr(locale, name=row.said) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button>
+    </div>
+    <div class="start-body" id="start-body-{{ row.n }}"{% if not row.open %} hidden{% endif %}>
+      {% if row.error %}<p class="start-error" id="start-error-{{ row.n }}" role="alert">{% for part_of in row.error.split('\n') %}{{ part_of|tr(locale) }}{{ ' ' if not loop.last }}{% endfor %}</p>{% endif %}
+      {% if row.taken_back %}<p class="start-note">{{ "Edits made here since then did not go to {name}. Borrow again to work on its records; this copy stays here as a backup."|tr(locale, name=row.said_home) }}</p>{% endif %}
+      <form method="post" action="{{ '/profiles/borrowed' if row.id else '/profiles/unlock' }}" class="start-open">
+        {{ hidden(row) }}<input type="hidden" name="from" value="start">
+        <label class="start-field"><span class="start-sr">{{ 'Password for {name}'|tr(locale, name=row.said) }}</span><input name="password" type="password" required autocomplete="current-password" placeholder="{{ 'Password'|tr(locale) }}"{% if row.error %} aria-invalid="true" aria-describedby="start-error-{{ row.n }}"{% endif %}{% if row.open and not on_phone %} autofocus{% endif %}></label>
+        {% if row.taken_back %}<button class="button button-primary" type="submit" name="start_over" value="yes">{{ 'Borrow again'|tr(locale) }}</button><button class="button button-secondary" type="submit">{{ "Open the copy read only"|tr(locale) }}</button>{% else %}<button class="button button-primary" type="submit">{{ ('Finish handing back' if row.going_home else 'Open')|tr(locale) }}</button>{% endif %}
+        {% if stay_offered and not row.id %}<label class="check-row"><input type="checkbox" name="stay" value="yes" checked><span>{{ "Stay signed in on this phone until you lock the profile"|tr(locale) }}</span></label>{% endif %}
+      </form>
+      <div class="start-under">
+        {% if row.fingerprint %}<form method="post" action="/profiles/unlock/fingerprint">{{ hidden(row) }}<input type="hidden" name="from" value="start"><button class="start-link" type="submit">{{ 'Use fingerprint'|tr(locale) }}</button></form>{% endif %}
+        {% if row.db %}<a class="start-link" href="/profiles/recover?db={{ row.db|urlencode }}">{{ 'Forgot password?'|tr(locale) }}</a>
+        {% elif row.needs_home %}<span class="start-note">{{ '{name} needs to be near, with this profile open'|tr(locale, name=row.said_home) }}</span>{% endif %}
+      </div>
+    </div>
+  </article>
+  {% else %}<p class="start-none">{{ 'No profiles here. Add one below.'|tr(locale) }}</p>{% endfor %}
+
+  {% if on_phone %}<button class="button button-secondary start-add" type="button" data-open="start-add">{{ ic('<path d="M12 5v14M5 12h14"/>') }}{{ 'Add a profile'|tr(locale) }}</button>
+  {% else %}<h2 class="start-sub">{{ 'Add a profile'|tr(locale) }}</h2>
+  <div class="start-tiles">
+    <a class="start-tile" href="/profiles/new">{{ ic(SPROUT) }}<strong>{{ 'Start fresh'|tr(locale) }}</strong><span>{{ 'A new profile'|tr(locale) }}</span></a>
+    <a class="start-tile" href="/profiles/receive">{{ ic(DEVICES) }}<strong>{{ 'From another device'|tr(locale) }}</strong><span>{{ 'A phone or PC'|tr(locale) }}</span></a>
+    <a class="start-tile" href="/profiles/open-file">{{ ic(FILE) }}<strong>{{ 'From a saved copy'|tr(locale) }}</strong><span>{{ 'A file you kept'|tr(locale) }}</span></a>
+  </div>{% endif %}
+  {% if legacy_found and not on_phone %}<div class="alert alert-notice"><strong>{{ 'Bring in your old Lightning data'|tr(locale) }}</strong>
+    <p>{{ 'Lightning found data from before profiles were locked with a password. It becomes a new profile; the old file stays as it is.'|tr(locale) }}</p>
+    <ul class="backup-list">{% for path in legacy_found %}<li><span><code>{{ path }}</code></span><a class="text-link" href="/profiles/new?legacy={{ loop.index0 }}">{{ 'Bring it in'|tr(locale) }}</a></li>{% endfor %}</ul></div>{% endif %}
+  <div class="start-links">
+    {% if removed_count %}<a class="start-link" href="/profiles/removed">{{ 'Recently removed'|tr(locale) }} ({{ removed_count }})</a>{% endif %}
+    {% if not on_phone %}<button class="start-link" type="button" data-open="start-folder">{{ 'Look in another folder'|tr(locale) }}</button>{% endif %}
+  </div>
+</section>
+
+{# ---------------------------------------------------------------- one menu and three dialogs per profile #}
+{% for row in rows %}
+<dialog class="start-menu" id="start-menu-{{ row.n }}" aria-label="{{ 'More for {name}'|tr(locale, name=row.said) }}">
+  <h2><bdi translate="no">{{ row.name }}</bdi></h2>
+  {% if not row.taken_back or not row.id %}<button type="button" data-open="start-move-{{ row.n }}">{{ ic(MOVE) }}<span>{{ (('Move to this phone' if on_phone else 'Move to this PC') if row.id else 'Move to another device')|tr(locale) }}</span></button>{% endif %}
+  {% if row.db %}<button type="button" data-open="start-copy-{{ row.n }}">{{ ic(SAVE) }}<span>{{ 'Save a copy'|tr(locale) }}</span></button>
+  <a href="/profiles/restore?db={{ row.db|urlencode }}">{{ ic(BACK) }}<span>{{ 'Restore a backup'|tr(locale) }}</span></a>
+  {% else %}<button type="button" data-open="start-copy-{{ row.n }}">{{ ic(SAVE) }}<span>{{ 'Make a separate copy here'|tr(locale) }}</span></button>{% endif %}
+  <hr>
+  <button class="is-remove" type="button" data-open="start-remove-{{ row.n }}">{{ ic(BIN) }}<span>{{ (('Forget on this phone' if on_phone else 'Forget on this PC') if row.id else 'Remove')|tr(locale) }}</span></button>
+</dialog>
+
+<dialog class="start-dialog" id="start-move-{{ row.n }}" aria-labelledby="start-move-title-{{ row.n }}"{% if row.dialog == 'move' %} data-show{% endif %}>
+  <form method="post" action="/profiles/send" class="form-stack" data-busy-form>
+    {{ hidden(row) }}
+    {% if row.id %}<h2 id="start-move-title-{{ row.n }}">{{ ('Move {name} to this phone?' if on_phone else 'Move {name} to this PC?')|tr(locale, name=row.said) }}</h2>
+    <p>{{ 'It lives on {name} now. Open it there first, on the same Wi-Fi.'|tr(locale, name=row.said_home) }}</p>
+    {% else %}<h2 id="start-move-title-{{ row.n }}">{{ 'Where should {name} live?'|tr(locale, name=row.said) }}</h2>
+    <fieldset class="start-choice"><legend class="start-sr">{{ 'Move to'|tr(locale) }}</legend>
+      {% for target in targets %}<label><input type="radio" name="to" value="{{ target.device_id }}" required{% if loop.first %} checked{% endif %}>{{ ic(DEVICES) }}<span><b><bdi translate="no">{{ target.name }}</bdi></b><small>{{ 'Paired before: no digits to type'|tr(locale) }}</small></span></label>{% endfor %}
+      <label class="is-new"><input type="radio" name="to" value="new" data-new required{% if not targets %} checked{% endif %}>{{ ic('<path d="M12 5v14M5 12h14"/>') }}<span><b>{{ ('Another phone or PC' if targets else 'A phone or PC')|tr(locale) }}</b><small>{{ 'It is found by itself; you type its two digits'|tr(locale) }}</small></span></label>
+    </fieldset>{% endif %}
+    <fieldset class="start-stay"><legend>{% if row.id %}{{ 'After the move, on {name}'|tr(locale, name=row.said_home) }}{% else %}{{ ('After the move, on this phone' if on_phone else 'After the move, on this PC')|tr(locale) }}{% endif %}</legend>
+      <label><input type="radio" name="keep" value="no" checked><span>{{ 'Nothing stays'|tr(locale) }}</span></label>
+      <label><input type="radio" name="keep" value="yes"><span>{{ ('It can still open it' if row.id else 'I can still open it')|tr(locale) }}</span></label></fieldset>
+    {% if row.error and row.dialog == 'move' %}<p class="start-error" role="alert">{% for part_of in row.error.split('\n') %}{{ part_of|tr(locale) }}{{ ' ' if not loop.last }}{% endfor %}</p>{% endif %}
+    <div data-password{% if not row.id and not targets %} hidden{% endif %}>{{ password(row, 'move') }}</div>
+    {% if row.id %}{{ feet('Move'|tr(locale)) }}{% else %}{{ feet(('Move' if targets else 'Continue')|tr(locale), 'button-primary', 'Continue'|tr(locale)) }}{% endif %}
+  </form>
+</dialog>
+
+<dialog class="start-dialog" id="start-copy-{{ row.n }}" aria-labelledby="start-copy-title-{{ row.n }}"{% if row.dialog == 'copy' %} data-show{% endif %}>
+  <form method="post" action="{{ '/profiles/borrowed' if row.id else '/profiles/copy' }}" class="form-stack">
+    {{ hidden(row) }}{% if row.id %}<input type="hidden" name="duplicate" value="pc"><input type="hidden" name="from" value="start">
+    <h2 id="start-copy-title-{{ row.n }}">{{ 'Make a separate copy of {name}?'|tr(locale, name=row.said) }}</h2>
+    <p>{{ 'It starts from the last records saved here and goes its own way. Use it when {name} is lost.'|tr(locale, name=row.said_home) }}</p>
+    {% else %}<h2 id="start-copy-title-{{ row.n }}">{{ 'Save a copy of {name}'|tr(locale, name=row.said) }}</h2>
+    <p>{{ 'One locked file you can keep anywhere. It opens with the same password.'|tr(locale) }}</p>{% endif %}
+    {% if row.error and row.dialog == 'copy' %}<p class="start-error" role="alert">{% for part_of in row.error.split('\n') %}{{ part_of|tr(locale) }}{{ ' ' if not loop.last }}{% endfor %}</p>{% endif %}
+    {{ password(row, 'copy') }}{{ feet(('Make the copy' if row.id else 'Save a copy')|tr(locale)) }}
+  </form>
+</dialog>
+
+<dialog class="start-dialog" id="start-remove-{{ row.n }}" aria-labelledby="start-remove-title-{{ row.n }}">
+  <form method="post" action="/profiles/remove" class="form-stack">
+    {{ hidden(row) }}
+    <h2 id="start-remove-title-{{ row.n }}">{% if row.id %}{{ ('Forget {name} on this phone?' if on_phone else 'Forget {name} on this PC?')|tr(locale, name=row.said) }}{% else %}{{ 'Remove {name}?'|tr(locale, name=row.said) }}{% endif %}</h2>
+    {% if row.id and row.unsent %}<p class="start-warn">{{ 'Your last changes here never reached {name}. Open the profile and hand it back first, or they go too.'|tr(locale, name=row.said_home) }}</p>{% endif %}
+    {% if row.lent %}<p class="start-warn">{{ 'Another device has these records open now. Its new changes will have nowhere to come back to.'|tr(locale) }}</p>{% endif %}
+    <p>{% if row.id %}{{ 'It stays safe on {name}. Only this list forgets it.'|tr(locale, name=row.said_home) }} {% endif %}{{ 'You can put it back for 30 days. After that it is deleted for good.'|tr(locale) }}</p>
+    {{ feet(('Forget' if row.id else 'Remove')|tr(locale), 'start-danger') }}
+  </form>
+</dialog>
+{% endfor %}
+
+{% if on_phone %}<dialog class="start-dialog" id="start-add" aria-labelledby="start-add-title"><h2 id="start-add-title">{{ 'Add a profile'|tr(locale) }}</h2>
+  <div class="start-tiles">
+    <a class="start-tile" href="/profiles/new">{{ ic(SPROUT) }}<strong>{{ 'Start fresh'|tr(locale) }}</strong><span>{{ 'A new profile'|tr(locale) }}</span></a>
+    <a class="start-tile" href="/profiles/receive">{{ ic(DEVICES) }}<strong>{{ 'From another device'|tr(locale) }}</strong><span>{{ 'Your PC or another phone'|tr(locale) }}</span></a>
+    <a class="start-tile" href="/profiles/open-file">{{ ic(FILE) }}<strong>{{ 'From a saved copy'|tr(locale) }}</strong><span>{{ 'A file you kept'|tr(locale) }}</span></a>
+  </div></dialog>
+{% else %}<dialog class="start-dialog" id="start-folder" aria-labelledby="start-folder-title"><h2 id="start-folder-title">{{ 'Look in another folder'|tr(locale) }}</h2>{{ other_location() }}<div class="start-feet"><button class="button button-secondary" type="button" data-close>{{ 'Cancel'|tr(locale) }}</button></div></dialog>{% endif %}

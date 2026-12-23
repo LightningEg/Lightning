@@ -95,6 +95,7 @@ def run_profile_checks() -> dict[str, bool]:
     checks = {"profile_resources": all((UI_DIR / item).is_file() for item in (
         "templates/profiles.html", "static/profiles.css", "static/session.js",
         "static/app.js", "static/fonts/fonts.css",
+        "templates/onboarding/base.html", "templates/onboarding/nile.html", "static/nile.css", "static/onboarding.js",
     )), "profile_setup": False, "profile_reopen": False, "profile_recovery": False,
               "finance_routes": False, "profile_backup": False}
     with TemporaryDirectory(prefix="lightning-profile-check-") as folder:

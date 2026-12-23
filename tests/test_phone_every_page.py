@@ -72,6 +72,7 @@ def test_every_phone_page_opens_while_the_phones_parts_refuse(phone):
     page = create(client, setup=True)
     for step in ("account", "salary", "cash", "phone"):
         page = client.post("/start/skip", data={"__session": token(page.text, "__session"), "step": step})
+    page = client.get("/")  # IV-11AU: setup ends on Ready, which leads here
     loaded = client.post("/sample/mohab-2026", data={"__session": token(page.text, "__session")})
     assert loaded.status_code == 200, loaded.text[:500]
     origin = "http://127.0.0.1:9868"

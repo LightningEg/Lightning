@@ -1,45 +1,54 @@
-"""How Lightning works (IV-11N1): the four example cards a new person can read from Welcome before any profile exists.
+"""How Lightning works (IV-11N1, redrawn in IV-11AU): the scenes a new person can see before any profile exists.
 
-The owner's order (2026-11-20): recording is quick (a bank SMS logs itself), where the money went, Safe to spend, then
-Net worth. The figures are one invented month, the same on every card so they agree; every total is worked out here,
-never in the template, the way real figures are (AGENTS §4). Labels are English keys that the page translates.
+The owner's order (2026-11-20, 2026-12-23): why your numbers are safe, recording is quick (a bank SMS logs itself),
+where the money went, Safe to spend, then Net worth. The figures are one invented month, so they agree with each other;
+every total is worked out here, never in the template, the way real figures are (AGENTS §4). Labels are English keys that
+the page translates.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from decimal import Decimal
 
 D = Decimal
+COIN = D("1000")   # one coin on the boat in "What can I spend today?"
 
 
 @dataclass(frozen=True)
 class Row:
     label: str
     amount: Decimal
-    note: str = ""
-
-
-@dataclass(frozen=True)
-class Group:
-    label: str            # "" for a group with no heading
-    rows: tuple[Row, ...]
 
 
 @dataclass(frozen=True)
 class Card:
-    key: str
-    question: str         # the card's one question, its heading
-    answer: str           # one sentence under it
-    lead_label: str       # the example's figure name
-    lead: Decimal         # the example's figure, worked out from its rows
-    line: str             # one sentence under the figure: what it compares with, or what to do
-    foot: str             # what this card leaves the person knowing, and what comes next
-    groups: tuple[Group, ...] = ()
-    message: str = ""     # card 1: the bank message, as the phone receives it
-    bars: tuple[Row, ...] = field(default=())  # card 2: the share of each category, as a bar
+    key: str              # its name here
+    stop: str             # its scene in templates/onboarding/nile.html
+    question: str         # the one question it answers, its heading
+    answer: str           # one line under it
+    lead_label: str = ""  # the example's figure name
+    lead: Decimal = D("0")
+    rows: tuple[Row, ...] = ()
+    left: tuple[Decimal, ...] = ()   # Safe to spend: what is left after each row, before the last
+    coins: tuple[int, ...] = ()      # Safe to spend: coins each row takes ashore, COIN each
+    own: Decimal = D("0")
+    owe: Decimal = D("0")
+    pc_answer: str = ""   # the line on the PC, where it differs
 
 
-SPENT_LAST_MONTH = D("12000")
+@dataclass(frozen=True)
+class Reason:
+    icon: str
+    label: str
+    line: str
+
+
+# Why your numbers are safe (owner, 2026-12-23). Each is a fact of the code: no sign-up and no analytics; one SQLCipher
+# file opened by the password; a public repository. "Public", never "open source": the licence is source-available.
+REASONS = (
+    Reason("person", "No account", "No email, no phone number, no tracking. We don’t know who you are."),
+    Reason("lock", "Locked", "Encrypted on your device. Only your password opens it. Even we can’t."),
+    Reason("code", "Public code", "Anyone can read how Lightning works, and check that this is true."))
 
 
 def _sum(rows) -> Decimal:
@@ -47,60 +56,32 @@ def _sum(rows) -> Decimal:
 
 
 def cards() -> tuple[Card, ...]:
-    # 1. Recording is quick: the message, the row it becomes, and cash in one tap.
-    logged = (Row("Carrefour", D("-1240"), "Groceries · From SMS"), Row("Uber", D("-165"), "Transport · From SMS"),
-              Row("Koshary at lunch", D("-90"), "Eating out · Added by you"))
-    quick = Card(
-        "quick", "How do I record my money?",
-        "Your bank texts you after every card payment. Lightning reads the message and logs the payment for you.",
-        "Logged today", -_sum(logged), "Two from bank messages, one typed in two taps.",
-        "Only messages from banks like CIB and NBE are read, never from people. Next: where your money went.",
-        groups=(Group("", logged),),
-        message="CIB: Your card ending 4321 was charged EGP 1,240.00 at CARREFOUR MAADI.")
+    safety = Card("safety", "vault", "Are my numbers safe?", REASONS[0].line)
 
-    # 2. Where the money went: four categories, then Other (A16), each with its share of the month.
-    spent = (Row("Groceries", D("4200")), Row("Bills", D("2800")), Row("Transport", D("1650")),
-             Row("Eating out", D("1300")), Row("Other", D("950")))
-    total = _sum(spent)
-    biggest = max(r.amount for r in spent)
-    went = Card(
-        "went", "Where did my money go?",
-        "Every payment lands in a category, so the month sorts itself.",
-        "Spent this month", total,
-        "{amt} less than last month.",
-        "Lightning suggests a budget from what you actually spend. Next: what you can spend today.",
-        bars=tuple(Row(r.label, r.amount, f"{int(r.amount / biggest * 100)}") for r in spent))  # not money: a bar's length
+    paid = (Row("Carrefour", D("-1240")),)
+    quick = Card("quick", "pay", "How do I record my money?", "Your bank texts. Lightning writes it down.",
+                 lead=-_sum(paid), rows=paid, pc_answer="Your phone logs bank texts. Here, drop in a statement.")
 
-    # 3. Safe to spend: free cash, minus what is already planned until payday.
-    free = Row("Free cash", D("10500"))
-    planned = (Row("Bills before payday", D("-2800")), Row("Budget until payday", D("-4700")),
-               Row("Savings still planned", D("-2000")))
-    safe = Card(
-        "safe", "What can I spend today?",
-        "Your bills, your budget and your savings are set aside first. What is left is safe.",
-        "Safe to spend today", free.amount + _sum(planned),
-        "Spend up to this today and every plan still holds until payday.",
-        "Free cash is what is left after money that already has a job, like a bill due or cash held for family. "
-        "Next: everything you own.",
-        groups=(Group("", (free,)), Group("Already planned for", planned)))
+    spent = (Row("Groceries", D("4200")), Row("Bills", D("2800")), Row("Transport", D("1650")))
+    went = Card("went", "sort", "Where did my money go?", "Every payment finds its place.",
+                "Spent this month", _sum(spent), spent)
 
-    # 4. Net worth: what you own minus what you owe.
-    own = (Row("Cash and bank accounts", D("15000")), Row("Certificates and gold", D("68000")))
-    owe = (Row("Car loan and gam'eya", D("-38500")), Row("Bills due now", D("-1500")))
-    worth = Card(
-        "worth", "What do I have?",
-        "Net worth is what you would keep if you paid everything you owe today.",
-        "Net worth", _sum(own) + _sum(owe),
-        "{amt} more than at the start of the month.",
-        "Not money to spend: it grows as you pay debts and save. Your profile starts empty and fills as you go.",
-        groups=(Group("You own", own), Group("You owe", owe)))
-    return quick, went, safe, worth
+    month = (Row("You have", D("11000")), Row("Bills", D("-3000")), Row("Budget", D("-5000")),
+             Row("Savings", D("-2000")))
+    safe = Card("safe", "safe", "What can I spend today?",
+                "Bills, budget and savings get theirs first. What stays on board is yours.",
+                "Safe to spend", _sum(month), month, left=tuple(_sum(month[:n]) for n in (1, 2, 3)),
+                coins=tuple(int(-r.amount / COIN) for r in month[1:]))   # not money: how many coins to draw
+
+    # The first two are the pyramid's bottom course, and exactly what is owed: the water covers those and no more.
+    held = (Row("Bank", D("15000")), Row("Certificates", D("25000")), Row("Cash", D("8000")), Row("Gold", D("20000")),
+            Row("Savings", D("15000")))
+    owe = _sum(held[:2])
+    worth = Card("worth", "build", "What do I have?", "The water is what you owe. The rest is yours.",
+                 "Net worth", _sum(held) - owe, held, own=_sum(held), owe=owe)
+    return safety, quick, went, safe, worth
 
 
-# What each card's {amt} compares with: card 2 against last month, card 4 against the start of the month.
-def comparison(card: Card) -> Decimal | None:
-    if card.key == "went":
-        return SPENT_LAST_MONTH - card.lead
-    if card.key == "worth":
-        return D("2100")
-    return None
+def scenes() -> dict[str, Card]:
+    """The cards by name, for the scenes that draw their figures."""
+    return {card.key: card for card in cards()}

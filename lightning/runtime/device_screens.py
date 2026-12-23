@@ -12,6 +12,7 @@ from starlette.responses import RedirectResponse
 
 from lightning.sync.state import ProtocolError
 
+from . import homes
 from .devices import home_state_line
 
 
@@ -131,6 +132,7 @@ def register(app, screens: DeviceScreens) -> None:
         if node is not None:
             try:
                 node.revoke(str(form.get("device", "")))
+                homes.forget_device(devices, str(form.get("device", "")))
             except ProtocolError as exc:
                 return device_page(request, error=str(exc), status=400)
         return RedirectResponse("/profiles/devices", 303)

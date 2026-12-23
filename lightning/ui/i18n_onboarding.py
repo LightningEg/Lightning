@@ -3,111 +3,148 @@ first day. Keys are the exact English strings; `i18n.py` merges this map into `A
 (short, calm, concrete); the same words as the rest of the app (كلمة المرور, المتاح للصرف, صافي ثروتك)."""
 
 ONBOARDING = {
-    # Welcome
     'See how Lightning works': 'شوف لايتننج بيشتغل إزاي',
     'Already have a profile?': 'عندك ملف بالفعل؟',
-    # How Lightning works
     'How Lightning works': 'لايتننج بيشتغل إزاي',
-    'A bank message': 'رسالة من البنك',
-    'Lightning logs it for you': 'لايتننج بيسجّلها لك',
     'Example': 'مثال',
     'How do I record my money?': 'أسجّل فلوسي إزاي؟',
-    'Your bank texts you after every card payment. Lightning reads the message and logs the payment for you.':
-        'البنك بيبعتلك رسالة بعد كل دفعة بالكارت. لايتننج بيقرا الرسالة ويسجّل الدفعة لوحده.',
-    'Logged today': 'اتسجّل النهارده',
-    'Two from bank messages, one typed in two taps.': 'اتنين من رسايل البنك، وواحدة كتبتها في لمستين.',
-    'Only messages from banks like CIB and NBE are read, never from people. Next: where your money went.':
-        'بيقرا رسايل البنوك بس، زي CIB والأهلي، وعمره ما يقرا رسايل الناس. اللي جاي: فلوسك راحت فين.',
-    'Koshary at lunch': 'كشري على الغدا',
     'Groceries': 'البقالة',
     'Transport': 'المواصلات',
-    'Added by you': 'إنت اللي ضفته',
     'Where did my money go?': 'فلوسي راحت فين؟',
-    'Every payment lands in a category, so the month sorts itself.': 'كل دفعة بتقع في فئة، فالشهر بيترتّب لوحده.',
-    '{amt} less than last month.': 'أقل من الشهر اللي فات بـ {amt}.',
-    'Lightning suggests a budget from what you actually spend. Next: what you can spend today.':
-        'لايتننج بيقترح ميزانية من صرفك الحقيقي. اللي جاي: تقدر تصرف كام النهارده.',
     'What can I spend today?': 'أقدر أصرف كام النهارده؟',
-    'Your bills, your budget and your savings are set aside first. What is left is safe.':
-        'فواتيرك وميزانيتك وادخارك بيتحجزوا الأول. اللي فاضل تصرفه وإنت مطمّن.',
-    'Spend up to this today and every plan still holds until payday.': 'اصرف لحد المبلغ ده النهارده، وكل خططك ماشية لحد يوم القبض.',
-    'Free cash is what is left after money that already has a job, like a bill due or cash held for family. Next: everything you own.':
-        'النقدية المتاحة هي اللي فاضل بعد الفلوس اللي ليها شغلانة، زي فاتورة مستحقة أو فلوس شايلها للعيلة. اللي جاي: كل اللي تملكه.',
-    'Already planned for': 'محجوز بالفعل',
-    'Savings still planned': 'ادخار لسه في الخطة',
     'What do I have?': 'أنا عندي كام؟',
-    'Net worth is what you would keep if you paid everything you owe today.': 'صافي ثروتك هو اللي هيفضل معاك لو دفعت كل اللي عليك النهارده.',
-    '{amt} more than at the start of the month.': 'أكتر من أول الشهر بـ {amt}.',
-    'Not money to spend: it grows as you pay debts and save. Your profile starts empty and fills as you go.':
-        'دي مش فلوس للصرف: بتكبر كل ما تسدّد ديونك وتدّخر. ملفك بيبدأ فاضي ويتملي وإنت ماشي.',
     'You owe': 'عليك',
-    'Cash and bank accounts': 'الكاش وحسابات البنك',
-    'Certificates and gold': 'الشهادات والدهب',
-    "Car loan and gam'eya": 'قرض العربية والجمعية',
-    # Setup steps 3 to 6
     'Your first account': 'أول حساب ليك',
-    'Start with the account you use most, usually the one your salary lands in. Add the others whenever you like.':
-        'ابدأ بالحساب اللي بتستخدمه أكتر، غالبًا اللي مرتبك بينزل فيه. ضيف الباقي وقت ما تحب.',
-    'Current or savings, like CIB or NBE': 'جاري أو توفير، زي CIB أو الأهلي',
     'Mobile wallet': 'محفظة موبايل',
-    'Like Vodafone Cash or InstaPay': 'زي فودافون كاش أو إنستاباي',
     'Bank or wallet': 'البنك أو المحفظة',
-    'Type and pick, like CIB': 'اكتب واختار، زي CIB',
-    'Like Salary account': 'زي حساب المرتب',
     'Balance today': 'الرصيد النهارده',
     'As your bank app shows it now. Without it, what you can spend starts at zero.':
         'زي ما ظاهر في تطبيق البنك دلوقتي. من غيره، المتاح للصرف هيبدأ من صفر.',
     'Skip for now': 'تخطّى دلوقتي',
     'Explore a sample instead': 'جرّب مثال بدل كده',
     'Your salary': 'مرتبك',
-    'Lightning plans until your next payday, so it needs the day and about how much. You still record the salary when it arrives.':
-        'لايتننج بيخطط لحد يوم القبض الجاي، فمحتاج اليوم وحوالي كام. وبرضه بتسجّل المرتب لما ينزل.',
     'Your income is already set up. Edit it in Plan › Recurring.': 'دخلك متسجّل بالفعل. عدّله من الخطة › المتكرر.',
-    'About how much arrives each month?': 'حوالي كام بينزل كل شهر؟',
-    'Like 30,000': 'زي 30,000',
     'Day it arrives': 'يوم ما بينزل',
     '1 to 31': 'من 1 لـ 31',
-    'If it moves a little each month, pick the usual day.': 'لو بيتحرك شوية كل شهر، اختار اليوم المعتاد.',
     'It lands in': 'بينزل في',
     'Cash, in hand': 'كاش في إيدك',
-    'Saved with your cash wallet, next': 'هيتحفظ مع محفظة الكاش، في الخطوة الجاية',
     'Save salary': 'احفظ المرتب',
     'Enter the salary as a number, like 30,000.': 'اكتب المرتب رقم، زي 30,000.',
     'I have no fixed salary': 'معنديش مرتب ثابت',
     'Your cash wallet': 'محفظة الكاش',
-    'This account is your real wallet: the notes and coins you carry. It does not mean logging every small purchase.':
-        'الحساب ده هو محفظتك الحقيقية: الفلوس الورق والفكة اللي معاك. ومش معناه إنك تسجّل كل حاجة صغيرة بتشتريها.',
     'One week with your wallet': 'أسبوع مع محفظتك',
     'Saturday': 'السبت',
-    'You have 2,000 in your wallet. That is the balance you type above.': 'معاك 2,000 في المحفظة. ده الرصيد اللي بتكتبه فوق.',
     'During the week': 'طول الأسبوع',
-    'Tea, a microbus, a snack. You pay and move on: nothing to log.': 'شاي، ميكروباص، حاجة تاكلها. بتدفع وتكمّل: مفيش حاجة تتسجّل.',
+    'Tea, a microbus, a snack. You pay and move on: nothing to log.':
+        'شاي، ميكروباص، حاجة تاكلها. بتدفع وتكمّل: مفيش حاجة تتسجّل.',
     'Friday': 'الجمعة',
     'Count your wallet: 1,500 left. Log the missing 500 as one expense in a general category, like Other personal. One minute, and your wallet matches.':
         'عِدّ محفظتك: فاضل 1,500. سجّل الـ 500 الناقصين مصروف واحد في فئة عامة، زي أخرى (شخصي). دقيقة واحدة، ومحفظتك مظبوطة.',
     'Want to follow one kind of spending?': 'عايز تتابع نوع صرف معيّن؟',
     'If you want to see what transport costs you, log each ride in Transportation as it happens. Everything else stays in the one weekly sum.':
         'لو عايز تعرف المواصلات بتكلّفك كام، سجّل كل مشوار في المواصلات وقتها. وكل الباقي يفضل في المبلغ الأسبوعي الواحد.',
-    'Cash from an ATM moves here by itself once bank messages are on.': 'الكاش اللي بتسحبه من الماكينة بيتنقل هنا لوحده لما رسايل البنك تشتغل.',
+    'Cash from an ATM moves here by itself once bank messages are on.':
+        'الكاش اللي بتسحبه من الماكينة بيتنقل هنا لوحده لما رسايل البنك تشتغل.',
     '{name} is ready.': '{name} جاهز.',
-    'Your cash wallet is ready.': 'محفظة الكاش جاهزة.',
     'Cash in your wallet now': 'الكاش اللي معاك دلوقتي',
     'Add my cash wallet': 'ضيف محفظة الكاش',
     'I never use cash': 'أنا مش بستخدم كاش خالص',
     'Your salary arrives in cash, so it needs this wallet.': 'مرتبك بينزل كاش، فمحتاج المحفظة دي.',
-    'Make this phone quick': 'خلّي الموبايل أسرع',
-    'Two helpers, both optional. You can change either later in Settings.': 'مساعدين اتنين، الاتنين اختياري. تقدر تغيّر أي واحد بعدين من الإعدادات.',
     'Bank messages log themselves': 'رسايل البنك تتسجّل لوحدها',
-    'On. Card payments from your bank messages save themselves.': 'شغّال. دفعات الكارت من رسايل البنك بتتحفظ لوحدها.',
-    'On this device, paste a bank message from Add › From SMS instead.': 'على الجهاز ده، الصق رسالة البنك من أضف › من رسائل البنك.',
+    'On this device, paste a bank message from Add › From SMS instead.':
+        'على الجهاز ده، الصق رسالة البنك من أضف › من رسائل البنك.',
     'Unlock with your fingerprint': 'افتح ببصمتك',
-    'Open Lightning with a touch instead of typing your password. Type your password once to turn it on.':
-        'افتح لايتننج بلمسة بدل ما تكتب كلمة المرور. اكتبها مرة واحدة علشان تشغّل البصمة.',
     'Finish setup': 'خلّص التجهيز',
-    # Home's first day after setup
     'Your regular bills': 'فواتيرك الثابتة',
     'Rent, internet, phone: what comes every month': 'الإيجار، النت، الموبايل: اللي بييجي كل شهر',
     'I have no regular bills': 'معنديش فواتير ثابتة',
     'Two steps, about a minute': 'خطوتين، حوالي دقيقة',
     '{n} steps, about a minute': '{n} خطوات، حوالي دقيقة',
+    'Skip to setup': 'ادخل على التجهيز',
+    'Show me how': 'وريني إزاي',
+    'Everything stays on this computer.': 'كل حاجة بتفضل على الكمبيوتر ده.',
+    'Are my numbers safe?': 'أرقامي في أمان؟',
+    'Why your numbers are safe': 'ليه أرقامك في أمان',
+    'No account': 'من غير حساب',
+    'No email, no phone number, no tracking. We don’t know who you are.':
+        'لا إيميل ولا رقم موبايل ولا تتبّع. إحنا مش عارفين إنت مين.',
+    'Encrypted on your device. Only your password opens it. Even we can’t.':
+        'متشفّر على جهازك. كلمة مرورك بس بتفتحه. حتى إحنا منقدرش.',
+    'Public code': 'الكود متاح للكل',
+    'Anyone can read how Lightning works, and check that this is true.':
+        'أي حد يقدر يقرا لايتننج بيشتغل إزاي، ويتأكد إن الكلام ده صح.',
+    'No account, no tracking.': 'لا حساب ولا تتبّع.',
+    'Lightning has no sign-up and no analytics. Your name stays on this device.':
+        'لايتننج مفيهوش تسجيل ولا تحليلات استخدام. اسمك بيفضل على الجهاز ده.',
+    'One locked file, on your device.': 'ملف واحد مقفول، على جهازك.',
+    'It is encrypted, and opens only with your password. We hold no copy.':
+        'متشفّر، ومبيفتحش غير بكلمة مرورك. ومعندناش نسخة منه.',
+    'It can’t touch your money.': 'ميقدرش يلمس فلوسك.',
+    'It never asks for a bank password, card number or PIN.': 'عمره ما يطلب كلمة سر البنك ولا رقم الكارت ولا الرقم السري.',
+    'What goes out:': 'اللي بيطلع بره:',
+    'updating prices sends the names of what you hold, never amounts. Buying a theme keeps an order number. Devices you pair talk end-to-end encrypted.':
+        'تحديث الأسعار بيبعت أسامي اللي عندك، مش المبالغ. شراء شكل بيحتفظ برقم الطلب. والأجهزة اللي بتربطها بتكلّم بعض بتشفير كامل من الطرف للطرف.',
+    'Check it yourself:': 'اتأكد بنفسك:',
+    'Email': 'الإيميل',
+    'Phone number': 'رقم الموبايل',
+    'Location': 'المكان',
+    'Your bank texts. Lightning writes it down.': 'البنك بيبعت رسالة. لايتننج بيسجّلها.',
+    'Your phone logs bank texts. Here, drop in a statement.': 'موبايلك بيسجّل رسايل البنك. وهنا، حط كشف الحساب.',
+    'Every payment finds its place.': 'كل دفعة بتروح مكانها.',
+    'You have': 'معاك',
+    'Bills, budget and savings get theirs first. What stays on board is yours.':
+        'الفواتير والميزانية والادخار بياخدوا نصيبهم الأول. اللي فاضل على المركب ليك.',
+    'The water is what you owe. The rest is yours.': 'المية هي اللي عليك. والباقي ليك.',
+    'You owe {amt}': 'عليك {amt}',
+    'How do you want to start?': 'تحب تبدأ إزاي؟',
+    'Your totals are in': 'إجمالياتك بـ',
+    'Only this opens your numbers. Even we can’t.': 'دي بس اللي بتفتح أرقامك. حتى إحنا منقدرش.',
+    'Four random words, easy to keep': 'أربع كلمات عشوائية، سهل تفتكرها',
+    'Or type your own': 'أو اكتب واحدة من عندك',
+    'Type it once more': 'اكتبها تاني',
+    'First school': 'أول مدرسة',
+    'Where my parents met': 'أهلي اتقابلوا فين',
+    'First pet': 'أول حيوان أليف',
+    'Street I grew up on': 'الشارع اللي اتربيت فيه',
+    'Or type your own question': 'أو اكتب سؤال من عندك',
+    'Your answer': 'إجابتك',
+    'Keep your recovery key': 'احتفظ بمفتاح الاسترجاع',
+    'With your answer, the only way back in.': 'مع إجابتك، الطريق الوحيد للرجوع.',
+    'I saved it': 'حفظته',
+    'Where does your money land?': 'فلوسك بتنزل فين؟',
+    'Type and pick': 'اكتب واختار',
+    'When is payday?': 'يوم القبض إمتى؟',
+    'About how much?': 'حوالي كام؟',
+    'What is in your wallet now?': 'في محفظتك كام دلوقتي؟',
+    'Count it once a week. That is all.': 'عِدّها مرة في الأسبوع. بس كده.',
+    'You have 2,000 in your wallet. That is the balance you type.': 'معاك 2,000 في المحفظة. ده الرصيد اللي بتكتبه.',
+    'Let your phone do the work': 'سيب الشغل على موبايلك',
+    'Log themselves': 'بتتسجّل لوحدها',
+    'On. Card payments save themselves.': 'شغّالة. دفعات الكارت بتتحفظ لوحدها.',
+    'Fingerprint': 'البصمة',
+    'Open with a touch': 'افتح بلمسة',
+    'On. Your password still works.': 'شغّالة. وكلمة مرورك لسه بتفتح.',
+    'Type your password once to turn it on.': 'اكتب كلمة المرور مرة واحدة علشان تشغّلها.',
+    'Ready, {name}.': 'جاهزين يا {name}.',
+    'Let’s see what is safe to spend.': 'يلا نشوف المتاح للصرف.',
+    'Open Lightning': 'افتح لايتننج',
+    'What was the name of your first school?': 'اسم أول مدرسة ليك إيه؟',
+    'In which city did your parents meet?': 'أهلك اتقابلوا في أنهي مدينة؟',
+    'What was the name of your first pet?': 'اسم أول حيوان أليف عندك إيه؟',
+    'What is the name of the street you grew up on?': 'اسم الشارع اللي اتربيت فيه إيه؟',
 }
+
+# Words the drawing alone says (IV-11AU). They are never merged into `ARABIC_UI`: a payee called Carrefour, or a
+# currency code beside a real amount, stays as it is everywhere else in the app.
+DRAWN = {
+    'Carrefour': 'كارفور',
+    'Electricity': 'الكهربا',
+    'Microbus': 'ميكروباص',
+    'Koshary': 'كشري',
+    'EGP {amt} paid': 'اتدفع {amt} جنيه',
+    'Your bank': 'بنكك',
+}
+
+
+def drawn(words: str, locale: str = "en", **values) -> str:
+    return (DRAWN[words] if locale == "ar" else words).format(**values)

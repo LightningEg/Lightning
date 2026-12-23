@@ -80,6 +80,8 @@ class MessageKind(StrEnum):
     MOVE_DONE = "MoveDone"
     PASSKEY_COMMIT = "PasskeyCommit"
     PASSKEY_REVEAL = "PasskeyReveal"
+    RELEASE_HOME = "ReleaseHome"
+    RELEASED = "Released"
 
 
 @dataclass(frozen=True)
@@ -447,6 +449,40 @@ class MoveDone:
         _hex32(self.proof, "proof")
 
 
+@dataclass(frozen=True)
+class ReleaseHome:
+    """The device that has the profile borrowed becomes its home (NF-4O). It already holds the newest records, so nothing
+    is sent: the old home only steps down. `keep` says whether the old home stays paired and can still borrow it."""
+    operation_id: str
+    checkout_id: str
+    borrower_id: str
+    epoch: int
+    lineage_id: str        # the profile's lineage at its new home
+    certificate_sha256: str
+    port: int
+    keep: bool
+
+    def __post_init__(self) -> None:
+        for name in ("operation_id", "checkout_id", "borrower_id", "lineage_id"):
+            _id(getattr(self, name), name)
+        _natural(self.epoch, "epoch", minimum=1)
+        _hash(self.certificate_sha256, "certificate_sha256")
+        _natural(self.port, "port", minimum=1, maximum=65535)
+        if type(self.keep) is not bool:
+            raise ValueError("Invalid keep")
+
+
+@dataclass(frozen=True)
+class Released:
+    """The old home stepped down for good. The same answer to a repeated request, so a lost reply is safe to ask again."""
+    checkout_id: str
+    profile_id: str
+
+    def __post_init__(self) -> None:
+        _id(self.checkout_id, "checkout_id")
+        _id(self.profile_id, "profile_id")
+
+
 ERROR_CODES = frozenset({
     "UNAUTHORIZED", "REPLAY_CONFLICT", "STALE_AUTHORITY", "INCOMPATIBLE", "CANCELLED", "ALREADY_LENT",
     "STALE_BASE", "ACTIVE_CHECKOUT", "NOT_PUBLISHED", "UNLOCK_NEEDED", "UPDATE_NEEDED", "NO_SPACE",
@@ -468,7 +504,7 @@ class Error:
 
 Message = (BorrowRequest | BorrowGrant | BorrowActivated | BorrowCancel | Cancelled | ReturnBegin | Received | Accepted
            | PairRequest | PairReply | PairConfirm | Status | StatusReply | Prefetch | Checkpoint | ReturnStatus | Error
-           | Hello | Authenticate | MoveBegin | MoveDone | PasskeyCommit | PasskeyReveal)
+           | Hello | Authenticate | MoveBegin | MoveDone | PasskeyCommit | PasskeyReveal | ReleaseHome | Released)
 _TYPES: dict[MessageKind, type] = {
     MessageKind.BORROW_REQUEST: BorrowRequest,
     MessageKind.BORROW_GRANT: BorrowGrant,
@@ -493,6 +529,8 @@ _TYPES: dict[MessageKind, type] = {
     MessageKind.MOVE_DONE: MoveDone,
     MessageKind.PASSKEY_COMMIT: PasskeyCommit,
     MessageKind.PASSKEY_REVEAL: PasskeyReveal,
+    MessageKind.RELEASE_HOME: ReleaseHome,
+    MessageKind.RELEASED: Released,
 }
 _KINDS = {value: key for key, value in _TYPES.items()}
 

@@ -19,7 +19,8 @@ ALLOWED = Path(__file__).with_name("phone_pc_templates.txt")
 # How a route would ask who is looking. `phone_mode()` is the same question from a macro.
 SWITCH = re.compile(r"state\.phone|state,\s*[\"']phone[\"']|\bon_phone\b|\blazy_folds\b|phone_mode\(|_phone_template")
 # Parts other templates include or extend, emails and pages no phone can reach: they are not pages of their own.
-NOT_PAGES = ("partials/", "macros", "base.html", "profiles", "journal/", "errors/")
+# onboarding/ is not a PC page: it is drawn for the phone first and nile.css lays out each size (IV-11AU).
+NOT_PAGES = ("partials/", "macros", "base.html", "profiles", "journal/", "errors/", "onboarding/")
 
 
 def test_no_pc_route_asks_whether_the_phone_is_looking():

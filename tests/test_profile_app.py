@@ -37,8 +37,11 @@ def create(browser, name="Home", currency="EGP", setup=False):
     csrf = token(page.text)
     response = browser.post("/profiles/confirm", data={"csrf": csrf, "recovery": recovery_shown(page.text)})
     assert response.status_code == 200, response.text
+    if response.url.path == "/profiles/ready":  # morning on the river, then Home (IV-11AU)
+        response = browser.get("/")
     if not setup and response.url.path.startswith("/start/"):
-        response = browser.post("/start/finish", data={"__session": token(response.text, "__session")})
+        browser.post("/start/finish", data={"__session": token(response.text, "__session")})
+        response = browser.get("/")
         assert response.status_code == 200, response.text
     return response
 
@@ -108,7 +111,7 @@ def test_a_name_with_spaces_is_shown_as_typed(tmp_path):
         assert "Mona Ali" in browser.get("/").text
         browser.post("/profiles/lock", data={"csrf": token(page)})
         chooser = browser.get("/profiles").text
-        assert "<strong>Mona Ali</strong>" in chooser
+        assert '<strong><bdi translate="no">Mona Ali</bdi></strong>' in chooser
 
 
 def test_creating_a_profile_twice_opens_it_not_an_error(tmp_path):
@@ -314,8 +317,8 @@ def test_finance_templates_include_form_tokens_and_no_inline_handlers():
         for form in re.findall(r'<form\b.*?</form>', source, re.S):
             if re.search(r'<form\b[^>]*method="post"', form, re.I):
                 # Profile routes (the phone's Devices page) carry the profile CSRF token instead.
-                expected = 'name="csrf"' if re.search(r'<form\b[^>]*action="/profiles/', form) else 'name="__session"'
-                assert expected in form, path
+                expected = 'name="csrf"' if re.search(r'<form\b[^>]*action="(?:/profiles/|\{\{ .?/profiles/)|\{\{ hidden\(row\)', form) else 'name="__session"'
+                assert expected in form or (expected == 'name="csrf"' and "{{ hidden(row) }}" in form and expected in source), path
 
 
 def test_setup_confirmation_cannot_acknowledge_another_tabs_key(tmp_path):

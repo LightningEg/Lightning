@@ -1,0 +1,17 @@
+{# How Lightning works (IV-11N1, IV-11AU): five short scenes before any profile exists, one question each, in the
+   owner's order. The figures are samples/tour.py's. Each is its own address, so Back works without a script. #}
+{% extends "onboarding/base.html" %}
+{% block name %}{{ 'How Lightning works'|tr(locale) }}{% endblock %}
+{% block scene %}{{ nile(stop, before, after) }}{% endblock %}
+{% block corner %}<a href="{{ way_in }}">{{ 'Skip'|tr(locale) }}</a>{% endblock %}
+{% block top %}{{ title(card.question|tr(locale)) }}{% endblock %}
+{% block panel %}
+{% if card.key == 'safety' %}
+<fieldset class="nile-why" aria-label="{{ card.question|tr(locale) }}">{% for r in reasons %}<label><input type="radio" name="why" id="why-{{ loop.index0 }}"{% if loop.first %} checked{% endif %}>{{ ic(r.icon) }}{{ r.label|tr(locale) }}</label>{% endfor %}</fieldset>
+<div class="nile-why-lines">{% for r in reasons %}<p class="why-{{ loop.index0 }}">{{ r.line|tr(locale) }} {{ ask('sheet-safe', 'Why your numbers are safe') }}</p>{% endfor %}</div>
+{{ safe_sheet() }}
+{% else %}
+<p>{{ (card.answer if on_phone or not card.pc_answer else card.pc_answer)|tr(locale) }}</p>
+{% endif %}
+<div class="nile-actions">{% if n < total %}<a class="nile-go" href="/profiles/tour?card={{ n + 1 }}">{{ 'Next'|tr(locale) }}</a>{% else %}<a class="nile-go" href="{{ way_in }}">{{ 'Set up Lightning'|tr(locale) }}</a>{% endif %}</div>
+{% endblock %}

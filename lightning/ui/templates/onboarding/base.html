@@ -1,0 +1,37 @@
+{% from "partials/chevron.html" import chevron with context %}{% from "onboarding/nile.html" import nile with context %}{% from "onboarding/parts.html" import ic, words, title, ask, got_it, safe_sheet, language, have_profile with context %}
+<!doctype html>
+{# Every onboarding screen, phone and PC (IV-11AU, owner 2026-12-23; guideline C02.6, A09.3): one scene of the Nile and
+   one question. The felucca sails from the last screen's stop to this one (static/onboarding.js); without a script,
+   or with reduced motion, each screen simply stands at its stop. `stop`, `sky`, `n` and `total` come from the route. #}
+{% set on_phone = request.state.phone|default(false) %}<html lang="{{ 'ar-EG' if locale == 'ar' else 'en' }}" dir="{{ 'rtl' if locale == 'ar' else 'ltr' }}"{% if on_phone %} class="phone"{% endif %}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1{{ ', viewport-fit=cover' if on_phone }}">
+  <meta name="color-scheme" content="light">
+  {% block meta %}{% endblock %}
+  <title>{% block name %}{% endblock %} · Lightning</title>
+  <link rel="icon" type="image/svg+xml" href="/static/lightning-mark.svg">
+  <link rel="stylesheet" href="/static/fonts/fonts.css?v=2">
+  <link rel="stylesheet" href="{{ static_url('profiles.rtl.css' if locale == 'ar' else 'profiles.css') }}">
+  <link rel="stylesheet" href="{{ static_url('nile.css') }}">
+</head>
+<body class="nile-body">
+  <main class="nile-page sky-{{ sky }}{{ ' is-pc' if not on_phone }}" id="profile-ready" data-stop="{{ stop }}" data-sky="{{ sky }}">
+    <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('onboarding.js') }}"></script>
+    {% block scene %}{% endblock %}
+    <header class="nile-top">
+      {% if back|default('') %}<a href="{{ back }}" aria-label="{{ 'Back'|tr(locale) }}">{{ chevron(true) }}</a>{% else %}<span></span>{% endif %}
+      {% if n|default(0) %}<span class="nile-bar" role="img" aria-label="{{ '{n} of {total}'|tr(locale, n=n, total=total) }}">{% for i in range(total) %}<i{% if i < n %} class="is-done"{% endif %}></i>{% endfor %}</span>{% else %}<span></span>{% endif %}
+      {% block corner %}<span></span>{% endblock %}
+    </header>
+    <section class="nile-panel" aria-labelledby="page-title">
+      {% block top %}{% endblock %}
+      {% if notice|default('') %}<div class="alert alert-notice" role="status">{{ notice|tr(locale) }}</div>{% endif %}
+      {% if msg|default('') %}<div class="alert alert-notice" role="status">{{ msg|tr(locale) }}</div>{% endif %}
+      {% if error|default('') %}<div class="alert alert-error" role="alert" aria-live="assertive">{% for said in error.split('\n') %}{{ said|tr(locale) }}{{ ' ' if not loop.last }}{% endfor %}</div>{% endif %}
+      {% block panel %}{% endblock %}
+    </section>
+  </main>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -20,7 +20,7 @@ from pathlib import Path
 
 from lightning.sync.control import ControlStore
 from lightning.sync.identity import DEFAULT_PORT, DeviceIdentity, load_or_create, local_address
-from lightning.sync.service import BorrowerNode, HomeNode, LinkDown
+from lightning.sync.service import BorrowerNode, HomeNode, LinkDown, mark_released, released_to
 from lightning.sync.state import BorrowerState, HomeState, ProtocolError
 
 from .paths import ProfilePaths, app_data_root, is_journal_profile, resolve_profile
@@ -28,6 +28,7 @@ from .paths import ProfilePaths, app_data_root, is_journal_profile, resolve_prof
 HOME_META = "home.json"
 LENDING_MARK = "lending.json"   # beside the ledger: it has a lending record on this device (review H1)
 MOVING_MARK = "moving.json"     # on the PC, while a profile is moving to the phone (review H3, M10)
+MOVED_MARK = "moved.json"       # beside the old copy a move left here: which profile it was (BT-4O)
 
 
 def arriving_path(live: Path) -> Path:
@@ -89,6 +90,8 @@ class Devices:
         self.nearby = None         # answers "is a phone pairing?" while a pairing screen is open (NF-4M)
         self.desk = None
         self._lock = threading.RLock()
+        self.moving = threading.Lock()  # held while a move renames files, so nothing "repairs" one that is under way
+        self.shelf_lock = threading.RLock()  # one change to Recently removed at a time (lightning.runtime.removed)
         self._nodes: dict[Path, HomeNode] = {}
         self.last_arrival: Path | None = None  # the profile the last move into this phone stored
 
@@ -115,6 +118,10 @@ class Devices:
             return None
         return self._node(folder, Path(paths.db_path))
 
+    def drop_node(self, folder: Path) -> None:
+        with self._lock:
+            self._nodes.pop(folder, None)
+
     def _node(self, folder: Path, live: Path) -> HomeNode:
         with self._lock:
             node = self._nodes.get(folder)
@@ -124,17 +131,21 @@ class Devices:
             return node
 
     def home_nodes(self) -> list[HomeNode]:
-        nodes = []
+        nodes, gone = [], []
         for meta in sorted((self.root / "home").glob(f"*/{HOME_META}")):
             try:
                 live = Path(json.loads(meta.read_text(encoding="utf-8"))["live_path"])
                 if is_journal_profile(live.parent):
                     continue
-                if (live.exists() or arriving_path(live).exists()) and (meta.parent / "control.db").exists():
+                if not (meta.parent / "control.db").exists():
+                    continue
+                if released_to(meta.parent) is not None:
+                    gone.append(self._node(meta.parent, live))
+                elif live.exists() or arriving_path(live).exists():
                     nodes.append(self._node(meta.parent, live))
             except (OSError, ValueError, KeyError):
                 continue
-        return nodes
+        return nodes + gone  # a profile that left still says where it went, after the ones that live here
 
     def enable_home(self, session, phone_name: str) -> HomeNode:
         """On the owning thread, profile unlocked and writable: make this device the ledger's home."""
@@ -160,6 +171,8 @@ class Devices:
             return "none"
         marked = (Path(paths.data_dir) / LENDING_MARK).exists()
         try:
+            if released_to(self.home_folder(paths)) is not None:
+                return "missing"  # another device is its home now; this is the copy it left behind (NF-4O)
             node = self.home_node(paths)
             if node is None:
                 return "missing" if marked else "none"
@@ -258,10 +271,15 @@ class Devices:
         with self._lock:
             if self.server is not None:
                 return
-            self.desk = self.desk or PairingDesk()
+            from . import homes
+            self.desk = self.desk or PairingDesk(on_paired=lambda peer: homes.remember(self, peer))
             self.server = HomeServer(self.identity(), self.home_nodes, self.desk, host=self.host, port=self.port,
                                      on_authenticated=self._finish_arrival,
-                                     arriving=lambda node: not node.live.exists()).start()
+                                     arriving=lambda node: arriving_path(node.live).exists() and not node.live.exists(),
+                                     known=lambda device_id: homes.known_key(self, device_id),
+                                     receive_known=lambda message, source: homes.receive_from_known(self, message, source),
+                                     on_released=lambda node, message, address: homes.step_down(self, node, message, address),
+                                     ).start()
             self._start_nearby()
 
     def pairing_open(self):
@@ -274,8 +292,10 @@ class Devices:
 
     def _start_nearby(self) -> None:
         from lightning.sync.nearby import NEARBY_PORT, NearbyResponder
+        identity = self.identity()
+        known_by = (identity.fingerprint, identity.public_key)
         try:
-            self.nearby = NearbyResponder(self.pairing_open, host=self.host,
+            self.nearby = NearbyResponder(self.pairing_open, host=self.host, me=lambda: (self.server.port, known_by),
                                           port=0 if self.port == 0 else NEARBY_PORT).start()
         except OSError:
             self.nearby = None  # the port is busy: the PC can still type the address
@@ -287,6 +307,13 @@ class Devices:
         arriving = arriving_path(node.live)
         if arriving.exists() and not node.live.exists():
             os.replace(arriving, node.live)
+            from . import homes
+            homes.arrived_home(self, node)
+
+    def close_profile(self, live: Path) -> None:
+        """From a link thread: lock the profile if it is the open one, between requests."""
+        if self.loop is not None and self.gate is not None:
+            asyncio.run_coroutine_threadsafe(self.gate.close_profile(Path(live)), self.loop).result(120)
 
     def arrived(self) -> bool:
         """The last move into this phone is confirmed by its PC (the receive page's "is here")."""
@@ -294,9 +321,13 @@ class Devices:
 
     def start(self, loop, session, gate) -> None:
         self.loop, self.session, self.gate = loop, session, gate
+        from . import homes, removed
         if getattr(session, "root", None) is not None:
             recover_moves(self, Path(session.root))
-        if self.home_nodes():
+            homes.finish_steps_down(self)
+            removed.sweep(self, Path(session.root))
+        homes.finish_moves(self)
+        if self.home_nodes() or (getattr(gate, "phone", False) and homes.known(self)):
             try:
                 self.ensure_listener()
             except OSError:
@@ -337,9 +368,24 @@ class Devices:
     def link(self, node: BorrowerNode, *, timeout: float | None = None):
         from lightning.sync.transport import link_to_home
         link = link_to_home(node, self.identity())
+        link.relocate = lambda: self._relocate(node)
         if timeout is not None:
             link.timeout = timeout
         return link
+
+    def _relocate(self, node: BorrowerNode) -> str | None:
+        """The home did not answer at its saved address: look for it by its certificate and remember where it is now."""
+        from dataclasses import replace
+
+        from lightning.sync.nearby import locate
+        home = node.store.peer(node.model.home_id)
+        try:
+            found = locate(home.certificate_sha256)
+        except OSError:
+            return None
+        if found:
+            node.store.save_peer(replace(home, endpoint=found))
+        return found
 
     def hand_back_or_seal(self, node: BorrowerNode, key: bytes | None = None) -> str:
         """At close (Lock, Hand back, app exit): hand back when the phone answers, else keep the lend sealed
@@ -440,6 +486,10 @@ def _receive_move(devices: Devices, profile_root: Path, phone_name: str, message
     from .paths import create_profile
     from .session import publish_keys
 
+    from lightning.database.migrator import BUNDLED_LATEST_VERSION
+    if message.ledger_schema > BUNDLED_LATEST_VERSION:  # it could not be opened here (BT-4O)
+        raise ProtocolError("UPDATE_NEEDED", "The other device has a newer Lightning. Update Lightning on this device "
+                            "first, then move the profile.")
     try:
         key_file = json.loads(message.key_file)
         validate_key_file(key_file)
@@ -490,8 +540,7 @@ def _drop_stale_arrivals(devices: Devices, profile_id: str) -> None:
         except Exception:  # noqa: BLE001 - not this profile's record
             continue
         folder = node.checkpoints.parent
-        with devices._lock:
-            devices._nodes.pop(folder, None)
+        devices.drop_node(folder)
         shutil.rmtree(node.live.parent, ignore_errors=True)
         shutil.rmtree(folder, ignore_errors=True)
 
@@ -504,44 +553,51 @@ def open_move(devices: Devices, profile_root: Path, phone_name: str):
                                                                         message, source), home_name=phone_name)
 
 
-def move_to_phone(devices: Devices, *, paths: ProfilePaths, profile_id: str, name: str, key_id: str, schema: int,
-                  address: str, code: str, pc_name: str):
+def move_to_phone(devices: Devices, **move):
+    """`send_home`, one at a time."""
+    with devices.moving:
+        return send_home(devices, **move)
+
+
+def send_home(devices: Devices, *, paths: ProfilePaths, profile_id: str, name: str, key_id: str, schema: int,
+                  address: str, code: str, pc_name: str, trusts=None):
     """On the PC, with the profile closed: send it to the phone, then keep this PC as a paired borrower. The
     PC's file is renamed first and stays as a backup (`<name>.moved-to-phone.db`), so there is never a second
-    writable home; if the phone does not take it, the name is put back."""
+    writable home; if the phone does not take it, the name is put back. `trusts`: see `transport.move_profile`."""
     import os
-    import shutil
-    from lightning.sync.control import ControlStore, Peer
-    from lightning.sync.state import BorrowerModel
+    from lightning.sync.control import Peer
     from lightning.sync.transport import move_profile
-    from .paths import borrowed_profile
+    from . import homes
 
     identity = devices.identity(pc_name)
     live = Path(paths.db_path)
     moving = live.with_name(f"{live.stem}.moving.db")
     marker = Path(paths.data_dir) / MOVING_MARK
+    # A record of borrowing this profile from an earlier home describes that home, not the new one (BT-4O).
+    homes.hold_link(devices, profile_id)
     marker.write_text(json.dumps({"profile_id": profile_id}), encoding="utf-8")
     os.rename(live, moving)
     try:
         moved = move_profile(address, code, identity, profile_id=profile_id, profile_name=name,
                              key_file=paths.keys_path.read_text(encoding="utf-8"), key_id=key_id,
-                             ledger_schema=schema, ledger=str(moving))
+                             ledger_schema=schema, ledger=str(moving), trusts=trusts)
     except BaseException:
         os.rename(moving, live)  # the phone keeps nothing it can open until this PC confirms (review H3)
         marker.unlink(missing_ok=True)
+        homes.restore_link(devices, profile_id)
         raise
-    borrowed = borrowed_profile(profile_id, root=devices.root)
-    borrowed.prepare()
-    shutil.copyfile(paths.keys_path, borrowed.keys_path)  # the same password opens it here
-    (borrowed.data_dir / "profile.json").write_text(json.dumps({"name": name}), encoding="utf-8")
-    store = ControlStore(borrowed.data_dir)
-    if store.role() is None:
-        store.create(BorrowerModel(profile_id=profile_id, home_id=moved.done.home_id,
-                                   lineage_id=moved.done.lineage_id, device_id=identity.device_id))
-    store.save_peer(Peer(moved.done.home_id, moved.done.home_name, "", address.strip(), moved.fingerprint))
+    peer = Peer(moved.done.home_id, moved.done.home_name, moved.public_key, address.strip(), moved.fingerprint)
+    node = homes.keep_link(devices, profile_id=profile_id, name=name, keys=paths.keys_path, home=peer,
+                           lineage_id=moved.done.lineage_id)
+    homes.settle_link(devices, profile_id)
+    homes.remember(devices, peer)
+    home = devices.home_folder(paths)
+    if home is not None and (home / "control.db").exists():
+        mark_released(home, moved.done.home_name)  # tells the other devices that borrowed it here where it went
+    (Path(paths.data_dir) / MOVED_MARK).write_text(json.dumps({"profile_id": profile_id}), encoding="utf-8")
     os.rename(moving, live.with_name(f"{live.stem}.moved-to-phone.db"))
     marker.unlink(missing_ok=True)
-    confirm_move(devices, BorrowerNode(borrowed))
+    confirm_move(devices, node)
     return moved
 
 
@@ -557,10 +613,20 @@ def confirm_move(devices: Devices, node: BorrowerNode) -> bool:
 
 
 def recover_moves(devices: Devices, profile_root: Path) -> None:
-    """On the PC at start: finish a move cut off by a crash (review M10). With this PC's borrower record the
-    phone has the ledger, so the PC's file stays a backup; without it the phone never kept it, so the file
-    is this PC's profile again."""
+    """At start, and whenever another profiles folder opens: finish a move cut off by a crash (review M10). With this
+    PC's borrower record the phone has the ledger, so the PC's file stays a backup; without it the phone never kept it,
+    so the file is this PC's profile again. Nothing is touched while a move runs."""
+    if not devices.moving.acquire(blocking=False):
+        return
+    try:
+        _recover_moves(devices, profile_root)
+    finally:
+        devices.moving.release()
+
+
+def _recover_moves(devices: Devices, profile_root: Path) -> None:
     import os
+    from . import homes
     from .paths import borrowed_profile
     for marker in Path(profile_root).glob(f"*/{MOVING_MARK}"):
         try:
@@ -573,7 +639,12 @@ def recover_moves(devices: Devices, profile_root: Path) -> None:
                 kept = (borrowed.data_dir / "control.db").exists() and ControlStore(borrowed.data_dir).role()
                 target = live.with_name(f"{folder.name}.moved-to-phone.db") if kept else live
                 if not target.exists():
+                    if kept:
+                        (folder / MOVED_MARK).write_text(json.dumps({"profile_id": profile_id}), encoding="utf-8")
+                        homes.settle_link(devices, profile_id)
                     os.rename(moving, target)
+                if not kept:
+                    homes.restore_link(devices, profile_id)
             marker.unlink(missing_ok=True)
         except (OSError, ValueError, KeyError):
             continue
