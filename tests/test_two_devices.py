@@ -143,13 +143,14 @@ def typed_address(shown: screens.Screen) -> str:
 
 
 def pair_phone(phone: Device, pc: Device, pc_name: str) -> screens.Screen:
-    """Phone: Devices › Pair a PC, which shows two digits. PC: Profiles › Bring it from my phone › type them."""
+    """Phone: Devices › Pair a PC, which shows two digits. PC: Skip to setup › Bring it from my phone › type them."""
     phone.b.open("/profiles/devices")
     shown = phone.b.submit({}, button="Pair a PC")
     code = CODE.search(shown.html).group(1)
     phone.address = typed_address(shown)
     pc.b.open("/profiles")
-    pc.b.click("Bring it from my phone")  # r62 O1: the empty PC's tile
+    pc.b.click("Skip to setup")            # IV-11AU: the empty PC's first screen
+    pc.b.click("Bring it from my phone")   # r62 O1: its tile
     return pc.b.submit({"address": phone.address, "code": code, "pc_name": pc_name})
 
 
