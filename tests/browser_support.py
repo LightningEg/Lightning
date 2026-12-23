@@ -73,8 +73,8 @@ def require_chromium() -> str:
 
 
 def fill_new_profile(page, name: str, password: str, answer: str = "Dummy") -> None:
-    """Fill the profile form at /profiles/new and submit it. On the PC it is three short steps (r62 O2: name, password,
-    security question) with Next between them; on the phone it is one form. Leaves the page on the recovery key."""
+    """Fill the profile form at /profiles/new and submit it. It is three short steps, name, password and
+    security question, with Continue between them (r62 O2, IV-11AU). Leaves the page on the recovery key."""
     def next_step():
         button = page.locator("[data-step]:not([hidden]) [data-step-next]")
         if button.count():

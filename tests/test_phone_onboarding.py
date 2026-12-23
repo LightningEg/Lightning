@@ -1,4 +1,4 @@
-"""IV-11N: the phone's first launch. Welcome's intro, the four-card tour, setup's steps 3 to 6 after the profile and its
+"""IV-11N, IV-11AU: the phone's first launch. Welcome, the five scenes, setup's steps 5 to 8 after the profile and its
 recovery key, and Home's first day that follows (owner decisions, 2026-11-20). Dummy data only."""
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from lightning.planning.domain import PlanKind
 from lightning.runtime.app import profile_app
 from lightning.runtime.devices import Devices
 from lightning.runtime.http import Credentials
-from lightning.samples.tour import cards, comparison
+from lightning.samples.tour import COIN, cards
 from lightning.ui.i18n import translate
 from test_profile_app import PASSWORD, SECRET, create, recovery_shown, token
 
@@ -52,37 +52,57 @@ def post(client, path, page, **data):
     return client.post(path, data={"__session": session_token(page.text), **data})
 
 
-# ---------------------------------------------------------------- Welcome and the tour (11N1)
+# ---------------------------------------------------------------- Welcome and the tour (11N1, 11AU)
 
-def test_welcome_plays_the_intro_once_and_offers_the_tour(phone):
+def test_welcome_shows_the_river_and_offers_the_tour_or_setup(phone):
     client, _ = phone
     page = client.get("/profiles")
-    assert 'class="v2-intro"' in page.text and "sessionStorage" in page.text  # once per launch
-    assert "prefers-reduced-motion" in page.text                              # never for reduced motion
-    assert 'href="/profiles/tour"' in page.text and 'href="/profiles/new"' in page.text
+    assert 'data-stop="hello"' in page.text and 'class="nile ' in page.text
+    assert 'href="/profiles/tour"' in page.text and 'href="/profiles/new"' in page.text and "Skip to setup" in page.text
+    assert "Already have a profile?" in page.text and 'href="/profiles/receive"' in page.text
     assert "passphrase" not in page.text.lower()
 
 
-def test_the_tour_is_four_cards_in_the_owners_order_and_ends_on_setup(phone):
+def test_the_tour_is_five_scenes_in_the_owners_order_and_ends_on_setup(phone):
     client, _ = phone
     keys = [card.key for card in cards()]
-    assert keys == ["quick", "went", "safe", "worth"]   # SMS logs itself, where it went, Safe to spend, Net worth
+    assert keys == ["safety", "quick", "went", "safe", "worth"]   # your numbers are safe first (owner, 2026-12-23)
     for n, card in enumerate(cards(), 1):
         page = client.get(f"/profiles/tour?card={n}")
-        assert page.status_code == 200 and card.question in page.text
-        assert ("/profiles/tour?card=%d" % (n + 1) in page.text) == (n < 4)
-    assert 'href="/profiles/new"' in client.get("/profiles/tour?card=4").text
+        assert page.status_code == 200 and card.question in page.text and f'data-stop="{card.stop}"' in page.text
+        assert ("/profiles/tour?card=%d" % (n + 1) in page.text) == (n < 5)
+        assert re.search(r'<a href="/profiles/new">\s*Skip\s*</a>', page.text)   # every scene can be skipped
+    assert "Set up Lightning" in client.get("/profiles/tour?card=5").text
     assert client.get("/profiles/tour?card=9").text == client.get("/profiles/tour").text  # out of range: the first
 
 
 def test_the_tours_figures_add_up():
-    quick, went, safe, worth = cards()
-    assert quick.lead == -sum(r.amount for r in quick.groups[0].rows) == D("1495")
-    assert went.lead == sum(r.amount for r in went.bars) and len(went.bars) == 5  # four, then Other (A16)
-    assert went.bars[-1].label == "Other" and comparison(went) == D("1100")
-    rows = [r for g in safe.groups for r in g.rows]
-    assert safe.lead == sum(r.amount for r in rows) == D("1000")
-    assert worth.lead == sum(r.amount for g in worth.groups for r in g.rows) == D("43000")
+    safety, quick, went, safe, worth = cards()
+    assert went.lead == sum(r.amount for r in went.rows)
+    assert safe.lead == sum(r.amount for r in safe.rows) == D("1000")
+    assert safe.left == (D("11000"), D("8000"), D("3000"))            # what is on board after each place is filled
+    assert [n * COIN for n in safe.coins] == [-r.amount for r in safe.rows[1:]]   # a coin for each 1,000 that leaves
+    assert sum(safe.coins) * COIN + safe.lead == safe.rows[0].amount              # and the rest stays: one coin
+    assert worth.own == sum(r.amount for r in worth.rows) == D("83000")
+    assert worth.lead == worth.own - worth.owe == D("43000")
+    assert worth.owe == sum(r.amount for r in worth.rows[:2])         # the water covers the bottom course exactly
+
+
+def test_the_safe_to_spend_scene_draws_every_coin(phone):
+    """Owner, 2026-12-23: the coins leave for the places that wait for them; what stays on board is yours."""
+    client, _ = phone
+    page = client.get("/profiles/tour?card=4").text
+    assert page.count('class="go go-') == page.count('class="slot"') == 10 and page.count('class="mine"') == 1
+    for text in ("Bills", "Budget", "Savings", "You have", "Safe to spend", "11,000", "1,000"):
+        assert text in page, text
+
+
+def test_your_numbers_are_safe_says_why_and_what_goes_out(phone):
+    client, _ = phone
+    page = client.get("/profiles/tour?card=1").text
+    for text in ("No account", "Locked", "Public code", "What goes out:"):
+        assert text in page, text
+    assert "open source" not in page.lower()   # the code is public to read; its licence is its own
 
 
 def test_the_tour_reads_in_arabic(phone):
@@ -90,18 +110,29 @@ def test_the_tour_reads_in_arabic(phone):
     client.cookies.set("lightning_ui_locale", "ar")
     for n, card in enumerate(cards(), 1):
         page = client.get(f"/profiles/tour?card={n}").text
-        for text in (card.question, card.answer, card.foot, card.lead_label):
+        for text in filter(None, (card.question, card.answer, card.lead_label, *(r.label for r in card.rows))):
             assert translate(text, "ar") != text, text
-            assert text not in page, text
+            assert f">{text}<" not in page, text
 
 
-# ---------------------------------------------------------------- setup's steps 3 to 6 (11N2)
+@pytest.mark.parametrize("path", ["/profiles", "/profiles/tour?card=1", "/profiles/tour?card=2", "/profiles/tour?card=3",
+                                  "/profiles/tour?card=4", "/profiles/tour?card=5", "/profiles/new"])
+def test_every_scene_before_the_profile_reads_in_arabic(phone, path):
+    client, _ = phone
+    client.cookies.set("lightning_ui_locale", "ar")
+    page = re.sub(r'<b class="suggestion-words".*?</b>|<span translate="no">.*?</span>', "", client.get(path).text)
+    body = re.sub(r"<script.*?</script>|<[^>]+>", " ", page.split("<body", 1)[1], flags=re.S)
+    english = [w for w in re.findall(r"[A-Za-z]{4,}", body) if w not in ("Lightning", "github", "LightningEg", "https")]
+    assert not english, english
 
-def test_a_new_phone_profile_goes_on_to_step_three(phone):
+
+# ---------------------------------------------------------------- setup's steps 5 to 8 (11N2, 11AU)
+
+def test_a_new_phone_profile_goes_on_to_its_first_account(phone):
     client, app = phone
     page = create(client, setup=True)
     assert page.url.path == "/start/account"
-    assert "3 of 6" in page.text and "Your first account" in page.text
+    assert "5 of 8" in page.text and "Where does your money land?" in page.text
     assert ask(client, app, lambda c: c.settings.get("phone_start")) == "open"
 
 
@@ -110,7 +141,7 @@ def test_the_whole_setup_bank_salary_cash_then_home(phone):
     page = create(client, setup=True)
     page = post(client, "/start/account", page, account_type="BANK", institution="CIB", name="",
                 opening_balance="18,500")
-    assert page.url.path == "/start/salary" and "4 of 6" in page.text
+    assert page.url.path == "/start/salary" and "6 of 8" in page.text
     bank = ask(client, app, lambda c: next(a for a in c.accounts.list() if a.account_type.value == "BANK"))
     assert bank.institution == "CIB" and bank.name.startswith("CIB")
     page = post(client, "/start/salary", page, amount="30,000", payday="25", account_id=str(bank.id))
@@ -118,11 +149,12 @@ def test_the_whole_setup_bank_salary_cash_then_home(phone):
     income = ask(client, app, lambda c: c.planning.items((PlanKind.INCOME,)))
     assert len(income) == 1 and income[0].account_id == bank.id
     page = post(client, "/start/cash", page, opening_balance="2,000")
-    assert page.url.path == "/start/phone" and "6 of 6" in page.text
+    assert page.url.path == "/start/phone" and "8 of 8" in page.text
     wallet = ask(client, app, lambda c: next(a for a in c.accounts.list() if a.cash_at_hand))
     assert wallet.name == "Cash wallet"
     page = post(client, "/start/finish", page)
-    assert page.url.path in ("/", "/home") and ask(client, app, lambda c: c.settings.get("phone_start")) == "done"
+    assert page.url.path == "/profiles/ready" and "Ready," in page.text   # morning, then Home
+    assert ask(client, app, lambda c: c.settings.get("phone_start")) == "done"
     assert ask(client, app, lambda c: c.settings.get("first_day_bills")) == "open"
     assert client.get("/start").url.path in ("/", "/home")   # setup does not come back once done
 
@@ -140,7 +172,7 @@ def test_every_step_can_be_skipped_and_a_cash_salary_waits_for_the_wallet(phone)
     income = ask(client, app, lambda c: c.planning.items((PlanKind.INCOME,)))
     assert len(income) == 1 and income[0].account_id == wallet.id
     page = post(client, "/start/skip", page, step="phone")
-    assert page.url.path in ("/", "/home") and ask(client, app, lambda c: c.settings.get("phone_start")) == "done"
+    assert page.url.path == "/profiles/ready" and ask(client, app, lambda c: c.settings.get("phone_start")) == "done"
 
 
 def test_a_closed_app_comes_back_to_the_step_it_left(phone):
@@ -155,7 +187,7 @@ def test_a_bad_amount_keeps_the_step_and_says_why(phone):
     page = create(client, setup=True)
     page = post(client, "/start/skip", page, step="account")
     page = post(client, "/start/salary", page, amount="lots", payday="40", account_id="cash")
-    assert page.status_code == 400 and "4 of 6" in page.text
+    assert page.status_code == 400 and "6 of 8" in page.text
 
 
 def test_a_sample_instead_ends_setup(phone):
@@ -167,7 +199,7 @@ def test_a_sample_instead_ends_setup(phone):
 
 
 def test_loading_the_demo_from_setup_ends_it(phone):
-    """The browser tests make a profile, then load the demo from the page they land on: setup's step 3."""
+    """The browser tests make a profile, then load the demo from the page they land on: setup's first account."""
     client, app = phone
     page = create(client, setup=True)
     assert 'name="lightning-session"' in page.text

@@ -37,8 +37,11 @@ def create(browser, name="Home", currency="EGP", setup=False):
     csrf = token(page.text)
     response = browser.post("/profiles/confirm", data={"csrf": csrf, "recovery": recovery_shown(page.text)})
     assert response.status_code == 200, response.text
+    if response.url.path == "/profiles/ready":  # morning on the river, then Home (IV-11AU)
+        response = browser.get("/")
     if not setup and response.url.path.startswith("/start/"):
-        response = browser.post("/start/finish", data={"__session": token(response.text, "__session")})
+        browser.post("/start/finish", data={"__session": token(response.text, "__session")})
+        response = browser.get("/")
         assert response.status_code == 200, response.text
     return response
 

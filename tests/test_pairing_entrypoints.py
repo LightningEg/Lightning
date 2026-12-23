@@ -52,12 +52,14 @@ def test_locked_picker_leads_to_nearby_pairing(device, locale):
     page = client.get('/profiles')
     links = Links(page.text).links
     if phone:
-        # IV-11M8 (mockup v2.0): the empty phone's Welcome leads with Set up Lightning; pairing is a quiet link, folded
-        # under "Already have a profile?" since IV-11N (Set up Lightning and How Lightning works lead)
-        assert ('/profiles/journal/join', 'v2-welcome-link is-quiet', (False,)) in links
+        # IV-11AU: the empty phone's Welcome leads with Show me how and Skip to setup; pairing is in the sheet under
+        # "Already have a profile?"
+        assert ('/profiles/journal/join', '', ()) in links
     else:
-        # r62 O1 (owner, 2026-12-05): the empty PC opens three picture tiles; Bring it from my phone is one of them
-        assert ('/profiles/connect', 'gate-tile', ()) in links
+        # r62 O1 (owner, 2026-12-05), IV-11AU: the empty PC's three ways in come after its first screen
+        page = client.get('/profiles?begin=1')
+        links = Links(page.text).links
+        assert ('/profiles/connect', 'nile-door', ()) in links
         assert ('/profiles/journal/join', 'text-link', ()) in links
     assert ('دور على موبايلك أو الكمبيوتر' if locale == 'ar' else 'Find your phone or PC') in page.text
     assert app.session.journal is None and app.session.container is None

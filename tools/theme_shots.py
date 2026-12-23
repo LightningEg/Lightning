@@ -108,6 +108,7 @@ def phone():
     from lightning.runtime.app import profile_app
     from lightning.runtime.devices import Devices
     from lightning.runtime.http import Host
+    from tests.browser_support import fill_new_profile
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
         host = Host(lambda c: profile_app(c, root / "docs", devices=Devices(root / "app", port=0), phone=True)).start()
@@ -118,15 +119,7 @@ def phone():
                                   has_touch=True, reduced_motion=None if "--motion" in ARGS else "reduce")
                 page.goto(host.launch_url)
                 page.goto(host.origin + "/profiles/new")
-                page.fill("input[name=name]", "Mohab")
-                for field in ("password", "confirm"):
-                    page.fill(f"input[name={field}]", "a dummy phone password")
-                page.fill("input[name=answer]", "Dummy")
-                if page.locator("select[name=question]").count():
-                    page.select_option("select[name=question]", index=1)
-                elif page.locator("input[name=question]").count():
-                    page.fill("input[name=question]", "Dummy question?")
-                page.click("form[action='/profiles/new'] button[type=submit]")
+                fill_new_profile(page, "Mohab", "a dummy phone password")
                 key = re.search(r"\d{4}-\d{4}-\d{4}", page.content()).group(0)
                 if page.locator("form[action='/profiles/confirm'] input[name=recovery][type=text]").count():
                     page.fill("input[name=recovery]", key)
