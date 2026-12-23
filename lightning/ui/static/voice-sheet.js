@@ -7,6 +7,10 @@
     if (active?.id === id) active.update(state);
     else if (fetching?.id === id) fetching.update(state);
   };
+  // The words so far; done: the person paused after them.
+  window.lightningVoiceHeard = (id, words, done) => { if (active?.id === id) active.hear(words, done); };
+  // How loud the voice is, as Android measures it: about -2 dB in a quiet room, about 10 when someone speaks up.
+  window.lightningVoiceLevel = (id, level) => { if (active?.id === id) active.level(Math.min(1, Math.max(0, (level + 1) / 10))); };
   window.lightningVoiceResult = (id, text, reason) => {
     if (active?.id !== id) return;
     clearTimeout(active.timer);
@@ -23,6 +27,12 @@
     const status = box.querySelector("[data-voice-status]");
     const mic = box.querySelector("[data-voice-mic]");
     const micLabel = mic.textContent;
+    const wave = box.querySelector(".voice-wave");
+    const show = state => {
+      box.dataset.voiceState = state;
+      status.classList.remove("is-heard");
+      wave.style.setProperty("--voice", "0");
+    };
     const choices = box.querySelector("[data-voice-choices]");
     const prompt = status.textContent;
     const lang = form.querySelector("[data-voice-language]");
@@ -37,9 +47,11 @@
     let follow = "";
     let amountQuestion = "";
     let categoryChoices = [];
+    let guesses = [];  // what a word nobody knows was probably meant to be
     let unclearDate = false;
     const refresh = () => { box.hidden = !window.lightningVoiceAvailable || field("kind").value !== "out"; };
     let context;
+    const names = () => context ||= window.lightningExpenseContext(form,box.dataset.voiceToday);
     form.addEventListener("change", refresh);
     refresh();
 
@@ -64,6 +76,14 @@
       if (follow === "category_id" && categoryChoices.length) {
         questions.category_id = say("Which category fits this expense?", "أنهي فئة تناسب المصروف ده؟");
         for (const item of categoryChoices) choice(item.label, () => { write("category_id", item.value); ask(); });
+      } else if (follow === "category_id" && guesses.length) {
+        questions.category_id = say("Did you mean…", "تقصد…");
+        for (const item of guesses) choice(item.label, () => {
+          if (item.payee) write("counterparty", item.payee);
+          if (item.category) write("category_id", item.category);
+          guesses = [];
+          ask();
+        });
       }
       status.textContent = questions[follow] || say("Review, then save your expense.", "راجع المصروف وبعدين احفظه.");
       if (follow === "amount") field("amount").focus();
@@ -111,8 +131,8 @@
         }
         return;
       }
-      context ||= window.lightningExpenseContext(form,box.dataset.voiceToday);
-      const draft = window.lightningVoiceParse(text,context);
+      const draft = window.lightningVoiceParse(text,names());
+      if (follow && draft.whole) follow = "";  // a whole new sentence, not the answer to the question
       choices.replaceChildren();
       if (!follow) {
         missed = !draft.amount && !draft.amountQuestion;
@@ -132,14 +152,15 @@
         amountQuestion = draft.amountQuestion;
         write("amount", draft.amount);
       }
-      if (!follow || follow === "date") {
+      if (!follow || follow === "date" || (draft.dateSpoken && draft.date)) {
         unclearDate = !draft.date || (follow === "date" && !draft.dateSpoken);
         write("date", unclearDate ? "" : draft.date);
       }
-      if (!follow) write("counterparty",draft.payee);
-      if (!follow || follow === "category_id") {
+      if (!follow || draft.payee) write("counterparty",draft.payee);
+      if (!follow || follow === "category_id" || draft.category) {
         write("category_id",draft.category);
         if (!follow || draft.choices.length) categoryChoices = draft.choices;
+        if (!follow || draft.guesses.length) guesses = draft.guesses;
       }
       ask();
     }
@@ -147,16 +168,17 @@
     let nextId;
     const language = () => lang.value === "ar-EG" ? "ar-EG" : "en-US";  // only ever one of the two, never the field's text
     function arm() {
+      show("");
       discard.remove();
       nextId = Array.from(crypto.getRandomValues(new Uint8Array(16)),
         byte => byte.toString(16).padStart(2, "0")).join("");
-      mic.href = "/_voice/record?id=" + nextId + "&lang=" + language();
+      mic.href = "/_voice/record?id=" + nextId + "&names=" + encodeURIComponent(window.lightningVoiceNames(names())) + "&lang=" + language();
       mic.textContent = micLabel;
     }
     function command(name, id, query = "") {
       const link = document.createElement("a");
       link.dataset.noSwap = "";
-      link.dataset[name === "cancel" ? "voiceCancel" : "voiceDownload"] = "";
+      link.dataset[{cancel:"voiceCancel", finish:"voiceFinish"}[name] || "voiceDownload"] = "";
       link.href = "/_voice/" + name + "?id=" + id + query;
       link.hidden = true;
       document.body.append(link);
@@ -234,6 +256,7 @@
         if (active.processing) return;
         active.listening = state === "listening";
         active.processing = state === "processing";
+        show(active.processing ? "processing" : active.listening ? "listening" : "starting");
         if (active.listening) {
           status.textContent = !follow && (missed || !learnt()) ? say(`Listening… Say: ${example}`, `سامعك… قول: ${example}`)
             : say("Listening… Tap stop when done.", "سامعك… اضغط إيقاف لما تخلص.");
@@ -250,9 +273,27 @@
         clearTimeout(active.timer);
         active.timer = setTimeout(expire, active.processing ? 9000 : 32000);
       };
-      active = {id, receive, update, timer: setTimeout(expire, 4000),
+      // Everything is there, the day too: no need to wait for the pause to end.
+      let measured = false;
+      const hear = (words, done) => {
+        if (!active.listening) return;
+        if (!measured) {  // a phone that never says how loud it is: every new word is one beat
+          wave.style.setProperty("--voice", ".8");
+          setTimeout(() => wave.style.setProperty("--voice", "0"), 180);
+        }
+        status.textContent = words;
+        status.classList.add("is-heard");
+        if (!done || follow) return;
+        const draft = window.lightningVoiceParse(words, names());
+        if (draft.amount && draft.category && draft.dateSpoken && draft.date) command("finish", id);
+      };
+      active = {id, receive, update, hear, level: value => {
+        measured = true;
+        wave.style.setProperty("--voice", value.toFixed(2));
+      }, timer: setTimeout(expire, 4000),
         unchanged: () => initial.every(([name, value]) => field(name).value === value)};
       mic.textContent = say("Cancel recording", "إلغاء التسجيل");
+      show("starting");
       status.textContent = say("Starting microphone…", "بنشغّل الميكروفون…");
     });
     form.addEventListener("change", e => {

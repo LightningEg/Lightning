@@ -24,8 +24,9 @@ def day_nets(rows, show_account: bool = False) -> dict[str, Decimal]:
         if show_account and getattr(r, "type", "") == "TRF" and r.amount > 0:
             continue
         counts[r.date] = counts.get(r.date, 0) + 1
-        if getattr(r, "type", "") in ("IN", "OUT"):
-            nets[r.date] = nets.get(r.date, ZERO) + (r.amount_base or r.amount)
+        # A conversion may include a fee. A deposit may belong entirely to another person.
+        if getattr(r, "net_flow", None) is not None:
+            nets[r.date] = nets.get(r.date, ZERO) + r.net_flow
     return {day: net for day, net in nets.items() if counts.get(day, 0) >= 2}
 
 

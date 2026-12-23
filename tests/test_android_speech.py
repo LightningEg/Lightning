@@ -12,8 +12,8 @@ SOURCE = Path(__file__).resolve().parents[1] / "android/app/src/main/java/org/li
 EXPECTED = {
     "spoken": "starting listening processing =150 بنزين| open=0",
     # Some on-device recognizers finish with nothing although the words were already heard.
-    "empty-final": "starting listening processing =150 fuel| open=0",
-    "stalled-final": "starting listening processing =150 fuel| open=0",
+    "empty-final": "starting listening =150 fuel| open=0",
+    "stalled-final": "starting listening =150 fuel| open=0",
     "silence": "starting listening =|silence open=0",
     # The language is offered as a download, waited for, or named as missing; never "couldn't hear you".
     "not-downloaded": "starting =|download open=0",
@@ -31,6 +31,13 @@ EXPECTED = {
     "fetch-failed": "download-started download-failed open=0",
     "fetch-13": "download-started open=0",
     "android-12": "starting =|language open=0",
+    "two-parts starts=3": "starting listening -150 ~150_fuel -150_fuel_2_days_ago ~150_fuel_2_days_ago =150 fuel 2 days ago| open=0",
+    "nothing-more": "starting listening =150 fuel| open=0",
+    "busy-between": "starting listening processing =150 fuel yesterday| open=0",
+    "stop-between": "starting listening =150 fuel| open=0",
+    "never-ready-again": "starting listening =150 fuel| open=0",
+    "names": "starting [Talabat, Fuel] listening =150 talabat| open=0",
+    "level": "starting listening level5 =|retry open=0",
 }
 
 
