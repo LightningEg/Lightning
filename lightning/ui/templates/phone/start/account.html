@@ -1,25 +1,19 @@
-{# Setup step 3 (IV-11N2): the first account: its name, institution and type, and today's balance if known. #}
-{% extends "phone/start/base.html" %}
-{% block title %}{{ 'Your first account'|tr(locale) }}{% endblock %}
-{% block intro %}<h1 id="page-title">{{ 'Your first account'|tr(locale) }}</h1>
-<p>{{ 'Start with the account you use most, usually the one your salary lands in. Add the others whenever you like.'|tr(locale) }}</p>{% endblock %}
-{% block content %}
-{% if made %}<p class="start-made">{% for a in made %}<span>{{ a.name }}</span>{% endfor %}</p>{% endif %}
-<form method="post" action="/start/account" class="form-stack">
-  <fieldset class="start-kinds"><legend>{{ 'Type'|tr(locale) }}</legend>
-    {% for kind, label, note in kinds %}<label class="start-kind"><input type="radio" name="account_type" value="{{ kind }}"{% if values.account_type == kind %} checked{% endif %}><span><b>{{ label|tr(locale) }}</b><small>{{ note|tr(locale) }}</small></span></label>{% endfor %}
-  </fieldset>
-  <div class="field{{ ' has-error' if error_field == 'institution' }}"><label for="start-institution">{{ 'Bank or wallet'|tr(locale) }}</label>
-    <input id="start-institution" name="institution" type="text" value="{{ values.institution }}" list="start-institutions" autocomplete="off" placeholder="{{ 'Type and pick, like CIB'|tr(locale) }}">
-    <datalist id="start-institutions">{% for name in institutions %}<option value="{{ name }}">{% endfor %}</datalist></div>
-  <div class="field{{ ' has-error' if error_field == 'name' }}"><label for="start-name">{{ 'Name'|tr(locale) }} <small>{{ 'optional'|tr(locale) }}</small></label>
-    <input id="start-name" name="name" type="text" value="{{ values.name }}" maxlength="80" autocomplete="off" placeholder="{{ 'Like Salary account'|tr(locale) }}"></div>
-  <div class="field{{ ' has-error' if error_field == 'opening_balance' }}"><label for="start-balance">{{ 'Balance today'|tr(locale) }} ({{ base }}) <small>{{ 'optional'|tr(locale) }}</small></label>
-    <input id="start-balance" name="opening_balance" type="text" inputmode="decimal" value="{{ values.opening_balance }}" autocomplete="off" placeholder="0">
-    <small>{{ 'As your bank app shows it now. Without it, what you can spend starts at zero.'|tr(locale) }}</small></div>
-  <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
-  <div class="form-actions"><button class="button button-primary v2-big" type="submit">{{ 'Add account'|tr(locale) }}{{ chevron() }}</button></div>
+{# Setup step 5 (IV-11N2, IV-11AU): the account the salary lands in, one tap for the usual banks and wallets. #}
+{% extends "phone/start/base.html" %}{% from "phone/start/fields.html" import session, skip with context %}
+{% block name %}{{ 'Your first account'|tr(locale) }}{% endblock %}
+{% block top %}{{ title('Where does your money land?'|tr(locale)) }}{% endblock %}
+{% block panel %}
+{% if made %}<p class="nile-made">{% for a in made %}<bdi>{{ a.name }}</bdi>{{ ' · ' if not loop.last }}{% endfor %}</p>{% endif %}
+<form method="post" action="/start/account" class="nile-form" data-bank>
+  <fieldset class="nile-chips" aria-label="{{ 'Bank or wallet'|tr(locale) }}">{% for bank in quick %}<label class="nile-chip"><input type="radio" name="institution" value="{{ bank }}" required{% if values.institution == bank %} checked{% endif %}><span translate="no">{{ bank }}</span></label>{% endfor %}<label class="nile-chip"><input type="radio" name="institution" value="" id="bank-other"{% if values.other %} checked{% endif %}>{{ 'Other'|tr(locale) }}</label></fieldset>
+  <div class="nile-other{{ ' has-error' if error_field == 'institution' }}"><input class="nile-well" name="institution_other" type="text" value="{{ values.institution if values.other }}" list="start-institutions" maxlength="80" autocomplete="off" aria-label="{{ 'Bank or wallet'|tr(locale) }}" placeholder="{{ 'Type and pick'|tr(locale) }}"><datalist id="start-institutions">{% for name in institutions %}<option value="{{ name }}">{% endfor %}</datalist>
+    <fieldset class="nile-chips" aria-label="{{ 'Type'|tr(locale) }}">{% for kind, label in kinds %}<label class="nile-chip"><input type="radio" name="account_type" value="{{ kind }}"{% if values.account_type == kind %} checked{% endif %}>{{ label|tr(locale) }}</label>{% endfor %}</fieldset></div>
+  <div class="{{ 'has-error' if error_field == 'opening_balance' }}"><label class="nile-label" for="start-balance">{{ 'Balance today'|tr(locale) }}</label> {{ ask('sheet-balance', 'Balance today') }}
+    <div class="nile-amount"><input class="nile-big" id="start-balance" name="opening_balance" type="text" inputmode="decimal" value="{{ values.opening_balance }}" autocomplete="off" placeholder="0" data-amount><span>{{ base }}</span></div></div>
+  {{ session() }}
+  <button class="nile-go" type="submit">{{ 'Add account'|tr(locale) }}</button>
 </form>
-<form method="post" action="/start/skip" class="start-skip"><input type="hidden" name="step" value="account"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><button class="text-button" type="submit">{{ ('Continue' if made else 'Skip for now')|tr(locale) }}</button></form>
-<p class="start-quiet"><a href="/start/samples">{{ 'Explore a sample instead'|tr(locale) }}</a></p>
+{{ skip('account', 'Continue' if made else 'Skip for now') }}
+<a class="nile-alt is-soft" href="/start/samples">{{ 'Explore a sample instead'|tr(locale) }}</a>
+<div class="nile-sheet" id="sheet-balance" popover role="dialog" aria-labelledby="sheet-balance-title"><h2 id="sheet-balance-title">{{ 'Balance today'|tr(locale) }}</h2><p>{{ 'As your bank app shows it now. Without it, what you can spend starts at zero.'|tr(locale) }}</p>{{ got_it('sheet-balance') }}</div>
 {% endblock %}

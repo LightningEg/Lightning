@@ -1,4 +1,4 @@
-"""Setup on the phone, steps 3 to 6 (IV-11N2): after the profile and its recovery key, one screen each for the first
+"""Setup on the phone, steps 5 to 8 (IV-11N2, IV-11AU): after the profile and its recovery key, one screen each for the first
 account, the salary, the cash wallet and this phone's helpers (bank SMS, fingerprint). Then Home's first day.
 
 Owner decisions, 2026-11-20: the first account comes before the salary and can be skipped; a cash wallet is made by
@@ -17,14 +17,15 @@ from lightning.planning.domain import PlanKind
 from lightning.ui.i18n import translate
 from lightning.ui.web import container, redirect, settled_save
 
-STEPS = ("account", "salary", "cash", "phone")   # setup steps 3, 4, 5 and 6 (1 and 2 are the profile and its key)
-TOTAL = 6
+STEPS = ("account", "salary", "cash", "phone")   # setup steps 5 to 8 (1 to 4 are the profile and its key)
+TOTAL = 8
 OPEN, DONE = "open", "done"
 KEY = "phone_start"
-PENDING_SALARY = "phone_start_salary"   # a salary paid in cash waits here until step 5 makes the wallet
+PENDING_SALARY = "phone_start_salary"   # a salary paid in cash waits here until the cash step makes the wallet
 FIRST_DAY = "first_day_bills"           # "open" after setup: Home's first day asks for bills; "none": no regular bills
-ACCOUNT_KINDS = (("BANK", "Bank account", "Current or savings, like CIB or NBE"),
-                 ("CASH", "Mobile wallet", "Like Vodafone Cash or InstaPay"))
+ACCOUNT_KINDS = (("BANK", "Bank account"), ("CASH", "Mobile wallet"))
+QUICK = {"CIB": "BANK", "NBE": "BANK", "Banque Misr": "BANK", "Vodafone Cash": "CASH", "InstaPay": "CASH"}   # one tap
+RIVER = ("key", *STEPS, "ready")        # the stops of the river these steps stand at (templates/onboarding/nile.html)
 
 
 def running(c) -> bool:
@@ -59,10 +60,12 @@ def _salary_accounts(c):
 
 def _page(request: Request, step: str, status_code: int = 200, **context):
     from lightning.ui.phone.router import render_phone
-    n = STEPS.index(step) + 3  # not money: steps
+    from lightning.samples.tour import scenes
+    n = STEPS.index(step) + 5  # not money: steps
     back = f"/start/{STEPS[STEPS.index(step) - 1]}" if step != STEPS[0] else ""  # not money: steps
     return render_phone(request, f"phone/start/{step}.html", status_code, step=step, n=n, total=TOTAL, back=back,
-                        **context)
+                        stop=step, sky="day", before=RIVER[n - 5], after=RIVER[n - 3], tour=scenes(),  # not money: steps
+                        person=getattr(request.state, "profile_name", ""), **context)
 
 
 def start_router() -> APIRouter:
@@ -96,11 +99,12 @@ def start_router() -> APIRouter:
             return await _finish(request, c)
         return redirect(_next(step))
 
-    # ---- 3. Your first account
+    # ---- 5. Your first account
     def account_page(request, values=None, error="", error_field="", status_code=200):
         c = container(request)
         values = values or {"name": "", "institution": "", "account_type": "BANK", "opening_balance": ""}
-        return _page(request, "account", status_code, values=values, kinds=ACCOUNT_KINDS, error=error,
+        values = values | {"other": bool(values["institution"]) and values["institution"] not in QUICK}
+        return _page(request, "account", status_code, values=values, kinds=ACCOUNT_KINDS, quick=tuple(QUICK), error=error,
                      error_field=error_field, base=c.base_currency,
                      institutions=[row["value"] for row in c.institutions.options()
                                    if row["group"] in ("Used before", "Institutions")][:60],
@@ -115,9 +119,11 @@ def start_router() -> APIRouter:
         c = container(request)
         form = await request.form()
         values = {k: str(form.get(k, "")).strip() for k in ("name", "institution", "account_type", "opening_balance")}
-        kind = values["account_type"] if values["account_type"] in dict((k, k) for k, _, _ in ACCOUNT_KINDS) else "BANK"
+        values["institution"] = values["institution"] or str(form.get("institution_other", "")).strip()
+        kinds = dict(ACCOUNT_KINDS)
+        kind = QUICK.get(values["institution"]) or (values["account_type"] if values["account_type"] in kinds else "BANK")
         locale = request.cookies.get("lightning_ui_locale", "en")
-        default = translate(dict((k, label) for k, label, _ in ACCOUNT_KINDS)[kind], locale)
+        default = translate(kinds[kind], locale)
         name = values["name"] or (f"{values['institution']} · {default}" if values["institution"] else default)
         try:
             with settled_save(request, c):
@@ -131,7 +137,7 @@ def start_router() -> APIRouter:
             return account_page(request, values, exc.message, exc.field or "", 400)
         return redirect("/start/salary", f"{name} is ready.")
 
-    # ---- 4. Your salary
+    # ---- 6. Your salary
     def salary_page(request, values=None, error="", error_field="", status_code=200):
         c = container(request)
         accounts = [a for a in _salary_accounts(c) if not a.cash_at_hand]
@@ -151,7 +157,7 @@ def start_router() -> APIRouter:
         values = {k: str(form.get(k, "")).strip() for k in ("amount", "payday", "account_id")}
         try:
             with settled_save(request, c):
-                if values["account_id"] == "cash":   # paid in cash: the wallet is step 5's, so the salary waits for it
+                if values["account_id"] == "cash":   # paid in cash: the wallet is the next step's, so the salary waits for it
                     _check_salary(values)
                     c.settings.set(PENDING_SALARY, json.dumps({"amount": values["amount"], "payday": values["payday"]}))
                 else:
@@ -161,7 +167,7 @@ def start_router() -> APIRouter:
             return salary_page(request, values, exc.message, exc.field or "", 400)
         return redirect("/start/cash", "Salary saved." if values["account_id"] != "cash" else "")
 
-    # ---- 5. Your cash wallet
+    # ---- 7. Your cash wallet
     def cash_page(request, values=None, error="", error_field="", status_code=200):
         c = container(request)
         return _page(request, "cash", status_code, values=values or {"opening_balance": ""}, error=error,
@@ -195,7 +201,7 @@ def start_router() -> APIRouter:
             return cash_page(request, values, exc.message, exc.field or "", 400)
         return redirect("/start/phone", "Your cash wallet is ready.")
 
-    # ---- 6. This phone: bank SMS and fingerprint
+    # ---- 8. This phone: bank SMS and fingerprint
     @router.get("/start/phone")
     async def phone(request: Request):
         source = getattr(request.app.state, "sms_source", None)   # the phone's SMS bridge; none where it cannot read
@@ -218,7 +224,7 @@ def start_router() -> APIRouter:
             c.settings.set(KEY, DONE)
             if c.settings.get(FIRST_DAY) != "none":
                 c.settings.set(FIRST_DAY, OPEN)
-        return redirect("/")
+        return redirect("/profiles/ready")
 
     @router.post("/start/no-bills")
     async def no_bills(request: Request):

@@ -1,0 +1,3 @@
+{# Shared bits of setup's steps 5 to 8. #}
+{% macro session() %}<input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">{% endmacro %}
+{% macro skip(step, label) %}<form method="post" action="/start/skip"><input type="hidden" name="step" value="{{ step }}">{{ session() }}<button class="nile-alt" type="submit">{{ label|tr(locale) }}</button></form>{% endmacro %}

@@ -24,6 +24,9 @@ from .roles import SessionRole
 from .session import ProfileError, RestoreNeedsRepair
 
 
+SKIES = {"hello": "night", "vault": "late", "pay": "late", "sort": "first", "safe": "dawn", "build": "rise"}
+PROFILE_STEPS = 4   # the profile's name, password and question, then its recovery key
+SETUP_STEPS = 8     # the phone goes on: first account, salary, cash wallet, this phone (ui/phone/start.py)
 LEGACY_GONE = "That old database is no longer there. Go back to profiles and choose again."
 
 
@@ -63,9 +66,40 @@ class ProfileScreens:
 def register(app, screens: ProfileScreens) -> ProfileScreens:
     session, devices, fingerprint, kept = screens.session, screens.devices, screens.fingerprint, screens.kept
     open_kept, keep_signed_in = screens.open_kept, screens.keep_signed_in
-    def page(request: Request, mode: str, *, error="", status=200, **context):
+    def locale_of(request: Request) -> str:
         locale = request.cookies.get("lightning_ui_locale", "en")
-        locale = locale if locale in ("en", "ar") else "en"
+        return locale if locale in ("en", "ar") else "en"
+
+    def shown(request: Request, template: str, locale: str, status: int, values: dict):
+        response = templates.TemplateResponse(request, template, values, status_code=status)
+        if locale == "ar":
+            response.body = localize_html(response.body.decode("utf-8")).encode("utf-8")
+            response.headers["content-length"] = str(len(response.body))
+        return response
+
+    def scene_for(request: Request, mode: str, values: dict):
+        """The onboarding screen a mode is drawn as (IV-11AU): its template, stop on the river, back and step."""
+        on_phone = getattr(request.state, "phone", False)
+        total = SETUP_STEPS if on_phone else PROFILE_STEPS
+        if mode == "setup":
+            return "setup", "name", "/profiles" if on_phone else "/profiles?begin=1", 1, total
+        if mode == "recovery-key":
+            return "key", "key", "", PROFILE_STEPS, total
+        if mode == "choose" and not any(values[k] for k in ("profiles", "borrowed", "backups", "legacy_found")):
+            # The PC's three ways in come after its first screen; a folder choice or an error lands on them.
+            if not on_phone and (values["error"] or "begin" in request.query_params or "root" in request.query_params):
+                return "begin", "start", "/profiles", 0, 0
+            return "welcome", "hello", "", 0, 0
+        return None
+
+    def river(request: Request, template: str, stop: str, back="", n=0, total=0, *, status=200, **values):
+        from lightning.samples.tour import scenes
+        values.setdefault("locale", locale_of(request))
+        return shown(request, f"onboarding/{template}.html", values["locale"], status, values | dict(
+            stop=stop, sky=SKIES.get(stop, "day"), back=back, n=n, total=total, tour=scenes()))
+
+    def page(request: Request, mode: str, *, error="", status=200, **context):
+        locale = locale_of(request)
         values = dict(mode=mode, csrf=session.csrf, error=error, root=str(session.root), borrowed=[],
                       journal_enabled=session.journal is not None,
                       is_borrowed=session.borrowed is not None, writable=session.role.writable,
@@ -74,10 +108,6 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
                       questions=SUGGESTED_QUESTIONS, question="", new_recovery="", locale=locale,
                       profile_currencies=CASH_ASSETS, currency="EGP", legacy="", legacy_found=[],
                       arabic_translations=BROWSER_UI if locale == "ar" else {})
-        if mode == "choose":  # r62 O1: the first screen's Nile follows the hour, as phone Home's does
-            from lightning.core.dates import now
-            from lightning.ui.phone.screens.home import _greeting
-            values["part"] = {"Good morning": "morning", "Good afternoon": "afternoon"}.get(_greeting(now().hour), "evening")
         if mode == "setup" and not context.get("suggestion"):
             values["suggestion"] = suggest_password()
         if mode == "manage":
@@ -91,11 +121,10 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
         values.update(context)
         values["journal_restore"] = (mode == "restore" and bool(values["backup"])
             and Path(values["backup"]).with_suffix(".journal-manifest.json").is_file())
-        response = templates.TemplateResponse(request, "profiles.html", values, status_code=status)
-        if locale == "ar":
-            response.body = localize_html(response.body.decode("utf-8")).encode("utf-8")
-            response.headers["content-length"] = str(len(response.body))
-        return response
+        scene = scene_for(request, mode, values)
+        if scene:
+            return river(request, *scene, status=status, **values)
+        return shown(request, "profiles.html", locale, status, values)
 
     async def action(request, mode, operation, **context):
         try:
@@ -140,20 +169,16 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
 
     @app.get("/profiles/tour")
     async def tour(request: Request):
-        """How Lightning works (IV-11N1): four example cards from Welcome; ?card= picks one, 1 to 4."""
-        from lightning.samples.tour import cards, comparison
-        shown = cards()
+        """How Lightning works (IV-11N1, IV-11AU): five scenes from Welcome; ?card= picks one, 1 to 5."""
+        from lightning.samples.tour import REASONS, cards
+        found = cards()
         asked = request.query_params.get("card", "1")
-        n = int(asked) if asked.isdigit() and 1 <= int(asked) <= len(shown) else 1
-        locale = request.cookies.get("lightning_ui_locale", "en")
-        locale = locale if locale in ("en", "ar") else "en"
-        card = shown[n - 1]
-        response = templates.TemplateResponse(request, "phone/profile_tour.html", dict(
-            locale=locale, card=card, n=n, total=len(shown), compare=comparison(card)))
-        if locale == "ar":
-            response.body = localize_html(response.body.decode("utf-8")).encode("utf-8")
-            response.headers["content-length"] = str(len(response.body))
-        return response
+        n = int(asked) if asked.isdigit() and 1 <= int(asked) <= len(found) else 1
+        card = found[n - 1]
+        way_in = "/profiles/new" if getattr(request.state, "phone", False) else "/profiles?begin=1"
+        return river(request, "tour", card.stop, f"/profiles/tour?card={n - 1}" if n > 1 else "/profiles", n,
+                     len(found), card=card, reasons=REASONS, way_in=way_in,
+                     before=found[n - 2].stop if n > 1 else "hello", after=found[n].stop if n < len(found) else "")
 
     @app.post("/profiles/locale")
     async def save_gate_locale(request: Request):
@@ -199,6 +224,13 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
         return await action(request, "setup", operation, name=str(form.get("name", "")), suggestion=suggestion,
                             question=str(form.get("question", "")), currency=currency, legacy=legacy)
 
+    @app.get("/profiles/ready")
+    async def ready(request: Request):
+        """The last stop of a new profile's setup (IV-11AU): morning, your name, and the way to Home."""
+        if session.container is None:
+            return RedirectResponse("/profiles", 303)
+        return river(request, "ready", "ready", name=session.name)
+
     @app.post("/profiles/confirm")
     async def confirm(request: Request):
         if session.pending is None:
@@ -210,7 +242,7 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
             # IV-11N2: on the phone a new profile goes on to setup's step 3; an imported old file opens as it is.
             if getattr(request.state, "phone", False) and pending.legacy_source is None:
                 return RedirectResponse("/start", 303)
-            return None
+            return RedirectResponse("/profiles/ready", 303) if pending.legacy_source is None else None
         return await action(request, "recovery-key", operation,
                             recovery=pending.recovery, name=pending.paths.profile.shown if pending.paths.profile else "")
 

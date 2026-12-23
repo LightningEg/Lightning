@@ -1,0 +1,17 @@
+{# The recovery key, shown once, in a cartouche: the ring that kept a pharaoh's name (IV-11AU; r62 O3: no file path). #}
+{% extends "onboarding/base.html" %}
+{% block name %}{{ 'Save your recovery key'|tr(locale) }}{% endblock %}
+{% block scene %}{{ nile('key', 'ask', 'account' if on_phone else 'ready', name=owner or name) }}{% endblock %}
+{% block top %}{{ title('Keep your recovery key'|tr(locale)) }}
+<p>{{ 'With your answer, the only way back in.'|tr(locale) }} {{ ask('sheet-key', 'Your recovery key') }}</p>{% endblock %}
+{% block panel %}
+<div class="nile-key" id="recovery-text" aria-label="Recovery key">{{ recovery }}</div>
+<div class="nile-two"><button type="button" class="nile-chip" data-copy-key data-done="{{ 'Copied'|tr(locale) }}">{{ 'Copy'|tr(locale) }}</button>{% if on_phone %}<button type="button" class="nile-chip" data-save-key>{{ 'Save as a file'|tr(locale) }}</button>{% else %}<button type="button" class="nile-chip" data-print-key>{{ 'Print'|tr(locale) }}</button>{% endif %}</div>
+{% if chosen_password %}<p>{{ 'Your password:'|tr(locale) }} <strong class="suggestion-value" dir="ltr">{{ chosen_password }}</strong>. {{ 'Write it down too.'|tr(locale) }}</p>{% endif %}
+<div class="nile-actions">
+  <form method="post" action="/profiles/confirm"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="nile-go" type="submit">{{ 'I saved it'|tr(locale) }}</button></form>
+  <form method="post" action="/profiles/cancel"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="nile-alt" type="submit">{{ 'Cancel profile setup'|tr(locale) }}</button></form>
+</div>
+<div class="nile-sheet" id="sheet-key" popover role="dialog" aria-labelledby="sheet-key-title"><h2 id="sheet-key-title">{{ 'Your recovery key'|tr(locale) }}</h2>
+  <p>{{ ('Write it down and keep it away from this phone. It opens nothing on its own: it needs your security answer too. If you lose your password and either the key or the answer, your data cannot be recovered.' if on_phone else 'Write it down and keep it away from this computer. It opens nothing on its own: it needs your security answer too. If you lose your password and either the key or the answer, your data cannot be recovered.')|tr(locale) }}</p>{{ got_it('sheet-key') }}</div>
+{% endblock %}
