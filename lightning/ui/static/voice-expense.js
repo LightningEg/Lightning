@@ -124,7 +124,9 @@
     [["housing & rent","السكن والايجار"], "rent ايجار"],
     [["health","الصحه"], "pharmacy medicine doctor dentist hospital clinic صيدليه دوا ادويه دكتور مستشفي عياده كشف تحاليل"],
     [["shopping","التسوق"], "clothes shoes shoe shirt jacket trousers dress هدوم لبس جزمه قميص بنطلون فستان"],
-    [["entertainment","الترفيه"], "cinema movie playstation سينما فيلم بلايستيشن"]
+    [["entertainment","الترفيه"], "cinema movie playstation سينما فيلم بلايستيشن"],
+    [["education","التعليم"], "school tuition course university مدرسه المدرسه جامعه دروس درس كورس"],
+    [["gifts & donations","الهدايا والتبرعات"], "gift present donation charity هديه هدايا صدقه تبرع"]
   ].map(([names, words]) => [names.map(normalize), new Set(words.split(" ").map(normalize))]);
   function usualCategory(words, categories) {
     const said = new Set(words.split(" ").flatMap(word => [word, word.replace(/(?<=[a-z]{3})s$/, ""), word.replace(/^(?:وال|بال|لل|ال|ب|ل|و)(?=.{3})/, "")]));
@@ -142,43 +144,82 @@
       const nicknames = (option.aliases || []).map(normalize);
       const translations = aliases.find(group => group.includes(name)) || [];
       const phrases = [name, ...nicknames, ...translations.filter(word => word !== name)];
-      const sounds = phrases.map(phrase => phrase.replace(/ /g, "")).map(text => ({text, sound: consonants(text)}))
-        .filter(({sound}) => sound.length >= 4);
-      return {option, name, phrases, sounds};
+      return {option, name, phrases};
     });
   }
 
   function voiceContext({categories, payees, today, shops = []}) {
-    return {categories, today, categoryNames: nameIndex(categories), payeeNames: nameIndex(payees), shopNames: nameIndex(shops)};
+    const context = {categories, today, categoryNames: nameIndex(categories), payeeNames: nameIndex(payees), shopNames: nameIndex(shops)};
+    // Everything a misheard word can be: this person's payees, their categories, known shops, everyday words.
+    const targets = [];
+    const own = new Set(context.payeeNames.map(({name}) => name));
+    for (const {option, phrases} of context.payeeNames) targets.push([{payee: option}, phrases]);
+    for (const {option, phrases, name} of context.shopNames) if (!own.has(name)) targets.push([{payee: option}, phrases]);
+    for (const {option, phrases} of context.categoryNames) targets.push([{category: option}, phrases]);
+    for (const [names, words] of everyday) {
+      const category = categories.filter(option => names.includes(normalize(option.label)));
+      const personal = category.find(option => ["personal", "شخصي"].includes(normalize(option.group || ""))) || category[0];
+      if (personal) targets.push([{category: personal}, [...words]]);
+    }
+    context.sounds = targets.flatMap(([target, phrases]) => phrases.map(phrase => ({target, text: spoken(phrase)}))).filter(({text}) => text.length >= 4);
+    return context;
   }
 
-  // A recognizer that does not know a name writes what it sounds like: "tala bat", "tell a bat", "talabad".
-  // The same consonants, and at most two letters apart, is that name. Short names ("KFC") must be exact.
-  const consonants = word => word.replace(/ph/g, "f").replace(/[^a-z]|[aeiouyhw]/g, "").replace(/[cq]/g, "k").replace(/p/g, "b")
-    .replace(/v/g, "f").replace(/d/g, "t").replace(/z/g, "s").replace(/(.)\1+/g, "$1");
-  function apart(a, b) {
-    let row = Array.from({length: b.length + 1}, (_, i) => i);
+  // A recognizer that does not know a word writes what it sounds like: "tala bat", "tell a bat", "pharma sea", "كارفو".
+  // The best guess compares by sound: letters that are easily heard as each other cost little, vowels hardly count.
+  const CLEAR = .85, CLOSE = .74;  // filled in; offered as a button
+  const soundGroups = ["aeiouyw", "bp", "dt", "gkqcx", "fvw", "szjc", "mn", "lr", "h", "اوييئءعه", "بف", "تطدض", "سصثزذظش", "كقجغ", "نم", "لر", "حخه"];
+  const alike = (a, b) => a === b ? 0 : soundGroups.some(group => group.includes(a) && group.includes(b)) ? .35 : 1;
+  const soft = letter => /[aeiouyhwاويهءئع]/.test(letter) ? .4 : 1;
+  const spoken = text => text.replace(/ /g, "").replace(/ph/g, "f").replace(/ck/g, "k").replace(/x/g, "ks").replace(/(.)\1+/gu, "$1");
+  function likeness(a, b) {
+    let row = [0];
+    for (let j = 1; j <= b.length; j++) row[j] = row[j - 1] + soft(b[j - 1]);
     for (let i = 1; i <= a.length; i++) {
-      const next = [i];
-      for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] !== b[j - 1]));
+      const next = [row[0] + soft(a[i - 1])];
+      for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + soft(a[i - 1]), next[j - 1] + soft(b[j - 1]), row[j - 1] + alike(a[i - 1], b[j - 1]));
       row = next;
     }
-    return row[b.length];
+    return 1 - row[b.length] / Math.max(a.length, b.length);
   }
-  function soundsLike(words, names) {
-    const parts = words.split(" ");
-    const known = names.flatMap(({option, sounds}) => sounds.map(sound => ({option, ...sound})));
-    const found = new Map();
+  // Words around the thing that was bought. Alone they are never a misheard name.
+  const around = new Set(normalize(`i we my me you he she it its the a an and or of on in at to for from with by is was were paid pay spent spend spending
+    bought buy got get gave cost add record put please um uh er like just some this that there here pound pounds egp le total cash card money hundred thousand
+    دفعت صرفت جبت اشتريت حطيت ضيف سجل على علي في من ل ب و عن مع انا كان كانت ده دي يعني اه جنيه جنيها فلوس كاش`).split(" "));
+  // Words that mean what they say. A person's name or an ordinary purchase is never a shop heard wrong.
+  const itself = new Set(normalize(`omar ahmed mohamed muhammad mahmoud sara sarah mariam nour hassan hussein khaled youssef yousef mostafa fatma
+    laila tarek karim amr dina hana salma ali aya nada heba mona rana reem yara malak farida habiba layla ziad seif adam marwan sherif hany wael
+    ibrahim ismail abdallah islam hossam ramy sameh nadia samir walid mum mom dad mama baba wife husband brother sister friend friends son daughter kids
+    haircut barber salon laundry charity donation loan debt fine fee fees tax rent hotel flight ticket tickets camera charger cable battery printer
+    paper table chair lamp carpet mattress curtains blanket pillow furniture maid cleaner cleaning doorman plumber carpenter electrician painter
+    ring gold silver watch glasses sunglasses perfume makeup soap shampoo detergent tissues tyres tires oil engine mechanic repair licence license
+    cigarettes vape shisha lighter cake honey spices salt sugar nuts chocolate sweets garden wedding funeral party concert museum zoo gym spa massage
+    surgery test case driver teacher lawyer post office stationery flowers toys diapers nursery visa passport insurance subscription membership
+    احمد محمد محمود ساره مريم نور حسن حسين خالد يوسف مصطفي فاطمه ليلي طارق عمرو دينا سلمي هنا علي ايه ندي هبه مني رنا ريم يارا ملك فريده حبيبه زياد
+    سيف ادم مروان شريف هاني وائل ابراهيم اسلام حسام رامي ماما بابا مراتي جوزي اخويا اختي صاحبي ابني بنتي العيال حلاق كوافير هديه صدقه زكاه قسط دين
+    مخالفه رخصه تامين اشتراك تصليح ميكانيكي كاوتش بطاريه نجار سباك كهربائي نقاش بواب بقشيش ساعه خاتم دهب فضه نضاره برفان صابون شامبو مناديل
+    سجاير شيشه ولاعه تورته مكسرات شوكولاته عسل سكر ملح مكرونه كوره جنينه فرح عزا حفله ستاير سجاده مرتبه بطانيه مخده كرسي عفش ورق شاحن سماعه`).split(" "));
+  function guess(words, context) {
+    const parts = words.split(" ").filter(Boolean);
+    const best = new Map();
     for (let i = 0; i < parts.length; i++) for (let n = 1; n <= 3 && i + n <= parts.length; n++) {
-      const said = parts.slice(i, i + n).join("");
-      if (!/^[a-z]+$/.test(said)) break;
-      for (const {option, text, sound} of known) {
-        if (sound === consonants(said) && apart(said, text) <= 2) found.set(option, parts.slice(i, i + n).join(" "));
+      const heard = parts.slice(i, i + n);
+      if (heard.some(word => !/^\p{L}+$/u.test(word))) break;
+      if (heard.every(word => around.has(word) || numbers.has(word)) || heard.some(word => itself.has(word))) continue;
+      const said = spoken(heard.join(""));
+      if (said.length < 4) continue;
+      for (const {target, text} of context.sounds) {
+        if (Math.abs(text.length - said.length) > 3 || (/^[a-z]/.test(text) !== /^[a-z]/.test(said))) continue;
+        if (alike(said[0], text[0]) === 1) continue;  // the beginning of a word is what is heard best
+        const score = likeness(said, text) - (Math.min(said.length, text.length) < 5 ? .08 : 0);
+        // "150 car for cleaning": small words that make sense where they are, with more said around them.
+        const sensible = n > 1 && heard.some(word => around.has(word))
+          && parts.some((word, at) => (at < i || at >= i + n) && !around.has(word) && !numbers.has(word) && /\p{L}/u.test(word));
+        if (score >= CLOSE && score > (best.get(target)?.score || 0)) best.set(target, {...target, score, sensible, heard: heard.join(" ")});
       }
     }
-    return found.size === 1 ? [...found][0] : null;
+    return [...best.values()].sort((a, b) => b.score - a.score);
   }
-
   function matches(words, names) {
     const found = [];
     const padded = " " + words + " ";
@@ -315,7 +356,7 @@
       const next = read(part, ready);
       const merged = {...draft};
       if (next.amount || next.amountQuestion) Object.assign(merged, {amount: next.amount, amountQuestion: next.amountQuestion, multipleAmounts: next.multipleAmounts});
-      if (next.category || next.payee || next.choices.length) Object.assign(merged, {category: next.category, choices: next.choices, payee: next.payee});
+      if (next.category || next.payee || next.choices.length) Object.assign(merged, {category: next.category, choices: next.choices, payee: next.payee, guesses: []});
       if (next.dateSpoken) Object.assign(merged, {date: next.date, dateSpoken: true});
       merged.whole = !!merged.amount && !!(merged.category || merged.payee || merged.choices.length);
       draft = merged;
@@ -339,6 +380,7 @@
     return all.every(value => value && value === all[0]) && !/(?:^| )(?:and|plus|و\S*)(?= |$)/.test(words) ? [all[0]] : all;
   }
 
+  const sameThing = (a, b) => (a.category || a.payee)?.value !== undefined && (a.category || a.payee)?.value === (b.category || b.payee)?.value;
   function read(text, context) {
     const {categories, categoryNames, payeeNames, shopNames, today} = context;
     // "one fifty" can come back as the time 1:50.
@@ -350,12 +392,23 @@
     const isForeign = /(?:^| )(?:ريال|riyals?|sar)(?= |$)/.test(words);  // "ريال سعودي" is money, not the shop Seoudi
     let parties = matches(words, payeeNames);
     if (!parties.length && !isForeign) parties = matches(words, shopNames);
-    if (!parties.length && !cats.length) {
-      const near = soundsLike(words, payeeNames) || soundsLike(words, shopNames);
-      if (near) {
-        parties = [near[0]];
-        words = (" " + words + " ").replace(" " + near[1] + " ", " ").trim();
+    // Nothing was recognized: the best guess fills the sheet when it is clear, and is offered as buttons when it is not.
+    let guesses = [];
+    const usual = parties.length || cats.length ? [] : usualCategory(date.words, categories);
+    if (usual.length) {  // "bread fast": the category is right already, and the shop is as clear
+      const shop = guess(words, context).find(({payee: who, score}) => who && score >= .9 && who.defaultCategory === usual[0].value);
+      if (shop) {
+        parties = [shop.payee];
+        words = (" " + words + " ").replace(" " + shop.heard + " ", " ").trim();
       }
+    } else if (!parties.length && !cats.length) {
+      const near = guess(words, context);
+      const clear = near[0] && near[0].score >= CLEAR && !near[0].sensible && !near.some((other, i) => i && near[0].score - other.score < .08 && !sameThing(near[0], other));
+      if (clear) {
+        if (near[0].payee) parties = [near[0].payee];
+        else cats = [near[0].category];
+        words = (" " + words + " ").replace(" " + near[0].heard + " ", " ").trim();
+      } else guesses = near;
     }
     // Strip matched names and their aliases before looking for prices (for example, "Studio 54").
     for (const option of [...cats, ...parties]) {
@@ -386,7 +439,7 @@
     const unknownFraction = !explicitTotal && !half && tokens.some(word => ["ونص", "نص", "نصف", "half"].includes(word));
     const payee = parties.length === 1 ? parties[0] : null;
     const history = categories.filter(o => payee?.history?.includes(o.value));
-    if (!cats.length && !history.length && !payee?.defaultCategory && !payee?.category) cats = usualCategory(date.words, categories);
+    if (!cats.length && !history.length && !payee?.defaultCategory && !payee?.category) cats = usual;
     let category = "";
     if (cats.length === 1) category = cats[0].value;
     else if (!cats.length && payee) category = payee.defaultCategory || (history.length < 2 && payee.category) || "";
@@ -409,6 +462,9 @@
         const same = (cats.length ? cats : history).some(other => other !== item && other.label === item.label);
         return same && item.group ? {...item, label:item.group + " › " + item.label} : item;
       }),
+      // "Did you mean": a payee with its usual category, or a category.
+      guesses: guesses.map(({payee: who, category: what}) => who ? {label: who.label, payee: who.label, category: who.defaultCategory || who.category || ""}
+        : {label: what.label, payee: "", category: what.value}).filter((one, i, all) => all.findIndex(other => other.category === one.category && (other.label === one.label || !one.payee)) === i).slice(0, 3),
       dateSpoken: date.spoken,
       whole: !!price && !!(category || payee || cats.length),
       payee: payee?.label || "",
