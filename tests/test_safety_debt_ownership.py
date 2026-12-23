@@ -20,3 +20,20 @@ def test_debt_ratios_use_owned_cash_and_ignore_reserve_transfers(c):
         assert health.debt_to_cash.percent == D("25")
         assert health.debt_to_net_worth.whole == 6000
         assert c.position.at(day).free_cash == 8000 - allocation
+
+
+def test_annual_foreign_bill_uses_the_dated_rate_for_monthly_cost(c):
+    from lightning.database.currencies import CurrencyRegistry
+
+    CurrencyRegistry(c.db).register("USD")
+    c.fx.save("USD", "2026-12-01", "48")
+    c.fx.save("USD", "2026-12-31", "50")
+    bank = c.account_flows.open_account("Dollar bank", "BANK", "2026-12-01", "500", currency="USD").id
+    c.planning.create(kind="BILL", name="Course", amount="120", frequency="YEARLY",
+                      start_date="2027-01-01", account_id=bank,
+                      category_id=c.categories.get_by_code("EXP.PERSONAL.FOOD").id)
+    for day, monthly in [(date(2026, 12, 30), 480), (date(2026, 12, 31), 500)]:
+        health = c.health.at(day)
+        assert health.bills_a_month == health.fixed_costs_to_income.part == monthly
+        assert health.debt_to_cash.part == 0
+        assert c.reconciliation.balance(bank, day.isoformat()) == 500
