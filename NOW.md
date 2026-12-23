@@ -13,7 +13,7 @@ None.
 
 ## Next
 
-- **V2 look (12-23):** mockup and plan wait for the owner's approval; build nothing yet. **Read:** `issues/11-phone-ux/r66-v2-look/report.md`.
+- **V2 look (12-23):** the owner wants the users' questions simplified first; the 16 questions and the 22-to-13 page map wait for their picks, then the look. Build nothing yet. **Read:** `issues/11-phone-ux/r66-v2-look/report.md` › Dated follow-ups.
 
 - **Plan cut (owner, 11-11):** 29 parked, 3H and 9A dropped; findings go to `issues/INBOX.md`. **Read:** AGENTS §3.
 

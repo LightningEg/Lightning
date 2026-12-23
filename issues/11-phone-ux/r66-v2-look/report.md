@@ -84,4 +84,44 @@ was not run.
 
 ## Dated follow-ups
 
-None yet.
+- **2026-12-23, questions first (owner).** Before approving the look, the owner asked to "compile the questions of
+  users and revisit how we answer them in the app", down to "simplify and change; we should not be strict to what we
+  have". The list below comes from [r14](../../3-polish-and-arabic/r14-users-main-questions/report.md),
+  [r35](../../12-desktop-ux/r35-ux-against-users-questions/report.md),
+  [r43](../../12-desktop-ux/r43-budget-need-understand-clicks/report.md), `feedback/`, Mohab's year and the app reviews
+  in `ai/COMPETITION.md`. Outside studies and forums could not be opened from the session, so none is counted. Each
+  answer was read from the running phone app (31 pages, taps counted from the links on them) on the sample household.
+  Boards: *Questions first* on the canvas; screens: [Home and Spending](evidence/v2-questions-screens.jpg).
+
+### The questions
+
+| How often | Question | Today on the phone | Simpler |
+| --- | --- | --- | --- |
+| Every day | How much can I spend? | 7 numbers: Home shows 85,645, 65,645, 51,420 and 431 a day. Budget shows 5,225, 4,745 and 34,350. | 431 a day until payday. 51,420 more is spare. One number leads. The rest wait behind How it adds up. |
+| Every day | Can I afford this? | Hidden: On Budget and on Plan, but not on Home, beside the number it depends on. | Yes for 6,000. You still have 45,420 spare. Moves to Home, under the number. |
+| Every day | What needs me? | 3 doors: One list of 6, opened from Home, Activity and Money. Plan keeps one more item outside it. | 6 things on Home, the most urgent first. The other two doors go. Plan’s item joins the list. |
+| Every day | Did I write it down? | Good: One tap to add, one to search, one to see the latest. | Stays. Home’s four shortcuts go, because Add does all four. |
+| Every week | Where did my money go? | 7 places: Spending, Compare, Calendar, Reports, More analysis, Report, and a view inside Budget. The nearest is two taps and a scroll away. | 20,374 Housing 12,000, Food 3,251, Loan 2,500. One page, one tap away. One door to everything deeper. |
+| Every week | How much is left for food? | Split in two: Budget says 1,415 left. Spending says 3,251 spent. One category, two pages. | 1,415 left of 4,666 for food. 3,251 spent. Budget and Spending become one page. |
+| Every week | Am I doing better than before? | Repeated: Spending compares twice, −659 and −1,332. Compare, Reports and More analysis compare again. | 1,332 less than by 21 September, mostly Shopping. One comparison, in words. |
+| Every payday | My salary arrived. Now what? | Too much to read: Five amounts, two notes and three buttons, on Budget. | Save 5,404 Bills and your plan are covered. 34,350 is yours to decide. One line and one button, on Home, the day it arrives. |
+| Every payday | What do I have to pay? | 3 lists: Coming up, Recurring and Bills list the same payments. The next one, 480, shows on seven pages. | 480 before payday. Covered. One list, on Plan. |
+| Every payday | How much did I save? | 3 answers: 56% on Report. 45.2% and 43.1% on Financial health. | 26,459 kept this month, 56% of what came in. One answer, for the month you are looking at. |
+| Now and then | What do I have? | Good: Net worth, one tap away. | Stays. Every account shows on Money itself. |
+| Now and then | What do I owe, and when does it end? | No end date: Money says 66,500. Loans says 52,500 and leaves the gam’eya in a note. Neither says when it ends. | 66,500 The car ends in July 2028, the gam’eya in May 2027. One page for both, with the last month. |
+| Now and then | How are my investments doing? | 28 numbers: Three screens, and four ways to say gain: +7,506, +5,673, +1,833 and +8.7%. | +7,506 this month. Worth 177,903. The total, the month and what you hold. The rest behind two doors. |
+| Now and then | Am I safe if something goes wrong? | 2 aims: Goals and reserves aims for six months. Financial health asks for three. | 0.8 months covered. Add 5,404 this month. One page, one aim. |
+| Now and then | Are my figures healthy? | A page of ratios: Eight ratios, such as Debt to cash 77.3%. Two are off. | Only if off a ratio speaks up beside what it is about. Financial health stops being a page. |
+| Now and then | Where is that setting? | 23 rows: One list, 2.8 screens long. | Find it by typing. Or pick one of five groups. As in the V2 mockup. |
+
+### The map that leaves (proposal)
+
+22 pages to read become 13, in four places. **Home** (Am I OK?): Home with *Can I afford it?*, To do, Activity.
+**Spending** (Where does it go, and what is left?): Spending with Budget in it; Closer look, which takes in Compare,
+Calendar, Reports, More analysis and Report. **Plan** (What is coming?): Coming up with Bills; Repeating payments
+(Recurring); Goals and cushion, which takes in Reserves and Financial health. **Money** (What do I have?): Money with
+every account; What you owe (Loans and the gam'eya); Investments; Where new money goes (Planner); Prices with
+Currencies. Nothing is deleted: what few people ask for moves behind More or into Settings.
+
+This changes earlier owner decisions if approved: Safe to spend leading the phone Home (2026-11-25), the four shortcuts
+on Home (2026-11-25) and *Left in plan* beside *Left for everyday* on Budget (2026-12-03).
