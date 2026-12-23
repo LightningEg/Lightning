@@ -94,9 +94,11 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
 
     def river(request: Request, template: str, stop: str, back="", n=0, total=0, *, status=200, **values):
         from lightning.samples.tour import scenes
+        from lightning.ui.web import ARABIC_UI_SRC
         values.setdefault("locale", locale_of(request))
         return shown(request, f"onboarding/{template}.html", values["locale"], status, values | dict(
-            stop=stop, sky=SKIES.get(stop, "day"), back=back, n=n, total=total, tour=scenes()))
+            stop=stop, sky=SKIES.get(stop, "day"), back=back, n=n, total=total, tour=scenes(),
+            arabic_ui_src=ARABIC_UI_SRC if values["locale"] == "ar" else ""))
 
     def page(request: Request, mode: str, *, error="", status=200, **context):
         locale = locale_of(request)

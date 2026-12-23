@@ -229,7 +229,7 @@ class SessionGate:
             scope.setdefault("state", {}).update(fingerprint_row=self.fingerprint_row(request.url.path),
                                                   recents_row=self.recents_row(request.url.path),
                                                   outside_row=self.outside_row(request.url.path) if scope["method"] == "GET" else None,
-                                                  secure_profiles=True, csrf=self.session.csrf,
+                                                  secure_profiles=True, csrf=self.session.csrf, profile_name=self.session.name,
                                                   phone=getattr(self, "phone", False),
                                                   session_token=self.session.token,
                                                   read_only=not self.session.role.writable,

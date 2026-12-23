@@ -80,6 +80,7 @@
       const build = () => {
         const size = words.checked ? 5 : Math.min(5, Math.ceil(password.value.length / 3));
         all(".wall").forEach((row) => row.classList.toggle("is-up", Number(row.dataset.wall) < size));
+        all("[data-own-password]", form).forEach((field) => { field.hidden = words.checked; });
         confirm.closest("[data-confirm]").classList.toggle("is-asked", Boolean(password.value));
       };
       form.addEventListener("click", (event) => { if (event.target.closest("[data-step-next]") && ready()) show(at + 1); });

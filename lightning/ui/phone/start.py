@@ -135,7 +135,7 @@ def start_router() -> APIRouter:
                 _pass(c, "account")
         except LightningError as exc:
             return account_page(request, values, exc.message, exc.field or "", 400)
-        return redirect("/start/salary", f"{name} is ready.")
+        return redirect("/start/salary")
 
     # ---- 6. Your salary
     def salary_page(request, values=None, error="", error_field="", status_code=200):
@@ -165,7 +165,7 @@ def start_router() -> APIRouter:
                 _pass(c, "salary")
         except LightningError as exc:
             return salary_page(request, values, exc.message, exc.field or "", 400)
-        return redirect("/start/cash", "Salary saved." if values["account_id"] != "cash" else "")
+        return redirect("/start/cash")
 
     # ---- 7. Your cash wallet
     def cash_page(request, values=None, error="", error_field="", status_code=200):
@@ -199,7 +199,7 @@ def start_router() -> APIRouter:
                 _pass(c, "cash")
         except LightningError as exc:
             return cash_page(request, values, exc.message, exc.field or "", 400)
-        return redirect("/start/phone", "Your cash wallet is ready.")
+        return redirect("/start/phone")
 
     # ---- 8. This phone: bank SMS and fingerprint
     @router.get("/start/phone")

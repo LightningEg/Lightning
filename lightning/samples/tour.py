@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 D = Decimal
+COIN = D("1000")   # one coin on the boat in "What can I spend today?"
 
 
 @dataclass(frozen=True)
@@ -29,6 +30,7 @@ class Card:
     lead: Decimal = D("0")
     rows: tuple[Row, ...] = ()
     left: tuple[Decimal, ...] = ()   # Safe to spend: what is left after each row, before the last
+    coins: tuple[int, ...] = ()      # Safe to spend: coins each row takes ashore, COIN each
     own: Decimal = D("0")
     owe: Decimal = D("0")
     pc_answer: str = ""   # the line on the PC, where it differs
@@ -64,14 +66,19 @@ def cards() -> tuple[Card, ...]:
     went = Card("went", "sort", "Where did my money go?", "Every payment finds its place.",
                 "Spent this month", _sum(spent), spent)
 
-    month = (Row("This month", D("10500")), Row("Bills", D("-2800")), Row("Budget", D("-4700")),
+    month = (Row("You have", D("11000")), Row("Bills", D("-3000")), Row("Budget", D("-5000")),
              Row("Savings", D("-2000")))
-    safe = Card("safe", "safe", "What can I spend today?", "Bills, budget and savings are set aside first.",
-                "Safe to spend", _sum(month), month, left=tuple(_sum(month[:n]) for n in (1, 2, 3)))
+    safe = Card("safe", "safe", "What can I spend today?",
+                "Bills, budget and savings get theirs first. What stays on board is yours.",
+                "Safe to spend", _sum(month), month, left=tuple(_sum(month[:n]) for n in (1, 2, 3)),
+                coins=tuple(int(-r.amount / COIN) for r in month[1:]))   # not money: how many coins to draw
 
-    own, owe = D("83000"), D("40000")
-    worth = Card("worth", "build", "What do I have?", "All you own, less what you owe.",
-                 "Net worth", own - owe, own=own, owe=owe)
+    # The first two are the pyramid's bottom course, and exactly what is owed: the water covers those and no more.
+    held = (Row("Bank", D("15000")), Row("Certificates", D("25000")), Row("Cash", D("8000")), Row("Gold", D("20000")),
+            Row("Savings", D("15000")))
+    owe = _sum(held[:2])
+    worth = Card("worth", "build", "What do I have?", "The water is what you owe. The rest is yours.",
+                 "Net worth", _sum(held) - owe, held, own=_sum(held), owe=owe)
     return safety, quick, went, safe, worth
 
 
