@@ -22,3 +22,23 @@ def test_exact_payment_keeps_free_cash_and_net_worth_stable(c):
     assert c.reconciliation.balance(bank, day.isoformat()) == D("8999.99")
     assert after.free_cash == after.net_worth == before.free_cash
     assert after.bill_reserve_coverage == after.reserves == after.bills_due == 0
+
+
+def test_early_principal_and_fee_only_reduce_net_worth_by_fee(c):
+    from lightning.planning.loan_actions import record_early_payment
+
+    day = "2026-12-05"
+    bank = c.account_flows.open_account("Bank", "BANK", "2026-12-01", "20000").id
+    loan = c.planning.create(kind="LOAN", name="Course", amount="1000", frequency="MONTHLY",
+                             start_date="2026-12-20", payment_count="10", account_id=bank,
+                             category_id=c.categories.get_by_code("EXP.SYSTEM.LOANS").id)
+    before = c.position.at(day)
+    assert before.net_worth == 10000
+    payment = record_early_payment(c.planning, loan, "5000", "99.99", day, bank, "10000")
+    after = c.position.at(day)
+    assert after.loans_still_to_pay == 5000
+    assert after.net_worth == D("9900.01")
+    assert c.reconciliation.balance(bank, day) == D("14900.01")
+    c.transactions.void(payment)
+    assert c.position.at(day).net_worth == before.net_worth
+    assert c.reconciliation.balance(bank, day) == 20000
