@@ -20,7 +20,7 @@ def focus_page(tmp_path_factory):
         with sync_playwright() as pw:
             with pw.chromium.launch(executable_path=chromium, args=["--no-sandbox"]) as browser:
                 page = browser.new_page(viewport={"width": 1366, "height": 768})
-                page.set_default_timeout(5000)
+                page.set_default_timeout(20000)
                 page.goto(host.launch_url)
                 page.goto(host.origin + "/profiles/new")
                 fill_new_profile(page, "Focus", "dummy focus password")

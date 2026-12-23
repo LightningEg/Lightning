@@ -12,22 +12,25 @@
 {% if error %}<p class="flash error" role="alert">{{ error|tr(locale) }}</p>{% endif %}
 {% if check %}<section class="phone-section check-result" aria-labelledby="check-result">
   {% if check.matches %}{{ section_head('check-result', 'It matches'|tr(locale), account.name ~ ' · ' ~ check.through|day(locale), 'check') }}
+  {% elif check.needs_more_precision %}{{ section_head('check-result', 'Difference'|tr(locale), account.name ~ ' · ' ~ check.through|day(locale), 'question') }}
   {% elif check.adjustable %}{{ section_head('check-result', 'A small difference'|tr(locale), account.name ~ ' · ' ~ check.through|day(locale), 'question') }}
   {% else %}{{ section_head('check-result', 'Too big to adjust'|tr(locale), account.name ~ ' · ' ~ check.through|day(locale), 'question') }}{% endif %}
-  <dl class="phone-facts"><div><dt>{{ "Your bank shows"|tr(locale) }}</dt><dd><bdi class="fig">{{ check.bank_balance|money }}</bdi></dd></div>
-    {% if not check.matches %}<div><dt>{{ 'Difference'|tr(locale) }}</dt><dd class="{{ check.difference|tone }}"><bdi class="fig">{{ check.difference|money(True) }}</bdi></dd></div>{% endif %}</dl>
+  <dl class="phone-facts"><div><dt>{{ "Your bank shows"|tr(locale) }}</dt><dd><bdi class="fig">{{ check.bank_balance|money(False, places) }}</bdi></dd></div>
+    {% if not check.matches %}<div><dt>{{ 'Difference'|tr(locale) }}</dt><dd class="{{ check.difference|tone }}"><bdi class="fig">{{ check.difference|money(True, places) }}</bdi></dd></div>{% endif %}</dl>
   {% if check.matches %}
   {% if not checked_through or check.through > checked_through %}<p class="phone-note">{{ 'Protect these checked rows from edits and backdated entries. Unlock them here when a correction is needed.'|tr(locale) }}</p>
   <form class="phone-form" method="post" action="/accounts/{{ account.id }}/reconcile/close"><input type="hidden" name="__session" value="{{ session_token }}"><input type="hidden" name="date" value="{{ check.through }}"><input type="hidden" name="balance" value="{{ balance_input }}">
     <button class="btn primary phone-save" type="submit">{{ 'Confirm checked history'|tr(locale) }}</button></form>{% endif %}
+  {% elif check.needs_more_precision %}
+  <p>{{ "Lightning can only post adjustments with up to two decimal places."|tr(locale) }}</p>
   {% elif check.adjustable %}
-  <p>{{ ('Lightning is {amount} below your bank' if check.difference > 0 else 'Lightning is {amount} above your bank')|tr(locale, amount=check.difference|abs|money ~ ' ' ~ account.currency) }}{% if check.small %}{{ ', within the {limit} that counts as small (1% of the balance, at least 100)'|tr(locale, limit=check.limit|money) }}{% endif %}.</p>
+  <p>{{ ('Lightning is {amount} below your bank' if check.difference > 0 else 'Lightning is {amount} above your bank')|tr(locale, amount=check.difference|abs|money(False, places) ~ ' ' ~ account.currency) }}{% if check.small %}{{ ', within the {limit} that counts as small (1% of the balance, at least 100)'|tr(locale, limit=check.limit|money) }}{% endif %}.</p>
   <form class="phone-form" method="post" action="/accounts/{{ account.id }}/reconcile"><input type="hidden" name="__session" value="{{ session_token }}"><input type="hidden" name="date" value="{{ check.through }}"><input type="hidden" name="balance" value="{{ balance_input }}">
-    <button class="btn primary phone-save">{{ 'Post adjustment of {amount}'|tr(locale, amount=check.difference|money(True)) }}</button></form>
+    <button class="btn primary phone-save">{{ 'Post adjustment of {amount}'|tr(locale, amount=check.difference|money(True, places)) }}</button></form>
   <a class="btn phone-save" href="{{ rows_url }}">{{ "Review rows instead"|tr(locale) }}</a>
   <p class="phone-note">{{ 'One entry on that date makes them match, filed under {category}. You can edit or delete it later like any row.'|tr(locale, category=check.filed_under|tr(locale)) }}{% if check.is_cash %} {{ 'It stays outside your budget, so it does not read as a purchase.'|tr(locale) }}{% endif %}</p>
   {% else %}
-  <p>{{ ('Lightning is {amount} below your bank' if check.difference > 0 else 'Lightning is {amount} above your bank')|tr(locale, amount=check.difference|abs|money ~ ' ' ~ account.currency) }}{{ ', more than the {limit} that counts as small. A row is probably missing, doubled or mistyped.'|tr(locale, limit=check.limit|money) }}</p>
+  <p>{{ ('Lightning is {amount} below your bank' if check.difference > 0 else 'Lightning is {amount} above your bank')|tr(locale, amount=check.difference|abs|money(False, places) ~ ' ' ~ account.currency) }}{{ ', more than the {limit} that counts as small. A row is probably missing, doubled or mistyped.'|tr(locale, limit=check.limit|money) }}</p>
   <a class="btn primary phone-save" href="{{ rows_url }}">{{ 'Review {month} row by row'|tr(locale, month=month_start[:7]) }}</a>
   <a class="btn phone-save" href="/accounts/{{ account.id }}/import">{{ "Import the statement again"|tr(locale) }}</a>
   <p class="phone-note">{{ "To redo an import, select its rows in the register, delete them, then import the statement again."|tr(locale) }}</p>
@@ -36,7 +39,7 @@
 <form method="get" action="/accounts/{{ account.id }}/reconcile" class="form-cards balance-check" aria-labelledby="ask-bank"><section class="phone-section">
   <h2 id="ask-bank">{{ ('Compare again' if check else 'Does it match what you have?' if in_hand else 'Does it match your bank?')|tr(locale) }}</h2>
   <p class="phone-note">{{ ('Count your cash and type it here.' if in_hand else 'Open your bank’s app and copy the balance here.')|tr(locale) }}</p>
-  <div class="phone-well"><span>{{ "Lightning shows"|tr(locale) }}</span><b class="fig">{{ lightning_balance|money if lightning_balance is not none else '—' }} <small>{{ account.currency }}</small></b></div>
+  <div class="phone-well"><span>{{ "Lightning shows"|tr(locale) }}</span><b class="fig">{{ lightning_balance|money(False, places) if lightning_balance is not none else '—' }} <small>{{ account.currency }}</small></b></div>
   <div class="field"><label for="bank-balance">{{ ('How much do you have?' if in_hand else 'What does your bank show?')|tr(locale) }}</label><input id="bank-balance" type="text" name="balance" class="money-input" value="{{ balance_input }}" placeholder="{{ 'e.g. 12,500'|tr(locale) }}" inputmode="decimal" required enterkeyhint="done"></div>
   <div class="field"><label for="bank-date">{{ 'On this date'|tr(locale) }}</label><input id="bank-date" type="text" placeholder="yyyy-mm-dd" inputmode="numeric" autocomplete="off" data-smart-date name="date" value="{{ through }}" required enterkeyhint="next"></div>
   <button class="btn primary phone-save">{{ "Compare"|tr(locale) }}</button>

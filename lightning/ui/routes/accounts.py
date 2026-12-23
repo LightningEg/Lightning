@@ -775,6 +775,7 @@ def _bank_check_page(request, c, account_id: int, through: str, raw_balance: str
         first = date.fromordinal(max(1, parse_date(through).toordinal() - 60)).isoformat()  # not money: a date
         recent = list(reversed(c.reporting.statement(account_id, first, through).rows))[:6]
     return render(request, "accounts/reconcile.html", account=account, recent=recent, through=through, balance_input=raw_balance,
+                  places=c.assets.cash_asset(account.currency).quantity_decimals,
                   lightning_balance=c.reconciliation.balance(account_id, through) if dated else None,
                   check=check, checked_through=c.reconciliation.checked_through(account_id), error=error,
                   month_start=through[:8] + "01" if dated else "", status_code=status_code)

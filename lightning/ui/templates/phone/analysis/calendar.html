@@ -11,7 +11,7 @@
 <section class="phone-section" aria-labelledby="cal-head"><header class="phone-section-head"><h2 id="cal-head">{{ month|month(locale) }} {{ tip('Recorded spending less refunds, by posting date. Transfers and money held for others are excluded.'|tr(locale)) }}</h2></header>
   <div class="phone-strip phone-month" role="grid" aria-label="{{ month|month(locale) }}">
     {% for week in tiles %}{% for d in week %}{% if d %}<a class="phone-strip-day{{ ' is-today' if d.date == today }}{{ ' is-chosen' if d.date == day }}" role="gridcell" href="/spending/calendar?month={{ month }}&amp;day={{ d.date }}"{% if d.date == day %} aria-current="date"{% endif %}{% if d.transactions %} aria-label="{{ d.date|day(locale) }} · {{ d.amount|money(false, 0) }}"{% endif %}>
-      <small>{{ d.weekday|tr(locale) }}</small><i>{{ d.n }}</i><span class="phone-strip-marks">{% if d.transactions and d.amount > 0 %}<b class="spend-mark" aria-hidden="true"></b>{% endif %}</span></a>{% else %}<span class="phone-strip-blank" aria-hidden="true"></span>{% endif %}{% endfor %}{% endfor %}
+      <small>{{ d.weekday|tr(locale)|replace('ال', '', 1) }}</small><i>{{ d.n }}</i><span class="phone-strip-marks">{% if d.transactions and d.amount > 0 %}<b class="spend-mark" aria-hidden="true"></b>{% endif %}</span></a>{% else %}<span class="phone-strip-blank" aria-hidden="true"></span>{% endif %}{% endfor %}{% endfor %}
   </div>
 </section>
 <section class="phone-section" aria-labelledby="day-head"><header class="phone-section-head"><h2 id="day-head">{{ day|day(locale) }}{% if payments %} · <bdi class="fig">{{ day_total|money(false, 0) }}</bdi>{% endif %}</h2></header>

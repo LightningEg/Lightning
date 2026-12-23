@@ -75,7 +75,7 @@ def journal_server(tmp_path,request):
     thread = threading.Thread(target=run, daemon=True)
     thread.start()
     try:
-        for _ in range(200):
+        for _ in range(1200):   # 30 seconds: the keys are made before the server starts, and a busy CI machine is slow
             if errors or (state.get("server") and state["server"].started):
                 break
             time.sleep(0.025)
@@ -85,7 +85,7 @@ def journal_server(tmp_path,request):
     finally:
         if state.get("server"):
             state["server"].should_exit = True
-        thread.join(timeout=10)
+        thread.join(timeout=30)
         assert not thread.is_alive()
         assert not errors, errors
 

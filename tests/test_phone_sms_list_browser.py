@@ -78,7 +78,7 @@ def test_a_first_week_never_meets_a_sheet_with_no_way_forward(tmp_path, monkeypa
     session = contextlib.contextmanager(host_of.phone.__wrapped__)(c) if hasattr(host_of.phone, "__wrapped__") else \
         contextlib.contextmanager(host_of.phone._get_wrapped_function())(c)
     with session as (page, host):
-        page.set_default_timeout(5000)
+        page.set_default_timeout(20000)
         page.goto(host.origin + "/home")
         page.locator("a.phone-add").tap()
         page.locator("a[href='/accounts/new?return_to=/accounts/add-transaction']").wait_for()

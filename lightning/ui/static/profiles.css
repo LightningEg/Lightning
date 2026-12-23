@@ -42,9 +42,9 @@ button, a, input { -webkit-tap-highlight-color: transparent; }
 
 .gate-language { display:flex; align-items:center; gap:7px; margin-inline-start:auto; font-size:12px; }
 .gate-language label { color:var(--ink-2); }
-.gate-language select { max-width:140px; height:36px; border:0; border-radius:12px; padding:0 10px; color:var(--ink); background:#EEF5F3; font:inherit; }
+.gate-language select { max-width:140px; height:36px; border:0; border-radius:12px; padding:0 10px; color:var(--ink); background:#CDEBDA; font:inherit; }
 html.phone .gate-language select { height: 48px; }
-.gate-language select:focus { background:#F2F8F5; }
+.gate-language select:focus { background:#DDF3E6; }
 .content-wrap { width: min(100%, 620px); margin: 0 auto; padding: 48px 0 36px; flex: 1; }
 .intro { margin-bottom: 24px; }
 .eyebrow { margin: 0 0 5px; color: var(--ink-2); font-size: 12px; font-weight: 700; letter-spacing: .04em; }
@@ -62,14 +62,14 @@ h2 { margin-bottom: 6px; font: 700 17px/1.4 "Bricolage Grotesque", system-ui, sa
 .profile-choice { display: flex; min-width: 0; align-items: center; gap: 12px; padding: 12px 2px; color: var(--ink); }
 .profile-choice:hover { text-decoration: none; }
 .profile-choice:hover .profile-copy strong, .profile-choice:focus-visible .profile-copy strong { color: var(--nile); }
-.profile-mark { width: 38px; height: 38px; display: grid; flex: none; place-items: center; border-radius: 12px; background: #E6EFEC; color: var(--ink); font-weight: 800; }
+.profile-mark { width: 38px; height: 38px; display: grid; flex: none; place-items: center; border-radius: 12px; background: #DDF3E6; color: var(--ink); font-weight: 800; }
 .profile-copy { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .profile-copy strong { font-size: 14px; }
 .profile-copy small { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 
 .empty-note { margin: 0 0 16px; color: var(--ink-2); }
 .button { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 9px 17px; border: 1px solid var(--control); border-radius: 999px; background: var(--surface); color: var(--ink); font-weight: 700; line-height: 1.3; text-align: center; cursor: pointer; }
-.button:hover { text-decoration: none; background: #F2F8F6; }
+.button:hover { text-decoration: none; background: #DDF3E6; }
 .button-primary { border-color: var(--nile); background: var(--nile); color: #fff; }
 .button-primary:hover { background: #12365B; color: #fff; }
 .button-secondary { background: #fff; }
@@ -77,17 +77,17 @@ h2 { margin-bottom: 6px; font: 700 17px/1.4 "Bricolage Grotesque", system-ui, sa
 .field { display: grid; gap: 5px; }
 .field label, .form-stack > label:not(.check-row) { color: var(--ink); font-size: 13px; font-weight: 700; }
 .field small { color: var(--ink-2); font-size: 12px; }
-input[type="text"], input[type="password"] { width: 100%; min-width: 0; height: 48px; padding: 0 14px; border: 0; border-radius: 16px; background: #EEF5F3; color: var(--ink); font-size: 15px; }
-input[type="file"] { width: 100%; min-width: 0; padding: 8px; border: 0; border-radius: 16px; background: #EEF5F3; color: var(--muted); font-size: 15px; cursor: pointer; }
+input[type="text"], input[type="password"] { width: 100%; min-width: 0; height: 48px; padding: 0 14px; border: 0; border-radius: 16px; background: #CDEBDA; color: var(--ink); font-size: 15px; }
+input[type="file"] { width: 100%; min-width: 0; padding: 8px; border: 0; border-radius: 16px; background: #CDEBDA; color: var(--ink-2); font-size: 15px; cursor: pointer; }
 input[type="file"]::file-selector-button { min-height: 32px; margin-inline-end: 12px; padding: 0 16px; border: 1px solid var(--control); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
 input::placeholder { color: var(--muted); }
-input:focus { background: #F2F8F5; }
+input:focus { background: #DDF3E6; }
 /* Type-and-pick (A10.3), the same menu as the app's own pickers (app.js). */
 .counterparty-picker { position: relative; min-width: 0; }
 .counterparty-results { position: fixed; z-index: 1010; max-height: 280px; overflow-y: auto; padding: 5px; border-radius: 12px; background: #fff; box-shadow: 0 14px 34px -18px rgba(10,36,66,.42); }
 .counterparty-results[hidden] { display: none; }
 .counterparty-option { display: flex; width: 100%; border: 0; border-radius: 8px; background: transparent; color: var(--ink); padding: 8px 10px; text-align: left; font: inherit; cursor: pointer; }
-.counterparty-option:hover, .counterparty-option:focus, .counterparty-option.is-active { background: #EEF5F3; }
+.counterparty-option:hover, .counterparty-option:focus, .counterparty-option.is-active { background: #DDF3E6; }
 .inline-field { display: flex; gap: 9px; align-items: center; }
 .inline-field .button { flex: none; }
 .explicit-db-form { margin-top: 20px; padding-top: 17px; border-top: 1px solid var(--line); }
@@ -98,7 +98,7 @@ input:focus { background: #F2F8F5; }
 .text-link { font-weight: 700; }
 .alert { margin: 0 0 16px; padding: 12px 15px; border-radius: 14px; color: var(--ink); }
 .alert-error { border-left: 4px solid var(--rose); background: #FCEEF3; }
-.alert-notice { border-left: 4px solid var(--nile); background: #EEF5F3; }
+.alert-notice { border-left: 4px solid var(--nile); background: #DDF3E6; }
 .key-warning { padding: 12px 14px; border-left: 4px solid var(--rose); border-radius: 0 12px 12px 0; background: #FCEEF3; color: var(--ink); }
 .recovery-value { margin: 0 0 17px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: #fff; color: var(--ink); font: 700 17px/1.5 ui-monospace, "Cascadia Mono", monospace; overflow-wrap: anywhere; user-select: all; }
 .suggestion { padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); }
@@ -250,7 +250,7 @@ html[dir="rtl"] .start-scene { transform: scaleX(-1); }
 .start-copy small .start-ic { width: 16px; height: 16px; }
 .start-when::before { content: "·"; margin-inline-end: 6px; }
 .start-more { width: 44px; height: 44px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink-2); cursor: pointer; }
-.start-more:hover { background: #EEF5F3; }
+.start-more:hover { background: #DDF3E6; }
 .start-more svg { width: 22px; height: 22px; fill: currentColor; }
 .start-body { padding: 0 17px 10px; }
 .start-open { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -289,7 +289,7 @@ html[dir="rtl"] .start-scene { transform: scaleX(-1); }
 .start-menu::backdrop { background: transparent; }
 .start-menu h2 { display: none; }
 .start-menu :is(a, button) { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; color: var(--ink); font: 600 16px/1.3 "Manrope", "Noto Sans Arabic", system-ui, sans-serif; text-align: start; text-decoration: none; cursor: pointer; }
-.start-menu :is(a, button):hover { background: #EEF5F3; }
+.start-menu :is(a, button):hover { background: #DDF3E6; }
 .start-menu .is-remove { color: #A3264F; }
 .start-menu hr { height: 1px; margin: 6px 12px; border: 0; background: var(--line); }
 .start-feet { display: flex; justify-content: flex-end; gap: 10px; padding-top: 4px; }
@@ -326,7 +326,7 @@ html[dir="rtl"] .start-scene { transform: scaleX(-1); }
 input.find-digits { width: 112px; height: 64px; font: 800 30px/1 "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: .16em; text-align: center; }
 .find-looking { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; color: var(--ink-2); font-size: 15px; font-weight: 600; }
 .find-pulse { width: 14px; height: 14px; flex: none; border-radius: 50%; background: var(--meadow); }
-.find-other { margin: 0 0 14px; padding: 12px 14px; border-radius: 14px; background: #EEF5F3; }
+.find-other { margin: 0 0 14px; padding: 12px 14px; border-radius: 14px; background: #DDF3E6; }
 .find-help { margin-top: 4px; }
 .find-help summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
 .find-help ul { margin: 0 0 12px; padding-inline-start: 20px; color: var(--ink-2); }

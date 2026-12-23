@@ -107,7 +107,7 @@ def test_category_paths_never_head_a_row_or_an_answer(mohab):
 
 def test_the_budget_settings_sentence_stays_one_sentence(mohab):
     page = _phone(mohab).get("/settings?section=budget").text
-    assert re.search(r'<small>The income in <a href="/plan/recurring">Recurring</a></small>', page)
+    assert re.search(r'<small>The income in <a class="pill-link" href="/plan/recurring">Recurring</a></small>', page)
 
 
 def test_phone_choice_groups_are_not_boxed_and_titles_keep_their_words():

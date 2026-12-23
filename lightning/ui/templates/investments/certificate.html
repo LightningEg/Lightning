@@ -33,7 +33,7 @@
     </tbody></table>
     {% if past|length > 3 or ahead|length > 9 %}<p class="muted small">{% if past|length > 3 %}{{ ('{n} earlier payment' if past|length - 3 == 1 else '{n} earlier payments')|tr(locale, n=past|length - 3) }}{% endif %}{% if past|length > 3 and ahead|length > 9 %} · {% endif %}{% if ahead|length > 9 %}{{ ('{n} more to come' )|tr(locale, n=ahead|length - 9) }}{% endif %}</p>{% endif %}
     <p class="muted small">{{ 'A forecast from its terms. Interest counts as received once it is on your statement as money in from {bank}.'|tr(locale, bank=portfolio.institution or portfolio.name) }}</p></section>
-  <section id="terms"><div class="overview-block-head"><div><h2>{{ 'Its terms'|tr(locale) }}</h2><p><a href="{{ cert_href }}">{{ 'Change its terms'|tr(locale) }}</a></p></div></div>
+  <section id="terms"><div class="overview-block-head"><div><h2>{{ 'Its terms'|tr(locale) }}</h2><p><a class="pill-link" href="{{ cert_href }}">{{ 'Change its terms'|tr(locale) }}</a></p></div></div>
     <dl class="definition-list">
       <dt>{{ 'Bought'|tr(locale) }}</dt><dd>{{ t.start_date }}</dd>
       <dt>{{ 'Principal'|tr(locale) }}</dt><dd>{{ t.principal|money }} {{ base }}</dd>

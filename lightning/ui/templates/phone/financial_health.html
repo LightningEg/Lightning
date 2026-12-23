@@ -14,7 +14,7 @@
   <div class="phone-lead">{% if lead.value is none %}—{% elif lead.kind == 'count' %}{{ lead.value }}{% else %}{{ lead.value|money }}{% endif %}</div>
   <p class="phone-hero-line">{% if lead.compare.figure %}<b>{{ lead.compare.figure }}</b> {% endif %}<span>{{ lead.compare.text }}</span></p>
   {# IV-11Y (r56 F2): what needs you is named here once; its row below, in rose, holds the figure and the way to fix it. #}
-  {% for r in needs %}<p class="phone-hero-line"><a class="neg" href="{{ r.href }}">{{ r.label }}</a></p>{% endfor %}</section>{% endif %}
+  {% for r in needs %}<p class="phone-hero-line"><a class="pill-link neg" href="{{ r.href }}">{{ r.label }}</a></p>{% endfor %}</section>{% endif %}
 {% macro value(item) %}{% if item.gap %}—{% elif item.value is none %}{{ 'Unavailable'|tr(locale) }}{% elif item.unit == '%' %}{{ '%.1f'|format(item.value) }}%{% elif item.unit == 'months' %}{{ '%.1f'|format(item.value) }} {{ 'months'|tr(locale) }}{% else %}<bdi class="fig">{{ item.value|money }}</bdi>{% endif %}{% endmacro %}
 {% macro limit(v, unit) %}{% if unit == '%' %}{{ '%.1f'|format(v) }}%{% else %}{{ '%.0f'|format(v) }} {{ 'months'|tr(locale) }}{% endif %}{% endmacro %}
 {% for group in groups %}<section class="phone-section" aria-labelledby="hg-{{ loop.index }}"><header class="phone-section-head"><h2 id="hg-{{ loop.index }}">{{ group.title|tr(locale) }}</h2></header>

@@ -13,6 +13,9 @@ A new skill is written once, here, in plain words with no tool-only commands.
 | [stale-check](stale-check/SKILL.md) | Find and clean stale notes, links, proposals and branches (`tools/stale_check.py`) |
 | [release-check](release-check/SKILL.md) | Before tagging a release (`tools/release_check.py`) |
 | [guideline-audit](guideline-audit/SKILL.md) | Check screens against the brand guideline (`tests/test_brand_audit.py`, `tools/phone_check.py`) |
+| [nothing-out-of-bounds](nothing-out-of-bounds/SKILL.md) | A figure, word or chart spills out of its tile: find every one, phone and PC, and fix the kind (`tools/look_check.py fit`) |
+| [no-bare-text](no-bare-text/SKILL.md) | Something to press looks like plain text: find every one and make it a row, a pill or a button (`tools/look_check.py bare`) |
+| [no-gray-no-pale-blue](no-gray-no-pale-blue/SKILL.md) | A field, strip or button is gray, pale blue or another colour the owner ruled out: move it to the mint tokens (`tools/look_check.py fills`) |
 | [number-audit](number-audit/SKILL.md) | Prove figures match the ledger and each other, before and after money code changes |
 | [perf-check](perf-check/SKILL.md) | Time pages, count queries, fix waste (`tools/perf_check.py`) |
 | [arabic-check](arabic-check/SKILL.md) | Find and add untranslated Arabic strings, check RTL, digits and voice |

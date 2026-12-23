@@ -128,7 +128,7 @@ html[dir="rtl"] .nile-key::after { inset: 4px auto 4px -9px; }
 .nile-panel .nile-sheet h2 { margin: 0; color: #0D2233; font: 700 21px/1.25 "Bricolage Grotesque", "Readex Pro", system-ui, sans-serif; }
 .nile-panel .nile-sheet p { color: #304A5C; font-size: 15px; } .nile-sheet p b { color: #0D2233; }
 .nile-sheet .nile-go { margin-top: 18px; background: #0A2442; color: #fff; }
-.nile-sheet .nile-well { margin-top: 6px; background: #F2F8F5; color: #0D2233; }
+.nile-sheet .nile-well { margin-top: 6px; background: #CDEBDA; color: #0D2233; }
 
 /* why your numbers are safe: three reasons, one picture each */
 .nile-why { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 0; padding: 0; border: 0; }
