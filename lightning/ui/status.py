@@ -113,7 +113,8 @@ def investments(result: Decimal | None, has_holdings: bool, period_key: str, cur
     when = _when(period_key, current)
     if result is None:
         rate = bool(missing) and all(_NO_RATE.match(item["reason"]) for item in missing)
-        return sentence(("An exchange rate" if rate else "A price") + " is missing, so the result " + when + " is unavailable.")
+        what = "An exchange rate" if rate else "A price"
+        return sentence(f"{what} is missing, so the result {when} is unavailable.")
     if result == ZERO:
         return sentence("Your holdings' value did not move " + when + ".")
     if result > ZERO:
