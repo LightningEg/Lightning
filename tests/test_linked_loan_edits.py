@@ -83,3 +83,41 @@ def test_undo_of_an_older_edit_cannot_drift_a_later_confirmation(c, setup):
         c.undo.replay()
     assert c.transactions.get(txn.id).lines[0].amount == Decimal('-100')
     assert c.planning.loan_progress(c.planning.get(item))['still_to_pay'] == Decimal('200')
+
+
+def _phone_in_instalments(c, setup, fee):
+    c.transactions.record_inflow("2026-05-01", setup[0]["cib"].id, "10000", c.categories.get_by_code("EXP.WORK.SALARY").id)
+    return c.planning.create_purchase(name="Phone", price="1000", fee=fee, months=7, first_date="2026-05-31",
+                                      account_id=setup[0]["cib"].id)
+
+
+def test_an_early_payment_dated_before_an_instalments_balance_loses_nothing(c, setup, monkeypatch):
+    """A loan of 1,000 paid 1,000 and still owed 95.24: the early payment also took the balance of July's instalment,
+    which its own later payment had settled."""
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-06")
+    phone, bank = _phone_in_instalments(c, setup, "0"), setup[0]["cib"].id
+    c.planning.record_payment(phone, "2026-07-31", "2026-09-15", "47.62", bank)
+    c.planning.record_payment(phone, "2026-07-31", "2026-10-06", "95.24", bank)
+    c.planning.skip(phone, "2026-05-31")
+    from lightning.planning.loan_actions import preview_early_payment
+    before = preview_early_payment(c.planning, phone, "857.14", "0", "2026-09-15")["remaining_before"]
+    c.planning.record_early_payment(phone, "857.14", "0", "2026-09-15", bank, before)
+    progress = c.planning.loan_progress(c.planning.get(phone))
+    assert (progress["still_to_pay"], progress["paid_amount"], progress["total_amount"]) == (0, 1000, 1000)
+
+
+def test_a_skipped_instalment_stays_skipped_while_its_replacement_is_paid(c, setup, monkeypatch):
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-06")
+    phone, bank = _phone_in_instalments(c, setup, "0"), setup[0]["cib"].id
+    owed = lambda: c.planning.loan_progress(c.planning.get(phone))["still_to_pay"]
+    c.planning.skip(phone, "2026-09-30")
+    last = c.planning.payments(c.planning.get(phone), "2999-12-31")[-1]
+    assert last.due_date == "2026-12-31"
+    c.planning.record_payment(phone, last.due_date, "2026-10-01", last.still_owed, bank)
+    left = owed()
+    with pytest.raises(ValidationError, match="Reopen that one first"):
+        c.planning.reopen(phone, "2026-09-30")
+    assert owed() == left
+    c.planning.reopen(phone, last.due_date)
+    c.planning.reopen(phone, "2026-09-30")
+    assert owed() == 1000

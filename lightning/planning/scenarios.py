@@ -104,6 +104,7 @@ def compare_scenario(forecaster, day, end, *, income='', delay='', purchase='', 
     payments, events = available_inputs(forecaster, day, end)
     changed, changed_events = list(payments), list(events)
     assumptions = []
+    planned = payments  # as Cash planning's month ends count them
     if income:
         selected = next((p for p in payments if occurrence_key(p) == income and p.item.is_income), None)
         try:
@@ -116,6 +117,10 @@ def compare_scenario(forecaster, day, end, *, income='', delay='', purchase='', 
         if shifted < day or shifted > end:
             raise ValidationError('The delayed income date must be inside the comparison period.')
         changed = [replace(p, due_date=shifted.isoformat()) if p is selected else p for p in changed]
+        if day.isoformat()[:7] == selected.due_date[:7] and selected.due_date < day.isoformat():
+            # This month's end already counts an overdue salary; the day-by-day cash does not. Without this the late
+            # salary arrived twice, and every later month end rose by it.
+            planned = [replace(p, due_date=day.isoformat()) if p is selected else p for p in payments]
         assumptions.append(f'{selected.item.name}: {selected.due_date} → {shifted.isoformat()}')
     if bill:
         selected = next((p for p in payments if occurrence_key(p) == bill and p.item.kind in (PlanKind.BILL, PlanKind.SUBSCRIPTION)), None)
@@ -139,8 +144,9 @@ def compare_scenario(forecaster, day, end, *, income='', delay='', purchase='', 
     baseline = dated_cash_forecast(forecaster.reporting, payments, events, day, end)
     projected = dated_cash_forecast(forecaster.reporting, changed, changed_events, day, end)
     forecast = forecaster.forecast(day, match_payments=False)
-    plan_low, scenario_plan_low = plan_lowest(forecast, baseline, projected, end, day)
-    days = plan_days(forecast, baseline, projected, day, end)
+    before = baseline if planned is payments else dated_cash_forecast(forecaster.reporting, planned, events, day, end)
+    plan_low, scenario_plan_low = plan_lowest(forecast, before, projected, end, day)
+    days = plan_days(forecast, before, projected, day, end)
     months = tuple((month, closing, low[1] if low else None) for month, closing, low, _ in days)
     return ScenarioResult(baseline, projected, lowest_scheduled_balance(baseline), lowest_scheduled_balance(projected),
                           tuple(assumptions), plan_low, scenario_plan_low, months, days)

@@ -14,6 +14,7 @@ from io import BytesIO
 from openpyxl import load_workbook
 from openpyxl.styles import Font, PatternFill
 
+from lightning.reporting.xlsx import clean_text
 from lightning.workflows.starter_import import ERROR, EXISTS, NEW, DUPLICATE, Result
 from lightning.workflows.starter_workbook import starter_workbook_bytes
 
@@ -49,7 +50,7 @@ def result_workbook(result: Result, *, currencies: list[str] | None = None, cate
         sheet.delete_rows(2, sheet.max_row)
         for row in rows:
             values = [row.raw.get(h, "") for h in columns]
-            sheet.append([None, *[_cell(v) if h in ("Opening balance", "Amount") else (v or None)
+            sheet.append([None, *[_cell(v) if h in ("Opening balance", "Amount") else (clean_text(str(v or "")) or None)
                                   for h, v in zip(columns, values)], code_of(row) or None])
     codes = book.create_sheet("Codes")
     codes.append(["Kind", "Name", "Code", "Status"])
@@ -63,9 +64,9 @@ def result_workbook(result: Result, *, currencies: list[str] | None = None, cate
         for row in rows:
             if row.status == ERROR:
                 problems.append([{"Account": "Accounts", "Category": "Categories", "Entry": "Entries"}[kind], row.line,
-                                 label(row) or None, row.error])
+                                 clean_text(label(row)) or None, clean_text(row.error)])
             elif code_of(row):
-                codes.append([kind, label(row), code_of(row), LABEL.get(row.status, "New")])
+                codes.append([kind, clean_text(label(row)), code_of(row), LABEL.get(row.status, "New")])
     for sheet in (codes, problems):
         for cell in sheet[1]:
             cell.font = Font(bold=True, color="0D2233")

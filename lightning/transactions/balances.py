@@ -9,7 +9,7 @@ from lightning.accounts.domain import AccountType
 from lightning.accounts.service import AccountService
 from lightning.assets.service import AssetService
 from lightning.core.balances import running_balances
-from lightning.core.errors import ValidationError
+from lightning.core.errors import NotFoundError, ValidationError
 from lightning.core.ledger import Effect
 from lightning.core.money import ZERO, fmt
 from lightning.core.refs import DocType
@@ -93,7 +93,10 @@ class BalanceChecks:
             excluded.add(current.id)
         first = min([str(day)] + [txn.date for txn in previous] + [on for on, _ in following])
         for account_id, asset_id in keys:
-            account = self.accounts.get(account_id)
+            try:
+                account = self.accounts.get(account_id)
+            except NotFoundError:
+                continue  # undoing "open an account" took the account away with its opening balance
             if account.account_type not in {AccountType.CASH, AccountType.BANK, AccountType.BROKERAGE}:
                 continue
             start = max(first, account.opening_date)

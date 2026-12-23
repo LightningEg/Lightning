@@ -239,7 +239,7 @@ def _page(request: Request, month: str, values: dict | None = None, error: str =
                   monthly_income_basis=income_basis,
                   category_periods=category_periods,
                   bulk_undo=bulk_undo,
-                  **exclusion_context(c),
+                  **exclusion_context(c), outside_ids=c.budgets.one_off_ids(),
                   effective_month=month, previous_month=neighbours(month)[0],
                   previous_bridge=c.budgets.month_view(neighbours(month)[0], schedule=c.schedules.view()))
 
@@ -490,8 +490,7 @@ async def one_category_limit(request: Request, category_id: int):
     if category.movement != Movement.OUTFLOW or category.is_root or category.is_system or not category.active:
         raise ValidationError("Choose an active spending category.")
     month = _month(request)
-    line = next((row for section in c.budgets.month_view(month, schedule=c.schedules.view()).sections
-                 for row in section.lines if row.category_id == category_id), None)
+    line = c.budgets.limit_line(category_id, month, schedule=c.schedules.view())
     if line is not None and line.from_loans:
         raise ValidationError("Change loan payments from Loans.")
     rule = (f"{line.income_percent.normalize():f}%" if line and line.income_percent is not None
@@ -539,6 +538,9 @@ async def inline_rule(request: Request, category_id: int):
     c = container(request); form = await request.form()
     month = str(form.get("month", month_of(today())))
     raw = str(form.get("rule", "")).strip().replace("٪", "%")
+    if not raw and form.get("average"):  # the box is empty because the limit is an average: nothing was typed
+        return Response(status_code=204) if request.headers.get("X-Requested-With") == "fetch" else redirect(
+            f"/budget?month={month}", "Nothing changed.")
     try:
         with settled_save(request, container(request)):
             if getattr(c, "is_journal", False):
@@ -920,7 +922,9 @@ async def move_room_popup(request: Request):
     reason = _move_reason(c, month, to.id)
     next_month = month_of(parse_month(month)[1] + timedelta(days=1))  # not money
     later = c.budgets.amounts_for(next_month, loans=False, schedule=c.schedules.view())
+    to_usual, from_usual, from_next_month = c.budgets.usual_after_move(month, to.id, source.id, amount, schedule=c.schedules.view())
     return render(request, "budget_move.html", month=month, to=to, source=source, amount=amount,
+                  usual_from=next_month if from_next_month else month, to_usual=to_usual, from_usual=from_usual,
                   to_plan=to_plan, from_plan=from_plan, reason=reason, scope=_move_scope(reason),
                   next_month=next_month, to_next=later.get(to.id, (None,))[0], from_next=later.get(source.id, (None,))[0])
 

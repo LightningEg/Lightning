@@ -322,3 +322,60 @@ def test_the_pc_offers_the_same_expenses_and_the_claim_form_opens_from_its_butto
     assert "Paid back" in sent and "Link money back" not in sent and "Microbus" in sent and "Uber" in sent
     assert {row["expense_id"] for row in c.paybacks.came_back()} == {first, second}
     assert 'id="new-claim-title"' not in sent and 'id="new-claim-title"' in pc.get("/reimbursements?new=1").text
+
+
+def test_a_refund_corrected_to_less_takes_the_rest_back_from_the_reserve(tmp_path):
+    """800 of a 1,000 purchase came back to the reserve that paid it; the refund was really 300. The reserve kept 800,
+    the refund list said 800, and the category's month lost 500 of spending."""
+    c, bank, trip, first, _ = _profile(tmp_path / "p.db")
+    try:
+        october = parse_month("2026-10")
+        laptop = c.transactions.record_outflow("2026-10-02", bank, "1000", trip).id
+        reserve = c.reserves.create("Laptop", "5000")["id"]
+        c.reserves.allocate(reserve, "5000")
+        c.reserves.set_expense_link(reserve, laptop, "1000")
+        refund = c.transactions.record_inflow("2026-10-05", bank, "800", trip).id
+        c.paybacks.set_links(refund, [laptop])
+        assert c.reserves.get(reserve)["spent"] == D("200")
+
+        c.transactions.update_in_account(refund, account_id=bank, date="2026-10-05", amount=D("300"), category_id=trip)
+
+        assert c.reserves.get(reserve)["spent"] == c.budgets.owned_spending(*october)[trip] == D("700")
+        assert c.budgets.plan_funded_spending(*october)[trip] == 0
+        assert [x["amount"] for x in c.paybacks.came_back()] == [x["amount"] for x in c.refunds.refunds_of(laptop)] == [D("300")]
+        c.transactions.void(refund)
+        assert c.paybacks.came_back() == [] and c.reserves.get(reserve)["spent"] == D("1000")
+    finally:
+        c.db.close()
+
+
+def test_what_a_claim_still_expects_follows_its_purchase_and_its_receipts(tmp_path):
+    """Expected back sat in the month of posting while the purchase counted in the month chosen for it (Yours −524),
+    and a receipt corrected to less still counted in full."""
+    c, bank, trip, _, second = _profile(tmp_path / "p.db")
+    try:
+        c.reimbursements.create_claim(second, "524")
+        c.budgets.set_estimate_date(second, "2026-10-01")
+        september, october = parse_month("2026-09"), parse_month("2026-10")
+        back = lambda month: c.reimbursements.expected_back([trip], *month)
+        assert (back(september), back(october)) == (0, D("524"))
+        receipt = c.transactions.record_inflow("2026-10-04", bank, "500", trip).id
+        c.paybacks.set_links(receipt, [second])
+        assert back(october) == D("24")
+        c.transactions.update_in_account(receipt, account_id=bank, date="2026-10-04", amount=D("100"), category_id=trip)
+        assert back(october) == c.reimbursements.list_claims()[0]["outstanding"] == c.refunds.room_for_refund(second)["left"] == D("424")
+    finally:
+        c.db.close()
+
+
+def test_a_saved_link_survives_a_long_list_of_newer_expenses(tmp_path):
+    c, bank, trip, first, _ = _profile(tmp_path / "p.db")
+    try:
+        payment = c.transactions.record_inflow("2026-10-20", bank, "310", trip).id
+        c.paybacks.set_links(payment, [first])
+        for day in range(1, 21):
+            for _ in range(4):
+                c.transactions.record_outflow(f"2026-10-{day:02}", bank, "50", trip)
+        assert [x["expense_id"] for x in c.paybacks.set_links(payment, [first])] == [first]
+    finally:
+        c.db.close()

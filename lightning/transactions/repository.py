@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
+from decimal import Decimal
 
 from lightning.core.balances import running_balances
 from lightning.core.dates import now_iso
@@ -129,6 +130,24 @@ class TransactionRepository:
     def replace_lines(self, txn_id: int, date: str, lines: list[PostingLine]) -> None:
         self.db.execute("DELETE FROM ledger_entries WHERE transaction_id = ?", (txn_id,))
         self._insert_lines(txn_id, date, lines)
+
+    def reserve_links(self, txn_id: int) -> list[dict]:
+        """The reserves that paid for an expense, as stored: its lines cannot be replaced without clearing them."""
+        return [dict(row) for row in self.db.all(
+            "SELECT id,reserve_id,transaction_id,amount_e6,planned_item_id,created_at,updated_at "
+            "FROM reserve_transaction_links WHERE transaction_id=? ORDER BY id", (txn_id,))]
+
+    def restore_reserve_links(self, links: list[dict], spent: Decimal) -> None:
+        """Put cleared links back, together never above ``spent`` (a new date may bring another exchange rate)."""
+        room = to_e6(spent)
+        for link in links:
+            link["amount_e6"] = min(link["amount_e6"], room)
+            room -= link["amount_e6"]
+            if link["amount_e6"] > 0:
+                self.db.execute(
+                    "INSERT INTO reserve_transaction_links(id,reserve_id,transaction_id,amount_e6,planned_item_id,"
+                    "created_at,updated_at) VALUES (:id,:reserve_id,:transaction_id,:amount_e6,:planned_item_id,"
+                    ":created_at,:updated_at)", link)
 
     def set_status(self, txn_id: int, status: TxnStatus) -> None:
         self.db.execute(

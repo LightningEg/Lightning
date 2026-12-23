@@ -525,3 +525,61 @@ def test_import_review_asks_a_fixed_number_of_queries_however_long_the_file(c, s
         return sum(" ".join(sql.split()).startswith(asked) for sql in seen)
 
     assert count(10) == count(90)  # the same few questions for any length of file (was four or more a row)
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("12,5", "12.5"), ("-1234,5", "-1234.5"), ("0,125", "0.125"), ("1.234.567,8", "1234567.8"), ("1\u00a0234,50", "1234.50"),
+    ("1,234", "1234"), ("12,34,567", "1234567"), ("1,234,567", "1234567"), ("\u200e-50", "-50"), ("\u202b1,234.50\u202c", "1234.50"),
+])
+def test_a_decimal_comma_is_never_read_as_a_thousands_comma(text, expected):
+    """12,5 was read as 125: ten times the money, with nothing to say so."""
+    from decimal import Decimal
+    from lightning.bank_imports import _decimal_amount
+    assert _decimal_amount(text) == Decimal(expected)
+
+
+@pytest.mark.parametrize("text", ["1,234,5", "12,3456,7", "1.2.3"])
+def test_an_amount_with_misplaced_commas_is_left_to_the_person(text):
+    from lightning.bank_imports import _decimal_amount
+    with pytest.raises(ValueError):
+        _decimal_amount(text)
+
+
+def test_quotes_and_apostrophes_never_move_a_row_into_a_note():
+    from lightning.bank_import_rows import decode_csv
+    late = "".join(f'2026-09-01,"Shop, branch {i}",-10.00,a\n' for i in range(200))  # the first 4,096 letters show no ""
+    _, rows = decode_csv(("Date,Counterparty,Amount,Notes\n" + late + '2026-09-02,"The ""Big"", 50 store",-77.00,n\n').encode())
+    assert (rows[-1]["Counterparty"], rows[-1]["Amount"]) == ('The "Big", 50 store', "-77.00")
+    _, rows = decode_csv(b"Date,Counterparty,Amount,Notes\n2026-09-01,'Eid gift',-100.00,a\n"
+                         b"2026-09-02,O'Neil,-50,'b\n2026-09-03,Shop,-60,c\n")
+    assert [row["Amount"] for row in rows] == ["-100.00", "-50", "-60"]
+    _, rows = decode_csv(b'Date, Counterparty, Amount\n2026-09-01, "Shop, Maadi", -5\n')
+    assert rows[0]["Counterparty"] == "Shop, Maadi"
+    _, rows = decode_csv("Bank report\nDate,Amount,Notes\n2026-09-01,-5,a\u2028b\n2026-09-02,-6,c\n".encode())
+    assert [row["Amount"] for row in rows] == ["-5", "-6"]
+
+
+@pytest.mark.parametrize("text", [
+    "Date,Details,Amount\n2026-01-05,'Shop, 12, Maadi',-50.00\n2026-01-06,'Bar',-60.00\n",
+    "'Date','Details','Amount'\n'2026-01-05','Shop, 12, Maadi','-50.00'\n'2026-01-06','Bar','-60.00'\n",
+    "'Date','Details','Amount'\n'2026-01-05','Shop','-50.00'\n'2026-01-06','Bar','-60.00'\n",
+    "Date,Details,Amount\n2026-01-05,'Shop, 12, Maadi',-50.00,\n2026-01-06,'Bar',-60.00,\n",
+    "Date;Details;Amount\n2026-01-05;Shop;'-50.00'\n'2026-01-06';Bar;-60.00\n"])
+def test_a_file_quoted_with_single_quotes_reads_its_own_amounts(text):
+    """Without this the first file read its amount as 12, money in, and said nothing."""
+    from lightning.bank_import_rows import decode_csv
+    headers, rows = decode_csv(text.encode())
+    assert headers == ["Date", "Details", "Amount"]
+    assert [(row["Details"][:4], row["Amount"]) for row in rows] == [("Shop", "-50.00"), ("Bar", "-60.00")]
+
+
+def test_an_unreadable_amount_on_a_skipped_row_never_breaks_the_review(c, setup, monkeypatch):
+    from fastapi.testclient import TestClient
+    from lightning.ui.web import create_app
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-02")
+    bank = setup[0]["cib"].id
+    data = b"Date,Counterparty,Amount\n2026-09-02,Shop,-100\n" + b"".join(
+        b"2026-11-03,Cafe,%s\n" % amount for amount in (b"1e999999", b"nan", b"Infinity", b'"1,250.00"'))
+    batch, _ = c.bank_imports.stage(bank, "n.csv", data)
+    assert TestClient(create_app(c)).get(f"/accounts/{bank}/import/{batch}").status_code == 200
+    assert [row["Amount"] for row in c.bank_imports.preview(batch)[1]] == ["-100", "0", "0", "0", "1250.00"]

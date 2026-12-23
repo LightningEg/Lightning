@@ -1,5 +1,6 @@
 """Comprehensive workbook portability: values, joins, validation and confirmation."""
 from io import BytesIO
+import re
 from datetime import date
 from decimal import Decimal
 from xml.etree import ElementTree as ET
@@ -430,6 +431,28 @@ def test_a_sheet_part_that_declares_entities_is_refused_in_any_encoding(encoding
             '<a>&y;</a>' % encoding).encode(encoding)
     with pytest.raises(ValueError, match="entities"):
         _xml(bomb)
+
+
+def test_amounts_excel_saved_with_seventeen_digits_come_back_exact(c, tmp_path):
+    """Opening the export in Excel and saving it turned 1234.1 into 1234.0999999999999, and the import refused it."""
+    from lightning.workflows.workbook_import import _typed_number
+    _source(c)
+    data, _, _ = export_all(c, 'xlsx')
+    rows = read_workbook(data)['ledger_entries']
+    amounts = [Decimal(row[rows[0].index('quantity')]) for row in rows[1:]]
+    saved = BytesIO()
+    with ZipFile(BytesIO(data)) as source, ZipFile(saved, 'w', ZIP_DEFLATED) as result:
+        for name in source.namelist():
+            body = source.read(name)
+            if name.startswith('xl/worksheets/'):
+                body = re.sub(rb'<v>(-?\d+\.\d+)</v>', lambda m: b'<v>' + format(float(m[1]), '.17g').encode() + b'</v>', body)
+            result.writestr(name, body)
+    again = read_workbook(saved.getvalue())['ledger_entries']
+    assert [Decimal(row[again[0].index('quantity')]) for row in again[1:]] == amounts
+    confirm_import(target := build(tmp_path / 'excel.db'), saved.getvalue())
+    target.db.close()
+    assert [_typed_number(v) for v in ('1234.0999999999999', '1E-5', '123456789012.123456', '46325', None)] == [
+        '1234.1', '0.00001', '123456789012.123456', '46325', None]
 
 
 def test_the_template_downloads_from_a_profile_with_records_and_holds_none_of_them(c, tmp_path):

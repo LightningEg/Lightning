@@ -1902,6 +1902,8 @@ SERVICES = {
     "Move an amount above zero.": "انقل مبلغ أكبر من صفر.",
     "Choose two different categories.": "لازم اختيار فئتين مختلفتين.",
     "{a} plans only {b} this month.": "{a} مخطط له {b} بس الشهر ده.",
+    "The payment that took this one's place at the end of the loan is already recorded. Reopen that one first.": "الدفعة اللي حلّت مكان دي في آخر القرض متسجلة بالفعل. افتح دي الأول.",
+    "{a} usually plans only {b} a month.": "{a} مخطط له عادةً {b} بس في الشهر.",
     "Count the emergency fund in months of income or of spending.": "احسب صندوق الطوارئ بشهور الدخل أو المصروف.",
     "Choose at least one category to fill.": "لازم اختيار فئة واحدة على الأقل عشان تتملى.",
     "Enter an income percentage from 0 to 10,000.": "نسبة الدخل لازم تكون من 0 لـ 10,000.",

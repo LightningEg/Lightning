@@ -23,7 +23,7 @@ def test_routes_read_figures_from_services_not_the_database():
 def test_every_money_path_uses_the_one_rule():
     service = (UI.parent / "reporting" / "service.py").read_text()
     for name in ("cash_flow", "flows_by_date", "_money_out_by_category", "money_in_by_category",
-                 "spending_by_category", "_spending"):
+                 "_rolled_up", "_spending_between"):
         body = service.split(f"    def {name}(", 1)[1].split("\n    def ", 1)[0]
         assert "flow_of(" in body, name
 

@@ -505,3 +505,27 @@ def test_register_search_pages_preserve_each_visible_side_and_all_matching_ids(c
             assert rows == expected[current - 1:current]
             assert ids == list(dict.fromkeys(row.txn_id for row in expected))
     assert c.reporting.register_search_page(None, *period, set(), 80, 50, True) == ([], 0, 1, [])
+
+
+def test_spending_for_a_long_period_reads_its_months_together(c, monkeypatch):
+    """All time asked for every month one by one: ten years took 500 reads and two seconds."""
+    from datetime import date, timedelta
+    from lightning.core.memo import request_cache
+    from lightning.samples import load_mohab_2026
+    from lightning.ui.visuals import expense_analysis
+
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-02")
+    load_mohab_2026(c)
+    _years_of_history(c, 6)
+    last, first = date(2026, 10, 2), date(2020, 11, 5)
+    by_month = c.reporting.spending_by_category_by_month(first, last)
+    assert len(by_month) > 60
+    for key in ("2020-11", "2023-02", "2026-06", "2026-10"):  # the end months clipped to the period
+        start = max(first, date.fromisoformat(key + "-01"))
+        end = min(last, (start.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1))
+        assert by_month.get(key, []) == c.reporting.spending_by_category(start, end)
+
+    def analyse():
+        with request_cache(c.db):
+            expense_analysis(c, first, last)
+    assert _select_count(c, analyse)[1] < 130

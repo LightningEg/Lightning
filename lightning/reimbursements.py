@@ -485,7 +485,7 @@ class ReimbursementService:
         return result
 
     def expected_back(self, category_ids, start, end) -> Decimal:
-        """NF-12AK5: what personal claims on purchases in these categories, made between start and end, still expect
+        """NF-12AK5: what personal claims on purchases in these categories, counted between start and end, still expect
         back today. A claim's outstanding (its expected amount, never more than the purchase, less the receipts linked
         to it) is shared across the purchase's categories by their amounts. Work claims (NF-12AM) are already out of
         personal spending and are left out here, so nothing is counted twice."""
@@ -495,11 +495,13 @@ class ReimbursementService:
         rows = self.db.all(
             "SELECT rc.id,rc.expected_e6,le.category_id,SUM(-le.amount_base_e6) line_e6,"
             f"{linked_refunds_sql('t.id')} refund_e6,"
-            "(SELECT COALESCE(SUM(rr.amount_e6),0) FROM reimbursement_receipts rr JOIN transactions r "
-            " ON r.id=rr.receipt_id WHERE rr.claim_id=rc.id AND r.status='POSTED') received_e6 "
+            "(SELECT COALESCE(SUM(p.live_e6),0) FROM payback_links p JOIN transactions r "
+            " ON r.id=p.payment_id WHERE p.kind='receipt' AND p.claim_id=rc.id AND r.status='POSTED') received_e6 "
             "FROM reimbursement_claims rc JOIN transactions t ON t.id=rc.expense_id "
+            "LEFT JOIN budget_estimate_dates d ON d.transaction_id=t.id "
             "JOIN ledger_entries le ON le.transaction_id=t.id JOIN financial_assets a ON a.id=le.asset_id "
-            "WHERE rc.paid_for_work=0 AND t.type='OUT' AND t.status='POSTED' AND t.date BETWEEN ? AND ? "
+            "WHERE rc.paid_for_work=0 AND t.type='OUT' AND t.status='POSTED' "
+            "AND COALESCE(d.estimate_date,t.date) BETWEEN ? AND ? "  # in the month its purchase counts, as Paid does
             "AND a.is_cash=1 AND le.effect='OUTFLOW' AND le.owner_id IS NULL AND le.category_id IS NOT NULL "
             "AND NOT EXISTS (SELECT 1 FROM money_from_others m WHERE m.transaction_id=t.id) "
             "GROUP BY rc.id,le.category_id", (str(start)[:10], str(end)[:10]))
