@@ -124,7 +124,7 @@ short description or graphics; "free" is said once, in the full description.
 ### Full description (English)
 
 ```text
-Lightning is a personal finance app for salaried people in Egypt. Every account, dollar, certificate and gram of gold, in one place, on your phone. Allow it to read the SMS your banks send, and every card payment, transfer and salary becomes a transaction to check: no typing. No account to create, no ads and no server holding your money data.
+Lightning is a personal finance app for salaried people in Egypt. Every account, dollar, certificate and gram of gold, in one place, on your phone. Allow it to read the SMS your banks send, and every card payment, transfer and salary becomes a transaction: no typing. No account to create, no ads and no server holding your money data.
 
 YOUR BANK SMS, READ FOR YOU
 • Bank SMS: allow it and Lightning reads the messages your banks send (CIB, NBE and others) and turns each payment, transfer and salary into a transaction. The ones it is sure about save by themselves and can be undone; you check the rest. It reads only senders with a name or short code, never people's numbers, and the messages stay on your own devices (this phone, and a PC you pair with it), never sent to us or anyone else.
@@ -159,7 +159,7 @@ Questions or ideas: hello@lightningeg.com
 ### Full description (Arabic)
 
 ```text
-لايتنينج تطبيق لإدارة فلوسك، معمول للموظفين في مصر. كل حساب ودولار وشهادة وجرام دهب في مكان واحد، على موبايلك. اسمحله يقرا رسائل البنك، وكل دفعة بالكارت وتحويل ومرتب يبقى حركة تراجعها، من غير ما تكتب حاجة. من غير حساب تعمله، ومن غير إعلانات، ومفيش سيرفر شايل بيانات فلوسك.
+لايتنينج تطبيق لإدارة فلوسك، معمول للموظفين في مصر. كل حساب ودولار وشهادة وجرام دهب في مكان واحد، على موبايلك. اسمحله يقرا رسائل البنك، وكل دفعة بالكارت وتحويل ومرتب يبقى حركة، من غير ما تكتب حاجة. من غير حساب تعمله، ومن غير إعلانات، ومفيش سيرفر شايل بيانات فلوسك.
 
 رسائل البنك، بتتقري لوحدها
 • رسائل البنك: لو سمحت، لايتنينج بيقرا الرسائل اللي بنوكك بتبعتها (CIB وNBE وغيرهم) ويحوّل كل دفعة وتحويل ومرتب لحركة: اللي متأكد منه بيتحفظ لوحده وتقدر ترجع فيه، والباقي تراجعه إنت. بيقرا بس الرسائل اللي جاية من اسم أو رقم مختصر، عمره ما بيقرا رسائل الناس، والرسائل بتفضل على أجهزتك إنت (الموبايل ده، وكمبيوتر تربطه بيه)، وعمرها ما بتتبعت لينا ولا لأي حد.

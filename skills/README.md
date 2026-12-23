@@ -2,7 +2,7 @@
 
 Step-by-step procedures for any AI tool working here (Claude, Codex, others). One folder per skill, each with a `SKILL.md`.
 Tool-specific folders only point here: `.claude/skills/<name>/SKILL.md` is a one-line stub so Claude Code finds the skill.
-Every skill files its findings as items in `issues/` (see `issues/README.md`), each with a code like `BV-3C` (bug or improvement, visual or technical), and deletes an item when it is finished.
+Every skill writes a finding it does not fix as one line in `issues/INBOX.md`. Wrong money, lost data, or work that starts now gets an item in `issues/` (see `issues/README.md`), with a code like `BV-3C` (bug or improvement, visual or technical), deleted when it is finished.
 A new skill is written once, here, in plain words with no tool-only commands.
 
 | Skill | Use it when |

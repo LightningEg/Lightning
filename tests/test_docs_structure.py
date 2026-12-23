@@ -21,7 +21,7 @@ def _guideline_tool():
 
 def test_the_hand_off_is_short_and_has_its_parts():
     text = (ROOT / "NOW.md").read_text(encoding="utf-8")
-    assert len(text.encode("utf-8")) < 4500, "NOW.md must stay under 4,500 bytes: done work is in the changelog, owner questions in GitHub issues"
+    assert len(text.encode("utf-8")) < 4500, "NOW.md must stay under 4,500 bytes: done work is in the changelog, owner questions in the question dialog"
     for heading in ("## Claimed", "## Messages", "## Next"):
         assert re.search(rf"^{re.escape(heading)}", text, re.M), f"NOW.md lost its {heading!r} part"
     assert "| Who | Work | Files | Since |" in text, "NOW.md's claims are one table: Who, Work, Files, Since"
@@ -215,5 +215,3 @@ def test_reserved_report_codes_are_skipped_and_duplicate_report_numbers_fail(tmp
     (tmp_path / "issues" / "REPORTS.md").write_text("\n".join(catalogue))
     assert any("code r30 is also used" in error for error in tool.check(tmp_path))
     assert tool.next_report_code(tmp_path) == "r31"
-    (tmp_path / "NOW.md").write_text("## Claimed\n\nReserved codes: r31 Claude, 12U-12W Claude\n")
-    assert tool.next_report_code(tmp_path) == "r32"

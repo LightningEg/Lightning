@@ -21,7 +21,7 @@ Read only the sections named here. Run scripts and print findings, not files. Ru
 
 1. **Fresh main.** `git checkout main && git pull`. Work on a branch `claude/release-<version>` for any fix (AGENTS.md §6).
 2. **Stale and private check.** Run `python tools/stale_check.py` (skill `stale-check`) and `python tools/release_check.py`. The second prints the version, the tag it implies
-   (`2.0.0` becomes `v2.0.0`) and every problem it finds: versions that disagree in `pyproject.toml`, `lightning/__init__.py` and the README; an unclean tree or
+   (`2.0.0` becomes `v2.0.0`) and every problem it finds: versions that disagree in `pyproject.toml`, and `lightning/__init__.py`; an unclean tree or
    a branch other than `main`; missing `LICENSE` or `CONTRIBUTING.md`; a version with no release notes, or entries still waiting in `ai/changelog/UNRELEASED.md`; tracked files that look like secrets or private data;
    TODO/FIXME markers in `lightning/`. Fix every finding. On a fix branch the "not on main" finding is expected until you merge.
 3. **Tests.**
@@ -37,7 +37,7 @@ Read only the sections named here. Run scripts and print findings, not files. Ru
    - Price files: `python -m tools.market release --required` must succeed (a tagged release needs `lightning/market/market.zip`; it is generated, never committed).
    - Commit, push the branch and merge it through a pull request (skill `ship-pr`); never push `main`. Wait for the Linux CI run on that commit to pass (use the GitHub tools to read the run; do not poll in a loop).
 8. **Tag (owner approves first).** The tag must be the version, sit on `main`, and match: `python packaging/ci_scope.py --check-release-tag` after `git tag v2.0.1`.
-   `git push origin v2.0.1` starts the tag run: tests, the Windows ZIP, the signed APK, and publishing to `elfekimuhammed/Lightning-downloads` after the
+   `git push origin v2.0.1` starts the tag run: tests, the Windows ZIP, the signed APK, and publishing to `LightningEg/Lightning-downloads` after the
    `production-release` environment approval. Required environment secrets (names only, never print values): in `android-signing`, `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
    `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`; in `production-release`, `UPDATE_SIGNING_KEY` and `LIGHTNING_DOWNLOADS_TOKEN`. If one is missing the run says so; tell the owner, do not work around it.
 9. **After publishing.** Download the release's ZIP and APK into an empty scratchpad folder, check them against `SHA256SUMS`, and run `python tools/release_check.py --artifacts <zip> <apk>`: nothing private, no secret, and exactly the APK permissions in `packaging/android-permissions.txt`. A failure is a private advisory and a new version, never a re-pushed tag. Then update the website repo (skill `website-sync`): Downloads page, Version Archive and checksums, English and Arabic, and the `Current app release` line in its README.

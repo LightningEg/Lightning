@@ -32,7 +32,7 @@ Let the tests find untranslated strings; do not read the dictionaries (they are 
    short, calm, concrete, no exclamation marks, "you" as the second person, whole numbers and EGP as the guideline says. Keep placeholders identical (`{a}`, `{cur}`, `{n}`). Grep the key first to avoid a duplicate.
    For a singular and a plural English string (for example "Held {n} day" and "Held {n} days") add both.
 4. **Check by eye** (one screenshot per screen at 1280 and 390 wide, only for changed pages): text aligns right; icons that point (back, forward, chevrons) mirror; tables read right to left; numbers keep their sign next to them;
-   dates read as `yyyy-mm-dd` left to right (wrap them in a bidi-isolating element if they scramble); nothing overflows sideways; no half-English labels; charts keep their labels in Arabic.
+   dates read as the rule above says, and a `yyyy-mm-dd` one stays left to right (wrap it in a bidi-isolating element if it scrambles); nothing overflows sideways; no half-English labels; charts keep their labels in Arabic.
 5. **Voice.** Read `guideline/brand-voice.md` once, and keep to its words list: the same term for the same thing everywhere (use the glossary `ai/GLOSSARY.md` names). No literal word-by-word translations.
 6. **Tests and merge.** Re-run step 1, then the changed-area tests and Mohab. Add a test only for logic (a new plural, a new pattern); strings are covered by the no-English test. One branch (`claude/arabic-<what>`), release-note trailer, merge.
 

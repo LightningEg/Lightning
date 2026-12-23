@@ -10,7 +10,7 @@ Tool-neutral. Never push to `main`. The owner has authorised AI sessions to open
 ## Steps
 
 1. **Branch** `who/feature` (`claude/docs-spine`), one feature each. Never a random suffix. `git fetch origin main` and make sure the branch is level with or ahead of main.
-2. **Before pushing**: the changed areas' tests with `-q`; once, the full suite `python -m pytest -q -n auto --dist loadfile`; `ruff check lightning tools`; `lint-imports`; `python tools/docs_check.py`; `python tools/claims.py --me <name>`. Regenerate generated pages (`tools/status.py`, `tools/issues.py`, `tools/release_notes.py`).
+2. **Before pushing**: the changed areas' tests with `-q`; once, before the pull request is marked ready, the full suite `python -m pytest -q -n auto --dist loadfile`; `ruff check lightning tools`; `lint-imports`; `python tools/docs_check.py`; `python tools/claims.py --me <name>`. Regenerate generated pages (`tools/status.py`, `tools/release_notes.py`) and run `python tools/issues.py --check`.
 3. **Commit** with the item code in the subject and the trailers (skill `write-release-notes`) and the attribution lines the session gives.
 4. **Open the PR** with the headings of `.github/pull_request_template.md` (What changed, How I checked it, the no-secrets box). A change in two repos: one PR each, say so in both, merge the app first.
 5. **Wait by subscribing** to the PR's activity; do not poll or sleep. A red check is yours: read its log, reproduce, fix on the branch, push. Never skip or disable a test to go green. A check that fails because of your own new check is still your fix.

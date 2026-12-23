@@ -14,7 +14,7 @@ Tool-neutral. The repo is public: stale files mislead readers and leak history. 
    - Markdown links to files that no longer exist;
    - proposals that say they are built;
    - branches already merged into `main`, and branches holding commits `main` lacks;
-   - README version against `pyproject.toml`.
+   - A version the README names, if any, against `pyproject.toml`.
 2. **Also look for** (the script cannot): `docs/` figures or dates that contradict the code, assertions in Mohab's year for a gap that is fixed, files nothing references, and copied text that appeared in two files (keep one, link the other).
 3. **Fix the safe ones now**, one branch per kind of cleanup (AGENTS.md §6): delete your own old messages, repair or remove dead links, move what holds from a built proposal into Architecture and delete it, align the version.
 4. **Ask the owner first** for anything outward-facing or someone else's: deleting remote branches, another AI's claims or messages, branches with unmerged commits (list them with their last commit date and subject), anything under `.github/`.

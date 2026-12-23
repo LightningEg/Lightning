@@ -25,7 +25,7 @@ SMS (phone): messages from supported bank and wallet senders are read into the s
 
 ## WF-3 Month-end valuation
 
-On unlock/start, due checkpoints value holdings at the latest price/rate and post only the **change** as a zero-quantity `VAL` journal. A missing price or rate stays pending in *Needs you*.
+On unlock/start, due checkpoints value holdings at the latest price/rate and post only the **change** as a zero-quantity `VAL` journal. A missing price or rate stays pending in *To do*.
 
 ## WF-4 Plan versus real money
 

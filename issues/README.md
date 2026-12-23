@@ -146,7 +146,7 @@ built, move what holds into [Architecture](../ai/ARCHITECTURE.md) and shrink the
 
 ## People and GitHub
 
-A small, self-contained item also gets a GitHub *Good first issue* (its template), titled with the code and linking the file,
+A small, self-contained item can also be offered as a GitHub *Good first issue* (its template), once the owner approves the list, titled with the code and linking the file,
 with `github: n` in the front matter. Never start an item whose GitHub issue has an assignee or the `taken` label: a person
 has it. Fixing it closes the issue (`Closes #n`). `tools/stale_check.py` lists `new` bugs older than 30 days, except those
 waiting for a person on GitHub.

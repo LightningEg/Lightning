@@ -44,7 +44,7 @@ One fact lives in one file; the rest link to it.
 | The brand rules | [guideline/](../guideline/README.md) |
 | Formats for new documents | [templates/](../templates/README.md) |
 | Repeatable procedures | [skills/](../skills/README.md) |
-| Who is doing what now | [NOW.md](../NOW.md) |
+| Who is doing what now | The open pull requests (`python tools/board.py`); messages and next steps in [NOW.md](../NOW.md) |
 | How to help | [CONTRIBUTING.md](../CONTRIBUTING.md) |
 
 ## For AI sessions

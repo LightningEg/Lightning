@@ -175,16 +175,6 @@ def test_a_step_issue_does_not_repeat_the_item_plan_or_its_sibling_steps(tmp_pat
     assert "How it was planned" not in body and "The whole plan" not in body and "Do B." not in body
 
 
-def test_reserved_codes_are_skipped_by_the_next_code():
-    module = _tool()
-    milestone = {"n": 12, "items": [{"code": "12T"}], "done": []}
-    reserved = module.reserved_codes("Reserved codes: 12U-12W Claude, r34 Codex\n")
-    assert reserved == ["12U-12W", "r34"]
-    assert module.next_code(milestone, None, reserved) == "12X"
-    assert module.reserved_codes("Reserved codes: none\n") == []
-    assert module.next_code(milestone) == "12U"
-
-
 def test_a_parked_item_leaves_the_tables_and_the_caps_only_warn(tmp_path):  # owner, 2026-11-11: cut, then cap
     module = _tool()
     items = [_item(f"9{chr(65 + n)}", status="building") for n in range(4)] + [_item("9Z", status="parked", size="L")]

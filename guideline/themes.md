@@ -99,7 +99,7 @@ To change how one part looks in every theme (say, buttons), change that part's r
 
 ## 5. Making a theme, step by step
 
-One flow for every theme and every maker, person or AI. Each step names its files and the check that closes it. A worked example, with what each step found, is the Dendera report (app repository, `reports/2026-10-26-dendera-theme/report.md`).
+One flow for every theme and every maker, person or AI. Each step names its files and the check that closes it. A worked example, with what each step found, is the Dendera report (`ai/archive/reports/r9-dendera-theme/report.md`).
 
 **The order of care (owner, 2026-10-26): function first, then clarity and polish, then looks.** Texture and motion are welcome, never at the cost of a working screen, speed or a clear reading. When a look and a reading disagree, the reading wins.
 

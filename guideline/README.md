@@ -28,7 +28,7 @@ the Arabic copy's A06.2 does. Do not invent a separate layout or style system fo
 
 1. The owner approves the change first (AGENTS.md section 4: a mockup before any visual change).
 2. Edit the English document and its Arabic companion, add a row to *Versions* in `app.html` and `app-ar.html`, and put
-   the new version and date in the titles of all four documents.
+   the new version in the title, the side note and the version line of all four documents, the date in the last two.
 3. A16's list is repeated in `AGENTS.md`; `python -m pytest tests/test_docs_structure.py -q` fails if they differ.
 4. The CSS that follows from the change ships in the same pull request.
 
