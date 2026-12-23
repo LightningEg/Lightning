@@ -19,6 +19,7 @@ import java.util.List;
 /** Runs one user-initiated dictation on the main thread. Audio stays in the device recognizer. */
 final class ExpenseSpeech {
     static final int PERMISSION = 73;
+    private static final int PAUSE = 2_000;
     private final MainActivity activity;
     private SpeechRecognizer recognizer;
     private String request;
@@ -28,10 +29,16 @@ final class ExpenseSpeech {
     private boolean started;    // the recognizer was asked to listen (the support check comes first)
     private boolean retried;    // one quiet second try when the speech service is not ready yet
     private String heard = "";  // the newest partial words: some recognizers finish with an empty result
+    private String said = "";   // what was finished before a pause: a phone stops at the first one, the person has not
+    private boolean speaking;   // words or a voice since the recognizer was last started
+    private ArrayList<String> names = new ArrayList<>();  // the shops and categories this person may say
+    private long levelAt;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable timeout = () -> {
-        if (request != null) finish(request, heard, heard.isEmpty() ? "timeout" : "");
+        if (request != null) finish(request, all(), all().isEmpty() ? "timeout" : "");
     };
+    /** Nothing more was said after the last pause. */
+    private final Runnable quiet = () -> { if (request != null) finish(request, all(), ""); };
 
     ExpenseSpeech(MainActivity activity) { this.activity = activity; }
 
@@ -48,12 +55,19 @@ final class ExpenseSpeech {
         }
     }
 
-    void start(String id, String lang) {
+    /** Everything heard so far, in the order it was said. */
+    private String all() { return (said + " " + heard).trim(); }
+
+    void start(String id, String lang, String hints) {
         if (id == null || !id.matches("[a-zA-Z0-9-]{1,64}")) return;
         cancel();
         request = id;
-        processing = listening = started = retried = false;
-        heard = "";
+        processing = listening = started = retried = speaking = false;
+        heard = said = "";
+        names = new ArrayList<>();
+        for (String name : (hints == null ? "" : hints).split("\\|")) {
+            if (!name.trim().isEmpty() && name.length() <= 40 && names.size() < 150) names.add(name.trim());
+        }
         handler.postDelayed(timeout, 30_000);
         activity.voiceState(id, "starting");
         language = wanted(lang);
@@ -88,11 +102,19 @@ final class ExpenseSpeech {
     }
 
     private Intent intent(String lang) {
-        return new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+        Intent asked = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
                 .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
+                .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+                // A person thinks between "150 fuel" and "two days ago". Phones may ignore these: goOn() covers those.
+                .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, PAUSE)
+                .putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, PAUSE);
+        if (Build.VERSION.SDK_INT >= 33 && !names.isEmpty()) {
+            asked.putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, names);
+        }
+        return asked;
     }
 
     /** The language as this phone names it: the exact one, else another country's of the same language, else null. */
@@ -179,26 +201,58 @@ final class ExpenseSpeech {
                     handler.postDelayed(timeout, 30_000);
                     activity.voiceState(id, "listening");
                 }
-                public void onReadyForSpeech(Bundle b) { ready(); }
-                public void onBeginningOfSpeech() { ready(); }
-                public void onRmsChanged(float f) {}
+                private void voice() {
+                    speaking = true;
+                    handler.removeCallbacks(quiet);
+                }
+                public void onReadyForSpeech(Bundle b) {
+                    ready();
+                    if (id.equals(request) && !said.isEmpty() && !speaking && !processing) endAfter(PAUSE);
+                }
+                public void onBeginningOfSpeech() {
+                    ready();
+                    if (id.equals(request)) voice();
+                }
+                public void onRmsChanged(float level) {
+                    long now = android.os.SystemClock.uptimeMillis();
+                    if (!id.equals(request) || !listening || processing || now - levelAt < 90) return;
+                    levelAt = now;
+                    activity.voiceLevel(id, level);
+                }
                 public void onBufferReceived(byte[] bytes) {}
-                public void onEndOfSpeech() { beginProcessing(id); }
+                public void onEndOfSpeech() {
+                    // Not the person's Stop: its words are still on their way, and more may follow.
+                    if (id.equals(request) && !processing) endAfter(8_000);
+                }
                 public void onPartialResults(Bundle b) {
                     String words = best(b);
-                    if (id.equals(request) && !words.isEmpty()) heard = words;
+                    if (!id.equals(request) || words.isEmpty()) return;
+                    voice();
+                    heard = words;
+                    activity.voiceHeard(id, all(), false);
                 }
                 public void onEvent(int type, Bundle b) {}
                 public void onError(int code) {
                     if (!id.equals(request)) return;
-                    if (!heard.isEmpty() && code != SpeechRecognizer.ERROR_AUDIO) { finish(id, heard, ""); return; }
-                    if (!listening && !retried && notReady(code)) { again(id); return; }
+                    if (!processing && !speaking && !retried && notReady(code) && (!listening || !said.isEmpty())) {
+                        again(id);
+                        return;
+                    }
+                    if (!all().isEmpty() && (code != SpeechRecognizer.ERROR_AUDIO || !said.isEmpty())) {
+                        finish(id, all(), "");
+                        return;
+                    }
                     finish(id, "", reason(code));
                 }
                 public void onResults(Bundle b) {
                     if (!id.equals(request)) return;
-                    String words = best(b).isEmpty() ? heard : best(b);
-                    finish(id, words, words.isEmpty() ? "silence" : "");
+                    String words = named(b);
+                    if (!words.isEmpty()) heard = words;
+                    boolean more = !heard.isEmpty() && !processing;
+                    said = all();
+                    heard = "";
+                    if (more) goOn(id);
+                    else finish(id, said, said.isEmpty() ? "silence" : "");
                 }
             });
             recognizer.startListening(intent(language));
@@ -208,6 +262,43 @@ final class ExpenseSpeech {
             finish(id, "", "unavailable");
         }
     }
+
+    private void endAfter(int millis) {
+        handler.removeCallbacks(quiet);
+        handler.postDelayed(quiet, millis);
+    }
+
+    /** The recognizer took a pause for the end. Listen on for a moment, so what is said next joins what was said. */
+    private void goOn(String id) {
+        speaking = retried = false;
+        endAfter(PAUSE * 2);  // until it is ready again; then one more pause
+        activity.voiceHeard(id, said, true);
+        if (!id.equals(request)) return;
+        try {
+            recognizer.startListening(intent(language));
+        } catch (RuntimeException gone) {
+            finish(id, said, "");
+        }
+    }
+
+    /** The likeliest words, or a less likely reading that has a name this person uses and the same digits. */
+    private String named(Bundle b) {
+        String first = best(b);
+        ArrayList<String> readings = b == null ? null : b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+        if (first.isEmpty() || names.isEmpty() || hasName(first)) return first;
+        for (String reading : readings) {
+            if (reading != null && hasName(reading) && digits(reading).equals(digits(first))) return reading.trim();
+        }
+        return first;
+    }
+
+    private boolean hasName(String words) {
+        String padded = " " + words.toLowerCase(java.util.Locale.ROOT) + " ";
+        for (String name : names) if (padded.contains(" " + name.toLowerCase(java.util.Locale.ROOT) + " ")) return true;
+        return false;
+    }
+
+    private static String digits(String words) { return words.replaceAll("[^0-9\u0660-\u0669]", ""); }
 
     private static String best(Bundle b) {
         ArrayList<String> words = b == null ? null : b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
@@ -246,7 +337,7 @@ final class ExpenseSpeech {
                 recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(activity);
                 listen(id);
             } catch (RuntimeException unavailable) {
-                finish(id, "", "unavailable");
+                finish(id, said, said.isEmpty() ? "unavailable" : "");
             }
         }, 400);
     }
@@ -262,6 +353,7 @@ final class ExpenseSpeech {
     private boolean beginProcessing(String id) {
         if (id == null || !id.equals(request) || recognizer == null || processing) return false;
         processing = true;
+        handler.removeCallbacks(quiet);
         handler.removeCallbacks(timeout);
         handler.postDelayed(timeout, 8_000);
         activity.voiceState(id, "processing");
@@ -269,12 +361,17 @@ final class ExpenseSpeech {
     }
 
     void finishListening(String id) {
+        // Between two parts nothing is being said: there is no transcript to wait for.
+        if (id != null && id.equals(request) && !processing && !said.isEmpty() && !speaking) {
+            finish(id, said, "");
+            return;
+        }
         if (!beginProcessing(id)) return;
         try {
             // Keep the listener alive for the final transcript.
             recognizer.stopListening();
         } catch (RuntimeException unavailable) {
-            finish(id, "", "retry");
+            finish(id, all(), all().isEmpty() ? "retry" : "");
         }
     }
 
@@ -287,6 +384,7 @@ final class ExpenseSpeech {
     private void finish(String id, String text, String reason) {
         if (!id.equals(request)) return;
         handler.removeCallbacks(timeout);
+        handler.removeCallbacks(quiet);
         request = null;
         if (recognizer != null) release(recognizer);
         recognizer = null;
