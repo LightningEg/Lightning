@@ -23,6 +23,7 @@ from lightning.bank_imports import BankImportService
 from lightning.sms_imports import SmsImportService
 from lightning.rules.service import RuleService
 from lightning.categories.service import CategoryService
+from lightning.core.refs import DocType
 from lightning.counterparties import CounterpartyService
 from lightning.database.audit import AuditLog
 from lightning.database.backup import backed_up_today, backup, list_backups
@@ -280,6 +281,10 @@ def build(db_path: str | Path | None = None, backup_on_start: bool = False, *,
         before = [txn for txn_id in ids if (txn := transactions.repo.get(txn_id)) is not None]
         def check_cash():
             after = [txn for txn_id in ids if (txn := transactions.repo.get(txn_id)) is not None]
+            was = {txn.id: txn for txn in before}
+            if any(was[txn.id].is_void and not txn.is_void for txn in after if txn.id in was) and all(
+                    txn.type == DocType.OPN or (txn.id in was and was[txn.id].is_void and not txn.is_void) for txn in after):
+                return  # a deleted entry put back: the records are again what they were before it was deleted
             dates = [txn.date for txn in before + after]
             if dates:
                 transactions._refuse_cash_below_zero([], min(dates), removed=before, added=after)

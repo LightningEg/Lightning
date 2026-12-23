@@ -360,7 +360,9 @@ def test_review_with_a_row_error_rerenders_typed_amounts(c, setup):
         f"counterparty_choice_{second}": "unlinked", f"category_{second}": "__uncategorized__", f"amount_{second}": "-4x5", f"date_{second}": "2026-09-03",
     })
     assert posted.status_code == 200
-    assert "Nothing was imported" in posted.text and "To fix 1" in posted.text
+    # The row that is right saves; the wrong one waits with what was typed in it (owner, 2026-12-23).
+    assert "1 posted" in posted.text and "To fix 1" in posted.text and 'value="-4x5"' in posted.text
+    assert c.reporting.account_balance(account_id, "2026-09-30") == 50000 - 1200
 
 
 def test_foreign_statement_keeps_native_amounts_and_values_both_frames_at_dated_fx(c, monkeypatch):

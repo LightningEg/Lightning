@@ -1092,6 +1092,11 @@ class ReportingService:
         """How many rows of the register are system value updates (revaluations)."""
         return self.q.statement_value_updates(account_id, self._day(date_from), self._day(date_to))
 
+    def entry_count(self, date_from: date | str, date_to: date | str) -> int:
+        """How many register rows there are in every account, starting balances apart: those are not transactions."""
+        start, end = self._day(date_from), self._day(date_to)
+        return self.q.statement_count(None, start, end, True) - self.q.statement_openings(None, start, end)
+
     def register_page(self, account_id: int | None, date_from: date | str, date_to: date | str,
                       page: int, page_size: int = 50) -> tuple[list[StatementRow], int, int]:
         """One page of ``register`` (newest first) without reading the rest: (rows, total rows, page).

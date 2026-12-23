@@ -409,6 +409,7 @@ html[dir="rtl"].phone .chevron.chevron-back:has(> path) { transform: none; }
 /* C09: the entry sheet. */
 .phone-sheet-title { margin: 0; font-size: 18px; }
 .phone-form { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.phone-form.reserve-create-form { align-items: stretch; }
 .phone-form .field { display: flex; flex-direction: column; gap: 6px; margin: 0; }
 .phone-form .field label { font-size: 13px; font-weight: 700; color: var(--c-ink); }
 .phone-form input, .phone-form select { width: 100%; min-height: 48px; border: 0; border-radius: 12px; background: var(--c-well); padding: 0 14px; }

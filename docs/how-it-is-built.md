@@ -114,7 +114,11 @@ sequenceDiagram
 
 ## 9. Deployment
 
+<<<<<<< HEAD
+CI: `.github/workflows/` — `pr-checks.yml` (Linux tests in two halves side by side, ruff, lint-imports; pinned hashed locks), `codeql.yml`, `android-app.yml`, `desktop-probe.yml`, `market-data.yml`, `journal-local-build.yml`, release publishing workflows. Pushes run Linux only; Windows/Android workflows are run by hand to save CI minutes (AGENTS.md §2).
+=======
 CI: `.github/workflows/` — `pr-checks.yml` (Linux tests in two halves side by side, ruff, lint-imports; pinned hashed locks), `codeql.yml`, `android-app.yml`, `desktop-probe.yml`, `market-data.yml`, `journal-local-build.yml`. Pushes to `main` run Linux only, to save CI minutes (AGENTS.md §2). `desktop-probe.yml` also builds the Windows and phone apps once a day if their files changed, on demand, and for a `vX.Y.Z` tag, which publishes the release.
+>>>>>>> origin/main
 
 ## 10. Security architecture (summary)
 

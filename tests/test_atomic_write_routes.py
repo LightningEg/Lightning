@@ -20,11 +20,13 @@ OTHER_BOUNDARIES = {
     "todo": {"visibility", "keep_the_pair"},  # Hiding a row and answering a pair are preferences; neither settles anything.
 }
 
-# Both upload endpoints finish reading the request before delegating to this synchronous
-# staging helper. Check the helper's boundary too, rather than exempting the write.
+# These endpoints finish reading the request before delegating to a synchronous helper.
+# Check the helper's boundary too, rather than exempting the write.
 DELEGATED_BOUNDARIES = {
     ("bank_imports", "upload"): "_prepare_upload",
     ("bank_imports", "choose_sheets"): "_prepare_upload",
+    ("bank_imports", "confirm"): "_save_ready",
+    ("bank_imports", "post_ready"): "_save_ready",
 }
 
 

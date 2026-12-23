@@ -2015,7 +2015,6 @@ SERVICES = {
     "Seen {n} month in a row": "اتشافت شهر ورا بعض",
     "Seen {n} months in a row": "اتشافت {n} شهور ورا بعض",
     "Make it a bill": "خليها فاتورة",
-    "{n} every month": "{n} كل شهر",
     "Add": "أضف",
     "recurring item": "بند متكرر",
     "Paid on payday": "بيتدفع يوم القبض",

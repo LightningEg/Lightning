@@ -162,7 +162,8 @@ async def portfolio(request: Request):
                          line_=kpis.line(" · ".join(filter(None, (
                              " ".join((translate(label("valued_by_you"), locale), fmt(parts.valued_by_you, 0))) if parts.valued_by_you else "",
                              six if spark.get("added") else "", since)))))
-    status = page_status.investments(investment_report.get("result"), bool(owned_rows), period.key, current)
+    status = page_status.investments(investment_report.get("result"), bool(owned_rows), period.key, current,
+                                     investment_report.get("missing", []))
     divisor = extras["lens"]["divisor"]   # the USD lens shows the allocation card and brokerage cash in dollars too
     lensed = lambda amount: owned.in_lens(amount, divisor)  # noqa: E731
     allocation = {"what_you_own": lensed(position.what_you_own), "after_sale": lensed(position.holdings_after_sale),

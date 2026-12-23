@@ -824,14 +824,13 @@ async def confirm(request: Request, account_id: int, batch_id: int):
         return _render_review(request, c, account_id, batch, rows, summary=c.bank_imports.summary(batch_id),
                               form=form, error="No row is ready yet. Answer one first.", status_code=400)
     try:
-        with settled_save(request, c):
-            count = c.bank_imports.confirm(batch_id, decisions)
+        count = _save_ready(request, c, batch_id, decisions)
     except LightningError as exc:
         batch, rows = c.bank_imports.preview(batch_id)
         _keep_typed(form, rows)
         return _render_review(request, c, account_id, batch, rows, summary=c.bank_imports.summary(batch_id),
                               form=form, error=exc.message, status_code=400)
-    if count.get("errors"):
+    if count.get("errors") and not count["saved"]:
         batch, review_rows = c.bank_imports.preview(batch_id)
         _keep_typed(form, review_rows)
         for row in review_rows:
@@ -842,6 +841,24 @@ async def confirm(request: Request, account_id: int, batch_id: int):
         return _render_review(request, c, account_id, batch, review_rows, summary=c.bank_imports.summary(batch_id),
                               form=form, msg=msg)
     return _posted_result(request, c, account_id, batch_id, count, form, view=str(form.get("view", "rows")))
+
+
+def _save_ready(request, c, batch_id: int, decisions: dict) -> dict:
+    """Save every row that can be saved. A row with a question of its own (a payee like a saved one) waits with its
+    reason instead of holding the others back (owner, 2026-12-23): the service saves all or nothing, so it is asked
+    again without the rows it refused."""
+    waiting = {int(row_id): decision | {"keeps_typed_balance": True} for row_id, decision in decisions.items()}
+    errors: dict[int, str] = {}
+    while True:
+        with settled_save(request, c):
+            count = c.bank_imports.confirm(batch_id, waiting)
+        refused = {int(row_id): why for row_id, why in count["errors"].items()}
+        errors |= refused
+        if not refused:
+            return count | {"errors": errors, "saved": True}
+        waiting = {row_id: decision for row_id, decision in waiting.items() if row_id not in errors}
+        if not waiting:
+            return count | {"errors": errors, "saved": False}
 
 
 def _posted_result(request, c, account_id: int, batch_id: int, count: dict, form, *, view="rows"):
@@ -861,6 +878,10 @@ def _posted_result(request, c, account_id: int, batch_id: int, count: dict, form
     remaining = sum(row["_status"] == "REVIEW" for row in result_rows)  # not money: counts
     if remaining:
         _keep_typed(form, result_rows)
+    if count.get("errors"):
+        view = "rows"  # where a row shows what it is waiting for
+        for row in result_rows:
+            row["_row_error"] = count["errors"].get(int(row["_import_row_id"]))
     settled = c.planning.settled_bill_names({row["_transaction_id"] for row in result_rows
                                            if row.get("_transaction_id")})
     if settled:
@@ -890,11 +911,10 @@ async def post_ready(request: Request, account_id: int, batch_id: int):
         if _ready_decision({}, row, decision, account_names):
             decisions[row["_import_row_id"]] = decision
     try:
-        with settled_save(request, c):
-            count = c.bank_imports.confirm(batch_id, decisions)
+        count = _save_ready(request, c, batch_id, decisions)
     except LightningError as exc:
         return redirect(f"/accounts/{account_id}/import/{batch_id}", exc.message)
-    if count.get("errors"):
+    if count.get("errors") and not count["saved"]:
         batch, review_rows = c.bank_imports.preview(batch_id)
         for row in review_rows:
             row["_row_error"] = count["errors"].get(int(row["_import_row_id"]))
