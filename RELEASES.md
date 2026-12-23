@@ -2,6 +2,119 @@
 
 What changed in each version, in plain words. Generated from `ai/changelog/` by `python tools/release_notes.py`; do not edit by hand. The full detail for each version is in the same folder.
 
+## 3.0.0 · 2026-12-23
+
+**Capture**
+
+- Importing an older statement no longer changes the balance you typed for today, ready rows save even when one row has a question, and a deleted payment always comes back with Undo.
+- Importing reads 12,5 as twelve and a half instead of 125, keeps rows whose names hold quotes or apostrophes in their own columns, and accepts files you opened and saved in Excel.
+- You can edit an entry in place in the register even when its category was archived or is one Lightning files itself.
+- The Excel import template works again when one of your category names holds a hidden character.
+- On the phone, From SMS has a new row, "Something missing?": see the messages that were skipped and why, open one that is already saved, add one by hand, and check which banks Lightning reads. Messages with a code or password are never kept.
+- See what you paid and got back by category without matching every refund to a purchase.
+- Lightning now handles repeated transfers, split purchases and recurring income more carefully and opens the specific payment or claim you want to review.
+- Speak an expense into the microphone beside the amount, review its details and save it with the new Nile at dusk keypad.
+- Saying "بمية وعشرين" now records 120 instead of 20, and a new profile is offered food and transport first, with the right category for shops like Talabat and Carrefour.
+- Saving a bank message from before you set up an account no longer changes the balance you typed, and a phone with no account yet now shows you how to add one.
+- Bank SMS payments that end with "never share your OTP", or from a shop named by its website, are read again.
+- The microphone now offers to download Arabic when it is missing, shows one line with what to say, and understands more amounts, like ميت جنيه and تلات تلاف.
+- From SMS on the phone is now one short list of payments to check: tap one, pick its category, and Save, next opens the following one. Pasting messages, saving by itself and the history moved behind the ⋯ button.
+- The Add screen shows when a microphone tap needs another try and keeps the amount you typed.
+
+**Plan**
+
+- A trip you paid from savings or kept outside the plan no longer pushes the month's spending below zero when someone pays you back for it.
+- Editing or paying a bill in Kuwaiti dinars no longer cuts its amount to two decimals.
+- Moving a bill's or a loan's day keeps the months you already paid as paid, and changing an expense's category, date, note or split no longer unlinks it from its bill or its savings.
+- Moving money between two budget categories for good no longer adds a one-month top-up to every later month.
+- What if? no longer adds a salary that is already late a second time, which made every later month look richer.
+- The payday proposal now offers the same emergency fund top-up Cash planning asks for, even when you set the fund up before your first month.
+- Putting a category outside the budget now takes its limit out of Planned too, and brings it back when you put the category back.
+- Your own part of a purchase shared with work or a goal stays in the month's plan, and a bill moved months ahead is due again.
+- Due before payday now includes bills that are late or due today, so it matches the list under it.
+- On the phone each goal is one row; tap it to add money, say you paid it, change it or delete it. Your payday plan is one list with one button, Share it out.
+- A bill you pay from dollars, broker cash or an account you set apart no longer lowers Safe to spend.
+- On the phone, a yearly bill shows what you will really pay, with its monthly share beside it.
+- Due before payday now shows the same amount on Bills, Home, Plan and the payday plan, and it counts your gam'eya instalments.
+
+**Understand**
+
+- A subcategory you keep outside the budget no longer raises its parent's average limit, and the phone's Where it went chart counts a subcategory with its own limit only once.
+- Lowering or voiding money back you had linked now updates the reserve that paid, the claim and the list of what came back.
+- Spent on the Spending page and Home no longer counts what work pays you back for, and a day in the Spending calendar lists the money back its figure counts.
+- Spending for all time opens about five times faster when you have years of entries, and Home and the phone's pages are quicker too.
+- Catch up lists every late bill: tick the ones you paid and save them together, with one Undo for all of them.
+- On the PC, money in lists the expenses it can pay back, to tick, and Reimbursements now starts with money that is not linked yet.
+- Money you get back later, from work, a friend or a shop, now comes off the month you spent it once you link it, so your spending no longer jumps around. On the phone, choose the same category under Income and tick what it pays back; the Reimbursements page is simpler too.
+- On the phone, a small "!" beside Net worth and In your accounts names any account not counted because a rate is missing, and a small "?" on Home explains an account that also holds money for others.
+- Spending now has a Calendar tab that shows each day's payments, Compare uses the same month picker as Spending, and Back from a category returns you to the same month and scroll position.
+
+**Own**
+
+- When a certificate's rate changes, payouts you had already matched follow the new rate, so To do stops asking for the old difference.
+- Deleting a certificate removes it from your certificates instead of showing it as redeemed.
+- A flat, house or land shows as Real estate with its own colour in your portfolio.
+- On Prices, tap the date chip to see or enter prices for another day.
+- Investment pages are simpler: a holding shows its value and gain since purchase first, Prices has one field per investment, and the Planner and Targets count the same investments.
+
+**Protect**
+
+- A PDF statement made to use up the memory is stopped earlier when you import it.
+- Undo now works right after you add an account with money in it, and a loan paid in full no longer shows a leftover instalment after an early payment with an earlier date.
+- Money someone owed you for something a goal or your emergency fund paid now goes back to it, as a refund does.
+- A date typed with the wrong year or an impossible amount is now refused with a clear message, instead of saving and breaking a page.
+
+**Everywhere**
+
+- A new start page lists your profiles and lets you move each one between phone and PC, or remove it with 30 days to put it back.
+- Your phone and PC now keep looking for each other while the page is open, so you type two digits instead of an address.
+- In Arabic, a note you typed is never half translated any more, and the messages, chart labels and lines that were still in English now read in Arabic. In both languages a payment shows its category and account by name, never a stored code, and a few confusing words are plain ones.
+- On the phone, adding a bill, a loan, gold or a certificate asks only for what it needs. Everything else is one tap away under More options, and anything you already filled in stays in view. Choosing from a list inside a sheet no longer closes the sheet without choosing.
+
+**Feel**
+
+- The first time you open Lightning, a short trip down the Nile shows how it works and why your numbers are safe, then asks one thing at a time. Skip it whenever you like.
+- Clearer screens on the PC and the phone: a certificate's page lists your certificates, Home says what is set aside, import leads with the rows that need you, and nothing runs off a narrow window.
+- Choosing your bank no longer changes the type of account you picked, and the Add a goal form lines up on the phone.
+- Spending, Budget, Home, Money and Reserves open faster, above all with several years of records.
+- Every screen is tidier: headings no longer sit on a card's edge, cards never touch, buttons fit their words, bars you compare share one length, and spending is always rose.
+- If Lightning cannot start on your phone, it says so plainly and offers Try again.
+- The free theme is now called Original.
+- When something can't be saved, Lightning now says why in plain words, in English and Arabic.
+- Saving an expense works on the first tap, Top up opens the page that tops up, and finishing something from To do brings you back to To do.
+- Everything that needs you is now in one list, To do, with the same count on every screen, on the phone and the PC. Go through it one by one, hide what you do not need and bring it back later. Reminders are now switched on in Settings.
+- The Christmas theme now hangs its garland across the top of every page, ties its bow clear of the headings, and puts a star and lights on the Nile scene.
+- On dark themes, the opened Bills due, Reserves and Kept apart rows on the Overview can be read again.
+- Adding a rule on the phone now asks two things, who and which category; the rest is under More options.
+- On the phone, checking an imported statement is one short card per row: who it was and its category, with the other fields one tap further.
+- Currencies, exchange rates, Ask an AI, Export, Zakat, Bought in instalments, Devices and Profile settings on the phone now say what they do, with icons, described choices and fewer open forms.
+- Compare scenarios is now What if?, and Change ownership on the phone is now Whose money is it?
+- A form that is refused on the phone says why once, not twice.
+- On the phone, choosing a day in the calendar inside a sheet now fills the date instead of closing the sheet.
+- On the phone, a payment, a property, Adjust balance, Import statement, and the Budget and Zakat settings are clearer, and Financial assets and Forecast inputs are now called Investment list and Forecast gaps.
+- Bills keep working after you archive their category, a hidden investment you still hold can be priced and sold, and lists offer only accounts and investments that can be saved.
+- Saving an old entry, bill or certificate without changes no longer drops its category or its type, and adding a certificate or a first transaction on a new phone opens the right form.
+- Plain pages such as From SMS, Payees, Add gold, Reimbursements and the emergency fund now show icons, clearer names and one obvious next step.
+- Choosing how much Lightning saves from bank messages is now three described choices, saved as you tap.
+- Investments and account pages are shorter, a dollar account with no rate shows its dollars instead of 0, and forms open when you press their button.
+- On the phone, a page with four tools in its top bar (Investments) now shows its full title on one line.
+- A budget or bill sheet opened by its own link now has a title and a Back button, and the phone transaction page names its category without the group.
+- Spending and Investments headers now show a landscape of Cairo and the pyramids of Giza, in your theme's colours.
+- On the phone, the savings-rate line marks its latest and lowest months, and money held for others shows as a tidy row you can tap.
+- Empty lists show a tidy card with one way to start, and "Nothing is due" shows as a green tick line.
+- Plan and Budget pages show fewer grey notes: explanations sit behind a ? tip, and empty spots say what to do next.
+- A holding's Planning sheet explains Risk level and Horizon in small ? tips, and its gains read as a short list.
+- A circle's page shows what is due and your payout as clear rows, with explanations behind ? tips.
+- Reserves, Currencies and Change ownership show their explanations behind ? tips and a clear card when no account uses another currency.
+- Empty Recurring, Loans, Coming up, Rules, Import and Compare pages show a clear card saying what to add.
+- Settings pages and Payees keep explanations behind ? tips, and an empty Payees list or a finished import shows a clear card or tick line.
+- A finished list shows a green tick line, and a gold account's money held for others is a row you can tap.
+- On the phone, every page now shows its name and a way back at the top, forms no longer show unrelated tabs, and amounts start without .00.
+
+**Reach**
+
+- Settings opens at once in the Google Play version, a theme you bought unlocks without opening Settings, and a refunded purchase no longer keeps Settings from opening. Your name shows with its spaces, the import template downloads from any profile, and a second tap while setup is busy does no harm.
+
 ## 2.5.0 · 2026-12-13
 
 **Capture**

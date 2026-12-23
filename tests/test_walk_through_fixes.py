@@ -123,6 +123,7 @@ def test_saving_without_a_budget_only_says_saved(day_one):
 
 @pytest.fixture
 def screens(day_one):
+    chromium = require_chromium()  # first: a machine without Playwright skips here, and CI's browser job fails
     from playwright.sync_api import sync_playwright
     servers = []
 
@@ -138,7 +139,7 @@ def screens(day_one):
         return f"http://127.0.0.1:{port}"
 
     with sync_playwright() as p:
-        browser = p.chromium.launch(executable_path=require_chromium(), args=["--no-sandbox"])
+        browser = p.chromium.launch(executable_path=chromium, args=["--no-sandbox"])
 
         def page(phone=False):
             size = {"width": 390, "height": 844} if phone else {"width": 1366, "height": 850}

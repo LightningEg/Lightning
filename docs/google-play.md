@@ -21,7 +21,7 @@ no alternative method". Owner, 2026-12-11: fix it and resubmit with the crash fi
 | What is read | With permission, the phone queries supported financial sender IDs and short codes only. The main import starts with 30 days and checks again on Home, Catch up and From SMS. The sender list is in `lightning/sms_imports.py`. The importer filters authentication messages and promotions before review and sync. |
 | Where it goes | Financial messages are processed in the encrypted local profile. If the user pairs a PC, financial message text can sync to it over an encrypted connection. |
 | When it is asked | After the disclosure, when the user taps **Allow reading SMS** in setup or From SMS. |
-| Instructions for the reviewer | Open Lightning › *Create a profile* (any name and password). Setup's last step, *Make this phone quick*, offers **Allow reading SMS**; if setup is skipped, the welcome page's **Read your bank SMS** opens From SMS (so does long-pressing the app icon › Bank SMS). The disclosure is the first thing shown; tap **Allow reading SMS**, then Allow. Messages from a bank's name or short code then appear in the *to check* list; the reviewer's phone may have none, which is why the video shows real ones. |
+| Instructions for the reviewer | Open Lightning › *Create a profile* (any name and password). Setup's last step, *Let your phone do the work*: tap **Bank messages**, read what is read and why, then **Allow reading SMS**; if setup is skipped, the welcome page's **Read your bank SMS** opens From SMS (so does long-pressing the app icon › Bank SMS). The disclosure is the first thing shown; tap **Allow reading SMS**, then Allow. Messages from a bank's name or short code then appear in the *to check* list; the reviewer's phone may have none, which is why the video shows real ones. |
 
 The disclosure on screen (English; Arabic in `lightning/ui/i18n*`):
 
@@ -35,7 +35,7 @@ the bank's name and the message's shape readable. Upload unlisted to YouTube and
 pasting it in the Console. No narration needed; a caption per step helps.
 
 1. **The inbox first (5 s).** Open the SMS app: a CIB or NBE payment message is there (amounts blurred).
-2. **Into Lightning.** Open Lightning, create a profile and go through setup to *Make this phone quick*. Pause on
+2. **Into Lightning.** Open Lightning, create a profile and go through setup to *Let your phone do the work* and tap **Bank messages**. Pause on
    the disclosure (3 s): what is read and why comes before any system question.
 3. **Allow.** Tap **Allow reading SMS**; Android's own question appears; tap Allow.
 4. **The feature working.** Finish setup, then open From SMS (long-press the app icon › Bank SMS, or Money ›

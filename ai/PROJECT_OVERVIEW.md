@@ -1,6 +1,6 @@
 # Lightning — Project Overview
 
-**App 2.5.0 (2026-12-13).** Each decision below carries its own date; what each version changed is in [RELEASES.md](../RELEASES.md).
+**App 3.0.0 (2026-12-23).** Each decision below carries its own date; what each version changed is in [RELEASES.md](../RELEASES.md).
 
 What Lightning is, who it is for, and where it goes. What each screen must answer: [Users' main questions](../issues/3-polish-and-arabic/r14-users-main-questions/report.md). Technical contracts: [Architecture](ARCHITECTURE.md). Look: [guideline](../guideline/). Terms and figures: [Glossary](GLOSSARY.md). Shipped changes: [RELEASES.md](../RELEASES.md) (people) and [ai/changelog/](changelog/) (detail). Hand-off between AIs: [NOW.md](../NOW.md). The plan and open items: [issues/](../issues/INDEX.md).
 
