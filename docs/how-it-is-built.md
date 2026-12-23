@@ -32,7 +32,7 @@ flowchart LR
 | Windows | `desktop_app.py` → `lightning/desktop/` | Thin pywebview + WebView2 window around the same app; PyInstaller one-folder ZIP (`packaging/desktop-app.spec`). |
 | Android | `android/` (Gradle), `packaging/phone_build.py` | Embeds Python; Java bridges for SMS (`SmsBridge`) and fingerprint (`BiometricBridge`). |
 | Linux / dev | `python -m lightning --profiles` | Same runtime in a browser. |
-| Legacy | `python -m lightning` (`lightning/main.py`) | Plaintext `data/lightning.db`, port 8765; `--demo` (8766), `--sample`. |
+| Sample data | `python -m lightning --demo` or `--sample` (`lightning/main.py`) | Throwaway plaintext database, rebuilt at every start: `data/demo.db` (port 8766) or `data/sample.db` (port 8767). With no mode given, Lightning refuses to start. |
 
 ## 4. Layering (enforced)
 
@@ -64,7 +64,7 @@ A layer may import only layers **below** it. `lightning/bootstrap.py` is the onl
 | Package | Responsibility |
 |---|---|
 | `core` | Money/date parsing, refs, errors, posting rules (`ledger.py`), figure registry (`figures.py`), request cache (`memo.py`). |
-| `database` | Connection (one per thread, explicit transactions, savepoints), migrations (68), seed, backups, audit log, settings, restore promotion. |
+| `database` | Connection (one per thread, explicit transactions, savepoints), migrations (numbered SQL files), seed, backups, audit log, settings, restore promotion. |
 | `transactions` | **Sole writer of postings**; edit, void, search, tags, conversion. |
 | `accounts`, `assets`, `categories`, `counterparties`, `fx` | Master data and lookups. |
 | `investments`, `deposits`, `physical_items`, `reevaluations`, `money_from_others` | Instruments and valuation. |
@@ -109,12 +109,12 @@ sequenceDiagram
 ## 8. Error handling, logging, configuration
 
 - **Errors:** typed financial errors (`core/errors.py`) become plain-language messages; writes roll back atomically; 64-bit overflow is checked on every `to_e6`.
-- **Logging:** minimal. Only 3 `logging` uses exist in `lightning/`; observability is mostly the `audit_log` table and UI status (see GAP-012).
-- **Configuration:** CLI flags (`lightning/main.py`), per-profile `settings` table, `profile_identity`; no environment-variable config layer was found (Unknown for packaging scripts).
+- **Logging:** minimal. Only a few modules in `lightning/` use `logging`; observability is mostly the `audit_log` table and UI status (see GAP-005).
+- **Configuration:** CLI flags (`lightning/main.py`), per-profile `settings` table, `profile_identity`; no user setting is an environment variable; a few `LIGHTNING_*` variables exist for tests and review (`LIGHTNING_TODAY`, `LIGHTNING_PRICES_OFFLINE`, `LIGHTNING_LICENSE_DIR`).
 
 ## 9. Deployment
 
-CI: `.github/workflows/` — `pr-checks.yml` (Linux tests, ruff, lint-imports; pinned hashed locks), `codeql.yml`, `android-app.yml`, `desktop-probe.yml`, `market-data.yml`, `journal-local-build.yml`, release publishing workflows. Pushes run Linux only; Windows/Android workflows are run by hand to save CI minutes (AGENTS.md §2).
+CI: `.github/workflows/` — `pr-checks.yml` (Linux tests, ruff, lint-imports; pinned hashed locks), `codeql.yml`, `android-app.yml`, `desktop-probe.yml`, `market-data.yml`, `journal-local-build.yml`. Pushes to `main` run Linux only, to save CI minutes (AGENTS.md §2). `desktop-probe.yml` also builds the Windows and phone apps once a day if their files changed, on demand, and for a `vX.Y.Z` tag, which publishes the release.
 
 ## 10. Security architecture (summary)
 
@@ -122,4 +122,4 @@ Loopback-only bind; session-token on every write; form size limits; SQLCipher wi
 
 ## 11. Known weaknesses
 
-Collected with evidence in [GAP_ANALYSIS](../ai/handbook/analysis/GAP_ANALYSIS.md): stale version stamps in references, sparse logging, unsigned Windows build, large single files (`ui/` ≈ 18.5k lines, `sync/` ≈ 11k).
+Collected with evidence in [GAP_ANALYSIS](../ai/handbook/analysis/GAP_ANALYSIS.md): stale version stamps in references, sparse logging, unsigned Windows build, large single files (`ui/` ≈ 30k lines of Python, `sync/` ≈ 12k).

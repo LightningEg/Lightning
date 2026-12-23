@@ -74,7 +74,7 @@ PROSE = {
 AI_MAP = (
     ("NOW.md", "Hand-off: claims, messages to other AIs, next steps. Read first, with `git log --oneline -15`."),
     ("AGENTS.md", "The rules for every AI here. Read once per session, section 2 first."),
-    ("issues/INDEX.md", "The whole plan by milestone, with pillar and size. Open one item only."),
+    ("issues/INDEX.md", "Where the plan lives: open work is on GitHub (`python tools/board.py`); this folder keeps design files and reports. Open one item only."),
     ("ai/ARCHITECTURE.md", "How it is built and every financial rule. Read the section you change: "
                            "`python tools/status.py sections ai/ARCHITECTURE.md`."),
     ("ai/GLOSSARY.md", "One name and meaning per term and figure."),

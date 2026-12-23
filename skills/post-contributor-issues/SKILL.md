@@ -10,7 +10,7 @@ Tool-neutral. Posting is public, and a `coins:<n>` label also publishes the issu
 ## Is it ready? (all must be yes)
 
 1. Understood: status `ready` (not `new`, `blocked` or `building`).
-2. Unclaimed: not in `NOW.md` Claimed, not under a person's `/take`, and not inside code another AI is changing.
+2. Unclaimed: no open pull request says `Closes #n` for it (`python tools/board.py`), not under a person's `/take`, and not inside code another AI is changing.
 3. Self-contained: one pull request proves it, with a done-when a reviewer can run or read.
 4. No owner action: not an owner task, no key, deploy, account or decision needed first.
 5. No hidden dependency: if it needs another step, the text says `Needs <step> merged first` (the tool holds it) or only the first step of a chain is posted.

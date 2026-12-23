@@ -49,7 +49,7 @@ Every element, where it appears, and what each layer may be. `slots.json` is the
 
 | Element | Covers (PC · phone) | Paint | Material | Motion |
 |---|---|---|---|---|
-| `palette` | Every colour. The money colours stay the app's own | 14 hex colours | | |
+| `palette` | Every colour. The money colours stay the app's own | 15 hex colours | | |
 | `brand` | The two-leaf mark | | `logoVariant` | |
 | `ground` | The page behind everything | (palette `background`) | `texture`, `textureStrength`, `artwork`, `vignette` | `ambient`, `equip` |
 | `header` | Top bar · app bar | `surface`, `seam` | `finish` (a frieze is a finish) | `thread` |
