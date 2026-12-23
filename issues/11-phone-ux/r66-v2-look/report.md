@@ -146,3 +146,21 @@ Activity, Spending, The month, Plan, Set aside, Money, What you owe, Investments
   switch stands on every holding, in the broker's tabs and inside *How it adds up*. The dirham rate in it is an example.
 - **Not in it:** Arabic, themes other than the original, and counting only a part of a holding as cash, which the app has
   today and keeps. The broker's tabs extend the 2026-10-16 decision (a tab per currency pocket) to markets and Clouds.
+
+### The owner's five points (2026-12-23)
+
+The owner looked at the full mockup and did not approve the look. The same mockup file was redrawn; its *Guide* tab opens
+with each point, before and after.
+
+| The owner said | Now |
+|---|---|
+| The header is a block of text: where should my eye go? | One figure in a cartouche, a label above it and one small tag under it. The sentences are gone from every scene page. |
+| Latest is text on the background, not styled | Every list has a card made for its job: a receipt for payments, a wallet for accounts, stone for holdings, a river for what is coming. A small picture for each kind of money replaces the pale line icons. |
+| No more than three items in a section on a main page | Three, then *Other* with its total, which opens the full page. New full pages: *All categories*, *What's coming*, *Everything you hold*. |
+| The month's river is awkward | A train through the wheat: the whole train is what came in, the pink coach what was spent, the green one what was kept, on one scale. |
+| The mirrored chart is not good for comparing | Two bars from one starting line, the gap marked, then the three categories that changed most. |
+
+Also fixed: the title bar turned solid too late, so the header's text slid under it while scrolling. A category that is
+over its limit now shows a dry Nilometer. Settings keep three groups and *Other*. Checked with scripts at 390 and 360
+wide and on the PC at 1440 and 1100: nothing cut off or overlapping, no section of a main page above three items, and 29
+click-through steps with the same figures as before. Still a drawing with sample figures; nothing in the app changed.

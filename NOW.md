@@ -13,7 +13,7 @@ None.
 
 ## Next
 
-- **V2 look (12-23):** the clickable mockup of the whole app (phone, PC, night, guide) waits for the owner's approval of the look. Build nothing yet. **Read:** `issues/11-phone-ux/r66-v2-look/report.md` › The full mockup.
+- **V2 look (12-23):** the clickable mockup of the whole app (phone, PC, night, guide) was redrawn on the owner's five points and waits for their approval. Build nothing yet. **Read:** `issues/11-phone-ux/r66-v2-look/report.md` › The owner's five points.
 
 - **Plan cut (owner, 11-11):** 29 parked, 3H and 9A dropped; findings go to `issues/INBOX.md`. **Read:** AGENTS §3.
 
