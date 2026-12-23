@@ -2469,7 +2469,7 @@ DEVICES.update({
     "{a} was not found. Open Lightning on it, on the same Wi-Fi. On a PC, also choose From another device there. {b} stays here.": "ما لقيناش {a}. افتح Lightning عليه، على نفس الواي فاي. ولو كمبيوتر، اختار عليه كمان «من جهاز تاني». {b} لسه هنا.",
     "{a} asks for its two digits this time. On it, choose From another device.": "{a} طالب الرقمين المرة دي. اختار عليه «من جهاز تاني».",
     "{a} is still taking in your last changes. Open the profile there once, then try again.": "{a} لسه بياخد آخر تعديلاتك. افتح الملف هناك مرة، وبعدها جرّب تاني.",
-    "Update Lightning on {a}, then move the profile.": "حدّث Lightning على {a}، وبعدها انقل الملف.",
+    "Update Lightning on {a}, then move the profile.": "حدّث التطبيق على {a}، وبعدها انقل الملف.",
     "The other device has a newer Lightning. Update Lightning on this device first, then move the profile.": "الجهاز التاني عليه Lightning أحدث. حدّث Lightning على الجهاز ده الأول، وبعدها انقل الملف.",
     "This profile is open in another Lightning window. Close it there first.": "الملف ده مفتوح في نافذة Lightning تانية. اقفله هناك الأول.",
     "Another program is using this profile's files. Close it, or wait a minute, and try again.": "فيه برنامج تاني بيستخدم ملفات الملف ده. اقفله أو استنى دقيقة، وجرّب تاني.",
