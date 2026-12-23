@@ -15,7 +15,7 @@
 
 ## Repository map
 
-`lightning/` app · `tests/` (271 files, ≈2,170 test functions) · `docs/` · `guideline/` brand (mirrored to the website repo) · `issues/` the plan · `reports/` audits · `feedback/` · `skills/` repeatable procedures · `android/`, `packaging/`, `cloudflare/journal/` delivery · `tools/` maintenance scripts · `theme-kit/` themes · `NOW.md` hand-off.
+`lightning/` app · `tests/` (271 files, ≈2,170 test functions) · `docs/` · `guideline/` brand (mirrored to the website repo) · `issues/` design files and audits (`issues/REPORTS.md`) · `feedback/` · `skills/` repeatable procedures · `android/`, `packaging/`, `cloudflare/journal/` delivery · `tools/` maintenance scripts · `theme-kit/` themes · `NOW.md` hand-off.
 
 ## Patterns
 

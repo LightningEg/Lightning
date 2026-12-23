@@ -7,7 +7,7 @@ detail. Everything is sorted by the same nine pillars, so a thing is found in th
 
 | Read | To learn |
 |---|---|
-| [Where Lightning stands](STATUS.md) | What is being built, what waits for the owner, how each pillar is doing |
+| [Where Lightning stands](STATUS.md) | Where to see what is open: launch, after launch, someday, and the launch checklist |
 | [Product](product.md) | What Lightning is, for whom, and what it will and will not do |
 | [How it is built](how-it-is-built.md) | The pieces and how they fit, in plain words |
 | [Journeys](journeys.md) | A real month, step by step |
@@ -18,7 +18,7 @@ detail. Everything is sorted by the same nine pillars, so a thing is found in th
 
 ## The nine pillars
 
-Every plan item, report and page belongs to one. Each page lists its open work.
+Every plan item, report and page belongs to one. Each page links to its open work on GitHub.
 
 | Pillar | Is about |
 |---|---|
@@ -38,7 +38,7 @@ One fact lives in one file; the rest link to it.
 
 | Kind | Home |
 |---|---|
-| The plan: bugs, polish, features, owner tasks | [issues/INDEX.md](../issues/INDEX.md) (codes like `BV-3C`; pillar and size on each item) |
+| The plan: bugs, polish, features, owner tasks | [GitHub issues](https://github.com/LightningEg/Lightning/issues); each item's design file is in [issues/](../issues/INDEX.md) (codes like `BV-3C`) |
 | Dated audits and reviews | [Reports](../issues/REPORTS.md), filed beside their items in `issues/` |
 | What users told us, sanitized | [feedback/](../feedback/README.md) |
 | The brand rules | [guideline/](../guideline/README.md) |

@@ -1,7 +1,6 @@
-"""Check documentation links and catalogues. Run from either repository root.
+"""Check documentation links and catalogues. Run from the repository root.
 
     python tools/docs_check.py
-    python tools/docs_check.py --peer ../Lightning_website
     python tools/docs_check.py next-report     # the next free report code, e.g. r25
 
 Only public source documents are read; no network calls or private data access.
@@ -76,21 +75,6 @@ def check(root: Path) -> list[str]:
     return errors
 
 
-def mirrors(root: Path, peer: Path) -> list[str]:
-    errors = []
-    def files(base):
-        return {p.name: p for p in (base / "guideline").iterdir() if p.suffix in (".md", ".html")}
-    if not (peer / "guideline").is_dir():
-        return [f"{peer}: missing guideline directory"]
-    own, other = files(root), files(peer)
-    for name in sorted(own.keys() | other.keys()):
-        if name not in own or name not in other:
-            errors.append(f"guideline/{name}: missing from one repository")
-        elif own[name].read_bytes().replace(b"\r\n", b"\n") != other[name].read_bytes().replace(b"\r\n", b"\n"):
-            errors.append(f"guideline/{name}: differs between repositories")
-    return errors
-
-
 def next_report_code(root: Path) -> str:
     """The next free report code: one more than the highest r-code in reports/ and ai/archive/reports/."""
     folders = [d for pic in (root / "issues").glob("*/") if pic.is_dir() for d in pic.iterdir()]
@@ -106,12 +90,8 @@ def main():
     if sys.argv[1:] == ["next-report"]:
         print(next_report_code(ROOT))
         return 0
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--peer", type=Path, help="also require all guideline Markdown/HTML files to match")
-    args = parser.parse_args()
+    argparse.ArgumentParser(description=__doc__).parse_args()
     errors = check(ROOT)
-    if args.peer:
-        errors.extend(mirrors(ROOT, args.peer.resolve()))
     print("\n".join(errors) if errors else "Documentation links and catalogues pass.")
     return bool(errors)
 

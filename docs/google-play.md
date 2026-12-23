@@ -98,7 +98,7 @@ pasting it in the Console. No narration needed; a caption per step helps.
 
 | Permission | Why |
 |---|---|
-| `POST_NOTIFICATIONS` | Reminders the person turned on, and the foreground service's notification. Asked when reminders are turned on, never at first start. |
+| `POST_NOTIFICATIONS` | Reminders the person turned on, and the foreground service's notification. Asked once, the first time a reminder is turned on, a pairing is open or the ledger is lent; never at first start. |
 | `RECORD_AUDIO` | Requested when the person taps Speak expense. On supported phones Android recognizes speech on the device. Lightning receives the text to fill an editable draft. |
 | `USE_BIOMETRIC` | Optional fingerprint unlock (Settings › This phone). |
 | `com.android.vending.BILLING` | Theme purchases (Play build only). |
@@ -107,8 +107,8 @@ pasting it in the Console. No narration needed; a caption per step helps.
 ## Store listing
 
 Graphics: `python tools/play_listing.py OUT` makes the eight phone slides (1080 x 1920) and the feature graphic (1024 x 500)
-in English and Arabic from Mohab's year, and the 512 px icon (a full square; Play rounds it). Retake them after IV-11E and
-IV-11D change the phone screens. Bank SMS leads: the first slide, the feature graphic's line, the short
+in English and Arabic from Mohab's year, and the 512 px icon (a full square; Play rounds it). Retake them whenever a
+phone screen they show changes. Bank SMS leads: the first slide, the feature graphic's line, the short
 description and the full description's first section (IV-11AF), as Play wants the permission's feature promoted.
 Play's metadata policy: no "free", "best" or other promotional words in the title, icon,
 short description or graphics; "free" is said once, in the full description.
@@ -127,7 +127,7 @@ short description or graphics; "free" is said once, in the full description.
 Lightning is a personal finance app for salaried people in Egypt. Every account, dollar, certificate and gram of gold, in one place, on your phone. Allow it to read the SMS your banks send, and every card payment, transfer and salary becomes a transaction to check: no typing. No account to create, no ads and no server holding your money data.
 
 YOUR BANK SMS, READ FOR YOU
-• Bank SMS: allow it and Lightning reads the messages your banks send (CIB, NBE and others) and turns each payment, transfer and salary into a transaction you check before it is saved. It reads only senders with a name or short code, never people's numbers, and the messages stay on your own devices (this phone, and a PC you pair with it), never sent to us or anyone else.
+• Bank SMS: allow it and Lightning reads the messages your banks send (CIB, NBE and others) and turns each payment, transfer and salary into a transaction. The ones it is sure about save by themselves and can be undone; you check the rest. It reads only senders with a name or short code, never people's numbers, and the messages stay on your own devices (this phone, and a PC you pair with it), never sent to us or anyone else.
 • Import bank statement files, or add a transaction in a few taps.
 • Categories and payees are learned once, then suggested.
 
@@ -162,7 +162,7 @@ Questions or ideas: hello@lightningeg.com
 لايتنينج تطبيق لإدارة فلوسك، معمول للموظفين في مصر. كل حساب ودولار وشهادة وجرام دهب في مكان واحد، على موبايلك. اسمحله يقرا رسائل البنك، وكل دفعة بالكارت وتحويل ومرتب يبقى حركة تراجعها، من غير ما تكتب حاجة. من غير حساب تعمله، ومن غير إعلانات، ومفيش سيرفر شايل بيانات فلوسك.
 
 رسائل البنك، بتتقري لوحدها
-• رسائل البنك: لو سمحت، لايتنينج بيقرا الرسائل اللي بنوكك بتبعتها (CIB وNBE وغيرهم) ويحوّل كل دفعة وتحويل ومرتب لحركة تراجعها قبل ما تتحفظ. بيقرا بس الرسائل اللي جاية من اسم أو رقم مختصر، عمره ما بيقرا رسائل الناس، والرسائل بتفضل على أجهزتك إنت (الموبايل ده، وكمبيوتر تربطه بيه)، وعمرها ما بتتبعت لينا ولا لأي حد.
+• رسائل البنك: لو سمحت، لايتنينج بيقرا الرسائل اللي بنوكك بتبعتها (CIB وNBE وغيرهم) ويحوّل كل دفعة وتحويل ومرتب لحركة: اللي متأكد منه بيتحفظ لوحده وتقدر ترجع فيه، والباقي تراجعه إنت. بيقرا بس الرسائل اللي جاية من اسم أو رقم مختصر، عمره ما بيقرا رسائل الناس، والرسائل بتفضل على أجهزتك إنت (الموبايل ده، وكمبيوتر تربطه بيه)، وعمرها ما بتتبعت لينا ولا لأي حد.
 • استورد ملفات كشف الحساب من البنك، أو ضيف حركة في كام لمسة.
 • الفئات والأسماء بيتعلمها مرة واحدة، وبعد كده بيقترحها.
 

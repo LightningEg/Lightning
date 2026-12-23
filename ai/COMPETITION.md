@@ -51,7 +51,7 @@ Prices and features as of 2026-10-04 (Egyptian apps, Google Play) and 2026-10-05
 | **Moneydance** | Windows, Mac, Linux | 49.99 once | Local, encrypted | Manual, downloads | Stocks, bonds, CDs, funds, cost basis |
 | **GnuCash** | Windows, Mac, Linux | Free (GPL) | Local file | Manual, import | Deep accounting: lots, gains, ROI/CAGR |
 | **Firefly III, Lunch Money** | Self-host; web | Free; subscription | Your server; cloud | Manual; import, some sync | Accounts only; basic |
-| **Lightning** | Windows; Android beta (phone holds the ledger, PC borrows it); English and Arabic | Free indefinitely; optional cosmetic themes as support, shop in development | Your devices, encrypted, no server | Manual, CSV, bank SMS (Android beta); PDF/Excel statements remain planned; no bank link | Gold, EGX and US shares, funds, certificates, loans, foreign cash with FX gains |
+| **Lightning** | Windows; Android beta (phone holds the ledger, PC borrows it); English and Arabic | Free indefinitely; optional cosmetic themes as support, shop in development | Your devices, encrypted, no server | Manual, CSV, Excel and text-PDF statements, bank SMS and voice (Android); no bank link | Gold, EGX and US shares, funds, certificates, loans, foreign cash with FX gains |
 
 ## What users love and hate
 
@@ -68,7 +68,7 @@ Evidence: Google Play reviews (Egypt, English and Arabic, 2026-10-04) plus revie
 | An Egyptian maker who answers ("suggestions added right away") | Say, Qershnat, Masarifi | A visible changelog and a human reply are marketing too |
 | Arabic that works: dialects, zakat, Arabic categories | Say, Masarifi, Masrofi | Arabic and right-to-left shipped in v1.1; zakat open |
 | Couples and household sharing | Monarch, Qershnat | Missing |
-| Zakat and gam'eya built in | Masroofy, Qershnat | Not built; owner question |
+| Zakat and gam'eya built in | Masroofy, Qershnat | Have both |
 
 | Users hate | Said about | Lesson |
 |---|---|---|
@@ -138,10 +138,10 @@ Checked against the code, Overview and changelog 2026-10-15 (v1.1: Arabic and ri
 - Mohab's test: a full year through the screens. One calm, strict brand look.
 
 **Loses (be honest, plan around it):**
-- Capture: no voice; bank SMS only on Android beta; no automatic bank feed (every app with sync wins the first week).
+- Capture: voice (one expense at a time) and bank SMS on Android only; no automatic bank feed (every app with sync wins the first week).
 - Windows only for PC; most Egyptians budget on a phone.
-- No household sharing, receipts or reminders.
-- Securities depth: no tax lots or specific-lot selling, splits, reinvested dividends, return of capital, tax reports or TWR (Overview, Deeper investments).
+- No household sharing or receipts.
+- Securities depth: no specific-lot selling and no tax reports.
 - No community or ratings yet: Say has 2,128, Qershnat 592 in four months.
 - Gam'eya and zakat are built; silver and specialised property/vehicle workflows remain open. Other asset accounts can already track a flat or car by value.
 

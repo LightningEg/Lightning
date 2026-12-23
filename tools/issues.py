@@ -111,16 +111,9 @@ def severity_problem(meta: dict) -> str | None:
     return None
 
 
-CLAIMED = re.compile(r"^## Claimed\s*$(.*?)(?=^## |\Z)", re.M | re.S)
-
-
-def warnings(milestones: list[dict], now: Path = ROOT / "NOW.md") -> list[str]:
-    """A building item should be claimed in NOW.md; a large one should be split into steps. Only warnings."""
-    found = CLAIMED.search(now.read_text(encoding="utf-8")) if now.exists() else None
-    claimed = found.group(1) if found else ""
-    out = [f"warning: {i['file']} is building, but {i['code']} is not in NOW.md's Claimed table"
-           for m in milestones for i in m["items"]
-           if i.get("status") == "building" and not re.search(rf"(?<![0-9A-Za-z]){i['code']}(?![0-9A-Za-z])", claimed)]
+def warnings(milestones: list[dict]) -> list[str]:
+    """The caps on open work, and a large item with no steps. Only warnings: who has an item is its draft pull request."""
+    out = []
     live = [i for m in milestones for i in m["items"] if i.get("status") != "parked"]
     building = [i["code"] for i in live if i.get("status") == "building"]
     if len(building) > MAX_BUILDING:

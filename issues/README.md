@@ -4,7 +4,7 @@ Everything still to do lives here: bugs, polish, features, under-the-hood work a
 into numbered **big pictures** (folders), each holding the reports that started it and the items that came out of them. The repo is public: no names, emails, real financial data or private links.
 
 **To find what is open, run `python tools/board.py`** (it reads GitHub; [INDEX.md](INDEX.md) says where the links are), then open the one item you
-need. The index is generated: `python tools/issues.py` rewrites it, `--check` verifies it (a test runs the check).
+need. `python tools/issues.py` prints the design files in this folder; `--check` verifies they are well formed (a test runs the check).
 
 ## Codes
 
@@ -83,8 +83,8 @@ cannot be done), `low` (it reads or looks off). INDEX shows it after the kind.
 
 ## Status
 
-`new` (found, not looked at) · `ready` (understood; anyone can build it) · `building` (someone has it: a claim in `NOW.md`
-naming its code, or a `/take` on GitHub; `--check` warns about one with no claim, without failing) · `blocked` (say what it waits for in `blocked_by`). Finished is never a status: delete the file.
+`new` (found, not looked at) · `ready` (understood; anyone can build it) · `building` (someone has it: an open pull request
+that says `Closes #n`, or a `/take` on GitHub) · `blocked` (say what it waits for in `blocked_by`). Finished is never a status: delete the file.
 
 `parked` (kept, not planned: the owner set it aside; its issue is labelled `when:after-launch` or `when:someday`; nobody works on it until the owner sets it back to `ready`).
 
