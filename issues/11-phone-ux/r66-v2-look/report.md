@@ -230,3 +230,23 @@ and its late-posting case were run again here on a clean copy of `main`, and all
 fewer charts. **Left out:** shared household budgets, more import formats and receipt reading (new products, not this
 look); its study with 12 people (the owner waived tester checks, 2026-11-22); its table of 34 apps, whose sources it calls
 uneven. **For the build:** large text at 200%, and the calendar as a real table for screen readers.
+
+### Lightning, back in V2 (2026-12-23, waiting for approval)
+
+The owner on the mockup above: the direction is good (simple, polished), but nothing on it says Lightning: no logo, no welcome, no drawing in the header; the charts are very basic; grey is everywhere and the meadow palette is gone; Add has no number pad and no microphone and shows every category at once. "I want you to look at Lightning, what we have today, to see what you omitted." Today's app was photographed page by page on the phone and the PC and compared.
+
+| Left out of V2 | Now |
+|---|---|
+| The two leaves | On every main tab of the phone, on the PC's side and on the felucca's sail |
+| The welcome | *Good morning, Mohab*, the day and how far payday is, above 431 |
+| The header's drawing | One river, five places: the Nile (Home), Cairo at rose dusk (Spending), the felucca on its way to the payday flag (Plan), the valley (Money), Giza (Investments); each with its night. In the header only, never behind words. The shapes are those of the approved first run (IV-11AU) |
+| The meadow palette | Mint, azure and rose only. Amber, plum and grey fills are gone; a comparison is a paler step of the same colour; records wear a mint into azure wash |
+| Icons and bank logos on rows | Back, tinted by the money: rose out, green in, azure moved or held |
+| Rich charts | Tiles for where it went, two months as two lines, bills as circles on the river, cash ahead with its lowest day, the month as a flow, a ring of what is held, a gauge for a limit, a share against what was paid. A finger along a line reads any day |
+| Add | The river at dusk, a number pad, the microphone, bank messages, one category chip filled by the payee; account, day, note and split are one chip each, and Save never moves |
+
+Kept simple on purpose: one figure on each page, three rows a section, no strip of shortcuts on Home (Add does all four), no drawing below a header.
+
+**A third outside review, of the version before (an AI's; the owner had not checked it).** Agrees, and is built: a category opened from September stays in September; a transfer changes both accounts, has one Undo and refuses the same account; the message repeats the exact amount (*150.50 saved to Food*); Add has a day; Save is always in reach; a half-typed payment survives a turned phone; Arabic digits are read, and 1,50, −250 or 1.2.3 is refused with an example; a purchase that was checked can be added with the result the check gave; the first payment finishes the first day; *over your safe money* offers one step that fixes it; Home says how much of the safe money is still invested; a popup keeps the focus and gives it back. Does not fit: a smaller 431 with its trend in a popup, *Review* in place of *Pay* and *Confirm*, a sale scenario in place of the count-as-cash switch (the owner asked for the switch), and a study with 8 to 12 people (tester checks are waived, 2026-11-22).
+
+Checked: 70 steps through the pages, 93 screens at four sizes, contrast and hidden amounts by day and night, and an accessibility scan of 88 screens on the phone and the PC, day and night, with no finding. Not a real phone. The same file as online: [v2-mockup.html](evidence/v2-mockup.html).

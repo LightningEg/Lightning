@@ -13,7 +13,7 @@ None.
 
 ## Next
 
-- **V2 look (12-23):** the owner turned down the illustrated mockup: no drawings, not cohesive. Picked in a study: numbers in Manrope, large; sections as sheets whose inside edge glows. The whole app is redrawn that way, with fixes from an outside review, and waits for their approval. Build nothing yet. **Read:** `issues/11-phone-ux/r66-v2-look/report.md` › The whole app in the picked look.
+- **V2 look (12-23):** the owner likes the simplicity but not that it lost Lightning. The whole app is redrawn with the logo, welcome, header drawing, meadow palette, richer charts and a real Add, and waits for their approval. Build nothing yet. **Read:** `issues/11-phone-ux/r66-v2-look/report.md` › Lightning, back in V2.
 
 - **Plan cut (owner, 11-11):** 29 parked, 3H and 9A dropped; findings go to `issues/INBOX.md`. **Read:** AGENTS §3.
 
