@@ -42,6 +42,7 @@
     ["تلتميه",300],["تلاتميه",300],["ربعمية",400],["خمسمية",500],["ستمية",600],
     ["سبعمية",700],["تمنمية",800],["تسعمية",900],["الف",1000],["الفين",2000]]) add(word,n);
   for (let n = 1; n < 10; n++) add(en[n] + " hundred", n * 100);
+  for (let n = 11; n < 20; n++) add(en[n] + " hundred", n * 100);
   add("a hundred", 100);
   for (let n = 1; n < 10; n++) add(en[n] + " thousand", n * 1000);
 
@@ -116,17 +117,17 @@
     ["coffee","قهوه"],["pharmacy","صيدليه"],["transportation","transport","المواصلات","مواصلات"],["eating out","restaurant","المطاعم","مطعم","مطاعم"]];
   // What people say for the categories every profile starts with. Used only when none of the person's own names matched.
   const everyday = [
-    [["transportation","المواصلات"], "fuel petrol gas taxi uber careem metro bus microbus parking train بنزين سولار تاكسي اوبر مترو اتوبيس ميكروباص مواصلات جراج ركنه قطر"],
-    [["eating out","المطاعم"], "restaurant lunch dinner breakfast coffee cafe pizza burger مطعم غدا عشا فطار قهوه كافيه بيتزا كشري شاورما"],
-    [["food & groceries","الاكل والبقاله"], "groceries grocery supermarket market food vegetables fruit bread milk بقاله سوبرماركت ماركت لبن اكل خضار فاكهه لحمه فراخ عيش"],
-    [["utilities & bills","المرافق والفواتير"], "electricity water internet phone bill كهربا كهرباء مياه نت انترنت غاز فاتوره"],
+    [["transportation","المواصلات"], "fuel petrol gas gasoline diesel taxi cab uber careem indrive didi swvl metro bus microbus tuktuk parking garage train toll بنزين سولار تاكسي اوبر مترو اتوبيس ميكروباص توكتوك مواصلات مشوار توصيله جراج ركنه باركينج قطر كارته"],
+    [["eating out","المطاعم"], "restaurant lunch dinner breakfast coffee cafe pizza burger sandwich shawarma koshary koshari falafel tea juice dessert takeaway delivery مطعم غدا الغدا عشا فطار قهوه كافيه بيتزا كشري شاورما برجر ساندوتش سندوتش فول طعميه شاي عصير حلويات دليفري"],
+    [["food & groceries","الاكل والبقاله"], "groceries grocery supermarket market food vegetables vegetable fruit bread milk eggs egg cheese meat chicken rice بقاله سوبرماركت ماركت لبن اكل خضار فاكهه لحمه فراخ عيش بيض جبنه رز سمك"],
+    [["utilities & bills","المرافق والفواتير"], "electricity water internet wifi phone mobile recharge bill كهربا كهرباء مياه نت انترنت غاز فاتوره موبايل رصيد شحن"],
     [["housing & rent","السكن والايجار"], "rent ايجار"],
-    [["health","الصحه"], "pharmacy medicine doctor صيدليه دوا ادويه دكتور"],
-    [["shopping","التسوق"], "clothes shoes هدوم لبس جزمه"],
-    [["entertainment","الترفيه"], "cinema movie سينما فيلم"]
+    [["health","الصحه"], "pharmacy medicine doctor dentist hospital clinic صيدليه دوا ادويه دكتور مستشفي عياده كشف تحاليل"],
+    [["shopping","التسوق"], "clothes shoes shoe shirt jacket trousers dress هدوم لبس جزمه قميص بنطلون فستان"],
+    [["entertainment","الترفيه"], "cinema movie playstation سينما فيلم بلايستيشن"]
   ].map(([names, words]) => [names.map(normalize), new Set(words.split(" ").map(normalize))]);
   function usualCategory(words, categories) {
-    const said = new Set(words.split(" ").flatMap(word => [word, word.replace(/^(?:وال|بال|لل|ال|ب|ل|و)(?=.{3})/, "")]));
+    const said = new Set(words.split(" ").flatMap(word => [word, word.replace(/(?<=[a-z]{3})s$/, ""), word.replace(/^(?:وال|بال|لل|ال|ب|ل|و)(?=.{3})/, "")]));
     const found = everyday.filter(([, spoken]) => [...said].some(word => spoken.has(word)));
     if (found.length !== 1) return [];
     const named = categories.filter(option => found[0][0].includes(normalize(option.label)));
@@ -140,12 +141,42 @@
       const name = normalize(option.label);
       const nicknames = (option.aliases || []).map(normalize);
       const translations = aliases.find(group => group.includes(name)) || [];
-      return {option, name, phrases: [name, ...nicknames, ...translations.filter(word => word !== name)]};
+      const phrases = [name, ...nicknames, ...translations.filter(word => word !== name)];
+      const sounds = phrases.map(phrase => phrase.replace(/ /g, "")).map(text => ({text, sound: consonants(text)}))
+        .filter(({sound}) => sound.length >= 4);
+      return {option, name, phrases, sounds};
     });
   }
 
-  function voiceContext({categories, payees, today}) {
-    return {categories, today, categoryNames: nameIndex(categories), payeeNames: nameIndex(payees)};
+  function voiceContext({categories, payees, today, shops = []}) {
+    return {categories, today, categoryNames: nameIndex(categories), payeeNames: nameIndex(payees), shopNames: nameIndex(shops)};
+  }
+
+  // A recognizer that does not know a name writes what it sounds like: "tala bat", "tell a bat", "talabad".
+  // The same consonants, and at most two letters apart, is that name. Short names ("KFC") must be exact.
+  const consonants = word => word.replace(/ph/g, "f").replace(/[^a-z]|[aeiouyhw]/g, "").replace(/[cq]/g, "k").replace(/p/g, "b")
+    .replace(/v/g, "f").replace(/d/g, "t").replace(/z/g, "s").replace(/(.)\1+/g, "$1");
+  function apart(a, b) {
+    let row = Array.from({length: b.length + 1}, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      const next = [i];
+      for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] !== b[j - 1]));
+      row = next;
+    }
+    return row[b.length];
+  }
+  function soundsLike(words, names) {
+    const parts = words.split(" ");
+    const known = names.flatMap(({option, sounds}) => sounds.map(sound => ({option, ...sound})));
+    const found = new Map();
+    for (let i = 0; i < parts.length; i++) for (let n = 1; n <= 3 && i + n <= parts.length; n++) {
+      const said = parts.slice(i, i + n).join("");
+      if (!/^[a-z]+$/.test(said)) break;
+      for (const {option, text, sound} of known) {
+        if (sound === consonants(said) && apart(said, text) <= 2) found.set(option, parts.slice(i, i + n).join(" "));
+      }
+    }
+    return found.size === 1 ? [...found][0] : null;
   }
 
   function matches(words, names) {
@@ -154,8 +185,14 @@
     for (const {option, name, phrases} of names) {
       for (const phrase of phrases) {
         if (!phrase) continue;
-        const pos = padded.indexOf(" " + phrase + " ");
-        if (pos >= 0) found.push({option, pos, end: pos + phrase.length, exact: phrase === name});
+        // Arabic joins small words to a name: "من طلبات", "بطلبات", "للصيدلية".
+        const joined = /^[\u0621-\u064a]{4}/.test(phrase) ? ["", "ب", "ل", "و", "ال", "بال", "لل"] : [""];
+        for (const prefix of joined) {
+          const pos = padded.indexOf(" " + prefix + phrase + " ");
+          if (pos < 0) continue;
+          found.push({option, pos, end: pos + prefix.length + phrase.length, exact: phrase === name});
+          break;
+        }
       }
     }
     return [...new Set(found.filter(a => !found.some(b => b.pos <= a.pos && b.end >= a.end &&
@@ -169,56 +206,157 @@
   ];
   const months = new Set(monthNames.flat());
   const monthPattern = [...months].join("|");
-  const calendarDay = new RegExp("(?:^| )(?:(\\d{1,2}) (" + monthPattern + ")|(" + monthPattern +
-    ") (\\d{1,2}))(?: (\\d{4}))?(?= |$)", "g");
+  const shortMonths = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
+  const monthOf = name => {
+    const full = monthNames.findIndex(names => names.includes(name));
+    return (full >= 0 ? full : shortMonths.indexOf(name.slice(0, 3))) + 1;
+  };
+
+  // Days as they are said or written: 15, 15th, fifteen, fifteenth, خمستاشر.
+  const dayWords = new Map();
+  for (const [word, n] of numbers) if (n >= 1 && n <= 31) dayWords.set(word, n);
+  "first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth"
+    .split(" ").forEach((word, i) => {
+      dayWords.set(word, i + 1);
+      if (i < 9) dayWords.set("twenty " + word, i + 21);
+    });
+  for (const [word, n] of [["twentieth", 20], ["thirtieth", 30], ["thirty first", 31], ["واحد وتلاتين", 31]]) dayWords.set(word, n);
+  const longestFirst = words => [...words].sort((x, y) => y.length - x.length).join("|");
+  const ordinals = longestFirst([...dayWords.keys()].filter(word => /(?:st|nd|rd|th|first|second|third)$/.test(word)));
+  const day = "\\d{1,2}(?:st|nd|rd|th)?|" + longestFirst(dayWords.keys());
+  const dayNumber = said => dayWords.get(said) || Number.parseInt(said, 10);
+  const month = longestFirst([...months, ...shortMonths, "sept"]);
+  const year = "(?: (20\\d\\d))?";
+  const money = "(?= (?:egp|le|pounds?|جنيه|جنيها)(?: (?!\\d)|$))";
+  // "20 december 15": the amount can be either number, so neither is taken.
+  const eitherWay = new RegExp(`(?:^| )(\\d{1,2}) (?:${month}) \\d{1,2}(?= |$)(?!${money})`, "g");
+  const dayThenMonth = new RegExp(`(?:^| )(?:(?:on|the|يوم) )*(${day}) (?:of )?(${month})${year}(?= |$)`, "g");
+  const monthThenDay = new RegExp(`(?:^| )(?:on )?(${month}) (?:the )?(${day})${year}(?= |$)(?!${money})`, "g");
+  const dayAlone = new RegExp(`(?:^| )(?:(?:on )?the (${ordinals}|\\d{1,2}(?:st|nd|rd|th))|on (\\d{1,2}(?:st|nd|rd|th))|يوم (${day}))(?= |$)`, "g");
+  // The price ran into the day: "15015 december".
+  const runTogether = new RegExp(`(?:^| )\\d{2,3}(?:0[1-9]|[12]\\d|3[01])(?:th|st|nd|rd)? (?:of )?(?=(?:${month})(?: |$))`, "g");
+  const countWords = [...dayWords].filter(([, n]) => n <= 30);
+  const count = "\\d{1,3}|an?|" + longestFirst([...countWords.map(([word]) => word), "تلات", "اربع", "خمس", "ست", "سبع", "تمن", "تسع", "عشر"]);
+  const howMany = said => ({a:1, an:1, "تلات":3, "اربع":4, "خمس":5, "ست":6, "سبع":7, "تمن":8, "تسع":9, "عشر":10})[said]
+    || dayWords.get(said) || Number(said);
+  const daysBack = new RegExp(`(?:^| )(?:(${count}) (days?|weeks?) (?:ago|back)|(?:من|قبل) (${count}) (ايام|يوم|اسابيع))(?= |$)`, "g");
 
   function readDate(words, today) {
     const days = new Set();
-    const record = (year, month, day) => {
-      const iso = [year, month, day].map(n => String(n).padStart(2, "0")).join("-");
+    let gluedAmount = false;
+    const shift = back => {
+      const date = new Date(today + "T12:00:00Z");
+      date.setUTCDate(date.getUTCDate() - back);
+      return date.toISOString().slice(0, 10);
+    };
+    const real = (y, m, d) => {
+      const iso = [y, m, d].map(n => String(n).padStart(2, "0")).join("-");
       const date = new Date(iso + "T12:00:00Z");
-      days.add(!Number.isNaN(date.getTime()) && date.toISOString().startsWith(iso) ? iso : "");
+      return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(iso) ? iso : "";
+    };
+    const record = (...parts) => { days.add(real(...parts)); return " "; };
+    // Money already spent has a day already past: in January "15 December" is last month's. A day long ago is asked.
+    const lately = (m, d, y) => {
+      if (y) return record(y, m, d);
+      const thisYear = Number(today.slice(0, 4));
+      const iso = real(thisYear, m, d);
+      if (iso && iso <= today) { days.add(iso); return " "; }
+      const before = real(thisYear - 1, m, d);
+      days.add(before >= shift(183) ? before : "");
       return " ";
     };
+    const daysAgo = back => { days.add(shift(back)); return " "; };
     words = words.replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, (_, y, m, d) => record(y, m, d));
-    words = words.replace(calendarDay, (_, before, name1, name2, after, year) => {
-      const month = monthNames.findIndex(names => names.includes(name1 || name2)) + 1;
-      return record(year || today.slice(0, 4), month, before || after);
+    // 12/15 and 15/12 can only be one day. 5/6 can be two, and is asked below.
+    words = words.replace(/(?:^| )(\d{1,2})[/-](\d{1,2})(?:[/-](20\d\d))?(?= |$)/g, (all, a, b, y) =>
+      (Number(a) > 12) === (Number(b) > 12) ? all : Number(a) > 12 ? lately(b, a, y) : lately(a, b, y));
+    words = words.replace(runTogether, () => { gluedAmount = true; days.add(""); return " "; });
+    words = words.replace(eitherWay, () => { days.add(""); return " "; });
+    words = words.replace(dayThenMonth, (_, d, m, y) => lately(monthOf(m), dayNumber(d), y));
+    words = words.replace(monthThenDay, (_, m, d, y) => lately(monthOf(m), dayNumber(d), y));
+    words = words.replace(/(?:^| )(?:(?:the )?day before yesterday|اول (?:امبارح|مبارح)|(?:من|قبل) يومين)(?= |$)/g, () => daysAgo(2));
+    words = words.replace(/(?:^| )(to|too|for) days ago(?= |$)/g, (_, said) => daysAgo(said === "for" ? 4 : 2));  // two, four
+    words = words.replace(/(?:^| )(?:من|قبل) (اسبوعين|اسبوع)(?= |$)/g, (_, said) => daysAgo(said === "اسبوع" ? 7 : 14));
+    words = words.replace(daysBack, (all, en, unit, ar, arUnit, at, whole) => {
+      const n = howMany(en || ar);
+      // "150, 2 days ago" can be written "152 days ago": with no other number, its last digit is the days.
+      const rest = whole.slice(0, at) + whole.slice(at + all.length);
+      const others = amounts(rest);
+      if (n > 31 && n % 10 > 1 && !others.length) { gluedAmount = true; return daysAgo(n % 10); }
+      if (n > 31 && others.some(other => Number(other) <= 31)) { gluedAmount = true; days.add(""); return " "; }  // "two 150 days ago"
+      return daysAgo(n * (/week|اسابيع/.test(unit || arUnit) ? 7 : 1));
     });
-    const daysAgo = count => {
-      const date = new Date(today + "T12:00:00Z");
-      date.setUTCDate(date.getUTCDate() - count);
-      days.add(date.toISOString().slice(0, 10));
-      return " ";
-    };
-    words = words.replace(/(?:^| )(?:the day before yesterday|اول (?:امبارح|مبارح)|من يومين|two days ago)(?= |$)/g,
-      () => daysAgo(2));
-    words = words.replace(/(?:^| )(?:(\d{1,3}) days? ago|من (\d{1,3}) (?:ايام|يوم))(?= |$)/g,
-      (_, en, ar) => daysAgo(Number(en || ar)));
-    words = words.replace(/(?:^| )(yesterday|امبارح|مبارح|البارح|امس|today|النهارده|النهاردا|انهارده|اليوم)(?= |$)/g, (_, word) => {
-      const date = new Date(today + "T12:00:00Z");
-      if (!["today", "النهارده", "النهاردا", "انهارده", "اليوم"].includes(word)) date.setUTCDate(date.getUTCDate() - 1);
-      days.add(date.toISOString().slice(0, 10));
+    words = words.replace(dayAlone, (_, a, b, c) => {
+      const d = String(dayNumber(a || b || c)).padStart(2, "0");
+      const thisMonth = real(today.slice(0, 4), today.slice(5, 7), d);
+      const last = shift(Number(today.slice(8)));  // the last day of the month before
+      days.add(thisMonth && thisMonth <= today ? thisMonth : real(last.slice(0, 4), last.slice(5, 7), d));
       return " ";
     });
+    words = words.replace(/(?:^| )(yesterday|امبارح|مبارح|البارح|امس|today|النهارده|النهاردا|انهارده|اليوم)(?= |$)/g, (_, word) =>
+      daysAgo(["today", "النهارده", "النهاردا", "انهارده", "اليوم"].includes(word) ? 0 : 1));
     // Ask for ambiguous calendar expressions. Remove their numbers before reading the price.
     words = words.replace(/\b\d+[/-]\d+(?:[/-]\d+)?\b/g, () => { days.add(""); return " "; });
     words = words.replace(/(?:^| )(?:\d+ days? ago|من \d+ ايام)(?= |$)/g, () => { days.add(""); return " "; });
     const unclear = words.split(" ").some(word => months.has(word) ||
       /^(?:last|ago|tomorrow|اول|بكره|السبت|الاحد|الاتنين|الثلاثاء|الاربعاء|الخميس|الجمعه|monday|tuesday|wednesday|thursday|friday|saturday|sunday)$/.test(word));
     if (unclear) days.add("");
-    return {words: words.trim().replace(/\s+/g, " "), spoken: days.size > 0,
+    return {words: words.trim().replace(/\s+/g, " "), spoken: days.size > 0, gluedAmount,
       value: days.size > 1 ? "" : days.size === 1 ? [...days][0] : today};
   }
 
+  // People change their minds aloud: "150 fuel, no, 200", "بنزين ١٥٠ لا قصدي ٢٠٠". What is said last stands, field by field.
+  const takenBack = /(?:^|[\s,.،])(?:no[\s,.]+(?:wait|sorry|actually|i mean|make it)|no|sorry|i mean|i meant|actually|wait|make it|scratch that|لا[\s,.،]+(?:قصدي|اقصد|أقصد|استنى|معلش|خليها|خليهم)|لا|لأ|قصدي|اقصد|أقصد|معلش|آسف|اسف|خليها|خليهم)(?=[\s,.،]|$)/giu;
   function parse(text, context) {
-    const {categories, categoryNames, payeeNames, today} = context.payeeNames ? context : voiceContext(context);
-    const normalized = normalize(text).replace(/[.,](?!\d)/g, " ").replace(/\s+/g, " ").trim();
+    const ready = context.payeeNames ? context : voiceContext(context);
+    const parts = text.split(takenBack).map(part => part.trim()).filter(Boolean);
+    let draft = read(parts[0] || "", ready);
+    for (const part of parts.slice(1)) {
+      const next = read(part, ready);
+      const merged = {...draft};
+      if (next.amount || next.amountQuestion) Object.assign(merged, {amount: next.amount, amountQuestion: next.amountQuestion, multipleAmounts: next.multipleAmounts});
+      if (next.category || next.payee || next.choices.length) Object.assign(merged, {category: next.category, choices: next.choices, payee: next.payee});
+      if (next.dateSpoken) Object.assign(merged, {date: next.date, dateSpoken: true});
+      merged.whole = !!merged.amount && !!(merged.category || merged.payee || merged.choices.length);
+      draft = merged;
+    }
+    return draft;
+  }
+
+  // "2 coffees 80 pounds", "اتنين قهوة بتمانين": a small count of things beside one marked price is not a second price.
+  const aCount = new RegExp(`(?:^| )(?:[2-9]|1[0-2]|${longestFirst([...numbers].filter(([, n]) => n >= 2 && n <= 12).map(([word]) => word))}) (?=(\\p{L}{3,})(?: |$))`, "gu");
+  const notAThing = new Set("and plus pounds pound egp egyptian tip tips total for each hundred thousand جنيه جنيها بقشيش الاف تلاف الف ونص".split(" "));
+  const marked = /(?: |^)(?:egp|for|ب) ?\d|(?:^| )ب\d|(?: |^)\S+ (?:pounds?|egp|جنيه|جنيها)(?: |$)/;
+  function onePrice(words) {
+    const all = amounts(words);
+    if (all.length < 2) return all;
+    const priced = [...words.matchAll(/(?:^| )ب(\S+)/g)].some(([, word]) => numbers.has(word));
+    if (marked.test(words) || priced) {
+      const left = amounts(words.replace(aCount, (found, thing) => notAThing.has(thing) || numbers.has(thing) || numbers.has(thing.slice(1)) ? found : " "));
+      if (left.length === 1) return left;
+    }
+    // Said twice in a row: "150, 150 pounds fuel".
+    return all.every(value => value && value === all[0]) && !/(?:^| )(?:and|plus|و\S*)(?= |$)/.test(words) ? [all[0]] : all;
+  }
+
+  function read(text, context) {
+    const {categories, categoryNames, payeeNames, shopNames, today} = context;
+    // "one fifty" can come back as the time 1:50.
+    const normalized = normalize(text.replace(/(^|\s)(\d{1,2}):([0-5]\d)(?!\d|\s*[ap]\.?m)/gi, "$1$2$3")).replace(/[.,](?!\d)/g, " ").replace(/\s+/g, " ").trim();
     const tokens = normalized.split(" ");
     const date = readDate(normalized, today);
     let words = date.words;
     let cats = matches(words, categoryNames);
-    const parties = matches(words, payeeNames);
+    const isForeign = /(?:^| )(?:ريال|riyals?|sar)(?= |$)/.test(words);  // "ريال سعودي" is money, not the shop Seoudi
+    let parties = matches(words, payeeNames);
+    if (!parties.length && !isForeign) parties = matches(words, shopNames);
+    if (!parties.length && !cats.length) {
+      const near = soundsLike(words, payeeNames) || soundsLike(words, shopNames);
+      if (near) {
+        parties = [near[0]];
+        words = (" " + words + " ").replace(" " + near[1] + " ", " ").trim();
+      }
+    }
     // Strip matched names and their aliases before looking for prices (for example, "Studio 54").
     for (const option of [...cats, ...parties]) {
       for (const name of [option.label, ...(option.aliases || [])]) {
@@ -235,7 +373,7 @@
       numbers.has(word.replace(/^و/, "")) || /^(?:[\d.,]+|and|و|hundred|thousand)$/.test(word));
     const subtotal = /(?:^| )sub total(?= |$)/.test(words);
     const explicitTotal = !subtotal && justNumber && amounts(totalWords).length === 1;
-    const values = amounts(explicitTotal ? totalWords : words);
+    const values = date.gluedAmount ? [] : onePrice(explicitTotal ? totalWords : words);
     const change = /(?:^| )(?:change|cash back|الباقي|باقي|فكه)(?= |$)/.test(words);
     const unitPrice = /(?:^| )(?:each|per|apiece|للواحد|للواحده|للقطعه|للكيلو)(?= |$)/.test(words);
     const foreign = /[$€]/.test(text) || /(?:^| )british pounds?(?= |$)/.test(normalized) || tokens.some(token =>
@@ -272,6 +410,7 @@
         return same && item.group ? {...item, label:item.group + " › " + item.label} : item;
       }),
       dateSpoken: date.spoken,
+      whole: !!price && !!(category || payee || cats.length),
       payee: payee?.label || "",
       date: date.value,
       multipleAmounts: values.length > 1
@@ -287,7 +426,14 @@
       category: o.dataset.category,
       history: (o.dataset.history || "").split(",").filter(Boolean)
     }));
-    return voiceContext({categories, payees, today});
+    const shops = JSON.parse(form.querySelector("[data-voice-entry]")?.dataset.voiceShops || "[]");
+    return voiceContext({categories, payees, today, shops});
+  };
+  // What the phone's recognizer is told to expect: this person's payees first, then categories and known shops.
+  globalThis.lightningVoiceNames = context => {
+    const names = [context.payeeNames, context.categoryNames, context.shopNames].flatMap(list =>
+      list.flatMap(({option}) => [option.label, ...(option.aliases || [])])).map(name => name.replace(/[|\s]+/g, " ").trim());
+    return [...new Set(names)].filter(name => name && name.length <= 40).slice(0, 150).join("|");
   };
   globalThis.lightningVoiceContext = voiceContext;
   globalThis.lightningVoiceParse = parse;

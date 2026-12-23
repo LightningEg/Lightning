@@ -29,7 +29,7 @@ None.
 
 - **Google Play (owner, 11-22):** Google rejected the SMS declaration and the crash of version 1344; owner, 2026-12-11: fix both and resubmit once. The fixes are merged; the video and the resubmission are the owner's (IV-11AF, BT-11AE). The listing text changed on 2026-12-23: paste it again. **Read:** `docs/google-play.md`.
 
-- **r40, r41 (Claude, 11-27):** owner adopted the payday plan that fills itself (r41 phases 1-3, r40 M1-M5): voice yes, notifications not yet, no share card; Safe to spend keeps its figure plus a nudge. Phase 1 (IT-7BB, IV-11P) and phase 3 (NF-7BF) are built; phase 2 is filed as NF-7BC, NF-7BD, NF-7BE. **Read:** r41 follow-ups.
+- **r40, r41 (Claude, 11-27):** owner adopted the payday plan that fills itself (r41 phases 1-3, r40 M1-M5): voice yes, notifications not yet, no share card; Safe to spend keeps its figure plus a nudge. Phase 1 (IT-7BB, IV-11P) and phase 3 (NF-7BF) are built; of phase 2, voice entry (NF-7BD) is built; NF-7BC and NF-7BE are filed. Online Arabic voice (NF-7BI) waits for Google to approve the current version. **Read:** r41 follow-ups.
 
 Plan: `python tools/board.py` (GitHub issues; skill `dispatch`).
 
