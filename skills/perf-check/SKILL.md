@@ -39,7 +39,7 @@ Measure first, change the one worst thing, measure again. Never read a service f
 | `/plan/reserves` | 61 | 145 | 25x the planning payments read | none |
 | `/todo` (was `/needs-you`) | 62 | 203 | 25x the planning payments read (255 ms with ten more years) | none |
 
-On the phone (`--phone`) Home is 213 queries, Money 302, Investments 185, Activity 210. These are measurements, not ideas: re-measure before acting.
+On the phone (`--phone`) Home is 213 queries, Money 302, Investments 185, Activity 210. These are measurements, not ideas: re-measure before acting. On ten years (7,795 entries, 2026-12-23) the slowest are `/birdview/expenses?period=all` 414 ms and 109 queries (was 2,423 and 500: months are read together), `/` 389 ms and the phone's Money 327 ms.
 
 ## Report
 

@@ -239,7 +239,7 @@ def _page(request: Request, month: str, values: dict | None = None, error: str =
                   monthly_income_basis=income_basis,
                   category_periods=category_periods,
                   bulk_undo=bulk_undo,
-                  **exclusion_context(c),
+                  **exclusion_context(c), outside_ids=c.budgets.one_off_ids(),
                   effective_month=month, previous_month=neighbours(month)[0],
                   previous_bridge=c.budgets.month_view(neighbours(month)[0], schedule=c.schedules.view()))
 
@@ -494,15 +494,21 @@ async def one_category_limit(request: Request, category_id: int):
                  for row in section.lines if row.category_id == category_id), None)
     if line is not None and line.from_loans:
         raise ValidationError("Change loan payments from Loans.")
-    rule = (f"{line.income_percent.normalize():f}%" if line and line.income_percent is not None
-            else f"{line.direct.normalize():f}" if line and line.direct is not None and not line.average_months else "")
+    outside = category_id in c.budgets.one_off_ids()
+    if outside:  # not in the plan, but the limit it keeps shows here, so saving never clears it unseen
+        amount, _, average, percent = c.budgets.amounts_for(month, loans=False, schedule=c.schedules.view()).get(
+            category_id, (None, False, None, None))
+    else:
+        amount, average, percent = (line.direct, line.average_months, line.income_percent) if line else (None, None, None)
+    rule = (f"{percent.normalize():f}%" if percent is not None
+            else f"{amount.normalize():f}" if amount is not None and not average else "")
     # IV-12Q3: the popup says what was spent against the limit, with a small bar, before you change it.
     from ..charts import meter
     used = line.planned_actual if line else ZERO
     return render(request, "budget_category_rule.html", category=category, month=month, rule=rule, line=line,
                   used=used, bar=meter(used, line.available if line else None),
                   subcategories=exclusion_context(c)["subcategory_counts"].get(category_id, 0),
-                  estimate_excluded=category_id in c.budgets.one_off_ids())
+                  estimate_excluded=outside)
 
 
 @router.post("/limit/{category_id:int}")

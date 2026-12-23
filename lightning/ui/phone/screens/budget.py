@@ -233,6 +233,7 @@ def plan_list(c, month: str) -> PlanList:
             parts = c.categories.display_name(category_id).split(" › ")
             first.setdefault(parts[0], []).append((category_id, " › ".join(parts[1:]) or parts[0], amount))
     groups: list[tuple[str, tuple[PlanRow, ...]]] = []
+    outside = c.budgets.one_off_ids()  # not in the plan, and an empty field here would clear the limit they keep
     for section in view.sections:
         current, rows = "", []
         for line in section.lines:
@@ -241,7 +242,7 @@ def plan_list(c, month: str) -> PlanList:
                     groups.append((current, tuple(rows)))
                 current, rows = line.name, []
                 continue
-            if line.depth != 2 or line.from_bills or line.from_loans:
+            if line.depth != 2 or line.from_bills or line.from_loans or line.category_id in outside:
                 continue
             value = (f"{line.income_percent.normalize():f}%" if line.income_percent is not None
                      else _plain_amount(line.direct) if line.direct is not None and not line.average_months else "")

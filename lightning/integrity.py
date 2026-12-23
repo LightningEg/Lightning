@@ -63,7 +63,9 @@ class IntegrityService:
         investment = {category.id for category in self.reporting.categories.tree()
                       if category.family == CategoryFamily.INVESTMENT}
         budget = self.budgets.month_view(month, schedule=self.schedules.view())
-        checks.append(self._check("Budget actual equals categorized spending", budget.actual,
+        outside = self.budgets.one_off_ids()  # a group's total leaves these out; a whole group outside keeps its own
+        apart = budget.one_off - sum((g.actual for s in budget.sections for g in s.groups if g.category_id in outside), ZERO)
+        checks.append(self._check("Budget actual equals categorized spending", budget.actual + apart,
                                   sum((value for cid, value in by_category.items() if cid not in investment), ZERO),
                                   "What the budget shows as spent should equal the money out of the same categories. "
                                   "Investment fees and taxes are in neither."))

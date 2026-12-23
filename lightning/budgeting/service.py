@@ -93,24 +93,31 @@ class BudgetService:
 
     # ------------------------------------------------------------------ reading
     def scheduled_payments(self, month: str, *, schedule: ScheduleView) -> dict[int, Decimal]:
-        """Loan payments, bills and subscriptions scheduled in a month, by spending category."""
+        """Loan payments, bills and subscriptions scheduled in a month, by spending category. One outside the budget
+        plans none of them there; they stay in Bills, the forecast and free cash."""
         out = {cid: amount for cid, amount in schedule.loans(month).items() if amount}
         for cid, data in schedule.bills(month).items():
             if data["amount"]:
                 out[cid] = out.get(cid, ZERO) + data["amount"]
-        return out
+        return self._in_budget(out)
+
+    def _in_budget(self, by_category: dict) -> dict:
+        """``by_category`` without the categories outside the budget: their limits, bills and loan payments leave
+        Planned as their spending leaves Spent (owner, 2026-12-23). A saved limit is kept for when one is put back."""
+        one_offs = self.one_off_ids()
+        return {cid: value for cid, value in by_category.items() if cid not in one_offs}
 
     def bill_lines(self, month: str, *, schedule: ScheduleView) -> dict[int, Decimal]:
         """Categories planned from scheduled bills and subscriptions because no budget rule is set for them."""
         explicit = self.amounts_for(month, loans=False, schedule=schedule)
-        return {cid: data["amount"] for cid, data in schedule.bills(month).items()
-                if data["amount"] and cid not in explicit}
+        return self._in_budget({cid: data["amount"] for cid, data in schedule.bills(month).items()
+                                if data["amount"] and cid not in explicit})
 
     def loan_lines(self, month: str, *, schedule: ScheduleView) -> dict[int, Decimal]:
         """Categories planned from scheduled loan payments because no budget rule is set for them."""
         explicit = self.amounts_for(month, loans=False, schedule=schedule)
-        return {cid: amount for cid, amount in schedule.loans(month).items()
-                if amount and cid not in explicit}
+        return self._in_budget({cid: amount for cid, amount in schedule.loans(month).items()
+                                if amount and cid not in explicit})
 
     def below_scheduled(self, month: str, *, schedule: ScheduleView) -> list[dict]:
         """Categories whose own rule plans less than the bills, subscriptions and loan payments scheduled
@@ -640,7 +647,7 @@ class BudgetService:
         return EmergencyFund(set_aside, basis, average, start, moved)
 
     def has_plan(self, month: str, *, schedule: ScheduleView) -> bool:
-        return bool(self.amounts_for(month, loans=False, schedule=schedule))
+        return bool(self._in_budget(self.amounts_for(month, loans=False, schedule=schedule)))
 
     def plan_gap(self, month: str, view: BudgetMonth, *, schedule: ScheduleView):
         """Left to plan: the income the plan stands on, everything the month plans, and what is still without a job
@@ -657,7 +664,7 @@ class BudgetService:
     def _month_view(self, month: str, *, schedule: ScheduleView) -> BudgetMonth:
         """Internal calculations read the shared view. Public callers get their own mutable lines."""
         first, last = parse_month(month)
-        direct = self.amounts_for(month, schedule=schedule)
+        direct = self._in_budget(self.amounts_for(month, schedule=schedule))
         from_loans = self.loan_lines(month, schedule=schedule)
         from_bills = self.bill_lines(month, schedule=schedule)
         spent = self.owned_spending(first, last)
@@ -677,11 +684,9 @@ class BudgetService:
         budget: dict[int, Decimal | None] = {}
         for c in reversed(cats):  # children before parents
             kids = children.get(c.id, [])
-            # A one-off child keeps its own actual but does not add to its parent's (unless it has a plan).
-            actual[c.id] = spent.get(c.id, ZERO) + sum((actual[k] for k in kids
-                                                        if k not in one_offs or k in direct), ZERO)
-            funded_actual[c.id] = funded.get(c.id, ZERO) + sum((funded_actual[k] for k in kids
-                                                               if k not in one_offs or k in direct), ZERO)
+            # A child outside the budget keeps its own actual but does not add to its parent's.
+            actual[c.id] = spent.get(c.id, ZERO) + sum((actual[k] for k in kids if k not in one_offs), ZERO)
+            funded_actual[c.id] = funded.get(c.id, ZERO) + sum((funded_actual[k] for k in kids if k not in one_offs), ZERO)
             if c.id in direct:
                 amount, _, period, percent = direct[c.id]
                 budget[c.id] = amount
@@ -716,7 +721,7 @@ class BudgetService:
         for c in cats:
             section = sections["INVESTMENT"] if c.family == CategoryFamily.INVESTMENT else sections[c.scope or Scope.PERSONAL]
             covered = ancestor_has_direct(c)
-            if c.id in one_offs and c.id not in direct:
+            if c.id in one_offs:
                 if c.parent_id not in one_offs:
                     section.one_off += actual[c.id]
             elif c.id not in direct and not covered:
@@ -759,7 +764,7 @@ class BudgetService:
                 return {"name": shown.name, "limit": shown.available, "spent": shown.planned_actual,
                         "left": shown.remaining, "over": shown.over, "inside": node != category_id}
             if node in one_offs:
-                break  # An unplanned outside-budget category does not spend its parent's limit.
+                break  # A category outside the budget does not spend its parent's limit.
             node = self.categories.get(node).parent_id
         return None
 
@@ -786,8 +791,9 @@ class BudgetService:
 
     def first_plan_suggestions(self, month: str) -> dict[int, Decimal]:
         """The limits a first plan offers (BU-3): each suggestion as a round number, see round_limit. Only the
-        offer is rounded; what the user types is kept exactly, and demo and sample seeding keep suggested_plan."""
-        return {cid: round_limit(amount) for cid, amount in self.suggested_plan(month).items()}
+        offer is rounded; what the user types is kept exactly, and demo and sample seeding keep suggested_plan. A category
+        outside the budget is not offered one."""
+        return self._in_budget({cid: round_limit(amount) for cid, amount in self.suggested_plan(month).items()})
 
     def fill_proposal(self, month: str, source: str, *, schedule: ScheduleView) -> BudgetFillProposal:
         """Build a read-only month-fill preview; all returned amounts are base limits in EGP."""
@@ -816,13 +822,12 @@ class BudgetService:
             # NF-12R: what was really spent, averaged over the last three full months (NF-12AK1: over all three once the
             # profile covers them, else over the months with spending), as a tidy figure; categories outside the budget
             # are left out.
-            one_offs = self.one_off_ids()
             window, full = self._completed_months(month, 3), self._full_window(month, 3)
             for category_id, amount in self.first_plan_suggestions(month).items():
-                if category_id in by_id and category_id not in one_offs:
+                if category_id in by_id:
                     candidates[category_id] = (amount, self._average_note(category_id, window, full))
         elif source == "schedule":
-            for category_id, data in schedule.bills(month).items():
+            for category_id, data in self._in_budget(schedule.bills(month)).items():
                 if category_id in by_id and data["amount"] > ZERO:
                     names = ", ".join(dict.fromkeys(data["items"]))
                     candidates[category_id] = (data["amount"], f"Scheduled: {names}")
@@ -1130,7 +1135,7 @@ class BudgetService:
                 while pending:
                     cid = pending.pop()
                     balance -= spent.get(cid, ZERO)
-                    pending.extend(k for k in children.get(cid, []) if k not in one_offs or k in limits)
+                    pending.extend(k for k in children.get(cid, []) if k not in one_offs)
             cursor = end + timedelta(days=1)
         return balance
 
@@ -1325,7 +1330,7 @@ class BudgetService:
         view = self._month_view(month, schedule=schedule)
         tracked = {line.category_id for section in view.sections for line in section.lines
                    if line.direct is not None or line.average_months or line.income_percent is not None}
-        return tracked | (self._id_list("budget_tracked_categories") or set())
+        return (tracked | (self._id_list("budget_tracked_categories") or set())) - self.one_off_ids()
 
     def category_averages(self, month: str, *, schedule: ScheduleView) -> dict[int, dict]:
         """Each budget line's estimate basis (its subcategories included) averaged over the three and the six
@@ -1353,7 +1358,7 @@ class BudgetService:
         if not income:
             return []
         view = self._month_view(month, schedule=schedule)
-        tracked, exclusions = self.tracked_ids(month, schedule=schedule), self.one_off_ids(with_children=False)
+        tracked, exclusions = self.tracked_ids(month, schedule=schedule), self.one_off_ids()
         by_id, _ = self._outflow_children()
         try:
             suppressed = json.loads(raw_setting(self.db, "budget_suppressed_categories") or "{}")
@@ -1396,7 +1401,7 @@ class BudgetService:
         spending in the three completed months. `tracked` replaces the month's own tracked categories."""
         view = self._month_view(month, schedule=schedule)
         tracked = self.tracked_ids(month, schedule=schedule) if tracked is None else tracked
-        exclusions = self.one_off_ids(with_children=False)
+        exclusions = self.one_off_ids()
         by_id, children = self._outflow_children()
         groups = {group.category_id for section in view.sections for group in section.groups}
         basis = estimate_month or month
