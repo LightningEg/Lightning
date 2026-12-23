@@ -62,7 +62,7 @@ def test_pair_borrow_edit_hand_back_and_seal_through_the_screens(tmp_path, monke
 
         # The PC borrows: it edits, the phone reads.
         listing = pc.get("/profiles").text
-        assert "From your phone" in listing and "On My phone" in listing
+        assert "Lives on My phone" in listing
         profile_id = re.search(r'/profiles/borrowed\?id=([0-9a-f-]{36})', listing).group(1)
         page = pc.get("/profiles/borrowed", params={"id": profile_id})
         opened = pc.post("/profiles/borrowed", data={"csrf": token(page.text), "id": profile_id,

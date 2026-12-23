@@ -44,15 +44,17 @@ def _local_source(node, root, key):
                 continue  # other profiles use other keys
             finally:
                 probe.close()
-        if len(matches) == 1:
-            return matches[0]
+        if matches:  # it may have moved away and come back before: the last one left has the newest records (BT-4O)
+            return max(matches, key=lambda path: path.stat().st_mtime)
         raise ProfileError("No complete local copy is available. Connect to the phone to borrow it first.")
     if not path.is_file() or sha256_file(path) != digest:
         raise ProfileError("The saved copy is missing or damaged.")
     return path
 
 
-def duplicate(node, name, root: Path, key, document, *, already_locked=False):
+def duplicate(node, name, root: Path, key, document, *, already_locked=False, as_home=None):
+    """A new profile here from the last records this device has of a borrowed one: a separate copy with its own identity,
+    or, with `as_home` (called with the checked, still hidden profile just before it appears), the profile itself."""
     root.mkdir(parents=True, exist_ok=True)
     node.paths.validate()
     lock = nullcontext() if already_locked else InstanceLock(node.paths.lock_path)
@@ -63,7 +65,7 @@ def duplicate(node, name, root: Path, key, document, *, already_locked=False):
                 raise ProfileError("The saved copy does not match this phone profile.")
             inspect_schema(source)
             # Leave room for the PC suffix even with a long source name.
-            target = create_profile(_free_name(name[:36] + " PC", root), root=root)
+            target = create_profile(name if as_home else _free_name(name[:36] + " PC", root), root=root)
             stage_dir = Path(folder) / target.data_dir.name
             stage_dir.mkdir(mode=0o700)
             candidate = stage_dir / target.db_path.name
@@ -73,16 +75,19 @@ def duplicate(node, name, root: Path, key, document, *, already_locked=False):
         finally:
             source.close()
         EncryptedBackupRestorer._migrate_candidate(candidate, key)
-        db = Database(candidate, key=key)
-        try:
-            with db.transaction():
-                db.execute("UPDATE profile_identity SET profile_id=? WHERE singleton=1", (str(uuid4()),))
-        finally:
-            db.close()
+        if as_home is None:
+            db = Database(candidate, key=key)
+            try:
+                with db.transaction():
+                    db.execute("UPDATE profile_identity SET profile_id=? WHERE singleton=1", (str(uuid4()),))
+            finally:
+                db.close()
         EncryptedBackupRestorer._verify_file(candidate, key)
         publish_keys(staged, document, replace=False)
         fsync_file(candidate)
         fsync_directory(staged.backups_dir)
         fsync_directory(staged.data_dir)
+        if as_home is not None:
+            as_home(target, staged)
         _durable_move(staged.data_dir, target.data_dir)
         return target

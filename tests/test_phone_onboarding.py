@@ -44,6 +44,11 @@ def create_in(client, locale):
     return client.post("/profiles/confirm", data={"csrf": token(page.text), "recovery": key})
 
 
+def said(page) -> str:
+    """The words on a page. A title's words are separate spans, so its question is read without the tags."""
+    return re.sub(r"\s+", " ", re.sub(r"<script.*?</script>|<[^>]+>", "", page.text, flags=re.S))
+
+
 def session_token(text):
     return token(text, "__session")
 
@@ -57,7 +62,7 @@ def post(client, path, page, **data):
 def test_welcome_shows_the_river_and_offers_the_tour_or_setup(phone):
     client, _ = phone
     page = client.get("/profiles")
-    assert 'data-stop="hello"' in page.text and 'class="nile ' in page.text
+    assert 'data-stop="hello"' in page.text and '<div class="nile' in page.text
     assert 'href="/profiles/tour"' in page.text and 'href="/profiles/new"' in page.text and "Skip to setup" in page.text
     assert "Already have a profile?" in page.text and 'href="/profiles/receive"' in page.text
     assert "passphrase" not in page.text.lower()
@@ -69,7 +74,7 @@ def test_the_tour_is_five_scenes_in_the_owners_order_and_ends_on_setup(phone):
     assert keys == ["safety", "quick", "went", "safe", "worth"]   # your numbers are safe first (owner, 2026-12-23)
     for n, card in enumerate(cards(), 1):
         page = client.get(f"/profiles/tour?card={n}")
-        assert page.status_code == 200 and card.question in page.text and f'data-stop="{card.stop}"' in page.text
+        assert page.status_code == 200 and card.question in said(page) and f'data-stop="{card.stop}"' in page.text
         assert ("/profiles/tour?card=%d" % (n + 1) in page.text) == (n < 5)
         assert re.search(r'<a href="/profiles/new">\s*Skip\s*</a>', page.text)   # every scene can be skipped
     assert "Set up Lightning" in client.get("/profiles/tour?card=5").text
@@ -121,7 +126,7 @@ def test_every_scene_before_the_profile_reads_in_arabic(phone, path):
     client, _ = phone
     client.cookies.set("lightning_ui_locale", "ar")
     page = re.sub(r'<b class="suggestion-words".*?</b>|<span translate="no">.*?</span>', "", client.get(path).text)
-    body = re.sub(r"<script.*?</script>|<[^>]+>", " ", page.split("<body", 1)[1], flags=re.S)
+    body = re.sub(r"<script.*?</script>|<[^>]+>", " ", re.sub(r"^[^>]*>", "", page.split("<body", 1)[1]), flags=re.S)
     english = [w for w in re.findall(r"[A-Za-z]{4,}", body) if w not in ("Lightning", "github", "LightningEg", "https")]
     assert not english, english
 
@@ -132,7 +137,7 @@ def test_a_new_phone_profile_goes_on_to_its_first_account(phone):
     client, app = phone
     page = create(client, setup=True)
     assert page.url.path == "/start/account"
-    assert "5 of 8" in page.text and "Where does your money land?" in page.text
+    assert "5 of 8" in page.text and "Where does your money land?" in said(page)
     assert ask(client, app, lambda c: c.settings.get("phone_start")) == "open"
 
 
@@ -223,7 +228,7 @@ def test_every_step_reads_in_arabic(phone, path):
     create_in(client, "ar")   # chosen on Welcome, before the profile exists
     assert ask(client, app, lambda c: c.settings.get("locale")) == "ar"
     text = client.get(path).text
-    body = re.sub(r"<[^>]+>", " ", text.split("<body>", 1)[1])
+    body = re.sub(r"<script.*?</script>|<[^>]+>", " ", re.sub(r"^[^>]*>", "", text.split("<body", 1)[1]), flags=re.S)
     english = [w for w in re.findall(r"[A-Za-z]{4,}", body) if w not in ("Lightning", "Vodafone", "InstaPay", "Cash")]
     assert not english, english
 
@@ -236,7 +241,8 @@ def _set_up(client):
     bank_id = re.search(r'name="account_id" value="(\d+)"', page.text).group(1)
     page = post(client, "/start/salary", page, amount="20,000", payday="1", account_id=bank_id)
     page = post(client, "/start/cash", page, opening_balance="1,500")
-    return post(client, "/start/finish", page)
+    post(client, "/start/finish", page)
+    return client.get("/")
 
 
 def test_after_setup_home_asks_for_bills_and_a_first_payment(phone):
@@ -261,7 +267,8 @@ def test_a_skipped_payday_stays_on_the_first_day(phone):
     for step in ("account", "salary"):
         page = post(client, "/start/skip", page, step=step)
     page = post(client, "/start/cash", page, opening_balance="800")
-    page = post(client, "/start/finish", page)
+    post(client, "/start/finish", page)
+    page = client.get("/")
     assert "Your payday" in page.text and "Your regular bills" in page.text and "0/3" in page.text
     assert "Your salary account" not in page.text   # the cash wallet is an account
 
@@ -271,6 +278,7 @@ def test_skipping_everything_ends_on_the_empty_profiles_page(phone):
     page = create(client, setup=True)
     for step in ("account", "salary", "cash", "phone"):
         page = post(client, "/start/skip", page, step=step)
+    page = client.get("/")
     assert "Where do you keep your money?" in page.text and 'id="samples"' in page.text
 
 
@@ -281,6 +289,7 @@ def test_a_new_phone_profile_is_offered_its_bank_sms(phone):
     page = create(client, setup=True)
     for step in ("account", "salary", "cash", "phone"):
         page = post(client, "/start/skip", page, step=step)
+    page = client.get("/")
     assert 'href="/sms?return_to=%2F"' in page.text and "Read your bank SMS" in page.text
     assert page.text.index('id="bank-sms"') < page.text.index('id="samples"')
     assert client.get("/sms?return_to=%2F").status_code == 200

@@ -23,6 +23,7 @@ from .borrow_screens import BorrowScreens, register as register_borrow_screens
 from .device_screens import DeviceScreens, register as register_device_screens
 from .profile_screens import ProfileScreens, register as register_profile_screens
 from .restore_screens import register as register_restore_screens
+from .start_screens import Nearby, StartScreens, register as register_start_screens
 from .roles import READ_ONLY_REFUSAL
 
 READ_ONLY_PATH = "/__read-only"
@@ -84,6 +85,14 @@ class SessionGate:
                 self.session.set_mode(mode)
             finally:
                 self.app.state.container = self.session.container
+
+    async def close_profile(self, live: Path) -> None:
+        """Another device became this profile's home (NF-4O): lock it if it is the one open here."""
+        async with self.mutex:
+            paths = self.session.paths
+            if paths is not None and Path(paths.db_path) == live:
+                self.session.close()
+                self.app.state.container = None
 
     def device_line(self) -> tuple[str, str, dict]:
         """The status line under the header while a ledger is borrowed or lent, and its action.
@@ -242,7 +251,7 @@ class SessionGate:
             updates = getattr(self, "updates", None)
             if self.session.journal is not None and self.session.journal.task is None:
                 self.session.journal.start(self, files_dir=self.session.root.parent if getattr(self, "phone", False) else None)
-            if self.session.container is not None and request.url.path != "/profiles/health" and not request.url.path.startswith("/static/"):
+            if self.session.container is not None and request.url.path not in ("/profiles/health", "/profiles/nearby") and not request.url.path.startswith("/static/"):
                 self.session.last_activity = time.monotonic()
             if updates is not None and updates.after_update and scope["method"] == "GET" and path in ("/", "/profiles"):
                 success = False
@@ -473,7 +482,9 @@ def profile_app(credentials: Credentials, root: Path | str | None = None, device
         return RedirectResponse("/settings" if session.container else "/profiles", 303)
 
     register_device_screens(app, DeviceScreens(session, devices, gate, page))
-    register_borrow_screens(app, BorrowScreens(session, devices, page, action, kept, open_profile_id))
+    nearby = Nearby(devices)
+    register_borrow_screens(app, BorrowScreens(session, devices, page, action, kept, open_profile_id, nearby))
+    register_start_screens(app, StartScreens(session, devices, page, kept, nearby))
 
     secured = Guard(gate, credentials)
     secured.session = session  # Lifecycle tests inspect synthetic state only.

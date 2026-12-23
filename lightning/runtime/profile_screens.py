@@ -5,6 +5,7 @@ devices and the gate only through `ProfileScreens`."""
 from __future__ import annotations
 
 import asyncio
+from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
@@ -19,7 +20,7 @@ from lightning.ui.entitlements import use_folder as use_licence_folder
 from lightning.ui.i18n import BROWSER_UI, localize_html
 from lightning.ui.web import templates
 
-from .paths import choose_data_root, discover_profiles, legacy_database_candidates, resolve_profile
+from .paths import choose_data_root, discover_profiles, legacy_database_candidates, listed_profile
 from .roles import SessionRole
 from .session import ProfileError, RestoreNeedsRepair
 
@@ -85,7 +86,7 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
             return "setup", "name", "/profiles" if on_phone else "/profiles?begin=1", 1, total
         if mode == "recovery-key":
             return "key", "key", "", PROFILE_STEPS, total
-        if mode == "choose" and not any(values[k] for k in ("profiles", "borrowed", "backups", "legacy_found")):
+        if mode == "choose" and not any(values[k] for k in ("profiles", "borrowed", "backups", "legacy_found", "removed_count")):
             # The PC's three ways in come after its first screen; a folder choice or an error lands on them.
             if not on_phone and (values["error"] or "begin" in request.query_params or "root" in request.query_params):
                 return "begin", "start", "/profiles", 0, 0
@@ -110,6 +111,12 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
                       questions=SUGGESTED_QUESTIONS, question="", new_recovery="", locale=locale,
                       profile_currencies=CASH_ASSETS, currency="EGP", legacy="", legacy_found=[],
                       arabic_translations=BROWSER_UI if locale == "ar" else {})
+        if mode == "choose":
+            values.update(choices(context))
+        if mode == "choose":  # NF-4O: the start page's Nile follows the hour, as phone Home's does
+            from lightning.core.dates import now
+            from lightning.ui.phone.screens.home import _greeting
+            values["part"] = {"Good morning": "morning", "Good afternoon": "afternoon"}.get(_greeting(now().hour), "evening")
         if mode == "setup" and not context.get("suggestion"):
             values["suggestion"] = suggest_password()
         if mode == "manage":
@@ -121,12 +128,39 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
         from lightning.runtime import file_picker
         values["can_pick"] = file_picker.current() is not None and not getattr(request.state, "phone", False)
         values.update(context)
+        if mode == "choose":  # after the context: a refused password or move shows in its own card
+            from .start_screens import start_rows
+            values["rows"] = start_rows(session, devices, values, phone=bool(getattr(request.state, "phone", False)),
+                                        fingerprint_offered=fingerprint_offered)
+            values["stay_offered"] = kept is not None and kept.available()
+        if mode == "restore" and values["selected"] and not values["backup"]:
+            with suppress(OSError, ValueError):
+                paths = listed_profile(session.root, values["selected"])
+                values["backups"] = [dict(path=str(item.path), label=item.path.name, db=str(paths.db_path))
+                                     for item in list_backups(paths.backups_dir, paths.db_path)] if paths else []
         values["journal_restore"] = (mode == "restore" and bool(values["backup"])
             and Path(values["backup"]).with_suffix(".journal-manifest.json").is_file())
+        if mode == "nearby":
+            return shown(request, "partials/find_list.html", locale, status, values)
         scene = scene_for(request, mode, values)
         if scene:
             return river(request, *scene, status=status, **values)
         return shown(request, "profiles.html", locale, status, values)
+
+    def choices(context) -> dict:
+        """What the start page lists: every profile here, those that live on a paired device, and where one can move."""
+        from . import homes, removed
+        found, backups = context.get("profiles"), context.get("backups")
+        try:
+            if found is None:
+                found = discover_profiles(session.root)
+            root = Path(session.root)
+            kept_items = removed.items(devices, root)
+            return dict(profiles=found, backups=backups or [], borrowed=devices.borrowed(), targets=homes.known(devices),
+                        removed_count=len(kept_items), just_removed=next(
+                            (item for item in kept_items if item.key == context.get("removed_key")), None))
+        except (OSError, ValueError):
+            return dict(targets=[], removed_count=0, just_removed=None)
 
     async def action(request, mode, operation, **context):
         try:
@@ -153,18 +187,17 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
         try:
             root_value = request.query_params.get("root")
             if root_value:
+                from .devices import recover_moves
                 session.root = choose_data_root(root_value)
                 use_licence_folder(session.root / "cosmetics")
+                await asyncio.to_thread(recover_moves, devices, Path(session.root))  # a move cut off in this folder (BT-4O)
+            from . import homes, removed
+            await asyncio.to_thread(removed.sweep, devices, Path(session.root))
+            homes.finish_moves(devices)
             found = discover_profiles(session.root)
             if not root_value and await open_kept(found):
                 return RedirectResponse("/", 303)
-            backups = []
-            for info in found:
-                paths = resolve_profile(info.path)
-                backups.extend({"path": str(item.path), "label": item.path.name,
-                                "db": str(paths.db_path)}
-                               for item in list_backups(paths.backups_dir, paths.db_path))
-            return page(request, "choose", profiles=found, backups=backups, borrowed=devices.borrowed(),
+            return page(request, "choose", profiles=found, removed_key=request.query_params.get("removed", ""),
                         legacy_found=[str(path) for path in legacy_databases()])
         except (OSError, ValueError):
             return page(request, "choose", error="That folder could not be read. Choose another location.", status=400)
@@ -314,6 +347,17 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
             if session.journal is None:
                 devices.after_unlock(session.paths)
             keep_signed_in(form)
+        if form.get("from") == "start":  # the start page's own card: a refusal shows there, unless it needs a repair
+            try:
+                operation()
+            except RestoreNeedsRepair as exc:
+                return page(request, "unlock", error=str(exc), status=400, selected=selected, restore_repair=True, finish_setup=True)
+            except ProfileError as exc:
+                if str(exc).startswith(("The password is incorrect", "Too many wrong tries")):
+                    return page(request, "choose", error=str(exc), status=400, selected_db=selected)
+                return page(request, "unlock", error=str(exc), status=400, selected=selected, finish_setup=True)
+            app.state.container = session.container
+            return RedirectResponse("/", 303)
         return await action(request, "unlock", operation, selected=selected)
 
     def fingerprint_offered(selected: str) -> bool:

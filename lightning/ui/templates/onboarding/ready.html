@@ -6,4 +6,4 @@
 {% block top %}<h1 id="page-title">{% set said = 'Ready, {name}.'|tr(locale, name='\x1f') %}{{ said.split('\x1f')[0] }}<bdi>{{ name }}</bdi>{{ said.split('\x1f')[1] }}</h1>
 <p>{{ 'Let’s see what is safe to spend.'|tr(locale) }}</p>{% endblock %}
 {% block panel %}<div class="nile-actions"><a class="nile-go" href="/">{{ 'Open Lightning'|tr(locale) }}</a></div>{% endblock %}
-{% block scripts %}<script src="{{ static_url('session.js') }}" defer></script>{% endblock %}
+{% block scripts %}<script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('session.js') }}" defer></script>{% endblock %}

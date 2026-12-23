@@ -13,6 +13,7 @@ from starlette.responses import RedirectResponse
 
 from lightning.sync.state import ProtocolError
 
+from . import homes
 from .devices import move_to_phone, open_move
 from .paths import discover_profiles
 from .session import AttemptGuard, ProfileError
@@ -27,26 +28,18 @@ class BorrowScreens:
     action: Callable[..., Any]
     kept: Any                              # staying signed in on the phone, or None
     open_profile_id: Callable[[], str]
+    nearby: Any                            # `start_screens.Nearby`: the search behind the find screens
 
 
-def _find(mode: str) -> list[dict]:
-    """The phones on this Wi-Fi with that pairing screen open ("pair" or "move"), for the PC's find screens."""
-    from lightning.sync.nearby import find_phones
-    try:
-        return [phone for phone in find_phones() if phone["mode"] == mode]
-    except OSError:
-        return []
-
-
-def _target(form) -> tuple[str, dict]:
+def _target(form, mode: str) -> tuple[str, dict]:
     """Where to connect: the phone the search found, or the address typed instead, and what to show again on an error
     (the same phone, so new digits can be typed without searching again)."""
     endpoint, address = str(form.get("endpoint", "")).strip(), str(form.get("address", "")).strip()
     phone_name = " ".join(str(form.get("phone_name", "")).split())[:60]
     if endpoint:
-        return endpoint, dict(phones=[dict(name=phone_name or "Phone", endpoint=endpoint)])
+        return endpoint, dict(phones=[dict(name=phone_name or "Phone", endpoint=endpoint, mode=mode)])
     if not address:
-        raise ValueError("Choose a phone the search found, or type the phone's address.")
+        raise ValueError("Choose a device the search found, or type its address.")
     return address, dict(address=address, phones=[])
 
 
@@ -72,7 +65,7 @@ def register(app, screens: BorrowScreens) -> None:
             return RedirectResponse("/profiles", 303)
         import socket as _socket
         from lightning.sync.nearby import address_prefix
-        phones, address = await asyncio.gather(asyncio.to_thread(_find, "pair"), asyncio.to_thread(address_prefix))
+        phones, address = await asyncio.gather(screens.nearby.first("pair"), asyncio.to_thread(address_prefix))
         return page(request, "connect", pc_name=_socket.gethostname()[:60] or "This PC", phones=phones,
                     address=address)
 
@@ -81,6 +74,7 @@ def register(app, screens: BorrowScreens) -> None:
         from lightning.sync.passkey import normalize_passkey
         from lightning.sync.service import LinkDown
         from lightning.runtime.paths import borrowed_profile
+        from lightning.sync.control import Peer
         from lightning.sync.transport import join_home, pair
         if session.container:
             return RedirectResponse("/profiles", 303)
@@ -89,13 +83,16 @@ def register(app, screens: BorrowScreens) -> None:
         pc_name = " ".join(str(form.get("pc_name", "")).split())[:60]
         values = dict(pc_name=pc_name, phones=[])
         try:
-            address, shown = _target(form)
+            address, shown = _target(form, "pair")
             values.update(shown)
             code = normalize_passkey(code)
             if not pc_name:
                 raise ValueError("Name this PC, so the phone can show it.")
             identity = devices.identity(pc_name)
             paired = await asyncio.to_thread(pair, address, code, identity)
+            homes.follow(devices, paired.reply.profile_id, paired.reply.home_id)
+            homes.remember(devices, Peer(paired.reply.home_id, paired.reply.home_name, paired.public_key, address,
+                                         paired.fingerprint))
             node = await asyncio.to_thread(join_home, paired, endpoint=address, identity=identity,
                                           borrowed_profile=borrowed_profile, root=devices.root)
         except (ProfileError, ValueError, LinkDown, ProtocolError) as exc:
@@ -128,6 +125,12 @@ def register(app, screens: BorrowScreens) -> None:
         if found is None:
             return RedirectResponse("/profiles", 303)
         node = found.node
+
+        def refused(message: str):
+            if form.get("from") == "start":  # the start page's own card or dialog shows it
+                return page(request, "choose", error=message, status=400, selected_id=found.profile_id,
+                            dialog="copy" if form.get("duplicate") == "pc" else "")
+            return page(request, "borrowed", item=found, error=message, status=400)
         attempts = AttemptGuard(node.paths.keys_path.with_name("attempts.json"))
         try:
             attempts.check()
@@ -137,7 +140,7 @@ def register(app, screens: BorrowScreens) -> None:
             except ValueError as exc:
                 attempts.failed()
                 raise ProfileError("The password is incorrect. It is the profile's password, the same as on "
-                                   "the phone.") from exc
+                                   f"{found.home_name}.") from exc
             attempts.succeeded()
             if form.get("duplicate") == "pc":
                 from contextvars import Context
@@ -189,15 +192,12 @@ def register(app, screens: BorrowScreens) -> None:
                 return page(request, "manage", notice=notice)
             return RedirectResponse("/", 303)
         except ProfileError as exc:
-            return page(request, "borrowed", item=found, error=str(exc), status=400)
+            return refused(str(exc))
         except LinkDown:
-            return page(request, "borrowed", item=found, status=400,
-                        error=f"{found.home_name} did not answer. Open Lightning on it, on the same Wi-Fi, and try "
+            return refused(f"{found.home_name} did not answer. Open Lightning on it, on the same Wi-Fi, and try "
                               "again.")
-        except ProtocolError as exc:
-            return page(request, "borrowed", item=found, error=str(exc), status=400)
-        except CopyRejected as exc:
-            return page(request, "borrowed", item=found, error=str(exc), status=400)
+        except (ProtocolError, CopyRejected) as exc:
+            return refused(homes.home_says(exc, found))
 
     # ------------------------------------------------------------ moving a profile's home to the phone
     @app.get("/profiles/receive")
@@ -232,7 +232,7 @@ def register(app, screens: BorrowScreens) -> None:
         from lightning.sync.nearby import address_prefix
         if session.container is None or session.borrowed is not None or not session.role.writable:
             return RedirectResponse("/profiles", 303)
-        phones, address = await asyncio.gather(asyncio.to_thread(_find, "move"), asyncio.to_thread(address_prefix))
+        phones, address = await asyncio.gather(screens.nearby.first("move"), asyncio.to_thread(address_prefix))
         return page(request, "move", pc_name=_socket.gethostname()[:60] or "This PC", phones=phones,
                     address=address)
 
@@ -242,14 +242,15 @@ def register(app, screens: BorrowScreens) -> None:
         from lightning.sync.copies import ensure_profile_id, schema_version
         from lightning.sync.passkey import normalize_passkey
         from lightning.sync.service import LinkDown
-        if session.container is None or session.borrowed is not None or not session.role.writable:
+        if (session.container is None or session.borrowed is not None or session.journal is not None
+                or not session.role.writable):
             return RedirectResponse("/profiles", 303)
         form = await request.form()
         code = str(form.get("code", ""))
         pc_name = " ".join(str(form.get("pc_name", "")).split())[:60] or "This PC"
         values = dict(pc_name=pc_name, phones=[])
         try:
-            address, shown = _target(form)
+            address, shown = _target(form, "move")
             values.update(shown)
             code = normalize_passkey(code)
         except ValueError as exc:
@@ -264,10 +265,12 @@ def register(app, screens: BorrowScreens) -> None:
                                             key_id=kid, schema=schema, address=address, code=code, pc_name=pc_name)
         except (LinkDown, ProtocolError, ValueError) as exc:
             return page(request, "unlock", selected=str(paths.db_path), status=400,
-                        error=f"{exc} {name} stays on this PC; unlock it to try again.")
-        return page(request, "choose", profiles=discover_profiles(session.root), borrowed=devices.borrowed(),
-                    notice=f"{name} now lives on {moved.done.home_name}. Borrow it here under From your phone; "
-                           "the PC's old copy is kept as a backup.")
+                        error=f"{exc}\n{name} stays here; unlock it to try again.")
+        there = moved.done.home_name
+        if form.get("keep") == "no":  # the owner's choice, asked each time (2026-12-23)
+            gone = await asyncio.to_thread(homes.leave_nothing, devices, paths, profile_id, name, there)
+            return page(request, "choose", notice=homes.left_notice(name, there, gone))
+        return page(request, "choose", notice=f"{name} now lives on {there}. You can still open it here.")
 
     @app.post("/profiles/hand-back")
     @app.post("/sync/hand-back")  # the finance pages' banner, which carries the session token

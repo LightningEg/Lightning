@@ -18,5 +18,7 @@ Owner, 2026-11-12, four asks about devices (see `NF-4B-multiple-devices.md`):
 
 Not solved in the session that heard this: it touches the sync protocol and keys.
 
+Ask 2 is built (4O, 2026-12-23): a profile moves in every direction, and a device can forget one. Still open here: a journal profile's home cannot move from the start page.
+
 ## Fix
 Split it (skill `split-large-item`): revoke (a PC-side device list action and a key retirement the phone sees), reverse move (a phone-side export the PC imports and verifies), connection storage that no migration drops, and a protocol version range with a capability check instead of equality. Each step has a test that upgrades a real older pairing.

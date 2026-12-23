@@ -40,7 +40,7 @@
 </form>
 {{ safe_sheet() }}
 {% endblock %}
-{% block scripts %}{% if arabic_ui_src %}<script src="{{ arabic_ui_src }}"></script>
-  <script src="{{ static_url('lightning-t.js') }}"></script>{% endif %}
-  <script src="{{ static_url('app.js') }}" defer></script>
-  <script src="{{ static_url('session.js') }}" defer></script>{% endblock %}
+{% block scripts %}{% if arabic_ui_src %}<script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ arabic_ui_src }}"></script>
+  <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('lightning-t.js') }}"></script>{% endif %}
+  <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('app.js') }}" defer></script>
+  <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('session.js') }}" defer></script>{% endblock %}

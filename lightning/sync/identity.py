@@ -136,6 +136,12 @@ class DeviceIdentity:
         return self._key().sign(data, ec.ECDSA(hashes.SHA256())).hex()
 
 
+def certificate_key(certificate_der: bytes) -> str:
+    """The public key inside a device's certificate, written as `DeviceIdentity.public_key` writes it."""
+    return x509.load_der_x509_certificate(certificate_der).public_key().public_bytes(
+        serialization.Encoding.X962, serialization.PublicFormat.CompressedPoint).hex()
+
+
 def verify_signature(public_key: str, data: bytes, signature_hex: str) -> bool:
     try:
         key = ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), bytes.fromhex(public_key))

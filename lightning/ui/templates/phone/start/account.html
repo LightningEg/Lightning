@@ -10,7 +10,7 @@
     <fieldset class="nile-chips" aria-label="{{ 'Type'|tr(locale) }}">{% for kind, label in kinds %}<label class="nile-chip"><input type="radio" name="account_type" value="{{ kind }}"{% if values.account_type == kind %} checked{% endif %}>{{ label|tr(locale) }}</label>{% endfor %}</fieldset></div>
   <div class="{{ 'has-error' if error_field == 'opening_balance' }}"><label class="nile-label" for="start-balance">{{ 'Balance today'|tr(locale) }}</label> {{ ask('sheet-balance', 'Balance today') }}
     <div class="nile-amount"><input class="nile-big" id="start-balance" name="opening_balance" type="text" inputmode="decimal" value="{{ values.opening_balance }}" autocomplete="off" placeholder="0" data-amount><span>{{ base }}</span></div></div>
-  {{ session() }}
+  <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
   <button class="nile-go" type="submit">{{ 'Add account'|tr(locale) }}</button>
 </form>
 {{ skip('account', 'Continue' if made else 'Skip for now') }}

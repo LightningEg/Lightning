@@ -211,7 +211,7 @@ def test_the_chooser_opens_a_profile_file_as_a_new_unlocked_profile(tmp_path, ph
     fresh = tmp_path / "new" / "Lightning"
     app, browser = _locked_app(fresh, phone=phone)
     try:
-        chooser = browser.get("/profiles").text
+        chooser = browser.get("/profiles" if phone else "/profiles?begin=1").text
         assert 'href="/profiles/open-file"' in chooser
         form = browser.get("/profiles/open-file").text
         assert 'type="file"' in form and 'accept=".lightning"' in form and 'enctype="multipart/form-data"' in form

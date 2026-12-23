@@ -17,7 +17,7 @@
 </head>
 <body class="nile-body">
   <main class="nile-page sky-{{ sky }}{{ ' is-pc' if not on_phone }}" id="profile-ready" data-stop="{{ stop }}" data-sky="{{ sky }}">
-    <script src="{{ static_url('onboarding.js') }}"></script>
+    <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('onboarding.js') }}"></script>
     {% block scene %}{% endblock %}
     <header class="nile-top">
       {% if back|default('') %}<a href="{{ back }}" aria-label="{{ 'Back'|tr(locale) }}">{{ chevron(true) }}</a>{% else %}<span></span>{% endif %}
@@ -28,7 +28,7 @@
       {% block top %}{% endblock %}
       {% if notice|default('') %}<div class="alert alert-notice" role="status">{{ notice|tr(locale) }}</div>{% endif %}
       {% if msg|default('') %}<div class="alert alert-notice" role="status">{{ msg|tr(locale) }}</div>{% endif %}
-      {% if error|default('') %}<div class="alert alert-error" role="alert" aria-live="assertive">{{ error|tr(locale) }}</div>{% endif %}
+      {% if error|default('') %}<div class="alert alert-error" role="alert" aria-live="assertive">{% for said in error.split('\n') %}{{ said|tr(locale) }}{{ ' ' if not loop.last }}{% endfor %}</div>{% endif %}
       {% block panel %}{% endblock %}
     </section>
   </main>

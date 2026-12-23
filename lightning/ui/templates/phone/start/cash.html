@@ -7,11 +7,11 @@
 {% block panel %}
 {% if wallet %}
 <p>{{ '{name} is ready.'|tr(locale, name=wallet.name) }}</p>
-<form method="post" action="/start/cash" class="nile-actions">{{ session() }}<button class="nile-go" type="submit">{{ 'Continue'|tr(locale) }}</button></form>
+<form method="post" action="/start/cash" class="nile-actions"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><button class="nile-go" type="submit">{{ 'Continue'|tr(locale) }}</button></form>
 {% else %}
 <form method="post" action="/start/cash" class="nile-form">
   <div class="nile-amount{{ ' has-error' if error_field == 'opening_balance' }}"><input class="nile-big" id="start-cash" name="opening_balance" type="text" inputmode="decimal" value="{{ values.opening_balance }}" autocomplete="off" placeholder="0" aria-label="{{ 'Cash in your wallet now'|tr(locale) }}" data-amount><span>{{ base }}</span></div>
-  {{ session() }}
+  <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
   <button class="nile-go" type="submit">{{ 'Add my cash wallet'|tr(locale) }}</button>
 </form>
 {% if not salary_in_cash %}{{ skip('cash', 'I never use cash') }}{% else %}<p>{{ 'Your salary arrives in cash, so it needs this wallet.'|tr(locale) }}</p>{% endif %}

@@ -6,7 +6,7 @@
 {% block panel %}
 {% if already %}
 <p>{{ 'Your income is already set up. Edit it in Plan › Recurring.'|tr(locale) }}</p>
-<form method="post" action="/start/skip" class="nile-actions"><input type="hidden" name="step" value="salary">{{ session() }}<button class="nile-go" type="submit">{{ 'Continue'|tr(locale) }}</button></form>
+<form method="post" action="/start/skip" class="nile-actions"><input type="hidden" name="step" value="salary"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><button class="nile-go" type="submit">{{ 'Continue'|tr(locale) }}</button></form>
 {% else %}
 <form method="post" action="/start/salary" class="nile-form">
   <fieldset class="nile-days{{ ' has-error' if error_field == 'payday' }}" aria-label="{{ 'Day it arrives'|tr(locale) }}" data-days>{% for day in range(1, 32) %}<label><input type="radio" name="payday" value="{{ day }}" required{% if values.payday == day|string %} checked{% endif %}>{{ day }}</label>{% endfor %}</fieldset>
@@ -16,7 +16,7 @@
     {% for a in accounts %}<label class="nile-chip"><input type="radio" name="account_id" value="{{ a.id }}"{% if values.account_id == a.id|string %} checked{% endif %}><bdi>{{ a.name }}</bdi></label>{% endfor %}
     <label class="nile-chip"><input type="radio" name="account_id" value="cash"{% if values.account_id == 'cash' %} checked{% endif %}>{{ 'Cash, in hand'|tr(locale) }}</label></div>
   </fieldset>
-  {{ session() }}
+  <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
   <button class="nile-go" type="submit">{{ 'Save salary'|tr(locale) }}</button>
 </form>
 {{ skip('salary', 'I have no fixed salary') }}
