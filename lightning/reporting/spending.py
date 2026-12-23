@@ -97,8 +97,11 @@ def spending_profile(reporting, first: date, last: date, code_filter: str = "", 
     comparable month windows before the period. Per month is the period's money out per calendar month it covers,
     so a year to date compares like with like."""
     def by_cat(start, end) -> dict[str, tuple[str, Decimal]]:
+        return spent_in(reporting.spending_by_category(start, end, depth=2))
+
+    def spent_in(groups) -> dict[str, tuple[str, Decimal]]:
         rows = {}
-        for g in reporting.spending_by_category(start, end, depth=2):
+        for g in groups:
             if g.value > 0 and (not code_filter or g.code.startswith(code_filter)):
                 rows[g.code] = (g.label.split(" › ")[-1], g.value)
         return rows
@@ -142,7 +145,8 @@ def spending_profile(reporting, first: date, last: date, code_filter: str = "", 
                                          for h in hist], per_month)})
     # Every month of the period itself, clipped to the period (a period of three months gives three).
     period_keys = months_back(last, months_in, fmt_date(first))
-    period_months = {k: by_cat(max(parse_month(k)[0], first), min(parse_month(k)[1], last)) for k in period_keys}
+    each_month = reporting.spending_by_category_by_month(first, last)
+    period_months = {k: spent_in(each_month.get(k, ())) for k in period_keys}
     for r in rows:
         r["period_values"] = [sum((v for code, (_, v) in period_months[k].items() if code not in big_codes), ZERO)
                               if r.get("others") else period_months[k].get(r["code"], ("", ZERO))[1]

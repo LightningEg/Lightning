@@ -105,10 +105,15 @@ def normalize_csv_encoding(data: bytes, encoding: str = "auto") -> bytes:
     return normalized
 
 
+def _lines(text: str) -> list[str]:
+    """Its lines as a CSV has them. ``str.splitlines`` also breaks at marks that belong inside a note (U+2028)."""
+    return re.split(r"\r\n|\r|\n", text)
+
+
 def _header_line(text: str) -> int:
     """Index of the first line that reads as a header row (two or more known column names); 0 when none does, so a
     file with its own odd names keeps working as before. Preamble lines above it are the bank's, not rows."""
-    for index, line in enumerate(text.splitlines()[:40]):
+    for index, line in enumerate(_lines(text)[:40]):
         for delimiter in (",", ";", "\t"):
             if _is_header_row(next(csv.reader([line], delimiter=delimiter), [])):
                 return index
@@ -190,8 +195,9 @@ def _date(value: str, profile=None) -> str:
 
 def _decimal_amount(value: str) -> Decimal:
     try:
-        text = ascii_digits((value or "").strip())
-        text = text.replace("−", "-").replace("–", "-").replace(" ", "")
+        text = re.sub(r"[\u200e\u200f\u202a-\u202e\u2066-\u2069]", "", ascii_digits(value or "")).strip()  # direction marks
+        text = text.replace("−", "-").replace("–", "-")
+        text = re.sub(r"[ \u00a0\u202f]", "", text)
         if not text:
             return Decimal("0")
         # Strip a recognized currency wrapper, never arbitrary non-digit text: stripping
@@ -224,8 +230,10 @@ def _decimal_amount(value: str) -> Decimal:
         if not re.fullmatch(r"(?:[0-9][0-9.,]*|[.,][0-9]+)", text):
             raise ValueError("Enter a valid number.")
         if "," in text and ("." not in text or text.rfind(",") > text.rfind(".")):
-            tail = text.rsplit(",", 1)[1]
-            text = text.replace(".", "").replace(",", ".") if len(tail) == 2 else text.replace(",", "")
+            # 1,234 and 12,34,567 are groups; 12,5 and 0,125 and 1.234,50 have a decimal comma. Dropping the comma of
+            # 12,5 read ten times the money.
+            grouped = "." not in text and re.fullmatch(r"[1-9][0-9]{0,2}(?:,[0-9]{2,3})*,[0-9]{3}", text)
+            text = text.replace(",", "") if grouped else text.replace(".", "").replace(",", ".")
         else:
             text = text.replace(",", "")
         amount = Decimal(text)
@@ -279,17 +287,40 @@ def _separate_amount(inflow: str, outflow: str) -> str:
     return format(signed, "f")
 
 
+def _single_quoted(text: str, options: dict) -> bool:
+    """Whether ' is the file's quote mark: a header, a date or an amount is written in it, or a row only fits the headers
+    that way, and then every row does."""
+    def read(**quoting) -> tuple[list[int], list[list[str]]]:
+        records = [row for row in csv.reader(io.StringIO(text, newline=""), **options, **quoting) if row]
+        # Empty cells at a row's end are a trailing delimiter, not a wider row.
+        return [max((n for n, cell in enumerate(row, 1) if cell.strip()), default=0) for row in records], records or [[]]
+
+    widths, (header, *rows) = read()
+    quoted = (any(len(h) > 1 and h.startswith("'") and h.endswith("'") for h in header)
+              or any(re.fullmatch(r"'[-+(]?\d[\d.,/: -]*\)?'", cell.strip()) for row in rows for cell in row))
+    if not quoted and all(width <= len(header) for width in widths):
+        return False
+    try:
+        single, (names, *_) = read(quotechar="'", strict=True)
+    except csv.Error:
+        return False
+    return len(single) == len(widths) and all(width <= len(names) for width in single)
+
+
 def decode_csv(data: bytes) -> tuple[list[str], list[dict[str, str]]]:
     if len(data) > MAX_BYTES:
         raise ValidationError("CSV files must be 5 MB or smaller.", "file")
     text = _decode_text(data)
     skipped = _header_line(text)
     if skipped:
-        text = "\n".join(text.splitlines()[skipped:]) + "\n"
+        text = "\n".join(_lines(text)[skipped:]) + "\n"
     try:
         sample = text[:4096]
         try:
-            options = {"dialect": csv.Sniffer().sniff(sample, delimiters=",;\t")} if sample else {}
+            # Only the delimiter is guessed. Quotes are always " doubled inside: the guess reads them from the first
+            # rows alone, and took the apostrophe of O'Neil for one, which put the next rows inside a note.
+            options = {"delimiter": csv.Sniffer().sniff(sample, delimiters=",;\t").delimiter,
+                       "skipinitialspace": True} if sample else {}
         except csv.Error:
             # A sample ending inside a quoted multiline field can defeat Sniffer.
             # Accept only a unique delimiter that parses the entire file consistently.
@@ -305,6 +336,8 @@ def decode_csv(data: bytes) -> tuple[list[str], list[dict[str, str]]]:
             if len(candidates) != 1:
                 raise
             options = {"delimiter": candidates[0]}
+        if _single_quoted(text, options):
+            options["quotechar"] = "'"
         reader = csv.DictReader(io.StringIO(text, newline=""), **options)
         headers = [str(h or "").strip() for h in (reader.fieldnames or [])]
         if not headers or any(not h for h in headers):

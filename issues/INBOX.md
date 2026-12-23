@@ -9,7 +9,7 @@ Things seen, not yet planned. One line each: date, pillar, what and where (a pag
 - Lines older than 30 days that nobody picked are deleted in the next plan sweep.
 
 ## Lines
-- **The full register reads more than it shows (understand, 2026-12-22, bug hunt):** `/transactions` for every account formats all rows once a monthly value update exists (`routes/register.py`, the branch that skips `matched_statement_page`).
+- **Transactions for every account formats rows it does not show (understand, 2026-12-22, bug hunt):** once a monthly value update exists, `routes/register.py` skips `matched_statement_page` and builds every row (0.17 s with 7,800 entries).
 - **Match your columns, amount choice clipped (plan, 2026-12-22, same walk):** at 390 px the picked *In and out columns* pill cuts its first letter and touches its neighbours.
 - **Placing import rows repeats itself (plan, 2026-12-22, same walk):** each group on the phone says *Needs you* twice and offers *Transfer across currencies* on pound rows.
 - **A new account asks about the balance just typed (own, 2026-12-22, same walk):** *Check against the bank* asks "Does CIB say 15,000?" seconds after the person typed 15,000.

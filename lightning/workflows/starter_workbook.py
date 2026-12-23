@@ -15,6 +15,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.worksheet.datavalidation import DataValidation
 
 from lightning.accounts.domain import TYPE_SHORT, AccountType
+from lightning.reporting.xlsx import clean_text
 
 SHEETS = ("Read me", "Accounts", "Categories", "Entries")
 EXAMPLE = "Example"
@@ -102,7 +103,8 @@ def starter_workbook_bytes(*, currencies: list[str] | None = None, category_name
             sheet.column_dimensions[chr(64 + index)].width = width
         sheet.freeze_panes = "A2"
     lists = workbook.create_sheet("Lists")
-    columns = {"A": ACCOUNT_TYPES, "B": codes, "C": MONEY, "D": GROUPS, "E": sorted(set(category_names or []))}
+    names = sorted({clean_text(name) for name in category_names or []})  # a pasted name can hold what Excel refuses
+    columns = {"A": ACCOUNT_TYPES, "B": codes, "C": MONEY, "D": GROUPS, "E": names}
     for letter, values in columns.items():
         for row, value in enumerate(values, start=1):
             lists[f"{letter}{row}"] = value
@@ -122,7 +124,7 @@ def starter_workbook_bytes(*, currencies: list[str] | None = None, category_name
     dropdown(workbook["Categories"], "D", f"Lists!$C$1:$C${len(MONEY)}", strict=True)
     dropdown(workbook["Entries"], "C", f"Accounts!$B$2:$B${ROWS}", strict=False)
     if category_names:
-        dropdown(workbook["Entries"], "D", f"Lists!$E$1:$E${len(set(category_names))}", strict=False)
+        dropdown(workbook["Entries"], "D", f"Lists!$E$1:$E${len(names)}", strict=False)
     dropdown(workbook["Entries"], "G", f"Lists!$B$1:$B${len(codes)}", strict=True)
     buffer = BytesIO()
     workbook.save(buffer)

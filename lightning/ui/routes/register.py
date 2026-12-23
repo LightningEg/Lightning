@@ -328,6 +328,10 @@ def _period_filters(c, qp, account_id, error: str):
     from_query, to_query = qp.get("date_from", "").strip(), qp.get("date_to", "").strip()
     preset = qp.get("preset", "").strip()
     active_view = None
+    try:
+        parse_month(month) if month else None
+    except ValidationError as exc:  # whatever else the address asks for: the phone's stepper counts from this month
+        error, month = error or exc.message, ""
     if qp.get("saved_view", "").strip():
         try:
             active_view = c.saved_views.get(qp.get("saved_view"), account_id)
@@ -360,12 +364,9 @@ def _period_filters(c, qp, account_id, error: str):
         except ValidationError as exc:
             error, from_query, to_query = error or exc.message, "", ""
     elif month:
-        try:
-            first, last = parse_month(month)
-            date_from, date_to = fmt_date(first), fmt_date(last)
-            from_query, to_query, preset = date_from, date_to, ""
-        except ValidationError as exc:
-            error, month = error or exc.message, ""
+        first, last = parse_month(month)
+        date_from, date_to = fmt_date(first), fmt_date(last)
+        from_query, to_query, preset = date_from, date_to, ""
     return q, month, preset, from_query, to_query, date_from, date_to, active_view, error
 
 
@@ -699,8 +700,9 @@ def category_when_empty(c, name: str, notes: str, amount, account_id: int | None
     return category_for_party(party, c.transactions.usual_categories(), pickable) if party else None
 
 
-def _resolve(request: Request, row_account: int | None, values: dict, allow_missing_category: bool = False):
-    """Typed counterparty text -> internal account transfer or external transaction party."""
+def _resolve(request: Request, row_account: int | None, values: dict, allow_missing_category: bool = False, own=()):
+    """Typed counterparty text -> internal account transfer or external transaction party. ``own`` holds the categories
+    an edited row already has: it keeps one that was archived since, or that Lightning filed itself."""
     c = container(request)
     if row_account is None:
         raise ValidationError("Choose an account.", "account")
@@ -751,7 +753,7 @@ def _resolve(request: Request, row_account: int | None, values: dict, allow_miss
         category_choice = category_when_empty(c, raw, values.get("notes", ""), amount, row_account, party)
     if category_choice is not None:
         category = c.categories.get(category_choice)
-        if category.id not in {item.id for item in c.categories.pickable()}:
+        if category.id not in own and category.id not in {item.id for item in c.categories.pickable()}:
             raise ValidationError("Choose one of the suggested broad categories.", "category")
     else:
         exact = [item for item in c.categories.pickable()
@@ -885,7 +887,8 @@ async def update(request: Request, account_id: int | None, txn_id: int):
             cash_lines = [line for line in existing.lines if c.assets.get_asset(line.asset_id).is_cash]
             is_split = existing.type.value == "OUT" and len(cash_lines) > 1
             other_id, category_id, counterparty = _resolve(
-                request, row_account, values, allow_missing_category=is_split)
+                request, row_account, values, allow_missing_category=is_split,
+                own={line.category_id for line in existing.lines})
             category = c.categories.get(category_id) if category_id else None
             owner_name = (_transfer_custody_owner(c, values) if other_id else _custody_owner(c, values, category))
             owner_party = c.counterparties.resolve(owner_name) if owner_name else None
@@ -898,7 +901,7 @@ async def update(request: Request, account_id: int | None, txn_id: int):
                 c.money_from_others.sync_transaction(txn_id, values["date"], None, row_account, ZERO, "")
             values["_notice"] = " ".join(filter(None, (
                 c.reserves.carry_links(reserve_links, txn.id) if reserve_links else "",
-                c.planning.review_links(txn.id))))
+                c.planning.review_links(txn.id, existing))))
             amount = to_decimal(values["amount"], "amount")
             if other_id:
                 source, target = (other_id, row_account) if amount > ZERO else (row_account, other_id)
