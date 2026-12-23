@@ -13,7 +13,8 @@ from lightning.runtime.app import profile_app
 from lightning.runtime.devices import Devices
 from lightning.runtime.http import Credentials
 from lightning.samples.tour import COIN, cards
-from lightning.ui.i18n import translate
+from lightning.ui.i18n import ARABIC_UI, translate
+from lightning.ui.i18n_onboarding import DRAWN
 from test_profile_app import PASSWORD, SECRET, create, recovery_shown, token
 
 D = Decimal
@@ -110,13 +111,19 @@ def test_your_numbers_are_safe_says_why_and_what_goes_out(phone):
     assert "open source" not in page.lower()   # the code is public to read; its licence is its own
 
 
+@pytest.mark.parametrize("words", [*DRAWN, "EGP"])
+def test_words_the_drawing_says_are_never_translated_in_the_app(words):
+    """A payee called Carrefour keeps its name, and EGP stays the app's own ج.م."""
+    assert words not in ARABIC_UI
+
+
 def test_the_tour_reads_in_arabic(phone):
     client, _ = phone
     client.cookies.set("lightning_ui_locale", "ar")
     for n, card in enumerate(cards(), 1):
         page = client.get(f"/profiles/tour?card={n}").text
         for text in filter(None, (card.question, card.answer, card.lead_label, *(r.label for r in card.rows))):
-            assert translate(text, "ar") != text, text
+            assert text in DRAWN or translate(text, "ar") != text, text
             assert f">{text}<" not in page, text
 
 

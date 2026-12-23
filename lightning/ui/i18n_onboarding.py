@@ -90,10 +90,6 @@ ONBOARDING = {
     'Location': 'المكان',
     'Your bank texts. Lightning writes it down.': 'البنك بيبعت رسالة. لايتننج بيسجّلها.',
     'Your phone logs bank texts. Here, drop in a statement.': 'موبايلك بيسجّل رسايل البنك. وهنا، حط كشف الحساب.',
-    'EGP {amt} paid': 'اتدفع {amt} جنيه',
-    'Carrefour': 'كارفور',
-    'Electricity': 'الكهربا',
-    'Microbus': 'ميكروباص',
     'Every payment finds its place.': 'كل دفعة بتروح مكانها.',
     'You have': 'معاك',
     'Bills, budget and savings get theirs first. What stays on board is yours.':
@@ -116,15 +112,12 @@ ONBOARDING = {
     'With your answer, the only way back in.': 'مع إجابتك، الطريق الوحيد للرجوع.',
     'I saved it': 'حفظته',
     'Where does your money land?': 'فلوسك بتنزل فين؟',
-    'Your bank': 'بنكك',
     'Type and pick': 'اكتب واختار',
     'When is payday?': 'يوم القبض إمتى؟',
     'About how much?': 'حوالي كام؟',
     'What is in your wallet now?': 'في محفظتك كام دلوقتي؟',
     'Count it once a week. That is all.': 'عِدّها مرة في الأسبوع. بس كده.',
     'You have 2,000 in your wallet. That is the balance you type.': 'معاك 2,000 في المحفظة. ده الرصيد اللي بتكتبه.',
-    'Koshary': 'كشري',
-    'EGP': 'جنيه',
     'Let your phone do the work': 'سيب الشغل على موبايلك',
     'Log themselves': 'بتتسجّل لوحدها',
     'On. Card payments save themselves.': 'شغّالة. دفعات الكارت بتتحفظ لوحدها.',
@@ -140,3 +133,18 @@ ONBOARDING = {
     'What was the name of your first pet?': 'اسم أول حيوان أليف عندك إيه؟',
     'What is the name of the street you grew up on?': 'اسم الشارع اللي اتربيت فيه إيه؟',
 }
+
+# Words the drawing alone says (IV-11AU). They are never merged into `ARABIC_UI`: a payee called Carrefour, or a
+# currency code beside a real amount, stays as it is everywhere else in the app.
+DRAWN = {
+    'Carrefour': 'كارفور',
+    'Electricity': 'الكهربا',
+    'Microbus': 'ميكروباص',
+    'Koshary': 'كشري',
+    'EGP {amt} paid': 'اتدفع {amt} جنيه',
+    'Your bank': 'بنكك',
+}
+
+
+def drawn(words: str, locale: str = "en", **values) -> str:
+    return (DRAWN[words] if locale == "ar" else words).format(**values)

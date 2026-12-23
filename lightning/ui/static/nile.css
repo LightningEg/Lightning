@@ -13,7 +13,7 @@
 .nile-page.sky-first { --s1: #0C2F52; --s2: #1F7180; --s3: #68BFA8; --w1: #1C6480; --w2: #08233F; --land: #0B2D49; --far: #2F7F8C; }
 .nile-page.sky-dawn { --s1: #1F6080; --s2: #5FB3A5; --s3: #D5F0D3; --w1: #3A8A9B; --w2: #0A2F50; --land: #123F5B; --far: #5AA7A3; }
 .nile-page.sky-rise { --s1: #4C9FB8; --s2: #A3DCC8; --s3: #FFF5D8; --w1: #58A9BB; --w2: #0B3354; --land: #1D5468; --far: #8AC8BD; }
-.nile-page.sky-day { --s1: #BFE5DC; --s2: #DEF3E9; --s3: #FFFBEA; --w1: #B5DCF0; --w2: #EEF7FA; --land: #5D8792; --far: #B3D6D2; --fg: #0D2233; --soft: #304A5C; --glass: #fff; --glass-line: #D3E2E6; --mark: #0B8A5F; --go: #0A2442; --on-go: #fff; --well: #fff; }
+.nile-page.sky-day { --s1: #BFE5DC; --s2: #DEF3E9; --s3: #FFFBEA; --w1: #B5DCF0; --w2: #EEF7FA; --land: #5D8792; --far: #B3D6D2; --fg: #0D2233; --soft: #304A5C; --glass: #fff; --glass-line: #D3E2E6; --mark: #0B8A5F; --go: #0A2442; --on-go: #fff; --well: #DCEAEE; }
 /* the colours you sail away from: the first frame of a page is the last frame of the one before */
 .was-night { --a1: #051329; --a2: #0B2C50; --a3: #1A5876; --b1: #0D3557; --b2: #05162C; --l1: #061A31; --f1: #124463; }
 .was-late { --a1: #071D3B; --a2: #124A6C; --a3: #2F8790; --b1: #145070; --b2: #061A33; --l1: #08233D; --f1: #1C5F78; }
@@ -73,7 +73,7 @@ html.phone .nile-panel .nile-big { font-size: 26px; }
 .nile-panel .nile-big:is(:focus, :focus-visible) { border-color: #0B8A5F; box-shadow: 0 1px #0B8A5F !important; outline: 0; }
 .nile-panel .nile-big::placeholder { color: var(--muted); opacity: 1; }
 .nile-amount { display: flex; align-items: center; gap: 12px; } .nile-amount > span { color: var(--soft); font-weight: 700; }
-.nile-panel .nile-well { width: 100%; min-height: 52px; padding: 0 16px; border: 0; border-radius: 16px; background: var(--well); box-shadow: inset 0 0 0 1px var(--glass-line); color: var(--fg); font: inherit; font-size: 16px; }
+.nile-panel .nile-well { width: 100%; min-height: 52px; padding: 0 16px; border: 0; border-radius: 16px; background: var(--well); color: var(--fg); font: inherit; font-size: 16px; }
 .nile-panel .nile-well::placeholder { color: var(--muted); opacity: 1; }
 .nile-panel .has-error :is(.nile-big, .nile-well) { border-color: var(--rose); box-shadow: inset 0 0 0 2px var(--rose); }
 .nile-panel .strength { display: block; margin: 8px 2px 0; color: var(--soft); font-size: 13.5px; }

@@ -43,6 +43,7 @@ from lightning.ui import charts, sections
 from lightning.ui.themes import theme_id
 from lightning.ui.entitlements import marketplace_url, owned as owned_themes, store_themes
 from lightning.ui.i18n import BROWSER_UI, _COUNTED, counted, localize_html, localized_figures, translate, translate_template
+from lightning.ui.i18n_onboarding import drawn
 
 UI_DIR = Path(__file__).parent
 templates = Jinja2Templates(directory=str(UI_DIR / "templates"))
@@ -151,6 +152,7 @@ def _prefill(value) -> str:
 templates.env.filters["prefill"] = _prefill
 templates.env.filters["whole"] = lambda value: fmt(Decimal(value), 0)  # half-up like money, never banker's
 templates.env.filters["tr"] = _tr_filter
+templates.env.filters["drawn"] = drawn  # the words inside the onboarding's drawing
 
 
 def _status_html(status, locale="en") -> Markup:

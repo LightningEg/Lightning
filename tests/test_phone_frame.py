@@ -364,7 +364,9 @@ def test_desktop_profile_gate_retains_language_select(tmp_path):
     app = profile_app(cfg, tmp_path / "docs", devices=Devices(tmp_path / "app", port=0), phone=False)
     with TestClient(app, base_url=cfg.origin, headers={"Origin": cfg.origin}) as browser:
         browser.get("/__launch", params={"code": cfg.launch_code})
-        html = browser.get("/profiles").text
+        first = browser.get("/profiles").text  # IV-11AU: the first screen offers the other language as one button
+        assert 'action="/profiles/locale"' in first and 'name="locale" value="ar"' in first
+        html = browser.get("/profiles/open-file").text
         form = html.split('class="gate-language"', 1)[1].split('</form>', 1)[0]
         assert '<select' in form and 'name="locale"' in form
 
