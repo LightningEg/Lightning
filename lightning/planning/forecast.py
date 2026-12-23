@@ -12,6 +12,7 @@ from lightning.budgeting.domain import funded_outside
 from lightning.core.dates import add_months, fmt_date, month_of, parse_date, parse_month, today
 from lightning.core.errors import ValidationError
 from lightning.core.figures import label
+from lightning.core.memo import request_cached
 from lightning.core.money import ZERO, from_e6, to_decimal
 from lightning.deposits.domain import DepositEvent
 
@@ -141,7 +142,8 @@ class CashForecaster:
             raise ValueError(f"Free cash on {as_of} is unknown: reserve history is incomplete for that date.")
         return free
 
-    def _budget(self, month: str, current: bool, estimate_month: str | None = None) -> tuple[Decimal, set[int]]:
+    @request_cached
+    def _budget(self, month: str, current: bool, estimate_month: str | None = None) -> tuple[Decimal, frozenset[int]]:
         """Budget still to spend in the month, and the categories the plan covers.
 
         It is the Budget screen's own plan (BudgetService.plan_summary): limits plus background
@@ -153,8 +155,9 @@ class CashForecaster:
         covered |= {estimate["category_id"] for estimate in summary["estimates"]}
         covered -= self.budgets.one_off_ids()  # a bill outside the budget is paid beside the plan, not from it
         room = summary["left"] if current else summary["planned"]
-        return max(room, ZERO), covered
+        return max(room, ZERO), frozenset(covered)
 
+    @request_cached
     def _goal_need(self, month: str, as_of: date) -> Decimal:
         """What dated reserve goals still need set aside, spread over the months left."""
         return sum((row["amount"] for row in self.goal_needs(month, as_of)), ZERO)
