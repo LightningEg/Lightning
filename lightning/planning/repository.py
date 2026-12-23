@@ -12,6 +12,7 @@ from .domain import Frequency, PlanKind, PlannedItem, WeekendMove
 _COLUMNS = ("kind", "name", "amount_e6", "frequency", "interval_count", "start_date", "end_date",
             "payment_count", "account_id", "category_id", "counterparty_id", "principal_e6", "notes", "weekend_move", "month_day",
             "match_window_days", "match_tolerance_pct", "match_tolerance_override_pct", "interest_rate_e6", "rate_kind")
+_BY_DUE_DATE = ("planned_payments", "loan_extra_payments", "reopened_payment_matches")  # what each due date is recorded in
 
 
 def _item(row) -> PlannedItem:
@@ -113,7 +114,7 @@ class PlanningRepository:
 
     def payments_of_transaction(self, transaction_id: int) -> list[dict]:
         return [dict(row) for row in self.db.all(
-            "SELECT planned_item_id,due_date FROM planned_payments WHERE transaction_id=? AND status='PAID'",
+            "SELECT planned_item_id,due_date,amount_e6 FROM planned_payments WHERE transaction_id=? AND status='PAID'",
             (transaction_id,))]
 
     def set_paid_amount(self, item_id: int, due_date: str, amount) -> None:
@@ -126,6 +127,20 @@ class PlanningRepository:
             "SELECT planned_item_id,due_date,transaction_id FROM planned_payments "
             "WHERE planned_item_id=? AND due_date=? AND status='PAID'", (item_id, due_date))
         self.unsettle(item_id, due_date)
+
+    def due_dates(self, item_id: int) -> set[str]:
+        """Every due date of the item that something is recorded for: a payment, a skip, a part payment, a reopening."""
+        return {row["due_date"] for row in self.db.all(
+            " UNION ".join(f"SELECT due_date FROM {table} WHERE planned_item_id=? AND due_date IS NOT NULL"
+                           for table in _BY_DUE_DATE), (item_id,) * len(_BY_DUE_DATE))}
+
+    def move_due_dates(self, item_id: int, moved: dict[str, str]) -> None:
+        """Give what is recorded for these due dates their new dates; a date already taken keeps its own record."""
+        later = all(new > old for old, new in moved.items())
+        for old in sorted(moved, reverse=later):  # the far end first, so no date lands on one still to move
+            for table in _BY_DUE_DATE:
+                self.db.execute(f"UPDATE OR IGNORE {table} SET due_date=? WHERE planned_item_id=? AND due_date=?",
+                                (moved[old], item_id, old))
 
     def reopened_matches(self) -> set[tuple[int, str, int]]:
         return {tuple(row) for row in self.db.all(

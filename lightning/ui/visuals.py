@@ -447,11 +447,12 @@ def expense_analysis(c, first: date, last: date, code_filter: str = "", history:
         heat.append({"name": r["name"], "cells": cells})
     # Net cash flow by month, the same months: money in, money out and what was left.
     flow_rows = {"Money in": [], "Money out": [], "Net flow": []}
+    # The months before the period whole, the period's own clipped to it: two reads however long the period is.
+    flows = c.reporting.monthly_flow_between(parse_month(past_cols[0])[0], parse_month(past_cols[-1])[1]) if past_cols else []
+    flows = {f["month"]: f for f in flows + c.reporting.monthly_flow_between(first, last)}
     for k in heat_keys:
-        start, end = parse_month(k)
-        start, end = (max(start, first), min(end, last)) if k in period_keys else (start, end)
-        f = c.reporting.cash_flow(start, end)
-        flow_rows["Money in"].append(f.inflows); flow_rows["Money out"].append(f.outflows); flow_rows["Net flow"].append(f.net)
+        f = flows[k]
+        flow_rows["Money in"].append(f["inflows"]); flow_rows["Money out"].append(f["outflows"]); flow_rows["Net flow"].append(f["net"])
 
     def steps(values, tone):
         known = [v for v in values if v > 0]

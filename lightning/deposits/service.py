@@ -311,6 +311,8 @@ class DepositService:
         lockup = parse_date(lockup_end_date, "lockup_end_date")
         start = parse_date(terms.start_date)
         maturity = _maturity_date(start, maturity_date, term_years)
+        if maturity <= start:
+            raise ValidationError("Maturity must be after the purchase date.", "maturity_date")
         if not start <= lockup <= maturity:
             raise ValidationError("Earliest withdrawal must be between purchase and maturity.",
                                   "lockup_end_date")
@@ -349,6 +351,10 @@ class DepositService:
             raise ValidationError("Annual rate must be between 0 and 100 percent.", "annual_rate")
         with self.db.transaction():
             self.repo.set_rate_change(certificate_id, fmt_date(day), rate)
+            # A payout matched before the new rate was typed kept the old rate's amount, and asked for the difference for good.
+            for event in self._certificate_events(terms, day, parse_date(terms.maturity_date)):
+                if event.kind == "INTEREST" and event.amount > ZERO:
+                    self.repo.expect_receipt(certificate_id, event.date, event.amount)
 
     def redeem(self, certificate_id: int, date_value, proceeds, destination_account_id: int):
         """Record the actual whole-CD redemption amount supplied from the bank statement."""

@@ -164,3 +164,12 @@ def test_scenarios_ask_one_question_at_a_time(c, monkeypatch):  # F10 (r24)
 def test_a_charge_after_a_break_in_the_subscription_is_not_an_increase(c):
     fixture(c, [100, 100, 100, 150], months=[1, 2, 3, 7])
     assert not bill_alerts(c, date(2026, 7, 20))
+
+
+def test_a_late_salary_that_is_already_due_is_counted_once(c):
+    """Moving the unpaid 1 September salary to the 21st made every later month end 1,000 higher than the plan's own."""
+    a = c.account_flows.open_account('Bank','BANK','2026-08-01','5000')
+    salary = planned(c,a,'INCOME','2026-09-01','1000')
+    result = compare_scenario(c.forecaster,date(2026,9,3),date(2026,11,30),income=f'{salary}:2026-09-01',delay='18')
+    assert [plan - moved for _, plan, moved in result.months] == [1000, 0, 0]
+    assert (result.change, result.scenario_plan_low[2]) == (-1000, '2026-09-03')

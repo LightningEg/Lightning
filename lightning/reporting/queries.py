@@ -140,10 +140,21 @@ class ReportQueries:
         rows = [dict(r) for r in rows]
         return self._on_effective_dates(rows, date_from, date_to, key_length) if personal else rows
 
-    def work_spending_offsets(self, start, end, key_length):
-        return self.db.all(
-            "SELECT substr(date,1,?) AS key,category_id,SUM(amount_e6) total FROM work_claim_allocations "
-            "WHERE date BETWEEN ? AND ? GROUP BY key,category_id", (key_length, start, end))
+    def work_spending_offsets(self, start: str, end: str, key_length: int) -> list[dict]:
+        """What work covers (below zero) per day or month and category."""
+        totals: dict[tuple[str, int], int] = {}
+        for day, category_id, amount in self._work_offsets_by_day():
+            if start <= day <= end:
+                key = (day[:key_length], category_id)
+                totals[key] = totals.get(key, 0) + amount
+        return [{"key": key, "category_id": category_id, "total": total} for (key, category_id), total in totals.items()]
+
+    @request_cached
+    def _work_offsets_by_day(self) -> list[tuple[str, int, int]]:
+        """Read once: the view works every claim out whatever days are asked for, and one page asks for ten periods."""
+        return [(row["date"], row["category_id"], int(row["total"])) for row in self.db.all(
+            "SELECT date,category_id,SUM(amount_e6) total FROM work_claim_allocations GROUP BY date,category_id "
+            "ORDER BY date,category_id")]
 
     def spending_lines(self, date_from: str, date_to: str, *, personal: bool = True) -> list[dict]:
         """Categorised money in and out lines with their transaction, account and counterparty: the

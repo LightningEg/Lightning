@@ -70,3 +70,28 @@ def test_reserves_get_their_monthly_need_not_all_free_cash(mohab):
     assert all(r["suggested"] <= whole(r["monthly"]) and r["suggested"] == r["suggested"].to_integral() for r in plan["reserves"])
     assert all(r["suggested"] == r["suggested"].to_integral() for r in plan["rows"])
     assert pr["unassigned"] > 0
+
+
+def test_an_emergency_fund_set_up_before_any_spending_is_topped_up_on_payday(c, monkeypatch):
+    """Typed as 20,000 on the first day, the fund kept 20,000 as its target too: Cash planning asked for 2,917 a month
+    towards 90,000 while the payday proposal offered nothing."""
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-06-02")
+    bank = c.account_flows.open_account("Bank", "BANK", "2026-06-01", "60000").id
+    c.reserves.set_emergency_fund("20000", "0")
+    c.db.execute("UPDATE cash_reserves SET created_at='2026-06-02T08:00:00+00:00'")
+    salary, food = (c.categories.get_by_code(code).id for code in ("EXP.WORK.SALARY", "EXP.PERSONAL.FOOD"))
+    for month in ("06", "07", "08", "09"):
+        monkeypatch.setenv("LIGHTNING_TODAY", f"2026-{month}-28")
+        c.transactions.record_inflow(f"2026-{month}-25", bank, "30000", salary)
+        c.transactions.record_outflow(f"2026-{month}-26", bank, "15000", food)
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-02")
+    c.settings.set("cash_funding_enabled", "1")
+    plan, proposal = _sums(c, date(2026, 10, 2))
+    fund = plan["reserves"][0]
+    assert (fund["gap"], fund["suggested"], proposal["reserves"]) == (70000, 2917, 2917)
+
+    c.funding.apply(plan["token"], {}, {str(fund["id"]): "2917"})
+
+    held = c.reserves.list_active()[0]
+    assert (held["effective_allocated"], held["target"]) == (22917, 90000)
+    assert c.funding.preview(date(2026, 10, 2))["reserves"][0]["suggested"] == 0
