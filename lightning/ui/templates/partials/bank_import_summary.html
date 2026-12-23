@@ -15,7 +15,7 @@
     <div class="import-question-head">
       <span class="import-question-name"><b>{{ w[0]|tr(locale) }}</b><small>{{ w[1]|tr(locale) }}</small></span>
       <b class="num import-question-n">{{ card.n }}</b>
-      <span class="import-question-actions">{% if card.state == 'ready' %}<button class="btn primary" formaction="/accounts/{{ account.id }}/import/{{ batch.id }}/post-ready">{{ 'Post them'|tr(locale) }}</button>{% endif %}{% if w[2] %}<button type="button" class="btn" data-question-open aria-expanded="false">{{ w[2]|tr(locale) }}</button>{% endif %}</span>
+      <span class="import-question-actions">{% if card.state == 'ready' %}<button class="btn primary" formaction="/accounts/{{ account.id }}/import/{{ batch.id }}/post-ready">{{ 'Post them'|tr(locale) }}</button>{% endif %}{% if w[2] %}<button type="button" class="btn{{ ' primary' if loop.first and not cards|selectattr('state', 'equalto', 'ready')|list }}" data-question-open aria-expanded="false">{{ w[2]|tr(locale) }}</button>{% endif %}</span>
     </div>
     {% if w[2] %}<div class="import-question-rows" hidden>
       {% if card.state == 'needs' %}<div class="import-question-tools">

@@ -4,7 +4,7 @@
 {% block top_actions %}<a class="btn" href="/budget?month={{ month }}">{{ 'Budget'|tr(locale) }}</a>{% endblock %}
 {% block content %}
 {% if error %}<p class="notice" role="alert">{{ error|tr(locale) }}</p>{% endif %}
-<form method="get" action="/budget/fill" class="row">
+<form method="get" action="/budget/fill" class="row fill-from">
   <input type="hidden" name="month" value="{{ month }}">
   <label>{{ "Fill from"|tr(locale) }}<select name="source">
       <option value="changes" {{ 'selected' if source == 'changes' }}>{{ "What changed"|tr(locale) }}</option>
@@ -32,7 +32,7 @@
       <p class="muted">{{ "Proposals use base limits only. Spending and carryover are not copied. Selecting a row replaces that category’s limit for {month} only."|tr(locale, month=month|month(locale)) }}</p>
       <form method="post" action="/budget/fill?month={{ month }}">
         <input type="hidden" name="source" value="{{ source }}">
-        <table class="setup-table"><thead><tr><th>{{ 'Category'|tr(locale) }}</th><th>{{ "Source"|tr(locale) }}</th><th class="num">{{ "Current base limit"|tr(locale) }}</th><th class="num">{{ "Proposed limit"|tr(locale) }} <small>{{ base }}</small></th><th>{{ 'Review'|tr(locale) }}</th></tr></thead><tbody>
+        <table class="setup-table fill-table"><thead><tr><th>{{ 'Category'|tr(locale) }}</th><th>{{ "Source"|tr(locale) }}</th><th class="num">{{ "Current base limit"|tr(locale) }}</th><th class="num">{{ "Proposed limit"|tr(locale) }} <small>{{ base }}</small></th><th>{{ 'Review'|tr(locale) }}</th></tr></thead><tbody>
         {% for row in proposal.rows %}
           <tr>
             {# r39 (A16 "L1 › L2"): the category's own name, its group small after it #}{% set parts = row.category_name.split(' › ') %}{% set cat %}{{ parts[-1] }}{% if parts|length > 1 %} <small class="muted">{{ parts[:-1]|join(' · ') }}</small>{% endif %}{% endset %}

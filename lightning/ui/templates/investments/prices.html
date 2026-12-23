@@ -53,8 +53,8 @@
 </details>
 
 <form method="post" class="card" style="max-width:1000px" autocomplete="off">
-  <table class="budget">
-    <thead><tr><th>{{ 'Investment'|tr(locale) }}</th><th class="num">{{ 'You hold'|tr(locale) }}</th><th class="num">{{ 'Price now'|tr(locale) }}</th><th class="num">{{ 'Value'|tr(locale) }}</th><th class="num" style="width:200px">{{ 'New price'|tr(locale) }}</th></tr></thead>
+  <table class="budget price-table">
+    <thead><tr><th>{{ 'Investment'|tr(locale) }}</th><th class="num">{{ 'You hold'|tr(locale) }}</th><th class="num">{{ 'Price now'|tr(locale) }}</th><th class="num">{{ 'Value'|tr(locale) }}</th><th class="num price-new">{{ 'New price'|tr(locale) }}</th></tr></thead>
     {% for r in rows %}
     <tr id="asset-{{ r.asset.id }}">
       <td data-label="{{ 'Investment'|tr(locale) }}">{{ r.asset.name }}

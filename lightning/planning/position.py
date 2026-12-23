@@ -297,7 +297,8 @@ class Position:
         if self.free_cash is None:
             return None
         rows = [WorkingRow("Cash and banks", self.spendable_cash, "/money/accounts"),
-                WorkingRow(label("reserves"), -self.reserves, "/plan/reserves"),
+                # "Set aside", as the phone's Reserves page heads the same amount: there Reserves is it without the goals.
+                WorkingRow("Set aside", -self.reserves, "/plan/reserves"),
                 WorkingRow(label("bills_due"), -self.bills_due, "/plan")]
         if self.bill_reserve_coverage:
             rows.append(WorkingRow(label("bill_reserve_coverage"), self.bill_reserve_coverage, "/plan/reserves"))

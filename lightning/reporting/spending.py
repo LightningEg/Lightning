@@ -118,7 +118,9 @@ def spending_profile(reporting, first: date, last: date, code_filter: str = "", 
            if total and value / total * 100 >= floor_share]
     small = spent - sum((v for _, _, v in big), ZERO)
     # Whole months before the period, oldest first, never before the first record.
-    keys = months_back(first.replace(day=1) - timedelta(days=1), history, reporting.first_activity_date())
+    # An entry with a mistyped year (1026) must not stop the page: months before 1900 are no history to compare with.
+    keys = [key for key in months_back(first.replace(day=1) - timedelta(days=1), history, reporting.first_activity_date())
+            if key >= "1900-01"]
     def historical_categories(key):
         samples = [(by_cat(a, b), weight) for (a, b), weight in Counter(comparison_windows(first, last, key)).items()]
         codes = {code for sample, _ in samples for code in sample}

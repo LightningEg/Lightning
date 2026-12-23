@@ -4121,3 +4121,25 @@ form:has(.file-drop input:invalid) button.primary { opacity:.5; }
 .todo-list .todo-x:hover:not(#_) { background: var(--hover); color: var(--ink); }
 .todo-list .todo-x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .todo-hidden > summary { cursor: pointer; font-weight: 700; }
+
+/* IV-12BC: the title of an explanation shows in its popup; its own page has it in the header band. */
+.main .popup-only { display:none; }
+/* Prices keeps its field on the screen in a window narrower than the opening one. */
+.main .price-table .price-new { width:200px; }
+@media (max-width: 1180px) {
+  .main .price-table .price-new { width:auto; }
+  .main .price-table :is(th, td) { padding-inline:6px; }
+  .main .price-table .price-field input:not(#_) { width:96px; }
+  .main .price-table .price-total summary { white-space:normal; min-width:128px; }
+  .main .price-table .price-field input:not(#_) { padding-inline:8px; }
+}
+/* Fill this month: the button sits on the field's line, and every row's figures share one line. */
+.main .fill-from { display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+.main .fill-from > label:not(#_) { flex:0 1 320px; margin:0; }
+.main .fill-from > .btn:not(#_) { flex:none; width:auto; }
+.main .fill-table td:not(#_) { height:56px; padding-block:4px; vertical-align:middle; }
+.main .fill-table td label { display:flex; align-items:center; gap:8px; margin:0; }
+.main .fill-table td.num input:not(#_) { width:140px; text-align:right; }
+/* Import with no row ready: opening the rows leads; posting comes back once they are open. */
+.main form:not(:has(.import-question-rows:not([hidden]))) .btn.is-waiting:not(#_) { display:none; }
+.main .import-question-actions .btn.primary[aria-expanded="true"]:not(#_) { background:var(--surface); border-color:var(--line); color:var(--ink); }

@@ -603,6 +603,13 @@ def page(request: Request, account_id: int | None, entry: dict | None = None, ed
     base_url = base_url_for(account_id)
     reserve_rows = [row.txn_id for row in rows if row.type == DocType.OUT]
     reserve_suggestions = c.reserves.suggested_reserves_for_transactions(reserve_rows)
+    certificate_rows = []
+    if account and account.account_type.value == "DEPOSIT" and not total_rows and not (
+            q or month or preset or kind or filter_tag or filter_category):
+        certificate_rows = [{"name": cert.terms.name, "maturity": cert.terms.maturity_date,
+                             "next": c.deposits.next_payment(cert, today()),
+                             "href": f"/investments/holding/{cert.terms.asset_id}?account={account.id}"}
+                            for cert in c.deposits.list_certificates(account.id)]
     return render(
         request, "register.html", status_code=status_code,
         account=account,
@@ -628,6 +635,7 @@ def page(request: Request, account_id: int | None, entry: dict | None = None, ed
         held_total=held_total, month_flows=month_flows,
         account_held_value=account_held_value, account_asset_breakdown=account_asset_breakdown,
         holdings=holdings,
+        certificate_rows=certificate_rows,
         composition=account_composition(account_asset_breakdown, account_value, account_owned_value, account_held_value) if account_asset_breakdown else None,
         can_invest=can_invest, trade_choices=trade_choices,
         move_targets=[a for a in c.accounts.list(active_only=True)

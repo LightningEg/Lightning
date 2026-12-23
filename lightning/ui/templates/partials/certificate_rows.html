@@ -1,0 +1,6 @@
+{# IV-12BC: an account that holds only certificates has no transactions of its own (their money moves in the bank account),
+   so its page lists the certificates instead of an empty register. PC and phone. #}
+<section class="{{ 'phone-list phone-card card' if phone_mode() else 'card' }} certificate-rows" aria-labelledby="certificate-rows-h">
+<h2 id="certificate-rows-h"{% if phone_mode() %} class="phone-card-title"{% endif %}>{{ 'Your certificates'|tr(locale) }}</h2>
+<div class="{{ 'phone-rows' if phone_mode() else 'compact-list' }}">{% for cert in certificate_rows %}<a class="{{ 'phone-row' if phone_mode() else 'compact-row' }}" href="{{ cert.href }}"><span>{{ cert.name }}<small>{{ 'Maturity'|tr(locale) }} {{ cert.maturity|day(locale) }}{% if cert.next %} · {{ 'Next payment'|tr(locale) }} {{ cert.next.date|day(locale) }}{% endif %}</small></span><b>{% if cert.next %}<bdi class="fig">{{ cert.next.amount|money(False, 0) }}</bdi>{% endif %}</b></a>{% endfor %}</div>
+</section>
