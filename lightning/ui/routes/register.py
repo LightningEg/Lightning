@@ -526,7 +526,7 @@ def page(request: Request, account_id: int | None, entry: dict | None = None, ed
         rows, total_rows, page_number, ids = c.reporting.register_search_page(
             account_id, date_from, date_to, matched_ids, _int(qp.get("page")) or 1, page_size, show_val)
         replace_ids = ids
-        matched_flows = c.reporting.money_in_out(set(ids))
+        matched_flows = c.reporting.money_in_out(set(ids), account_id)
         if page_size < total_rows <= 2000:
             matching_ids = ids
     else:  # a search, category or kind filter, or value updates folded: filter in Python; balances stay per row
@@ -540,7 +540,7 @@ def page(request: Request, account_id: int | None, entry: dict | None = None, ed
         replace_ids = list(dict.fromkeys(row.txn_id for row in all_rows))
         total_rows = len(all_rows)
         if matched_ids is not None:  # the totals cover exactly the rows counted
-            matched_flows = c.reporting.money_in_out({row.txn_id for row in all_rows})
+            matched_flows = c.reporting.money_in_out(set(replace_ids), account_id)
         if matched_ids is not None and page_size < total_rows <= 2000:
             # a transfer shows once per account here; one id each, so "Select all N" counts transactions
             matching_ids = list(dict.fromkeys(row.txn_id for row in all_rows))
@@ -633,6 +633,9 @@ def page(request: Request, account_id: int | None, entry: dict | None = None, ed
         group=c.accounts.reporting_group(account) if account else "",
         account_value=account_value, account_owned_value=account_owned_value,
         account_native_value=_native_value(c, account, account_value),
+        shared_cash=(c.reporting.shared_cash(account.id, fmt_date(today()))
+                     if account and account.currency != c.base_currency
+                     and account.account_type in (AccountType.BANK, AccountType.CASH) else None),
         unvalued_cash=c.reporting.cash_when_unvalued(account.id, today()) if account else None,
         held_total=held_total, month_flows=month_flows,
         account_held_value=account_held_value, account_asset_breakdown=account_asset_breakdown,

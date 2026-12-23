@@ -30,6 +30,22 @@ MERCHANTS = (
 # them that mean another service (a wallet, food delivery) are left for the person to say.
 _BRANCHED = ("talabat", "uber", "careem", "vodafone", "carrefour", "spinneys", "seoudi", "طلبات", "كارفور")
 _ANOTHER = {"cash", "pay", "wallet", "eats", "food", "quik", "كاش"}
+# Shops people name aloud (NF-7BD): the ones above under their short names, and others whose bank wording is not known.
+# A name that is also an everyday word ("orange", "total", "we", "noon") is left out of speech.
+_SPOKEN = {
+    "Talabat": ("طلبات",), "Uber": ("أوبر",), "Careem": ("kareem", "كريم"), "Vodafone": ("فودافون",), "Fawry": ("فوري",),
+    "Carrefour": ("كارفور",), "Spinneys": ("سبينيس",), "Seoudi": ("سعودي",), "Shell Egypt": ("shell", "شل"),
+    "Mobil Egypt": ("mobil", "موبيل"),
+}
+_ALSO_SPOKEN = (
+    ("Breadfast", "FOOD", ("بريدفاست",)), ("Kazyon", "FOOD", ("كازيون",)), ("Hyper One", "FOOD", ("هايبر وان",)),
+    ("Awlad Ragab", "FOOD", ("أولاد رجب",)), ("Gourmet Egypt", "FOOD", ("gourmet", "جورميه")),
+    ("Kheir Zaman", "FOOD", ("خير زمان",)), ("Metro Markets", "FOOD", ("metro market", "مترو ماركت")),
+    ("McDonald's", "DINING", ("mcdonalds", "ماكدونالدز", "ماك")), ("KFC", "DINING", ("كنتاكي",)),
+    ("Starbucks", "DINING", ("ستاربكس",)), ("Pizza Hut", "DINING", ("بيتزا هت",)),
+    ("Amazon Egypt", "SHOPPING", ("amazon", "أمازون")), ("Jumia", "SHOPPING", ("جوميا",)), ("IKEA", "SHOPPING", ("إيكيا",)),
+    ("Zara", "SHOPPING", ("زارا",)), ("Netflix", "ENTERTAINMENT", ("نتفليكس",)), ("Spotify", "ENTERTAINMENT", ("سبوتيفاي",)),
+)
 KEYWORDS = {"pharmacy": "HEALTH", "صيدلية": "HEALTH"}
 _UNSAFE = re.compile(r"\b(?:otp|pin|code|password|transfer|instapay|p2p|تحويل|رمز|كود|حوالة)\b|one time")
 
@@ -57,6 +73,14 @@ def merchant_category(name, categories) -> int | None:
     merchant = identity(name)[1]
     code = merchant and f"EXP.PERSONAL.{merchant[1]}"
     return next((c.id for c in categories.pickable() if c.active and c.code == code), None) if code else None
+
+
+def spoken_shops(categories) -> list[dict]:
+    """Known shops for dictation, each with the category it usually means here ("" when that one is switched off)."""
+    ids = {c.code: c.id for c in categories.pickable() if c.active}
+    known = [(name, code, _SPOKEN[name]) for name, code, _ in MERCHANTS if name in _SPOKEN]
+    return [{"label": name, "aliases": list(aliases), "defaultCategory": str(ids.get(f"EXP.PERSONAL.{code}", ""))}
+            for name, code, aliases in (*known, *_ALSO_SPOKEN)]
 
 
 def _eligible(row: dict) -> bool:

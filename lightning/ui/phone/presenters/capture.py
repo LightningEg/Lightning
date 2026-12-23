@@ -3,6 +3,7 @@ bills due and the usual categories as chips. Only a new entry has them; editing 
 from __future__ import annotations
 
 from lightning.core.dates import today
+from lightning.rules.import_suggestions import spoken_shops
 
 
 def _entry_accounts(c) -> list:
@@ -53,5 +54,6 @@ def present(request, c, context: dict) -> dict:
         data["voice_today"] = today().isoformat()
         data["voice_aliases"] = {key: [row["alias"] for row in rows]
                                 for key, rows in c.counterparties.aliases_by_counterparty().items()}
+        data["voice_shops"] = spoken_shops(c.categories)
         data["voice_history"] = c.transactions.recent_payee_categories()
     return data
