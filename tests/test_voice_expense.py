@@ -101,7 +101,7 @@ PARSE = """
     const [phrases, setup] = JSON.parse(process.argv[1]);
     console.log(JSON.stringify(phrases.map(phrase => {
       const draft = lightningVoiceParse(phrase, setup);
-      return [draft.amount, draft.date, draft.category, draft.payee];
+      return [draft.amount, draft.date, draft.category, draft.payee, ...(setup.guesses ? [draft.guesses] : [])];
     })));
 """
 
@@ -180,3 +180,29 @@ def test_saved_names_come_before_known_shops_and_are_offered_to_the_phone(c):
         console.log(lightningVoiceNames(lightningVoiceContext(JSON.parse(process.argv[1]))));""", json.dumps(setup)).strip().split("|")
     assert names[:2] == ["Talabat", "Abdelrahman"] and "طلبات" in names and len(names) == len(set(names)) <= 150
     assert not [name for name in names if re.search(r"[|\n]", name) or len(name) > 40]
+
+
+def test_a_misheard_word_is_guessed_and_an_ordinary_one_is_left_alone(c):
+    """tests/voice_misheard.json: shops and everyday words as a recognizer misspells them, and purchases and people's names
+    that are none of them. A clear guess is filled in, a close one is offered, and neither ever touches the amount."""
+    words = json.loads((ROOT / "tests/voice_misheard.json").read_text(encoding="utf-8"))
+    shops = _shops(c)
+    setup = {"today": "2026-12-23", "payees": [], "shops": shops, "guesses": True, "categories": [
+        {"value": code, "label": name, "group": "Personal"}
+        for code, name in [*CATEGORIES, ("HOUSING", "Housing & rent"), ("GIFTS", "Gifts & donations"), ("EDUCATION", "Education")]]}
+    home = {shop["label"]: shop["defaultCategory"] for shop in shops}
+    said = [(word, target) for target, heard in words["heard"].items() for word in heard]
+    filled = offered = 0
+    for (word, target), (amount, day, category, payee, guesses) in zip(said, json.loads(_node(
+            "-e", PARSE, json.dumps([[f"150 {word} yesterday" for word, _ in said], setup])))):
+        assert amount in ("150", "") and day == "2026-12-22", word
+        assert payee in (target, "") and category in (home.get(target, target), ""), (word, payee, category)
+        filled += bool(payee or category)
+        offered += target in [value for guess in guesses for value in (guess["payee"], guess["category"])]
+        assert len(guesses) <= 3
+    assert len(said) > 170 and filled >= .7 * len(said) and filled + offered >= .9 * len(said), (filled, offered, len(said))
+
+    left = json.loads(_node("-e", PARSE, json.dumps([[f"150 {word} yesterday" for word in words["ordinary"]], setup])))
+    wrong = [(word, got) for word, got in zip(words["ordinary"], left) if got[0] == "150" and (got[2] or got[3])]
+    assert not wrong and len(words["ordinary"]) > 400
+    assert sum(bool(got[4]) for got in left) <= .05 * len(left)           # a needless question is rare too

@@ -454,6 +454,21 @@ def test_a_new_sentence_replaces_the_old_one_and_a_complete_one_does_not_wait(ph
     assert [command.split("?")[0] for command in commands] == ["record", "finish"]
 
 
+def test_a_close_guess_is_offered_and_one_tap_takes_it(phone):
+    page, host = phone
+    page.goto(host.origin + "/home")
+    page.locator("a.phone-add").tap()
+    page.wait_for_selector("#popup-amount")
+    press, _ = _speech(page)
+    page.locator("[data-voice-mic]").wait_for()
+    assert "Did you mean" in press([LISTEN, "([id]) => lightningVoiceResult(id, '150 casion yesterday', '')"])
+    assert page.input_value("#popup-counterparty") == "" and page.input_value("#popup-amount") == "150"
+    page.locator("[data-voice-choices]").get_by_role("button", name="Kazyon", exact=True).tap()
+    assert page.input_value("#popup-counterparty") == "Kazyon" and page.input_value("#popup-category")
+    assert "Review" in page.locator("[data-voice-status]").inner_text()
+    assert page.locator("[data-voice-choices] button").count() == 0
+
+
 def test_the_mic_shows_that_it_hears(phone):
     """White, at the end of the row; its bars and rings move with the voice and lie flat without one (owner, 2026-12-23)."""
     page, host = phone
