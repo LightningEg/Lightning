@@ -173,7 +173,7 @@ def build(c, day: date) -> MoneyScreen:
         trend=net_worth_trend(c, day), own_split=own_split(now), strip=_strip(c, day),
         units=tuple(c.position.in_other_units(now.net_worth, day, c.zakat.gold_price_24k(fmt_date(day)))),
         todo_total=todo.count(c, day),
-        month_count=c.reporting.register_page(None, day.replace(day=1), day, 1, 1)[1],
+        month_count=c.reporting.entry_count(day.replace(day=1), day),
         investments=tuple(r for r in rows if r.type in INVEST_TYPES)[:3], left_out=_left_out(rows, now), **_places(c, day))
 
 

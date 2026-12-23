@@ -24,8 +24,9 @@
 {% endblock %}
 {% block section_tabs %}{{ super() }}
 {# 3AY10 (r25 › Money › An account): Check against the bank first. Yes protects the history checked so far; Fix it
-   opens Adjust balance. Gone once this account is checked through today. #}
-{% if account and account.active and account.account_type.value in ('CASH','BANK') and account_balance is not none and checked_through != today_iso %}
+   opens Adjust balance. Gone once this account is checked through today, and on the
+   day its starting balance was typed (owner, 2026-12-23). #}
+{% if account and account.active and account.account_type.value in ('CASH','BANK') and account_balance is not none and checked_through != today_iso and balance_typed_on != today_iso %}
 {# IV-11AL3: one line with its two answers, not a card with a heading. #}
 {% set ask = ('Does {name} say {amount}?'|tr(locale, name=account.institution or account.name, amount='@@'))|e %}{% set says = account_balance|money ~ ('' if account.currency == base else ' ' ~ account.currency) %}
 <section class="fact-row bank-check" aria-label="{{ 'Check against the bank'|tr(locale) }}"><span class="fact-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/></svg></span>
