@@ -9,6 +9,7 @@ Things seen, not yet planned. One line each: date, pillar, what and where (a pag
 - Lines older than 30 days that nobody picked are deleted in the next plan sweep.
 
 ## Lines
+- **Budget shows two paces on one PC page (plan, 2026-12-23, r66 F8):** on the sample household the header says 1,040 under pace (`EverydayBudget.pace_gap`, the usual spending shape) while the chart beside it draws a straight line at 6,516 against 4,874 spent, 1,642 under (`charts.pace`, called in `routes/budget.py`). Draw the chart's pace from the figure's own.
 - **The Arabic phone guideline has gaps (feel, 2026-12-23, docs sweep):** `guideline/phone-ar.html` links to C05, C07, C09 and C10 but holds none of them, and the Arabic *Versions* tables stop at 3.44. The English documents govern meanwhile.
 - **Transactions for every account formats rows it does not show (understand, 2026-12-22, bug hunt):** once a monthly value update exists, `routes/register.py` skips `matched_statement_page` and builds every row (0.17 s with 7,800 entries).
 - **Match your columns, amount choice clipped (plan, 2026-12-22, same walk):** at 390 px the picked *In and out columns* pill cuts its first letter and touches its neighbours.

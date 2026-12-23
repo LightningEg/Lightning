@@ -62,6 +62,7 @@ Audits and reviews of a specific source snapshot. Active work lives in
 | r63 | [Google Play rejected version 1344: the crash and the SMS declaration](11-phone-ux/r63-play-rejection-1344/report.md) | 2026-12-11 | audit | 11AE, 11AF |
 | r64 | [The Play build read as a Google reviewer would](11-phone-ux/r64-google-reviewer-audit/report.md) | 2026-12-11 | audit | none |
 | r65 | [Two outside usability reports, checked against the app, and the polish plan](11-phone-ux/r65-usability-blueprint-review/report.md) | 2026-12-18 | review | none |
+| r66 | [Lightning V2: what the app looks like today, what V2 looks like, and the way there](11-phone-ux/r66-v2-look/report.md) | 2026-12-23 | research | none |
 
 
 ## Create and maintain a report

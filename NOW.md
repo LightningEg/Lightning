@@ -13,6 +13,8 @@ None.
 
 ## Next
 
+- **V2 look (12-23):** mockup and plan wait for the owner's approval; build nothing yet. **Read:** `issues/11-phone-ux/r66-v2-look/report.md`.
+
 - **Plan cut (owner, 11-11):** 29 parked, 3H and 9A dropped; findings go to `issues/INBOX.md`. **Read:** AGENTS §3.
 
 - **Docs spine (2026-10-31):** trailers per AGENTS §3; Next: 1N2 (post the batch the owner approved on 2026-11-08; the item is parked). **Read:** 1N.
