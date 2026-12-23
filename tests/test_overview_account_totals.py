@@ -25,3 +25,17 @@ def test_overview_separates_bank_balance_ownership_and_available_cash(c):
     assert position.brokerage_cash == D("1999.99")
     assert position.net_worth == D("9999.99")
     assert position.free_cash == 8000
+
+
+def test_moving_ownership_changes_net_worth_without_creating_spending(c):
+    day = "2026-12-31"
+    bank = c.account_flows.open_account("Bank", "BANK", "2026-11-30", "10000").id
+    other = c.counterparties.create("Someone")
+    c.transactions.change_cash_ownership("2026-12-01", bank, "2000.01", None, other)
+    c.transactions.change_cash_ownership(day, bank, "0.01", other, None)
+    assert c.reconciliation.balance(bank, day) == 10000
+    assert c.position.at("2026-12-30").net_worth == D("7999.99")
+    assert c.position.at(day).net_worth == 8000
+    bridge = c.reporting.bridge("2026-12-01", day)
+    assert bridge.closing == bridge.expected_closing == 8000
+    assert c.reporting.cash_flow("2026-12-01", day).net == 0
