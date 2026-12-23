@@ -11,6 +11,11 @@ by: Claude
 
 **Built (code read 2026-12-23):** offline dictation in the phone's Add sheet, `ai/ARCHITECTURE.md` › Voice expense entry and `tests/test_voice_expense.py`. Left: check the done-when lines below (the 40 phrases, Mohab's voice step), then finish the item.
 
+**Owner's phone test (2026-12-23):** "15 December", "2 days ago" and "talabat" were not picked up, the mic stopped before the
+sentence ended, and nothing showed that it was hearing. Listening and understanding are fixed in this item's pull request; how the
+mic looks waits for the owner's yes on a mockup. **Next update, not the one in Google's review (owner, 2026-12-23):** Arabic
+through the phone's online speech service, with what Google Play needs declared for it.
+
 ## Report
 [r41](r41-the-next-big-thing/report.md) phase 2 (owner, 2026-11-27: voice entry yes, on the device). Cash is the
 spending people forget; Say and Pockito take voice ("150 pounds on fuel").

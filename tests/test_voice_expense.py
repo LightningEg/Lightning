@@ -1,5 +1,6 @@
 """Exercise the same local parser the phone loads, including code-switched input."""
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -92,3 +93,90 @@ def test_voice_phrases():
     }
     """
     subprocess.run([node, "-e", script, json.dumps(cases)], cwd=Path(__file__).resolve().parents[1], check=True)
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PARSE = """
+    require('./lightning/ui/static/voice-expense.js');
+    const [phrases, setup] = JSON.parse(process.argv[1]);
+    console.log(JSON.stringify(phrases.map(phrase => {
+      const draft = lightningVoiceParse(phrase, setup);
+      return [draft.amount, draft.date, draft.category, draft.payee];
+    })));
+"""
+
+
+def _node(*args) -> str:
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node is required for the phone parser")
+    ran = subprocess.run([node, *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", timeout=120)
+    assert ran.returncode == 0, ran.stderr[-6000:]
+    return ran.stdout
+
+
+def _shops(c) -> list[dict]:
+    """The shops the page gives the parser, with the category's code in place of its id."""
+    from lightning.rules.import_suggestions import spoken_shops
+    return [shop | {"defaultCategory": c.categories.get(int(shop["defaultCategory"])).code.rsplit(".", 1)[-1]}
+            for shop in spoken_shops(c.categories)]
+
+
+CATEGORIES = [("DINING", "Eating out"), ("FOOD", "Food & groceries"), ("TRANSPORT", "Transportation"),
+              ("UTILITIES", "Utilities & bills"), ("HEALTH", "Health"), ("SHOPPING", "Shopping"), ("ENTERTAINMENT", "Entertainment")]
+
+
+def test_every_usual_way_of_saying_an_expense(c):
+    """Amounts, things and days in every order and in both languages: read whole when plain, corrected when the person
+    corrects it, and never a wrong amount when words are doubled or swapped (it is asked for instead)."""
+    codes = {"DINING": "dining", "FOOD": "food", "TRANSPORT": "move", "UTILITIES": "bills", "SHOPPING": "shop", "ENTERTAINMENT": "fun"}
+    shops = [shop | {"defaultCategory": codes[shop["defaultCategory"]]} for shop in _shops(c)]
+    counts = json.loads(_node("tests/voice_corpus.js", json.dumps(shops)).splitlines()[0])
+    assert counts["whole"] > 40_000 and counts["spoilt"] > 40_000 and counts["corrected"] > 10_000 and counts["wrong"] == 0
+
+
+@pytest.mark.parametrize("today, phrase, amount, day, category, payee", [
+    # The owner's phone, 2026-12-23: these three were not picked up.
+    ("2026-12-23", "150 fuel December 15th", "150", "2026-12-15", "TRANSPORT", ""),
+    ("2026-12-23", "150 fuel two days ago", "150", "2026-12-21", "TRANSPORT", ""),
+    ("2026-12-23", "150 talabat", "150", "2026-12-23", "DINING", "Talabat"),
+    # A day with no year is the last one there was; one that is nearly a year back is asked.
+    ("2027-01-05", "150 fuel 15 December", "150", "2026-12-15", "TRANSPORT", ""),
+    ("2026-12-23", "150 fuel 28 December", "150", "", "TRANSPORT", ""),
+    ("2026-12-23", "150 fuel 28 December 2025", "150", "2025-12-28", "TRANSPORT", ""),
+    ("2026-12-02", "150 fuel on the 30th", "150", "2026-11-30", "TRANSPORT", ""),
+    ("2027-01-02", "بنزين ١٥٠ يوم ٣١", "150", "2026-12-31", "TRANSPORT", ""),
+    ("2026-12-23", "fuel 150 5/6", "150", "", "TRANSPORT", ""),
+    # Numbers written into each other: the amount is asked for, never guessed.
+    ("2026-12-23", "fuel 152 days ago", "", "2026-12-21", "TRANSPORT", ""),
+    ("2026-12-23", "fuel 15015 December", "", "", "TRANSPORT", ""),
+    ("2026-12-23", "fuel 20 December 15", "", "", "TRANSPORT", ""),
+    ("2026-12-23", "fuel 50 and 20 pounds", "", "2026-12-23", "TRANSPORT", ""),
+    ("2026-12-23", "fuel 70 tip 10 pounds", "", "2026-12-23", "TRANSPORT", ""),
+    # A count of things beside one price.
+    ("2026-12-23", "2 coffees 80 pounds", "80", "2026-12-23", "DINING", ""),
+    ("2026-12-23", "اتنين قهوة بتمانين", "80", "2026-12-23", "DINING", ""),
+    # Second thoughts.
+    ("2026-12-23", "150 fuel no taxi", "150", "2026-12-23", "TRANSPORT", ""),
+    ("2026-12-23", "150 groceries sorry I mean Talabat yesterday", "150", "2026-12-22", "DINING", "Talabat"),
+    ("2026-12-23", "150 fuel yesterday no 2 days ago", "150", "2026-12-21", "TRANSPORT", ""),
+    ("2026-12-23", "طلبات ١٥٠ لا قصدي ٢٠٠ امبارح", "200", "2026-12-22", "DINING", "Talabat"),
+    # Words close to a shop's name that are not it, and money that is not a shop.
+    ("2026-12-23", "150 car for cleaning", "150", "2026-12-23", "", ""),
+    ("2026-12-23", "بنزين ٣٥ ريال سعودي", "", "2026-12-23", "TRANSPORT", ""),
+])
+def test_a_spoken_expense(c, today, phrase, amount, day, category, payee):
+    setup = {"today": today, "payees": [], "shops": _shops(c),
+             "categories": [{"value": code, "label": name, "group": "Personal"} for code, name in CATEGORIES]}
+    assert json.loads(_node("-e", PARSE, json.dumps([[phrase], setup]))) == [[amount, day, category, payee]]
+
+
+def test_saved_names_come_before_known_shops_and_are_offered_to_the_phone(c):
+    setup = {"today": "2026-12-23", "shops": _shops(c), "categories": [{"value": "1", "label": "Gifts"}],
+             "payees": [{"label": "Talabat", "category": "1"}, {"label": "Abdelrahman", "category": "1"}]}
+    read = json.loads(_node("-e", PARSE, json.dumps([["150 Talabat", "150 abdul rahman"], setup])))
+    assert read == [["150", "2026-12-23", "1", "Talabat"], ["150", "2026-12-23", "1", "Abdelrahman"]]
+    names = _node("-e", """require('./lightning/ui/static/voice-expense.js');
+        console.log(lightningVoiceNames(lightningVoiceContext(JSON.parse(process.argv[1]))));""", json.dumps(setup)).strip().split("|")
+    assert names[:2] == ["Talabat", "Abdelrahman"] and "طلبات" in names and len(names) == len(set(names)) <= 150
+    assert not [name for name in names if re.search(r"[|\n]", name) or len(name) > 40]

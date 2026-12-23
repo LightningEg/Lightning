@@ -34,7 +34,7 @@
       </div>
     </div>{% endif %}
     {% if voice_today %}
-    <div data-voice-entry data-voice-today="{{ voice_today }}" hidden>
+    <div data-voice-entry data-voice-today="{{ voice_today }}" data-voice-shops='{{ voice_shops|tojson }}' hidden>
       <a class="phone-pill" data-voice-mic data-no-swap href="#">{{ 'سجّل مصروف بصوتك' if locale == 'ar' else 'Speak expense' }}</a>
       <p class="phone-note" data-voice-status role="status">{{ 'قول المبلغ وصرفته على إيه، بأي ترتيب. مثلاً: «امبارح دفعت مية وخمسين جنيه بنزين».' if locale == 'ar' else 'Say the amount and what it was for, in any order. Try “Yesterday I spent 150 pounds on fuel”.' }}</p>
       <div data-voice-choices class="phone-cat-chips"></div>

@@ -426,6 +426,34 @@ def test_the_sentence_to_say_shows_until_it_works_and_again_after_a_miss(phone, 
     assert sentence in press([LISTEN])
 
 
+def test_a_new_sentence_replaces_the_old_one_and_a_complete_one_does_not_wait(phone):
+    page, host = phone
+    page.goto(host.origin + "/home")
+    page.locator("a.phone-add").tap()
+    page.wait_for_selector("#popup-amount")
+    press, commands = _speech(page)
+    mic = page.locator("[data-voice-mic]")
+    mic.wait_for()
+    names = page.evaluate("new URL(document.querySelector('[data-voice-mic]').href).searchParams.get('names')").split("|")
+    assert {"Talabat", "طلبات", "Carrefour"} <= set(names)                   # what the phone is told to expect
+    assert "Which category" in press([LISTEN, "([id]) => lightningVoiceResult(id, '90 gibberish', '')"])
+    # The sheet asked one thing; a whole sentence is a new expense, its day and amount too, not only the answer.
+    press([LISTEN, "([id]) => lightningVoiceResult(id, '150 lunch 2 days ago', '')"])
+    assert page.input_value("#popup-amount") == "150"
+    two_days_ago = page.evaluate("""() => { const day = new Date(document.querySelector('[data-voice-today]').dataset.voiceToday + 'T12:00:00Z');
+        day.setUTCDate(day.getUTCDate() - 2); return day.toISOString().slice(0, 10); }""")
+    assert page.input_value("#popup-date") == two_days_ago and page.locator("#popup-category").input_value()
+    page.wait_for_timeout(100)
+    commands.clear()
+    press([LISTEN, "([id]) => lightningVoiceHeard(id, '80 lunch', true)"])   # the day may still come: keep listening
+    page.wait_for_timeout(150)
+    assert [command.split("?")[0] for command in commands] == ["record"]
+    page.evaluate("() => { const id = new URL(document.querySelector('[data-voice-mic]').href).searchParams.get('id');"
+                  " lightningVoiceHeard(id, '80 lunch yesterday', true); }")
+    page.wait_for_timeout(150)
+    assert [command.split("?")[0] for command in commands] == ["record", "finish"]
+
+
 def test_a_missing_language_offers_its_download_and_the_other_one(phone):
     page, host = phone
     page.goto(host.origin + "/home")
