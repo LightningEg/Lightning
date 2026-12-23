@@ -257,3 +257,19 @@ def test_the_personal_card_rows_add_up_to_its_header(mohab):
     mount_phone(app)
     page = TestClient(app).get("/budget/flexible").text
     assert " left</bdi>" in page   # each amount says left or over, as on the PC
+
+
+def test_where_it_went_counts_a_subcategory_with_its_own_limit_once(c, setup, monkeypatch):
+    """Food 700 of which Coffee 200, both with limits: the chart said 900 while the header said 700."""
+    from datetime import date
+    from lightning.ui.phone.screens import budget
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-20")
+    bank, food = setup[0]["cib"].id, c.categories.get_by_code("EXP.PERSONAL.FOOD").id
+    coffee = c.categories.create(food, "Coffee").id
+    c.budgets.save_month("2026-10", {food: "3000", coffee: "800"}, schedule=c.schedules.view())
+    c.transactions.record_outflow("2026-10-12", bank, "500", food)
+    c.transactions.record_outflow("2026-10-12", bank, "200", coffee)
+    screen = budget.build(c, date(2026, 10, 20))
+    slices = {s["label"]: s["value"] for s in screen.spend["segments"]}
+    assert slices == {"Food & groceries": 500, "Coffee": 200}
+    assert screen.spend["total"] == screen.everyday_spent == 700

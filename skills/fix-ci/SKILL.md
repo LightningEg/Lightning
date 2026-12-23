@@ -9,13 +9,13 @@ Tool-neutral. CI minutes cost money (2,000 a month, Windows counts double; AGENT
 
 ## Never
 
-Skip, delete, `xfail` or loosen a test to go green; add `continue-on-error`; re-run a red job hoping it passes; push an empty commit or close and reopen to restart CI; change a workflow's permissions to fix a failure. A `known_gap` in Mohab's test stays strict.
+Skip, delete, `xfail` or loosen a test to go green; add `continue-on-error`; re-run a red job hoping it passes; push an empty commit or close and reopen to restart CI; change a workflow's permissions to fix a failure. An assertion in Mohab's test changes only with the fix it describes.
 
 ## Steps
 
 1. **Which job, which head.** Read the failing job's log for the current head only (an older head's failure is history). Note the first error, not the last.
 2. **Reproduce locally** with the job's own command:
-   - `tests`: `python -m pytest -o addopts= -q -n auto --dist loadfile`, then the one failing test alone with `-x -q`; `lint-imports`; `ruff check lightning tools`.
+   - `tests` needs both halves of `suite`, so read the red half's log. `LIGHTNING_TEST_PART=1/2` picks the same half (`tests/conftest.py`). `python -m pytest -o addopts= -q -n auto --dist loadfile`, then the one failing test alone with `-x -q`; `lint-imports`; `ruff check lightning tools`.
    - `minimum-python`: `python3.11 -m compileall -q lightning tools tests/runtime_contracts` (no syntax newer than 3.11 there).
    - `release-notes`: `python tools/release_notes.py check-pr origin/main` (skill `write-release-notes`).
    - `protected-paths`: a warning, not a failure; explain the files in the pull request.

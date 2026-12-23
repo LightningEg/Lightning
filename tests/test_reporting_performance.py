@@ -505,3 +505,50 @@ def test_register_search_pages_preserve_each_visible_side_and_all_matching_ids(c
             assert rows == expected[current - 1:current]
             assert ids == list(dict.fromkeys(row.txn_id for row in expected))
     assert c.reporting.register_search_page(None, *period, set(), 80, 50, True) == ([], 0, 1, [])
+
+
+def test_a_page_works_out_the_work_claims_and_each_month_of_the_plan_once(c, monkeypatch):
+    """Spending joined every work claim into each of its totals (23 times on one page), and Reserves built the same
+    month's plan 173 times while it looked for a refill date (section 7, 2026-12-22)."""
+    from collections import Counter
+    from fastapi.testclient import TestClient
+    import lightning.ui.web as web
+    from lightning.samples import load_mohab_2026
+
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-02")
+    load_mohab_2026(c)
+    plans, claims, summary, read = Counter(), [], c.budgets.plan_summary, c.db.all
+    monkeypatch.setattr(c.budgets, "plan_summary", lambda *a, **k: (plans.update([str((a, k.get("estimate_month")))]), summary(*a, **k))[1])
+    monkeypatch.setattr(c.db, "all", lambda sql, *a: (claims.append(sql) if "work_claim_line_totals" in sql else None, read(sql, *a))[1])
+    with TestClient(web.create_app(c)) as browser:
+        # The totals read the claims once, and so does what savings paid for; Budget and Reserves add three months' income.
+        for path, reads in (("/birdview/expenses", 2), ("/budget", 5), ("/plan/reserves", 5)):
+            browser.get(path)
+            plans.clear(), claims.clear()
+            assert browser.get(path).status_code == 200
+            assert len(claims) <= reads, (path, len(claims))
+    assert max(plans.values()) <= 4, plans.most_common(3)  # Reserves, the last page
+
+
+def test_spending_for_a_long_period_reads_its_months_together(c, monkeypatch):
+    """All time asked for every month one by one: ten years took 500 reads and two seconds."""
+    from datetime import date, timedelta
+    from lightning.core.memo import request_cache
+    from lightning.samples import load_mohab_2026
+    from lightning.ui.visuals import expense_analysis
+
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-02")
+    load_mohab_2026(c)
+    _years_of_history(c, 6)
+    last, first = date(2026, 10, 2), date(2020, 11, 5)
+    by_month = c.reporting.spending_by_category_by_month(first, last)
+    assert len(by_month) > 60
+    for key in ("2020-11", "2023-02", "2026-06", "2026-10"):  # the end months clipped to the period
+        start = max(first, date.fromisoformat(key + "-01"))
+        end = min(last, (start.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1))
+        assert by_month.get(key, []) == c.reporting.spending_by_category(start, end)
+
+    def analyse():
+        with request_cache(c.db):
+            expense_analysis(c, first, last)
+    assert _select_count(c, analyse)[1] < 130

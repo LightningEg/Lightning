@@ -87,3 +87,13 @@ def test_duplicate_merge_preserves_metadata_effect_and_can_be_undone(c, setup):
     restored = c.transactions.get(keep.id)
     assert restored.counterparty == "" and restored.notes == ""
     assert c.reporting.account_balance(account_id) == balance_before
+
+
+def test_opening_an_account_with_money_in_it_can_be_undone(c, setup):
+    """Undo said "Account not found." and did nothing: it checked the balance of the account it had just removed."""
+    with user_action("Open an account"):
+        account = c.account_flows.open_account("HSBC", "BANK", "2026-09-10", "5000").id
+    c.undo.replay()
+    assert account not in {a.id for a in c.accounts.list(active_only=False)}
+    c.undo.replay(redo=True)
+    assert c.reporting.account_balance(account) == 5000

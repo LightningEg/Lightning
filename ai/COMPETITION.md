@@ -51,7 +51,7 @@ Prices and features as of 2026-10-04 (Egyptian apps, Google Play) and 2026-10-05
 | **Moneydance** | Windows, Mac, Linux | 49.99 once | Local, encrypted | Manual, downloads | Stocks, bonds, CDs, funds, cost basis |
 | **GnuCash** | Windows, Mac, Linux | Free (GPL) | Local file | Manual, import | Deep accounting: lots, gains, ROI/CAGR |
 | **Firefly III, Lunch Money** | Self-host; web | Free; subscription | Your server; cloud | Manual; import, some sync | Accounts only; basic |
-| **Lightning** | Windows; Android beta (phone holds the ledger, PC borrows it); English and Arabic | Free indefinitely; optional cosmetic themes as support, shop in development | Your devices, encrypted, no server | Manual, CSV, bank SMS (Android beta); PDF/Excel statements remain planned; no bank link | Gold, EGX and US shares, funds, certificates, loans, foreign cash with FX gains |
+| **Lightning** | Windows; Android beta (phone holds the ledger, PC borrows it); English and Arabic | Free indefinitely; optional cosmetic themes as support, shop in development | Your devices, encrypted, no server | Manual, CSV, Excel and text-PDF statements, bank SMS and voice (Android); no bank link | Gold, EGX and US shares, funds, certificates, loans, foreign cash with FX gains |
 
 ## What users love and hate
 
@@ -68,7 +68,7 @@ Evidence: Google Play reviews (Egypt, English and Arabic, 2026-10-04) plus revie
 | An Egyptian maker who answers ("suggestions added right away") | Say, Qershnat, Masarifi | A visible changelog and a human reply are marketing too |
 | Arabic that works: dialects, zakat, Arabic categories | Say, Masarifi, Masrofi | Arabic and right-to-left shipped in v1.1; zakat open |
 | Couples and household sharing | Monarch, Qershnat | Missing |
-| Zakat and gam'eya built in | Masroofy, Qershnat | Not built; owner question |
+| Zakat and gam'eya built in | Masroofy, Qershnat | Have both |
 
 | Users hate | Said about | Lesson |
 |---|---|---|
@@ -138,12 +138,12 @@ Checked against the code, Overview and changelog 2026-10-15 (v1.1: Arabic and ri
 - Mohab's test: a full year through the screens. One calm, strict brand look.
 
 **Loses (be honest, plan around it):**
-- Capture: no voice; bank SMS only on Android beta; no automatic bank feed (every app with sync wins the first week).
+- Capture: voice (one expense at a time) and bank SMS on Android only; no automatic bank feed (every app with sync wins the first week).
 - Windows only for PC; most Egyptians budget on a phone.
-- No household sharing, receipts or reminders.
-- Securities depth: no tax lots or specific-lot selling, splits, reinvested dividends, return of capital, tax reports or TWR (Overview, Deeper investments).
+- No household sharing or receipts.
+- Securities depth: no specific-lot selling and no tax reports.
 - No community or ratings yet: Say has 2,128, Qershnat 592 in four months.
-- Gam'eya and zakat are built; silver and specialised property/vehicle workflows remain open. Other asset accounts can already track a flat or car by value.
+- Gam'eya and zakat are built; silver can be held but has no price source, and specialised property/vehicle workflows remain open. Other asset accounts can already track a flat or car by value.
 
 ## AI assistants (2026-11-11)
 
@@ -171,11 +171,11 @@ The owner's eight candidate points, tested against this file, the product docs a
 | # | Point | What the evidence says | Verdict | Safe wording today |
 |---|---|---|---|---|
 | 1 | Phone and PC in sync | Moneydance syncs devices, Banktivity has optional encrypted sync, Actual has a sync server, every cloud app syncs through its server. The local Egyptian apps are phone only. Ours is Wi-Fi only, no server, **one device writes at a time**; the PC is Windows only; the Android APK is a debuggable beta. | **Unique as a combination** (sync with no server and no account, for Egypt), not as a bare feature | "One ledger on your phone, borrowed by your PC over your own Wi-Fi. No account, no server." |
-| 2 | Bank SMS | Say, Qershnat, Masareef and Masroofy all read SMS; Say also does voice and InstaPay. Qershnat users complain of wrong spends and ask to review before posting. | **Parity, not a point.** Our angle is real: every message waits in review, nothing posts until you say so | "Bank SMS wait in review." Not a headline |
+| 2 | Bank SMS | Say, Qershnat, Masareef and Masroofy all read SMS; Say also does voice and InstaPay. Qershnat users complain of wrong spends and ask to review before posting. | **Parity, not a point.** Our angle is real: as of 2026-10-12 every message waited in review; since NF-7AO the ones Lightning is sure about save by themselves, with undo | "The sure ones save by themselves, with undo; you check the rest." Not a headline |
 | 3 | Recognising a recurring bill | Say tracks subscriptions and bills; Masareef has recurring; Quicken matches. Ours is built (a payment finds its bill). | **Table stakes** | Keep as a detail under "less typing" |
 | 4 | Automatic prices | **Built:** EGX shares (Yahoo, one source), funds (Mubasher), FX (Banque Misr), on Update prices and on the first open after a month ends; a typed price wins. **Not built:** gold prices ("test source from home", `NOW.md`), silver (needs holdings), prices are not live or daily. Moneydance, Banktivity and Quicken also fetch prices, for other markets. Qershnat shows gold and silver prices. | **Do not claim "gold and silver".** Shares and funds revalue themselves: true and rare among Egyptian apps | "Your EGX shares and funds revalue themselves each month-end." Add gold when it ships |
-| 5 | Every type of asset | Built: cash, wallets, physical gold by piece and karat, certificates, EGX shares, funds, foreign cash, US stocks (v1.1), loans owed, money held for others. **Missing:** silver, property, vehicles, crypto, money lent out (receivables were archived in migration 0011). Qershnat has property, vehicles, silver and investments. | **Overclaim.** The Egyptian wealth set (gold, certificates, shares, funds) in one net worth is real and deep | "Gold, certificates, shares and funds, valued the way each one works." Never "every" |
-| 6 | Money in your account that is not yours, and money you lent out | Held for others is built and rigorous: left out of what you own, free cash, income and spending; an expense someone paid for you still counts. Qershnat also lists money held for another person and shared wallets, depth unknown. **Money lent out is not supported.** | **Half true.** Drop "lent out" or build it. Do not say "only" until Qershnat is tested | "Money you hold for family stays out of your numbers." |
+| 5 | Every type of asset | Built: cash, wallets, physical gold by piece and karat, certificates, EGX shares, funds, foreign cash, US stocks (v1.1), loans owed, money held for others. **Missing:** silver, property, vehicles, crypto, money lent out (built later, NF-12G). Qershnat has property, vehicles, silver and investments. | **Overclaim.** The Egyptian wealth set (gold, certificates, shares, funds) in one net worth is real and deep | "Gold, certificates, shares and funds, valued the way each one works." Never "every" |
+| 6 | Money in your account that is not yours, and money you lent out | Held for others is built and rigorous: left out of what you own, free cash, income and spending; an expense someone paid for you still counts. Qershnat also lists money held for another person and shared wallets, depth unknown. Money lent out is supported since NF-12G (`lightning/people_money.py`), and so is splitting a cost. | **True now.** Do not say "only" until Qershnat is tested | "Money you hold for family stays out of your numbers." |
 | 7 | Cash forecasting | Safe to spend until the next income, with bills, loan payments, certificate interest, goals and an emergency-fund top-up, plus three months ahead. Monarch and Quicken forecast; no local Egyptian app does. | **True and strong** for this market, and it answers the question every salaried user asks | "What you can spend until payday, and your next three months." |
 | 8 | Complete privacy | Not true that everyone else sends data to a server: Masarifi, Money Manager, Masrofi, Qershnat (offline-first), Actual, Moneydance and GnuCash are local. Cloud apps (Say, Wallet, Monarch, Copilot, YNAB) are not. Privacy alone is the Egyptian default (compass #2). | **A trust layer, not a differentiator alone.** It becomes unique with 1 and 5 | "No account, no server of ours. We can't see your money." |
 

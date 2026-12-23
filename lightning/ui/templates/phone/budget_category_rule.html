@@ -4,7 +4,7 @@
 {% block heading %}<h1 id="app-popup-title">{{ category.name }}</h1><p class="phone-note">{{ 'Change the monthly limit for this category only.'|tr(locale) }} {{ month|month(locale) }}</p>{% endblock %}
 {% block content %}{% include "partials/budget_limit_spent.html" %}<form method="post" action="/budget/rule/{{ category.id }}" class="phone-form">
 {% if line and line.one_off %}<p class="phone-note">{{ 'Limit for this month only'|tr(locale) }}</p>{% endif %}
-<input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
+<input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">{% if line and line.average_months %}<input type="hidden" name="average" value="1">{% endif %}
 <label for="category-limit">{{ 'Amount or %'|tr(locale) }}</label><input id="category-limit" name="rule" value="{{ rule }}" inputmode="decimal" autocomplete="off">
 <p class="phone-note">{{ 'New limits apply from this month onward.'|tr(locale) }}</p>
 <button class="btn primary phone-save">{{ 'Save limit'|tr(locale) }}</button>

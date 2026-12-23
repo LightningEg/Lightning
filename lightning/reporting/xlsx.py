@@ -20,7 +20,7 @@ def _column_name(index: int) -> str:
     return name
 
 
-def _clean_text(value: str) -> str:
+def clean_text(value: str) -> str:
     # XML 1.0 disallows these control characters. Keep tabs and line breaks as data.
     return "".join(char for char in value
                    if char in "\t\n\r" or 0x20 <= ord(char) <= 0xD7FF
@@ -35,7 +35,7 @@ def _cell(value, ref: str, style: int = 0) -> str:
         return f'<c r="{ref}" t="b"{style_attr}><v>{1 if value else 0}</v></c>'
     if isinstance(value, (int, float, Decimal)):
         return f'<c r="{ref}"{style_attr}><v>{value}</v></c>'
-    text = _clean_text(str(value))
+    text = clean_text(str(value))
     if len(text) > MAX_CELL_TEXT:
         raise ValueError("A cell contains more text than Excel can store (32,767 characters). Shorten that note and prepare the export again.")
     # inlineStr is always data, including strings beginning with =, +, - or @.

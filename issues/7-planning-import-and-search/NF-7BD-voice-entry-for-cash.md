@@ -9,6 +9,8 @@ created: 2026-11-28
 by: Claude
 ---
 
+**Built (code read 2026-12-23):** offline dictation in the phone's Add sheet, `ai/ARCHITECTURE.md` › Voice expense entry and `tests/test_voice_expense.py`. Left: check the done-when lines below (the 40 phrases, Mohab's voice step), then finish the item.
+
 ## Report
 [r41](r41-the-next-big-thing/report.md) phase 2 (owner, 2026-11-27: voice entry yes, on the device). Cash is the
 spending people forget; Say and Pockito take voice ("150 pounds on fuel").

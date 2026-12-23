@@ -32,7 +32,13 @@ jobs:
       - name: Pure financial contracts without third-party dependencies
         run: python -m unittest discover -s tests/runtime_contracts -v
 
-  tests:
+  suite:
+    # The whole suite in two halves side by side: in one job it took 25 minutes and a slow runner passed the 30-minute
+    # limit. tests/conftest.py puts each test file in exactly one half (tests/test_suite_parts.py).
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['1/2', '2/2']
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -59,6 +65,7 @@ jobs:
           sudo ln -sf "$(python -c 'from playwright.sync_api import sync_playwright as s; p = s().start(); print(p.chromium.executable_path); p.stop()')" /usr/local/bin/chromium
       - env:
           LIGHTNING_REQUIRE_BROWSER: '1'  # a browser test that skips for want of a browser fails (tests/browser_support.py)
+          LIGHTNING_TEST_PART: ${{ matrix.part }}
         run: |
           python -m pytest -o addopts= -o faulthandler_timeout=120 -q -n auto --dist loadfile
       - run: lint-imports
@@ -66,6 +73,20 @@ jobs:
         run: |
           python -m pip install --require-hashes --only-binary=:all: --no-deps -r requirements/lint.lock
           ruff check lightning tools
+
+  tests:
+    # The check that protects main. It always runs, because GitHub counts a skipped required check as passed, and it
+    # passes only when both halves did.
+    needs: suite
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULT: ${{ needs.suite.result }}
+        run: |
+          echo "Both halves of the suite: $RESULT"
+          test "$RESULT" = success
 
   release-notes:
     # A pull request from this repository ends with Release-note and Detail trailers (AGENTS.md section 3). The squash

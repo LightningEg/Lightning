@@ -1,6 +1,6 @@
 # Lightning — Project Overview
 
-**Last reviewed 2026-10-23 · source 1.4.4 · latest published beta 1.4.2** ([published Windows and Android beta](https://github.com/LightningEg/Lightning-downloads/releases/tag/v1.4.2)).
+**App 2.5.0 (2026-12-13).** Each decision below carries its own date; what each version changed is in [RELEASES.md](../RELEASES.md).
 
 What Lightning is, who it is for, and where it goes. What each screen must answer: [Users' main questions](../issues/3-polish-and-arabic/r14-users-main-questions/report.md). Technical contracts: [Architecture](ARCHITECTURE.md). Look: [guideline](../guideline/). Terms and figures: [Glossary](GLOSSARY.md). Shipped changes: [RELEASES.md](../RELEASES.md) (people) and [ai/changelog/](changelog/) (detail). Hand-off between AIs: [NOW.md](../NOW.md). The plan and open items: [issues/](../issues/INDEX.md).
 
@@ -45,6 +45,7 @@ Dates are when the owner decided. Undated rows are founding rules.
 |---|---|
 | **Polish in seven sections** (owner, 2026-12-22) | One section at a time, in this order: Trust (figures right, data safe), Features, Workflow, Setup and settings, User friendly (words, Arabic, help), Presentation, Optimisation. A finding belongs to the first section whose question it fails. Each section: check every area of the app, the owner picks from at most ten broken things, mockups for anything visual, build with a test per fix, close. Only what is broken counts (AGENTS section 3); a section that passes closes with no work. The older open issues are parked. |
 | **Two dates, and money back linked to its expense** (owner, 2026-12-22, NF-12AT) | Money paid back after the month muddied the expense analysis. Every entry has a posting date (when money moved: cash, balances, cash flow) and an effective date (when it counts as spent: Spending, Home, Budget, averages); they are the same until money back is linked to its expense, which moves it to that expense's month, a finished one included. This replaces the 2026-11-13 rule that Spent stays on the real date. Money back is Income in the expense's own category; you then tick the expenses it pays, several if it covers several, on the phone and the PC alike. |
+| **Outside the budget, and money owed to a reserve** (owner, 2026-12-23) | A category put outside the budget takes its limit out of Planned as its spending leaves Spent; the limit is kept and returns when the category is put back. Money someone owed you for something a reserve paid refills that reserve, as a refund does, so it is not free cash. |
 | **A missing SMS is no dead end** (owner, 2026-12-22, NF-12AU) | From SMS on the phone has one row, *Something missing?*: paste the message, add it by hand, see skipped messages with why (declined: nothing to do; already saved: Open; looked like an offer: Add), and see which banks it reads. A message that carries a code or password is never kept or shown; of the others only the amount, day, shop and reason are kept. |
 | **Local pairing** (2026-10-23) | Automatically discover named nearby homes while pairing is open. The joining device selects the number displayed on the home from three distinct choices, then enters the profile password; the home confirms the named device. No QR or typed address. Saved identities reconnect automatically. Recovery keys stay unchanged.  **Update (owner, 2026-11-12):** the joining device types the **two digits** the home shows instead of choosing among three; new journal offers use a three-request budget and still need the profile password and named home approval. Older offers resume with their original confirmation. The address and code are only a hidden fallback ([NF-4N checks](../tests/test_pairing_two_digits.py); physical Wi-Fi acceptance remains on [#579](https://github.com/LightningEg/Lightning/issues/579)). |
 | **Real data is welcome** (2026-10-28) | People use Lightning with their own statements; the site and app never tell them not to. Milestone 2 keeps hardening what protects that data. The account invitation on Home stays: the app needs no account, so it costs nothing to say no. |
@@ -89,7 +90,7 @@ Dates are when the owner decided. Undated rows are founding rules.
 | **Holdings value = Portfolio value** (2026-10-04) | Everything owned that is not cash, deposits included, on every tab and chart. |
 | **Every release stays downloadable** (2026-10-03) | Keep at least the three latest, each with its own immutable download and site entry. Never replace or remove an older one without the owner. |
 | **Free to use; optional cosmetic support** (owner, 2026-10-24) | Every app feature stays free indefinitely: no trial, licence fee, subscription or functional paywall. Optional in-app cosmetics, starting with themes, may be bought to support development; they change appearance only. The purchase and claim flow is still being completed. |
-| **The website never mentions other apps** (2026-10-05; again 2026-10-21) | No comparison or "vs" pages or tables, not even against a spreadsheet (guideline B10, B11). |
+| **The website never mentions other apps** (2026-10-05; again 2026-10-21) | No other app is ever named. Since 2026-11-11 the site may compare Lightning with a *kind* of tool (a spreadsheet, a cloud budgeting app, an AI assistant), rated Low, Medium or High with evidence (guideline B10). |
 | **Testing tab for testers only** (2026-10-21, left to Claude) | On lightningeg.com the Testing tab shows after `?testing`; the consent bar is a slim bottom strip. |
 | **Found as the all-in-one tracker** (2026-10-20) | The website answers "net worth, budget and expense tracker" with one page, English and Arabic, where every figure is Mohab's and no other app is named. Evidence and follow-up: [Competition](COMPETITION.md), issue 8C. |
 | **Each app fetches its own prices** (2026-10-05) | At least at each month-end, plus Update prices any time. The daily collector keeps shared price files as a backup; a typed price always wins. |
@@ -106,7 +107,7 @@ Dates are when the owner decided. Undated rows are founding rules.
 | **Phone Investments order** (owner, 2026-11-06) | Holdings come before the chart: hero, month stepper, holdings, then the chart, so the working list starts on the first screen (Holdings at y=413, was 753 at 360 x 800). Replaces the earlier overhaul order. [Audit r24 F10](../issues/12-desktop-ux/r24-desktop-phone-ux/report.md); `tests/test_phone_investments.py`. |
 | **Plan and reports in one tree** (owner, 2026-11-06; built) | One folder per big picture in `issues/`. Inside it: the report (`r<N>-subject/report.md`, with its evidence) and its items, each named by tag and a real name (`BT-2AF-asset-value-follows-dated-estimate.md`). Codes are opaque ids: they never change and stay with the item when it moves; folder numbers only seed new codes (`python tools/issues.py next <n>`). Phone UX (11) and Desktop UX (12) are the two new folders; older folders keep their numbers. The catalogue is `issues/REPORTS.md`; `reports/` no longer exists. Rules: [issues/README.md](../issues/README.md). |
 | **Home and sheets** (2026-11-05, 3G5/3G6) | The Overview keeps its answer-first layout and adds a "since your last visit" line, not three heroes. One category sheet serves Budget, Spending and Transactions; one bill sheet follows. |
-| **The phone is its own product** (2026-11-06, IV-3AY) | The phone shares the PC's services, figure names, tokens and profile, not its layout. Five slots: Home, Budget, Add, Activity, Money (More becomes Money, Settings behind a gear). Home is always today: Safe to spend, To do, Latest, one This-month row; no month stepper, no Net worth (it leads Money). Bills late more than 7 days or from before the last payday become one catch-up question. Part C is rewritten in both repos before the screens are built. Design: `issues/11-phone-ux/r25-phone-ux-architecture/report.md`. Owner picks 2026-11-11: a review card's Primary is its kind's own verb (Looks right, Delete the copy, Match to deposit, Track it); the payday strip shows from salary day until the plan is saved; Net worth's sheet adds US dollars and 21K gold. Built and closed (PR #533). |
+| **The phone is its own product** (2026-11-06, IV-3AY) | The phone shares the PC's services, figure names, tokens and profile, not its layout. Five slots, first Home, Budget, Add, Activity, Money; since 2026-11-14 Home · Budget · Add · Plan · Money (Phone design v2.0 below). More becomes Money, Settings behind a gear. Home is always today: Safe to spend, To do, Latest, one This-month row; no month stepper, no Net worth (it leads Money). Bills late more than 7 days or from before the last payday become one catch-up question. Part C is rewritten in both repos before the screens are built. Design: `issues/11-phone-ux/r25-phone-ux-architecture/report.md`. Owner picks 2026-11-11: a review card's Primary is its kind's own verb (Looks right, Delete the copy, Match to deposit, Track it); the payday strip shows from salary day until the plan is saved; Net worth's sheet adds US dollars and 21K gold. Built and closed (PR #533). |
 | **One page skeleton, explain in place, Kept** (owner, 2026-11-10, O6) | A PC tab's title is the tab's name (a section's first tab may keep the section's name); every tab, Spending included, opens on this month (A05). A headline figure opens its working in place under it on the PC, in a bottom sheet on the phone, labelled "How it adds up" (NF-12AB). Kept means Net flow everywhere; the flow chart's last band is "Kept as cash" (IT-12AE). |
 | **No health score** (2026-11-04, 3AD4) | Health stays a set of compared ratios; there is no 0-100 score. |
 | **Fewer steps to set up** (2026-10-06) | Recovery key shown once and confirmed with a press. One password on every device. |
@@ -143,6 +144,8 @@ Dates are when the owner decided. Undated rows are founding rules.
 | **Plain pages, round two** (owner, 2026-12-22, IV-11AN) | On the phone an import row opens on its payee and category, the other fields one tap further. The latest four exchange rates show, the rest behind See all rates. Compare scenarios is **What if?** on the phone and the PC. The phone calls Change ownership **Whose money is it?** and asks for an expense category only when someone paid an expense for you. Zakat leads with how near you are to the nisab. Profile settings is a short list; each password form opens on tap. No field or action was removed. |
 | **Last plain phone pages** (owner, 2026-12-22, IV-11AO) | On the phone a payment has one list, *Do more with it*, whose forms open on tap, then *Linked to*; a property is three rows. Adjust balance asks *Does it match your bank?* (cash in hand is counted instead). A statement's text type sits behind *Arabic letters look wrong?*. *Financial assets* is **Investment list** and *Forecast inputs* is **Forecast gaps**, on the PC too, where the layout stays. Categories outside the budget open from one row; the silver price shows only when silver counts. |
 | **Workflow: one list, and jobs that finish** (owner, 2026-12-22, IV-11AP, IV-11AQ, IV-11AR) | **To do** is the only list of what waits, with one count on the phone and the PC; Overview's Needs you page, the Weekly review and Activity's To review are gone, and so is snoozing (X hides, Restore brings back). *One by one* walks it as cards. A job opened from To do comes back to it. Catch up ticks several bills and saves once, with one Undo. Reminders are switched in Settings. A reason sits behind the row's "?". |
+| **Two guidelines, not one** (owner, 2026-12-23) | The app's guideline (Parts A and C, voice, themes) lives in this repository and the website's (Parts B and D, its own voice and themes) in the website repository. They no longer have to match, and nothing is copied between them. Replaces every earlier "both repos" note about the guideline. |
+| **Hand-off and listing** (owner, 2026-12-23) | A new code is reserved by a draft pull request with the code in its title. The Google Play listing says the payments Lightning is sure about save by themselves, with undo. |
 
 **Multiple devices (phone as home), planned and partly built.** One codebase on PC and Android; the phone holds the accepted encrypted ledger and one paired PC borrows it. Build status is in the Roadmap. Design, lend safety, hand-back, bank SMS: [multiple_devices.md](../issues/4-edit-journal-and-devices/NF-4B-multiple-devices.md). **Edit anywhere, one home confirms** (owner-requested revision 2026-10-07; opt-in local integration and review packages built, validation recorded in PR #97; cloud delivery remains a placeholder): [edit_journal.md](../issues/4-edit-journal-and-devices/NF-4A-edit-journal.md). A server or cloud copy is outside version 1.
 
@@ -153,7 +156,7 @@ Section 13 milestone 1 (owner approved 2026-10-14) stays inside existing workflo
 
 Specs live in [Architecture](ARCHITECTURE.md); terms in the [Glossary](GLOSSARY.md).
 
-- **Next step where a figure raises the question** (NF-3AZ, 2026-11-08): a posted salary opens one payday proposal (bills, everyday spending, emergency and goals, left unassigned, before and after); a statement line links to the payment already captured by SMS; a repeated category correction offers a rule with its past matches; a bill opens one sheet with its reserve and budget effect; a reimbursable expense offers Create claim and a receipt offers Match reimbursement; Can I afford this checks an account on a date; the emergency refill offers instalments; a maturing certificate shows a forecast, and choices only after the redemption is recorded; an investment result lists its parts and rows; Needs you groups by Money at risk, Unreconciled events and Optional cleanup on the Overview, Needs you and Weekly review, and reviewed or snoozed items stay counted as open.
+- **Next step where a figure raises the question** (NF-3AZ, 2026-11-08): a posted salary opens one payday proposal (bills, everyday spending, emergency and goals, left unassigned, before and after); a statement line links to the payment already captured by SMS; a repeated category correction offers a rule with its past matches; a bill opens one sheet with its reserve and budget effect; a reimbursable expense offers Create claim and a receipt offers Match reimbursement; Can I afford this checks an account on a date; the emergency refill offers instalments; a maturing certificate shows a forecast, and choices only after the redemption is recorded; an investment result lists its parts and rows; everything that waits sits in one list, **To do** (below).
 - **Accounts and ledger:** accounts with starting balances; money in, out, internal transfers; edit, void, restore, bulk select, search; check an account against the bank's balance (small gaps become one adjustment).
 - **Statement import:** CSV, literal .xlsx workbooks and aligned CIB text PDFs use one review; non-text PDFs have a local Copy/Edit AI-to-CSV prompt with no automatic upload. CSV uses one signed or separate in/out columns; one decision per new name; duplicates flagged; waiting reviews can be continued or discarded.
 - **Budget:** Planned, Spent, Left in plan; amount or %; carryover; All time, YTD, Monthly, Custom; savings target and goals protected; Fill this month; low-confidence estimates marked.
@@ -169,7 +172,7 @@ Specs live in [Architecture](ARCHITECTURE.md); terms in the [Glossary](GLOSSARY.
 - **Rules:** Settings › Rules file counterparties by condition.
 - **Search and type faster:** Ctrl-K, #tags, sums in amount fields, privacy mode (the eye).
 - **Arabic and phone:** the whole app in English or Egyptian Arabic, PC and phone; the phone records daily, reads CIB and NBE bank SMS with permission and hands the ledger to a PC over local Wi-Fi.
-- **Profiles and release:** encrypted named profiles with recovery key; Windows ZIP (`Lightning.exe`, no Python) and signed Android APK published together from one tested commit (beta, 1.0.0-beta.1). Still open: ordinary-Windows recovery/fault acceptance, legacy import. Use an independent backup.
+- **Profiles and release:** encrypted named profiles with recovery key; Windows ZIP (`Lightning.exe`, no Python) and signed Android APK published together from one tested commit (versions: [RELEASES.md](../RELEASES.md)). Legacy import, restore and the repair screen are built; their device checks were waived by the owner (section 9). Use an independent backup.
 - **Samples:** `python -m lightning --demo` (Mohab's last three months); an empty profile can load Mohab's year (1 January to 2 October 2026) or the stories of Amr, Abdelrahman, Menna or Fatma. Mohab's year holds one of every part of Lightning: ten accounts of every kind (a dollar account bought with pounds, a flat valued by hand), goals (one paid, two saving), a gam'eya, zakat, a rule, a reimbursement claim, Mom's money and a grocery bill she paid, a laptop on instalments with an early payment, investing targets and a monthly goal, a saved #eid report and a statement still waiting for decisions. `tests/test_mohab_sample.py` keeps it that way: a new feature gets sample data there.
 
 <a id="period-and-fixed-horizon-visuals"></a>
@@ -211,7 +214,7 @@ A sparkline never follows the period. A comparison uses earlier months; a partia
 |---|---|---|---|
 | 11 | Oct | An ordinary month settles itself | Answered |
 | 12 | 10 Oct | ATM withdrawal 2,000 with 25 fee | Answered |
-| 13 | 15 Oct | Returns August's 1,299 purchase | Partial: October reads −1,299, August keeps it |
+| 13 | 15 Oct | Returns August's 1,299 purchase | Answered: linked to the purchase it counts in August (NF-12AT); Mohab leaves it unlinked, so October reads −1,299 |
 | 14 | 18 Oct | 6,500 repair from the emergency fund | Answered; no refill reminder |
 | 15 | 20 Nov | 300 COMI dividend | Answered |
 | 16 | Dec | Work Uber 1,200 paid back by ACME | Answered |
@@ -226,7 +229,7 @@ A sparkline never follows the period. A comparison uses earlier months; a partia
 | 25 | Jul–Aug | 15,000 Sahel trip goal, 14,200 spent | Answered |
 | 26 | 31 Aug | Leaves ACME (30,000 end of service), Valeo at 55,000 from 1 Oct | Answered |
 | 27 | Sep | Between jobs, no pay | Known gap: test checks the average does not rise, not zero-month inclusion |
-| 28 | 30 Sep | Reads the year: Money in 651,300, out 295,186, Change in what you own 357,364, loans 34,500 | Answered except *why* (M3.2) |
+| 28 | 30 Sep | Reads the year: Spent 333,266, savings rate 50.5%, Change in net worth 383,284, loans 34,500 | Answered |
 | 29 | 30 Apr | Safe to spend after raising his target | Answered |
 | 30 | May–Jul | 60,000 laptop by 30 June | Answered |
 | 31 | 30 Sep | Moves Talabat to Food | Answered |
@@ -236,7 +239,7 @@ A sparkline never follows the period. A comparison uses earlier months; a partia
 | 35 | 30 Sep | Sets the investing mix he aims for (50% stocks, 30% gold) | Answered |
 | 36 | 30 Sep | Pays 5,000 early against the phone | Answered |
 
-The dollar steps are not yet inside the year (NOW.md, Next 3). User feedback batch 001 is checked by nine named screen assertions; loading speed, scroll position, compact review rows, chart colours and register balance are judged on a real PC.
+The dollar steps (a Nasdaq ETF bought with dollars, pounds converted to dollars) come last, after the year's figures are read. User feedback batch 001 is checked by nine named screen assertions; loading speed, scroll position, compact review rows, chart colours and register balance are judged on a real PC.
 
 **Not scripted:** the NBE certificate maturing (forecast only; he enters redemption and interest by hand); paying the car loan off early (covered separately by milestone regression/browser tests); payslip deductions (record net pay).
 
@@ -247,9 +250,8 @@ Evidence, and what users of the Egyptian apps love and hate, are in [Competition
 
 | # | Still missing | Why it matters |
 |---|---|---|
-| 1 | Capture on the phone in seconds | Cash spending is forgotten unless logged on the spot. Phone recording and bank SMS are built and in owner review (Roadmap); voice and receipt capture are not. |
-| 2 | Automatic transaction feed | No Egyptian aggregator exists; PDF and Excel statements (project #17) are the cheaper route. Every parsed message is reviewed before it posts. |
-| 4 | Reminders | A user who doesn't open the app never sees a due bill. |
+| 1 | Receipt capture on the phone | Phone recording, bank SMS and spoken expenses are built; reading a receipt photo is not. |
+| 2 | Automatic transaction feed | No Egyptian aggregator exists; CSV, Excel and text-PDF statements and bank SMS are the route. Messages Lightning is sure about save themselves with Undo (NF-7AO); the rest wait for review. |
 | 5 | Spending history ("am I improving?") | Answered by Monarch. |
 | 6 | Give every pound a job | YNAB's "Ready to assign". |
 | 7 | Watchlists, shared household, receipts | Simplifi, Monarch, Lunch Money. |
@@ -294,8 +296,9 @@ The plan is [issues/](../issues/INDEX.md): numbered milestones in the order they
 of coded items (**3C**, and **3C1** one step down). The owner picks the order; [issues/README.md](../issues/README.md) has
 the rules. In short:
 
-1. Easy to contribute · 2. Safe for real money · 3. Polish and Arabic · 4. Edit journal and devices · 5. Investments ·
-6. Market data · 7. Planning, import and search · 8. Website · 9. Later.
+1. Easy to contribute · 2. Safe for real money · 3. Polish and Arabic · 4. Edit journal and devices · 5. Investments
+(finished, archived) · 6. Market data · 7. Planning, import and search · 8. Website · 9. Later · 10. Looks and store ·
+11. Phone UX · 12. Desktop UX and smart next steps. What is open is on GitHub: `python tools/board.py`.
 
 **Shipped so far:** foundation and cash accounts; Budget; reports and corrections (checked history); manual investments
 and the instrument catalogue; price packs, foreign cash, Convert, FX positions and US stocks (v1.1); certificates and

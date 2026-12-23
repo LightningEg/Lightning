@@ -264,7 +264,8 @@ def test_percentage_limit_carries_exact_closing_piastres(b):
     assert jan.opening_carryover == Decimal("1234.57")
 
 
-def test_planned_one_off_expense_reduces_its_own_and_group_carryover(b):
+def test_a_limit_outside_the_budget_leaves_the_groups_carryover_until_it_is_put_back(b):
+    """Owner, 2026-12-23: a category outside the budget takes its limit out with its spending."""
     c, accounts, ids = b
     personal, food = ids["EXP.PERSONAL"], ids["EXP.PERSONAL.FOOD"]
     schedule = c.schedules.view()
@@ -272,9 +273,14 @@ def test_planned_one_off_expense_reduces_its_own_and_group_carryover(b):
     c.budgets.save_month("2026-12", {personal: "2000", food: "1000"}, schedule=schedule)
     c.transactions.record_outflow("2026-12-29", accounts["cib"].id, "2250", food)
     c.budgets.set_carryover("2027-01", {personal: True, food: True}, schedule=schedule)
-    jan = c.budgets.month_view("2027-01", schedule=schedule)
-    assert line(jan, "EXP.PERSONAL.FOOD").opening_carryover == -1250
-    assert line(jan, "EXP.PERSONAL").opening_carryover == -250
+
+    def opening():
+        jan = c.budgets.month_view("2027-01", schedule=schedule)
+        return line(jan, "EXP.PERSONAL").opening_carryover, line(jan, "EXP.PERSONAL.FOOD").opening_carryover
+
+    assert opening() == (2000, 0)
+    c.budgets.set_one_off(food, False)
+    assert opening() == (-250, -1250)
 
 
 @pytest.mark.parametrize("phone", [False, True], ids=["pc", "phone"])
@@ -330,6 +336,8 @@ def test_expense_is_covered_only_by_a_limit_that_includes_it(b):
     c.budgets.set_one_off(bus, True)
     assert c.budgets.plan_left(bus, "2026-12", schedule=schedule) is None
     c.budgets.set_budget(bus, "2026-12", "250", schedule=schedule)
+    assert c.budgets.plan_left(bus, "2026-12", schedule=schedule) is None  # its own limit is outside with it
+    c.budgets.set_one_off(bus, False)
     assert c.budgets.plan_left(bus, "2026-12", schedule=schedule)["limit"] == 250
 
 

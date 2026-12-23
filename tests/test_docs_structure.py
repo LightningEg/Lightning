@@ -5,13 +5,11 @@ import re
 from datetime import date
 from pathlib import Path
 
-import pytest
-
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"  # for people: short pages, the big picture
 AI = ROOT / "ai"      # for AI sessions: depth and detail
 GUIDELINE = ROOT / "guideline"
-DOCUMENTS = {"A": "app.html", "B": "website.html", "C": "phone.html", "D": "coders.html"}
+DOCUMENTS = {"A": "app.html", "C": "phone.html"}  # the website keeps its own guideline, Parts B and D, in its repository
 
 
 def _guideline_tool():
@@ -23,7 +21,7 @@ def _guideline_tool():
 
 def test_the_hand_off_is_short_and_has_its_parts():
     text = (ROOT / "NOW.md").read_text(encoding="utf-8")
-    assert len(text.encode("utf-8")) < 4500, "NOW.md must stay under 4,500 bytes: done work is in the changelog, owner questions in GitHub issues"
+    assert len(text.encode("utf-8")) < 4500, "NOW.md must stay under 4,500 bytes: done work is in the changelog, owner questions in the question dialog"
     for heading in ("## Claimed", "## Messages", "## Next"):
         assert re.search(rf"^{re.escape(heading)}", text, re.M), f"NOW.md lost its {heading!r} part"
     assert "| Who | Work | Files | Since |" in text, "NOW.md's claims are one table: Who, Work, Files, Since"
@@ -101,8 +99,8 @@ def test_the_guideline_tool_prints_one_section_as_text():
     tool = _guideline_tool()
     found = tool.all_sections(GUIDELINE)
     assert [n for n, _, _ in found if n.startswith("A")][-1] == "A16"
-    assert [n for n, _, _ in found if n.startswith("B")][-1] == "B12" and [n for n, _, _ in found if n.startswith("C")][-1] == "C13"
-    assert [n for n, _, _ in found if n.startswith("D")][-1] == "D12"
+    assert [n for n, _, _ in found if n.startswith("C")][-1] == "C13"
+    assert {n[0] for n, _, _ in found if n} == {"A", "C"}, "the app's guideline holds the app's parts only"
     a16 = tool.as_text(next(block for number, _, block in found if number == "A16"))
     assert "Before it ships" in a16 and "<" not in a16 and len(a16) < 2000
 
@@ -116,21 +114,21 @@ def test_each_guideline_document_holds_only_its_part_and_names_the_others():
         html = (GUIDELINE / name).read_text(encoding="utf-8")
         numbers = [n for n, _, _ in _guideline_tool().sections(html)]
         assert numbers and all(n.startswith(letter) for n in numbers), f"{name} holds sections of another part: {numbers}"
-        assert "AI AGENTS: this is ONE of FOUR guideline documents" in html, f"{name} lost its hint to the other documents"
+        assert "AI AGENTS: this is ONE of TWO app guideline documents" in html, f"{name} lost its hint to the other documents"
         for other in set(DOCUMENTS.values()) - {name}:
             assert f'href="{other}"' in html, f"{name} does not link to {other}"
     versions = {_title(GUIDELINE / name).split(" · ")[0] for name in DOCUMENTS.values()}
-    assert len(versions) == 1, f"the four documents carry different versions: {versions}"
+    assert len(versions) == 1, f"the documents carry different versions: {versions}"
 
 
-def test_the_app_and_website_guidelines_are_all_mirrored():
-    """AGENTS.md section 1: change both copies together. Checked when the website repo sits beside this one."""
-    beside = [ROOT.parent / name / "guideline" for name in ("Lightning_website", "lightning_website")]
-    website = next((path for path in beside if path.is_dir()), None)
-    if website is None:
-        pytest.skip("the website repository is not checked out next to this one")
-    tool = _docs_check_tool()
-    assert not tool.mirrors(ROOT, website.parent)
+def test_the_guideline_titles_carry_the_newest_version():
+    """A change adds a row to Versions and moves the titles with it; from 3.44 to 3.51 only the rows moved."""
+    html = (GUIDELINE / "app.html").read_text(encoding="utf-8")
+    rows = [tuple(map(int, v.split("."))) for v in re.findall(r"<tr><td><b>(\d+\.\d+)</b></td>", html)]
+    newest = ".".join(map(str, rows[0]))
+    assert rows[0] == max(rows), f"the newest version is the first row of Versions, not {newest}"
+    for name in ("app.html", "phone.html", "app-ar.html", "phone-ar.html"):
+        assert f" {newest} · " in _title(GUIDELINE / name), f"{name}'s title does not say {newest}"
 
 
 def _docs_check_tool():
@@ -160,18 +158,6 @@ def test_every_report_has_its_header_lines_and_open_follow_ups():  # IT-1K: the 
         assert kind in ("audit", "review", "release", "research", "reference")
         finished = {c for c in follow.split(", ") if c != "none"} - open_codes
         assert not finished, f"issues/REPORTS.md lists finished items as open follow-ups: {sorted(finished)}"
-
-
-def test_mirror_check_detects_missing_arabic_and_changed_voice(tmp_path):
-    own, peer = tmp_path / "app", tmp_path / "site"
-    for base in (own, peer):
-        (base / "guideline").mkdir(parents=True)
-        (base / "guideline" / "brand-voice.md").write_text("same")
-    (own / "guideline" / "phone-ar.html").write_text("Arabic")
-    (peer / "guideline" / "brand-voice.md").write_text("changed")
-    errors = _docs_check_tool().mirrors(own, peer)
-    assert any("phone-ar.html" in error and "missing" in error for error in errors)
-    assert any("brand-voice.md" in error and "differs" in error for error in errors)
 
 
 def test_documentation_check_detects_unregistered_reports_and_dead_links(tmp_path):
@@ -229,5 +215,3 @@ def test_reserved_report_codes_are_skipped_and_duplicate_report_numbers_fail(tmp
     (tmp_path / "issues" / "REPORTS.md").write_text("\n".join(catalogue))
     assert any("code r30 is also used" in error for error in tool.check(tmp_path))
     assert tool.next_report_code(tmp_path) == "r31"
-    (tmp_path / "NOW.md").write_text("## Claimed\n\nReserved codes: r31 Claude, 12U-12W Claude\n")
-    assert tool.next_report_code(tmp_path) == "r32"

@@ -58,3 +58,40 @@ def test_financial_edit_still_invalidates_reserve_assignment_and_undo_restores_i
     c.undo.replay()
     assert c.transactions.get(txn).lines[0].amount == Decimal('-100')
     assert len(c.reserves.links_for_transaction(txn)) == 2
+
+
+def test_a_new_category_date_or_split_keeps_the_reserves_that_paid(c, setup):
+    """The entry form kept them (OW-7R); the category chip, the selection bar and a split lost them without a word."""
+    txn, bank, food, reserves = reserved_expense(c, setup)
+    client = TestClient(create_app(c), base_url='http://127.0.0.1')
+    fun = c.categories.get_by_code('EXP.PERSONAL.ENTERTAINMENT').id
+
+    def kept():
+        assert [c.reserves.get(r)['spent'] for r in reserves] == [Decimal('60'), Decimal('40')]
+        return c.transactions.get(txn)
+
+    client.post(f'/transactions/{txn}/category', data={'category_id': fun})
+    assert kept().lines[0].category_id == fun
+    client.post('/transactions/bulk-category', data={'txn_ids': txn, 'category_id': food})
+    assert kept().lines[0].category_id == food
+    client.post('/transactions/bulk-edit', data={'txn_ids': txn, 'date': '2026-09-03'})
+    assert kept().date == '2026-09-03'
+    client.post(f'/transactions/{txn}/split', data={'split_category_id': [food, fun], 'split_amount': ['70', '30']})
+    assert len(kept().lines) == 2
+
+
+def test_a_reserve_its_expense_completed_keeps_it_through_an_edit(c, setup):
+    bank, food = setup[0]['cib'].id, setup[1]['EXP.PERSONAL.FOOD'].id
+    fees = c.reserves.create('School fees', '600', due_date='2026-10-15', recurrence='YEARLY')
+    c.reserves.allocate(fees['id'], '600')
+    paid = c.transactions.record_outflow('2026-10-10', bank, '600', food).id
+    c.reserves.set_expense_link(fees['id'], paid, '600')
+    assert c.reserves.get(fees['id'])['status'] == 'COMPLETE'
+    client = TestClient(create_app(c), base_url='http://127.0.0.1')
+    for day, amount in (('2026-10-11', '600'), ('2026-10-11', '590')):
+        reply = client.post(f'/transactions/{paid}/edit-popup', data={
+            'kind': 'out', 'date': day, 'amount': amount, 'category_id': food, 'account_id': bank,
+            'revision': c.transactions.revision(paid)}, follow_redirects=False)
+        assert reply.status_code == 303 and 'no%20longer%20fits' not in reply.headers['location']
+        assert c.reserves.get(fees['id'])['spent'] == Decimal(amount)
+    assert len([r for r in c.reserves.list_active() if r['name'] == 'School fees']) == 1  # no second next cycle

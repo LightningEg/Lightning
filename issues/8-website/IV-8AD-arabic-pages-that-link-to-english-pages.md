@@ -18,8 +18,8 @@ Owner decision 2026-11-11 (OW-8D): make the For Geeks footer's convention a guid
 
 ## Fix
 
-Add the rule as B09 in `guideline/website.html` (and its Arabic counterpart if the guideline keeps one), copy it to the website repository (`cmp` must pass), then make every Arabic page that links to an English-only page follow it.
+Add the rule to the website's own guideline (`guideline/website.html` and `website-ar.html` in the website repository, the next free place in its Arabic rules), then make every Arabic page that links to an English-only page follow it.
 
 ## Done when
 
-The rule is in both repositories' guidelines, every such link follows it, and `tests/test_docs_structure.py` passes with the sibling repository present.
+The rule is in the website's guideline and every such link follows it.

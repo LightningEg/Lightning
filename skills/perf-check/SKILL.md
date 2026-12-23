@@ -39,11 +39,13 @@ Measure first, change the one worst thing, measure again. Never read a service f
 | `/plan/reserves` | 61 | 145 | 25x the planning payments read | none |
 | `/todo` (was `/needs-you`) | 62 | 203 | 25x the planning payments read (255 ms with ten more years) | none |
 
-On the phone (`--phone`) Home is 213 queries, Money 302, Investments 185, Activity 210. These are measurements, not ideas: re-measure before acting.
+With four years of records (2,570 entries, processor ms before and after IT-1AA): Reserves 174 to 119 (sample year), Spending 154 to 91, all time 350 to 240, Money 176 to 143, Home 154 to 117, PC Overview 175 to 159. A `deep=True` cache on `ReportingService._spending` saved nothing: the copy costs what the read did.
+
+On the phone (`--phone`) Home is 213 queries, Money 302, Investments 185, Activity 210. These are measurements, not ideas: re-measure before acting. On ten years (7,795 entries, 2026-12-23) the slowest are `/birdview/expenses?period=all` 414 ms and 109 queries (was 2,423 and 500: months are read together), `/` 389 ms and the phone's Money 327 ms.
 
 ## Report
 
-**Where findings go.** Read `issues/README.md` once. Fix a small finding now (branch, test, release-note trailer) and file **no** item. File anything bigger as one item in
+**Where findings go.** Read `issues/README.md` once. Fix a small finding now (branch, test, release-note trailer) and file **no** item. Anything bigger is one line in `issues/INBOX.md`; wrong money, lost data, or work that starts now gets one item in
 the big picture it belongs to, `issues/<n>-<name>/<TAG>-<code>-<what>.md` (code from `python tools/issues.py next <n>`; this skill's name in `skills`, your model in `by`, `app_version`
 from `pyproject.toml`, `commit` from `git rev-parse --short HEAD`), then run `python tools/issues.py`. Finishing an item means deleting its file in the same commit and adding its code to the milestone's `done:`. Never leave a finding only in chat.
 
