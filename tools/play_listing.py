@@ -1,5 +1,5 @@
 """Make the Google Play store graphics from Mohab's sample year (NF-11B7): eight phone slides and a feature graphic per
-language, and the 512 px icon, in the website's look (guideline Part B: canvas, Ink headings, the punch line, label
+language, and the 512 px icon, in the website's look (its own guideline's Part B: canvas, Ink headings, the punch line, label
 ticks, real screens only). The words live in SLIDES below; the listing text is in docs/google-play.md › Store listing.
 
     python tools/play_listing.py OUT [--lang en|ar]     # both languages unless --lang
