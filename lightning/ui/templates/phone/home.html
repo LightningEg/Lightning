@@ -8,6 +8,7 @@
 {% from "phone/partials/txn.html" import txn_list with context %}
 {% from "phone/partials/todo.html" import todo_rows with context %}
 {% from "phone/partials/tip.html" import tip with context %}
+{% from "phone/partials/fit.html" import fit_figure %}
 {% block title %}Home{% endblock %}
 {% block heading %}<h1>{{ 'Home'|tr(locale) }}</h1>{% endblock %}
 {% macro ring(pct, big, small, bad=False) -%}
@@ -69,7 +70,7 @@
 {% else %}{% set line = 'From free cash, after what is promised over the next 3 months.'|tr(locale) %}{% endif %}{% endif %}
 {% macro rung(label, value, fig_key) -%}
 <span class="phone-rung-dot" aria-hidden="true"></span><span class="phone-rung-label"{% if fig_key == 'cash_in_accounts' %} id="home-hero"{% elif fig_key == 'safe_to_spend' %} id="home-safe"{% endif %}>{{ label }}</span>
-<b class="phone-rung-fig fig{{ ' is-negative' if value is not none and value < 0 }}" data-fig="{{ fig_key }}">{{ value|money if value is not none else '–' }}</b><small class="phone-rung-cur">{{ base }}</small>
+<b class="phone-rung-fig fig{{ ' is-negative' if value is not none and value < 0 }}" data-fig="{{ fig_key }}">{{ fit_figure(value|money if value is not none else '–') }}</b><small class="phone-rung-cur">{{ base }}</small>
 {%- endmacro %}
 <section class="phone-hero phone-ladder{{ ' is-over' if s.safe < 0 }}" aria-labelledby="home-hero">
   <div class="phone-rungs">

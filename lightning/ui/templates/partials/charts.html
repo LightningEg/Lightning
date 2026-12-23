@@ -4,7 +4,9 @@
 
 {# Trend: lines over time on one axis. `t` from charts.trend(); `caption` names what is plotted. #}
 {% macro trend(t, caption, plan_label='Plan', height=180, reference=False) %}
-<figure class="chart chart-trend" aria-label="{{ caption }}">
+{# The axis widens for its longest number, so tens of millions stay inside the card. #}
+{% set longest = 0 if t.too_short else t.ticks|map(attribute='value')|map('money')|map('length')|max %}
+<figure class="chart chart-trend"{% if longest > 9 %} style="--axis: {{ longest * 7 }}px"{% endif %} aria-label="{{ caption }}">
   {% if t.too_short %}
   <p class="chart-empty">{{ "Not enough history yet — check back next month."|tr(locale) }}</p>
   {% else %}

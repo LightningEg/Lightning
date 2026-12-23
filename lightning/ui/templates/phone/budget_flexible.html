@@ -7,6 +7,7 @@
 {% from "phone/partials/working.html" import working_rows with context %}
 {% from "phone/partials/tip.html" import tip with context %}
 {% from "partials/chevron.html" import chevron %}
+{% from "phone/partials/fit.html" import fit_figure %}
 {% block title %}Budget{% endblock %}
 {% block heading %}<h1>{{ 'Budget'|tr(locale) }}</h1>{% endblock %}
 {% macro cat_row(r) %}<a class="phone-row phone-budget-cat is-{{ r.state }}" href="/budget/category/{{ r.category_id }}/sheet?month={{ screen.month }}"><span>{{ r.name }}<small>{{ '{spent} of {limit}'|tr(locale, spent=r.spent|money, limit=r.limit|money) }}</small>{% if r.month_only %}<small>{{ 'Limit for this month only'|tr(locale) }}</small>{% endif %}<span class="phone-bar-track" aria-hidden="true"><i style="width: {{ r.share }}%"></i></span></span><b class="{{ 'neg' if r.left < 0 }}">{% if r.state == 'done' %}<span class="phone-done" aria-label="{{ 'Nothing left'|tr(locale) }}">—</span>{% else %}{# BV-12AP: the word says which way, as on the PC #}<bdi class="fig">{{ ('{amt} over' if r.left < 0 else '{amt} left')|tr(locale, amt=(r.left|abs)|money) }}</bdi>{% endif %}</b></a>{% endmacro %}
@@ -30,8 +31,8 @@
 {% set lead %}{% if s.state == 'current' and s.plan_left is not none and s.plan_left >= 0 %}<div class="phone-hero">
   {# IV-12AN (owner, 2026-12-03): Left in plan and Left for everyday at equal size, a "?" that explains them, one short
      line under them; the calculation lives in the sheet the hero opens #}
-  <div class="phone-lead-pair"><div><div id="lead-heading" class="phone-hero-label" role="heading" aria-level="2">{{ fig.left_in_plan.label }} {{ tip(pair_tip|tr(locale)) }}</div><div class="phone-lead" data-fig="left_in_plan">{{ s.plan_left|money }} <small>{{ base }}</small></div></div>
-  <div><div class="phone-hero-label">{{ fig.everyday_left.label }} <span aria-hidden="true">{{ chevron() }}</span></div><div class="phone-lead" data-fig="everyday_left">{{ s.left|money }} <small>{{ base }}</small></div></div></div>
+  <div class="phone-lead-pair"><div><div id="lead-heading" class="phone-hero-label" role="heading" aria-level="2">{{ fig.left_in_plan.label }} {{ tip(pair_tip|tr(locale)) }}</div><div class="phone-lead" data-fig="left_in_plan">{{ fit_figure(s.plan_left|money) }} <small>{{ base }}</small></div></div>
+  <div><div class="phone-hero-label">{{ fig.everyday_left.label }} <span aria-hidden="true">{{ chevron() }}</span></div><div class="phone-lead" data-fig="everyday_left">{{ fit_figure(s.left|money) }} <small>{{ base }}</small></div></div></div>
   {% if s.pace_gap is not none %}<p class="phone-hero-line">{% if s.pace_gap <= 0 %}<b class="is-good">{{ '{amt} under pace.'|tr(locale, amt=(-s.pace_gap)|money) }}</b>{% else %}<b class="is-bad">{{ '{amt} over pace.'|tr(locale, amt=s.pace_gap|money) }}</b>{% endif %}</p>{% endif %}
 </div>{% else %}<div class="phone-hero"><div class="phone-hero-top"><div><div id="lead-heading" class="phone-hero-label" role="heading" aria-level="2">{{ 'Over plan'|tr(locale) if s.left < 0 else fig.everyday_left.label }} <span aria-hidden="true">{{ chevron() }}</span></div>
   <div class="phone-lead{{ ' is-negative' if s.left < 0 }}"{% if s.left >= 0 %} data-fig="everyday_left"{% endif %}>{{ (s.left|abs)|money }} <small>{{ base }}</small></div></div>

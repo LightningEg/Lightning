@@ -13,7 +13,7 @@
   <header class="phone-section-head"><h2 id="upcoming-strip">{{ 'Next two weeks'|tr(locale) }}</h2></header>
   <div class="phone-strip" role="grid" aria-label="{{ 'Next two weeks'|tr(locale) }}">
     {% for d in strip %}<a class="phone-strip-day{{ ' is-today' if d.today }}{{ ' is-chosen' if d.chosen }}{{ ' is-payday' if d.payday }}{{ ' is-short' if d.short }}" role="gridcell" href="/plan/upcoming?day={{ d.date }}"{% if d.chosen %} aria-current="date"{% endif %}>
-      <small>{{ d.weekday|tr(locale) }}</small><i>{{ d.day }}</i>
+      <small>{{ d.weekday|tr(locale)|replace('ال', '', 1) }}</small><i>{{ d.day }}</i>
       <span class="phone-strip-marks">{% for e in d.entries %}<b class="pay-mark is-{{ e.state }}{{ ' is-in' if e.incoming }}" aria-hidden="true"></b>{% endfor %}</span>
     </a>{% endfor %}
   </div>

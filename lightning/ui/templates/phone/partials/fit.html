@@ -1,0 +1,3 @@
+{# A figure that stays on one line inside its tile whatever its size: phone.css (.fit-figure) shrinks it by its length.
+   The isolates Arabic wraps a number in take no room, so they are not counted. #}
+{% macro fit_figure(text) %}<span class="fit-figure" style="--len: {{ text|replace('\u2066', '')|replace('\u2069', '')|length }}">{{ text }}</span>{% endmacro %}

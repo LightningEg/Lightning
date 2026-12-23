@@ -1151,7 +1151,7 @@ summary > b + .muted { margin-left:8px; }
 .chart-key.is-dashed { height:0; width:16px; border-top:2px dashed var(--tone); border-radius:0; background:none; }
 
 /* Trend: line + wash, hairline grid, month labels, value at the end. */
-.chart-plot { position:relative; margin:4px 0 0 44px; }
+.chart-plot { position:relative; margin:4px 0 0 var(--axis, 44px); }
 .chart-grid { position:absolute; left:0; right:0; border-top:1px solid var(--line); }
 .chart-grid span { position:absolute; right:calc(100% + 8px); top:-9px; font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; }
 .chart-grid-zero { border-top-color:var(--line-control); }
@@ -1166,7 +1166,7 @@ summary > b + .muted { margin-left:8px; }
 .chart-dot:hover::after,.chart-dot:focus-visible::after { content:attr(data-tip); position:absolute; bottom:calc(100% + 10px); left:50%; transform:translateX(-50%); white-space:nowrap; background:var(--ink); color:#fff; font-size:12px; font-weight:600; padding:6px 10px; border-radius:10px; z-index:3; pointer-events:none; }
 .chart-end { position:absolute; transform:translate(-100%,-150%); font-size:12px; font-weight:700; color:var(--ink); white-space:nowrap; font-variant-numeric:tabular-nums; pointer-events:none; }
 .chart-end.is-below { transform:translate(-100%,50%); }
-.chart-x { position:relative; height:34px; margin:6px 0 0 44px; }
+.chart-x { position:relative; height:34px; margin:6px 0 0 var(--axis, 44px); }
 .chart-x span { position:absolute; transform:translateX(-50%); font-size:11px; color:var(--muted); white-space:nowrap; }
 .chart-table { margin-top:8px; font-size:13px; }
 .chart-table > summary { cursor:pointer; color:var(--muted); font-weight:600; min-height:32px; display:inline-flex; align-items:center; }
