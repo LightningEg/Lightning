@@ -137,9 +137,10 @@ def _kind(path: str) -> str:
 
 
 def walk(page, origin: str, measure: str, *, seeds: tuple[str, ...], big: bool = False, follow: bool = True,
-         shots: Path | None = None, limit: int = 500) -> tuple[dict[str, list[str]], int]:
-    """What `measure` finds on each page, and how many pages were opened."""
-    todo, done, kinds, found, opened = collections.deque(seeds), set(), set(), {}, 0
+         shots: Path | None = None, limit: int = 1000, filters: int = 15) -> tuple[dict[str, list[str]], int]:
+    """What `measure` finds on each page, and how many pages were opened. One page opens with at most `filters` combinations
+    of its filters: Transactions alone has hundreds, all the same page."""
+    todo, done, kinds, found, opened, same = collections.deque(seeds), set(), set(), {}, 0, collections.Counter()
     while todo and opened < limit:
         path = todo.popleft().split("#")[0].replace("&amp;", "&")
         kind = _kind(path)
@@ -147,6 +148,9 @@ def walk(page, origin: str, measure: str, *, seeds: tuple[str, ...], big: bool =
             continue
         done.add(path)
         kinds.add(kind)
+        same[kind.split("?")[0]] += 1
+        if same[kind.split("?")[0]] > filters and path not in seeds:
+            continue
         try:
             response = page.goto(origin + path, wait_until="load")
         except Exception as error:  # a file to save, not a page
@@ -172,6 +176,8 @@ def walk(page, origin: str, measure: str, *, seeds: tuple[str, ...], big: bool =
             found[path] = hits
         if follow:
             todo.extend(page.evaluate("() => [...document.querySelectorAll('a[href^=\"/\"]')].map(a => a.getAttribute('href'))"))
+    if todo and opened >= limit:
+        print(f"Stopped at {limit} pages; more were waiting.", file=sys.stderr)
     return found, opened
 
 

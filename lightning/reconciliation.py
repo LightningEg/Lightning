@@ -15,8 +15,9 @@ from decimal import Decimal
 
 from lightning.core.dates import now_iso, parse_date, today
 from lightning.core.errors import ValidationError
-from lightning.core.money import ZERO, from_e6, to_decimal, to_e6
+from lightning.core.money import ZERO, check_places, decimal_places, from_e6, to_decimal, to_e6
 from lightning.database.connection import Database
+from lightning.database.currencies import minor_units
 
 SMALL_SHARE = Decimal("0.01")   # a difference up to 1% of the bank balance is small...
 SMALL_FLOOR = Decimal("100")    # ...or up to 100 in the account's currency, whichever is larger
@@ -45,8 +46,13 @@ class BalanceCheck:
         return not self.matches and abs(self.difference) <= self.limit
 
     @property
+    def needs_more_precision(self) -> bool:
+        # validate_posting limits native amounts to two places even for three-place currencies.
+        return decimal_places(self.difference) > 2
+
+    @property
     def adjustable(self) -> bool:
-        return not self.matches and (self.small or self.is_cash)
+        return not self.matches and not self.needs_more_precision and (self.small or self.is_cash)
 
     @property
     def filed_under(self) -> str:
@@ -100,7 +106,9 @@ class ReconciliationService:
     def check(self, account_id: int, through: str, bank_balance: Decimal) -> BalanceCheck:
         mine = self.balance(account_id, through)
         limit = max(SMALL_FLOOR, (abs(bank_balance) * SMALL_SHARE).quantize(Decimal("0.01")))
-        is_cash = self.transactions.accounts.get(account_id).account_type.value == "CASH"
+        account = self.transactions.accounts.get(account_id)
+        check_places(bank_balance, minor_units(account.currency), "balance")
+        is_cash = account.account_type.value == "CASH"
         return BalanceCheck(through, bank_balance, mine, bank_balance - mine, limit, is_cash)
 
     def adjust(self, account_id: int, through: str, bank_balance: Decimal):
@@ -108,6 +116,8 @@ class ReconciliationService:
         result = self.check(account_id, through, bank_balance)
         if result.matches:
             raise ValidationError("The account already matches your bank; there is nothing to adjust.", "balance")
+        if result.needs_more_precision:
+            raise ValidationError("Lightning can only post adjustments with up to two decimal places.", "balance")
         if not result.adjustable:
             raise ValidationError("The difference is too big to adjust. Review the register, or delete and "
                                   "reimport the statement.", "balance")

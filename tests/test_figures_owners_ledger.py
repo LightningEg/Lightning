@@ -41,7 +41,9 @@ def test_account_figures():
 
 def test_transaction_figures():
     assert cash_amount([SimpleNamespace(quantity=D("-30")), SimpleNamespace(quantity=D("-12.50"))]) == D("42.50")
-    row = lambda day, kind, amount, base=None: SimpleNamespace(date=day, type=kind, amount=D(amount), amount_base=base, txn_id=1)  # noqa: E731
+    def row(day, kind, amount):
+        return SimpleNamespace(date=day, type=kind, amount=D(amount), amount_base=None, txn_id=1,
+                               net_flow=D(amount) if kind in ("IN", "OUT") else None)
     rows = [row("d1", "IN", "100"), row("d1", "OUT", "-30"), row("d2", "OUT", "-5"), row("d3", "TRF", "10"), row("d3", "OUT", "-1")]
     assert day_nets(rows) == {"d1": D("70"), "d3": D("-1")}
     assert day_nets(rows, show_account=True) == {"d1": D("70")}
