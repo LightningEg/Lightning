@@ -21,3 +21,17 @@ def test_multiple_owners_of_one_security(c):
         assert planner.status_code == 200
         rows = planner.context["rows"]
     assert (p.net_worth, p.holdings_value, p.other_you_own, rows[0]["value"]) == (1000, 10, 0, 10)
+
+
+def test_currency_cash_pool_excludes_a_foreign_property(c):
+    from lightning.database.currencies import CurrencyRegistry
+
+    day = "2026-12-31"
+    CurrencyRegistry(c.db).register("USD")
+    c.fx.save("USD", day, "50")
+    c.account_flows.open_account("Bank", "BANK", day, "100", currency="USD")
+    c.account_flows.open_account("Apartment", "OTHER_ASSET", day, "10000", currency="USD")
+    position = c.reporting.fx_positions.position("USD", day, day)
+    assert position.units == sum(row.owned for row in position.accounts) == 100
+    assert position.value == position.cost == 5000
+    assert c.position.at(day).net_worth == 505000
