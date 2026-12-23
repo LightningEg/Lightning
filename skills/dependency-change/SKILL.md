@@ -14,7 +14,7 @@ Tool-neutral. A dependency is outside code that runs with the profile's data and
 3. **Pick versions at least two weeks old**, and read the changelog between the old and new version for breaking changes and security notes.
 4. **Change the inputs, then regenerate every lock that holds the package, together.** Never edit a `.lock` by hand.
    - Desktop, browser, build tools, probes: the exact `uv pip compile ... --generate-hashes` command written at the top of each `requirements/*.lock`.
-   - Android: `python tools/android_lock.py` from `requirements/android.in` and the published wheel checksums.
+   - Android: `python tools/android_lock.py` from `requirements/android.in` and the published wheel checksums. It resolves every package afresh: to move one alone, list the others at today's versions in a file and set `UV_CONSTRAINT` to it, then check the diff.
    - `cloudflare/journal`: `npm install` there, then `npm ci --ignore-scripts && npm test && npm audit --audit-level=high` as CI does.
    - `sqlcipher3`, `cffi`, `pydantic-core` and `cryptography` move only as IT-1H describes (`issues/1-easy-to-contribute/IT-1H-coordinate-packaged-dependency-refresh.md`).
 5. **Actions.** `uses:` pinned to a full commit SHA with a `# vX.Y.Z` comment; the SHA is the tag's commit on the action's own repository. Check the new version asks for no wider `permissions:` and still runs on the Node version GitHub supports.
