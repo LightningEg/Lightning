@@ -433,10 +433,16 @@ class ReviewInbox:
 
     def decide(self, identity: str, action: str, on: date, until: str = "") -> None:
         """Change only this reminder's visibility. Its financial action remains outstanding."""
+        self.decide_all([identity], action, on, until)
+
+    def decide_all(self, identities: list[str], action: str, on: date, until: str = "") -> None:
+        """One row on the phone can stand for several reminders with one fix (three accounts waiting for one exchange
+        rate): the same decision for each, saved together or not at all."""
         if action not in ("reviewed", "snoozed", "restore"):
             raise ValidationError("Choose Mark as reviewed, Snooze or Restore.")
-        if identity not in {item["review_id"] for item in [*self.items(on, include_handled=True),
-                                                           *self.changes(on, include_handled=True)]}:
+        # Read the inbox before the transaction: inside one the request's memo is off, and it took seconds.
+        if not set(identities) <= {item["review_id"] for item in [*self.items(on, include_handled=True),
+                                                                  *self.changes(on, include_handled=True)]}:
             raise ValidationError("This item changed or no longer needs you. Review the current list.")
         state = {"status": action}
         if action == "snoozed":
@@ -449,14 +455,8 @@ class ReviewInbox:
             state["until"] = until
         # One setting per situation avoids overwriting decisions on unrelated items.
         with self.c.db.transaction(undo_label="Needs you preference"):
-            self.c.settings.set("review_item_" + identity, json.dumps(state, sort_keys=True))
-
-    def decide_all(self, identities: list[str], action: str, on: date, until: str = "") -> None:
-        """One row on the phone can stand for several reminders with one fix (three accounts waiting for one exchange
-        rate): the same decision for each, saved together or not at all."""
-        with self.c.db.transaction(undo_label="Needs you preference"):
             for identity in identities:
-                self.decide(identity, action, on, until)
+                self.c.settings.set("review_item_" + identity, json.dumps(state, sort_keys=True))
 
     def _smarter_plan(self, on: date, free_cash) -> list[dict]:
         """Where the plan's parts disagree: a goal it cannot reach in time, income above the average, a month
