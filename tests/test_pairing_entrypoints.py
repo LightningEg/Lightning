@@ -68,11 +68,11 @@ def test_old_connect_address_keeps_manual_form_secondary_and_errors_visible(devi
     page = client.get('/profiles/connect')
     parsed = Links(page.text)
     assert ('/profiles/journal/join', 'text-link', ()) in parsed.links
-    assert ('/profiles/connect', 'button button-secondary', ()) in parsed.links  # Search again
+    assert 'class="find-looking"' in page.text and 'Search again' not in page.text  # it keeps looking by itself; there is no Search again to press (BT-4O)
     assert ('/profiles/connect', (False,)) in parsed.forms  # the typed address, folded away
     assert 'name="address"' in page.text and 'name="code"' in page.text
     refused = client.post('/profiles/connect', data={'csrf': token(page.text), 'address': '', 'code': '', 'pc_name': 'PC'})
-    assert refused.status_code == 400 and "Choose a phone the search found" in refused.text
+    assert refused.status_code == 400 and "Choose a device the search found" in refused.text
     assert ('/profiles/connect', (True,)) in Links(refused.text).forms
     assert app.session.journal is None
 

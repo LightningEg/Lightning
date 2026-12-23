@@ -106,7 +106,7 @@ def test_lost_move_confirmation_leaves_one_ledger(tmp_path, monkeypatch):
         code = re.search(r'aria-label="Pairing digits"[^>]*>(?:<strong[^>]*>)?(\d{2})<', phone.get("/profiles/receive").text).group(1)
         failed = pc.post("/profiles/move", data={"csrf": token(pc.get("/profiles").text), "code": code,
                                                  "address": f"127.0.0.1:{phone_devices.server.port}"})
-        assert "stays on this PC" in failed.text and pc_db.exists()
+        assert "Mohab stays here" in failed.text and pc_db.exists()
         assert "Waiting for" in phone.get("/profiles/receive").text
         assert "Mohab" not in phone.get("/profiles").text  # nothing the phone can open: one ledger only
 

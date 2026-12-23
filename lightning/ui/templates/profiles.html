@@ -6,10 +6,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1{{ ', viewport-fit=cover' if on_phone }}">
   <meta name="color-scheme" content="light">
   {% if mode == 'checking' %}<meta http-equiv="refresh" content="1">{% endif %}
-  <title>{% if mode == 'choose' %}{{ 'Choose a profile'|tr(locale) }}{% elif mode == 'setup' %}{{ 'Create a profile'|tr(locale) }}{% elif mode == 'recovery-key' %}{{ 'Save your recovery key'|tr(locale) }}{% elif mode == 'unlock' %}{{ 'Unlock your profile'|tr(locale) }}{% elif mode == 'recover' %}{{ 'Reset your password'|tr(locale) }}{% elif mode == 'restore' %}{{ 'Restore a backup'|tr(locale) }}{% elif mode == 'open-file' %}{{ 'Open a profile file'|tr(locale) }}{% elif mode == 'resume-restore' %}{{ 'Repair an interrupted restore'|tr(locale) }}{% elif mode == 'repair-restore' %}{{ 'Restore needs checking'|tr(locale) }}{% elif mode == 'manage' %}{{ 'Profile settings'|tr(locale) }}{% elif mode == 'devices' %}{{ 'Devices'|tr(locale) }}{% elif mode in ['connect', 'connected'] %}{{ 'Connect to your phone'|tr(locale) }}{% elif mode == 'borrowed' %}{{ 'Open from your phone'|tr(locale) }}{% elif mode == 'receive' %}{{ 'Bring a profile from your PC'|tr(locale) }}{% elif mode == 'checking' %}{{ 'One moment'|tr(locale) }}{% else %}{{ 'Profiles'|tr(locale) }}{% endif %} · Lightning</title>
+  <title>{% if mode == 'choose' %}{{ 'Your profiles'|tr(locale) }}{% elif mode == 'removed' %}{{ 'Recently removed'|tr(locale) }}{% elif mode == 'send' %}{{ 'Move a profile'|tr(locale) }}{% elif mode == 'setup' %}{{ 'Create a profile'|tr(locale) }}{% elif mode == 'recovery-key' %}{{ 'Save your recovery key'|tr(locale) }}{% elif mode == 'unlock' %}{{ 'Unlock your profile'|tr(locale) }}{% elif mode == 'recover' %}{{ 'Reset your password'|tr(locale) }}{% elif mode == 'restore' %}{{ 'Restore a backup'|tr(locale) }}{% elif mode == 'open-file' %}{{ 'Open a profile file'|tr(locale) }}{% elif mode == 'resume-restore' %}{{ 'Repair an interrupted restore'|tr(locale) }}{% elif mode == 'repair-restore' %}{{ 'Restore needs checking'|tr(locale) }}{% elif mode == 'manage' %}{{ 'Profile settings'|tr(locale) }}{% elif mode == 'devices' %}{{ 'Devices'|tr(locale) }}{% elif mode in ['connect', 'connected'] %}{{ 'Connect to your phone'|tr(locale) }}{% elif mode == 'borrowed' %}{{ 'Open from your phone'|tr(locale) }}{% elif mode == 'receive' %}{{ 'Bring a profile from your PC'|tr(locale) }}{% elif mode == 'checking' %}{{ 'One moment'|tr(locale) }}{% else %}{{ 'Profiles'|tr(locale) }}{% endif %} · Lightning</title>
   <link rel="icon" type="image/svg+xml" href="/static/lightning-mark.svg">
   <link rel="stylesheet" href="/static/fonts/fonts.css?v=2">
-  <link rel="stylesheet" href="/static/profiles{{ '.rtl' if locale == 'ar' else '' }}.css?v=8">
+  <link rel="stylesheet" href="/static/profiles{{ '.rtl' if locale == 'ar' else '' }}.css?v=9">
 </head>
 <body>
   {# IV-11M8 (mockup v2.0): on the phone, no profile yet is the Welcome screen; creating one is "1 of 2" and "2 of 2". #}
@@ -27,14 +27,16 @@
             <label for="database-path">{{ 'Open a database file'|tr(locale) }}</label>
             <div class="inline-field"><input id="database-path" name="db" type="text" placeholder="Full database path" autocomplete="off"><button class="button button-secondary" type="submit">{{ 'Continue'|tr(locale) }}</button></div>
           </form>{% endmacro %}
-  <main class="profile-page{{ ' is-welcome' if welcome }}{{ ' is-hello' if pc_welcome }}{{ ' is-step' if stepped }}" id="profile-ready">
+  {% macro language_switch() %}<form class="gate-language" method="post" action="/profiles/locale"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="return_to" value="{{ request.url.path }}{% if request.url.query %}?{{ request.url.query }}{% endif %}">{% if on_phone %}<button type="submit" name="locale" value="{{ 'en' if locale == 'ar' else 'ar' }}" aria-label="{{ 'Language'|tr(locale) }}: {{ 'English' if locale == 'ar' else 'العربية' }}"><bdi translate="no">{{ 'English' if locale == 'ar' else 'العربية' }}</bdi></button>{% else %}<label for="gate-locale">{{ 'Language'|tr(locale) }}</label><select id="gate-locale" name="locale" data-locale-auto><option value="en" {{ 'selected' if locale == 'en' }}>{{ 'English'|tr(locale) }}</option><option value="ar" {{ 'selected' if locale == 'ar' }}>{{ 'العربية'|tr(locale) }}</option></select>{% endif %}</form>{% endmacro %}
+  {% set start = mode == 'choose' and not welcome and not pc_welcome %}
+  <main class="profile-page{{ ' is-start' if start }}{{ ' is-welcome' if welcome }}{{ ' is-hello' if pc_welcome }}{{ ' is-step' if stepped }}" id="profile-ready">
     {% if welcome %}
     {# IV-11N1: the start screen opens into Welcome once per launch: the night blooms from the mark, then settles into
        the top. CSS only, about a second; any touch ends it, reduced motion and a second visit skip it. #}
     <script nonce="{{ request.state.csp_nonce|default('') }}">(()=>{const m=document.getElementById('profile-ready');try{if(matchMedia('(prefers-reduced-motion: reduce)').matches||sessionStorage.getItem('lightning-intro'))return;sessionStorage.setItem('lightning-intro','1')}catch(e){return}m.classList.add('is-intro');const end=()=>m.classList.remove('is-intro');setTimeout(end,1500);addEventListener('pointerdown',end,{once:true})})();</script>
     <div class="v2-intro" aria-hidden="true"><i></i></div>
     <section class="v2-welcome-top" aria-label="Lightning">
-      <form class="gate-language" method="post" action="/profiles/locale"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="return_to" value="{{ request.url.path }}{% if request.url.query %}?{{ request.url.query }}{% endif %}"><button type="submit" name="locale" value="{{ 'en' if locale == 'ar' else 'ar' }}" aria-label="{{ 'Language'|tr(locale) }}: {{ 'English' if locale == 'ar' else 'العربية' }}">{{ 'English' if locale == 'ar' else 'العربية' }}</button></form>
+      <form class="gate-language" method="post" action="/profiles/locale"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="return_to" value="{{ request.url.path }}{% if request.url.query %}?{{ request.url.query }}{% endif %}"><button type="submit" name="locale" value="{{ 'en' if locale == 'ar' else 'ar' }}" aria-label="{{ 'Language'|tr(locale) }}: {{ 'English' if locale == 'ar' else 'العربية' }}"><bdi translate="no">{{ 'English' if locale == 'ar' else 'العربية' }}</bdi></button></form>
       <img class="v2-welcome-mark" src="/static/lightning-mark-flat.svg" alt="" width="62" height="86">
       <p class="v2-welcome-word">lightning</p>
     </section>
@@ -42,7 +44,7 @@
       <h1 id="page-title">{{ 'Study your patterns.'|tr(locale) }} <span>{{ 'Control your future.'|tr(locale) }}</span></h1>
       <p>{{ 'Log a payment in seconds. See what is safe to spend today, and the bills ahead before they land.'|tr(locale) }}</p>
       <p class="v2-welcome-safe"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>{{ 'Everything stays on this phone.'|tr(locale) }}</p>
-      {% if error %}<div class="alert alert-error" role="alert" aria-live="assertive">{{ error|tr(locale) }}</div>{% endif %}
+      {% if error %}<div class="alert alert-error" role="alert" aria-live="assertive">{% for part_of in error.split('\n') %}{{ part_of|tr(locale) }}{{ ' ' if not loop.last }}{% endfor %}</div>{% endif %}
       {% if notice %}<div class="alert alert-notice" role="status">{{ notice|tr(locale) }}</div>{% endif %}
       <div class="v2-welcome-actions">
         <a class="button button-primary v2-big" href="/profiles/new">{{ 'Set up Lightning'|tr(locale) }}{{ chevron() }}</a>
@@ -52,6 +54,7 @@
           <a class="v2-welcome-link" href="/profiles/receive"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>{{ 'Bring a profile from your PC'|tr(locale) }}</a>
           <a class="v2-welcome-link is-quiet" href="/profiles/journal/join">{{ 'Find your phone or PC'|tr(locale) }}</a>
           <a class="v2-welcome-link is-quiet" href="/profiles/open-file">{{ 'Open a profile file'|tr(locale) }}</a>
+          {% if removed_count %}<a class="v2-welcome-link is-quiet" href="/profiles/removed">{{ 'Recently removed'|tr(locale) }} ({{ removed_count }})</a>{% endif %}
         </details>
       </div>
     </section>
@@ -62,9 +65,10 @@
         <img src="/static/lightning-mark.svg" alt="" width="18" height="25">
         <span>Lightning</span>
       </a>
-      <form class="gate-language" method="post" action="/profiles/locale"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="return_to" value="{{ request.url.path }}{% if request.url.query %}?{{ request.url.query }}{% endif %}">{% if on_phone %}<button type="submit" name="locale" value="{{ 'en' if locale == 'ar' else 'ar' }}" aria-label="{{ 'Language'|tr(locale) }}: {{ 'English' if locale == 'ar' else 'العربية' }}">{{ 'English' if locale == 'ar' else 'العربية' }}</button>{% else %}<label for="gate-locale">{{ 'Language'|tr(locale) }}</label><select id="gate-locale" name="locale" data-locale-auto><option value="en" {{ 'selected' if locale == 'en' }}>{{ 'English'|tr(locale) }}</option><option value="ar" {{ 'selected' if locale == 'ar' }}>{{ 'العربية'|tr(locale) }}</option></select>{% endif %}</form><span class="masthead-label">{{ 'Private profiles'|tr(locale) }}</span>
+      {{ language_switch() }}
     </header>{% endif %}
 
+    {% if start %}<div class="start-wrap">{% include "partials/start_page.html" %}</div>{% else %}
     <div class="content-wrap">
       {% if pc_welcome %}
       <section class="gate-hello" aria-labelledby="page-title">
@@ -78,9 +82,11 @@
       {% else %}
       <section class="intro" aria-labelledby="page-title">
         {% if not stepped and mode not in ['setup', 'recovery-key'] and not (on_phone and mode == 'manage') %}<p class="eyebrow">Your data, on this {{ 'phone' if on_phone else 'computer' }}</p>{% endif %}
-        {% if mode == 'choose' %}
-          <h1 id="page-title">{{ 'Choose a profile'|tr(locale) }}</h1>
-          <p>{{ 'Each profile keeps its financial data in a separate database.'|tr(locale) }}</p>
+        {% if mode == 'removed' %}
+          <h1 id="page-title">{{ 'Recently removed'|tr(locale) }}</h1>
+          <p>{{ 'A removed profile waits here for 30 days, then it is deleted for good.'|tr(locale) }}</p>
+        {% elif mode == 'send' %}
+          <h1 id="page-title">{{ 'Move {name} to another device'|tr(locale, name=send_name) }}</h1>
         {% elif mode == 'setup' %}
           {% if on_phone %}<h1 id="page-title">{{ 'Make it yours.'|tr(locale) }}</h1>
           <p>{{ 'A name and a password. Your profile is encrypted on this phone.'|tr(locale) }}</p>{% else %}<h1 id="page-title">{{ 'Create a profile'|tr(locale) }}</h1>
@@ -107,11 +113,11 @@
         {% elif mode == 'devices' %}
           <h1 id="page-title">{{ 'Devices'|tr(locale) }}</h1>
         {% elif mode in ['connect', 'connected'] %}
-          <h1 id="page-title">{{ 'Connect to your phone'|tr(locale) }}</h1>
+          <h1 id="page-title">{{ 'Connect to another device'|tr(locale) }}</h1>
         {% elif mode == 'borrowed' %}
           <h1 id="page-title">{{ item.name }}</h1>
         {% elif mode == 'receive' %}
-          <h1 id="page-title">{{ 'Bring a profile from your PC'|tr(locale) }}</h1>
+          <h1 id="page-title">{{ 'From another device'|tr(locale) }}</h1>
         {% elif mode == 'checking' %}
           <h1 id="page-title">{{ 'One moment'|tr(locale) }}</h1>
           <p>Your PC handed your records back. Lightning is checking its copy; this page opens {{ active_name }} by itself in a few seconds.</p>
@@ -122,7 +128,7 @@
       </section>
       {% endif %}
 
-      {% if error %}<div class="alert alert-error" role="alert" aria-live="assertive">{{ error|tr(locale) }}</div>{% endif %}
+      {% if error %}<div class="alert alert-error" role="alert" aria-live="assertive">{% for part_of in error.split('\n') %}{{ part_of|tr(locale) }}{{ ' ' if not loop.last }}{% endfor %}</div>{% endif %}
       {% if finish_setup and selected and mode == 'unlock' %}<p><a class="text-link" href="/profiles/journal/setup?db={{ selected|urlencode }}">{{ 'استكمال إعداد التعديل من الأجهزة' if locale == 'ar' else 'Finish device editing setup' }}</a></p>{% endif %}
       {% if restore_repair and selected and mode in ['unlock', 'restore'] %}<p><a class="text-link" href="/profiles/restore/resume?db={{ selected|urlencode }}">{{ 'Repair the interrupted restore →'|tr(locale) }}</a></p>{% endif %}
       {% if notice and not stepped %}<div class="alert alert-notice" role="status">{{ notice|tr(locale) }}</div>{% endif %}
@@ -136,71 +142,18 @@
           <a class="gate-tile" href="/profiles/connect"><span class="gate-tile-art" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></span><strong>{{ 'Bring it from my phone'|tr(locale) }}</strong><span>{{ 'Borrow the profile your phone keeps, here on the PC.'|tr(locale) }}</span></a>
         </nav>
         <p class="gate-quiet">{{ 'Already paired a phone or PC?'|tr(locale) }} <a class="text-link" href="/profiles/journal/join">{{ 'Find your phone or PC'|tr(locale) }}</a></p>
+        {% if removed_count %}<p class="gate-quiet"><a class="text-link" href="/profiles/removed">{{ 'Recently removed'|tr(locale) }} ({{ removed_count }})</a></p>{% endif %}
         <details class="gate-more"><summary>{{ 'Keep your profiles in another folder?'|tr(locale) }}</summary>{{ other_location() }}</details>
-      {% elif mode == 'choose' %}
-        {% if on_phone %}
-        <p><a class="button button-primary" href="/profiles/journal/join">{{ 'Find your phone or PC'|tr(locale) }}</a></p>
-        <p>{{ 'Open pairing on the device with your profile.'|tr(locale) }}</p>
-        {% else %}
-        <p><a class="button button-primary" href="/profiles/connect">{{ 'Connect to your phone'|tr(locale) }}</a></p>
-        <p>{{ 'On the phone: Profile settings, Devices, Pair a PC. You type two digits here.'|tr(locale) }} <a class="text-link" href="/profiles/journal/join">{{ 'Find your phone or PC'|tr(locale) }}</a></p>
-        {% endif %}
-        <section class="panel" aria-labelledby="profiles-heading">
-          <div class="panel-heading"><div><h2 id="profiles-heading">{{ 'Available profiles'|tr(locale) }}</h2><p>{{ 'Choose one to continue.'|tr(locale) }}</p></div></div>
-          {% if profiles %}
-            <ul class="profile-list">
-              {% for profile in profiles %}
-                <li><a class="profile-choice" href="/profiles/unlock?db={{ profile.db_path|urlencode }}"><span class="profile-mark" aria-hidden="true">{{ profile.shown[:1]|upper }}</span><span class="profile-copy"><strong>{{ profile.shown }}</strong>{% if not on_phone %}<small>{{ profile.path }}</small>{% endif %}</span><span class="choice-arrow" aria-hidden="true">{{ chevron() }}</span></a></li>
-              {% endfor %}
-            </ul>
-          {% else %}
-            <p class="empty-note">{{ 'No profiles found here yet. Create one to get started.'|tr(locale) }}</p>
-          {% endif %}
-          <a class="button button-primary" href="/profiles/new">{{ 'Create a profile'|tr(locale) }}</a>
+      {% elif mode == 'removed' %}
+        {% include "partials/removed_list.html" %}
+
+      {% elif mode == 'send' %}
+        <section class="panel form-panel" aria-labelledby="send-heading">
+          <h2 id="send-heading">{{ 'On the other phone or PC'|tr(locale) }}</h2>
+          <p>{{ 'Open Lightning and choose Add a profile, From another device. It shows two digits; type them here.'|tr(locale) }}</p>
+          {% set find_route = 'send' %}{% set find_mode = 'move' %}
+          {% include "partials/find_phone.html" %}
         </section>
-
-        {% if on_phone %}<section class="panel" aria-labelledby="from-pc-heading">
-          <h2 id="from-pc-heading">{{ 'From your PC'|tr(locale) }}</h2>
-          <p>{{ 'Already keep Lightning on a PC? Move that profile here. The phone becomes its home; the PC borrows it.'|tr(locale) }}</p>
-          <a class="button button-secondary" href="/profiles/receive">{{ 'Bring a profile from your PC'|tr(locale) }}</a>
-        </section>{% endif %}
-        <section class="panel" aria-labelledby="from-file-heading">
-          <h2 id="from-file-heading">{{ 'From a saved copy'|tr(locale) }}</h2>
-          <p>{{ 'Have a profile file from another device or an earlier install? Open it here with its password.'|tr(locale) }}</p>
-          <a class="button button-secondary" href="/profiles/open-file">{{ 'Open a profile file'|tr(locale) }}</a>
-        </section>
-        {% if legacy_found and not on_phone %}<section class="panel" aria-labelledby="legacy-heading">
-          <h2 id="legacy-heading">{{ 'Bring in your old Lightning data'|tr(locale) }}</h2>
-          <p>{{ 'Lightning found data from before profiles were locked with a password. It becomes a new profile; the old file stays as it is.'|tr(locale) }}</p>
-          <ul class="backup-list">{% for path in legacy_found %}<li><span><code>{{ path }}</code></span><a class="text-link" href="/profiles/new?legacy={{ loop.index0 }}">{{ 'Bring it in'|tr(locale) }}</a></li>{% endfor %}</ul>
-        </section>{% endif %}
-        {% if not on_phone %}<section class="panel" aria-labelledby="borrowed-heading">
-          <div class="panel-heading"><div><h2 id="borrowed-heading">{{ 'From your phone'|tr(locale) }}</h2></div></div>
-          {% if borrowed %}
-            <ul class="profile-list">
-              {% for item in borrowed %}
-                {% set where = {'BORROWING': 'On this PC', 'SEALED': 'On this PC, not handed back', 'RETURNING': 'Going home', 'NEEDS_REPAIR': 'Taken back by the phone'}.get(item.state.value, 'On ' ~ item.home_name) %}
-                <li><a class="profile-choice" href="/profiles/borrowed?id={{ item.profile_id|urlencode }}"><span class="profile-mark" aria-hidden="true">{{ item.name[:1]|upper }}</span><span class="profile-copy"><strong>{{ item.name }}</strong><small>{{ where }}</small></span><span class="choice-arrow" aria-hidden="true">{{ chevron() }}</span></a></li>
-              {% endfor %}
-            </ul>
-          {% else %}
-            <p class="empty-note">{{ 'Keep your records on your phone and borrow them here when you work on the PC.'|tr(locale) }}</p>
-          {% endif %}
-          <p><a class="button button-secondary" href="/profiles/connect">{{ 'Connect to your phone'|tr(locale) }}</a></p>
-        </section>{% endif %}
-
-        {% if not on_phone %}<section class="panel panel-secondary" aria-labelledby="other-location-heading">
-          <h2 id="other-location-heading">{{ 'Use another profile location'|tr(locale) }}</h2>
-          {{ other_location() }}
-        </section>{% endif %}
-
-        {% if backups %}
-          <section class="backup-note" aria-labelledby="backup-heading">
-            <h2 id="backup-heading">{{ 'Backup files'|tr(locale) }}</h2>
-            <p>{{ 'These are saved copies, not profiles. Choose one to restore it after verification.'|tr(locale) }}</p>
-            <ul class="backup-list">{% for backup in backups %}<li><span>{{ backup.label }}</span><a class="text-link" href="/profiles/restore?db={{ backup.db|urlencode }}&amp;backup={{ backup.path|urlencode }}">{{ 'Restore'|tr(locale) }}</a></li>{% endfor %}</ul>
-          </section>
-        {% endif %}
 
       {% elif mode == 'setup' and not on_phone %}
         <section class="panel form-panel setup-panel" aria-labelledby="page-title">
@@ -336,6 +289,11 @@ f.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')&&
           <p>{{ 'On a USB stick or in another folder? Choose it; Lightning copies it beside this profile’s backups and checks it with your password before anything is replaced.'|tr(locale) }}</p>
           <form method="post" action="/profiles/restore/pick"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="db" value="{{ selected }}"><button class="button button-secondary" type="submit">{{ 'Choose a backup file…'|tr(locale) }}</button></form>
         </section>{% endif %}
+        {% if not backup and selected %}<section class="panel" aria-labelledby="kept-heading">
+          <h2 id="kept-heading">{{ 'Backups kept here'|tr(locale) }}</h2>
+          {% if backups %}<ul class="backup-list">{% for item in backups %}<li><span>{{ item.label }}</span><a class="text-link" href="/profiles/restore?db={{ item.db|urlencode }}&amp;backup={{ item.path|urlencode }}">{{ 'Restore'|tr(locale) }}</a></li>{% endfor %}</ul>
+          {% else %}<p class="empty-note">{{ 'No backups of this profile yet.'|tr(locale) }}</p>{% endif %}
+        </section>{% endif %}
         {% if backup %}<section class="panel form-panel" aria-labelledby="restore-heading">
           <h2 id="restore-heading">{{ 'Check the saved copy'|tr(locale) }}</h2>
           <p>{% if journal_restore %}{{ 'This signed journal backup opens as a separate review copy. Pair a fresh device to recover saved edits.'|tr(locale) }}{% else %}{{ 'Lightning checks the backup before replacing the profile. The selected backup and a copy of your current database are kept.'|tr(locale) }}{% endif %}</p>
@@ -461,19 +419,19 @@ f.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')&&
 
       {% elif mode == 'connect' %}
         <section class="panel form-panel" aria-labelledby="connect-heading">
-          <h2 id="connect-heading">{{ 'Connect to your phone'|tr(locale) }}</h2>
-          <p>{{ 'On the phone: Profile settings, Devices, Pair a PC. It shows two digits; type them here. The profile then opens here with its own password.'|tr(locale) }}</p>
-          {% set find_route = 'connect' %}
+          <h2 id="connect-heading">{{ 'Open a profile that lives there'|tr(locale) }}</h2>
+          <p>{{ 'On the other device, open the profile, then Profile settings, Devices, Pair a PC. It shows two digits; type them here.'|tr(locale) }}</p>
+          {% set find_route = 'connect' %}{% set find_mode = 'pair' %}
           {% include "partials/find_phone.html" %}
-          <p class="key-warning">{{ 'Moving a profile from this PC to the phone instead? Unlock it here and choose Profile settings, Move to your phone.'|tr(locale) }}</p>
+          <p>{{ 'Want it to live here instead? Once it is on your list, open its ⋯ menu and choose Move to this PC.'|tr(locale) if not on_phone else 'Want it to live here instead? Once it is on your list, open its ⋯ menu and choose Move to this phone.'|tr(locale) }}</p>
           <p><a class="text-link" href="/profiles/journal/join">{{ 'Using Edit on your phone and PC? Find your phone or PC'|tr(locale) }}</a></p>
         </section>
 
       {% elif mode == 'move' %}
         <section class="panel form-panel" aria-labelledby="move-find-heading">
-          <h2 id="move-find-heading">{{ 'Move {name} to your phone'|tr(locale, name=active_name) }}</h2>
-          <p>{{ "The phone becomes this profile’s home and this PC borrows it from there. On the phone, open Lightning and choose Bring a profile from your PC. It shows two digits; type them here."|tr(locale) }}</p>
-          {% set find_route = 'move' %}
+          <h2 id="move-find-heading">{{ 'Move {name} to another device'|tr(locale, name=active_name) }}</h2>
+          <p>{{ 'Open Lightning on the other phone or PC and choose Add a profile, From another device. It shows two digits; type them here.'|tr(locale) }}</p>
+          {% set find_route = 'move' %}{% set find_mode = 'move' %}
           {% include "partials/find_phone.html" %}
           <p><a class="text-link" href="/profiles">{{ 'Back'|tr(locale) }}</a></p>
         </section>
@@ -503,29 +461,30 @@ f.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')&&
       {% elif mode == 'receive' %}
         <section class="panel form-panel" aria-labelledby="receive-heading">
           {% if pending and pending.paired_name and not arrived %}
-            <h2 id="receive-heading">{{ 'Waiting for {name}'|tr(locale, name=pending.paired_name) }}</h2>
-            <p>{{ '{name} arrived. It shows here once the PC confirms it kept its copy read only; keep Lightning open on the PC.'|tr(locale, name=pending.profile_name) }}</p>
+            <h2 id="receive-heading" data-refresh-seconds="3">{{ 'Waiting for {name}'|tr(locale, name=pending.paired_name) }}</h2>
+            <p>{{ '{name} arrived. It shows here once the other device confirms; keep Lightning open there a moment longer.'|tr(locale, name=pending.profile_name) }}</p>
             <a class="button button-secondary" href="/profiles/receive">{{ "Check again"|tr(locale) }}</a>
           {% elif pending and pending.paired_name %}
             <h2 id="receive-heading">{{ '{name} is here'|tr(locale, name=pending.profile_name) }}</h2>
-            <p>{{ 'It came from {name}, which now borrows it from this phone.'|tr(locale, name=pending.paired_name) }}</p>
+            <p>{{ 'It came from {name} and lives on this device now.'|tr(locale, name=pending.paired_name) }}</p>
             <a class="button button-primary" href="/profiles">{{ "Unlock it"|tr(locale) }}</a>
           {% elif pending %}
-            <h2 id="receive-heading" data-refresh-seconds="3">{{ "Type these two digits on the PC"|tr(locale) }}</h2>
-            <p>{{ "On the PC: Profile settings, Move to your phone. When it finds this phone, type:"|tr(locale) }}</p>
-            <div class="recovery-value" dir="ltr" aria-label="{{ 'Pairing digits'|tr(locale) }}">{{ pending.code }}</div>
+            <h2 id="receive-heading" data-refresh-seconds="3">{{ "Type these two digits on the other device"|tr(locale) }}</h2>
+            <div class="recovery-value receive-digits" dir="ltr" aria-label="{{ 'Pairing digits'|tr(locale) }}">{{ pending.code }}</div>
+            <ol class="receive-steps"><li>{{ 'There, open Lightning and lock the profile if it is open.'|tr(locale) }}</li><li>{{ 'Press ⋯ beside the profile, then Move to another device.'|tr(locale) }}</li><li>{{ 'It finds this device by itself. Type the digits.'|tr(locale) }}</li></ol>
             <p>{{ 'Same Wi-Fi; keep this page open. New digits appear after a wrong try.'|tr(locale) }}</p>
-            <details><summary class="text-link">{{ 'The PC does not find this phone?'|tr(locale) }}</summary>
-              <p>{{ 'Phone address'|tr(locale) }}: <strong class="suggestion-value" dir="ltr">{{ address }}</strong></p>
+            <details><summary class="text-link">{{ 'The other device does not find this one?'|tr(locale) }}</summary>
+              <p>{{ 'Phone address'|tr(locale) if on_phone else 'PC address'|tr(locale) }}: <strong class="suggestion-value" dir="ltr">{{ address }}</strong></p>
             </details>
           {% else %}
-            <h2 id="receive-heading">{{ "This phone becomes its home"|tr(locale) }}</h2>
-            <p>{{ "The profile keeps its password. Afterwards the PC borrows it from here, one device editing at a time."|tr(locale) }}</p>
+            <h2 id="receive-heading">{{ ("Move it to this phone" if on_phone else "Move it to this PC")|tr(locale) }}</h2>
+            <p>{{ "The profile keeps its password, and this device becomes its home."|tr(locale) }}</p>
             <form method="post" action="/profiles/receive" class="form-stack">
               <input type="hidden" name="csrf" value="{{ csrf }}">
-              <div class="field"><label for="receive-name">{{ "This phone’s name"|tr(locale) }}</label><input id="receive-name" name="phone_name" type="text" required maxlength="60" value="{{ phone_name or 'My phone' }}" autocomplete="off"></div>
+              <div class="field"><label for="receive-name">{{ ("This phone’s name" if on_phone else "This PC’s name")|tr(locale) }}</label><input id="receive-name" name="phone_name" type="text" required maxlength="60" value="{{ phone_name or 'My phone' }}" autocomplete="off"></div>
               <div class="form-actions"><button class="button button-primary" type="submit">{{ "Show the digits"|tr(locale) }}</button></div>
             </form>
+            <p class="receive-other">{{ 'Only want to open it here, and leave it where it lives?'|tr(locale) }} <a class="text-link" href="/profiles/connect">{{ 'Connect to that device'|tr(locale) }}</a></p>
           {% endif %}
         </section>
 
@@ -536,6 +495,7 @@ f.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')&&
         <section class="panel v2-rows">
           <a class="v2-row" href="/">{{ row_icon('bank') }}<span><b>{{ 'Open your money'|tr(locale) }}</b></span>{{ chevron() }}</a>
           <a class="v2-row" href="/profiles/devices">{{ row_icon('pc') }}<span><b>{{ 'Your PC'|tr(locale) }}</b><small>{{ 'Pair it, or see what is paired'|tr(locale) }}</small></span>{{ chevron() }}</a>
+          {% if not journal_enabled %}<a class="v2-row" href="/profiles/move">{{ row_icon('phone', 'plain') }}<span><b>{{ 'Move to another device'|tr(locale) }}</b></span>{{ chevron() }}</a>{% endif %}
           {% if not journal_enabled %}<a class="v2-row" href="/profiles/journal/setup">{{ row_icon('swap', 'plain') }}<span><b>{{ 'التعديل من أجهزتك' if locale == 'ar' else 'Edit on your phone and PC' }}</b></span>{{ chevron() }}</a>{% endif %}
         </section>
         {% else %}
@@ -555,9 +515,9 @@ f.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')&&
         {% if not is_borrowed %}
         {% if not journal_enabled and not on_phone %}<p><a class="button button-secondary" href="/profiles/journal/setup">{{ 'التعديل من أجهزتك' if locale == 'ar' else 'Edit on your phone and PC' }}</a></p>{% endif %}
         {% if not on_phone and not journal_enabled %}<section class="panel form-panel" aria-labelledby="move-heading">
-          <h2 id="move-heading">{{ "Move to your phone"|tr(locale) }}</h2>
-          <p>{{ "The phone becomes this profile’s home and this PC borrows it from there. On the phone, open Lightning and choose Bring a profile from your PC."|tr(locale) }}</p>
-          <p><a class="button button-secondary" href="/profiles/move">{{ "Find your phone"|tr(locale) }}</a></p>
+          <h2 id="move-heading">{{ "Move to another device"|tr(locale) }}</h2>
+          <p>{{ "Your phone or another PC becomes this profile’s home. You choose whether this PC can still open it."|tr(locale) }}</p>
+          <p><a class="button button-secondary" href="/profiles/move">{{ "Find the device"|tr(locale) }}</a></p>
         </section>{% endif %}
         {% if new_recovery %}
         <section class="panel form-panel" aria-labelledby="new-key-heading">
@@ -605,8 +565,10 @@ f.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')&&
       {% endif %}
     </div>
     {% endif %}
+    {% endif %}
+    {% if mode == 'choose' and just_removed %}{% include "partials/removed_toast.html" %}{% endif %}
 
-    {% if not on_phone %}<footer class="site-footer">
+    {% if not on_phone and not start and not pc_welcome %}<footer class="site-footer">
       <p>{{ 'Documents may sync between your devices. Do not open the same database on two computers at once.'|tr(locale) }}</p>
       <p>{{ 'Profile data is stored separately from the Lightning application ZIP.'|tr(locale) }}</p>
       <p>{{ 'Profile names and filenames are visible without a password; financial contents are encrypted. Profiles lock after 15 minutes of inactivity. Save your edits before leaving.'|tr(locale) }}</p>
@@ -617,5 +579,6 @@ f.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')&&
   <script nonce="{{ request.state.csp_nonce|default('') }}">document.querySelectorAll("[data-locale-auto]").forEach(control=>control.addEventListener("change",()=>control.form?.requestSubmit()));</script>
   <script src="{{ static_url('app.js') }}" defer></script>
   <script src="/static/session.js?v=4" defer></script>
+  <script src="{{ static_url('start.js') }}" defer></script>
 </body>
 </html>

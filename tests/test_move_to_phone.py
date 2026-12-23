@@ -22,7 +22,7 @@ def test_move_a_pc_profile_to_the_phone_then_borrow_it_back(tmp_path, monkeypatc
         phone.post("/profiles/receive", data={"csrf": token(page.text), "phone_name": "My phone"})
         page = phone.get("/profiles/receive").text
         code = re.search(r'aria-label="Pairing digits"[^>]*>(?:<strong[^>]*>)?(\d{2})<', page).group(1)
-        assert 'href="/profiles/move"' in pc.get("/profiles").text  # Move to your phone › Find your phone
+        assert 'href="/profiles/move"' in pc.get("/profiles").text  # Move to another device › Find the device
         from lightning.sync import nearby
         monkeypatch.setattr(nearby, "NEARBY_PORT", phone_devices.nearby.port)
         found = pc.get("/profiles/move").text
@@ -47,7 +47,7 @@ def test_move_a_pc_profile_to_the_phone_then_borrow_it_back(tmp_path, monkeypatc
 
         # The PC borrows it back with the same password.
         listing = pc.get("/profiles").text
-        assert "From your phone" in listing and "Mohab" in listing
+        assert "Lives on My phone" in listing and "Mohab" in listing
         profile_id = re.search(r'/profiles/borrowed\?id=([0-9a-f-]{36})', listing).group(1)
         page = pc.get("/profiles/borrowed", params={"id": profile_id})
         opened = pc.post("/profiles/borrowed", data={"csrf": token(page.text), "id": profile_id, "password": PASSWORD})
@@ -64,5 +64,5 @@ def test_a_failed_move_leaves_the_profile_on_the_pc(tmp_path):
         manage = pc.get("/profiles").text
         failed = pc.post("/profiles/move", data={"csrf": token(manage), "address": "127.0.0.1:9",
                                                  "code": "12", "pc_name": "Office PC"})
-        assert failed.status_code == 400 and "stays on this PC" in failed.text
+        assert failed.status_code == 400 and "Mohab stays here" in failed.text
         assert pc_db.exists() and not pc_db.with_name(f"{pc_db.stem}.moving.db").exists()

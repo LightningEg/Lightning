@@ -29,14 +29,15 @@ from .copies import CHUNK, CopyRejected
 from .domain import (MAX_MESSAGE_BYTES, Accepted, Authenticate, BorrowActivated, BorrowCancel, BorrowGrant,
                      BorrowRequest, Cancelled, Checkpoint, Error, Hello, Message, MoveBegin, MoveDone, PairReply,
                      PairRequest, Prefetch,
-                     Received, ReturnBegin, ReturnStatus, Status, StatusReply, decode_message, encode_message)
-from .identity import DEFAULT_PORT, DeviceIdentity, transcript, verify_signature
+                     Received, Released, ReleaseHome, ReturnBegin, ReturnStatus, Status, StatusReply, decode_message, encode_message)
+from .identity import DEFAULT_PORT, DeviceIdentity, certificate_key, transcript, verify_signature
 from .passkey import (V2_MARKER, PasskeyMismatch, new_passkey, normalize_passkey, run_initiator, run_responder,
                       seal)
 from .service import HomeNode, LinkDown, copy_stream
 from .state import ProtocolError
 
 TIMEOUT = 30
+CONNECT_TIMEOUT = 5      # an address that nobody has any more is not worth half a minute (BT-4O)
 FIRST_TIMEOUT = 5        # seconds to finish the handshake and say who it is (review S1)
 MAX_CONNECTIONS = 16
 MAX_PER_ADDRESS = 4      # one device on the Wi-Fi cannot take every slot (review S1)
@@ -57,8 +58,20 @@ def move_transcript(request: MoveBegin, home_fingerprint: str) -> bytes:
         f"\n{request.ledger_schema}").encode("ascii")
 
 
-def _auth_data(nonce: str, home_fingerprint: str) -> bytes:
-    return f"lightning-auth-v1\n{nonce}\n{home_fingerprint}".encode("ascii")
+OLD_UNPAIRED = "This PC is not paired with the phone."  # what a home from before BT-4O answers; never reuse the words
+
+
+def _auth_data(nonce: str, home_fingerprint: str, profile_id: str = "") -> bytes:
+    """What a paired PC signs. It names the profile it asks for (BT-4O): one phone can hold several profiles of the
+    same PC, and the device alone does not say which. Without a profile it is the first version's answer."""
+    if not profile_id:
+        return f"lightning-auth-v1\n{nonce}\n{home_fingerprint}".encode("ascii")
+    return f"lightning-auth-v2\n{nonce}\n{home_fingerprint}\n{profile_id}".encode("ascii")
+
+
+def _device_auth(nonce: str, home_fingerprint: str) -> bytes:
+    """What a device signs to send a profile to a device it paired with before, about no profile there (NF-4O)."""
+    return f"lightning-device-v1\n{nonce}\n{home_fingerprint}".encode("ascii")
 
 
 def _exact(stream, size: int) -> bytes:
@@ -123,8 +136,9 @@ class PendingPairing:
 class PairingDesk:
     """At most one open pairing on the phone, for ten minutes, one try at a time, three failed tries per PC, used once."""
 
-    def __init__(self):
+    def __init__(self, on_paired: Callable[[object], None] = lambda peer: None):
         self.pending: PendingPairing | None = None
+        self.on_paired = on_paired  # told of every device that proved the digits
         self._lock = threading.Lock()
 
     def open(self, node: HomeNode, *, home_name: str, profile_name: str) -> PendingPairing:
@@ -196,10 +210,15 @@ class PairingDesk:
             home_id, lineage_id = pending.receive(request, source)
         finally:
             pending.busy = False
+        self._tell(request)
         with self._lock:
             pending.paired_name, pending.profile_name, pending.digits = request.device_name, request.profile_name, passkey
             done_data = data + f"\n{home_id}\n{lineage_id}".encode("ascii")
             return MoveDone(request.pairing_id, home_id, pending.home_name, lineage_id, seal(key, "phone-move", done_data))
+
+    def _tell(self, request: PairRequest | MoveBegin) -> None:
+        from .control import Peer
+        self.on_paired(Peer(request.device_id, request.device_name, request.public_key, "", ""))
 
     def handle(self, request: PairRequest, home_fingerprint: str, address: str = "", *,
                send: Callable = lambda message: None, receive: Callable = lambda: None) -> PairReply:
@@ -222,6 +241,7 @@ class PairingDesk:
             if node.bridge.key() is None:
                 raise ProtocolError("UNLOCK_NEEDED", "Unlock Lightning on your phone.")
             node.pair(Peer(request.device_id, request.device_name, request.public_key, "", ""))
+            self._tell(request)
             home = node.model
             pending.paired_name, pending.digits = request.device_name, passkey
             key_file = (node.live.parent / "keys.json").read_text(encoding="utf-8")
@@ -237,8 +257,12 @@ class HomeServer:
     def __init__(self, identity: DeviceIdentity, nodes: Callable[[], Iterable[HomeNode]], desk: PairingDesk, *,
                  host: str = "0.0.0.0", port: int = DEFAULT_PORT,
                  on_authenticated: Callable[[HomeNode], None] | None = None,
-                 arriving: Callable[[HomeNode], bool] = lambda node: False):
+                 arriving: Callable[[HomeNode], bool] = lambda node: False,
+                 known: Callable[[str], str] = lambda device_id: "",
+                 receive_known: Callable | None = None,
+                 on_released: Callable[[HomeNode, ReleaseHome, str], None] = lambda node, message, address: None):
         self.identity, self.nodes, self.desk = identity, nodes, desk
+        self.known, self.receive_known, self.on_released = known, receive_known, on_released
         self.on_authenticated, self.arriving = on_authenticated, arriving
         self.context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         self.context.minimum_version = ssl.TLSVersion.TLSv1_3
@@ -306,9 +330,7 @@ class HomeServer:
             else:
                 self._per_address.pop(address, None)
 
-    def _node_for(self, device_id: str) -> HomeNode | None:
-        """The profile this PC borrows. A profile still arriving by a move counts only when it is the PC's only
-        one here: the PC that moved it confirms it by connecting (review H3)."""
+    def _paired_nodes(self, device_id: str) -> list[HomeNode]:
         found = []
         for node in self.nodes():
             try:
@@ -317,8 +339,27 @@ class HomeServer:
                     found.append(node)
             except Exception:  # noqa: BLE001 - one damaged record must not cut off the other profiles (review M9)
                 continue
+        return found
+
+    def _node_for(self, device_id: str) -> HomeNode | None:
+        """For a PC from before BT-4O, which does not say which profile it asks for. A profile still arriving by a
+        move counts only when it is the PC's only one here: the PC that moved it confirms it by connecting (review H3)."""
+        found = self._paired_nodes(device_id)
         settled = [node for node in found if not self.arriving(node)]
         return (settled or found or [None])[0]
+
+    def _authenticated(self, first: Authenticate, nonce: str) -> HomeNode | None:
+        """The profile this PC proved it is paired with: the one its signature names, else the first version's rule.
+        The same profile can be here twice after it moved here again; the one still arriving is the one the PC means."""
+        def signed(node: HomeNode, profile_id: str = "") -> bool:
+            peer = node.store.peer(first.device_id)
+            return peer is not None and not peer.revoked and verify_signature(
+                peer.public_key, _auth_data(nonce, self.identity.fingerprint, profile_id), first.signature)
+        named = [node for node in self._paired_nodes(first.device_id) if signed(node, node.profile_id)]
+        if named:
+            return next((node for node in named if self.arriving(node)), named[0])
+        node = self._node_for(first.device_id)
+        return node if node is not None and signed(node) else None
 
     def _connection(self, raw: socket.socket, address: str = "") -> None:
         try:
@@ -367,15 +408,24 @@ class HomeServer:
             return
         if not isinstance(first, Authenticate):
             raise ProtocolError("UNAUTHORIZED", "Pair this PC first.")
-        node = self._node_for(first.device_id)
-        peer = node.store.peer(first.device_id) if node is not None else None
-        if peer is None or not verify_signature(peer.public_key, _auth_data(nonce, self.identity.fingerprint),
-                                                first.signature):
-            raise ProtocolError("UNAUTHORIZED", "This PC is not paired with the phone.")
+        key = self.known(first.device_id)
+        if key and self.receive_known is not None and verify_signature(
+                key, _device_auth(nonce, self.identity.fingerprint), first.signature):
+            self._receive_from_known(stream, first.device_id, key)
+            return
+        node = self._authenticated(first, nonce)
+        if node is None:
+            raise ProtocolError("UNAUTHORIZED", "This device is not paired with that profile any more.")
         device = first.device_id
         if self.on_authenticated is not None:
             self.on_authenticated(node)
         request = receive_message(stream)
+        if isinstance(request, ReleaseHome):
+            done = node.release(request, peer=device)
+            self.on_released(node, request, address)
+            send_message(stream, done)
+            return
+        node._require_home()
         if isinstance(request, Status):
             send_message(stream, node.status(request, peer=device))
         elif isinstance(request, Prefetch):
@@ -395,6 +445,24 @@ class HomeServer:
             send_message(stream, node.return_status(request, peer=device))
         else:
             raise ProtocolError("BAD_REQUEST", "Unexpected request")
+
+
+    def _receive_from_known(self, stream, device_id: str, key: str) -> None:
+        """A device this one paired with before sends a profile here, no digits needed: its signature stands for them."""
+        request = receive_message(stream)
+        if not isinstance(request, MoveBegin):
+            raise ProtocolError("BAD_REQUEST", "Unexpected request")
+        if (request.device_id, request.public_key) != (device_id, key):
+            raise ProtocolError("UNAUTHORIZED", "Pair these devices first.")
+        home_id, lineage_id = self.receive_known(request, _SocketFile(stream))
+        data = move_transcript(request, self.identity.fingerprint)
+        send_message(stream, MoveDone(request.pairing_id, home_id, self.identity.name, lineage_id,
+                                      _known_proof(data, home_id, lineage_id)))
+
+
+def _known_proof(data: bytes, home_id: str, lineage_id: str) -> str:
+    """Between paired devices the pinned certificate already proves who answers; this only ties the answer to the request."""
+    return hashlib.sha256(data + f"\n{home_id}\n{lineage_id}".encode("ascii")).hexdigest()
 
 
 # ==================================================================== the PC: link and pairing
@@ -419,7 +487,8 @@ def _split(endpoint: str) -> tuple[str, int]:
 def _open(endpoint: str, timeout: float = TIMEOUT):
     host, port = _split(endpoint)
     try:
-        raw = socket.create_connection((host, port), timeout=timeout)
+        raw = socket.create_connection((host, port), timeout=min(timeout, CONNECT_TIMEOUT))
+        raw.settimeout(timeout)
     except OSError as exc:
         raise LinkDown("The phone did not answer. Open Lightning on it, on the same Wi-Fi.") from exc
     try:
@@ -444,6 +513,7 @@ class Paired:
     reply: PairReply
     fingerprint: str
     digits: str
+    public_key: str = ""
 
 
 def _passkey_rounds(stream, passkey: str, data: bytes) -> bytes:
@@ -466,7 +536,8 @@ def pair(endpoint: str, code: str, identity: DeviceIdentity) -> Paired:
     code = normalize_passkey(code)
     stream = _open(endpoint)
     try:
-        fingerprint = hashlib.sha256(stream.getpeercert(binary_form=True)).hexdigest()
+        certificate = stream.getpeercert(binary_form=True)
+        fingerprint = hashlib.sha256(certificate).hexdigest()
         _answer(stream, Hello)
         import uuid
         pairing_id = str(uuid.uuid4())
@@ -481,7 +552,7 @@ def pair(endpoint: str, code: str, identity: DeviceIdentity) -> Paired:
     reply_data = data + f"\n{reply.profile_id}\n{_digest(reply.key_file)}".encode("ascii")
     if reply.pairing_id != pairing_id or not secrets.compare_digest(seal(key, "phone", reply_data), reply.proof):
         raise ProtocolError("PAIRING_FAILED", "The device that answered is not the phone showing these digits.")
-    return Paired(reply, fingerprint, code)
+    return Paired(reply, fingerprint, code, certificate_key(certificate))
 
 
 @dataclass(frozen=True)
@@ -489,26 +560,36 @@ class Moved:
     done: MoveDone
     fingerprint: str
     digits: str
+    public_key: str = ""
 
 
 def move_profile(endpoint: str, code: str, identity: DeviceIdentity, *, profile_id: str, profile_name: str,
-                 key_file: str, key_id: str, ledger_schema: int, ledger: str) -> Moved:
+                 key_file: str, key_id: str, ledger_schema: int, ledger: str,
+                 trusts: Callable[[str, str], bool] | None = None) -> Moved:
     """Send this PC's profile to the phone showing the two digits `code`. `ledger` is the closed encrypted database
-    file. It is sent only after the rounds proved the phone holds the same digits for this certificate and file."""
+    file. It is sent only after the rounds proved the phone holds the same digits for this certificate and file.
+
+    With `trusts` (certificate fingerprint, public key) the other device was paired before: no digits, this device
+    signs instead, and nothing is sent to a certificate `trusts` does not know."""
     import os
     import uuid
     from .copies import sha256_file
-    code = normalize_passkey(code)
+    code = normalize_passkey(code) if trusts is None else ""
     size, digest = os.path.getsize(ledger), sha256_file(ledger)
     stream = _open(endpoint)
     try:
-        fingerprint = hashlib.sha256(stream.getpeercert(binary_form=True)).hexdigest()
-        _answer(stream, Hello)
+        certificate = stream.getpeercert(binary_form=True)
+        fingerprint, public_key = hashlib.sha256(certificate).hexdigest(), certificate_key(certificate)
+        if trusts is not None and not trusts(fingerprint, public_key):
+            raise LinkDown("Another device answered at that address. Nothing moved.")
+        hello = _answer(stream, Hello)
         request = MoveBegin(str(uuid.uuid4()), identity.device_id, identity.name, identity.public_key, profile_id,
                             profile_name, key_file, key_id, ledger_schema, digest, size, V2_MARKER)
         data = move_transcript(request, fingerprint)
+        if trusts is not None:
+            send_message(stream, Authenticate(identity.device_id, identity.sign(_device_auth(hello.nonce, fingerprint))))
         send_message(stream, request)
-        key = _passkey_rounds(stream, code, data)
+        key = _passkey_rounds(stream, code, data) if trusts is None else b""
         with open(ledger, "rb") as source:
             _send_file(stream, source, size)
         done = _answer(stream, MoveDone)
@@ -517,29 +598,74 @@ def move_profile(endpoint: str, code: str, identity: DeviceIdentity, *, profile_
     finally:
         stream.close()
     done_data = data + f"\n{done.home_id}\n{done.lineage_id}".encode("ascii")
-    if done.pairing_id != request.pairing_id or not secrets.compare_digest(seal(key, "phone-move", done_data),
-                                                                            done.proof):
+    expected = (seal(key, "phone-move", done_data) if trusts is None else _known_proof(data, done.home_id, done.lineage_id))
+    if done.pairing_id != request.pairing_id or not secrets.compare_digest(expected, done.proof):
         raise ProtocolError("PAIRING_FAILED", "The device that answered is not the phone showing these digits.")
-    return Moved(done, fingerprint, code)
+    return Moved(done, fingerprint, code, public_key)
 
 
 class TlsLink:
-    """A paired PC's `Link` to its phone, pinned to the phone's certificate."""
+    """A paired PC's `Link` to its phone for one profile, pinned to the phone's certificate."""
 
-    def __init__(self, endpoint: str, fingerprint: str, identity: DeviceIdentity):
+    def __init__(self, endpoint: str, fingerprint: str, identity: DeviceIdentity, profile_id: str = ""):
         self.endpoint, self.fingerprint, self.identity = endpoint, fingerprint, identity
+        self.profile_id = profile_id
+        self.relocate: Callable[[], str | None] | None = None  # finds the device again when its address changed
         self.timeout = TIMEOUT
 
     def _request(self, message: Message, expected: type | tuple, *, upload: tuple[BinaryIO, int] | None = None,
                  download: BinaryIO | None = None) -> Message:
-        stream = _open(self.endpoint, self.timeout)
+        start = upload[0].tell() if upload is not None else 0
+        try:
+            return self._ask(message, expected, self.profile_id, upload=upload, download=download)
+        except ProtocolError as refused:
+            if not self.profile_id or refused.code != "UNAUTHORIZED" or str(refused) != OLD_UNPAIRED:
+                raise
+        # An older phone does not know the profile's name in the signature. It answers for the first profile this PC
+        # is paired with, so ask which one that is before anything else goes to it.
+        seen = self._ask(Status(self.identity.device_id), StatusReply, "")
+        if seen.profile_id != self.profile_id:
+            raise ProtocolError("INCOMPATIBLE", "Update Lightning on the other device: its version can share only one "
+                                "profile with this one.")
+        if isinstance(message, Status):
+            return seen
+        if upload is not None:
+            upload[0].seek(start)
+        return self._ask(message, expected, "", upload=upload, download=download)
+
+    def _connect(self):
+        """Open the saved address; when the home is not there (a new address from the Wi-Fi, or another device on the
+        old one), look for it once by its certificate (BT-4O)."""
+        def is_home(stream) -> bool:
+            return secrets.compare_digest(hashlib.sha256(stream.getpeercert(binary_form=True)).hexdigest(),
+                                          self.fingerprint)
+        failure, stream = None, None
+        try:
+            stream = _open(self.endpoint, self.timeout)
+            if self.relocate is None or is_home(stream):
+                return stream
+        except LinkDown as exc:
+            failure = exc
+        found = self.relocate() if self.relocate is not None else None
+        if found and found != self.endpoint:
+            if stream is not None:
+                stream.close()
+            self.endpoint = found
+            return _open(found, self.timeout)
+        if failure is not None:
+            raise failure
+        return stream
+
+    def _ask(self, message: Message, expected: type | tuple, profile_id: str, *,
+             upload: tuple[BinaryIO, int] | None = None, download: BinaryIO | None = None) -> Message:
+        stream = self._connect()
         try:
             seen = hashlib.sha256(stream.getpeercert(binary_form=True)).hexdigest()
             if not secrets.compare_digest(seen, self.fingerprint):
                 raise ProtocolError("UNAUTHORIZED", "Another device answered at the phone's address.")
             hello = _answer(stream, Hello)
             send_message(stream, Authenticate(self.identity.device_id,
-                                              self.identity.sign(_auth_data(hello.nonce, seen))))
+                                              self.identity.sign(_auth_data(hello.nonce, seen, profile_id))))
             send_message(stream, message)
             if upload is not None:
                 _send_file(stream, *upload)
@@ -573,6 +699,20 @@ class TlsLink:
     def return_status(self, message: ReturnStatus) -> Received | Accepted:
         return self._request(message, (Received, Accepted))
 
+    def release(self, message: ReleaseHome) -> Released:
+        return self._request(message, Released)
+
+    def home_key(self) -> str:
+        """The home's public key, read from its pinned certificate."""
+        stream = self._connect()
+        try:
+            certificate = stream.getpeercert(binary_form=True)
+        finally:
+            stream.close()
+        if hashlib.sha256(certificate).hexdigest() != self.fingerprint:
+            raise ProtocolError("UNAUTHORIZED", "Another device answered at the phone's address.")
+        return certificate_key(certificate)
+
 
 __all__ = ["HomeServer", "Moved", "PairingDesk", "Paired", "TlsLink", "move_profile", "pair"]
 
@@ -602,7 +742,7 @@ def join_home(paired: Paired, *, endpoint: str, identity: DeviceIdentity, borrow
     slot.replace(paths.keys_path)
     (paths.data_dir / "profile.json").write_text(json.dumps({"name": reply.profile_name}), encoding="utf-8")
     store = ControlStore(paths.data_dir)
-    if store.role() is None:
+    if store.role() is None:  # `Devices.follow` has set aside a record of an earlier home (BT-4O)
         store.create(BorrowerModel(profile_id=reply.profile_id, home_id=reply.home_id, lineage_id=reply.lineage_id,
                                    device_id=identity.device_id))
     store.save_peer(Peer(reply.home_id, reply.home_name, "", endpoint, paired.fingerprint))
@@ -615,4 +755,4 @@ def link_to_home(node, identity: DeviceIdentity) -> TlsLink:
     home = node.store.peer(model.home_id)
     if home is None or home.revoked:
         raise ProtocolError("UNAUTHORIZED", "Pair this PC with the phone again.")
-    return TlsLink(home.endpoint, home.certificate_sha256, identity)
+    return TlsLink(home.endpoint, home.certificate_sha256, identity, model.profile_id)

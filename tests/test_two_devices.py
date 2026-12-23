@@ -100,7 +100,7 @@ class Device:
 
     # -------------------------------------------------------------- what he does
     def unlock(self, password: str = PASSWORD) -> screens.Screen:
-        """Profiles › the profile › password › Unlock profile."""
+        """Profiles › the profile › password › Open."""
         chooser = self.b.open("/profiles")
         link = next(l for l in chooser.links if "/profiles/unlock" in l.href)
         self.b.click(link.text)
@@ -154,7 +154,7 @@ def pair_phone(phone: Device, pc: Device, pc_name: str) -> screens.Screen:
 
 
 def borrow(pc: Device, password: str = PASSWORD, expect: int = 200) -> screens.Screen:
-    """PC: Profiles › From your phone › Mohab › password › Borrow."""
+    """PC: Profiles › Mohab, which lives on the phone › password › Open."""
     listing = pc.b.open("/profiles")
     link = next(l for l in listing.links if "/profiles/borrowed?id=" in l.href)
     pc.b.click(link.text)
@@ -187,7 +187,7 @@ def move_to_phone(phone: Device, pc: Device) -> screens.Screen:
     code = CODE.search(shown.html).group(1)
     phone.address = typed_address(shown)
     pc.b.go("Profiles & lock")
-    pc.b.click("Find your phone")
+    pc.b.click("Find the device")
     return pc.b.submit({"address": phone.address, "code": code, "pc_name": "Office PC"})
 
 
@@ -202,7 +202,7 @@ def test_1_a_pc_profile_moves_to_the_phone_with_every_row_and_figure(mohab):
     before = pc.owns()
     assert before == "650"  # 1,000 opening, less 200 and 150
     done = move_to_phone(phone, pc)
-    assert done.shows("Mohab now lives on My phone", "From your phone", "On My phone")
+    assert done.shows("Mohab now lives on My phone", "Lives on My phone")
     # The PC's old copy is never offered to open: only the phone's, to borrow.
     assert not [l for l in done.links if "/profiles/unlock" in l.href]
     arrived = phone.b.open("/profiles/receive")
@@ -369,7 +369,7 @@ def test_5_the_phone_takes_the_ledger_back_from_a_pc_out_of_reach(mohab):
     assert refused.shows("Nothing was saved", "Read only on this PC") and refused.link("Profiles & lock")
     # ...closes it and borrows the phone's ledger again, then types the lunch there.
     pc.b.go("Profiles & lock")
-    assert pc.b.submit({}, button="Close this copy").shows("Taken back by the phone")
+    assert pc.b.submit({}, button="Close this copy").shows("Taken back by My phone")
     listing = pc.b.open("/profiles")
     again = pc.b.click(next(l.text for l in listing.links if "/profiles/borrowed?id=" in l.href))
     assert again.shows("Edits made here since then did not go to the phone")
@@ -409,7 +409,7 @@ def test_7_a_second_pc_waits_its_turn_and_a_wrong_password_borrows_nothing(mohab
         connected = pair_phone(phone, home, "Home laptop")
         assert connected.shows("Connected to My phone") and phone.b.open("/profiles/devices").shows("Paired with Home laptop")
         wrong = borrow(home, password="not my password", expect=400)
-        assert wrong.shows("The password is incorrect. It is the profile's password, the same as on the phone.")
+        assert wrong.shows("The password is incorrect. It is the profile's password, the same as on My phone.")
         busy = borrow(home, expect=400)
         assert busy.shows("The ledger is lent to Office PC.")
         assert phone.b.open("/profiles/devices").shows("Office PC", "Has your records", "Home laptop")

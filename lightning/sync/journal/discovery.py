@@ -238,7 +238,10 @@ class _NearbyInbox(asyncio.DatagramProtocol):
 
 
 async def nearby_devices(identity, *, port=DISCOVERY_PORT, timeout=0.6, destinations=None, tries=3):
-    destinations = broadcast_destinations() if destinations is None else destinations
+    """The devices with a synchronized profile that wait for a new device. Without `destinations` the question goes to
+    every address of this device's networks, as a phone's pairing search does: many phones never hear a broadcast (BT-4O)."""
+    if destinations is None:
+        return await asyncio.to_thread(_ask_everyone, identity, port, max(timeout, 1.2))
     if len(destinations) > 8 or not 0.1 <= timeout <= 2 or not 1 <= tries <= 5:
         raise JournalError("Invalid nearby-device search")
     nonce = os.urandom(32).hex()
@@ -254,3 +257,12 @@ async def nearby_devices(identity, *, port=DISCOVERY_PORT, timeout=0.6, destinat
         return sorted(inbox.found.values(),key=lambda item:(item["name"],item["home"]))[:16]
     finally:
         transport.close()
+
+
+def _ask_everyone(identity, port, timeout):
+    from lightning.sync.nearby import ask_around, destinations
+    nonce = os.urandom(32).hex()
+    inbox = _NearbyInbox(nonce)
+    ask_around(seal(dict(type="journal-nearby",nonce=nonce), identity.sign), port,
+               lambda wire, host: inbox.datagram_received(wire, (host, port)), targets=destinations(), timeout=timeout)
+    return sorted(inbox.found.values(),key=lambda item:(item["name"],item["home"]))[:16]

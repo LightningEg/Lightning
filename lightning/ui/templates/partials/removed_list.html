@@ -1,0 +1,7 @@
+{# Recently removed (NF-4O): what can still be put back, the latest first. Needs removed_items. #}
+<section class="panel" aria-label="{{ 'Recently removed'|tr(locale) }}">
+  {% if removed_items %}<ul class="removed-list">{% for item in removed_items %}<li>
+    <span><b><bdi translate="no">{{ item.name }}</bdi></b><small>{% if item.kind == 'link' and item.device %}{{ 'Lives on {name}'|tr(locale, name=item.device) }} · {% elif item.kind == 'moved' and item.device %}{{ 'The old copy; it lives on {name} now'|tr(locale, name=item.device) }} · {% elif item.kind == 'moved' %}{{ 'An old copy from before a move'|tr(locale) }} · {% endif %}{{ 'Deleted for good in {n} days'|tr(locale, n=item.days_left) }}</small></span>
+    <form method="post" action="/profiles/put-back"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="key" value="{{ item.key }}"><button class="button button-secondary" type="submit">{{ 'Put back'|tr(locale) }}</button></form></li>{% endfor %}</ul>
+  {% else %}<p class="empty-note">{{ 'Nothing here.'|tr(locale) }}</p>{% endif %}
+</section>

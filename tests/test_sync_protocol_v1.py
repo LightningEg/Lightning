@@ -16,7 +16,7 @@ from lightning.sync import domain
 from lightning.sync.domain import (Accepted, Authenticate, Hello, MoveBegin, MoveDone, BorrowActivated, BorrowCancel, BorrowRequest, Checkpoint, Compatibility,
                                    Error, PairConfirm, PairReply, PairRequest, Prefetch, ReturnBegin, ReturnStatus,
                                    Status, StatusReply, BorrowGrant, Cancelled, Received, MAX_MESSAGE_BYTES,
-                                   decode_message, encode_message)
+                                   ReleaseHome, Released, decode_message, encode_message)
 from lightning.sync.state import (BorrowerModel, BorrowerState, HomeProtocolModel, HomeState, ProtocolError)
 
 FROZEN = Path(__file__).parent / "fixtures" / "sync_v1.json"
@@ -51,6 +51,8 @@ def examples():
         MoveBegin(u(15), u(2), "Office PC", "02" + "ab" * 32, u(3), "Mohab", '{"version": 2}', "0123456789abcdef",
                   45, "c" * 64, 4096, "cd" * 32),
         MoveDone(u(15), u(4), "Mohab's phone", u(5), "ef" * 32),
+        ReleaseHome(u(16), u(9), u(2), 3, u(17), "c" * 64, 47513, False),
+        Released(u(9), u(3)),
     ]
 
 
