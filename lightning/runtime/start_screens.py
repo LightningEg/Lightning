@@ -17,7 +17,7 @@ from lightning.sync.service import LinkDown
 from lightning.sync.state import ProtocolError
 
 from . import homes, removed
-from .paths import resolve_profile
+from .paths import listed_profile
 from .session import AttemptGuard, ProfileError, read_slot
 
 LOOK_FIRST = 1.7  # seconds a find screen waits for a first answer before it opens and goes on looking
@@ -100,8 +100,8 @@ def register(app, screens: StartScreens) -> None:
                 key = await asyncio.to_thread(removed.remove_link, devices, item.profile_id, name=item.name,
                                               device=item.home_name)
             else:
-                paths = resolve_profile(db_path=str(form.get("db", "")))
-                if paths.profile is None or Path(paths.data_dir).parent != Path(session.root).resolve():
+                paths = listed_profile(session.root, str(form.get("db", "")))
+                if paths is None:
                     raise ProfileError("Only a profile in your profiles folder can be removed here.")
                 if kept is not None:
                     kept.disable(paths.profile.profile_id)
@@ -138,7 +138,10 @@ def register(app, screens: StartScreens) -> None:
         if session.container is not None:
             return RedirectResponse("/profiles", 303)
         form = await request.form()
-        selected = str(form.get("db", ""))
+        found = listed_profile(session.root, str(form.get("db", "")))
+        if found is None:
+            return refused(request, "That profile is no longer there.")
+        selected = str(found.db_path)
         try:
             def work():
                 with (session.proved(selected, str(form.get("password", ""))) as (paths, key),
@@ -168,12 +171,11 @@ def register(app, screens: StartScreens) -> None:
         """A device this one has not paired with yet: find it, type its two digits and the profile's password."""
         if session.container is not None:
             return RedirectResponse("/profiles", 303)
-        selected = request.query_params.get("db", "")
-        try:
-            name = resolve_profile(db_path=selected).profile.shown
-        except (OSError, ValueError, AttributeError):
+        found = listed_profile(session.root, request.query_params.get("db", ""))
+        if found is None:
             return chooser()
-        return page(request, "send", find_db=selected, keep="yes" if request.query_params.get("keep") == "yes" else "",
+        name = found.profile.shown
+        return page(request, "send", find_db=str(found.db_path), keep="yes" if request.query_params.get("keep") == "yes" else "",
                     send_name=name, phones=await nearby.first("move"), pc_name=this_name(devices, on_phone(request)))
 
     @app.post("/profiles/send")
@@ -191,7 +193,10 @@ def register(app, screens: StartScreens) -> None:
         from lightning.sync.copies import ensure_profile_id, schema_version
         from lightning.sync.passkey import normalize_passkey
         from .devices import move_to_phone
-        selected, to = str(form.get("db", "")), str(form.get("to", ""))
+        found, to = listed_profile(session.root, str(form.get("db", ""))), str(form.get("to", ""))
+        if found is None:
+            return refused(request, "That profile is no longer there.")
+        selected = str(found.db_path)
         if to == "new":
             from urllib.parse import urlencode
             return RedirectResponse("/profiles/send?" + urlencode(dict(db=selected, **({"keep": "yes"} if keep else {}))), 303)
@@ -203,12 +208,9 @@ def register(app, screens: StartScreens) -> None:
         def again(message: str, *, digits: bool = with_digits):
             if not digits:
                 return page(request, "choose", error=message, status=400, selected_db=selected, dialog="move")
-            name = ""
-            with suppress(OSError, ValueError, AttributeError):
-                name = resolve_profile(db_path=selected).profile.shown
             if form.get("endpoint"):
                 shown["phones"] = [dict(name=str(form.get("phone_name", ""))[:60] or "Phone", endpoint=address, mode="move")]
-            return page(request, "send", error=message, status=400, send_name=name, **shown)
+            return page(request, "send", error=message, status=400, send_name=found.profile.shown, **shown)
 
         if with_digits:
             try:

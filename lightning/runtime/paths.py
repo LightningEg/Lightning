@@ -245,6 +245,13 @@ def _reject_hardlinked_database(database: Path) -> None:
         pass
 
 
+def listed_profile(root: str | Path, db: str) -> ProfilePaths | None:
+    """The profile in `root` whose database a screen named, or None. The name is only compared with what is listed there,
+    never opened as a path, so a changed form reaches no other file."""
+    found = next((info for info in discover_profiles(root) if str(info.db_path) == db), None)
+    return resolve_profile(found.path) if found is not None else None
+
+
 def discover_profiles(
     root: str | Path | None = None,
     *,

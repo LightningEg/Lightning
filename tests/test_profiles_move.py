@@ -357,6 +357,9 @@ def test_only_a_listed_profile_can_be_removed_and_never_an_open_one(pc, tmp_path
     (outside / "x.db").write_bytes(b"")
     assert pc.b.post("/profiles/remove", data={"csrf": token(pc.list()), "db": str(outside / "x.db")}).status_code == 400
     assert (outside / "x.db").exists()
+    form = {"csrf": token(pc.list()), "db": str(outside / "x.db"), "password": PASSWORD, "to": "new"}
+    assert [pc.b.post(f"/profiles/{act}", data=form).status_code for act in ("copy", "send")] == [400, 400]
+    assert [path.name for path in outside.iterdir()] == ["x.db"]  # no lock, key or backup folder was made beside it
     with InstanceLock(resolve_profile(db_path=db).lock_path):
         held = pc.b.post("/profiles/remove", data={"csrf": token(pc.list()), "db": db})
     assert held.status_code == 400 and "another Lightning window" in said(held) and pc.here() == [db]

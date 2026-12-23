@@ -20,7 +20,7 @@ from lightning.ui.entitlements import use_folder as use_licence_folder
 from lightning.ui.i18n import BROWSER_UI, localize_html
 from lightning.ui.web import templates
 
-from .paths import choose_data_root, discover_profiles, legacy_database_candidates, resolve_profile
+from .paths import choose_data_root, discover_profiles, legacy_database_candidates, listed_profile
 from .roles import SessionRole
 from .session import ProfileError, RestoreNeedsRepair
 
@@ -99,9 +99,9 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
             values["stay_offered"] = kept is not None and kept.available()
         if mode == "restore" and values["selected"] and not values["backup"]:
             with suppress(OSError, ValueError):
-                paths = resolve_profile(db_path=values["selected"])
+                paths = listed_profile(session.root, values["selected"])
                 values["backups"] = [dict(path=str(item.path), label=item.path.name, db=str(paths.db_path))
-                                     for item in list_backups(paths.backups_dir, paths.db_path)]
+                                     for item in list_backups(paths.backups_dir, paths.db_path)] if paths else []
         values["journal_restore"] = (mode == "restore" and bool(values["backup"])
             and Path(values["backup"]).with_suffix(".journal-manifest.json").is_file())
         template = "partials/find_list.html" if mode == "nearby" else "profiles.html"
