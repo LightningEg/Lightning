@@ -23,3 +23,21 @@ def test_cash_check_detects_one_piaster_without_changing_the_ledger(c, monkeypat
         assert mismatch.difference == D("0.01")
     assert check().status == "PASS"
     assert c.reconciliation.balance(bank, day.isoformat()) == 10000
+
+
+def test_missing_rate_does_not_certify_unvalued_spendable_cash(c):
+    from lightning.database.currencies import CurrencyRegistry
+
+    CurrencyRegistry(c.db).register("USD")
+    c.fx.save("USD", "2026-09-01", "50")
+    bank = c.account_flows.open_account("Dollars", "BANK", "2026-09-01", "100", currency="USD")
+    c.accounts.set_spendable(bank.id, True)
+
+    def check():
+        return next(item for item in c.integrity.checks("2026-12-31") if item.name == "Free cash matches your entries")
+
+    assert check().status == "INCOMPLETE"
+    c.fx.save("USD", "2026-12-31", "51")
+    result = check()
+    assert result.status == "PASS"
+    assert result.actual == result.expected == 5100
