@@ -24,6 +24,7 @@
     const rtl = document.documentElement.dir === 'rtl';
     const left = rtl ? at.left : at.right - box.width;
     menu.style.left = `${Math.max(12, Math.min(left, innerWidth - box.width - 12))}px`;
+    menu.style.right = 'auto';  // else a right-to-left page keeps the dialog's own right edge
     menu.style.top = `${at.bottom + box.height + 12 > innerHeight ? Math.max(12, at.top - box.height - 6) : at.bottom + 6}px`;
   };
   opens.forEach(button => button.addEventListener('click', () => {

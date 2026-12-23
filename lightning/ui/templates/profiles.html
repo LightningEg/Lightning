@@ -13,11 +13,11 @@
 </head>
 <body>
   {# IV-11M8 (mockup v2.0): on the phone, no profile yet is the Welcome screen; creating one is "1 of 2" and "2 of 2". #}
-  {% set welcome = on_phone and mode == 'choose' and not profiles and not borrowed and not backups and not legacy_found %}
+  {% set welcome = on_phone and mode == 'choose' and not profiles and not borrowed and not backups and not legacy_found and not removed_count %}
   {% set stepped = on_phone and mode in ['setup', 'recovery-key'] %}
   {# r62 (owner, 2026-12-05) O1: on the PC, no profile yet is a warm first screen: the Nile at this hour, one promise,
      and three ways in as picture tiles. O2: the profile is made in three short steps; O3: the key is a key tag. #}
-  {% set pc_welcome = not on_phone and mode == 'choose' and not profiles and not borrowed and not backups and not legacy_found %}
+  {% set pc_welcome = not on_phone and mode == 'choose' and not profiles and not borrowed and not backups and not legacy_found and not removed_count %}
   {% from "partials/welcome_scene.html" import welcome_scene %}
   {% macro other_location() %}<form method="get" action="/profiles" class="form-stack">
             <label for="profile-root">{{ 'Profiles folder'|tr(locale) }}</label>

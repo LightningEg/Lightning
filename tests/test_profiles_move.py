@@ -435,3 +435,14 @@ def test_the_find_screen_keeps_looking_and_names_what_it_found(pc, phone, monkey
         assert time.monotonic() < until, part
         time.sleep(0.05)
     assert 'name="code"' in part and "<html" not in part and shown["endpoint"] in part
+
+
+@pytest.mark.parametrize("where", ["pc", "phone"])
+def test_removing_the_only_profile_still_shows_the_way_back(where, request):
+    """The welcome screen is for a device that never had a profile, not for one whose profile waits in Recently removed."""
+    device = request.getfixturevalue(where)
+    device.create()
+    done = device.b.post("/profiles/remove", data={"csrf": token(device.list()), "db": device.here()[0]})
+    assert "Undo" in done.text
+    later = device.list()
+    assert 'href="/profiles/removed"' in later and "From another device" in later
