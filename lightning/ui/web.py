@@ -31,7 +31,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from lightning import DISPLAY_VERSION
 from lightning.bootstrap import Container
 from lightning.core.dates import WEEK_STARTS, fmt_date, month_of, today
-from lightning.ui.date_text import day_text, human_dates, month_chip, month_short, month_text, range_text, weekday_text
+from lightning.ui.date_text import day_text, human_dates, month_chip, month_name, month_short, month_text, range_text, weekday_text
 from lightning.core.errors import LightningError, NotFoundError, ValidationError
 from lightning.core.figures import FIGURES
 from lightning.core.memo import request_cache
@@ -265,6 +265,7 @@ def _with_landscape(html, scene):
 templates.env.filters["with_landscape"] = _with_landscape
 templates.env.filters["weekday"] = lambda value, locale=None: weekday_text(value, _locale(locale))
 templates.env.filters["month"] = lambda value, locale=None: month_text(value, _locale(locale))
+templates.env.filters["month_name"] = lambda value, locale=None: month_name(value, _locale(locale))
 templates.env.filters["month_short"] = lambda value, locale=None: month_short(value, _locale(locale))
 templates.env.filters["month_chip"] = lambda value, locale=None: month_chip(value, _locale(locale))
 templates.env.filters["day_range"] = lambda start, end, locale=None: range_text(start, end, _locale(locale))
@@ -392,11 +393,12 @@ def _short_back(bar):
 templates.env.filters["short_back"] = _short_back
 
 # IV-11AJ1 (C03.2, C03.4): on the phone every page below a slot's top has ‹. Tops: the slots and Plan's tabs.
-_PHONE_TOPS = frozenset({"/", "/home", "/budget", "/budget/flexible", "/plan", "/plan/recurring", "/plan/loans",
+_PHONE_TOPS = frozenset({"/", "/home", "/birdview/expenses", "/plan", "/plan/recurring", "/plan/loans",
                          "/plan/reserves", "/money", "/accounts", "/search"})
 _PHONE_BACK = {"/reimbursements": "/activity",
                "/investments/gold/new": "/investments", "/transactions/deleted": "/activity",
-               "/sms": "/money", "/todo": "/home", "/todo/cards": "/todo", "/catch-up": "/home"}
+               "/sms": "/money", "/todo": "/home", "/todo/cards": "/todo", "/catch-up": "/home", "/budget": "/birdview/expenses", "/budget/flexible": "/birdview/expenses",
+               "/birdview/expenses/month": "/birdview/expenses"}
 
 
 def _phone_back(request) -> str:
@@ -647,7 +649,7 @@ ARABIC_UI_SRC = "/static/ui-ar.js?v=" + hashlib.sha256(_ARABIC_UI_JS).hexdigest(
 # The phone's stylesheets as one cached file (phone roadmap M8): one request instead of six, in this order, which is
 # the cascade the shells rely on (style, then phone, then the theme layers). fonts.css stays apart (relative urls).
 PHONE_CSS = ("phone-base{rtl}.css", "phone{rtl}.css", "themes.generated.css", "theme-surfaces.css",
-             "theme-materials.css", "visual-flow.css")
+             "theme-materials.css", "visual-flow.css", "river.css")
 
 
 def _phone_bundle(rtl: str) -> bytes:

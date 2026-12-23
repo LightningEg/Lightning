@@ -161,6 +161,7 @@
     }
     shown = here();
     document.title = doc.title;  // the html element and its classes (hidden amounts, theme) stay as they are
+    document.body.className = doc.body.className; // V2: the page names its own sky, and whether it is a main page
     document.body.dataset.baseCurrency = doc.body.dataset.baseCurrency || document.body.dataset.baseCurrency || "";
     for (const [now, next] of parts) now.replaceWith(document.adoptNode(next));
     const main = document.querySelector("main.phone-content");

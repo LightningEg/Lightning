@@ -17,7 +17,7 @@
   {# NF-7BF (r41 phase 3): did the period leave you richer (net worth, as the PC Overview), and in gold. A16: the
      verdict names the direction and the day; the amount is in Why it changed. #}
   {% set b = s.bridge %}{% if b %}<p class="phone-hero-line phone-richer">{% if b.change > 0 %}<b class="is-good">{{ 'Richer than on {sa}.'|tr(locale, sa=s.since)|keep_dates }}</b>{% elif b.change < 0 %}<b class="is-bad">{{ 'Poorer than on {sa}.'|tr(locale, sa=s.since)|keep_dates }}</b>{% else %}{{ 'The same as on {sa}.'|tr(locale, sa=s.since)|keep_dates }}{% endif %}{% if s.gold_change is not none %} {{ ('In gold: {g} grams of 21K more.' if s.gold_change >= 0 else 'In gold: {g} grams of 21K fewer.')|tr(locale, g=s.gold_change|abs|money(False, 1)) }}{% endif %}</p>{% endif %}
-  <div class="phone-wells"><div class="phone-well"><span>{{ 'Money in'|tr(locale) }}</span><b class="fig{{ ' pos' if s.money_in }}">{{ s.money_in|money }}</b></div><div class="phone-well"><span>{{ 'Money out'|tr(locale) }}</span><b class="fig">{{ s.money_out|money }}</b></div></div>
+  <div class="phone-wells"><div class="phone-well"><span>{{ 'Money in'|tr(locale) }}</span><b class="fig{{ ' pos' if s.money_in }}">{{ s.money_in|money }}</b></div><div class="phone-well"><span>{{ 'Money out'|tr(locale) }}</span><b class="fig{{ ' neg' if s.money_out }}">{{ s.money_out|money }}</b></div></div>
 </section>{% endblock %}
 {% block content %}
 {% set chosen = (s.keys|selectattr(0, 'equalto', s.key)|map(attribute=1)|first) or 'Custom range' %}

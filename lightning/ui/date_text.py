@@ -99,6 +99,12 @@ def month_chip(value, locale: str = "en") -> str:
     return month_text(value, locale) if locale == "ar" else f"{_short(month[1], locale)} {month[0]}"
 
 
+def month_name(value, locale: str = "en") -> str:
+    """October for 2026-10: a sentence that already says which year it means. Other text is kept."""
+    month = _as_month(value)
+    return _full(month[1], locale) if month else ("" if value is None else str(value))
+
+
 def month_short(value, locale: str = "en") -> str:
     """Oct for 2026-10: a chart's end label, where the axis already says the year (A12). Other text is kept."""
     month = _as_month(value)

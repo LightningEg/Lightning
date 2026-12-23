@@ -42,6 +42,7 @@ from lightning.core.money import ZERO, quantize, round_to_total
 from lightning.core.working import Working, WorkingRow
 
 from lightning.investments.domain import default_sale_factor
+from lightning.investments.owned import counts_as_invested
 
 from .domain import WhatYouOwe
 from .kept_apart import kept_apart_bills
@@ -209,6 +210,20 @@ class Position:
     @property
     def other_you_own(self) -> Decimal:
         return self.what_you_own - self.cash_you_own - self.holdings_value
+
+    # V2 (owner's mockup, 2026-12-23): What you own in three parts that add up to it. Cash and banks is the figure Home
+    # leads its ladder with (spendable_account_cash); Invested is what Planner and Targets count; Also yours is the rest.
+    @property
+    def invested(self) -> Decimal:
+        return sum((c.value for c in self.classes if counts_as_invested(c.code)), ZERO)
+
+    @property
+    def also_yours(self) -> Decimal:
+        return self.what_you_own - self.spendable_account_cash - self.invested
+
+    def also_yours_rest(self, listed) -> Decimal:
+        """What is left of Also yours after the parts a screen lists by name (a person who owes you, a balance)."""
+        return self.also_yours - sum(listed, ZERO)
 
     @property
     def set_aside_or_due(self) -> Decimal:

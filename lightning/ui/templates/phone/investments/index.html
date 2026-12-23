@@ -1,119 +1,69 @@
-{# Investments on a phone (phone overhaul 2026-10-22, "How is my money growing?"): the hero is Portfolio value with one
-   sentence on how it did, the month stepper under it, one chart card (the value line, with Month / YTD / All under it),
-   then Holdings as flat rows with an arrow chip: the biggest five, "See all" for every one grouped. Allocation, income
-   and horizon follow. No table (C07.2). The PC's figures; the sentence, the line and the list are built in the route. #}
+{# Investments (V2, owner 2026-12-23: "look at investment again"). Worth today on Giza, with this period's result and one
+   small line for the savings and investing rates; then the four questions in order: Your mix (against its targets, and the
+   level furthest off first), What you gained (since you bought; what changed in the period one tap away), What you hold
+   (by kind, the biggest three) and your brokers. ?holdings=all is everything you hold, by kind or by place.
+   Investing only: a flat or a car is Money's Also yours. Figures: phone/screens/invest.py. #}
 {% extends "base.html" %}
-{% from "phone/partials/hero.html" import hero with context %}
-{% from "phone/partials/txn.html" import arrow with context %}
-{% from "partials/charts.html" import trend %}
-{% from "partials/macros.html" import period_control with context %}
+{% from "partials/macros.html" import period_control, inst_tile with context %}
+{% from "phone/partials/sheet.html" import sheet with context %}
+{% from "phone/partials/tip.html" import tip with context %}
+{% from "partials/river.html" import hero, pill, sheet_of, row, other, nothing, icon, solid, btn, chev, ic, rings, share_bar, line_chart with context %}
+{% from "partials/river_scenes.html" import river_scene %}
 {% block title %}Investments{% endblock %}
-{# IV-11M8 (mockup v2.0): the hero holds Portfolio value, the verdict and the allocation bar with its legend. IV-11AL2 (owner,
-   2026-12-22): the tab strip is back under it, so no link to Prices, the planner or Currencies repeats below. #}
-{% block heading %}<h1>{{ 'Investments'|tr(locale) }}</h1>{% if accounts and invest_phone and (holding_groups or period_activity) %}{% set ph = invest_phone %}
-<section class="phone-hero has-seam" aria-labelledby="lead-heading">
-  <div id="lead-heading" class="phone-hero-label" role="heading" aria-level="2">{{ fig.portfolio_value.label }}{% if period.end_text != today %} <span>{{ "As of {date}"|tr(locale, date=period.end_text) }}</span>{% endif %}</div>
-  <div class="phone-lead">{{ ph.value|money }} <small>{{ lens.code }}</small></div>
-  {% if ph.verdict %}<p class="phone-hero-line"><b class="is-{{ ph.verdict.tone }}">{{ ph.verdict.text }}</b> {{ "Prices as of {date}."|tr(locale, date=period.end_text) }}</p>
-  {% elif result_gap %}<p class="phone-hero-line"><a class="pill-link" href="{{ result_gap.href }}">{{ result_gap.action|tr(locale, **result_gap['values']) }} {{ result_gap.text|tr(locale) }}</a></p>
-  {% else %}<p class="phone-hero-line">{{ ph.line.text|tr(locale, **ph.line['values'])|keep_dates }}</p>{% endif %}
-  {% if investment_donut.segments %}<div class="phone-alloc"><div class="phone-alloc-bar" role="img" aria-label="{{ 'By asset class'|tr(locale) }}">{% for s in investment_donut.segments %}<i class="tone-{{ s.tone }}" style="flex-grow:{{ '%.2f'|format(s.share) }}"></i>{% endfor %}</div>
-    <ul class="phone-alloc-legend">{% for s in investment_donut.segments %}<li><i class="tone-{{ s.tone }}" aria-hidden="true"></i>{{ s.label }} {{ '%.0f'|format(s.share) }}%</li>{% endfor %}</ul></div>{% endif %}
-</section>{% endif %}{% endblock %}
-{% macro phone_bars(rows, caption) %}<div class="phone-bars" role="list" aria-label="{{ caption }}">{% for r in rows if not r.header %}
-  {% set tag = 'a' if r.href else 'div' %}<{{ tag }} class="phone-bar-row" role="listitem"{% if r.href %} href="{{ r.href }}"{% endif %}><span class="phone-bar-name">{{ r.label }}</span><b class="phone-bar-value">{{ r.value|money }}</b><span class="phone-bar-track"><i style="width:{{ '%.1f'|format([r.width or 0, 1]|max) }}%"></i></span></{{ tag }}>
-{% endfor %}</div>{% endmacro %}
-{# One holding: arrow chip, its name, "type · change" (the type is left out when it only repeats the name; the change is
-   the return since purchase, else the quantity), its value on the right. A balance-only asset opens its account. #}
-{% macro holding_row(r, start, end, with_kind=True) %}{% set h = r.h %}
-  {% set name = r.name if r.balance else h.short_name %}
-  {% set same = r.kind|lower == name|lower or (h and r.kind|lower == h.asset_name|lower) %}
-  {% set show_kind = with_kind and not same %}
-  {% set parts = [] %}
-  {% if r.balance %}{% set _ = parts.append((r.kind|tr(locale)) if show_kind else ('Cash in the account'|tr(locale))) %}
-  {% else %}
-    {% if show_kind %}{% set _ = parts.append(r.kind|tr(locale)) %}{% endif %}
-    {% set _ = parts.append(r.units|units_of(h.unit)) %}
-  {% endif %}
-  {% set pct = (r.gain_pct|signed_pct) ~ '%' if r.gain_pct is not none and (r.priced or not r.balance) else '' %}
-  <a class="phone-txn phone-invest-row" href="{{ ('/accounts/' ~ r.account_id) if r.balance else ('/investments/holding/' ~ h.asset_id ~ '?account=' ~ h.account_id ~ '&date=' ~ end ~ '&start=' ~ start) }}">{{ arrow('invest', r.mark) }}
-    <span class="phone-txn-who"><b>{{ name }}</b><small>{{ parts|join(' · ') }}</small></span>
-    <span class="phone-txn-amount"><b>{{ r.value|money if r.value is not none else 'Unavailable'|tr(locale) }}</b>{% if pct %}<small class="{{ 'is-good' if r.gain_pct > 0 else 'is-bad' if r.gain_pct < 0 }}">{{ pct }}</small>{% endif %}</span></a>
-{% endmacro %}
+{% block sky %}inv{% endblock %}
+{% block section_tabs %}{% endblock %}
+{% block heading %}<h1>{{ 'Investments'|tr(locale) }}</h1>{% endblock %}
+{% macro holding(r, last=False) -%}
+{% set h = r.h %}{% set name = r.name if r.balance else h.short_name %}
+{{ row(name, r.kind|tr(locale) if r.balance else r.units|units_of(h.unit), value=r.value|money if r.value is not none else 'No price'|tr(locale), words=r.value is none, last=last,
+   sub=r.gain|money(True) if r.gain and (r.priced or not r.balance) else '', sub_tone='good' if r.gain and r.gain > 0 else 'bad',
+   lead=solid(r.icon, r.colour), href=('/accounts/' ~ r.account_id) if r.balance else ('/investments/holding/' ~ h.asset_id ~ '?account=' ~ h.account_id ~ '&date=' ~ period.end_text ~ '&start=' ~ period.start_text)) }}
+{%- endmacro %}
 {% block content %}
-{% if accounts %}<div class="phone-actions-pair"><a class="phone-pill" href="/investments/prices">{{ 'Update prices'|tr(locale) }}</a><a class="phone-pill is-strong" data-popup-open href="/investments/add">{{ 'Add investment'|tr(locale) }}</a></div>{% endif %}
-{% if period_error %}<p class="flash error">{{ period_error }}</p>{% endif %}
-{% if not accounts %}
-<section class="card phone-card"><p class="phone-note">{{ "Investments live in a brokerage account or a physical asset account."|tr(locale) }}</p><a class="btn primary phone-save" href="/accounts/new?type=BROKERAGE">{{ "Add a brokerage account"|tr(locale) }}</a></section>
-{% elif not holding_groups and not period_activity %}
-{{ period_control("/investments", period.key, period.start_text[:7], this_month, period.start_text, period.end_text) }}
-<section class="card phone-card"><h2 class="phone-card-title">{{ 'No holdings yet'|tr(locale) }}</h2><p class="phone-note">{% if investment_report.investment_cash %}{{ investment_report.investment_cash|money }} {{ base }} of brokerage cash is ready. {% endif %}Record a holding to see its value, result and allocation.</p><div class="phone-rows">{% include "phone/investments/_add_sheet.html" %}</div><a class="phone-quiet" href="/accounts">{{ 'Open accounts'|tr(locale) }}</a></section>
-{% else %}
 {% set ph = invest_phone %}
-{% if not ph.six.too_short %}<section class="phone-section phone-six" aria-labelledby="six-heading">
-  <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M22 7l-8.5 8.5-5-5L2 17M16 7h6v6"/></svg></span><span class="phone-head-text"><h2 id="six-heading">{{ ('Six months' if ph.six.months|default(6) >= 6 else 'Last {n} months')|tr(locale, n=ph.six.months) }}</h2><small>{{ 'From {a} to {b}'|tr(locale, a=ph.six.first|money, b=ph.six.last|money) }} · {{ ph.six.start_date }} – {{ ph.six.end_date }}</small></span></header>
-  {{ trend(ph.six, 'Portfolio value over time'|tr(locale), '', 150) }}
-</section>
-{% endif %}
-
-<section class="phone-section" aria-labelledby="holdings-heading">
-  <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="6"/><path d="M18.1 10.4A6 6 0 1 1 10.4 18M7 6h1v4M16.7 13.9l.7.7-2.8 2.8"/></svg></span><span class="phone-head-text"><h2 id="holdings-heading">{{ 'Holdings'|tr(locale) }}</h2><small>{{ ('{n} asset' if ph.count == 1 else '{n} assets')|tr(locale, n=ph.count) }}</small></span></header>
-  {% if ph.expanded %}
-  <div class="phone-invest-views" role="group" aria-label="{{ 'Group holdings'|tr(locale) }}">{% for key, text in views.items() %}<a class="phone-invest-chip{{ ' is-chosen' if key == view }}" href="{{ view_links[key] }}#holdings-heading">{{ text|tr(locale) }}</a>{% endfor %}</div>
-  {% for g in holding_groups %}
-  <div class="phone-invest-group" role="group" aria-label="{{ g.name }}">
-    <div class="phone-group-head"><span class="phone-group-name"><b>{{ g.name }}</b><small>{{ '%.0f'|format(g.weight) }}% of holdings · gain {{ g.gain|money(True) }}</small></span><b class="phone-group-left">{{ g.value|money }}</b></div>
-    <div class="phone-day-rows">{% for r in g.rows %}{{ holding_row(r, period.start_text, period.end_text, view != 'class') }}{% endfor %}</div>
-  </div>
-  {% endfor %}
-  {% else %}
-  <div class="phone-day-rows">{% for r in ph.rows %}{{ holding_row(r, period.start_text, period.end_text) }}{% else %}<p class="empty">{{ "No owned holdings to show."|tr(locale) }}</p>{% endfor %}</div>
-  {% endif %}
-  {% if ph.more %}<a class="phone-row phone-see-all" href="{{ ph.fewer_link if ph.expanded else ph.all_link }}"><span>{{ ('Show fewer' if ph.expanded else 'See all')|tr(locale) }}</span><b>{{ chevron() }}</b></a>{% endif %}
-</section>
-{# IV-11AL2: with no result there is nothing to step through or explain; both come back once the price or rate is
-   there. A past period keeps the stepper, so there is always a way back to this month. #}
-{% if not result_gap or period.end_text != today or period.key != 'month' %}{{ period_control("/investments", period.key, period.start_text[:7], this_month, period.start_text, period.end_text) }}{% endif %}
-{% if not result_gap %}{% include "phone/investments/_explain.html" %}{% endif %}
-{# IV-11Y (r56 F1): a missing price is said by the hero and behind the result's "?", not a third time here. #}
-
-{# Owner 2026-11-06: after the holdings, so the working list starts on the first screen. No chart until there are two months of history (3AN9): a card that only says "not enough history" is a wall of nothing #}
-
-
-{% if allocation.cash is not none and investment_report.value is not none %}<section class="phone-section" aria-labelledby="alloc-heading">
-  <header class="phone-section-head"><h2 id="alloc-heading">{{ "If you sold today"|tr(locale) }}</h2><span>{{ period.end_text }}</span></header>
-  {# IV-11R (r50 F11): the split by class is the hero's bar; the donut drew the same three shares again. #}
-  <div class="phone-rows">
-    {% for item in allocation.locked %}<div class="phone-row locked-row"><span>{{ "Locked certificate"|tr(locale) }} · {{ item.asset }} <small>{{ "not counted until {date}"|tr(locale, date=item.locked_until) }}</small></span><b class="muted">{{ item.value|money }}</b></div>{% endfor %}
-    <div class="phone-row"><span>{{ fig.brokerage_cash.label }}</span><b>{{ allocation.cash|money }}</b></div>
-    <div class="phone-row"><span>{{ fig.holdings_after_sale.label }}</span><b>{{ allocation.after_sale|money }}</b></div>
-  </div>
-  {# Biggest holdings left: the holdings rows above are its one home (guideline 3.33, A09.2). #}
-</section>{% endif %}
-
-<section class="phone-section" aria-labelledby="income-heading">
-  <header class="phone-section-head"><h2 id="income-heading">{{ "Income this year"|tr(locale) }}</h2></header>
-  <article class="card phone-card">
-    {% set paid = ytd_dividends.rows|rejectattr('header')|list if ytd_dividends and ytd_dividends.rows else [] %}
-    {# IV-11Y (r56 F1): one payer is a row, not a chart of one bar. #}
-    {% if paid|length == 1 %}<div class="phone-rows"><div class="phone-row"><span>{{ paid[0].label }}</span><b>{{ paid[0].value|money }}</b></div></div>
-    <a class="phone-quiet" data-popup-open href="/investments/report-detail?kind=dividends&amp;from={{ ytd_year }}-01-01&amp;to={{ today }}">{{ "See them"|tr(locale) }}</a>
-    {% elif paid %}{{ phone_bars(ytd_dividends.rows, 'Income collected this year'|tr(locale)) }}
-    <a class="phone-quiet" data-popup-open href="/investments/report-detail?kind=dividends&amp;from={{ ytd_year }}-01-01&amp;to={{ today }}">{{ "See them"|tr(locale) }}</a>
-    {% else %}<p class="chart-empty">{{ "No dividends collected this year yet."|tr(locale) }}</p>{% endif %}
-  </article>
-</section>
-
-{# IV-11Y (r56 F1): the horizon shows once a holding has one; "Unassigned 100%" said nothing. The planner works here. #}
-{% if horizons and horizons.keys()|reject('equalto', 'Unassigned')|list %}<section class="phone-section" aria-labelledby="horizon-heading">
-  <header class="phone-section-head"><h2 id="horizon-heading">{{ "Intended horizon"|tr(locale) }}</h2><span>{{ 'Today'|tr(locale) }}</span></header>
-  <article class="card phone-card">
-    <div class="phone-bars" role="list" aria-label="{{ 'Holdings by intended horizon'|tr(locale) }}">{% for label in ['Short', 'Medium', 'Long', 'Unassigned'] %}{% set v = horizons.get(label, 0) %}{% if v %}
-      <div class="phone-bar-row" role="listitem"><span class="phone-bar-name">{{ label }}<small> · {{ '%.0f'|format(v / holdings_total * 100 if holdings_total else 0) }}%</small></span><b class="phone-bar-value">{{ v|money }}</b><span class="phone-bar-track"><i style="width:{{ '%.1f'|format([v / holdings_total * 100 if holdings_total else 0, 1]|max) }}%"></i></span></div>
-    {% endif %}{% endfor %}</div>
-    <p class="phone-note">{{ "Open a holding to set its horizon."|tr(locale) }}</p>
-  </article>
-</section>
-{% endif %}
+{% if period_error %}<p class="flash error">{{ period_error }}</p>{% endif %}
+{% if not accounts or (not ph.count and not period_activity) %}
+<header class="rv-head"><div class="rv-deep"><p class="rv-label" role="heading" aria-level="2">{{ 'Investments'|tr(locale) }}</p></div><div class="rv-fall"><p class="rv-hero-words">{{ 'See what your savings are worth, and what they gain.'|tr(locale) }}</p><div class="rv-ground">{{ river_scene('giza') }}</div></div></header>
+<div class="rv-stack">{% call sheet_of('Start here'|tr(locale), 'b', 1, id='start-heading') %}{{ nothing('Gold, a certificate, shares or a fund: add the first one.'|tr(locale), 'up') }}
+  <div class="rv-btns">{{ btn('Add investment'|tr(locale), '/investments/add', main=True, icon_name='plus', popup=True) }}</div>{% endcall %}</div>
+{% elif ph.expanded %}
+<header class="rv-head is-plain"><div class="rv-deep"><div class="rv-top"><p class="rv-label" role="heading" aria-level="2">{{ 'Everything you hold'|tr(locale) }}</p></div></div>
+  <div class="rv-fall">{{ hero(ph.worth|money, lens.code, 'invested') }}<p class="rv-say">{{ ('1 holding' if ph.count == 1 else '{n} holdings')|tr(locale, n=ph.count) }}</p>
+  <div class="rv-pills">{{ pill('Add investment'|tr(locale), '/investments/add', True, 'plus', popup=True) }}</div>
+  <div class="rv-seg" role="group" aria-label="{{ 'Group holdings'|tr(locale) }}">{% for key, text in [('class', 'By kind'), ('account', 'By place')] %}<a href="{{ ph.view_links[key] }}"{% if key == view %} aria-current="true"{% endif %}>{{ text|tr(locale) }}</a>{% endfor %}</div></div></header>
+<div class="rv-stack">{% for g in ph.groups %}{% call sheet_of(g.name|tr(locale), 'b', 1 if loop.first else 2 if loop.index < 4 else 3, g.value|money, ('{amt} gained'|tr(locale, amt=g.gain|money(True))) if g.gain > 0 else '', id='group-' ~ loop.index) %}{% for r in g.rows %}{{ holding(r, loop.last) }}{% endfor %}{% endcall %}{% endfor %}</div>
+{% else %}
+{% set past = period.end_text != today %}
+<header class="rv-head">
+  <div class="rv-deep"><div class="rv-top"><p class="rv-label" id="lead-heading" role="heading" aria-level="2">{{ 'Worth on {sa}'|tr(locale, sa=period.end_text|day(locale)) if past else 'Worth today'|tr(locale) }}</p>{{ period_control('/investments', period.key, period.start_text[:7], this_month, period.start_text, period.end_text) }}</div></div>
+  <div class="rv-fall">{{ hero(ph.worth|money, lens.code, 'invested') }}
+  {% if ph.verdict %}<p class="rv-say"><b>{{ ph.verdict.text }}</b></p>{% elif result_gap %}<p class="rv-say"><a href="{{ result_gap.href }}">{{ result_gap.action|tr(locale, **result_gap['values']) }} {{ result_gap.text|tr(locale) }}</a></p>{% else %}<p class="rv-say">{{ 'No change this month yet'|tr(locale) if period.key == 'month' and not past else 'No change'|tr(locale) }}</p>{% endif %}
+  {% if ph.saved is not none and ph.saved > 0 %}<p class="rv-rate"><span data-fig="savings_rate">{{ fig.savings_rate.label }} <b class="fig">{{ ph.saved|round|int }}%</b></span>{% if ph.invested is not none %}<span data-fig="investing_rate">{{ 'Invested of that'|tr(locale) }} <b class="fig">{{ ph.invested|round|int }}%</b></span>{% endif %}</p>{% endif %}
+  <div class="rv-pills">{{ pill('Invest {amt}'|tr(locale, amt=ph.goal|money) if ph.goal else 'Invest new money'|tr(locale), '/investments/planner', True, 'plus') }}{{ pill('Update prices'|tr(locale), '/investments/prices') }}</div>
+  <div class="rv-ground">{{ river_scene('giza') }}</div></div>
+</header>
+<div class="rv-stack">
+{% if ph.mix %}{% call sheet_of('Your mix'|tr(locale), 'b', 1, note='wide ring now, thin ring target'|tr(locale), href='/investments/targets', id='mix-heading') %}
+  {{ rings(ph.mix.now, ph.mix.aim, ph.mix.on|round|int ~ '%', 'You have'|tr(locale), 'on target'|tr(locale), '{n}% on target'|tr(locale, n=ph.mix.on|round|int)) }}
+  {% for r in ph.mix.rows %}{% set near = r.off is none or r.off|abs < 2 %}{{ row(r.name|tr(locale), '{n}%, target {t}%'|tr(locale, n=r.current|round|int, t=r.target|round|int) if r.target is not none else '{n}%, no target'|tr(locale, n=r.current|round|int), bar=r.current, tick=r.target, colour=r.colour, lead=solid(r.icon, r.colour), href='/investments/targets', words=True, last=False,
+     value=('' if r.off is none else 'On target' if near else '{n}% under' if r.off > 0 else '{n}% over')|tr(locale, n=r.off|abs if r.off is not none else 0), tone='' if r.off is none else 'good' if near else 'bad' if r.off > 0 else '') }}{% endfor %}
+{% endcall %}{% else %}{% call sheet_of('Your mix'|tr(locale), 'b', 1, id='mix-heading') %}
+  {{ share_bar(ph.kinds, 'By kind'|tr(locale)) }}<div class="rv-btns">{{ btn('Set targets'|tr(locale), '/investments/targets', icon_name='pen') }}</div>
+{% endcall %}{% endif %}
+{% call sheet_of('What you gained'|tr(locale), 'g' if ph.gained >= 0 else 'p', 2, ph.gained|money(True), 'since you bought'|tr(locale), id='gained-heading') %}
+  {% if ph.line %}{{ line_chart(ph.line, ph.line.start|month_name(locale), period.end_text|day(locale) if past else 'Today'|tr(locale), 'What you had gained, end of each month'|tr(locale)) }}{% endif %}
+  {% if not result_gap %}{% set face %}<span>{{ ('What changed this month?' if period.key == 'month' and not past else 'What changed?')|tr(locale) }}</span>{% if explain.total %}<span class="rv-v"><bdi class="fig">{{ explain.total|money(True) }}</bdi></span>{% endif %}<i class="rv-go" aria-hidden="true">{{ chev() }}</i>{% endset %}
+  {% call sheet('What changed'|tr(locale), face, 'rv-other') %}{% include "phone/investments/_explain.html" %}{% endcall %}{% endif %}
+{% endcall %}
+{% call sheet_of('What you hold'|tr(locale), 'b', 2, note=('1 holding' if ph.count == 1 else '{n} holdings')|tr(locale, n=ph.count), href=ph.all_link, id='holdings-heading') %}
+  {% if ph.mix %}{{ share_bar(ph.kinds, 'By kind'|tr(locale)) }}{% endif %}
+  {% for r in ph.rows %}{{ holding(r) }}{% endfor %}
+  {% if ph.more %}{{ other('{n} more'|tr(locale, n=ph.more|length), ph.all_link, ph.more_total|money) }}{% endif %}
+  <div class="rv-btns">{{ btn('Add investment'|tr(locale), '/investments/add', icon_name='plus', popup=True) }}</div>
+{% endcall %}
+{% if ph.brokers and not past %}{% set one = ph.brokers|length == 1 %}{% call sheet_of(ph.brokers[0].name if one else 'At your brokers'|tr(locale), 'b', 3, ph.brokers_total|money, 'with the cash in it'|tr(locale) if one else 'with the cash in them'|tr(locale), '/accounts/' ~ ph.brokers[0].id if one else '', id='brokers-heading') %}
+  {% for b in ph.brokers[:3] %}{{ row(b.name, '{amt} in cash'|tr(locale, amt=b.cash|money) if b.cash else 'No cash in it'|tr(locale), value=b.value|money, href='/accounts/' ~ b.id, lead=inst_tile(b.institution, kind='BROKERAGE'), last=loop.last) }}{% endfor %}
+{% endcall %}{% endif %}
+</div>
 {% endif %}
 {% endblock %}

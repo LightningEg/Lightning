@@ -141,4 +141,7 @@ def present(request, c, context: dict) -> dict:
     day = today()
     payments = context["next_payments"]
     late = [p for p in payments if p.days_late(day) and not p.item.is_income]
-    return {"cash": _phone_cash(c, context["forecast"], payments, late, c.position.at(day), day)}
+    position = c.position.at(day)
+    from lightning.ui.phone.screens import plan
+    return {"cash": _phone_cash(c, context["forecast"], payments, late, position, day),
+            "v2": plan.build(c, day, context["forecast"], position) if context.get("has_accounts") else None}

@@ -585,5 +585,7 @@ def allocation_plan(values: dict[str, Decimal], targets: dict[str, Decimal], cla
                      "difference": None if target is None else target - current,
                      "adjust": _adjust_alone(value, total, target)})
     required = sum(targets.values(), ZERO)
-    return {"rows": rows, "total": total, "required": required, "complete": required == 100,
+    # On target (V2, 2026-12-23): the part of what you hold that sits where the targets want it, in percent.
+    on = sum((min(r["current"], r["target"] or ZERO) for r in rows), ZERO) if required and total else None
+    return {"rows": rows, "total": total, "required": required, "complete": required == 100, "on_target": on,
             "unset": [n for n in classes if n not in targets and not values.get(n)]}

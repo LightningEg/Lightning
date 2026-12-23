@@ -1,0 +1,128 @@
+{# V2's parts (river.css, owner's mockup 2026-12-23): the answer on a sky, then sheets of colour with rows. A page gives the
+   words and the services' figures; nothing here works one out. Import with context (tr, locale, money).
+   Kinds: g yours, b held or ahead, p out or owed, n a record. Strength: 1 first, 2, 3 a record. #}
+{% set RV_ICONS = {
+  'plus': 'M12 5v14M5 12h14', 'chev': 'm9 5 7 7-7 7', 'back': 'm15 5-7 7 7 7', 'out': 'M12 5v14M6 13l6 6 6-6', 'in': 'M12 19V5M6 11l6-6 6 6',
+  'swap': 'M4 8h15l-4-4M20 16H5l4 4', 'bill': 'M6 2h12v20l-3-2-3 2-3-2-3 2zM9 8h6M9 13h6', 'people': 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3 2.5-5 6-5s6 2 6 5M17 5a3 3 0 0 1 0 6M18 15c2 .4 3 2 3 5',
+  'cert': 'M4 4h16v12H4zM8 8h8M8 12h4M15 16v5l2-1.5 2 1.5v-5', 'gold': 'M3 18l2-6h5l2 6zM12 18l2-6h5l2 6zM8 11l2-6h5l2 6z', 'up': 'm3 17 6-6 4 4 8-9M15 6h6v6', 'cloud': 'M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 10.5 3.8 3.8 0 0 1 17.5 18z',
+  'house': 'm3 11 9-7 9 7M5 10v10h14V10M10 20v-6h4v6', 'money': 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 9h18M16 14h3', 'list': 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
+  'plan': 'M4 5h16v15H4zM4 10h16M8 3v4M16 3v4', 'jar': 'M9 3h6M10 3c0 3-5 5-5 10 0 4 3 8 5 8h4c2 0 5-4 5-8 0-5-5-7-5-10', 'globe': 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18', 'moon': 'M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z',
+  'pen': 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4', 'check': 'm5 12 5 5 9-10', 'warn': 'M12 8v4M12 16h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0', 'sort': 'm3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8', 'sms': 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2zM8 9h8M8 13h5',
+  'health': 'M3 12h4l2-6 4 13 3-9 1 2h4', 'bars': 'M6 20v-8M12 20V4M18 20v-5', 'tag': 'M3 3h8l10 10-8 8L3 11zM7.5 7.5h.01', 'doc': 'M14 2H6v20h12V6zM14 2v4h4M9 12h6M9 16h6', 'save': 'M4 12a8 8 0 1 0 2.5-5.8L4 8M4 3v5h5M12 8v4l3 2', 'dot': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12h.01M12 12h.01M16 12h.01',
+  'bank': 'M3 21h18M5 21V10M10 21V10M14 21V10M19 21V10M2 10l10-6 10 6z', 'gear': 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M14 4v4M8 10v4M16 16v4' } %}
+{% macro ic(name, cls='') -%}<svg class="rv-ic {{ cls }}" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ RV_ICONS.get(name, name) }}"/></svg>{%- endmacro %}
+{% macro chev() -%}{{ ic('chev', 'rv-chev') }}{%- endmacro %}
+{% macro icon(name, kind='') -%}<span class="rv-i{{ ' rv-' ~ kind if kind }}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="{{ RV_ICONS.get(name, name) }}"/></svg></span>{%- endmacro %}
+{% macro solid(name, colour) -%}<span class="rv-i is-solid" style="--c:{{ colour }}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="{{ RV_ICONS.get(name, name) }}"/></svg></span>{%- endmacro %}
+
+{# The answer. A figure is as large as its own width allows: --em is its width in ems, --unit the letters beside it. #}
+{% macro hero(text, unit='', key='', label_id='') -%}
+{%- set plain = text|replace('\u2066', '')|replace('\u2069', '') -%}
+{%- set thin = plain|select('in', ',.')|list|length -%}
+<p class="rv-hero" style="--em:{{ '%.2f'|format((plain|length - thin) * 0.6 + thin * 0.26) }};--unit:{{ unit|length + (1 if unit else 0) }}"><b{% if key %} data-fig="{{ key }}"{% endif %}><bdi class="fig">{{ text }}</bdi></b>{% if unit %}<small>{{ unit }}</small>{% endif %}</p>
+{%- endmacro %}
+{% macro pill(label, href, main=False, icon_name='', popup=False) -%}
+<a class="rv-pill{{ ' is-main' if main }}" href="{{ href }}"{% if popup %} data-popup-open{% endif %}>{% if icon_name %}{{ ic(icon_name) }}{% endif %}<span>{{ label }}</span>{% if main and not icon_name %}{{ chev() }}{% endif %}</a>
+{%- endmacro %}
+
+{# A sheet: its title and figure in its colour, then what the caller draws. #}
+{% set RV_BANKS = [('M0 62C60 34 128 80 206 54S326 4 390 24V130H0z', 'M0 92C76 66 150 104 236 80S340 42 390 56V130H0z'), ('M0 30C54 12 110 58 190 58S330 26 390 60V130H0z', 'M0 66C70 48 142 92 220 88S342 66 390 92V130H0z'), ('M0 52C80 74 120 22 200 34S330 74 390 40V130H0z', 'M0 86C84 102 146 60 226 70S346 100 390 74V130H0z')] %}
+{% macro sheet_of(title, kind='g', strength=2, figure=none, note='', href='', tone='', key='', id='', popup=False, help='', extra='') -%}
+{%- set hid = id or 'rv-' ~ (title|lower|replace(' ', '-')|replace("'", '')|replace('’', '')) -%}
+<section class="rv-s rv-{{ kind }} rv-{{ strength }}" aria-labelledby="{{ hid }}">
+{% set bank = RV_BANKS[title|length % 3] %}<svg class="rv-art" viewBox="0 0 390 130" preserveAspectRatio="none" aria-hidden="true"><path d="{{ bank[0] }}"/><path d="{{ bank[1] }}"/></svg>
+<header class="rv-h">{% if href %}<a class="rv-h-text" href="{{ href }}"{% if popup %} data-popup-open{% endif %}><h2 id="{{ hid }}">{{ title }}{{ chev() }}</h2>{% if note %}<small>{{ note }}</small>{% endif %}</a>{% else %}<div class="rv-h-text"><h2 id="{{ hid }}">{{ title }}{{ help }}</h2>{% if note %}<small>{{ note }}</small>{% endif %}</div>{% endif %}
+{% if figure is not none %}<span class="rv-fig{{ ' is-' ~ tone if tone }}{{ ' is-long' if figure|replace('\u2066', '')|replace('\u2069', '')|length > 9 }}"{% if key %} data-fig="{{ key }}"{% endif %}><bdi class="fig">{{ figure }}</bdi></span>{% endif %}{{ extra }}</header>
+{{ caller() }}
+</section>
+{%- endmacro %}
+
+{# A row: icon, name, note; then a figure (value, sub) or one button. `bar` is a share in percent, `tick` a mark on it. #}
+{% macro row(name, note='', value=none, sub='', href='', lead='', bar=none, tick=none, over=False, tone='', sub_tone='', button='', main=False, popup=False, last=False, colour='', words=False, note_bad=False, raw=False) -%}
+{%- set tag = 'a' if href else 'div' -%}
+<{{ tag }} class="rv-row{{ ' has-bar' if bar is not none }}{{ ' is-over' if over }}{{ ' is-last' if last }}"{% if href %} href="{{ href }}"{% if popup %} data-popup-open{% endif %}{% endif %}{% if bar is not none %} style="--w:{{ '%.1f'|format([[bar|float, 0]|max, 100]|min) }}%{% if colour %};--bar:{{ colour }}{% endif %}{% if tick is not none %};--at:{{ '%.1f'|format([[tick|float, 0]|max, 100]|min) }}%{% endif %}"{% endif %}>
+{%- if tick is not none %}<i class="rv-tick" aria-hidden="true"></i>{% endif %}{{ lead }}<span class="rv-t"><b>{% if raw %}{{ name }}{% else %}<bdi>{{ name }}</bdi>{% endif %}</b>{% if note %}<small{% if note_bad %} class="is-bad"{% endif %}>{{ note }}</small>{% endif %}</span>
+{%- if button %}<span class="rv-btn is-small{{ ' is-main' if main }}">{{ button }}</span>{% elif value is not none %}<span class="rv-v{{ ' is-' ~ tone if tone }}{{ ' is-words' if words }}">{% if words %}{{ value }}{% else %}<bdi class="fig">{{ value }}</bdi>{% endif %}{% if sub %}<small{% if sub_tone %} class="is-{{ sub_tone }}"{% endif %}>{{ sub }}</small>{% endif %}</span>{% endif -%}
+</{{ tag }}>
+{%- endmacro %}
+{# What did not fit in three, or the page behind the sheet. #}
+{% macro other(label, href, value=none, popup=False) -%}
+<a class="rv-other" href="{{ href }}"{% if popup %} data-popup-open{% endif %}><span>{{ label }}</span>{% if value is not none %}<span class="rv-v"><bdi class="fig">{{ value }}</bdi></span>{% endif %}<i class="rv-go" aria-hidden="true">{{ chev() }}</i></a>
+{%- endmacro %}
+{% macro btn(label, href, main=False, icon_name='', popup=False, small=False) -%}
+<a class="rv-btn{{ ' is-main' if main }}{{ ' is-small' if small }}" href="{{ href }}"{% if popup %} data-popup-open{% endif %}>{% if icon_name %}{{ ic(icon_name) }}{% endif %}<span>{{ label }}</span></a>
+{%- endmacro %}
+{% macro nothing(text, icon_name='check') -%}<div class="rv-empty">{{ icon(icon_name) }}<p>{{ text }}</p></div>{%- endmacro %}
+{# When a bill is due, in words. #}
+{% macro due_words(days, late) -%}{% if late %}{{ ('1 day late' if late == 1 else '{n} days late')|tr(locale, n=late) }}{% elif days == 0 %}{{ 'Due today'|tr(locale) }}{% elif days == 1 %}{{ 'Due tomorrow'|tr(locale) }}{% else %}{{ 'Due in {n} days'|tr(locale, n=days) }}{% endif %}{%- endmacro %}
+{# One thing waiting (workflows/todo.TodoRow): what, when, one button. #}
+{% macro todo_row(r, back, main=False, last=False) -%}
+{%- set link, mark, frag = r.href.partition('#') -%}
+{%- set href = link ~ ('&' if '?' in link else '?') ~ 'return_to=' ~ back|urlencode ~ mark ~ frag if back and 'return_to=' not in link and 'back=' not in link and not r.popup else r.href -%}
+{%- set look = {'bill': ('bill', 'p'), 'payday': ('in', 'g'), 'catch_up': ('save', 'b'), 'sort': ('sort', 'b'), 'duplicate': ('swap', 'p'), 'prices': ('up', 'b'), 'check': ('warn', 'p')}.get(r.kind, ('list', 'g')) -%}
+{%- if r.kind == 'bill' -%}{{ row(r.subject, due_words(r.days, r.late), href=href, popup=r.popup, lead=icon(*look), button=(r.action|tr(locale)) ~ ' ' ~ (r.amount|money), main=main, note_bad=r.late > 0, last=last) }}
+{%- elif r.kind == 'catch_up' -%}{{ row(('{n} days not recorded'|tr(locale, n=r.days)) if r.days is not none and r.days >= 3 else ('1 bill long overdue' if r.count == 1 else '{n} bills long overdue')|tr(locale, n=r.count), href=href, lead=icon(*look), button=r.action|tr(locale), main=main, last=last) }}
+{%- else -%}{{ row(r.subject|tr(locale, currency=r.currency), ((r.amount|money) ~ (', ' if r.when else '') if r.amount is not none else '') ~ (r.when|tr(locale, n=r.count, sa=r.since) if r.when else ''), href=href, popup=r.popup, lead=icon(*look), button=r.action|tr(locale), main=main, last=last) }}{%- endif -%}
+{%- endmacro %}
+{# One payment to come (phone/screens/ahead.AheadRow). `pay` puts its button on the row. #}
+{% macro ahead_row(r, pay=False, last=False, back='') -%}
+{{ row(r.name, (r.date|day(locale)) ~ (', ' ~ due_words(r.days, r.late)|lower if r.late or r.days <= 7), value=none if pay else r.amount|money, href=r.href, popup=r.popup, lead=icon('people' if r.circle else category_mark(r.category_id) or 'bill', 'p'), button=('Pay {amt}'|tr(locale, amt=r.amount|money)) if pay else '', main=pay, note_bad=r.late > 0, last=last) }}
+{%- endmacro %}
+{# The everyday money line (lightning/ui/river.burn). #}
+{% macro burn_chart(b, per_day='', payday=False) -%}
+<div class="rv-c" style="--ch:136px" role="img" aria-label="{{ 'What is left of everyday money, day by day'|tr(locale) }}">
+<div class="rv-plot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="rv-burn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--e1)" stop-opacity=".55"/><stop offset="1" stop-color="var(--e2)" stop-opacity=".12"/></linearGradient></defs>
+<path d="{{ b.area }}" fill="url(#rv-burn)"/><path class="rv-line is-soft" d="{{ b.pace }}"/><path class="rv-base" d="M0 100H100"/><path class="rv-line is-dots" d="{{ b.ahead }}"/><path class="rv-line" d="{{ b.line }}"/></svg>
+<i class="rv-dot" style="--x:{{ b.x }}%;--y:{{ b.y }}%"></i><i class="rv-dot is-small" style="--x:100%;--y:100%"></i>
+{% if not b.near_end and per_day %}<span class="rv-at is-end" style="--x:100%;--y:62%">{{ per_day }}</span>{% endif %}
+<span class="rv-at is-kind" style="--x:{{ '46' if b.near_end else '58' if b.near_start else '34' }}%;--y:{{ '6' if not b.near_start else '18' }}%">{{ ('Usual pace' if b.usual else 'Even pace')|tr(locale) }}</span></div>
+<div class="rv-axis">{% if not b.near_start %}<span class="is-start">{{ b.start|day(locale) }}</span>{% endif %}<b{% if b.near_start %} class="is-start"{% elif b.near_end %} class="is-end"{% endif %} style="--x:{{ b.x }}%">{{ 'Today'|tr(locale) }}</b>{% if not b.near_end %}<span class="is-end">{{ 'Payday'|tr(locale) if payday else b.end|day(locale) }}</span>{% endif %}</div></div>
+{%- endmacro %}
+{# One category's limit (phone/screens/budget.CategoryRow): what is left, or how far over; the mark is today's place in the month. #}
+{% macro limit_row(r, month, back='', pace=none, last=False) -%}
+{%- set over = r.left < 0 -%}
+{{ row(r.name, '{spent} of {limit}'|tr(locale, spent=r.spent|money, limit=r.limit|money), value=r.left|abs|money, sub=('over' if over else 'left')|tr(locale), sub_tone='bad' if over else '', tone='bad' if over else '', over=over, bar=r.share, tick=pace if not over else none, lead=icon(category_mark(r.category_id), 'p' if over else 'g'), href='/budget/category/' ~ r.category_id ~ '/sheet?month=' ~ month ~ ('&return_to=' ~ back|urlencode if back else ''), popup=True, last=last) }}
+{%- endmacro %}
+{# This month's running spending against another's. #}
+{% macro against_chart(lines, v, month, usual) -%}
+{%- set now = lines.now -%}{%- set gone = now and now.x|float > 70 -%}
+<div class="rv-c" style="--ch:150px" role="img" aria-label="{{ 'What was spent by each day of the month'|tr(locale) }}"><div class="rv-plot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="rv-ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--e1)" stop-opacity=".6"/><stop offset="1" stop-color="var(--e2)" stop-opacity=".12"/></linearGradient></defs>
+<path class="rv-base" d="M0 100H100"/>{% if now %}<path d="{{ now.area }}" fill="url(#rv-ag)"/>{% endif %}<path class="rv-line is-soft" d="{{ lines.then.line }}"/>{% if now %}<path class="rv-line" d="{{ now.line }}"/>{% endif %}</svg>{% if now %}<i class="rv-dot" style="--x:{{ now.x }}%;--y:{{ now.y }}%"></i>{% endif %}
+<span class="rv-at is-end is-soft" style="--x:100%;--y:-3%">{{ 'Your usual'|tr(locale) if usual else v.month|month_name(locale) }}</span></div>
+<div class="rv-axis"><span class="is-start">1</span>{% if now and v.partial and not gone %}<b{% if now.x|float < 10 %} style="--x:10%"{% else %} style="--x:{{ now.x }}%"{% endif %}>{{ 'Today'|tr(locale) }}</b>{% endif %}<span class="is-end">{{ v.then|length }}</span></div></div>
+{%- endmacro %}
+{# What came in, as ribbons to what became of it (lightning/ui/river.flow). #}
+{% macro flow_chart(parts) -%}
+{%- set tones = ['var(--rv-t1a)', 'var(--rv-t2)', 'var(--rv-t3)', 'var(--rv-t4)', 'var(--rv-t4)'] -%}{%- set ns = namespace(i=0) -%}
+<div class="rv-flow" style="--ch:{{ [parts|length * 46, 150]|max }}px"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+{% for p in parts %}{% if p.kept %}{% set c = 'var(--rv-kept)' %}{% else %}{% set c = tones[[ns.i, 4]|min] %}{% set ns.i = ns.i + 1 %}{% endif %}<path d="{{ p.d }}" style="fill:{{ c }}" opacity=".42"/><rect x="46" y="{{ p.y }}" width="4" height="{{ p.h }}" style="fill:{{ c }}"/>{% endfor %}<rect x="0" y="0" width="2.4" height="100" style="fill:var(--rv-nile)"/></svg>
+<ul>{% for p in parts %}<li style="--y:{{ p.mid }}%"><span><bdi>{{ p.name|tr(locale) if p.kept or p.name == 'Other' else p.name }}</bdi></span><b class="fig{{ ' is-good' if p.kept }}">{{ p.value|money }}</b></li>{% endfor %}</ul></div>
+{%- endmacro %}
+{# The next month of payments on the river: a circle each, by size, on its day (lightning/ui/river.bubbles). #}
+{% macro bubbles_chart(dots, until, flag=none) -%}
+<div class="rv-c rv-river" style="--ch:176px"><div class="rv-plot"><svg viewBox="0 0 342 176" preserveAspectRatio="none" aria-hidden="true"><path class="rv-water" d="M0 88q9-7 18 0t18 0 18 0 18 0 18 0 18 0 18 0 18 0 18 0 18 0 18 0 18 0 18 0 18 0 18 0 18 0 18 0 18 0 18 0"/></svg>
+{% if flag is not none %}<span class="rv-flag{{ ' is-near' if flag < 30 }}" style="--x:{{ '%.1f'|format(flag) }}%"><b>{{ 'Payday'|tr(locale) }}</b></span>{% endif %}
+{% for d in dots %}{% set r = d.row %}<a class="rv-bubble{{ ' is-first' if d.first }}" style="--x:{{ d.x }}%;--y:{{ d.y }}%;--z:{{ d.z }}px" href="{{ r.href }}"{% if r.popup %} data-popup-open{% endif %} aria-label="{{ r.name }}, {{ r.amount|money }}, {{ r.date|day(locale) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ RV_ICONS['people'] if r.circle else category_mark(r.category_id) or RV_ICONS['bill'] }}"/></svg>{% if d.named %}<span class="fig">{{ r.amount|money }}</span>{% endif %}</a>{% endfor %}</div>
+<div class="rv-axis"><b class="is-start">{{ 'Today'|tr(locale) }}</b><span class="is-end">{{ until|day(locale) }}</span></div></div>
+{%- endmacro %}
+{# Cash from today on (lightning/ui/river.balance). #}
+{% macro cash_chart(b, height=150) -%}
+<div class="rv-c rv-cash" style="--ch:{{ height }}px" role="img" aria-label="{{ 'Cash from today to {sa}'|tr(locale, sa=b.end_date|day(locale)) }}"><div class="rv-plot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="rv-cash" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--e1)" stop-opacity=".6"/><stop offset="1" stop-color="var(--e2)" stop-opacity=".15"/></linearGradient></defs><path d="{{ b.area }}" fill="url(#rv-cash)"/><path class="rv-base" d="M0 {{ b.zero or 100 }}H100"/><path class="rv-line" d="{{ b.line }}"/></svg>
+{% for x in b.incomes %}<i class="rv-in" style="--x:{{ x }}%" aria-hidden="true"></i>{% if loop.first %}<span class="rv-at is-in{{ ' is-start' if x|float < 20 else ' is-end' if x|float > 80 }}" style="--x:{{ x }}%;--y:-7%">{{ 'Payday'|tr(locale) }}</span>{% endif %}{% endfor %}
+<i class="rv-dot" style="--x:{{ b.low_x }}%;--y:{{ b.low_y }}%"></i><span class="rv-at rv-tag is-{{ b.low_side }}" style="--x:{{ '0' if b.low_side == 'start' else '100' if b.low_side == 'end' else b.low_x }}%;--y:calc({{ b.low_y }}% + {{ '-30px' if b.low_y|float > 78 else '28px' }})">{{ '{amt} at its lowest'|tr(locale, amt=b.low|money) }}</span></div>
+<div class="rv-axis"><b class="is-start">{{ 'Today'|tr(locale) }}</b><span class="is-end">{{ b.end_date|day(locale) }}</span></div></div>
+{%- endmacro %}
+{# Two rings: what there is (wide) and what is wanted (thin), the same colours in the same order (lightning/ui/river.ring). #}
+{% macro rings(now, aim, middle, above='', below='', label='') -%}
+<div class="rv-ring" role="img" aria-label="{{ label }}"><svg viewBox="0 0 116 116" aria-hidden="true">{% for a in now %}<circle class="is-out" cx="58" cy="58" r="49" pathLength="100" stroke-dasharray="{{ a.dash }}" stroke-dashoffset="{{ a.offset }}" style="--c:{{ a.colour }}"/>{% endfor %}{% for a in aim %}<circle class="is-in is-aim" cx="58" cy="58" r="36.5" pathLength="100" stroke-dasharray="{{ a.dash }}" stroke-dashoffset="{{ a.offset }}" style="--c:{{ a.colour }}"/>{% endfor %}</svg><p>{% if above %}<span>{{ above }}</span>{% endif %}<b class="fig">{{ middle }}</b>{% if below %}<span>{{ below }}</span>{% endif %}</p></div>
+{%- endmacro %}
+{# One whole as a bar of its parts, biggest first, with their names under it. #}
+{% macro share_bar(rows, label='') -%}
+<div class="rv-parts" role="img" aria-label="{{ label }}">{% for r in rows %}<i style="--w:{{ '%.1f'|format(r.share) }}%;--c:{{ r.colour }}"></i>{% endfor %}</div>
+<ul class="rv-names">{% for r in rows[:4] %}<li><i style="--c:{{ r.colour }}" aria-hidden="true"></i>{{ r.name|tr(locale) }} {{ '%.0f'|format(r.share) }}%</li>{% endfor %}{% if rows|length > 4 %}<li>{{ 'Other'|tr(locale) }}</li>{% endif %}</ul>
+{%- endmacro %}
+{# One line over months (lightning/ui/river.trend), its last point marked. #}
+{% macro line_chart(t, start, end, label='', height=140) -%}
+<div class="rv-c" style="--ch:{{ height }}px" role="img" aria-label="{{ label }}"><div class="rv-plot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="rv-tr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--e1)" stop-opacity=".6"/><stop offset="1" stop-color="var(--e2)" stop-opacity=".1"/></linearGradient></defs><path d="{{ t.area }}" fill="url(#rv-tr)"/><path class="rv-base" d="M0 100H100"/><path class="rv-line" d="{{ t.line }}"/></svg>{% if t.dots|length <= 13 %}{% for x, y in t.dots[:-1] %}<i class="rv-dot is-small" style="--x:{{ x }}%;--y:{{ y }}%"></i>{% endfor %}{% endif %}<i class="rv-dot" style="--x:{{ t.x }}%;--y:{{ t.y }}%"></i></div>
+<div class="rv-axis"><span class="is-start">{{ start }}</span><b class="is-end">{{ end }}</b></div></div>
+{%- endmacro %}

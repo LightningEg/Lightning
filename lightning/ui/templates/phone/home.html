@@ -1,120 +1,69 @@
-{# Home (guideline C11 v2.0, IV-11M3; owner mockup 2026-11-14): always today. A greeting; In your accounts (the cash in
-   bank and wallet accounts with their shares); the Safe to spend card (its working in a sheet, a ring of everyday money
-   spent, Left in budget and Bills before payday); four quick actions; To do (three rows, one verb each; All); Latest
-   five. The first day shows the three steps to the number instead. The state (C13) changes the verdict and To do. #}
+{# Home (V2, owner's mockup 2026-12-23): "Am I OK today, and what do I do next?". The answer is Everyday money a day on the
+   river at noon, under a greeting; its pills open Safe to spend's working (Cash and banks, Free cash, Safe to spend, one
+   sum down the sheet) and Can I afford it. Then the sheets: Waiting for you (To do, three and the rest), Until payday (the
+   everyday line against the usual pace), Coming up (the next two; Plan has them all), Latest. The state (C13) changes the
+   answer: the first day's steps, payday, over what is safe. #}
 {% extends "base.html" %}
 {% from "phone/partials/working.html" import working_rows with context %}
 {% from "phone/partials/sheet.html" import sheet with context %}
 {% from "phone/partials/txn.html" import txn_list with context %}
-{% from "phone/partials/todo.html" import todo_rows with context %}
 {% from "phone/partials/tip.html" import tip with context %}
-{% from "phone/partials/fit.html" import fit_figure %}
+{% from "partials/river.html" import hero, pill, sheet_of, row, other, todo_row, ahead_row, burn_chart, nothing, ic, chev, icon, btn with context %}
+{% from "partials/river_scenes.html" import river_scene %}
 {% block title %}Home{% endblock %}
+{% block sky %}home{% endblock %}
 {% block heading %}<h1>{{ 'Home'|tr(locale) }}</h1>{% endblock %}
-{% macro ring(pct, big, small, bad=False) -%}
-<span class="phone-ring{{ ' is-bad' if bad }}" role="img" aria-label="{{ big }} {{ small }}"><svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="35"/><circle class="is-fill" cx="42" cy="42" r="35" pathLength="100" stroke-dasharray="{{ '%.1f'|format(pct) }} 100"/></svg><span><b>{{ big }}</b><small>{{ small }}</small></span></span>
-{%- endmacro %}
 {% block content %}
 {% from "partials/macros.html" import inst_tile, expected_block, no_job_block with context %}
 {% set s = screen %}
-{# The welcome (owner, 2026-12-04, r58 P0): a card that is a scene of the Nile at the hour you open it (sunrise, noon,
-   dusk, night: palms, the pyramids, a felucca), drawn only in the worn theme's own tints, the felucca drifting along the river (owner, 2026-12-04; still under reduced motion); the greeting, then the name you
-   chose in Settings (else the profile's own name) in the brand gradient, Home's one brand moment; then today and payday.
-   Warm, never a figure, never grey. #}
-{% set part = 'morning' if s.greeting == 'Good morning' else 'afternoon' if s.greeting == 'Good afternoon' else 'evening' %}
-<header class="phone-welcome is-{{ part }}">
-  {% from "partials/welcome_scene.html" import welcome_scene %}{{ welcome_scene(part) }}
-  <div class="phone-welcome-text">
-    <p class="phone-welcome-hi">{{ ('Welcome' if s.state == 'first_run' else s.greeting)|tr(locale) }}</p>
-    {% if s.name %}<p class="phone-welcome-name"><bdi>{{ s.name }}</bdi></p>{% endif %}
-    <p class="phone-welcome-day">{{ s.today|weekday(locale) }}{% if s.days_to_payday is not none and s.state != 'first_run' %} · {% if s.days_to_payday <= 0 %}{{ 'Payday today'|tr(locale) }}{% elif s.days_to_payday == 1 %}{{ 'Payday tomorrow'|tr(locale) }}{% else %}{{ 'Payday in {n} days'|tr(locale, n=s.days_to_payday) }}{% endif %}{% endif %}</p>
-    {% if not s.name %}<a class="phone-welcome-ask" href="/settings#your-name">{{ 'Add your name'|tr(locale) }}</a>{% endif %}
-  </div>
-</header>
-{% if s.state == 'first_run' %}
+{% set first = s.state == 'first_run' %}{% set over = not first and s.safe < 0 %}{% set daily = not first and not over and s.per_day is not none %}
 {% set done = s.steps|selectattr(1)|list|length %}{% set count = s.steps|length %}
-<section class="phone-hero phone-first-hero" aria-labelledby="home-hero">
-  <div class="phone-hero-top"><div><div id="home-hero" class="phone-hero-label" role="heading" aria-level="2">{{ fig.safe_to_spend.label }} <span aria-hidden="true">{{ chevron() }}</span></div>
-    <div class="phone-lead">{{ ('1 step away' if count - done == 1 else '{n} steps away')|tr(locale, n=count - done) }}</div></div>{# not money: steps #}
-    {{ ring(done / count * 100, '%d/%d'|format(done, count), 'done'|tr(locale)) }}</div>
-  <p class="phone-hero-line">{{ 'About a minute, then this is your number.'|tr(locale) }}</p>
-</section>
-<section class="phone-section is-green" aria-labelledby="first-heading">
-  <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><span class="phone-head-text"><h2 id="first-heading">{{ 'Get your number'|tr(locale) }}</h2><small>{{ ('Three steps, about a minute' if count == 3 else 'Two steps, about a minute' if count == 2 else '{n} steps, about a minute')|tr(locale, n=count) }}</small></span></header>
-  <div class="phone-rows">
+{% macro hello() %}<p class="rv-hello"><b>{{ ('Welcome' if first else s.greeting)|tr(locale) }}{% if s.name %}{{ '،' if locale == 'ar' else ',' }} <bdi>{{ s.name }}</bdi>{% endif %}</b><span>{{ s.today|weekday(locale) }}{% if s.days_to_payday is not none and not first %}{{ '،' if locale == 'ar' else ',' }} {% if s.days_to_payday <= 0 %}{{ 'payday today'|tr(locale) }}{% elif s.days_to_payday == 1 %}{{ 'payday tomorrow'|tr(locale) }}{% else %}{{ 'payday in {n} days'|tr(locale, n=s.days_to_payday) }}{% endif %}{% endif %}</span></p>{% endmacro %}
+{# How Safe to spend adds up: one sum from the money in the accounts down to the answer (the ladder, owner 2026-11-25). #}
+{% macro how(label, cls) %}{% set face %}<span>{{ label }}</span>{{ chev() }}{% endset %}{% call sheet(fig.safe_to_spend.label, face, cls) %}
+  <details class="rv-fold"><summary class="rv-row"><span class="rv-t">{{ 'Cash and banks'|tr(locale) }}<small>{{ ('Across 1 account' if s.accounts_count == 1 else 'Across {n} accounts')|tr(locale, n=s.accounts_count) }}</small></span><b class="rv-v" data-fig="cash_in_accounts"><bdi class="fig">{{ s.accounts_total|money }}</bdi></b>{{ chev() }}</summary>
+    <div class="phone-hero-rows">{% for a in s.accounts %}{% set held = a.held is defined and a.held > 0 %}<div class="phone-acct{{ ' has-tip' if held }}"><span class="phone-acct-tile">{% if a.type %}{{ inst_tile(a.institution, kind=a.type) }}{% elif a.id %}<span class="inst-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6 4 4 6-7M14 8h6v6"/></svg></span>{% else %}<span class="inst-tile">···</span>{% endif %}</span><span class="phone-acct-text"><b><a href="{{ a.href }}">{{ a.name|tr(locale) if a.name == 'Other' else a.name }}</a>{% if held %} {{ tip(('{whole} is in the bank. {held} of it is held for others, so {own} is yours.' if a.type == 'BANK' else '{whole} is in this account. {held} of it is held for others, so {own} is yours.')|tr(locale, whole=a.in_account|money, held=a.held|money, own=a.balance|money)) }}{% endif %}</b><small>{{ a.kind|tr(locale, n=a.get('count', 0)) }}</small></span><b class="fig">{{ a.balance|money }}</b></div>{% endfor %}</div></details>
+  {% if s.free_working %}{{ working_rows(s.free_working) }}{{ working_rows(s.working, title='Then what is promised') }}{% else %}{{ working_rows(s.working) }}{% endif %}{{ expected_block(s.expected, base) }}{{ no_job_block(s.no_job, base) }}{% endcall %}{% endmacro %}
+<header class="rv-head">
+  <div class="rv-deep">{{ hello() }}<div class="rv-top"><p class="rv-label" id="home-hero" role="heading" aria-level="2">{{ 'You are almost set'|tr(locale) if first else 'Over your safe money'|tr(locale) if over else 'Everyday money'|tr(locale) if daily else fig.safe_to_spend.label }}</p></div></div>
+  <div class="rv-fall">
+  {% if first %}{{ hero(done|string, 'of {n} steps done'|tr(locale, n=count)) }}{% if not s.name %}<p class="rv-pills">{{ pill('Add your name'|tr(locale), '/settings#your-name') }}</p>{% endif %}
+  {% elif over %}{{ hero((-s.safe)|money, base, 'safe_to_spend') }}<p class="rv-say">{{ 'More is promised than your free cash holds.'|tr(locale) }}</p><div class="rv-pills">{{ how('How it adds up'|tr(locale), 'rv-pill is-main') }}</div>
+  {% elif daily %}{{ hero(s.per_day|money, '{currency} a day'|tr(locale, currency=base)) }}{% if not s.per_day_to_payday %}<p class="rv-say">{{ 'for the next {n} days'|tr(locale, n=s.per_day_days) }}</p>{% endif %}<div class="rv-pills">{{ how('{amt} safe to spend'|tr(locale, amt=s.safe|money), 'rv-pill is-main') }}{{ pill('Can I afford it?'|tr(locale), '/plan/scenarios?what=purchase&return_to=%2Fhome') }}</div>
+  {% else %}{{ hero(s.safe|money, base, 'safe_to_spend') }}<p class="rv-say">{% if s.until %}{{ 'until {sa}'|tr(locale, sa=s.until)|keep_dates }}{% else %}{{ 'after what is promised over the next 3 months'|tr(locale) }}{% endif %}</p><div class="rv-pills">{{ how('How it adds up'|tr(locale), 'rv-pill is-main') }}{{ pill('Can I afford it?'|tr(locale), '/plan/scenarios?what=purchase&return_to=%2Fhome') }}</div>{% endif %}
+  <div class="rv-ground">{{ river_scene('nile') }}</div></div>
+</header>
+<div class="rv-stack">
+{% if first %}
+{% call sheet_of('Start here'|tr(locale), 'g', 1, id='first-heading') %}
   {% set ns = namespace(next=true) %}
   {% for key, ok in s.steps %}
     {% set href = {'account': '/accounts/new', 'payday': '/plan/items/new?kind=INCOME', 'bills': '/plan/items/new?kind=BILL'}.get(key, '/accounts/add-transaction') %}
     {% set title = {'account': 'Your salary account', 'payday': 'Your payday', 'bills': 'Your regular bills'}.get(key, 'Your first payment') %}
     {% set note = {'account': 'Where your salary lands', 'payday': 'The day it arrives', 'bills': 'Rent, internet, phone: what comes every month'}.get(key, 'The last thing you paid for') %}
-    <a class="phone-row phone-step{{ ' is-done' if ok }}" href="{{ href }}" data-popup-open><span class="phone-step-n" aria-hidden="true">{% if ok %}<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>{% else %}{{ loop.index }}{% endif %}</span><span><b>{{ title|tr(locale) }}</b><small>{{ note|tr(locale) }}</small></span>
-      {% if not ok and ns.next %}<b class="phone-pill is-strong">{{ 'Start'|tr(locale) }}</b>{% set ns.next = false %}{% else %}<b>{{ chevron() }}</b>{% endif %}</a>
+    {{ row(title|tr(locale), note|tr(locale), href=href, popup=True, lead=icon('check' if ok else {'account': 'money', 'payday': 'plan', 'bills': 'bill'}.get(key, 'out'), 'g'), value='Done'|tr(locale) if ok else none, words=True, tone='good', button='Start'|tr(locale) if not ok and ns.next else '', main=True, last=loop.last) }}{% if not ok %}{% set ns.next = false %}{% endif %}
   {% endfor %}
-  </div>
-</section>
-{% if ('bills', false) in s.steps %}<form method="post" action="/start/no-bills" class="phone-first-none"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><button type="submit" class="phone-quiet-button">{{ 'I have no regular bills'|tr(locale) }}</button></form>{% endif %}
-<a class="phone-wide-soft" href="/sms?return_to=%2Fhome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>{{ 'Read your bank SMS instead'|tr(locale) }}</a>
+  {% if ('bills', false) in s.steps %}<form method="post" action="/start/no-bills" class="rv-btns"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><button type="submit" class="rv-btn">{{ 'I have no regular bills'|tr(locale) }}</button></form>{% endif %}
+  <div class="rv-btns">{{ btn('Read your bank SMS instead'|tr(locale), '/sms?return_to=%2Fhome', icon_name='sms') }}</div>
+{% endcall %}
 {% else %}
-{# The ladder (owner proposal, 2026-11-25): Cash and banks, then Free cash, then Safe to spend, the answer, in Nile.
-   Each step opens its own sheet: the accounts and what counts as cash, then each figure's working, so the three add
-   up on screen. Cash and banks is where Free cash starts (Position.spendable_cash); r38 keeps it apart from In your
-   accounts, which also counts deposits and holdings. Under the steps: the verdict and the payday meter (C11.1). #}
-{% set pct = s.meter.spent if s.meter else none %}
-{% if s.state == 'overspent' %}{% set verdict, vclass = 'Over.', 'is-bad' %}{% set line = '{amt} more is promised than your free cash.'|tr(locale, amt=(-s.safe)|money) %}
-{% else %}{% set verdict, vclass = ('Ahead of pace.' if s.meter and s.meter.ahead else 'On pace.' if s.meter else ''), ('is-bad' if s.meter and s.meter.ahead else 'is-good') %}
-{# r40: the daily figure is Budget's everyday money, not Safe to spend split by day, so it opens Budget (C11.1). #}
-{# IV-11S (r51 P3): the line says it is the everyday budget (owner's words; Left for everyday stays Budget's name, 2026-11-25), so it never reads as Safe to spend by the day; payday is said once, in the greeting. #}
-{% if s.per_day is not none and s.per_day_to_payday %}{% set line = 'Everyday budget: about {amt} a day.'|tr(locale, amt=s.per_day|money) %}
-{% elif s.per_day is not none %}{% set line = 'Everyday budget: about {amt} a day for {n} days.'|tr(locale, amt=s.per_day|money, n=s.per_day_days) %}
-{% elif s.until %}{% set line = 'On top of your plan until {sa}.'|tr(locale, sa=s.until) %}
-{% else %}{% set line = 'From free cash, after what is promised over the next 3 months.'|tr(locale) %}{% endif %}{% endif %}
-{% macro rung(label, value, fig_key) -%}
-<span class="phone-rung-dot" aria-hidden="true"></span><span class="phone-rung-label"{% if fig_key == 'cash_in_accounts' %} id="home-hero"{% elif fig_key == 'safe_to_spend' %} id="home-safe"{% endif %}>{{ label }}</span>
-<b class="phone-rung-fig fig{{ ' is-negative' if value is not none and value < 0 }}" data-fig="{{ fig_key }}">{{ fit_figure(value|money if value is not none else '–') }}</b><small class="phone-rung-cur">{{ base }}</small>
-{%- endmacro %}
-<section class="phone-hero phone-ladder{{ ' is-over' if s.safe < 0 }}" aria-labelledby="home-hero">
-  <div class="phone-rungs">
-    {% call sheet('Cash and banks'|tr(locale), rung('Cash and banks'|tr(locale), s.accounts_total, 'cash_in_accounts'), 'phone-rung is-cash') %}
-      <p class="phone-sheet-sub">{{ ('Across 1 account' if s.accounts_count == 1 else 'Across {n} accounts')|tr(locale, n=s.accounts_count) }}</p>
-      {% if s.accounts %}<span class="phone-share" aria-hidden="true">{% for a in s.accounts %}<i class="is-{{ loop.index }}" style="flex:{{ '%.1f'|format(a.share) }}"></i>{% endfor %}</span>
-      <div class="phone-hero-rows">{% for a in s.accounts %}{% set held = a.held is defined and a.held > 0 %}{% if held %}<div class="phone-acct has-tip">{% else %}<a class="phone-acct" href="{{ a.href }}">{% endif %}<span class="phone-acct-tile">{% if a.type %}{{ inst_tile(a.institution, kind=a.type) }}{% elif a.id %}<span class="inst-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6 4 4 6-7M14 8h6v6"/></svg></span>{% else %}<span class="inst-tile">···</span>{% endif %}<i class="is-{{ loop.index }}"></i></span><span class="phone-acct-text"><b>{% if held %}<a href="{{ a.href }}">{{ a.name }}</a> {{ tip(('{whole} is in the bank. {held} of it is held for others, so {own} is yours.' if a.type == 'BANK' else '{whole} is in this account. {held} of it is held for others, so {own} is yours.')|tr(locale, whole=a.in_account|money, held=a.held|money, own=a.balance|money)) }}{% else %}{{ a.name|tr(locale) if a.name == 'Other' else a.name }}{% endif %}</b><small>{{ a.kind|tr(locale, n=a.get('count', 0)) }}</small></span><b class="fig">{{ a.balance|money }}</b>{% if held %}</div>{% else %}</a>{% endif %}{% endfor %}</div>{% endif %}
-      <a class="phone-quiet" href="/money/accounts">{{ 'Open its page'|tr(locale) }}</a>
-    {% endcall %}
-    {% call sheet(fig.free_cash.label, rung(fig.free_cash.label, s.free_cash, 'free_cash'), 'phone-rung is-free') %}{% if s.free_working %}{{ working_rows(s.free_working) }}{% endif %}{% endcall %}
-    {% call sheet(fig.safe_to_spend.label, rung(fig.safe_to_spend.label, s.safe, 'safe_to_spend'), 'phone-rung is-safe') %}{{ working_rows(s.working) }}{{ expected_block(s.expected, base) }}{{ no_job_block(s.no_job, base) }}{% endcall %}
-  </div>
-  <p class="phone-hero-line">{% if verdict %}<b class="{{ vclass }}">{{ verdict|tr(locale) }}</b> {% endif %}{% if s.per_day is not none and s.state != 'overspent' %}<a class="phone-hero-link" href="/budget">{{ line|keep_dates }} {{ chevron() }}</a>{% else %}{{ line|keep_dates }}{% endif %}</p>
-  {% if pct is not none %}<span class="phone-pay-meter{{ ' is-ahead' if s.meter.ahead }}" role="img" aria-label="{{ '{n}% spent'|tr(locale, n=pct|round|int) }}"><i style="width:{{ '%.1f'|format([pct, 100]|min) }}%"></i><b style="inset-inline-start:{{ '%.1f'|format([s.meter.pace, 100]|min) }}%"></b></span>{% endif %}
-</section>
-{# Four quick actions in one strip, by meaning (owner, 2026-11-25: much smaller than the tiles). Paste a bank SMS lives in Add. #}
-<nav class="phone-quick" aria-label="{{ 'Add'|tr(locale) }}">
-  <a href="/accounts/add-transaction?kind=out&amp;return_to=%2Fhome" data-popup-open><svg class="is-out" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>{{ 'Expense'|tr(locale) }}</a>
-  <a href="/accounts/add-transaction?kind=in&amp;return_to=%2Fhome" data-popup-open><svg class="is-in" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>{{ 'Income'|tr(locale) }}</a>
-  <a href="/accounts/add-transaction?kind=transfer&amp;return_to=%2Fhome" data-popup-open><svg class="is-move" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg>{{ 'Transfer'|tr(locale) }}</a>
-  {# Pay a bill opens its sheet right here (owner, 2026-11-25: two taps, Home, then the bill): what is late and due
-     before payday, each row opening its payment; every bill is one link away. #}
-  {% set bill_btn %}<svg class="is-bill" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg><span class="phone-quick-word">{{ 'Pay a bill'|tr(locale) }}</span>{% endset %}
-  {% set b = s.bills %}
-  {% call sheet('Pay a bill'|tr(locale), bill_btn, 'phone-quick-bill') %}
-    {% if b %}{% set soon = b.late + b.week + b.before_payday %}{% set gam = b.gameya %}{% set next_up = not soon and not gam %}{% if next_up %}{% set soon = b.after_payday[:3] %}{% endif %}
-    <p class="phone-sheet-sub">{% if b.late_total > 0 %}<b class="is-bad">{{ '{amt} late.'|tr(locale, amt=b.late_total|money) }}</b> {% endif %}{{ fig.payments_before_next_income.label }} <b class="fig">{{ b.due_before_payday|money }}</b></p>
-    {% if soon or gam %}{% if next_up %}<p class="phone-sheet-sub">{{ 'After payday'|tr(locale) }}</p>{% endif %}<div class="phone-rows">{% for r in soon %}<a class="phone-row phone-acct-row" data-popup-open href="/plan/items/{{ r.payment.item.id }}/pay?due={{ r.due_date }}&amp;back=%2Fhome"><span class="phone-txn-av is-out" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg></span><span class="phone-acct-text"><b>{{ r.payment.item.name }}</b><small>{{ r.due_date|day(locale) }}{% if r.late_days %} · {{ ('Late · 1 day' if r.late_days == 1 else 'Late · {n} days')|tr(locale, n=r.late_days) }}{% endif %}</small></span><b><bdi class="fig">{{ b.amount(r)|money }}</bdi> {{ chevron() }}</b></a>{% endfor %}{% if not next_up %}{% for g in gam %}<a class="phone-row phone-acct-row" href="{{ g.href }}?return_to=%2Fhome"><span class="phone-txn-av is-move" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span class="phone-acct-text"><b>{{ g.name }}</b><small>{{ "Gam'eya"|tr(locale) }} · {{ g.date|day(locale) }}{% if g.late_days %} · {{ ('Late · 1 day' if g.late_days == 1 else 'Late · {n} days')|tr(locale, n=g.late_days) }}{% endif %}</small></span><b><bdi class="fig">{{ g.amount|money }}</bdi> {{ chevron() }}</b></a>{% endfor %}{% endif %}</div>
-    {% if next_up %}<p class="phone-note">{{ 'Nothing is due before payday. These come next.'|tr(locale) }}</p>{% endif %}
-    {% else %}{% from "partials/facts.html" import fact_row, empty_card, good_line with context %}{{ good_line('Nothing is due.'|tr(locale)) }}{% endif %}{% endif %}
-    <a class="phone-quiet" href="/money/bills">{{ 'All bills'|tr(locale) }}{% if b and b.after_payday and not next_up %} · {{ ('1 after payday' if b.after_payday|length == 1 else '{n} after payday')|tr(locale, n=b.after_payday|length) }}{% endif %}</a>
-  {% endcall %}
-</nav>
-{% if s.todo %}
-<section class="phone-section is-rose phone-todo" aria-labelledby="todo-heading">
-  <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><span class="phone-head-text"><h2 id="todo-heading">{{ 'To do'|tr(locale) }}</h2><small>{{ ('1 thing needs you' if s.todo_total == 1 else '{n} things need you')|tr(locale, n=s.todo_total) }}</small></span>{% if s.todo_total > s.todo|length or s.dismissed_count %}<a class="phone-quiet" href="/todo">{{ 'All {n}'|tr(locale, n=s.todo_total) }}{{ chevron() }}</a>{% endif %}</header>
-  <div class="phone-rows">{{ todo_rows(s.todo, '/home') }}</div>
-</section>
-{% elif s.dismissed_count %}
-<a class="phone-quiet todo-history" href="/todo">{{ 'Dismissed reminders'|tr(locale) }} ({{ s.dismissed_count }})</a>
+{% if s.todo %}{% call sheet_of('Waiting for you'|tr(locale), 'p', 1, s.todo_total|string, id='todo-heading') %}
+  {% set more = s.todo_total - s.todo|length %}
+  {% for r in s.todo %}{{ todo_row(r, '/home', main=loop.first, last=loop.last and not more) }}{% endfor %}
+  {% if more %}{{ other(('1 more can wait' if more == 1 else '{n} more can wait')|tr(locale, n=more), '/todo') }}{% elif s.dismissed_count %}{{ other('Dismissed reminders'|tr(locale), '/todo', s.dismissed_count) }}{% endif %}
+{% endcall %}{% endif %}
+{% if s.burn and s.everyday_left is not none %}
+{% set gap = s.pace_gap %}{% call sheet_of('Until payday'|tr(locale) if s.per_day_to_payday else 'Left this month'|tr(locale), 'g', 2, s.everyday_left|money, ('On your usual pace' if gap <= 0 and s.burn.usual else 'On pace' if gap <= 0 else '{amt} more than your usual pace' if s.burn.usual else '{amt} more than an even pace')|tr(locale, amt=gap|money), '/birdview/expenses', id='until-heading', key='everyday_left') %}
+  {{ burn_chart(s.burn, '{amt} a day'|tr(locale, amt=s.per_day|money) if s.per_day is not none else '', s.per_day_to_payday) }}
+{% endcall %}{% endif %}
+{% if s.ahead and s.ahead.rows %}{% call sheet_of('Coming up'|tr(locale), 'p', 2, s.ahead.total|money, 'until {sa}'|tr(locale, sa=s.ahead.until|day(locale)), '/plan', id='ahead-heading') %}
+  {% set more = s.ahead.rows|length - s.ahead_rows|length %}
+  {% for r in s.ahead_rows %}{{ ahead_row(r, last=loop.last and not more) }}{% endfor %}
+  {% if more %}{{ other('All {n} payments'|tr(locale, n=s.ahead.rows|length) if s.ahead.rows|length > 1 else 'See it in Plan'|tr(locale), '/plan') }}{% endif %}
+{% endcall %}{% endif %}
+{% call sheet_of('Latest'|tr(locale), 'n', 3, (s.spent_today if s.spent_today else s.spent)|money, ('spent today' if s.spent_today else 'spent this month')|tr(locale), '/activity', id='latest-heading') %}
+  {% if s.latest %}{{ txn_list(s.latest, True, False, False, '', '/home', '', 3, True, day_in_note=True) }}{% else %}{{ nothing('No payments yet.'|tr(locale), 'list') }}<div class="rv-btns">{{ btn('Add a transaction'|tr(locale), '/accounts/add-transaction?return_to=%2Fhome', main=True, popup=True) }}</div>{% endif %}
+{% endcall %}
 {% endif %}
-<section class="phone-section phone-latest" aria-labelledby="latest-heading">
-  <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span><span class="phone-head-text"><h2 id="latest-heading">{{ 'Latest'|tr(locale) }}</h2><small>{{ 'Spent today {amt}'|tr(locale, amt=s.spent_today|money) }}</small></span><a class="phone-quiet" href="/transactions">{{ 'All'|tr(locale) }}{{ chevron() }}</a></header>
-  {% if s.latest %}{{ txn_list(s.latest, True, False, False, '', '/transactions', '', 5, True, day_in_note=True) }}{% else %}{% from "partials/facts.html" import fact_row, empty_card, good_line with context %}{{ empty_card('wallet', 'No transactions yet.'|tr(locale), '', 'Add a transaction'|tr(locale), '/add-transaction') }}{% endif %}
-</section>
-{% endif %}
+</div>
 {% endblock %}

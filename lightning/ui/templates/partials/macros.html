@@ -83,7 +83,7 @@
   <div class="phone-period-row month-stepper">
     {% if period == 'month' %}<button class="period-step" type="button" data-month-shift="-1" aria-label="{{ 'Previous month'|tr(locale) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>{% endif %}
     <details class="phone-period-sheet">
-      <summary class="phone-period-now" aria-label="{{ 'Choose period'|tr(locale) }}">{% if period == 'month' %}{{ month }}{% elif period == 'ytd' %}{{ 'Year to date'|tr(locale) }}{% elif period == 'all' %}{{ 'All time'|tr(locale) }}{% else %}{{ date_from[:7] }} {{ 'to'|tr(locale) }} {{ date_to[:7] }}{% endif %}</summary>
+      <summary class="phone-period-now" aria-label="{{ 'Choose period'|tr(locale) }}">{% if period == 'month' %}{{ month|month_chip(locale) }}{% elif period == 'ytd' %}{{ 'Year to date'|tr(locale) }}{% elif period == 'all' %}{{ 'All time'|tr(locale) }}{% else %}{{ date_from[:7] }} {{ 'to'|tr(locale) }} {{ date_to[:7] }}{% endif %}</summary>
       <div class="phone-period-panel" role="dialog" aria-label="{{ 'Choose period'|tr(locale) }}">
         <span class="phone-grabber" aria-hidden="true"></span>
         <h2 class="phone-sheet-title">{{ 'Choose period'|tr(locale) }}</h2>

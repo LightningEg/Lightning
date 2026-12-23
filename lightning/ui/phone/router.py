@@ -95,6 +95,8 @@ def phone_router() -> APIRouter:
         asked = request.query_params
         if asked.get("open_group") or asked.get("make"):
             return redirect("/budget/plan?" + urlencode({"month": asked.get("month", "")} if asked.get("month") else {}))
+        if asked.get("view") == "spending":   # V2: Budget's Spending view is the Spending page itself
+            return redirect("/birdview/expenses?" + urlencode({"period": "month", **({"month": asked["month"]} if asked.get("month") else {})}))
         from lightning.core.dates import month_of
         from lightning.ui.budget_rows import neighbours
         c = container(request)
@@ -245,6 +247,12 @@ def phone_router() -> APIRouter:
     async def spending(request: Request):
         from lightning.ui.phone.screens import spending as screen
         return render_phone(request, "phone/birdview/expenses.html", **screen.build(request, container(request)))
+
+    @router.get("/birdview/expenses/month")
+    async def spending_month(request: Request):
+        """The month (V2): what came in, what was kept and where the rest went."""
+        from lightning.ui.phone.screens import spending as screen
+        return render_phone(request, "phone/birdview/month.html", **screen.month(request, container(request)))
 
     @router.get("/birdview/expenses/more")
     async def spending_more(request: Request):

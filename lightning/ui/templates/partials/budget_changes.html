@@ -6,7 +6,7 @@
 {% set folded = not phone_mode() and count > 1 %}
 <section class="{{ 'phone-section' if phone_mode() else 'needs' }} budget-changes"{% if not folded %} id="changes"{% endif %} aria-labelledby="changes-h">
   {% if folded %}<details class="budget-changes-more"><summary><b id="changes-h">{{ '{n} changes to look at'|tr(locale, n=count) }}</b></summary>
-  {% else %}{# IV-11W (r55 P4): on the phone one change is its own heading; the count line would repeat it #}<h2 id="changes-h"{% if phone_mode() and count == 1 and changes %} class="sr-only"{% endif %}>{% if count %}{{ ('1 change to look at' if count == 1 else '{n} changes to look at')|tr(locale, n=count) }}{% else %}{{ 'Your plan continues'|tr(locale) }}{% endif %}</h2>{% endif %}
+  {% else %}{# IV-11W (r55 P4): on the phone one change is its own heading; the count line would repeat it #}<h2 id="changes-h"{% if phone_mode() %} class="sr-only"{% endif %}>{% if count %}{{ ('1 change to look at' if count == 1 else '{n} changes to look at')|tr(locale, n=count) }}{% else %}{{ 'Your plan continues'|tr(locale) }}{% endif %}</h2>{% endif %}
   {% if income_offer %}{% with offer=income_offer %}
     <h3 id="raise-heading">{{ 'Your income falls to {amt} from {day}'|tr(locale, amt=offer.recurring|money(False, 0), day=offer.from|day(locale)) if offer.kind == 'drop' else 'Your income went up'|tr(locale) }}</h3>
     {% include "phone/partials/income_choices.html" %}

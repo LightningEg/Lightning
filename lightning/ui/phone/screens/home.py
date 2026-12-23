@@ -13,6 +13,8 @@ from lightning.core.dates import month_of, now, parse_date
 from lightning.core.figures import label
 from lightning.ui.expected import expected_by_payday
 from lightning.ui.no_job import no_job_yet
+from lightning.ui import river
+from lightning.ui.phone.screens import ahead
 from lightning.ui.phone.screens.budget import month_bar
 from lightning.planning import bill_state
 from lightning.planning.domain import PlanKind
@@ -32,7 +34,8 @@ def _shown(rows) -> tuple:
     if away is not None:
         first[-1] = away
     return tuple(first)
-LATEST = 5
+LATEST = 3
+AHEAD_SHOWN = 2
 STATES = ("first_run", "catch_up", "payday", "overspent", "calm")
 
 
@@ -89,7 +92,10 @@ class HomeScreen:
     no_job: dict | None = None         # the "no job yet" nudge in Safe to spend's sheet (lightning.ui.no_job, r41)
     free_cash: Decimal | None = None   # the ladder's middle step (Position.free_cash, its one formula); None while reserves are unknown
     free_working: object = None        # Free cash's working, from Cash and banks (Position.free_cash_working)
-    bills: object = None               # Pay a bill's sheet (owner, 2026-11-25): Money's BillsPage, the one bill state
+    burn: dict | None = None           # V2: the everyday money line until the month ends (lightning.ui.river.burn)
+    pace_gap: Decimal | None = None    # everyday spending less the pace (EverydayBudget.pace_gap), the words over that line
+    ahead: object = None               # V2: Coming up (lightning.ui.phone.screens.ahead), Plan's own list
+    ahead_rows: tuple = ()             # the few Home shows: the next ones that To do does not already ask for
 
 
 ACCOUNTS_SHOWN = 4
@@ -133,11 +139,6 @@ def _cash_accounts(c, position) -> tuple[tuple, Decimal, int]:
     for r in rows:
         r["share"] = float(r["balance"] / positive * 100) if positive > 0 and r["balance"] > 0 else 0.0  # not money: a bar's length
     return tuple(rows), total, count
-
-
-def _bills(c, day: date):
-    from lightning.ui.phone.screens.money import bills_page
-    return bills_page(c, day)
 
 
 def _first_steps(c, has_payment: bool) -> tuple:
@@ -196,14 +197,18 @@ def build(c, day: date, profile_name: str = "") -> HomeScreen:
     first_run = state == "first_run"
     position = c.position.at(day)
     accounts, accounts_total, accounts_count = _cash_accounts(c, position)
+    coming = None if first_run else ahead.build(c, day, back="%2Fhome")
+    shown = _shown(rows)
+    asked = {r.subject for r in shown if r.kind == "bill"}
     return HomeScreen(state=state, safe=None if first_run else safe, until=until, per_day=per_day,
                       per_day_days=everyday.days_left if everyday else 0,
                       per_day_to_payday=bool(until) and until <= next_month.isoformat(),
                       meter=None if first_run else payday_meter(everyday),
                       working=forecast.safe_to_spend_working, free_cash=position.free_cash,
                       free_working=position.free_cash_working,
-                      bills=None if first_run else _bills(c, day),
-                      todo=_shown(rows), todo_total=len(rows), dismissed_count=len(dismissed), latest=latest,
+                      burn=None if first_run else river.burn(everyday), pace_gap=everyday.pace_gap if everyday else None,
+                      ahead=coming, ahead_rows=tuple(r for r in coming.rows if r.name not in asked)[:AHEAD_SHOWN] if coming else (),
+                      todo=shown, todo_total=len(rows), dismissed_count=len(dismissed), latest=latest,
                       spent=c.reporting.cash_flow(day.replace(day=1), day).spent,
                       left_in_plan=plan["left"] if plan else None, month=month, catch_up=away,
                       month_bar=month_bar(plan["planned"], plan["spent"]) if plan else None,

@@ -1,36 +1,47 @@
-{# Spending on a phone (3AN12, C06.3): the lead (money out against the same days usually), the four biggest categories
-   then Other as flat rows, then one row "More analysis" whose sheet loads the rest (heat map, money-flow diagrams, small
-   multiples, month grid) when it opens, so the first page stays light. This month, like every tab; a month with
-   nothing spent yet offers last month (3AN9). The route (birdview.py, _phone_spending) works out every figure. #}
+{# Spending (V2, owner's mockup 2026-12-23): Spent this month against the same days of last month, on Cairo at sunset.
+   Then Left in limits (what needs a look first; All categories holds the plan and its tools), Where it went (four tiles
+   and Other), and the line against last month or the usual month with the categories that moved it. Any other period
+   keeps Spent and Where it went. The screen (phone/screens/spending.py) works out nothing; the services do. #}
 {% extends "base.html" %}{% set hide_global_error = true %}{# the page prints it itself, once #}
-{% from "phone/partials/charts.html" import stat_rows with context %}
-{% from "phone/partials/sheet.html" import sheet with context %}
 {% from "partials/macros.html" import period_control with context %}
+{% from "partials/river.html" import hero, pill, sheet_of, row, other as more_row, nothing, icon, btn, ic, limit_row, against_chart with context %}
+{% from "partials/river_scenes.html" import river_scene %}
 {% block title %}Spending{% endblock %}
-{% block top_actions %}{{ period_control("/birdview/expenses", period, month, this_month, date_from, date_to, category_filter) }}{% endblock %}
-{% block heading %}<h1>{{ "Spending"|tr(locale) }}</h1>{% if category_name %}<p class="phone-note">{{ category_name }}</p>{% endif %}{% endblock %}
+{% block sky %}spend{% endblock %}
+{% block section_tabs %}{% endblock %}{# Compare, Calendar and Reports open from The month #}
+{% block heading %}<h1>{{ "Spending"|tr(locale) }}</h1>{% endblock %}
 {% block content %}
+{% set here_url = request.url.path ~ ('?' ~ request.url.query if request.url.query else '') %}
+{% set span = 'period=' ~ period ~ '&month=' ~ month ~ ('&date_from=' ~ custom_from ~ '&date_to=' ~ custom_to if period == 'custom') %}
+<header class="rv-head">
+  <div class="rv-deep"><div class="rv-top"><p class="rv-label" role="heading" aria-level="2">{{ category_name if category_name else 'Spent'|tr(locale) }}</p>{{ period_control("/birdview/expenses", period, month, this_month, date_from, date_to, category_filter) }}</div></div>
+  <div class="rv-fall">{{ hero(total|money, base) }}
+  {% if versus %}<p class="rv-say"><b><bdi class="fig">{{ versus.diff|abs|money }}</bdi></b> {{ (('less than your usual by now' if versus.diff <= 0 else 'more than your usual by now') if usual and versus.partial else ('less than your usual month' if versus.diff <= 0 else 'more than your usual month') if usual else ('less than this time in {month}' if versus.diff <= 0 else 'more than this time in {month}') if versus.partial else ('less than in {month}' if versus.diff <= 0 else 'more than in {month}'))|tr(locale, month=versus.month|month_name(locale)) }}</p>
+  {% elif total and compare and period != 'month' %}<p class="rv-say">{{ compare[-1].label|tr(locale) }} <b>{{ compare[-1].text|tr(locale) }}</b></p>{% endif %}
+  {% if category_filter %}<p class="rv-pills">{{ pill('All spending'|tr(locale), '/birdview/expenses?' ~ span) }}</p>{% endif %}
+  <div class="rv-ground">{{ river_scene('cairo') }}</div></div>
+</header>
+<div class="rv-stack">
 {% if error %}<div class="flash error">{{ error|tr(locale) }}</div>{% endif %}
-{% if category_filter %}<p class="phone-note"><a href="/birdview/expenses?period={{ period }}&amp;month={{ month }}&amp;date_from={{ custom_from }}&amp;date_to={{ custom_to }}">{{ 'All spending'|tr(locale) }}</a></p>{% endif %}
-{% set lead = {'key': 'out', 'label': fig.spent.label ~ ((' ' ~ 'so far'|tr(locale)) if partial else ''), 'value': total, 'kind': 'money', 'compare': compare if total or rows else []} %}
-{{ stat_rows([lead], base) }}
-
-{% if rows %}
-<section class="phone-section" aria-labelledby="where-heading">
-  <header class="phone-section-head"><h2 id="where-heading">{{ 'Where did it go?'|tr(locale) }}</h2><span>{{ date_from }} {{ 'to'|tr(locale) }} {{ date_to }}</span></header>
-  <div class="phone-rows">
-    {% set here_url = request.url.path ~ ('?' ~ request.url.query if request.url.query else '') %}{# IV-11AJ2: the category comes back here, month and all #}
-    {% for r in rows %}<a class="phone-row" href="{{ r.href ~ ('&return_to=' ~ here_url|urlencode if '/sheet' in r.href else '') }}"{% if '/sheet' in r.href %} data-popup-open{% endif %}><span>{{ r.name }}<small>{{ '{n}% of what you spent'|tr(locale, n='%.0f'|format(r.share)) }}</small></span><b>{{ r.value|amount_role('total') }}</b></a>{% endfor %}
-    {% if other %}<a class="phone-row" href="{{ other.href }}"><span>{{ 'Other'|tr(locale) }}<small>{{ '{n}% of what you spent'|tr(locale, n='%.0f'|format(other.share)) }}</small></span><b>{{ other.value|amount_role('total') }}</b></a>{% endif %}
-    {% set row %}<span>{{ 'More analysis'|tr(locale) }}<small>{{ 'Days, months, money in and out'|tr(locale) }}</small></span><span class="phone-chevron" aria-hidden="true">{{ chevron() }}</span>{% endset %}
-    {% call sheet('More analysis'|tr(locale), row) %}<div class="phone-sheet-more" data-fold-src="/birdview/expenses/more?{{ more_query }}"><p class="chart-empty">{{ 'Loading…'|tr(locale) }}</p></div>{% endcall %}
-  </div>
-</section>
-{% else %}
-<section class="phone-section" aria-labelledby="where-heading">
-  <header class="phone-section-head"><h2 id="where-heading">{{ 'No spending in this period'|tr(locale) }}</h2></header>
-  {% if earlier %}<div class="phone-rows"><a class="phone-row" href="{{ earlier.href }}"><span>{{ 'Last month'|tr(locale) }}<small>{{ earlier.month }}</small></span><b>{{ earlier.value|amount_role('total') }}</b></a></div>
-  {% else %}<p class="phone-note">{{ 'Try a longer period, or review the transactions recorded for these dates.'|tr(locale) }}</p><a class="phone-quiet" href="/transactions?date_from={{ date_from }}&amp;date_to={{ date_to }}">{{ 'View transactions'|tr(locale) }}</a>{% endif %}
-</section>
-{% endif %}
+{% if limits %}{% call sheet_of('Left in limits'|tr(locale), 'g' if limits.left >= 0 else 'p', 1, limits.left|abs|money, '' if limits.left >= 0 else 'over your limits'|tr(locale), '/budget?month=' ~ month, 'bad' if limits.left < 0, id='limits-heading') %}
+  {% for r in limits.rows %}{{ limit_row(r, month, here_url, limits.pace, last=loop.last and not limits.more) }}{% else %}{{ nothing('Nothing spent from a limit yet.'|tr(locale)) }}{% endfor %}
+  {% if limits.more %}{{ more_row('All categories'|tr(locale), '/budget?month=' ~ month) }}{% endif %}
+{% endcall %}{% elif period == 'month' and month == this_month and not category_filter %}{% call sheet_of('Limits'|tr(locale), 'g', 1, id='limits-heading') %}
+  {{ nothing('Say how much a month may take, and see what is left.'|tr(locale), 'bars') }}<div class="rv-btns">{{ btn('Make my plan'|tr(locale), '/budget/plan?month=' ~ month, main=True) }}</div>
+{% endcall %}{% endif %}
+{% if tiles %}{% call sheet_of('Where it went'|tr(locale), 'p', 2 if limits else 1, id='where-heading') %}
+  <div class="rv-tree">{% for t in tiles %}{% set wide_ = t.w / tree[0] * 100 %}{% set tall_ = t.h / tree[1] * 100 %}<a class="rv-tile is-{{ 5 if t.name == 'Other' and not t.category_id else loop.index }}{{ ' is-big' if wide_ > 44 and tall_ > 44 }}{{ ' is-low' if t.h < 82 }}{{ ' is-thin' if t.w < 86 }}" style="--x:{{ '%.2f'|format(t.x / tree[0] * 100) }}%;--y:{{ '%.2f'|format(t.y / tree[1] * 100) }}%;--w:{{ '%.2f'|format(wide_) }}%;--h:{{ '%.2f'|format(tall_) }}%" href="{{ t.href ~ ('&return_to=' ~ here_url|urlencode if '/sheet' in t.href else '') }}"{% if '/sheet' in t.href %} data-popup-open{% endif %}>{% if t.category_id %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ category_mark(t.category_id) }}"/></svg>{% endif %}<span><b>{{ 'Other'|tr(locale) if t.name == 'Other' else t.name }}</b><span class="fig">{{ t.value|money }}</span></span></a>{% endfor %}</div>
+  {{ more_row('The whole month'|tr(locale) if period == 'month' else 'The whole period'|tr(locale), '/birdview/expenses/month?' ~ span) }}
+{% endcall %}
+{% if versus and lines %}{% call sheet_of('Against your usual'|tr(locale) if usual else 'Against last month'|tr(locale), 'p', 3, (('+' if versus.diff > 0 else '−' if versus.diff < 0 else '') ~ versus.diff|abs|money), 'the first {n} days of each'|tr(locale, n=date_to[8:]|int) if versus.partial else 'the whole month'|tr(locale), tone='good' if versus.diff < 0 else '', id='against-heading') %}
+  <nav class="rv-seg" aria-label="{{ 'Compare with'|tr(locale) }}"><a href="/birdview/expenses?{{ span }}#against-heading"{% if not usual %} aria-current="true"{% endif %}>{{ 'Last month'|tr(locale) }}</a><a href="/birdview/expenses?{{ span }}&amp;against=usual#against-heading"{% if usual %} aria-current="true"{% endif %}>{{ 'Your usual'|tr(locale) }}</a></nav>
+  {{ against_chart(lines, versus, month, usual) }}
+  {% for r in versus.changes %}{{ row(r.name, '{was} before'|tr(locale, was=r.then|money), value=('+' if r.diff > 0 else '−') ~ r.diff|abs|money, tone='good' if r.diff < 0 else '', lead=icon(category_mark(r.category_id) if r.category_id is defined else 'tag', 'g' if r.diff < 0 else 'p'), last=loop.last and not versus.others) }}{% endfor %}
+  {% if versus.others %}{{ more_row(('1 more category' if versus.others == 1 else '{n} more categories')|tr(locale, n=versus.others), '/birdview/expenses/month?' ~ span, ('+' if versus.rest > 0 else '−' if versus.rest < 0 else '') ~ versus.rest|abs|money) }}{% endif %}
+{% endcall %}{% endif %}
+{% else %}{% call sheet_of('Where it went'|tr(locale), 'p', 1, id='where-heading') %}
+  {{ nothing('Nothing was spent in this period.'|tr(locale), 'list') }}
+  {% if earlier %}{{ more_row(earlier.month|month(locale), earlier.href, earlier.value|money) }}{% else %}{{ more_row('View transactions'|tr(locale), '/transactions?date_from=' ~ date_from ~ '&date_to=' ~ date_to) }}{% endif %}
+{% endcall %}{% endif %}
+</div>
 {% endblock %}

@@ -164,3 +164,50 @@ def spending_profile(reporting, first: date, last: date, code_filter: str = "", 
             "period_keys": period_keys, "per_month": total / months_in, "partial": partial_months(first, last),
             "usual_total": sum((r["usual"] or ZERO for r in rows), ZERO),
             "usual_out": sum(recent_all, ZERO) / len(recent_all) if recent_all else None}
+
+
+def against(reporting, first: date, last: date, usual: bool = False, code_filter: str = "", top: int = 3) -> dict | None:
+    """A month's spending so far, day by day, against last month or the average of the last six (V2, 2026-12-23).
+
+    ``now`` and ``then`` are running totals by day of the month: now up to ``last``, then over its whole month. The
+    difference compares the same days (``comparison_windows``), and ``changes`` are the categories that moved it most;
+    ``rest`` is what the others moved. None with no earlier month to compare with."""
+    keys = [k for k in months_back(first.replace(day=1) - timedelta(days=1), 6 if usual else 1,
+                                   reporting.first_activity_date()) if k >= "1900-01"]
+    if not keys:
+        return None
+    days = calendar.monthrange(first.year, first.month)[1]
+
+    def running(start: date, end: date, count: int) -> list[Decimal]:
+        by_day, total, out = reporting.flows_by_date(start, end, "day", code_filter), ZERO, []
+        for number in range(1, count + 1):
+            on = [number] if number < count else range(number, 32)  # a longer month's last days join the last point
+            for d in on:
+                total += by_day.get(f"{start:%Y-%m}-{d:02d}", {}).get("spending", ZERO)
+            out.append(total)
+        return out
+
+    def by_category(start: date, end: date) -> dict[str, tuple[str, Decimal]]:
+        return {g.code: (g.label.split(" › ")[-1], g.value) for g in reporting.spending_by_category(start, end, depth=2)
+                if not code_filter or g.code.startswith(code_filter)}
+
+    past = [running(*parse_month(k), days) for k in keys]
+    then = [sum(values, ZERO) / len(keys) for values in zip(*past)]
+    current = running(first, last, last.day)
+    windows = [comparison_windows(first, last, k)[0] for k in keys]
+    before = [by_category(a, b) for a, b in windows]
+    here = by_category(first, last)
+    rows = []
+    for code in {c for sample in (here, *before) for c in sample}:
+        name = next(s[code][0] for s in (here, *before) if code in s)
+        now_value = here.get(code, ("", ZERO))[1]
+        was = sum((s.get(code, ("", ZERO))[1] for s in before), ZERO) / len(keys)
+        if now_value != was:
+            rows.append({"code": code, "name": name, "now": now_value, "then": was, "diff": change(now_value, was)})
+    rows.sort(key=lambda r: (-abs(r["diff"]), r["name"].casefold()))
+    then_total = sum((v for sample in before for _, v in sample.values()), ZERO) / len(keys)
+    now_total = sum((v for _, v in here.values()), ZERO)
+    return {"now": current, "then": then, "months": len(keys), "month": keys[-1], "partial": partial_months(first, last),
+            "now_total": now_total, "then_total": then_total, "diff": change(now_total, then_total),
+            "changes": rows[:top], "others": len(rows) - len(rows[:top]),
+            "rest": sum((r["diff"] for r in rows[top:]), ZERO)}
