@@ -132,8 +132,8 @@ The owner's answers: 431 a day leads Home; *Safe to spend* keeps its name; Spend
 comes first and breaks down inside, without a fixed number of levels; merge, reshape and drop the rest as the AI judges
 best; an investment account simulates the broker, an overview and then a tab for each market.
 
-[The mockup](evidence/v2-mockup.html) opens in a browser and works on the phone and the PC, by day and by night. Its
-*Guide* tab holds the nine scenes, the drawing rules, the cards, buttons, charts and states. Ten main pages: Home, To do,
+[The mockup](evidence/v2-mockup.html) opens in a browser and works on the phone and the PC, by day and by night. The
+file now holds the look in *The whole app in the picked look* below; this section keeps the pages and what merged. Ten main pages: Home, To do,
 Activity, Spending, The month, Plan, Set aside, Money, What you owe, Investments.
 
 - **Merged:** Compare, Calendar, Reports, More analysis and Report into *The month*; Coming up, Bills and Recurring into
@@ -149,8 +149,8 @@ Activity, Spending, The month, Plan, Set aside, Money, What you owe, Investments
 
 ### The owner's five points (2026-12-23)
 
-The owner looked at the full mockup and did not approve the look. The same mockup file was redrawn; its *Guide* tab opens
-with each point, before and after.
+The owner looked at the full mockup and did not approve the look. The same mockup file was redrawn. This
+drawn version was turned down too (next section); the points about focus, three items and comparing still hold.
 
 | The owner said | Now |
 |---|---|
@@ -181,9 +181,31 @@ with no drawing in it. Each page has one colour and one simple chart, and the li
 - **Second round:** three faces of normal width (*Clean*, *Round*, *Wide*) and two shapes (*Sheets*, *Blocks*). **The owner
   picked Clean:** every number in Manrope, the app's text face, large. And "sheets but not monotonous, make the inside
   edge has a colour or something".
-- **Third round, waiting for the pick:** sheets (a band with a card's round shoulders, each lying over the one before)
+- **Third round:** sheets (a band with a card's round shoulders, each lying over the one before)
   whose inside edge carries the colour of the money in it: pink goes out, green is yours to spend, blue you hold, teal
   is invested, ink is the record. The edge is *Rim* (one coloured edge, tinted sheet), *Layers* (three steps of the
   colour, white sheet) or *Glow* (the colour fades into the sheet). Sections no longer repeat one chart: bills on a
   timeline, columns by category, October beside September, a line for what is invested, and bars under rows only where a
   row has a limit or a share.
+  **The owner picked Glow**, "but pick a good colour hierarchy", and asked for the whole app in this look.
+
+### The whole app in the picked look (2026-12-23, waiting for approval)
+
+[The same mockup file](evidence/v2-mockup.html), redrawn from nothing: every page and popup, phone and PC, day and night.
+Its *Guide* tab shows each rule with the parts the pages use. No drawings are left. The colour hierarchy is two rules:
+
+1. **Which colour: what the money is.** Green is still yours (can spend, left, set aside, kept). Pink is gone or owed.
+   Amber is coming. Blue is what you hold (accounts, cash, investments). Ink is a record or a setting. A section wears
+   the colour of its money, and the page its title opens starts in that colour. This folds the study's teal into blue. A
+   category over its limit turns its page pink.
+2. **How strong: how much it matters.** The answer is a solid deep header (figure up to 132 px on the phone, 150 on the
+   PC); the first sheet has the full glow (42), the next half of it (34), a record almost none, its figure in ink (28).
+
+- **Graphs:** one per question, 14 in all, listed in the Guide. A row has a bar only if it has a limit or a share.
+- **Boxes** stay only for savings the owner of the money named: Clouds and goals.
+- **Checked by script:** 78 screens at each of 390, 360, 1440 and 1100 wide, nothing cut, overlapping or too small to
+  tap; the palette's text contrast by day and night; no section of a main page above three rows; 29 click-through steps.
+- **Not in it:** Arabic, the other themes, and counting only a part of a holding as cash.
+- **If approved:** the app's guideline changes first (A03 colours, headers, cards and charts; the same for Part C), in
+  English and Arabic, then the app page by page. The amber header is the closest to call: it is the one deep colour that
+  can read as brown.
