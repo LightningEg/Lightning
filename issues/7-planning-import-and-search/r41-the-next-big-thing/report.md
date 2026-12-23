@@ -222,3 +222,5 @@ Append dated decisions and results here; keep the recommendation above as writte
 - **2026-11-28, owner picks on the month review:** the phone Report leads with Change in net worth, as the PC Overview
   does, so the lead, the verdict and Why it changed are one figure (1A); inflation is left out (2B); #638 closed as
   completed (3A); #775 is brought up to date with main, keeping only what main lacks (4A).
+- **2026-12-23, voice entry finished (NF-7BD, #947):** after the owner's phone test the mic waits through a pause, reads days, shops
+  and corrections, and shows that it hears. Arabic where the phone lacks it offline is NF-7BI, for the update after Google's review.
