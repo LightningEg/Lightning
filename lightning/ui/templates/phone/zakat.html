@@ -11,7 +11,7 @@
 {% block heading %}{% set owed = a.still_to_pay if a.zakat_day else a.zakat_due %}
 <section class="phone-hero" aria-labelledby="zakat-lead"><div id="zakat-lead" class="phone-hero-label" role="heading" aria-level="2">{{ (fig.zakat_still_to_pay.label if a.zakat_day else fig.zakat_due.label) }}</div>
   <div class="phone-lead">{% if owed is not none %}{{ owed|money }} <small>{{ base }}</small>{% else %}—{% endif %}</div>
-  <p class="phone-hero-line">{% if a.zakat_due is not none %}{{ ('2.5% of your zakatable wealth' if a.reaches_nisab else 'Below the nisab, so nothing is due')|tr(locale) }}{% elif a.unavailable_reason %}{{ a.unavailable_reason|tr(locale) }} <a class="phone-hero-link" href="{{ '/needs-you' if a.nisab else '/settings?section=zakat' }}">{{ ('See what is missing' if a.nisab else 'Zakat settings')|tr(locale) }}</a>{% endif %}</p></section>{% endblock %}
+  <p class="phone-hero-line">{% if a.zakat_due is not none %}{{ ('2.5% of your zakatable wealth' if a.reaches_nisab else 'Below the nisab, so nothing is due')|tr(locale) }}{% elif a.unavailable_reason %}{{ a.unavailable_reason|tr(locale) }} <a class="pill-link" href="{{ '/needs-you' if a.nisab else '/settings?section=zakat' }}">{{ ('See what is missing' if a.nisab else 'Zakat settings')|tr(locale) }}</a>{% endif %}</p></section>{% endblock %}
 {# IV-11AN3: Record payment sits with what was paid, in Your zakat year. #}
 {% block top_actions %}{% endblock %}
 {% block content %}

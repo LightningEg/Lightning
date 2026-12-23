@@ -9,7 +9,7 @@
    button turns cash funding on when it is off and shares the amounts out in the same save. #}
 {% block content %}
 {% set a = allocation %}{% set pr = a.proposal %}
-{% set line %}{% if a.missing %}<a class="phone-hero-link" href="/settings?section=currencies&tab=rates">{{ ('Add the dollar rate to work it out' if a.missing == ['USD'] else 'Add the {list} rate to work it out')|tr(locale, list=a.missing|join(', ')) }}</a>{% elif forecast.next_income_date %}{{ 'Until your salary on {date}'|tr(locale, date=forecast.next_income_date|day(locale)) }}{% endif %}{% endset %}
+{% set line %}{% if a.missing %}<a class="pill-link" href="/settings?section=currencies&tab=rates">{{ ('Add the dollar rate to work it out' if a.missing == ['USD'] else 'Add the {list} rate to work it out')|tr(locale, list=a.missing|join(', ')) }}</a>{% elif forecast.next_income_date %}{{ 'Until your salary on {date}'|tr(locale, date=forecast.next_income_date|day(locale)) }}{% endif %}{% endset %}
 {{ hero(lead.label, lead.value, line, fig='cash_available_to_assign') }}
 {% if error %}<p class="flash error" role="alert">{{ error|tr(locale) }}</p>{% endif %}
 {% macro row(icon, tone, name, amount, open=True, bad=False) %}{{ row_icon(icon, tone) }}<span>{{ name }}</span><b{% if bad %} class="neg"{% endif %}><bdi class="fig">{{ amount|money(places=0) }}</bdi></b>{% if open %}{{ chevron() }}{% endif %}{% endmacro %}

@@ -9,7 +9,7 @@
   <div class="phone-lead">{{ every_month|money(False, 0) }} <small>{{ base }}</small></div>
   {# IV-11X (r52 F7): the share of income is the hero's own line, a link to Financial health, not a card alone #}
   {% set t = fixed_tiles[0] if rows and fixed_tiles|length == 1 and fixed_tiles[0].value is not none else none %}
-  {% if t %}<p class="phone-hero-line"><a class="phone-hero-link" href="/financial-health">{{ '{pct}% of your income, before you spend a pound.'|tr(locale, pct='%.1f'|format(t.value)) }}</a></p>
+  {% if t %}<p class="phone-hero-line"><a class="phone-hero-link" href="/financial-health">{{ '{pct}% of your income, before you spend a pound.'|tr(locale, pct='%.1f'|format(t.value)) }} {{ chevron() }}</a></p>
   {% else %}<p class="phone-hero-line">{{ 'Fixed bills and loans, before you spend a pound.'|tr(locale) }}</p>{% endif %}
   <div class="phone-wells"><span class="phone-well"><span>{{ 'Bills'|tr(locale) }}</span><b class="fig">{{ monthly_out|money(False, 0) }}</b></span><a class="phone-well" href="/plan/loans"><span>{{ 'Loans'|tr(locale) }}</span><b class="fig">{{ loans_a_month|money(False, 0) }}</b></a></div>
 </section>{% endif %}{% endblock %}

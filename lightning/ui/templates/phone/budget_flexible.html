@@ -89,8 +89,10 @@
 {% if s.fixed_count %}<a class="phone-offer phone-fixed-costs" href="/plan/recurring?return_to={{ ('/budget?month=' ~ s.month)|urlencode }}"><span class="phone-txn-av is-flat" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3"/></svg></span><span class="phone-acct-text"><b>{{ 'Fixed bills and savings'|tr(locale) }}</b><small>{{ 'From Plan · {paid} paid'|tr(locale, paid=s.fixed_paid|money) }}</small></span><b class="fig">{{ s.fixed_planned|money }}</b>{{ chevron() }}</a>{% endif %}
 {% endif %}
 {# 3AY9: This month in detail is the month's Spending page: the four biggest categories then Other, against the same days usually #}
-{% if s.state != 'no_plan' %}<a class="phone-row" href="/birdview/expenses?period=month&amp;month={{ s.month }}&amp;return_to={{ ('/budget?month=' ~ s.month)|urlencode }}"><span>{{ 'This month in detail'|tr(locale) }}</span><b>{{ chevron() }}</b></a>{% endif %}
-{% endif %}
-{% if unspent and s.state != 'no_plan' %}{% from 'partials/budget_answers.html' import unspent_text with context %}{# r58 P2: the rule in plain words, not a label and a "?" #}<p class="phone-note budget-unspent">{% if unspent.kind == 'none' %}{{ 'Unused money stays in your accounts.'|tr(locale) }}{% elif unspent.kind == 'all' %}{{ 'Unused money moves to next month.'|tr(locale) }}{% else %}{{ '{n} categories move unused money to next month.'|tr(locale, n=unspent.n) }}{% endif %} <a href="/settings?section=budget">{{ 'Change it'|tr(locale) }}</a></p>{% endif %}
+{% from 'partials/rows.html' import row_icon with context %}
+<div class="phone-section phone-rows">
+  <a class="phone-row" href="/birdview/expenses?period=month&amp;month={{ s.month }}&amp;return_to={{ ('/budget?month=' ~ s.month)|urlencode }}">{{ row_icon('chart', 'plain') }}<span>{{ 'This month in detail'|tr(locale) }}<small>{{ 'Where it went, against your usual'|tr(locale) }}</small></span><b>{{ chevron() }}</b></a>
+  {% if unspent %}<a class="phone-row budget-unspent" href="/settings?section=budget">{{ row_icon('cash', 'plain') }}<span>{{ 'Unused money'|tr(locale) }}<small>{% if unspent.kind == 'none' %}{{ 'Stays in your accounts'|tr(locale) }}{% elif unspent.kind == 'all' %}{{ 'Moves to next month'|tr(locale) }}{% else %}{{ '{n} categories move it to next month'|tr(locale, n=unspent.n) }}{% endif %}</small></span><b>{{ chevron() }}</b></a>{% endif %}
+</div>{% endif %}
 {% include 'phone/partials/budget_exclusions.html' %}
 {% endblock %}

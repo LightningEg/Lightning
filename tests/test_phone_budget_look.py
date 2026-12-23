@@ -88,9 +88,9 @@ def test_budget_s_explanations_sit_behind_help(mohab):
     page = phone.get("/budget").text
     answers = page[page.index('class="budget-answers'):page.index("budget-afford")]
     assert "stays in your accounts" not in answers
-    foot = page[page.index('class="phone-note budget-unspent"'):]   # r58 P2: the rule in plain words at the foot
-    assert re.search(r"Unused money (stays in your accounts|moves to next month)|categories move unused money", foot[:400])
-    assert 'href="/settings?section=budget">Change it<' in foot[:600]
+    foot = page[page.index('class="phone-row budget-unspent"'):]   # the rule as a row at the foot (owner, 2026-12-23)
+    assert re.search(r"Unused money<small>(Stays in your accounts|Moves to next month|\d+ categories move it)", foot[:900])
+    assert 'href="/settings?section=budget"' in foot[:100]
     assert "Confirming turns on cash funding.</p>" not in page and "Confirming turns on cash funding. " in page
     assert not re.search(r"From Plan · [\d,]+ of ", page)
     payday = phone.get("/payday?return_to=%2Fbudget").text

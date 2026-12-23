@@ -3,6 +3,7 @@
     python tools/look_check.py fit   [--pc] [--arabic] [--width 320] [--big] [--shots DIR]   # skill nothing-out-of-bounds
     python tools/look_check.py bare  [--pc]                                                  # skill no-bare-text
     python tools/look_check.py fills [--pc]                                                  # skill no-gray-no-pale-blue
+    python tools/look_check.py all   [--pc]                                                  # the three in one walk
 
 fit    words outside the tile, button or cell they belong to, words over other words, chart marks past their card.
 bare   something to press that looks like plain text: no button, row, chip or icon.
@@ -39,7 +40,7 @@ SHARED = r"""
  const alpha = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return c === 'transparent' ? 0 : 1; const p = m[1].split(/[ ,\/]+/); return p.length > 3 ? +p[3] : 1; };
  const painted = cs => alpha(cs.backgroundColor) > .02 || cs.backgroundImage !== 'none' ||
    (parseFloat(cs.borderLeftWidth) > 0 && parseFloat(cs.borderRightWidth) > 0 && alpha(cs.borderLeftColor) > 0);
- const hidden = e => { for (; e && e !== document.body; e = e.parentElement) { const r = e.getBoundingClientRect(); if (r.width < 3 && r.height < 3 && getComputedStyle(e).overflow !== 'visible') return true; } return false; };
+ const hidden = e => { for (; e && e !== document.body; e = e.parentElement) { const r = e.getBoundingClientRect(); if (Math.min(r.width, r.height) < 3 && getComputedStyle(e).overflow !== 'visible') return true; } return false; };
  const bars = '.phone-appbar, .phone-tabbar, .phone-save-bar, .flash, .phone-flash, [class*=select-bar], dialog, .sr-only, script, style, template, option, datalist';
 """
 
@@ -89,15 +90,19 @@ BARE = "() => {" + SHARED + r"""
    const words = (e.innerText || '').trim(), r = e.getBoundingClientRect();
    if (!words || r.width < 2 || !seen(e) || e.closest(bars) || painted(getComputedStyle(e))) continue;
    if (e.querySelector('svg, img, [class*=tile], [class*=chevron]') || e.closest('table, h1, h2, h3, nav, [data-name-link]')) continue;
-   if ([...e.children].some(c => painted(getComputedStyle(c))) || e.querySelector('b, strong, small') || (e.tagName === 'SUMMARY' && getComputedStyle(e, '::after').content !== 'none')) continue;
+   const around = [...e.parentElement.childNodes].filter(n => n.nodeType === 3 && /[A-Za-z\u0600-\u06ff]/.test(n.textContent)), before = n => n.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING;
+   if (around.some(before) && around.some(n => !before(n))) continue;   // a name in the middle of a sentence
+   if ([...e.children].some(c => painted(getComputedStyle(c))) || e.querySelector('b, strong, small') || (e.tagName === 'SUMMARY' && ['::before', '::after'].some(p => { const m = getComputedStyle(e, p); return m.content !== 'none' && m.display !== 'none'; }))) continue;   // a fold with its own chevron
+   if ([...e.children].some(c => getComputedStyle(c, '::before').content !== 'none')) continue;
    let card = null; for (let a = e.parentElement; a && a.tagName !== 'MAIN'; a = a.parentElement) if (painted(getComputedStyle(a))) { card = a; break; }
-   const line = getComputedStyle(e).textDecorationLine.includes('underline');
-   if (card && !line) continue;
+   const cs = getComputedStyle(e), line = cs.textDecorationLine.includes('underline');
+   if (card && !line && (+cs.fontWeight < 700 || e.closest('[class*=menu], [class*=row]'))) continue;   // a menu's lines and a row's name
    found.add(`${line ? 'underlined words' : 'plain words'}${card ? '' : ', on the bare page'}: "${words.replace(/\s+/g, ' ').slice(0, 50)}", ${name(e).slice(0, 60)} in ${name(e.parentElement).slice(0, 60)}`);
  }
  return [...found]; }"""
 
-# Exempt: thin tracks (the empty part of a meter) and azure icon circles, which mean money you hold (A03).
+# Exempt: thin tracks (the empty part of a meter), azure circles and the transfer mark (money you hold, A03), a chart's
+# own cells, and a switch that is off.
 FILLS = "() => {" + SHARED + r"""
  const found = new Set();
  for (const e of document.querySelectorAll('body *')) {
@@ -109,6 +114,7 @@ FILLS = "() => {" + SHARED + r"""
    const sat = d / max, hue = !d ? 0 : max === R ? 60 * (((G - B) / d + 6) % 6) : max === G ? 60 * ((B - R) / d + 2) : 60 * ((R - G) / d + 4);
    const icon = /(^|-)(av|ic|icon|tile|key)(\.|$|-)/.test(name(e)), blue = hue >= 185 && hue <= 240 && sat < .2;
    if (blue && icon) continue;
+   if (/(^|[.-])(transfer|cal-day|tm-tile|hz-\w+)(\.|$|-)/.test(name(e)) || e.matches('input[type=checkbox]')) continue;   // data and an off switch
    if (blue || sat < .052) found.add(`${blue ? 'pale blue' : 'gray'} #${[R, G, B].map(x => x.toString(16).padStart(2, '0')).join('').toUpperCase()}: ${name(e).slice(0, 90)}`);
  }
  return [...found]; }"""
@@ -120,18 +126,18 @@ BIG = r"""() => { const walk = document.createTreeWalker(document.querySelector(
  for (const n of hits) { const sign = (n.textContent.trim().match(/^[−+\-]/) || [''])[0]; n.textContent = sign + '9,876,543';
    if (n.parentElement.style.getPropertyValue('--len')) n.parentElement.style.setProperty('--len', n.textContent.length); } }"""
 
-MEASURES = {"fit": FIT, "bare": BARE, "fills": FILLS}
+MEASURES = {"fit": (FIT,), "bare": (BARE,), "fills": (FILLS,), "all": (FIT, BARE, FILLS)}
 
 
 def _kind(path: str) -> str:
     """Two addresses of the same page, for another account or month, are one kind."""
     path = re.sub(r"[?&]return_to=[^&]*|[?&]back=[^&]*", "", path)
     bare, _, query = path.partition("?")
-    return re.sub(r"\d+", "N", bare) + "?" + ",".join(sorted(part.split("=")[0] for part in query.split("&") if part))
+    return re.sub(r"\d+", "N", bare) + "?" + ",".join(sorted(part if re.match(r"(section|tab|what)=", part) else part.split("=")[0] for part in query.split("&") if part))
 
 
 def walk(page, origin: str, measure: str, *, seeds: tuple[str, ...], big: bool = False, follow: bool = True,
-         shots: Path | None = None, limit: int = 260) -> tuple[dict[str, list[str]], int]:
+         shots: Path | None = None, limit: int = 500) -> tuple[dict[str, list[str]], int]:
     """What `measure` finds on each page, and how many pages were opened."""
     todo, done, kinds, found, opened = collections.deque(seeds), set(), set(), {}, 0
     while todo and opened < limit:
@@ -156,12 +162,12 @@ def walk(page, origin: str, measure: str, *, seeds: tuple[str, ...], big: bool =
         page.evaluate("() => document.fonts.ready")
         if big:
             page.evaluate(BIG)
-        hits = page.evaluate(MEASURES[measure])
+        hits = [hit for js in MEASURES[measure] for hit in page.evaluate(js)]
         if shots is not None:
             shots.mkdir(parents=True, exist_ok=True)
             page.screenshot(path=str(shots / (re.sub(r"[^A-Za-z0-9]+", "-", path).strip("-")[:80] + ".png")), full_page=True)
         page.evaluate("() => document.querySelectorAll('main details').forEach(d => { d.open = true; })")
-        hits += [hit for hit in page.evaluate(MEASURES[measure]) if hit not in hits]
+        hits += [hit for js in MEASURES[measure] for hit in page.evaluate(js) if hit not in hits]
         if hits:
             found[path] = hits
         if follow:

@@ -26,8 +26,8 @@
       <b class="{{ 'pos' if e.incoming else ('is-late' if e.state == 'late' else '') }}">{{ '+' if e.incoming else '−' }}{{ e.amount|money(False, 0) }}</b>
     </a>{% endfor %}</div>
   {% else %}<p class="phone-note">{{ 'Nothing due on this day. Pick a day with a mark to see what it takes.'|tr(locale) }}</p>{% endif %}
-  <p class="phone-note"><a href="/plan/upcoming.ics" download>{{ 'Save the next three months to your calendar'|tr(locale) }}</a></p>
 </section>
+{% from 'partials/rows.html' import row_icon with context %}<div class="phone-section phone-rows"><a class="phone-row" href="/plan/upcoming.ics" download>{{ row_icon('calendar', 'plain') }}<span>{{ 'Save to your calendar'|tr(locale) }}<small>{{ 'The next three months of payments'|tr(locale) }}</small></span><b>{{ chevron() }}</b></a></div>
 {% else %}
 {% from "partials/facts.html" import empty_card with context %}{{ empty_card('calendar', 'Nothing is planned for this month.'|tr(locale), 'Add your rent, bills, subscriptions or a loan, and each one appears on the day it is due.'|tr(locale)) }}
 <a class="btn primary phone-save" data-popup-open href="/plan/items/new?kind=BILL">{{ 'Add recurring item'|tr(locale) }}</a>

@@ -60,6 +60,7 @@ html[data-theme]:not([data-theme="lightning-default"]) {
   --theme-tint-info: color-mix(in srgb, var(--theme-held) 16%, var(--theme-card));
   --tint-growth: var(--theme-tint); --ok-bg: var(--theme-tint-good); --mint-50: var(--theme-tint-good);
   --rose-soft: var(--theme-tint-bad); --coral-50: var(--theme-tint-bad);
+  --strip: var(--theme-track); --strip-ink: var(--ink-2); --strip-on: var(--theme-tab-chosen); --strip-on-ink: var(--theme-tab-chosen-label); --placeholder: var(--muted);
   --positive: var(--theme-positive); --pos: var(--theme-positive); --mint-700: var(--theme-positive);
 }
 /* Sidebar search, privacy and the active page */

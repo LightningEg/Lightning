@@ -20,7 +20,7 @@
   <details class="theme-unlock">
     <summary>{{ 'Unlock a theme you bought'|tr(locale) }}</summary>
     {% if play_offers is none %}<ol class="theme-unlock-steps">
-      <li>{{ 'Buy it on lightningeg.com.'|tr(locale) }} <a data-theme-prices data-marketplace="{{ marketplace }}" href="{{ marketplace }}?from=app#themes" target="_blank" rel="noopener">{{ 'See prices'|tr(locale) }}</a></li>
+      <li>{{ 'Buy it on lightningeg.com.'|tr(locale) }} <a class="pill-link" data-theme-prices data-marketplace="{{ marketplace }}" href="{{ marketplace }}?from=app#themes" target="_blank" rel="noopener">{{ 'See prices'|tr(locale) }}</a></li>
       <li>{{ 'On your account page, press Get app code.'|tr(locale) }}</li>
       <li>{{ "Paste it here. Do this once: your profile’s other devices unlock by themselves."|tr(locale) }}</li>
     </ol>
@@ -81,7 +81,7 @@
     <form method="post" action="/setup/guide" class="settings-control"><input type="hidden" name="action" value="show"><button class="btn small">{{ "Show setup guide"|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form></div>
 </section>
 </div><div class="settings-col">
-<section class="card settings-list" id="tab-settings" aria-labelledby="tab-settings-heading"><h2 id="tab-settings-heading">{{ 'Settings in each tab'|tr(locale) }}</h2>{% for t in tab_settings %}<div class="settings-row"><div><a class="settings-name" href="{{ t.href }}" data-popup-open>{{ t.label|tr(locale) }}</a></div><div class="settings-control"><small>{{ t.where|tr(locale) }}</small></div></div>{% endfor %}</section>
+<section class="card settings-list" id="tab-settings" aria-labelledby="tab-settings-heading"><h2 id="tab-settings-heading">{{ 'Settings in each tab'|tr(locale) }}</h2>{% for t in tab_settings %}<div class="settings-row"><div><span class="settings-name">{{ t.label|tr(locale) }}</span><small>{{ t.where|tr(locale) }}</small></div><div class="settings-control"><a class="btn small" href="{{ t.href }}" data-popup-open aria-label="{{ t.label|tr(locale) }}">{{ 'Open'|tr(locale) }}</a></div></div>{% endfor %}</section>
 
 
 <section class="card settings-list" aria-labelledby="help-heading"><h2 id="help-heading">{{ 'Help and about'|tr(locale) }}</h2>

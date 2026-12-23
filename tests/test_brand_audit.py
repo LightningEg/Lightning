@@ -23,7 +23,7 @@ PAGES = ("/plan/purchases/new", "/exports/all", "/setup/salary", "/", "/transact
 # A05: under the title, the page's answer and its dates; never a slogan or what the tab is for (3S4, 3S6).
 STATUS_PAGES = ("/birdview/expenses", "/activity", "/sms", "/transactions/deleted", "/checks", "/counterparties")
 # A03: Ink, Ink 2, Muted, Meadow text, Azure, Strong rose, Nile, and white on Nile or on the vivid gradient.
-TEXT = ["#0D2233", "#304A5C", "#566E7E", "#097852", "#0B6DD6", "#C93D72", "#0A2442", "#FFFFFF"]
+TEXT = ["#0D2233", "#304A5C", "#566E7E", "#097852", "#0B6DD6", "#C93D72", "#0A2442", "#FFFFFF", "#0D3B2C"]  # the last: a strip's words (A03 Mint)
 
 COLLECT = """() => {
   const TEXT = %TEXT%;

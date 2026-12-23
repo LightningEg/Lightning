@@ -83,7 +83,7 @@
     {% call sheet(fig.free_cash.label, rung(fig.free_cash.label, s.free_cash, 'free_cash'), 'phone-rung is-free') %}{% if s.free_working %}{{ working_rows(s.free_working) }}{% endif %}{% endcall %}
     {% call sheet(fig.safe_to_spend.label, rung(fig.safe_to_spend.label, s.safe, 'safe_to_spend'), 'phone-rung is-safe') %}{{ working_rows(s.working) }}{{ expected_block(s.expected, base) }}{{ no_job_block(s.no_job, base) }}{% endcall %}
   </div>
-  <p class="phone-hero-line">{% if verdict %}<b class="{{ vclass }}">{{ verdict|tr(locale) }}</b> {% endif %}{% if s.per_day is not none and s.state != 'overspent' %}<a class="phone-hero-link" href="/budget">{{ line|keep_dates }}</a>{% else %}{{ line|keep_dates }}{% endif %}</p>
+  <p class="phone-hero-line">{% if verdict %}<b class="{{ vclass }}">{{ verdict|tr(locale) }}</b> {% endif %}{% if s.per_day is not none and s.state != 'overspent' %}<a class="phone-hero-link" href="/budget">{{ line|keep_dates }} {{ chevron() }}</a>{% else %}{{ line|keep_dates }}{% endif %}</p>
   {% if pct is not none %}<span class="phone-pay-meter{{ ' is-ahead' if s.meter.ahead }}" role="img" aria-label="{{ '{n}% spent'|tr(locale, n=pct|round|int) }}"><i style="width:{{ '%.1f'|format([pct, 100]|min) }}%"></i><b style="inset-inline-start:{{ '%.1f'|format([s.meter.pace, 100]|min) }}%"></b></span>{% endif %}
 </section>
 {# Four quick actions in one strip, by meaning (owner, 2026-11-25: much smaller than the tiles). Paste a bank SMS lives in Add. #}
