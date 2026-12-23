@@ -204,8 +204,29 @@ Its *Guide* tab shows each rule with the parts the pages use. No drawings are le
 - **Graphs:** one per question, 14 in all, listed in the Guide. A row has a bar only if it has a limit or a share.
 - **Boxes** stay only for savings the owner of the money named: Clouds and goals.
 - **Checked by script:** 78 screens at each of 390, 360, 1440 and 1100 wide, nothing cut, overlapping or too small to
-  tap; the palette's text contrast by day and night; no section of a main page above three rows; 29 click-through steps.
+  tap; the palette's text contrast by day and night; no section of a main page above three rows; 37 click-through steps;
+  axe-core 4.10.3 on 75 pages and popups (phone by day and night, PC by day) without a finding.
 - **Not in it:** Arabic, the other themes, and counting only a part of a holding as cash.
 - **If approved:** the app's guideline changes first (A03 colours, headers, cards and charts; the same for Part C), in
   English and Arabic, then the app page by page. The amber header is the closest to call: it is the one deep colour that
   can read as brown.
+
+### What a second budgeting review changed (2026-12-23)
+
+The owner gave a 33-page outside review of the app at `ee8cf1bc`, the same commit as `main` that day, "as a guide, not an
+order". It does not question the look. It asks whether each screen's answer is true and complete. Its four main faults
+and its late-posting case were run again here on a clean copy of `main`, and all five are real (lines in
+[the inbox](../../INBOX.md)).
+
+| The review | V2 now |
+|---|---|
+| A purchase check can say yes while the paying account misses a bill | *Can I afford it?* asks which account pays, names the bill, the day and the amount short, and offers an account that works. It writes nothing. Exactly zero says *nothing left over*. |
+| Hide amounts leaves amounts readable | An amount is marked where it is drawn, so buttons, graphs, notes and spoken labels hide too. Counts and dates stay. |
+| Two pace references on one screen | One: last month on the same day. The category bar's tick was an even spread over the month; now it is *21 September*, as on Spending. |
+| The To do count mixes what costs money with suggestions | Home and the PC menu count what needs you (3); *5 can wait* is a row under them. |
+| A covered bill is not a paid one | New state, *A bill is late*: its section turns pink and the row says *2 days late*. |
+
+**It supports:** one leading figure instead of three balances and a daily amount; one Spending page; comparing equal days;
+fewer charts. **Left out:** shared household budgets, more import formats and receipt reading (new products, not this
+look); its study with 12 people (the owner waived tester checks, 2026-11-22); its table of 34 apps, whose sources it calls
+uneven. **For the build:** large text at 200%, and the calendar as a real table for screen readers.

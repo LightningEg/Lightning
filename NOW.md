@@ -13,7 +13,7 @@ None.
 
 ## Next
 
-- **V2 look (12-23):** the owner turned down the illustrated mockup: no drawings, not cohesive. Picked in a study: numbers in Manrope, large; sections as sheets whose inside edge glows. The whole app is redrawn that way and waits for their approval. Build nothing yet. **Read:** `issues/11-phone-ux/r66-v2-look/report.md` › The whole app in the picked look.
+- **V2 look (12-23):** the owner turned down the illustrated mockup: no drawings, not cohesive. Picked in a study: numbers in Manrope, large; sections as sheets whose inside edge glows. The whole app is redrawn that way, with fixes from an outside review, and waits for their approval. Build nothing yet. **Read:** `issues/11-phone-ux/r66-v2-look/report.md` › The whole app in the picked look.
 
 - **Plan cut (owner, 11-11):** 29 parked, 3H and 9A dropped; findings go to `issues/INBOX.md`. **Read:** AGENTS §3.
 

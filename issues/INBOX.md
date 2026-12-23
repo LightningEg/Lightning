@@ -9,6 +9,11 @@ Things seen, not yet planned. One line each: date, pillar, what and where (a pag
 - Lines older than 30 days that nobody picked are deleted in the next plan sweep.
 
 ## Lines
+- **Hide amounts leaves Arabic amounts readable (protect, 2026-12-23, r66, reproduced):** `AMOUNT` in `lightningPrivacy` (`static/app.js`) knows Western digits only, so Arabic Home shows every balance; English Home still shows "about 568 a day". Mark amounts where they are rendered.
+- **What if? can hide a missed bill (plan, 2026-12-23, r66, reproduced):** on the phone, 300 from a Wallet of 1,200 with 1,000 rent due in 2 days shows only the plan's low (44,900); `/plan?afford=300&afford_account=` says the Wallet is 100 short on 16 December. Show the account's answer in `phone/planning/scenarios.html`.
+- **Save covers the keypad (capture, 2026-12-23, r66, reproduced):** at 360 × 640 the full Add expense page puts `.phone-save-bar` over 4 to 9, 0, the point and delete; a tap on 0 meets "Save and add another". The Add sheet is fine.
+- **A late statement row can count twice (capture, 2026-12-23, r66, reproduced):** past `LINK_WINDOW_DAYS` (3) in `bank_import_proposals.py`, the same payee and amount is offered as new and ready, not as a question. Ask "Same payment?" instead.
+- **Three controls a screen reader cannot use well (polish, 2026-12-23, r66, reproduced):** phone Spending's back link has no name, Budget's sheet summary holds a button inside a button, and Plan's "Late" text is too pale.
 - **Budget shows two paces on one PC page (plan, 2026-12-23, r66 F8):** on the sample household the header says 1,040 under pace (`EverydayBudget.pace_gap`, the usual spending shape) while the chart beside it draws a straight line at 6,516 against 4,874 spent, 1,642 under (`charts.pace`, called in `routes/budget.py`). Draw the chart's pace from the figure's own.
 - **The Arabic phone guideline has gaps (feel, 2026-12-23, docs sweep):** `guideline/phone-ar.html` links to C05, C07, C09 and C10 but holds none of them, and the Arabic *Versions* tables stop at 3.44. The English documents govern meanwhile.
 - **Transactions for every account formats rows it does not show (understand, 2026-12-22, bug hunt):** once a monthly value update exists, `routes/register.py` skips `matched_statement_page` and builds every row (0.17 s with 7,800 entries).
