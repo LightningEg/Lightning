@@ -93,7 +93,7 @@ html .rv-pc:not(#_) { background:var(--rv-page); color:var(--rv-ink); }
 .rv-below .main > .topbar .btn.primary.primary:not(#_):not(.x_):not(.y_) { background:var(--rv-card); color:var(--rv-ink); } .rv-below .main > .topbar .page-back:not(#_):not(.x_) { padding-inline:12px 18px; }
 @media (min-width:901px) { .has-menu .main > .topbar > .section-bar:not(#_) { display:none; } .has-menu .main > .topbar:not(#_):has(> .section-bar) > .topbar-main:not(#_) { flex:1 1 320px; } } /* the side menu holds the section's pages */
 .rv-below .main > .topbar :is(.acct-figures, .acct-figures *, .page-figures *, .fullscreen-toggle):not(#_):not(.x_) { color:inherit !important; }
-@media (max-width:900px) { .rv-pc .nav-tabs { display:none; } }
+@media (max-width:900px) { .rv-pc .nav-tabs { display:none; } .rv-wide .nav:not(#_) { flex-wrap:wrap; } .rv-wide .nav-tabs:not(#_) { display:flex; flex-wrap:wrap; order:9; flex:1 0 100%; padding:0; } }
 
 /* Its cards. The first is the strongest, as a sheet is; a title is its colour's deep tone and rows are ink. */
 .rv-below .main :is(.card, .overview-block, .kpi-card, .stat-tile, .overview-panel):not(#_):not(.card .card, .popup-main *) { border:0; border-radius:28px; background:linear-gradient(var(--e3), var(--rv-card) 120px) var(--rv-card); color:var(--rv-ink); box-shadow:inset 0 2px 0 var(--e2), var(--rv-lift); }
@@ -132,3 +132,11 @@ html .rv-pc:not(#_) { background:var(--rv-page); color:var(--rv-ink); }
   .rv-below .main .overview-split:not(#_), .rv-below .main .lead-hero:not(#_) { grid-template-columns:minmax(0, 1fr); } .rv-below .main .overview-split:not(#_) > * { border-inline:0; }
   .rv-pc .main :is(.planner-mode-label, .planner-mode-seg):not(#_) { flex-wrap:wrap; max-width:100%; height:auto; min-height:48px; border-radius:24px; white-space:normal; }
 }
+/* A small window, menu on top: Add keeps its own width, and a main page's other pages stand in a row under the menu. */
+@media (max-width:900px) {
+  .rv-pc .side-add:not(#_) { width:auto; min-width:120px; justify-self:start; align-self:flex-start; padding-inline:24px; }
+  .rv-below .main > .topbar > .section-bar:not(#_) { flex:1 1 100%; width:100%; max-width:100%; min-width:0; }
+  .rv-below .main > .topbar .section-tabs:not(#_) { flex-wrap:wrap; height:auto; border-radius:24px; max-width:100%; }
+}
+/* A row that opens keeps its one round arrow; the older fold's own arrow stays away. */
+.rv-pc details > summary:is(.rv-other, .rv-row):not(#_)::after { display:none !important; }

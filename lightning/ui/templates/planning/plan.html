@@ -7,7 +7,7 @@
   {% for r in w.rows %}{% set href = breakdown_links.get(r.label) %}{% set tag = 'a' if href else 'div' %}<{{ tag }} class="chart-fall-row is-{{ r.kind }}"{% if href %} href="{{ href }}"{% endif %}><span class="chart-fall-label">{{ r.label|tr(locale) }}</span><span class="chart-fall-track" aria-hidden="true"><i style="margin-left:{{ '%.2f'|format(r.left) }}%;width:{{ '%.2f'|format([r.width, 0.6]|max) }}%"></i></span><b class="chart-fall-value">{{ r.display_value|default(r.value)|money(r.kind in ('down','up')) }}</b></{{ tag }}>{% endfor %}
 </div>{% endif %}
 {% endmacro %}
-{% block title %}Cash planning{% endblock %}
+{% block title %}Forecast · Plan{% endblock %}
 {% block heading %}{% from "partials/macros.html" import page_title %}{{ page_title(('Forecast' if pc_pages else 'Cash planning')|tr(locale), status, as_of ~ ' to ' ~ (forecast.next_income_date or window_end), 'until payday' if forecast.next_income_date else 'the next 3 months') }}{% endblock %}
 
 {# 3AM3: page actions stay in the header’s More actions (A05), above the Lead #}

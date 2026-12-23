@@ -88,6 +88,8 @@
 :root:is([data-theme="papyrus"], [data-theme="cotton"], [data-theme="royal-obsidian-gold"]) :is(.rv-sky-plan, .rv-sky-inv) { --k:var(--theme-held); }
 :root:is([data-theme="papyrus"], [data-theme="cotton"], [data-theme="royal-obsidian-gold"]) :is(.rv-sky-home, .rv-sky-rec) { --k:var(--accent); }
 :root:is([data-theme="papyrus"], [data-theme="cotton"], [data-theme="royal-obsidian-gold"]) .rv-inner .phone-section.is-green { --k:var(--theme-positive); }
+/* Obsidian's surface is almost the ground's black: a pill on the sky needs its own step up to be seen as a button. */
+:root[data-theme="royal-obsidian-gold"] { --rv-glass:color-mix(in srgb, var(--text) 15%, var(--surface)); }
 :root:is([data-theme="papyrus"], [data-theme="royal-obsidian-gold"]) { --rv-t1a:color-mix(in srgb, var(--theme-expense) 56%, #1C0810); --rv-t1b:color-mix(in srgb, var(--theme-expense) 44%, #1C0810); }
 
 /* 2. The answer: a page's head. */

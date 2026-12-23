@@ -287,7 +287,7 @@ def cash_plan(f, *, day: date, before: list, late: list, gameya: tuple = (), lat
     if nxt:
         due_line = line(f"Next: {nxt[1]} · {nxt[0]}", "See late ones" if late else "", "#plan-next" if late else "")
     elif next_after is not None and not late:
-        due_line = line(f"Next: {next_after.item.name} · {next_after.due_date}", "Upcoming", "/plan/upcoming")
+        due_line = line(f"Next: {next_after.item.name} · {next_after.due_date}", "Coming up", "/plan/upcoming")
     else:
         due_line = line("Nothing else is due before then", "See late ones" if late else "", "#plan-next" if late else "")
     cards.append(card(figure_label("payments_before_next_income"), before_total, due_compare, tone="out", key="before",

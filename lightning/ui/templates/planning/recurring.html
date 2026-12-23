@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "planning/_macros.html" import status %}
-{% block title %}Recurring · Cash planning{% endblock %}
+{% block title %}Recurring · Plan{% endblock %}
 {% block heading %}{% from "partials/macros.html" import page_title %}{{ page_title('Recurring'|tr(locale), answer) }}{% endblock %}
 {% block top_actions %}<a class="btn primary" data-popup-open href="/plan/items/new?kind=BILL">{{ 'Add recurring item'|tr(locale) }}</a>{% endblock %}
 {% block content %}

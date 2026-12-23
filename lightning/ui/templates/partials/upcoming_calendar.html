@@ -11,7 +11,7 @@
 <div class="upcoming-split">
 <section class="card upcoming-calendar" aria-labelledby="upcoming-month">
   <header class="upcoming-head">
-    {% if cal_path == "/plan" %}<a class="quiet-link" href="/plan/upcoming">{{ 'Upcoming'|tr(locale) }}</a>{% endif %}
+    {% if cal_path == "/plan" %}<a class="quiet-link" href="/plan/upcoming">{{ 'Coming up'|tr(locale) }}</a>{% endif %}
     <nav class="month-stepper upcoming-stepper" aria-label="{{ 'Month'|tr(locale) }}">
       <a class="period-step" href="{{ cal_path }}?month={{ previous_month }}{{ keep }}" aria-label="{{ 'Previous month'|tr(locale) }}" title="{{ 'Previous month'|tr(locale) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
       <h2 id="upcoming-month">{{ month|month }}</h2>

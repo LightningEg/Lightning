@@ -129,6 +129,13 @@ def phone_router() -> APIRouter:
         """More is gone (3AY11): Money holds what it held. The account list is Money's Accounts page too (3AY10)."""
         return RedirectResponse("/money", status_code=307)
 
+    # The PC's pages in tables (ui/pc.py): the phone answers with its own page for the same thing.
+    for path, to in (("/overview", "/money/report"), ("/birdview/expenses/detail", "/birdview/expenses"),
+                     ("/plan/forecast", "/plan"), ("/investments/holdings", "/investments")):
+        async def to_phone_page(request: Request, to: str = to):
+            return RedirectResponse(to + ("?" + request.url.query if request.url.query else ""), status_code=307)
+        router.add_api_route(path, to_phone_page, methods=["GET"], include_in_schema=False)
+
     @slots.get("/transactions")
     async def to_activity():
         return RedirectResponse("/activity", status_code=307)

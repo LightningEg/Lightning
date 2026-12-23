@@ -31,11 +31,14 @@ from .web import _money
 
 # Where each page is, and other words someone might type for it.
 PAGES = (
-    ("Overview", "/", "home start where do i stand net worth needs you"),
-    ("Budget", "/budget", "plan spending limits left in plan"),
+    ("Home", "/", "start today overview to do needs you everyday money"),
+    ("All categories", "/budget", "budget plan spending limits left in plan"),
     ("Investments", "/investments", "portfolio holdings stocks shares funds gold returns"),
-    ("Expense analysis", "/birdview/expenses", "spending where did my money go"),
-    ("Cash planning", "/plan", "safe to spend forecast free cash payday"),
+    ("Spending", "/birdview/expenses", "expense analysis where did my money go"),
+    ("Plan", "/plan", "cash planning safe to spend coming up payday"),
+    ("Money", "/money", "net worth what i own owe accounts banks"),
+    ("Month report", "/overview", "overview net worth savings rate money in out position month year"),
+    ("Forecast", "/plan/forecast", "cash planning lowest point free cash month ahead"),
     ("Recurring", "/plan/recurring", "bills subscriptions income fixed costs"),
     ("Loans", "/plan/loans", "debt installments owe"),
     ("Reserves", "/plan/reserves", "emergency fund goals savings"),

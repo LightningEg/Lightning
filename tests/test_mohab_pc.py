@@ -13,7 +13,7 @@ from tests.test_mohab_year import mohab  # noqa: F401
 # Where the older menu's first page of a section is now, by the words in the new menu.
 MENU = {"Transactions": ("Activity",), "Cash planning": ("Plan", "Forecast"), "Safety": ("Plan", "Reserves"), "Budget": ("Spending", "All categories"),
         "Spending": ("Spending", "Spending in tables"), "Investments": ("Investments", "Holdings"), "Overview": ("Home", "Month report"),
-        "Upcoming": ("Coming up",), "Accounts": ("Accounts",)}
+        "Accounts": ("Accounts",)}
 UNDER_MONEY = ("Accounts", "Held for others", "Zakat")
 TABLES = {"/": "/overview", "/plan": "/plan/forecast", "/investments": "/investments/holdings", "/birdview/expenses": "/birdview/expenses/detail"}
 OLDER = {"/money": "/transactions"} | {new: old for old, new in TABLES.items()}

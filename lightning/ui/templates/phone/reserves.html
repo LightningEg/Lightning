@@ -9,7 +9,7 @@
 <input id="{{ control_id }}" type="text" name="{{ name }}" value="{{ value or '' }}" placeholder="yyyy-mm-dd"
          inputmode="numeric" title="yyyy-mm-dd, like 2026-01-31" data-smart-date>
 {%- endmacro %}
-{% block title %}{{ 'Goals and reserves'|tr(locale) }} · {{ 'Safety'|tr(locale) }}{% endblock %}
+{% block title %}{{ 'Goals and reserves'|tr(locale) }} · {{ 'Plan'|tr(locale) }}{% endblock %}
 {% block heading %}{# IV-11M6 (mockup v2.0): Set aside leads, with the goals ring and Reserves and Goals wells. #}
 <section class="phone-hero" aria-labelledby="lead-heading"><div class="phone-hero-top"><div><div id="lead-heading" class="phone-hero-label" role="heading" aria-level="2">{{ 'Set aside'|tr(locale) }} {{ tip('Kept out of Safe to spend today, so it is there when you need it.'|tr(locale)) }}</div>
   <div class="phone-lead">{{ set_aside_total|money(False, 0) }} <small>{{ base }}</small></div></div>
@@ -69,7 +69,7 @@
             {{ repeat_seg(reserve.recurrence or 'NONE') }}
             <details class="phone-more goal-more"{{ ' open' if reserve.planned_item_id or reserve.account_id or reserve.counterparty_id or reserve.category_id }}><summary>{{ 'More options'|tr(locale) }}{{ chevron() }}</summary>
               {{ match_by(reserve, 'Match payments for ' ~ reserve.name) }}
-              <label>{{ 'Bill funded by this reserve'|tr(locale) }} {{ tip("Payments use the cash saved here. Cash planning counts the remaining bill cost instead of a separate reserve top-up."|tr(locale)) }}
+              <label>{{ 'Bill funded by this reserve'|tr(locale) }} {{ tip("Payments use the cash saved here. Plan counts the remaining bill cost instead of a separate reserve top-up."|tr(locale)) }}
                 <select name="planned_item_id" data-own-picker>
                   <option value="">{{ 'No linked bill'|tr(locale) }}</option>
                   {% for bill in bills %}<option value="{{ bill.id }}"{% if reserve.planned_item_id == bill.id %} selected{% endif %}>{{ bill.name }}</option>{% endfor %}

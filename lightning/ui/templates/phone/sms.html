@@ -81,7 +81,7 @@
 </div>{% endcall %}
 {% call sheet('Save by itself'|tr(locale), '', 'is-menu-only', id='sms-saving-sheet') %}
 <div class="phone-form">{% include "partials/sms_saving.html" %}</div>
-{% if permission == 'granted' %}<p class="phone-note">{{ 'Reads new bank messages when you open Overview or this page'|tr(locale) }}{% if last_read %} · {{ 'up to'|tr(locale) }} {{ last_read.strftime('%Y-%m-%d %H:%M') }}{% endif %}.</p>{% endif %}
+{% if permission == 'granted' %}<p class="phone-note">{{ 'Reads new bank messages when you open Home or this page'|tr(locale) }}{% if last_read %} · {{ 'up to'|tr(locale) }} {{ last_read.strftime('%Y-%m-%d %H:%M') }}{% endif %}.</p>{% endif %}
 {% endcall %}
 {% if sms_counts and sms_counts.total %}{% call sheet('SMS history'|tr(locale), '', 'is-menu-only', id='sms-history') %}
 <p>{{ '{review} of {total} imported messages needed review.'|tr(locale, review=sms_counts.needed_review, total=sms_counts.total) }}</p>
