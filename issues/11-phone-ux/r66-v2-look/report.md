@@ -125,3 +125,24 @@ Currencies. Nothing is deleted: what few people ask for moves behind More or int
 
 This changes earlier owner decisions if approved: Safe to spend leading the phone Home (2026-11-25), the four shortcuts
 on Home (2026-11-25) and *Left in plan* beside *Left for everyday* on Budget (2026-12-03).
+
+### The full mockup (2026-12-23)
+
+The owner's answers: 431 a day leads Home; *Safe to spend* keeps its name; Spending and Budget are one page; the answer
+comes first and breaks down inside, without a fixed number of levels; merge, reshape and drop the rest as the AI judges
+best; an investment account simulates the broker, an overview and then a tab for each market.
+
+[The mockup](evidence/v2-mockup.html) opens in a browser and works on the phone and the PC, by day and by night. Its
+*Guide* tab holds the nine scenes, the drawing rules, the cards, buttons, charts and states. Ten main pages: Home, To do,
+Activity, Spending, The month, Plan, Set aside, Money, What you owe, Investments.
+
+- **Merged:** Compare, Calendar, Reports, More analysis and Report into *The month*; Coming up, Bills and Recurring into
+  *Plan*; goals, reserves and the emergency fund into *Set aside*; loans, gam'eya and instalments into *What you owe*; a
+  category's limit and its history into one page; every suggestion into *To do*.
+- **Dropped:** Financial health as a page (a ratio speaks up beside its subject when it is off), Age of money, Home's
+  four shortcuts. Planner and Prices become buttons on Investments.
+- **PC menu:** seven places (Home, Spending, Plan, Money, Investments, Activity, Settings) instead of eight.
+- **Broker:** Overview, Egypt, Clouds and UAE as tabs, each in its own currency, the overview in EGP. A *Counts as cash*
+  switch stands on every holding, in the broker's tabs and inside *How it adds up*. The dirham rate in it is an example.
+- **Not in it:** Arabic, themes other than the original, and counting only a part of a holding as cash, which the app has
+  today and keeps. The broker's tabs extend the 2026-10-16 decision (a tab per currency pocket) to markets and Clouds.
