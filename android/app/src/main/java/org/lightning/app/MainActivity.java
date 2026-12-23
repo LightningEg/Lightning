@@ -121,6 +121,19 @@ public final class MainActivity extends Activity {
                 + "," + org.json.JSONObject.quote(state) + ")", null);
     }
 
+    /** The words so far; done says the person paused after them. */
+    void voiceHeard(String id, String words, boolean done) {
+        if (web == null || web.getUrl() == null || !ours(Uri.parse(web.getUrl()))) return;
+        web.evaluateJavascript("window.lightningVoiceHeard?.(" + org.json.JSONObject.quote(id)
+                + "," + org.json.JSONObject.quote(words) + "," + done + ")", null);
+    }
+
+    void voiceLevel(String id, float level) {
+        if (web == null || web.getUrl() == null || !ours(Uri.parse(web.getUrl())) || Float.isNaN(level)) return;
+        web.evaluateJavascript("window.lightningVoiceLevel?.(" + org.json.JSONObject.quote(id)
+                + "," + Math.round(level) + ")", null);
+    }
+
     void voiceResult(String id, String text, String reason) {
         if (web == null || web.getUrl() == null || !ours(Uri.parse(web.getUrl()))) return;
         ExpenseSpeech.deliver(web, id, text, reason);
@@ -281,7 +294,8 @@ public final class MainActivity extends Activity {
                         else if ("/_voice/download".equals(target.getPath()) && request.hasGesture()) {
                             speech.download(id, target.getQueryParameter("lang"));
                         } else if ("/_voice/record".equals(target.getPath())) {
-                            if (request.hasGesture()) speech.start(id, target.getQueryParameter("lang"));
+                            if (request.hasGesture()) speech.start(id, target.getQueryParameter("lang"),
+                                    target.getQueryParameter("names"));
                             else voiceResult(id, "", "tap");
                         }
                     }
