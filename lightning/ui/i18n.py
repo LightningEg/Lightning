@@ -2945,6 +2945,7 @@ ARABIC_UI = {
     'Check': 'تحقق',
     'Lightning shows': 'Lightning بيعرض',
     'It matches': 'متطابق',
+    'Lightning can only post adjustments with up to two decimal places.': 'لايتنينج يقدر يسجّل تسويات لحد منزلتين عشريتين بس.',
     'A small difference': 'فرق بسيط',
     'Review rows instead': 'راجع الصفوف بدلًا من كده',
     'Too big to adjust': 'الفرق كبير للتسوية',
