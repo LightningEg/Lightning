@@ -1,4 +1,5 @@
-"""A starting balance the person typed for a day stays true when older payments are read from bank SMS (owner, 2026-12-22).
+"""A starting balance the person typed for a day stays true when older payments are read from bank SMS (owner, 2026-12-22)
+or a statement (owner, 2026-12-23).
 
 "15,000 today", then a 420 payment from two weeks ago: the 15,000 already had the 420 taken off. So the payment is saved
 on its own day and the starting balance moves back to before it, as 15,420. What was typed, and its day, stay in the
@@ -68,6 +69,11 @@ def hold(service, account_id: int, *, saved: tuple[int, ...] = ()) -> None:
     lines = [PostingLine.cash(account_id, line.asset_id, part, Effect.OPENING, fx_rate=rate, memo=memo, owner_id=line.owner_id)
              for part in parts]
     service._update(opening, on, lines, opening.description, "", opening.notes, moves_history=True)
+
+
+def typed_on(opening) -> str:
+    found = next((m for line in opening.lines if (m := _KNOWN.match(line.memo or ""))), None)
+    return found.group(2) if found else opening.date
 
 
 def remembers(opening) -> bool:

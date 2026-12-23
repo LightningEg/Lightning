@@ -920,7 +920,8 @@ class TransactionService:
             else:
                 self._validate_owner_balances(t.lines, t.date, exclude_txn_id=t.id, ignore_before_day=True,
                                              force_brokerage_cash=t.type == DocType.BUY)
-            self._refuse_cash_below_zero(t.lines, t.date, t)
+            if t.source == TxnSource.MANUAL or t.type == DocType.OPN:  # as when it was first saved: see _create
+                self._refuse_cash_below_zero(t.lines, t.date, t)
             self.repo.set_status(t.id, TxnStatus.POSTED)
             self._keep_known_balances(t)
             self._check_holdings(t.lines)
@@ -1169,11 +1170,16 @@ class TransactionService:
             known_balance.hold_all(self, txn.lines)
 
     def keep_balances_known_before(self, txn_ids: list[int]) -> None:
-        """Entries just read from bank SMS: an account whose starting balance is newer than one of them already had it
+        """Entries just read from bank SMS or a statement: an account whose starting balance is newer than one of them already had it
         taken off, so its balance stays and the starting balance moves (lightning/transactions/known_balance.py)."""
         lines = [line for txn_id in txn_ids for line in self.get(txn_id).lines]
         for account_id in sorted({line.account_id for line in lines}):
             known_balance.hold(self, account_id, saved=tuple(txn_ids))
+
+    def balance_typed_on(self, account_id: int) -> str | None:
+        """The day the person typed this account's starting balance, wherever older payments moved it since."""
+        opening_id = self.repo.opening_txn_id(account_id)
+        return known_balance.typed_on(self.get(opening_id)) if opening_id else None
 
     @staticmethod
     def same_posting(current: Transaction, day, lines) -> bool:

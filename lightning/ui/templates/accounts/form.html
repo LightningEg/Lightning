@@ -12,7 +12,7 @@
     </div>
     <div class="field field-wide {{ 'has-error' if error_field == 'account_type' }}">{# r39: Institution then Type, each a full row, so the type's hint in brackets is never cut #}
       <label for="account_type">{{ 'Type'|tr(locale) }}</label>
-      <select id="account_type" name="account_type" data-groups='{{ groups|tojson }}' data-institution-hints='{{ institution_hints|tojson }}'>
+      <select id="account_type" name="account_type" {{ "data-saved" if account }} data-groups='{{ groups|tojson }}' data-institution-hints='{{ institution_hints|tojson }}'>
         {% for value, label in types %}<option value="{{ value }}" {{ 'selected' if values.account_type == value }}>{{ label|tr(locale) }}</option>{% endfor %}
       </select>
     </div>

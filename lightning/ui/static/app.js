@@ -115,7 +115,18 @@ const addFlashClose = (flash) => {
   close.addEventListener("click", () => dismissFlash(flash));
   flash.append(close);
 };
+// A message is said once: it leaves the address as soon as it is shown, so closing it is final and a reload never brings
+// it back. The phone already does this in phone-capture.js.
+const forgetShownMessage = () => {
+  try {
+    const url = new URL(location.href);
+    if (!url.searchParams.has("msg")) return;
+    url.searchParams.delete("msg");
+    history.replaceState(history.state, "", url.pathname + url.search + url.hash);
+  } catch (_) { /* the address stays as it is */ }
+};
 const initFlashMessages = (root = document, refresh = false) => {
+  if (document.querySelector(".flash:not(.error):not(.device-line)")) forgetShownMessage();
   const flashes = [
     ...(root.matches?.(".flash") ? [root] : []),
     ...root.querySelectorAll(".flash"),
@@ -455,6 +466,11 @@ const initAccountForm = (root = document) => {
   };
   type.addEventListener("change", syncBalance);
   syncBalance();
+  // The institution may only change a type nobody chose: the form's own first one, or one an institution set. A tile,
+  // a pick in Type and a saved account keep theirs (owner, 2026-12-23).
+  let ownType = type.dataset.saved === undefined && type.value === "BANK" ? "BANK" : null;
+  let settingType = false;
+  type.addEventListener("change", () => { if (!settingType) ownType = null; });
   const institution = root.querySelector("#institution");
   const nameInput = root.querySelector("#name");
   const currency = root.querySelector("#currency");
@@ -467,9 +483,11 @@ const initAccountForm = (root = document) => {
   const applyInstitution = () => {
     const hint = hintFor(institution.value);
     if (!hint) { lastInstitution = ""; return; }
-    if (hint.type && hint.name !== lastInstitution && type.value !== hint.type) {
-      type.value = hint.type;
+    if (hint.type && hint.name !== lastInstitution && type.value === ownType && type.value !== hint.type) {
+      settingType = true;
+      type.value = ownType = hint.type;
       type.dispatchEvent(new Event("change", {bubbles: true}));
+      settingType = false;
     }
     lastInstitution = hint.name;
     if (nameInput && (!nameInput.value.trim() || nameInput.value === suggestedName)) {

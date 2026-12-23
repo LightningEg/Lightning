@@ -197,8 +197,8 @@ def _budget_feedback_text(c, txn) -> str:
                 parent = c.categories.get(parent).parent_id
         label = budget_line.name if shown is budget_line else f"inside {shown.name}"
         if shown.remaining is None:
-            state = "no covering limit"
-        elif shown.remaining < 0:
+            continue  # nothing planned for it: "Saved." says enough (owner, 2026-12-23)
+        if shown.remaining < 0:
             state = f"{fmt_amount(-shown.remaining)} over this month"
         else:
             state = f"{fmt_amount(shown.remaining)} left this month"
@@ -211,7 +211,7 @@ def _budget_feedback_text(c, txn) -> str:
         phrase = ("Monthly plan: {amt} left across all categories." if left >= ZERO
                   else "Monthly plan: {amt} over across all categories.")
         balance = translate(phrase, c.settings.get("locale") or "en", amt=fmt_amount(abs(left)))
-        return f"{feedback} {balance}"
+        return f"{feedback} {balance}".strip()
     return feedback
 
 
@@ -625,6 +625,7 @@ def page(request: Request, account_id: int | None, entry: dict | None = None, ed
         broker=c.accounts.broker_of(account) if account and account.account_type == AccountType.BROKERAGE else None,
         today=fmt_date(today()),
         account_balance=c.reporting.account_balance(account.id, today()) if account else None,
+        balance_typed_on=c.transactions.balance_typed_on(account.id) if account else None,
         balance_trend=visuals.account_balance_trend(c, account.id, today())
             if account and account.account_type in (AccountType.CASH, AccountType.BANK) and not q else None,
         asset=_asset_view(c, account),
