@@ -1,6 +1,6 @@
 {# Setup step 6 (IV-11N2, IV-11AU): about how much, the day (the sun moves with it), and where it lands. Cash is offered
    even with no account yet: the wallet is made in the next step and the salary is saved with it. #}
-{% extends "phone/start/base.html" %}{% from "phone/start/fields.html" import session, skip with context %}
+{% extends "phone/start/base.html" %}{% from "phone/start/fields.html" import skip with context %}
 {% block name %}{{ 'Your salary'|tr(locale) }}{% endblock %}
 {% block top %}{{ title('When is payday?'|tr(locale)) }}{% endblock %}
 {% block panel %}

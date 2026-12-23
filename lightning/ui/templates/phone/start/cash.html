@@ -1,6 +1,6 @@
 {# Setup step 7 (IV-11N2, IV-11AU; owner, 2026-11-20): a cash wallet is made by default. How to keep it without logging
    every small purchase is one week's story behind "?": count, log the gap once, follow only what you want to. #}
-{% extends "phone/start/base.html" %}{% from "phone/start/fields.html" import session, skip with context %}
+{% extends "phone/start/base.html" %}{% from "phone/start/fields.html" import skip with context %}
 {% block name %}{{ 'Your cash wallet'|tr(locale) }}{% endblock %}
 {% block top %}{{ title('What is in your wallet now?'|tr(locale)) }}
 <p>{{ 'Count it once a week. That is all.'|tr(locale) }} {{ ask('sheet-week', 'One week with your wallet') }}</p>{% endblock %}

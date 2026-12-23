@@ -1,6 +1,6 @@
 {# Setup step 8 (IV-11N2, IV-11AU): two helpers, each optional. The bank messages tile opens what is read and why before
    Android's own question (Play's SMS policy, NF-11B2); the fingerprint asks for the password once. #}
-{% extends "phone/start/base.html" %}{% from "phone/start/fields.html" import session with context %}
+{% extends "phone/start/base.html" %}
 {% block name %}{{ 'Let your phone do the work'|tr(locale) }}{% endblock %}
 {% block top %}{{ title('Let your phone do the work'|tr(locale)) }}{% endblock %}
 {% block panel %}

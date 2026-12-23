@@ -1,5 +1,5 @@
 {# Setup step 5 (IV-11N2, IV-11AU): the account the salary lands in, one tap for the usual banks and wallets. #}
-{% extends "phone/start/base.html" %}{% from "phone/start/fields.html" import session, skip with context %}
+{% extends "phone/start/base.html" %}{% from "phone/start/fields.html" import skip with context %}
 {% block name %}{{ 'Your first account'|tr(locale) }}{% endblock %}
 {% block top %}{{ title('Where does your money land?'|tr(locale)) }}{% endblock %}
 {% block panel %}
