@@ -1,6 +1,7 @@
 """NF-12AK4 (#647, owner 2026-11-13): a refund that names a reserve-funded purchase goes back to the reserve first.
 #626's case: 1,000 paid from a reserve, 200 refunded next month. The reserve has used 800 and keeps 200; the refund's
 month shows 0 plan spending, not -200; Cash and the account balance are unchanged."""
+from datetime import date
 from decimal import Decimal
 
 import pytest
@@ -108,13 +109,35 @@ def test_money_back_never_takes_a_purchase_off_the_plan_twice(c, setup, claimed,
     assert c.budgets.estimate_spending(*parse_month("2026-09"))[food] == D("1000")
 
 
-def test_part_of_a_reserve_funded_purchase_owed_by_someone_lowers_the_plans_part_first(c, setup):
+def test_what_someone_owed_you_refills_the_reserve_first_as_a_refund_does(c, setup):
+    """Owner, 2026-12-23: a claim's receipt left the reserve short, so the same money read as free cash."""
     bank, food = setup[0]["cib"].id, _food(c)
     trip = c.transactions.record_outflow("2026-09-10", bank, "5000", food).id
     reserve = c.reserves.create("Trips", "3000")["id"]
     c.reserves.allocate(reserve, "3000")
     c.reserves.set_expense_link(reserve, trip, "3000")  # 2,000 came from the monthly plan
     c.reimbursements.create_claim(trip, "4000")
-    for day, amount, left in (("2026-10-05", "1500", "500"), ("2026-10-20", "2500", "0")):
+    for day, amount, spent, left in (("2026-10-05", "1500", "1500", "2000"), ("2026-10-20", "2500", "0", "1000")):
         c.paybacks.set_links(c.transactions.record_inflow(day, bank, amount, food).id, [trip])
-        assert _plan(c, "2026-09", food) == D(left)
+        assert (c.reserves.get(reserve)["spent"], _plan(c, "2026-09", food)) == (D(spent), D(left))
+
+
+@pytest.mark.parametrize("claimed", ["nobody", "someone", "work"])
+def test_free_cash_is_the_same_whoever_pays_a_reserve_back(c, setup, claimed):
+    bank, food = setup[0]["cib"].id, _food(c)
+    reserve = c.reserves.create("Trips", "5000")["id"]
+    c.reserves.allocate(reserve, "5000")
+    before = c.forecaster.free_cash(date(2026, 12, 31))
+    trip = c.transactions.record_outflow("2026-10-02", bank, "1000", food).id
+    c.reserves.set_expense_link(reserve, trip, "1000")
+    if claimed == "someone":
+        c.reimbursements.create_claim(trip, "1000")
+    elif claimed == "work":
+        c.reimbursements.create_work_claim(trip)
+    assert c.forecaster.free_cash(date(2026, 12, 31)) == before
+    back = c.transactions.record_inflow("2026-10-05", bank, "1000", food).id
+    c.paybacks.set_links(back, [trip])
+    assert c.reserves.get(reserve)["spent"] == 0 and c.reserves.get(reserve)["effective_allocated"] == D("5000")
+    assert c.forecaster.free_cash(date(2026, 12, 31)) == before
+    c.transactions.void(back)
+    assert c.reserves.get(reserve)["spent"] == D("1000")

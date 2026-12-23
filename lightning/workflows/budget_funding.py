@@ -90,10 +90,10 @@ class BudgetFunding:
         return result
 
     def _money_back(self, in_plan):
-        """What money back gives back to the funding of the expense it pays: a refund goes back to the reserve that
-        paid the purchase first (NF-12AK4), what someone who owed you paid lowers the plan's part first and the
-        reserve's only beyond it (the reserve keeps its spending), and money for a purchase kept outside the plan
-        stays outside it whole (NF-12AR1), so the plan is never reduced twice. Each part is a negative adjustment on
+        """What money back gives back to the funding of the expense it pays: a refund, or what someone who owed you
+        paid, goes back to the reserve that paid first (NF-12AK4; owner, 2026-12-23) and lowers the plan's part with
+        the rest, and money for a purchase kept outside the plan stays outside it whole (NF-12AR1), so the plan is
+        never reduced twice. Each part is a negative adjustment on
         the money's effective date, keyed by the payment and its expense."""
         reserve = {(int(row['refund_id']), int(row['expense_id'])): int(row['amount_e6']) for row in self.db.all(
             "SELECT refund_id,expense_id,SUM(amount_e6) amount_e6 FROM reserve_refunds GROUP BY refund_id,expense_id")}
@@ -103,23 +103,21 @@ class BudgetFunding:
             "LEFT JOIN budget_outside_plan o ON o.transaction_id=v.expense_id WHERE v.kind<>'own' "
             "AND (o.transaction_id IS NOT NULL OR v.expense_id IN (SELECT transaction_id FROM reserve_transaction_links)) "
             "GROUP BY v.kind,v.transaction_id,v.expense_id,v.category_id,v.effective_date "
-            "ORDER BY v.kind='receipt',v.posting_date,v.transaction_id")  # refunds first: they set what the plan still holds
-        parts, dates, outside, receipts = defaultdict(dict), {}, set(), set()
+            "ORDER BY v.posting_date,v.transaction_id")
+        parts, dates, outside = defaultdict(dict), {}, set()
         for row in rows:
             key = (int(row['payment_id']), int(row['expense_id']))
             parts[key][int(row['category_id'])] = int(row['part_e6'])
             dates[key] = row['effective_date']
             if row['outside']:
                 outside.add(key)
-            if row['kind'] == 'receipt':
-                receipts.add(key)
         result = {}
         for key, lines in parts.items():
             if key in outside:
                 back = lines
             else:
                 amount, plan = sum(lines.values()), in_plan.get(key[1], 0)
-                undone = max(0, amount - plan) if key in receipts else min(reserve.get(key, 0), amount)
+                undone = max(min(reserve.get(key, 0), amount), amount - plan)  # never more off the plan than it paid
                 in_plan[key[1]] = max(0, plan - (amount - undone))
                 back = _allocate(undone, lines)
             name = 'outside' if key in outside else 'reserve'

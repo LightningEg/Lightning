@@ -1,7 +1,7 @@
 {
- "fingerprint": "56dbab418a23a1bb",
+ "fingerprint": "a82b0a30e63a4c08",
  "lines": [
-  "schema: 99",
+  "schema: 100",
   "before net worth: 246031.960000",
   "before unvalued: 0",
   "before account CIB Payroll: 78359.460000",
@@ -99,7 +99,7 @@
   "rows rule_conditions: 0",
   "rows rules: 0",
   "rows saved_views: 0",
-  "rows schema_migrations: 99",
+  "rows schema_migrations: 100",
   "rows settings: 2",
   "rows transactions: 75",
   "rows zakat_settings: 1"
