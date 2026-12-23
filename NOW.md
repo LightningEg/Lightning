@@ -13,7 +13,7 @@ None.
 
 ## Next
 
-- **V2 look (12-23):** the owner likes the direction a lot; their small touches (white welcome on a morning sky, section heads, 6-month average, gain and XIRR for funds) are in the mockup, which waits for their approval. Build nothing yet. **Read:** `issues/11-phone-ux/r66-v2-look/report.md` › Small touches.
+- **V2 look (12-23):** the owner likes the direction a lot; their small touches (white welcome on a morning sky, section heads, 6-month average, gain and XIRR for funds) and their mix against targets, sums in Add and a plain logo are in the mockup, which waits for their approval. Build nothing yet. **Read:** `issues/11-phone-ux/r66-v2-look/report.md` › Your mix.
 
 - **Plan cut (owner, 11-11):** 29 parked, 3H and 9A dropped; findings go to `issues/INBOX.md`. **Read:** AGENTS §3.
 

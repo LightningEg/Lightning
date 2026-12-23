@@ -266,3 +266,15 @@ The owner likes this direction a lot and asked for small touches:
 Open for the owner: today's app shows XIRR only after 365 days and the plain return before that. The mockup shows XIRR on Clouds from the start and keeps the plain return for shares and gold.
 
 Checked: 80 steps, 93 screens at four sizes, the words on every sky and section head against the pixels behind them, and an accessibility scan of 88 screens, on the phone and the PC, day and night, with no finding. Not a real phone. The same file as online: [v2-mockup.html](evidence/v2-mockup.html).
+
+### Your mix, sums in Add, a plain logo (2026-12-23, waiting for approval)
+
+| The owner said | Now |
+|---|---|
+| A white thing is drawn around the logo, remove it | Gone. On a deep sky and at night the logo is the app's own `lightning-mark-on-dark.svg`, with nothing around it |
+| Add needs + − × ÷ so a sum can be done inside | A fourth column of signs on the number pad. The answer shows under the sum and is what is saved. × and ÷ go first, as on any calculator; an unfinished sum, a division by 0 or an answer of 0 or less is refused with an example |
+| Investments is understated; the biggest thing is my % in funds or stocks against what I want, and whether I am sticking to it | *Your mix* is the first thing under the total on Investments: a wide ring for what is held, a thin one for the target, and each kind as "30% under" or "On target". Its page shows now over target, this month's money against the target, and the new money it takes to get there without selling. *Invest new money* fills the kind furthest under first. Money opens Investments from its header and as its second section, Settings and Search find the targets, and To do speaks up when a kind drifts |
+
+Open for the owner: since 2026-11-14 (NF-12AM) targets are set by risk level. The mockup sets them by kind (certificates, gold, stocks, funds) and still reads them by risk with one tap. "On target" is within 5% of the target, a figure the AI chose.
+
+Checked again on this build: 106 steps with the mix and the sums worked out by hand, 95 screens at four sizes, contrast day and night, hidden amounts, and the accessibility scan of 90 screens, with no finding.
