@@ -18,11 +18,10 @@ POSTED = "JOIN transactions t ON t.id = le.transaction_id AND t.status = 'POSTED
 CASH_ONLY = "le.asset_id IN (SELECT id FROM financial_assets WHERE is_cash = 1)"
 
 
-def _category_basis(personal: bool):
-    if personal:
-        return ("LEFT JOIN work_claim_line_totals w ON w.transaction_id=le.transaction_id AND w.line_no=le.line_no",
-                "le.amount_base_e6-COALESCE(w.amount_e6,0)")
-    return "", "le.amount_base_e6"
+# The lines of money in and out that a category figure counts.
+CATEGORISED = ("le.category_id IS NOT NULL AND le.effect IN ('INFLOW','OUTFLOW')"
+               " AND COALESCE(le.category_id,0) NOT IN (SELECT id FROM categories WHERE code='EXP.SYSTEM.CUSTODY')"
+               " AND le.owner_id IS NULL")
 
 
 class _PriceHistory:
@@ -88,6 +87,26 @@ class ReportQueries:
             "FROM effective_lines v JOIN ledger_entries le ON le.transaction_id=v.transaction_id AND le.line_no=v.line_no "
             "JOIN transactions t ON t.id=COALESCE(v.expense_id,v.transaction_id) WHERE v.amount_e6<>0")]
 
+    @request_cached
+    def _work_lines(self) -> list[dict]:
+        """What work covers of each counted line. The view works out every claim, so a page reads it once and takes it
+        off its totals, instead of joining it into each of them."""
+        return [dict(row) for row in self.db.all(
+            "SELECT le.transaction_id,le.line_no,le.date,le.category_id,le.effect,w.amount_e6 FROM work_claim_line_totals w "
+            "JOIN ledger_entries le ON le.transaction_id=w.transaction_id AND le.line_no=w.line_no "
+            f"{POSTED} WHERE w.amount_e6<>0 AND {CATEGORISED}")]
+
+    def _less_work(self, rows: list[dict], start: str, end: str, key_length: int = 0) -> list[dict]:
+        """Totals of whole lines, less what work covers of them. A covered line is in its own total, so no row is added."""
+        off: dict[tuple, int] = {}
+        for line in self._work_lines():
+            if start <= line["date"] <= end:
+                key = (line["date"][:key_length], line["category_id"], line["effect"])
+                off[key] = off.get(key, 0) + line["amount_e6"]
+        for row in rows if off else ():
+            row["total"] -= off.get((row.get("key", ""), row["category_id"], row["effect"]), 0)
+        return rows
+
     def _on_effective_dates(self, rows, start: str, end: str, key_length: int = 0) -> list[dict]:
         """Totals read by posting date, with each effective line taken off its posting day and put on its effective one."""
         moved = self.effective_lines()
@@ -109,36 +128,30 @@ class ReportQueries:
     def category_totals(self, date_from: str, date_to: str, *, personal: bool = False, posted: bool = False) -> list[dict]:
         """``personal`` reads what counts as the person's own spending: less what work covers and, unless ``posted``
         asks for the days money moved, on its effective date."""
-        join, amount = _category_basis(personal)
         rows = self.db.all(
-            f"SELECT le.category_id, le.effect, SUM({amount}) AS total"
-            f" FROM ledger_entries le {POSTED} {join}"
-            f" WHERE le.date BETWEEN ? AND ? AND le.category_id IS NOT NULL"
-            f" AND le.effect IN ('INFLOW','OUTFLOW')"
-            " AND COALESCE(le.category_id,0) NOT IN (SELECT id FROM categories WHERE code='EXP.SYSTEM.CUSTODY')"
-            " AND le.owner_id IS NULL"
+            f"SELECT le.category_id, le.effect, SUM(le.amount_base_e6) AS total"
+            f" FROM ledger_entries le {POSTED}"
+            f" WHERE le.date BETWEEN ? AND ? AND {CATEGORISED}"
             " GROUP BY le.category_id, le.effect",
             (date_from, date_to),
         )
-        rows = [dict(r) for r in rows]
+        rows = self._less_work([dict(r) for r in rows], date_from, date_to) if personal else [dict(r) for r in rows]
         return self._on_effective_dates(rows, date_from, date_to) if personal and not posted else rows
 
     @request_cached(deep=True)
     def category_totals_by_date(self, date_from: str, date_to: str, key_length: int = 10, *, personal: bool = False) -> list[dict]:
         """The same totals as category_totals, split by day (key_length 10, yyyy-mm-dd) or month (7)."""
-        join, amount = _category_basis(personal)
         rows = self.db.all(
-            f"SELECT substr(le.date, 1, ?) AS key, le.category_id, le.effect, SUM({amount}) AS total"
-            f" FROM ledger_entries le {POSTED} {join}"
-            f" WHERE le.date BETWEEN ? AND ? AND le.category_id IS NOT NULL"
-            f" AND le.effect IN ('INFLOW','OUTFLOW')"
-            " AND COALESCE(le.category_id,0) NOT IN (SELECT id FROM categories WHERE code='EXP.SYSTEM.CUSTODY')"
-            " AND le.owner_id IS NULL"
+            f"SELECT substr(le.date, 1, ?) AS key, le.category_id, le.effect, SUM(le.amount_base_e6) AS total"
+            f" FROM ledger_entries le {POSTED}"
+            f" WHERE le.date BETWEEN ? AND ? AND {CATEGORISED}"
             " GROUP BY key, le.category_id, le.effect",
             (key_length, date_from, date_to),
         )
         rows = [dict(r) for r in rows]
-        return self._on_effective_dates(rows, date_from, date_to, key_length) if personal else rows
+        if not personal:
+            return rows
+        return self._on_effective_dates(self._less_work(rows, date_from, date_to, key_length), date_from, date_to, key_length)
 
     def work_spending_offsets(self, start, end, key_length):
         return self.db.all(
@@ -149,18 +162,17 @@ class ReportQueries:
         """Categorised money in and out lines with their transaction, account and counterparty: the
         same lines as category_totals, one row per line. Money that pays an expense back is that expense's own row,
         with the payment in ``payment_id``."""
-        join, amount = _category_basis(personal)
         rows = self.db.all(
-            f"SELECT le.transaction_id, le.line_no, le.date, le.account_id, le.category_id, le.effect, {amount} AS amount,"
+            f"SELECT le.transaction_id, le.line_no, le.date, le.account_id, le.category_id, le.effect, le.amount_base_e6 AS amount,"
             f" t.ref, t.counterparty, t.counterparty_id, t.description"
-            f" FROM ledger_entries le {POSTED} {join}"
-            f" WHERE le.date BETWEEN ? AND ? AND le.category_id IS NOT NULL"
-            f" AND le.effect IN ('INFLOW','OUTFLOW')"
-            " AND COALESCE(le.category_id,0) NOT IN (SELECT id FROM categories WHERE code='EXP.SYSTEM.CUSTODY')"
-            " AND le.owner_id IS NULL",
+            f" FROM ledger_entries le {POSTED}"
+            f" WHERE le.date BETWEEN ? AND ? AND {CATEGORISED}",
             (date_from, date_to),
         )
         lines = [dict(r) for r in rows]
+        if personal and (covered := {(w["transaction_id"], w["line_no"]): w["amount_e6"] for w in self._work_lines()}):
+            for line in lines:
+                line["amount"] -= covered.get((line["transaction_id"], line["line_no"]), 0)
         moved = self.effective_lines() if personal else []
         if not moved:
             return lines

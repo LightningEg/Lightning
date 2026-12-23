@@ -505,3 +505,25 @@ def test_register_search_pages_preserve_each_visible_side_and_all_matching_ids(c
             assert rows == expected[current - 1:current]
             assert ids == list(dict.fromkeys(row.txn_id for row in expected))
     assert c.reporting.register_search_page(None, *period, set(), 80, 50, True) == ([], 0, 1, [])
+
+
+def test_a_page_works_out_the_work_claims_and_each_month_of_the_plan_once(c, monkeypatch):
+    """Spending joined every work claim into each of its totals (23 times on one page), and Reserves built the same
+    month's plan 173 times while it looked for a refill date (section 7, 2026-12-22)."""
+    from collections import Counter
+    from fastapi.testclient import TestClient
+    import lightning.ui.web as web
+    from lightning.samples import load_mohab_2026
+
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-02")
+    load_mohab_2026(c)
+    plans, claims, summary, read = Counter(), [], c.budgets.plan_summary, c.db.all
+    monkeypatch.setattr(c.budgets, "plan_summary", lambda *a, **k: (plans.update([str((a, k.get("estimate_month")))]), summary(*a, **k))[1])
+    monkeypatch.setattr(c.db, "all", lambda sql, *a: (claims.append(sql) if "work_claim_line_totals" in sql else None, read(sql, *a))[1])
+    with TestClient(web.create_app(c)) as browser:
+        for path, reads in (("/birdview/expenses", 1), ("/budget", 4), ("/plan/reserves", 4)):  # 4: and three months' income
+            browser.get(path)
+            plans.clear(), claims.clear()
+            assert browser.get(path).status_code == 200
+            assert len(claims) <= reads, (path, len(claims))
+    assert max(plans.values()) <= 4, plans.most_common(3)  # Reserves, the last page

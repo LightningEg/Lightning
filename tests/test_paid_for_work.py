@@ -126,3 +126,42 @@ def test_partial_work_claim_preserves_personal_refund_and_counts_refund_before_w
 
     c.transactions.void(refund["refund_id"])
     assert c.budgets.owned_spending(*sep)[work] == 800
+
+
+def test_totals_and_lines_take_off_what_work_covers_as_the_ledger_records_it(c, setup):
+    """Reports read what work covers once and take it off their totals: the same as joining it to every line."""
+    account = setup[0]["cib"]
+    work, food = (c.categories.get_by_code(code).id for code in ("EXP.WORK.TRANSPORT", "EXP.PERSONAL.FOOD"))
+    for day, amount, category, covered in (("2026-09-10", "1000", work, "600"), ("2026-09-10", "70", work, None),
+                                           ("2026-09-30", "250", food, "250"), ("2026-10-01", "90", food, "40")):
+        expense = c.transactions.record_outflow(day, account.id, amount, category)
+        if covered:
+            claim = c.reimbursements.create_work_claim(expense.id, covered)
+    receipt = c.transactions.record_inflow("2026-10-09", account.id, "55", food)
+    c.reimbursements.link_receipt(claim["id"], receipt.id, "40")
+    q = c.reporting.q
+    joined = [dict(row) for row in c.db.all(
+        "SELECT le.date,le.category_id,le.effect,le.amount_base_e6-COALESCE(w.amount_e6,0) amount FROM ledger_entries le "
+        "JOIN transactions t ON t.id=le.transaction_id AND t.status='POSTED' LEFT JOIN work_claim_line_totals w "
+        "ON w.transaction_id=le.transaction_id AND w.line_no=le.line_no "
+        "WHERE le.category_id IN (?,?) AND le.effect IN ('INFLOW','OUTFLOW')", (work, food))]
+
+    def expected(start, end, length):
+        totals = {}
+        for line in joined:
+            if start <= line["date"] <= end:
+                key = (line["date"][:length], line["category_id"], line["effect"])
+                totals[key] = totals.get(key, 0) + line["amount"]
+        return totals
+
+    for start, end in (("2026-09-01", "2026-09-30"), ("2026-10-01", "2026-10-31"), ("2026-09-01", "2026-12-31")):
+        assert {("", r["category_id"], r["effect"]): r["total"] for r in q.category_totals(start, end, personal=True)
+                } == expected(start, end, 0)
+        for length in (7, 10):
+            assert {(r["key"], r["category_id"], r["effect"]): r["total"]
+                    for r in q.category_totals_by_date(start, end, length, personal=True)} == expected(start, end, length)
+        lines = {}
+        for row in q.spending_lines(start, end):
+            lines[("", row["category_id"], row["effect"])] = lines.get(("", row["category_id"], row["effect"]), 0) + row["amount"]
+        assert lines == expected(start, end, 0)
+    assert expected("2026-09-01", "2026-09-30", 0) == {("", work, "OUTFLOW"): -470_000_000, ("", food, "OUTFLOW"): 0}
