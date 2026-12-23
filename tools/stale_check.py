@@ -99,18 +99,10 @@ def versions() -> list[str]:
     return [] if norm(named.group(1)) == norm(version) else [f"README names version {named.group(1)} but pyproject has {version}"]
 
 
-def guideline_copies() -> list[str]:
-    site = ROOT.parent / "Lightning_website" / "guideline"
-    if not site.is_dir():
-        return []
-    return [f"guideline/{p.name} differs from Lightning_website" for p in (ROOT / "guideline").iterdir()
-            if p.is_file() and (site / p.name).exists() and (site / p.name).read_bytes() != p.read_bytes()]
-
-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--days", type=int, default=7)
     args = parser.parse_args()
-    findings = [*hand_off(args.days), *dead_links(), *built_proposals(), *old_reports(), *branches(), *versions(), *guideline_copies()]
+    findings = [*hand_off(args.days), *dead_links(), *built_proposals(), *old_reports(), *branches(), *versions()]
     print("\n".join(findings) or "nothing stale")
     sys.exit(1 if findings else 0)

@@ -38,7 +38,7 @@ For every ticket, in this order, and write the verdict in its feedback record, l
 1. Reproduce on the demo app, or read the code. If you cannot reproduce it, say what you tried; it is not "fixed".
 2. If a figure is reported wrong, reconcile it across tabs first. A wrong figure outranks any layout wish.
 3. Verdict: **Defect** (true, needs a fix), **Request** (an enhancement), **Existing** (already works; say where), **Not reproduced**, or **Conflicts** (with the guideline or a decision; say which). Add `file:line` for the cause.
-4. Owner-only questions go to the owner as one GitHub issue, not into the file.
+4. Owner-only questions go to the owner in the question dialog (AGENTS.md section 2), not into the file.
 
 **Stop here and show the owner the Report.** The owner says which Defects and Requests to build. Do nothing further until they do.
 
@@ -56,7 +56,7 @@ It writes designs only; it changes no code.
 
 Launch one agent on a fast, capable model. It gets the chosen issue paths (including their Fix sections) and `AGENTS.md`. It builds the tickets in the order given, one branch per feature (`claude/<feature>`, AGENTS.md §6), one test per ticket, changed-area tests after each, and the full suite once at the end. It pushes each branch and reports branch names, test results and anything it could not do. It does not merge.
 
-You review the diffs, merge the branches into `main` one at a time and push.
+You review the diffs and take each branch to `main` through its own pull request, one at a time (skill `ship-pr`).
 
 ## 5. Delete (you)
 
@@ -66,7 +66,7 @@ Only when every ticket has a verdict and every built ticket has a test and a rel
 2. One Release-note and Detail trailer pair for the batch.
 3. Before removing items, replace incoming report/feedback links with a commit-pinned item, resolution commit or regression test. Keep the sanitized feedback record and its sample-data evidence. Remove only processed implementation items and their temporary screenshots.
 4. Run `python tools/docs_check.py` and `python tools/issues.py --check`; the feedback record links to durable evidence rather than deleted item files.
-5. Commit, push, merge to `main`, push.
+5. Commit, push the branch and merge its pull request (skill `ship-pr`).
 
 ## Rules
 

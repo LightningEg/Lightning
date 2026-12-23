@@ -1,5 +1,5 @@
 @echo off
-rem Lightning launcher for Windows: double-click to start.
+rem Lightning launcher for Windows, from a terminal: run.bat --profiles (or --demo, --sample). With no mode it stops with usage.
 cd /d "%~dp0"
 if not exist .venv\Scripts\python.exe (
   echo First run: setting up Lightning...

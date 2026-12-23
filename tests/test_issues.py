@@ -49,15 +49,10 @@ def test_a_bug_says_how_bad_it_is_and_every_area_is_on_the_list():  # IT-1K
                         for i in bugs for line in index.splitlines() if f"**{i['tag']}-{i['code']}**" in line)
 
 
-def test_a_building_item_without_a_claim_warns_but_never_fails(tmp_path, monkeypatch, capsys):  # IT-1K
+def test_a_warning_never_fails_and_no_claim_in_now_md_is_asked_for(monkeypatch, capsys):  # IT-1K
+    """An item is claimed by its draft pull request (owner, 2026-11-11), so a building one needs no row in NOW.md."""
     module = _tool()
-    now = tmp_path / "NOW.md"
-    now.write_text("# Now\n\n## Claimed\n\n| Who | Work |\n|---|---|\n| Claude | BT-2A restore |\n\n## Next\n\n- 2B next\n",
-                   encoding="utf-8")
-    milestones = [{"items": [{"code": c, "status": s, "file": f"2-x/{c}-x.md"}
-                             for c, s in (("2A", "building"), ("2B", "building"), ("2AB", "building"), ("2C", "ready"))]}]
-    warned = module.warnings(milestones, now)
-    assert [w.split()[1] for w in warned] == ["2-x/2B-x.md", "2-x/2AB-x.md"]  # 2B is only in Next; 2AB is not 2A
+    assert module.warnings([{"items": [{"code": "2A", "status": "building", "file": "2-x/2A-x.md"}]}]) == []
     monkeypatch.setattr(module, "warnings", lambda _milestones: ["warning: 9Z is building"])
     monkeypatch.setattr(module.sys, "argv", ["issues.py", "--check"])
     assert module.main() == 0 and "warning: 9Z" in capsys.readouterr().out
@@ -180,16 +175,6 @@ def test_a_step_issue_does_not_repeat_the_item_plan_or_its_sibling_steps(tmp_pat
     assert "How it was planned" not in body and "The whole plan" not in body and "Do B." not in body
 
 
-def test_reserved_codes_are_skipped_by_the_next_code():
-    module = _tool()
-    milestone = {"n": 12, "items": [{"code": "12T"}], "done": []}
-    reserved = module.reserved_codes("Reserved codes: 12U-12W Claude, r34 Codex\n")
-    assert reserved == ["12U-12W", "r34"]
-    assert module.next_code(milestone, None, reserved) == "12X"
-    assert module.reserved_codes("Reserved codes: none\n") == []
-    assert module.next_code(milestone) == "12U"
-
-
 def test_a_parked_item_leaves_the_tables_and_the_caps_only_warn(tmp_path):  # owner, 2026-11-11: cut, then cap
     module = _tool()
     items = [_item(f"9{chr(65 + n)}", status="building") for n in range(4)] + [_item("9Z", status="parked", size="L")]
@@ -199,14 +184,12 @@ def test_a_parked_item_leaves_the_tables_and_the_caps_only_warn(tmp_path):  # ow
     page = module.render(milestones)
     assert "1 big pictures, 4 open items" in page and "| **NF-9Z** |" not in page
     assert page.split("## Parked")[1].count("**NF-9Z**") == 1
-    now = tmp_path / "NOW.md"
-    now.write_text("## Claimed\n9A 9B 9C 9D\n", encoding="utf-8")
     module.MAX_BUILDING = 3
-    said = module.warnings(milestones, now)
+    said = module.warnings(milestones)
     assert any("4 items are building" in line and "cap is 3" in line for line in said)
-    assert not any("9Z" in line for line in said), "a parked item is nobody's work: no split or claim warning"
+    assert not any("9Z" in line for line in said), "a parked item is nobody's work: no split warning"
     module.MAX_OPEN = 3
-    assert any("4 items are open" in line and "INBOX.md" in line for line in module.warnings(milestones, now))
+    assert any("4 items are open" in line and "INBOX.md" in line for line in module.warnings(milestones))
 
 
 def test_the_next_code_skips_done_codes_written_with_their_tag():

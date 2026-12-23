@@ -36,4 +36,9 @@ def test_overlap_ignores_own_claims_and_matches_directories():
 
 
 def test_the_real_now_md_parses():
-    assert claims.parse_claims((ROOT / "NOW.md").read_text(encoding="utf-8"))
+    """The table is empty most of the time (an issue is claimed by its draft pull request), so a row is added here."""
+    now = (ROOT / "NOW.md").read_text(encoding="utf-8")
+    head = "| Who | Work | Files | Since |\n|---|---|---|---|\n"
+    assert head in now
+    row = "| Tester | x | `README.md` | 2026-12-23 |\n"
+    assert ("Tester", ["README.md"]) in claims.parse_claims(now.replace(head, head + row))
