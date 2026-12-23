@@ -289,6 +289,9 @@ def profile_app(credentials: Credentials, root: Path | str | None = None, device
     if phone:
         from lightning.ui.phone.router import mount_phone
         mount_phone(app)  # the phone's own routes first (3AY4); the shared routes answer what it does not own
+    else:
+        from lightning.ui.pc import mount_pc
+        mount_pc(app)   # V2: the five main pages, the phone's own, in the PC's frame
     app.state.profile_session = session
     from .journal_ui_routes import journal_ui_router
     from .journal_enrollment_routes import journal_enrollment_router

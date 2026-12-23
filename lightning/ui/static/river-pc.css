@@ -1,0 +1,134 @@
+/* V2 on the PC (owner's mockup, 2026-12-23): a white side menu, the answer on a wide sky, and the sheets of river.css side
+   by side, each a card of its own. The five main pages are the phone's (ui/pc.py); every other PC page wears the same sky,
+   ground and card here. Logical properties only, so there is no .rtl copy. */
+
+/* 1. The ground and the frame. */
+.rv-pc { --rv-page:linear-gradient(160deg, #DFF5E9, #E4F4F1 50%, #DCEBFB); --rv-lift:0 18px 40px -26px #0d223366; }
+:root:is([data-theme="nile"], [data-theme="christmas-night"]) .rv-pc { --rv-page:#07172A; --rv-lift:none; }
+:root[data-theme="dendera"] .rv-pc { --rv-page:linear-gradient(160deg, #F3E8CC, #F6EED9 50%, #E9E3CC); }
+:root[data-theme="dendera-night"] .rv-pc { --rv-page:#14130F; --rv-lift:none; }
+:root[data-theme="christmas"] .rv-pc { --rv-page:linear-gradient(160deg, #FBF7F1, #F6F1E7 50%, #EAF0F6); }
+:root:is([data-theme="papyrus"], [data-theme="cotton"], [data-theme="royal-obsidian-gold"]) .rv-pc { --rv-page:var(--bg); }
+html .rv-pc:not(#_) { background:var(--rv-page); color:var(--rv-ink); }
+@media (min-width:901px) {
+  .rv-pc .shell:not(#_) { grid-template-columns:240px minmax(0, 1fr); }
+  .rv-pc .side:not(#_) { padding:20px 12px 14px; border:0; background:var(--rv-card); box-shadow:none; backdrop-filter:none; }
+}
+.rv-pc .brand:not(#_) { padding-inline:12px; color:var(--rv-ink); }
+.rv-pc .side-search:not(#_) { height:42px; border-radius:21px; background:var(--rv-well); color:var(--rv-ink2); box-shadow:none; font-weight:600; }
+.rv-pc .side-privacy:not(#_):not([aria-pressed="true"]) { width:42px; height:42px; border-radius:50%; background:var(--rv-well); color:var(--rv-ink2); }
+.rv-pc .side-privacy[aria-pressed="true"]:not(#_) { width:42px; height:42px; border-radius:50%; }
+.rv-pc .nav > a:not(#_) { min-height:44px; margin:0 0 2px; padding:0 14px; border-radius:22px; color:var(--rv-ink); font:600 15px/1.2 var(--body); }
+.rv-pc .nav > a:not(#_):hover { background:var(--rv-well); }
+.rv-pc .nav > a.active:not(#_) { background:var(--rv-tab); color:var(--rv-tab-on); font-weight:700; } .rv-pc .nav > a.active:not(#_)::before { content:none; }
+.rv-pc .nav > a:not(#_) .nav-icon { color:inherit; }
+.rv-pc .nav-tabs { display:grid; margin:2px 0 8px; padding-inline-start:38px; }
+.rv-pc .nav-tabs a:not(#_) { display:flex; align-items:center; min-height:34px; margin:0; padding:0 14px; border-radius:17px; color:var(--rv-ink2); font:600 14px/1.25 var(--body); text-decoration:none; }
+.rv-pc .nav-tabs a:not(#_):hover { background:var(--rv-well); } .rv-pc .nav-tabs a.is-on:not(#_) { color:var(--rv-ink); background:var(--rv-well); font-weight:800; }
+.nav-folded .nav-tabs { display:none; }
+.rv-pc .side-add:not(#_) { display:flex; align-items:center; justify-content:center; gap:8px; min-height:48px; margin:10px 0 6px; border-radius:24px; background:var(--rv-nile); color:var(--rv-on); font:700 15px/1.2 var(--body); text-decoration:none; }
+.side-add svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; }
+.rv-pc .side-accounts:not(#_) { border-top-color:var(--rv-line); } .rv-pc .side-row:not(#_) { color:var(--rv-ink2); } .rv-pc .side-row.active:not(#_) { background:var(--rv-tab); color:var(--rv-tab-on); } .rv-pc .side-total:not(#_) { color:var(--rv-ink); }
+
+/* 2. A main page: edge to edge, no page header of its own. */
+.rv-wide .shell > .main:not(#_) { --fs-meta:14px; position:relative; max-width:none !important; margin:0; padding:0 0 40px; }
+.rv-wide .main > .flash:not(#_) { margin:0; padding:12px 44px; border:0; border-radius:0; }
+.rv-wide .rv-deep { padding:30px 44px 8px; } .rv-wide .rv-fall { --rv-dawn:240px; padding:0 44px; } .rv-wide .rv-fall:not(:has(.rv-pills)) { --rv-dawn:176px; } .rv-wide .rv-head.is-plain .rv-fall { --rv-dawn:104px; padding-bottom:64px; }
+.rv-wide .rv-ground { margin:-26px -44px 0; overflow-x:clip; } .rv-wide .rv-ground .rv-scene { max-height:230px; }
+.rv-wide .rv-hello { padding-bottom:20px; } .rv-wide .rv-hello b { font-size:38px; } .rv-wide .rv-hello span { font-size:16px; }
+.rv-wide .rv-label { font-size:19px; } .rv-wide .rv-say { font-size:18px; } .rv-wide .rv-hero { --rv-hero-max:138px; } .rv-wide .rv-hero > small:not(#_) { font-size:18px !important; } .rv-wide .rv-hero-words:not(#_) { font-size:52px; }
+.rv-wide .rv-top { justify-content:flex-start; gap:22px; } .rv-wide .rv-pill:not(#_) { padding-inline:18px; font-size:15px; }
+.rv-tools { position:absolute; inset-block-start:26px; inset-inline-end:44px; z-index:3; display:flex; gap:8px; } .rv-tools:empty { display:none; } .rv-tools form { margin:0; }
+.rv-tools :is(.btn, summary, button):not(#_):not(.ask-ai-panel *) { min-height:44px; border:0; border-radius:22px; background:var(--rv-glass); color:var(--rv-ink); box-shadow:none; } .rv-tools .icon-btn:not(#_) { width:44px; }
+
+.rv-wide .rv-stack { display:flow-root; max-width:1560px; margin:-44px auto 0; padding:0 24px; }
+.rv-wide .rv-s:not(#_) { width:100%; box-sizing:border-box; margin:0 0 16px; padding:26px 28px; border-radius:36px; box-shadow:inset 0 2.5px 0 var(--e), var(--rv-lift); }
+.rv-wide .rv-s:not(#_) > .rv-art { border-radius:36px 36px 0 0; }
+@media (min-width:1120px) {
+  .rv-wide .rv-s:not(:only-child):not(#_) { width:calc(50% - 8px); }
+  .rv-wide .rv-s:nth-child(odd):not(:only-child) { float:inline-start; clear:inline-start; } .rv-wide .rv-s:nth-child(even) { float:inline-end; clear:inline-end; }
+  .rv-wide .rv-s[data-side="start"]:not(:only-child):not(#_) { float:inline-start; clear:inline-start; } .rv-wide .rv-s[data-side="end"]:not(#_) { float:inline-end; clear:inline-end; } /* the shorter column takes the next one (pc-pages.js) */
+}
+.rv-wide .rv-h h2:not(#_) { font-size:27px; } .rv-wide .rv-row:not(#_) { transition:background .12s ease; }
+.rv-wide :is(a.rv-row, a.rv-other, .rv-s a.phone-txn, summary.rv-row, summary.rv-other):hover .rv-t b, .rv-wide a.phone-txn:hover b:first-child { text-decoration:underline; text-underline-offset:3px; text-decoration-thickness:1.5px; }
+.rv-wide :is(.rv-pill, .rv-btn, .rv-go):not(#_):hover { filter:brightness(.97); } .rv-wide .rv-btns { grid-template-columns:repeat(auto-fit, minmax(0, max-content)); }
+.rv-wide .rv-plot { --ch:170px; } .rv-wide .rv-tree { height:280px; }
+
+/* 3. A row's sheet is a dialog in the middle of the window. */
+.rv-pc .phone-sheet-row { margin:0; } .rv-pc .phone-sheet-row > summary:not(#_) { list-style:none; cursor:pointer; } .rv-pc .phone-sheet-row > summary::-webkit-details-marker { display:none; } .rv-wide .main summary:not(#_):not(.x_)::after { content:none; }
+.rv-pc .phone-sheet-panel { position:fixed; inset:0; z-index:60; width:min(520px, calc(100vw - 48px)); height:max-content; max-height:min(86vh, 860px); margin:auto; padding:26px 28px 28px; box-sizing:border-box; overflow-y:auto; border-radius:36px; color:var(--rv-ink); text-align:start; white-space:normal;
+  background:linear-gradient(var(--rv-rec-c), var(--rv-card) 130px) var(--rv-card); box-shadow:inset 0 2.5px 0 var(--rv-kept), 0 0 0 100vmax #04122a80; font:500 15px/1.45 var(--body); }
+.rv-pc :is(.phone-grabber) { display:none; } .rv-pc .phone-sheet-title:not(#_) { margin:0 0 10px; font:800 26px/1.14 var(--display); letter-spacing:-.03em; color:var(--rv-tab-on); }
+.rv-pc .phone-save:not(#_) { display:flex; align-items:center; justify-content:center; width:100%; min-height:50px; margin-top:18px; border:0; border-radius:25px; background:var(--rv-well); color:var(--rv-ink); font:700 15px/1.2 var(--body); } .rv-pc .phone-save.primary:not(#_) { background:var(--rv-nile); color:var(--rv-on); }
+.rv-pc .rv-fall:has(.phone-sheet-row[open]), .rv-pc .rv-s:has(.phone-sheet-row[open]) { z-index:61; } .rv-pc .rv-fall > :has(.phone-sheet-row[open]) { z-index:62; }
+.rv-pc .phone-row { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:50px; padding:8px 0; border-bottom:1px solid var(--rv-line); color:var(--rv-ink); text-decoration:none; }
+.rv-pc .phone-row > span { min-width:0; font-weight:600; } .rv-pc .phone-row small { display:block; font:500 13.5px/1.35 var(--body); color:var(--rv-muted); } .rv-pc .phone-row > b { flex:none; font:800 17px/1.2 var(--body); letter-spacing:-.02em; white-space:nowrap; } .rv-pc .phone-rows > .phone-row:last-child { border-bottom:0; }
+.rv-pc .phone-sheet-sub { margin:18px 0 0; font:700 15px/1.3 var(--body); color:var(--rv-ink); } .rv-pc .phone-note { margin:6px 0 0; color:var(--rv-ink2); }
+.rv-pc .phone-working-total { font-weight:800; }
+.rv-pc .phone-form { display:grid; gap:12px; } .rv-pc .phone-form > label { display:grid; gap:6px; font-weight:600; }
+.rv-pc .phone-txn-who { display:flex; flex-direction:column; } .rv-pc .phone-txn-amount { flex:none; text-align:end; font-variant-numeric:tabular-nums; } .rv-pc .phone-txn-av svg { width:19px; height:19px; margin:auto; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; } .rv-pc .phone-txn-av { display:grid; place-items:center; }
+
+/* The period, on the sky: one glass pill. */
+.rv-wide .rv-top .site-period-control:not(#_) { margin:0; } .rv-wide .rv-top .period-buttons:not(#_) { padding:0; border:0; background:none; box-shadow:none; }
+.rv-wide .rv-top .month-stepper:not(#_) { height:44px; padding:0; border:0; border-radius:22px; background:var(--rv-glass); box-shadow:none; }
+.rv-wide .rv-top .month-stepper :is(button, summary):not(#_):not(.x_):not([role="dialog"] *, .month-popup *) { min-height:44px; height:44px; border:0; border-radius:22px; background:none; color:var(--rv-ink); box-shadow:none; font-weight:700; }
+.rv-wide .rv-top .period-step:disabled:not(#_) { opacity:.35; }
+@media (min-width:901px) {
+  .rv-pc .nav { position:relative; } .rv-pc .nav-fold-toggle:not(#_) { position:absolute; inset-block-start:6px; inset-inline-end:6px; z-index:1; width:32px; height:32px; margin:0; border-radius:50%; color:inherit; opacity:.6; } .rv-pc .nav-fold-toggle:not(#_):is(:hover, :focus-visible) { opacity:1; background:var(--rv-glass); }
+}
+
+/* 4. Every other page: the section's deep sky with the page's own answer in white, then the page's cards as sheets. */
+.rv-below .shell > .main:not(#_) { max-width:none !important; margin:0; padding:0 32px 56px; }
+.rv-below .main > .topbar:not(#_) { margin:0 -32px 24px; padding:26px 44px 28px; border:0; border-radius:0 0 36px 36px; background:linear-gradient(var(--t0), var(--t1)); color:var(--rv-sky-on, #fff); box-shadow:none; }
+.rv-below .main > .topbar:not(#_)::after, .rv-below .main > .topbar:not(#_)::before { content:none; }
+.rv-below .main > .topbar:not(#_) :is(.pc-landscape, .pc-welcome-scene, .pc-welcome-sky) { display:none; } .rv-below .main > .topbar:has(.pc-welcome-scene):not(#_) { min-height:0; }
+.rv-below .main > .topbar :is(h1, h2, p, small, .muted, .page-kicker, .page-hello, .page-sub, .page-status, .acct-title, .topbar-main, dt, dd, .page-title *):not(#_):not(.x_):not(.info-tip, .page-dates, .page-dates *, .action-menu > div *, .status-fig) { color:inherit !important; }
+.rv-below .main > .topbar h1:not(#_) { font-size:34px !important; line-height:1.14; letter-spacing:-.03em; text-wrap:balance; }
+.rv-below .main > .topbar :is(.status-fig, .page-hello b):not(#_) { background:none; -webkit-text-fill-color:currentColor; color:var(--rv-name) !important; }
+.rv-below .main > .topbar .page-dates:not(#_) { background:var(--rv-glass); color:var(--rv-ink) !important; }
+.rv-below .main > .topbar .section-tabs:not(#_), .rv-below .main > .topbar .period-buttons:not(#_), .rv-below .main > .topbar .month-stepper:not(#_) { background:var(--rv-glass); box-shadow:none; }
+.rv-below .main > .topbar .month-stepper:not(#_) { height:44px; border-radius:22px; } .rv-below .main > .topbar .period-buttons:not(#_) { padding:0; border-radius:22px; }
+.rv-below .main > .topbar .month-stepper :is(button, summary):not(#_):not(.x_):not(.month-popup *) { min-height:44px; height:44px; border:0; border-radius:22px; background:none; color:var(--rv-ink); box-shadow:none; font-weight:700; }
+.rv-below .main > .topbar :is(.btn, .action-menu > summary, .icon-btn, .section-gear):not(#_):not(.x_):not(.action-menu > div *) { min-height:44px; border:0; border-radius:22px; background:var(--rv-glass); color:var(--rv-ink); box-shadow:none; font-weight:700; } .rv-below .main > .topbar :is(.icon-btn, .section-gear):not(#_):not(.x_) { width:44px; min-width:44px; }
+.rv-below .main > .topbar .btn.primary.primary:not(#_):not(.x_):not(.y_) { background:var(--rv-card); color:var(--rv-ink); } .rv-below .main > .topbar .page-back:not(#_):not(.x_) { padding-inline:12px 18px; }
+@media (min-width:901px) { .has-menu .main > .topbar > .section-bar:not(#_) { display:none; } .has-menu .main > .topbar:not(#_):has(> .section-bar) > .topbar-main:not(#_) { flex:1 1 320px; } } /* the side menu holds the section's pages */
+.rv-below .main > .topbar :is(.acct-figures, .acct-figures *, .page-figures *, .fullscreen-toggle):not(#_):not(.x_) { color:inherit !important; }
+@media (max-width:900px) { .rv-pc .nav-tabs { display:none; } }
+
+/* Its cards. The first is the strongest, as a sheet is; a title is its colour's deep tone and rows are ink. */
+.rv-below .main :is(.card, .overview-block, .kpi-card, .stat-tile, .overview-panel):not(#_):not(.card .card, .popup-main *) { border:0; border-radius:28px; background:linear-gradient(var(--e3), var(--rv-card) 120px) var(--rv-card); color:var(--rv-ink); box-shadow:inset 0 2px 0 var(--e2), var(--rv-lift); }
+.rv-below .main :is(.lead-hero, .overview-wealth-card):not(#_):not(.popup-main *) { background:linear-gradient(var(--e2), var(--e3) 90px, var(--rv-card) 240px) var(--rv-card); box-shadow:inset 0 2.5px 0 var(--e), var(--rv-lift); } .rv-below .main .overview-wealth-card > *:not(#_) { background:none; }
+.rv-below .refresh-part { --focal-1:var(--e2); --focal-2:var(--e3); --focal-3:var(--rv-card); --wide-gradient:linear-gradient(var(--e3), var(--rv-card) 120px) var(--rv-card); --grad-dawn:linear-gradient(var(--e2), var(--e3) 90px, var(--rv-card) 240px) var(--rv-card); }
+.rv-below .main .card:is(.ledger, .account-groups):not(#_) { background:var(--rv-card); }
+.rv-below .refresh-part :is(h2, h3, .kc-label, .stat-tile-label):not(#_):not(.popup-main *, .topbar *) { color:var(--t); }
+.rv-below .refresh-part :is(h2, .overview-section-head h2):not(#_) { font:800 23px/1.2 var(--display); letter-spacing:-.025em; }
+.rv-below .main .overview-section-head:not(#_) { padding:6px 4px; border-radius:0; background:none; }
+.rv-below .main summary.overview-section-head:not(#_) { min-height:56px; padding:6px 20px; border-radius:28px; background:var(--rv-card); box-shadow:var(--rv-lift); }
+
+/* Fields and quiet links: the soft well, never a strong mint. */
+.rv-pc .main :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), select, textarea):not(#_):not(.x_) { border-color:transparent; background-color:var(--rv-well); color:var(--rv-ink); }
+.rv-pc .main :is(.quiet-link, .pill-link, .needs-act, .chart-table > summary, .alias-details > summary):not(#_):not(.btn):not(.x_) { background-color:var(--rv-well); color:var(--rv-ink); }
+.rv-below .refresh-part :is(.quiet-link, .pill-link, .needs-act):not(#_):not(.x_):not(.card *, .overview-block *, .kpi-card *, .stat-tile *) { background-color:var(--rv-card); } /* on the ground, a link is the card's white */
+.rv-below .refresh-part :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select):not(#_):not(.x_):not(.card *, .overview-block *, .kpi-card *, .stat-tile *) { background-color:color-mix(in srgb, var(--rv-well) 45%, var(--rv-tab)); } /* a field stays a soft well, a shade deeper than the ground */
+.rv-pc .main .dir-in:not(#_):not(.x_):not(.y_) { color:var(--rv-good); }
+.rv-pc .main .stat-tile-icon:not(#_) { background:var(--e2); color:var(--d); }
+.rv-pc .main :is(.planner-mode-seg, .refill-prompt, .lead-row.is-result):not(#_) { background:var(--rv-well); } .rv-pc .main tr.add-row td:not(#_) { background:var(--rv-rec-c); }
+.rv-pc .main .btn.primary:not(#_):not(.topbar *) { border-color:transparent; background:var(--rv-nile); color:var(--rv-on); } .rv-pc .main .btn-planner:not(#_) { background:var(--rv-nile); color:var(--rv-on); }
+
+/* The price page's date, a chip on the sky. */
+.rv-below .main > .topbar .phone-chip:not(#_) { background:var(--rv-glass); color:var(--rv-ink) !important; }
+
+/* 5. The popup is the same sheet. */
+.rv-pc .app-popup-frame:not(#_) { border:0; border-radius:36px; color:var(--rv-ink); background:linear-gradient(var(--rv-rec-c), var(--rv-card) 130px) var(--rv-card); box-shadow:inset 0 2.5px 0 var(--rv-kept), 0 30px 90px -30px #04122a99; }
+.rv-pc .app-popup::backdrop { background:#04122a80; backdrop-filter:none; } .rv-pc .popup-main > .topbar:not(#_) { border:0; background:none; box-shadow:none; } .rv-pc .popup-main :is(h1, h2):not(#_) { color:var(--rv-tab-on); letter-spacing:-.03em; }
+.rv-pc .popup-main .card:not(#_) { border:0; border-radius:24px; background:none; box-shadow:none; }
+.rv-pc :is(.app-popup-close, .app-popup-expand):not(#_) { width:44px; height:44px; background:var(--rv-well); color:var(--rv-ink); }
+/* A day still to come is a small dot, never a blob, on a wide calendar. */
+.rv-pc .main .cal-day.is-out:not(#_)::after { inset:auto; inset-block-end:12px; inset-inline-end:12px; width:6px; height:6px; background:var(--rv-track); }
+.rv-pc .popup-main > .topbar:not(#_)::before, .rv-pc .popup-main > .topbar:not(#_)::after { content:none; } .rv-pc .popup-main > .topbar .pc-landscape { display:none; }
+.rv-pc .popup-main .choice-list:not(#_), .rv-pc .popup-main .card:not(#_) { background:none; }
+/* A narrow window: a pair of halves stands one above the other, and a row of choices may wrap. */
+@media (max-width:1180px) {
+  .rv-below .main .overview-split:not(#_), .rv-below .main .lead-hero:not(#_) { grid-template-columns:minmax(0, 1fr); } .rv-below .main .overview-split:not(#_) > * { border-inline:0; }
+  .rv-pc .main :is(.planner-mode-label, .planner-mode-seg):not(#_) { flex-wrap:wrap; max-width:100%; height:auto; min-height:48px; border-radius:24px; white-space:normal; }
+}

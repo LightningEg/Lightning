@@ -47,7 +47,7 @@ def _plain(*allowed: str, when=None, any_query: bool = False) -> type[APIRoute]:
 PERIOD_KEYS = ("period", "month", "date_from", "date_to", "as_of")   # what an Overview period link carries
 
 
-def _read_new_sms(request: Request, c) -> None:
+def read_new_sms(request: Request, c) -> None:
     """New bank messages join the review before To do is counted, as the old Overview did on every visit. Never breaks
     the page that asked; a read-only session reads nothing."""
     source = getattr(request.app.state, "sms_source", None)
@@ -82,7 +82,7 @@ def phone_router() -> APIRouter:
         from lightning.ui.phone.start import running
         if running(c):   # IV-11N2: setup was left half way; it resumes where it stopped
             return redirect("/start")
-        _read_new_sms(request, c)
+        read_new_sms(request, c)
         session = getattr(request.app.state, "profile_session", None)
         return render_phone(request, "phone/home.html", screen=screen.build(c, today(), getattr(session, "name", "") or ""))
 
@@ -265,7 +265,7 @@ def phone_router() -> APIRouter:
         from lightning.core.dates import today
         from lightning.ui.phone.screens import catch_up as screen
         c = container(request)
-        _read_new_sms(request, c)
+        read_new_sms(request, c)
         return render_phone(request, "phone/catch_up.html", screen=screen.build(
             c, today(), has_sms=getattr(request.app.state, "sms_source", None) is not None))
 

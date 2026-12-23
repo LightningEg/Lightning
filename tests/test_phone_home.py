@@ -105,7 +105,7 @@ def test_the_page_answers_first_then_what_waits_the_month_what_comes_and_latest(
             < html.index('id="todo-heading"') < html.index('id="until-heading"') < html.index('id="ahead-heading"')
             < html.index('id="latest-heading"'))
     assert f"{screen.per_day:,.0f}" in _text(html.split('class="rv-hero"', 1)[1].split("</p>", 1)[0])
-    assert f"{screen.safe:,.0f} safe to spend" in html and "/plan/scenarios?what=purchase" in html
+    assert f"{screen.safe:,.0f} safe to spend" in _text(html) and "/plan/scenarios?what=purchase" in html
     todo = _text(html.split('id="todo-heading"', 1)[1].split("</section>", 1)[0])
     assert "Landlord" in todo and re.search(r"Pay [\d,]+", todo)
 

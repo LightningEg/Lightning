@@ -595,7 +595,7 @@ templates.env.globals["page_status"] = _page_status
 
 def _render(request, name, status_code, c, total, owned_total, groups, context) -> HTMLResponse:
     phone = bool(getattr(request.state, "phone", False))
-    if phone:  # the phone layer picks its own template and adds what it shows (3AY11); this module knows no phone page
+    if phone or getattr(request.state, "v2", False):  # the phone layer picks its own template and adds what it shows (3AY11); this module knows no phone page; the PC's main pages are the same ones (ui/pc.py)
         from lightning.ui.phone.presenters import present
         name, context = present(request, c, name, context)
     marker = _PHONE.set(phone)
@@ -681,6 +681,7 @@ def _template_response(request, name, status_code, c, locale, total, owned_total
             "today": fmt_date(today()),
             "this_month": month_of(today()),
             "path": request.url.path,
+            "pc_pages": bool(getattr(request.app.state, "pc_pages", False)),
             "sidebar_total": total,
             "sidebar_owned_total": owned_total,
             "sidebar_groups": groups,
@@ -718,7 +719,7 @@ def redirect(url: str, msg: str = "") -> RedirectResponse:
 
 
 # Pages whose header has the period control, and what they remember of it.
-PERIOD_PAGES = {"/", "/budget", "/birdview/expenses", "/investments"}
+PERIOD_PAGES = {"/", "/overview", "/budget", "/birdview/expenses", "/birdview/expenses/detail", "/investments", "/investments/holdings"}
 PERIOD_KEYS = ("period", "month", "date_from", "date_to")
 PERIOD_COOKIE = "lightning_period"
 
@@ -821,6 +822,8 @@ def create_app(c: Container | None = None) -> FastAPI:
             return await call_next(request)
         if request.url.path in ("/", "/budget") and getattr(request.app.state, "phone_screens", False):
             return await call_next(request)  # the phone's Home is always today and its Budget steps months itself (3AY6, 3AY9)
+        if request.url.path == "/" and getattr(request.app.state, "pc_pages", False):
+            return await call_next(request)  # V2: Home is today on the PC too; /overview reads a period
         picked = {k: v for k, v in request.query_params.items() if k in PERIOD_KEYS}
         if not picked:
             saved = dict(parse_qsl(request.cookies.get(PERIOD_COOKIE, "")))

@@ -88,6 +88,7 @@ def _int(value) -> int | None:
 
 
 @router.get("")
+@router.get("/holdings")   # V2: the holdings table, beside the new Investments (lightning/ui/pc.py)
 async def portfolio(request: Request):
     c = container(request)
     today_date = today()

@@ -232,7 +232,7 @@ def test_the_phone_app_asks_then_reads_in_to_review(tmp_path):
         source.state = "granted"
         phone.get("/")   # opening Home reads what arrived (3AY6); the waiting message is then a To do row (IV-11AR)
         review = phone.get("/todo").text
-        assert "<bdi>Bank SMS</bdi> · 3 need an account" in review
+        assert "<b><bdi>Bank SMS</bdi></b><small>3 need an account</small>" in review
 
 
 def test_a_duplicate_waiting_in_another_review_is_flagged(c, setup):

@@ -3,7 +3,7 @@
 {# NF-12AL4 (owner rule 4, 2026-11-13): next month as it will start, read only. Changes wait until it begins. #}
 {% set p = preview %}
 {% block title %}{{ 'Budget'|tr(locale) }}{% endblock %}
-{% block heading %}{{ page_title('Budget'|tr(locale), 'This is how {month} starts. You can change it from {day}.'|tr(locale, month=p.month|month(locale), day=p.starts|day(locale)), p.month|month(locale)) }}{% endblock %}
+{% block heading %}{{ page_title(('All categories' if pc_pages else 'Budget')|tr(locale), 'This is how {month} starts. You can change it from {day}.'|tr(locale, month=p.month|month(locale), day=p.starts|day(locale)), p.month|month(locale)) }}{% endblock %}
 {% block top_actions %}<a class="btn small" href="/budget">{{ 'This month'|tr(locale) }}</a>{% endblock %}
 {% block content %}
 <div class="grid g2 budget-next">

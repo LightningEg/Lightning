@@ -228,7 +228,7 @@ def test_money_back_after_the_month_no_longer_muddies_the_spending_screens(c, se
     def lead(month):
         page = client.get(f"/birdview/expenses?period=month&month={month}").text
         main = re.sub(r"<[^>]+>", " ", page[page.index("<main"):])
-        return re.search(r"(?:Spent|You spent)(?:\s+so far)?\s+(-?[\d,]+)", main).group(1)
+        return re.search(r"(-?[\d,]+)\s+EGP" if phone else r"You spent(?:\s+so far)?\s+(-?[\d,]+)", main).group(1)   # V2: the phone's answer leads the page
 
     def spent(period):
         return (r.cash_flow(*period).spent, sum(g.value for g in r.spending_by_category(*period)),

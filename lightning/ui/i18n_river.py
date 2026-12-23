@@ -10,6 +10,7 @@ RIVER_AR = {
     'What was spent by each day of the month': 'اللي اتصرف لحد كل يوم في الشهر',
     'Then what is promised': 'وبعدها اللي محجوز',
     # Home
+    'Month report': 'تقرير الشهر', 'Spending in tables': 'الإنفاق في جداول',
     'Everyday money': 'مصروف كل يوم', 'All {n} payments': 'كل الدفعات ({n})', '{n} more can wait': '{n} تانيين يقدروا يستنوا',
     'Until payday': 'لحد القبض', 'payday today': 'القبض النهارده', 'payday tomorrow': 'القبض بكرة', 'payday in {n} days': 'القبض بعد {n} يوم',
     'until {sa}': 'لحد {sa}', 'for the next {n} days': 'للـ{n} يوم الجايين', '{currency} a day': '{currency} في اليوم', '{amt} a day': '{amt} في اليوم',

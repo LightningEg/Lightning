@@ -31,7 +31,8 @@ SKIP = re.compile(r"/(delete|logout|download|restore|void|undo|lock|switch|close
 PC_PAGES = ("/", "/birdview/expenses", "/financial-health", "/budget", "/budget/plan", "/plan", "/plan/recurring", "/plan/loans", "/plan/reserves",
             "/plan/upcoming", "/investments", "/investments/planner", "/investments/prices", "/investments/add", "/accounts", "/accounts/1",
             "/transactions", "/money-from-others", "/zakat", "/settings", "/categories", "/counterparties", "/checks", "/reports",
-            "/spending/compare", "/spending/calendar", "/reimbursements", "/payday", "/sms", "/import", "/rules")
+            "/spending/compare", "/spending/calendar", "/reimbursements", "/payday", "/sms", "/import", "/rules", "/money",
+            "/birdview/expenses/month", "/overview", "/birdview/expenses/detail", "/plan/forecast", "/investments/holdings")
 
 SHARED = r"""
  const seen = e => e.checkVisibility({checkOpacity: true, checkVisibilityCSS: true});
@@ -189,6 +190,7 @@ def open_sample(container, *, phone: bool):
     from lightning.runtime.http import Guard, Host
     from lightning.runtime.roles import SessionRole
     from lightning.samples import load_mohab_2026
+    from lightning.ui.pc import mount_pc
     from lightning.ui.phone.router import mount_phone
     from lightning.ui.web import create_app
 
@@ -198,6 +200,8 @@ def open_sample(container, *, phone: bool):
     app = create_app(container)
     if phone:
         mount_phone(app)
+    else:
+        mount_pc(app)
 
     @app.get("/profiles/health")
     async def health():

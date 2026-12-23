@@ -58,7 +58,7 @@
 {% endcall %}{% endif %}
 {% call sheet_of('More'|tr(locale), 'n', 3, id='more-heading') %}
   {% if not s.trend %}{{ adds_up() }}{% endif %}{# the first month has no line to stand behind #}
-  {{ other('Every payment and transfer'|tr(locale), '/activity') }}
+  {{ other('Every payment and transfer'|tr(locale), '/activity' if phone_mode() else '/transactions') }}
   {% if s.held_for_others %}{{ other(fig.held_for_others.label, '/money-from-others?return_to=/money', s.held_for_others|money) }}{% endif %}
   {% if s.zakat %}{{ other('Zakat'|tr(locale), '/zakat?return_to=/money', s.zakat_due|money if s.zakat_due is not none else none) }}{% endif %}
   {{ other('Report'|tr(locale), '/money/report') }}

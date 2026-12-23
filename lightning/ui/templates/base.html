@@ -16,6 +16,8 @@
   <link rel="stylesheet" href="{{ static_url('theme-surfaces.css') }}">
   <link rel="stylesheet" href="{{ static_url('theme-materials.css') }}">
   <link rel="stylesheet" href="{{ static_url('visual-flow.css') }}">
+  <link rel="stylesheet" href="{{ static_url('river.css') }}">
+  <link rel="stylesheet" href="{{ static_url('river-pc.css') }}">
 {% if arabic_ui_src %}<script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ arabic_ui_src }}"></script>{% endif %}
 <script nonce="{{ request.state.csp_nonce|default('') }}">window.LIGHTNING_UI=window.LIGHTNING_UI||{{ arabic_translations|default({})|tojson }};window.lightningT=(text,values)=>{const raw=String(text);let out=window.LIGHTNING_UI[raw];if(!out){for(const [pattern,translated] of Object.entries(window.LIGHTNING_UI)){if(!pattern.includes('{'))continue;const names=[...pattern.matchAll(/\{([a-z_]+)\}/g)].map(m=>m[1]);const parts=pattern.split(/\{[a-z_]+\}/g).map(part=>part.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));const match=new RegExp('^'+parts.join('(.+?)')+'$').exec(raw);if(match){out=translated;names.forEach((name,i)=>out=out.replaceAll(`{${name}}`,match[i+1]));break;}}}out=out||raw;for(const [key,value] of Object.entries(values||{}))out=out.replaceAll(`{${key}}`,String(value));return out;};</script>
 <script nonce="{{ request.state.csp_nonce|default('') }}">
@@ -39,7 +41,10 @@
   });
 </script>
 </head>
-<body data-base-currency="{{ base }}">
+{# V2 (owner, 2026-12-23): a main page names its sky and draws its own answer and sheets; every other page wears its section's. #}
+{% set sky %}{% block sky %}{% endblock %}{% endset %}{% set sky = sky|trim if request.state.v2|default(false) else '' %}{% set here = sections_for(request) %}
+{% set section_sky = {'overview': 'home', 'spending': 'spend', 'budget': 'spend', 'plan': 'plan', 'safety': 'plan', 'money': 'money', 'accounts': 'home', 'investments': 'inv'}.get(here.section.key, 'home') if here.section else 'home' %}
+<body data-base-currency="{{ base }}" class="rv-pc rv-sky-{{ sky or section_sky }}{{ ' rv-wide' if sky else ' rv-below' }}{{ ' has-menu' if pc_pages }}">
 <div class="shell">
   <aside class="side">
     <a class="brand" href="/">
@@ -51,7 +56,7 @@
       {% set hidden = privacy_on(request) %}<button type="button" class="side-privacy" data-privacy-toggle aria-pressed="{{ 'true' if hidden else 'false' }}" aria-label="{{ ('Show amounts' if hidden else 'Hide amounts')|tr(locale) }}" title="{{ ('Show amounts' if hidden else 'Hide amounts')|tr(locale) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="side-privacy-off" d="M4 4l16 16"/></svg></button>
     </div>
     <nav class="nav" aria-label="{{ 'Main navigation'|tr(locale) }}">
-      {% set here = sections_for(request) %}{% for item in here.sections %}{% set icon = item.icon %}{% set active = here.section and here.section.key == item.key %}
+      {% for item in here.sections %}{% set icon = item.icon %}{% set active = here.section and here.section.key == item.key %}
         <a href="{{ item.href }}" class="{{ 'active' if active }}" {% if not loop.first and not item.href.startswith('/settings') %}data-nav-fold{% endif %} {% if active %}aria-current="page"{% endif %}>
           <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24">
             {% if icon == 'overview' %}<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/>
@@ -66,10 +71,12 @@
             {% else %}<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/>{% endif %}
           </svg></span><span>{{ item.label|tr(locale) }}</span>
         </a>
+        {% if active and pc_pages and item.tabs|length > 1 %}<div class="nav-tabs">{% for t in item.tabs[1:] %}<a href="{{ t.href }}"{% if here.tab and t.key == here.tab.key %} class="is-on" aria-current="{{ 'page' if path == t.href else 'true' }}"{% endif %}>{{ t.label|tr(locale) }}</a>{% endfor %}</div>{% endif %}
         {% if loop.first %}<button type="button" class="nav-fold-toggle" data-nav-fold-toggle aria-expanded="true" aria-label="{{ 'Hide menu'|tr(locale) }}" title="{{ 'Hide menu'|tr(locale) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>{% endif %}
       {% endfor %}
       {% if request.state.secure_profiles|default(false) %}<a href="/profiles"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span><span>{{ 'Profiles & lock'|tr(locale) }}</span></a>{% endif %}
     </nav>
+    {% if pc_pages and sidebar_groups %}<a class="side-add" data-popup-open href="/accounts/add-transaction?return_to={{ path|urlencode }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{ 'Add'|tr(locale) }}</a>{% endif %}
     <details class="side-accounts" id="sidebar-accounts">
       <summary class="mobile-accounts-summary"><span>{{ 'Accounts'|tr(locale) }}</span><b dir="ltr">{{ sidebar_total|amount_role('total') }} {{ base }}</b></summary>
       <div class="sidebar-heading side-accounts-head"><a class="side-accounts-link" href="/accounts" title="{{ 'Manage accounts'|tr(locale) }}">{{ 'Accounts'|tr(locale) }} <span>{{ "· Balances in"|tr(locale) }} <bdi dir="ltr">{{ base }}</bdi></span></a><a class="side-add-icon" data-popup-open href="/accounts/new" aria-label="{{ 'Add account'|tr(locale) }}" title="{{ 'Add account'|tr(locale) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a></div>
@@ -90,13 +97,13 @@
     </details>
   </aside>
   <main class="main">
-    {% set header_heading %}{% block heading %}{% endblock %}{% endset %}{% set header_section_tabs %}{% block pc_section_tabs %}{% include "partials/section_tabs.html" %}{% endblock %}{% endset %}{% set header_period %}{% block period %}{% endblock %}{% endset %}{% set header_actions %}{% block top_actions %}{% endblock %}{% endset %}{% if not hide_page_header|default(false) %}{% include "partials/page_header.html" %}{% endif %}{# r62: an error page is its own card #}
+    {% set header_heading %}{% block heading %}{% endblock %}{% endset %}{% set header_section_tabs %}{% block pc_section_tabs %}{% include "partials/section_tabs.html" %}{% endblock %}{% endset %}{% set header_period %}{% block period %}{% endblock %}{% endset %}{% set header_actions %}{% block top_actions %}{% endblock %}{% endset %}{% if sky %}<div class="rv-tools">{% include "partials/history.html" %}{% set ask = ask_ai_for(request) %}{% if ask %}{% from "partials/ask_ai.html" import ask_ai_button with context %}{{ ask_ai_button(ask) }}{% endif %}</div>{% elif not hide_page_header|default(false) %}{% include "partials/page_header.html" %}{% endif %}{# r62: an error page is its own card #}
     {% if request.state.device_line|default('') %}<div class="flash device-line" role="status"><span>{{ request.state.device_line|tr(locale, request.state.device_line_values) }}</span>{% if request.state.device_action == 'hand-back' %}<form method="post" action="/sync/hand-back"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><button class="btn primary" type="submit">{{ 'Hand back'|tr(locale) }}</button></form>{% elif request.state.device_action == 'take-back' %}<a class="btn" href="/profiles/devices">{{ 'Devices'|tr(locale) }}</a>{% endif %}</div>{% endif %}
     {% if msg %}<div class="flash" role="status" aria-live="polite" aria-atomic="true">{{ msg|tr(locale) }}{% include "partials/flash_undo.html" %}</div>{% endif %}
     {% if error and not hide_global_error|default(false) %}<div class="flash error" role="alert" aria-live="assertive" aria-atomic="true">{{ error|tr(locale) }}</div>{% endif %}
     {% include "partials/checked_history.html" %}
     {# BV-12AG: every page's content is one part a save refreshes in place (app.js lightningRefreshInPlace) #}
-    <div class="refresh-part" data-refresh="page" data-stay>{% block content %}{% endblock %}</div>
+    <div class="refresh-part{{ '' if sky else ' rv-' ~ {'spend': 'p', 'plan': 'b', 'inv': 'b', 'money': 'g'}.get(section_sky, 'n') }}" data-refresh="page" data-stay>{% block content %}{% endblock %}</div>
   </main>
 </div>
 <dialog id="app-popup" class="app-popup" aria-modal="true" aria-labelledby="app-popup-title">
@@ -119,6 +126,7 @@
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('info-tips.js') }}"></script>
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('pays-back.js') }}"></script>
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('app.js') }}"></script>
+{% if sky %}<script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('row-sheet.js') }}"></script><script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('pc-pages.js') }}"></script>{% endif %}
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('ai-handoff.js') }}" defer></script>
 <script nonce="{{ request.state.csp_nonce|default('') }}">(()=>{const nav=document.querySelector('.nav'),btn=nav&&nav.querySelector('[data-nav-fold-toggle]');if(!btn)return;const apply=folded=>{nav.classList.toggle('nav-folded',folded);btn.setAttribute('aria-expanded',String(!folded));const l=window.lightningT(folded?'Show menu':'Hide menu');btn.setAttribute('aria-label',l);btn.title=l};let saved=false;try{saved=localStorage.getItem('lightning-nav-folded')==='1'}catch(e){}apply(saved);btn.addEventListener('click',()=>{const f=!nav.classList.contains('nav-folded');apply(f);try{localStorage.setItem('lightning-nav-folded',f?'1':'0')}catch(e){}})})();</script>
 <script nonce="{{ request.state.csp_nonce|default('') }}">(()=>{const section=document.getElementById('sidebar-accounts'),mobile=window.matchMedia('(max-width: 900px)');if(!section)return;const sync=()=>{section.open=!mobile.matches};sync();section.querySelector('.side-account.active')?.scrollIntoView({block:'nearest'});mobile.addEventListener('change',sync)})();</script>

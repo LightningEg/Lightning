@@ -25,6 +25,11 @@
     {% for a in s.accounts %}{% set held = a.held is defined and a.held > 0 %}{{ row(a.name|tr(locale) if a.name == 'Other' else a.name, '{amt} more is held for others'|tr(locale, amt=a.held|money) if held else a.kind|tr(locale, n=a.get('count', 0)),
       value=a.balance|money, href=a.href, last=loop.last, lead=inst_tile(a.institution, kind=a.type) if a.type else icon('up' if a.id else 'money', 'b')) }}{% endfor %}</details>
   {% if s.free_working %}{{ working_rows(s.free_working, "/plan") }}{{ working_rows(s.working, title='Then what is promised') }}{% else %}{{ working_rows(s.working) }}{% endif %}{{ expected_block(s.expected, base) }}{{ no_job_block(s.no_job, base) }}{% endcall %}{% endmacro %}
+{% macro waiting() %}{% if s.todo or s.dismissed_count %}{% call sheet_of('Waiting for you'|tr(locale), 'p' if s.todo else 'n', 1, s.todo_total|string if s.todo else none, id='todo-heading') %}
+  {% set more = s.todo_total - s.todo|length %}
+  {% for r in s.todo %}{{ todo_row(r, '/home', main=loop.first, last=loop.last and not more) }}{% endfor %}
+  {% if more %}{{ other(('1 more can wait' if more == 1 else '{n} more can wait')|tr(locale, n=more), '/todo') }}{% elif s.dismissed_count %}{{ other('Dismissed reminders'|tr(locale), '/todo', s.dismissed_count) }}{% endif %}
+{% endcall %}{% endif %}{% endmacro %}
 <header class="rv-head">
   <div class="rv-deep">{{ hello() }}<div class="rv-top"><p class="rv-label" id="home-hero" role="heading" aria-level="2">{{ 'You are almost set'|tr(locale) if first else 'Over your safe money'|tr(locale) if over else 'Everyday money'|tr(locale) if daily else fig.safe_to_spend.label }}</p></div></div>
   <div class="rv-fall">
@@ -47,13 +52,9 @@
   {% if ('bills', false) in s.steps %}<form method="post" action="/start/no-bills" class="rv-btns"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><button type="submit" class="rv-btn">{{ 'I have no regular bills'|tr(locale) }}</button></form>{% endif %}
   <div class="rv-btns">{{ btn('Read your bank SMS instead'|tr(locale), '/sms?return_to=%2Fhome', icon_name='sms') }}</div>
 {% endcall %}
+{% if s.todo %}{{ waiting() }}{% endif %}
 {% else %}
-{% if s.todo or s.dismissed_count %}{% call sheet_of('Waiting for you'|tr(locale), 'p' if s.todo else 'n', 1, s.todo_total|string if s.todo else none, id='todo-heading') %}
-  {% set more = s.todo_total - s.todo|length %}
-  {% for r in s.todo %}{{ todo_row(r, '/home', main=loop.first, last=loop.last and not more) }}{% endfor %}
-  {% if more %}{{ other(('1 more can wait' if more == 1 else '{n} more can wait')|tr(locale, n=more), '/todo') }}{% elif s.dismissed_count %}{{ other('Dismissed reminders'|tr(locale), '/todo', s.dismissed_count) }}{% endif %}
-{% endcall %}{% endif %}
-{% if s.burn and s.everyday_left is not none %}
+{{ waiting() }}{% if s.burn and s.everyday_left is not none %}
 {% set gap = s.pace_gap %}{% call sheet_of('Until payday'|tr(locale) if s.per_day_to_payday else 'Left this month'|tr(locale), 'g', 2, s.everyday_left|money, ('On your usual pace' if gap <= 0 and s.burn.usual else 'On pace' if gap <= 0 else '{amt} more than your usual pace' if s.burn.usual else '{amt} more than an even pace')|tr(locale, amt=gap|money), '/birdview/expenses', id='until-heading', key='everyday_left') %}
   {{ burn_chart(s.burn, '{amt} a day'|tr(locale, amt=s.per_day|money) if s.per_day is not none else '', s.per_day_to_payday) }}
 {% endcall %}{% endif %}
@@ -62,7 +63,7 @@
   {% for r in s.ahead_rows %}{{ ahead_row(r, last=loop.last and not more) }}{% endfor %}
   {% if more %}{{ other('All {n} payments'|tr(locale, n=s.ahead.rows|length) if s.ahead.rows|length > 1 else 'See it in Plan'|tr(locale), '/plan') }}{% endif %}
 {% endcall %}{% endif %}
-{% call sheet_of('Latest'|tr(locale), 'n', 3, (s.spent_today if s.spent_today else s.spent)|money, ('spent today' if s.spent_today else 'spent this month')|tr(locale), '/activity', id='latest-heading') %}
+{% call sheet_of('Latest'|tr(locale), 'n', 3, (s.spent_today if s.spent_today else s.spent)|money, ('spent today' if s.spent_today else 'spent this month')|tr(locale), '/activity' if phone_mode() else '/transactions', id='latest-heading') %}
   {% if s.latest %}{{ txn_list(s.latest, True, False, False, '', '/home', '', 3, True, day_in_note=True) }}{% else %}{{ nothing('No payments yet.'|tr(locale), 'list') }}<div class="rv-btns">{{ btn('Add a transaction'|tr(locale), '/accounts/add-transaction?return_to=%2Fhome', main=True, popup=True) }}</div>{% endif %}
 {% endcall %}
 {% endif %}

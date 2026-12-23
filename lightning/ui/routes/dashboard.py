@@ -47,6 +47,7 @@ _SEEN = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00")
 
 
 @router.get("/")
+@router.get("/overview")   # V2: the period report beside the new Home (lightning/ui/pc.py)
 async def dashboard(request: Request):
     c = container(request)
     month = str(request.query_params.get("month", month_of(today())))

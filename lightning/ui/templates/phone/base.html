@@ -26,9 +26,9 @@
 {% elif not back and path == '/investments/planner' %}{% set back = '/investments' %}
 {% elif not back and path in ('/plan/upcoming', '/money/bills') %}{% set back = '/plan' %}{# IV-11T, V2: the Calendar and Bills open from Plan #}
 {% elif not back and parts|length >= 4 and parts[1] == 'accounts' and parts[2].isdigit() and parts[3] == 'import' %}{% set back = '/accounts/' ~ parts[2] %}{% endif %}
-{% if not back and path.startswith('/plan/') %}{% set back = '/plan' %}{% elif not back and path.startswith('/investments/') %}{% set back = '/investments' %}{% endif %}{# V2: Plan's and Investments' tabs are pages below them, so each has its way back #}
 {% set plan_names = {'/plan/recurring': 'Recurring', '/plan/loans': 'Loans', '/plan/reserves': 'Goals and reserves'} %}{# a tab of Plan names itself #}
-{% set bar_back = back or phone_back(request) %}{# IV-11AJ1: every page below a slot's top has ‹; the page's own back is left as it was #}
+{# V2: Plan's and Investments' tabs are pages below them, so each has its way back; a form's own `back` stays as it was. #}
+{% set bar_back = back or ('/plan' if path.startswith('/plan/') else '/investments' if path.startswith('/investments/') else phone_back(request)) %}{# IV-11AJ1: every page below a slot's top has ‹; the page's own back is left as it was #}
 {% set app_bar_name = self.heading()|lead_h1 %}{# IV-11AJ1: a page that opens on its own <h1> gives that name to the app bar (C03.2) #}
 {# V2 (owner, 2026-12-23): a main page names its sky ("home", "spend", "plan", "money", "inv") and draws its own answer and sheets edge to edge; every other page wears the quiet one. #}
 {% set sky %}{% block sky %}{% endblock %}{% endset %}{% set sky = sky|trim %}
@@ -93,6 +93,7 @@
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('app.js') }}"></script>
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('phone-fields.js') }}"></script>
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('phone-gestures.js') }}"></script>
+<script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('row-sheet.js') }}"></script>
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('phone-capture.js') }}"
         data-voice-parser="{{ static_url('voice-expense.js') }}" data-voice-sheet="{{ static_url('voice-sheet.js') }}"></script>
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('phone-nav.js') }}"></script>

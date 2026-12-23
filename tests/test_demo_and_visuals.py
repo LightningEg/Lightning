@@ -499,7 +499,7 @@ def test_the_phone_overview_breaks_what_you_owe_into_bills_loans_and_the_gameya(
     mount_phone(app)
     page = TestClient(app).get("/money")  # 3AY10: Money's net worth sheet holds the parts
     assert page.status_code == 200
-    assert "Gam&#39;eya still to pay" in page.text or "Gam'eya still to pay" in page.text
+    assert "What you owe" in page.text and "Office gam&#39;eya" in page.text   # V2: each thing owed is a row of its own
     assert "14,000" in page.text
 
 

@@ -119,22 +119,57 @@ SECTIONS: tuple[Section, ...] = (
 )
 
 
+def _pc_sections() -> tuple[Section, ...]:
+    """The PC's side menu in V2 (owner's mockup, 2026-12-23): the phone's five answers, then Activity and Settings. Every
+    tab above keeps its page; the four older main pages stay beside the new ones as a tab of their own (ui/pc.py)."""
+    tab = {t.key: t for s in SECTIONS for t in s.tabs}
+    def named(key: str, label: str, **more) -> Tab:
+        return replace(tab[key], label=label, **more)
+    return (
+        Section("overview", "Home", "overview", (
+            named("summary", "Home", paths=("=/", "/todo", "/reimbursements", "/activity"), gear="", gear_label="", settings=()),
+            Tab("report", "Month report", "/overview", _I["data"], ("/overview", "=/birdview", "/explain", "/birdview/class"),
+                settings=("valuations", "assets-valuations"), gear="/settings?section=valuations", gear_label="Sale factors"))),
+        Section("spending", "Spending", "expenses", (
+            tab["spending"], named("budget", "All categories"),
+            Tab("spending-detail", "Spending in tables", "/birdview/expenses/detail", _I["transactions"], ("/birdview/expenses/detail",)),
+            tab["compare"], tab["calendar"], tab["reports"])),
+        Section("plan", "Plan", "cash", (
+            named("plan", "Plan", paths=("=/plan", "/plan/items", "/plan/scenarios", "/plan/inputs", "/plan/catch-up", "/payday")),
+            Tab("upcoming", "Coming up", "/plan/upcoming", _I["upcoming"], ("/plan/upcoming",)),
+            tab["recurring"], tab["loans"], tab["reserves"],
+            Tab("forecast", "Forecast", "/plan/forecast", _I["plan"], ("/plan/forecast",)), tab["health"])),
+        Section("money", "Money", "reserves", (
+            Tab("money", "Money", "/money", _I["accounts"], ("=/money",)), tab["accounts"], tab["others"], tab["zakat"])),
+        Section("investments", "Investments", "investments", (
+            named("holdings", "Investments", paths=("=/investments",), gear="", gear_label=""),
+            replace(tab["holdings"], key="holdings-table", href="/investments/holdings", icon=_I["transactions"],
+                    paths=("/investments/holdings", *tab["holdings"].paths[1:])),
+            tab["planner"], tab["prices"], tab["currencies"])),
+        Section("accounts", "Activity", "accounts", (tab["transactions"], tab["import"])),
+        next(s for s in SECTIONS if s.key == "settings"),
+    )
+
+
 def _matches(prefix: str, path: str) -> bool:
     if prefix.startswith("="):
         return path == prefix[1:]
     return path == prefix or path.startswith(prefix.rstrip("/") + "/") or (prefix.endswith("/") and path.startswith(prefix))
 
 
-def locate(path: str, settings_section: str = "") -> tuple[Section | None, Tab | None]:
+PC_SECTIONS = _pc_sections()
+
+
+def locate(path: str, settings_section: str = "", sections: tuple[Section, ...] | None = None) -> tuple[Section | None, Tab | None]:
     """The section and tab a page belongs to. A Settings page with ``?section=`` belongs to the tab whose
     settings it holds (Budget settings open under Budget); the longest matching path wins otherwise."""
     if path == "/settings" and settings_section:
-        for section in SECTIONS:
+        for section in (sections or SECTIONS):
             for tab in section.tabs:
                 if settings_section in tab.settings:
                     return section, tab
     best: tuple[int, Section | None, Tab | None] = (-1, None, None)
-    for section in SECTIONS:
+    for section in (sections or SECTIONS):
         for tab in section.tabs:
             for prefix in tab.paths:
                 if _matches(prefix, path) and len(prefix) > best[0]:
@@ -159,13 +194,14 @@ def for_request(request) -> dict:
     """What base.html needs: every section, the current one and its tab (the bar shows only with two tabs
     or more, or with a gear)."""
     path = _tab_path(request)
-    section, tab = locate(path, str(request.query_params.get("section", "") or ""))
+    shown = PC_SECTIONS if getattr(request.app.state, "pc_pages", False) else SECTIONS
+    section, tab = locate(path, str(request.query_params.get("section", "") or ""), shown)
     hidden = hidden_tabs(request)
     if not hidden:
-        return {"sections": SECTIONS, "section": section, "tab": tab}
+        return {"sections": shown, "section": section, "tab": tab}
     def keep(s: Section) -> Section:
         return replace(s, tabs=tuple(t for t in s.tabs if t.key not in hidden))
-    return {"sections": tuple(keep(sec) for sec in SECTIONS), "section": keep(section) if section else None, "tab": tab}
+    return {"sections": tuple(keep(sec) for sec in shown), "section": keep(section) if section else None, "tab": tab}
 
 
 def hidden_tabs(request) -> set[str]:

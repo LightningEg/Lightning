@@ -57,6 +57,7 @@ async def class_popup(request: Request, class_id: int):
 
 
 @router.get("/expenses")
+@router.get("/expenses/detail")   # V2: the tables, beside the new Spending (lightning/ui/pc.py)
 async def expense_analysis(request: Request):
     c = container(request)
     f = spending_page.facts(c, request.query_params)

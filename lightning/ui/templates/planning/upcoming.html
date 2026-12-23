@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Upcoming · Cash planning{% endblock %}
-{% block heading %}{% from "partials/macros.html" import page_title %}{{ page_title('Upcoming'|tr(locale), answer) }}{% endblock %}
+{% block heading %}{% from "partials/macros.html" import page_title %}{{ page_title(('Coming up' if pc_pages else 'Upcoming')|tr(locale), answer) }}{% endblock %}
 {% block top_actions %}<a class="btn{{ '' if phone_mode() else ' primary' }}" data-popup-open href="/plan/items/new?kind=BILL">{{ 'Add recurring item'|tr(locale) }}</a>{% endblock %}
 {% block content %}
 {% set cal_path = "/plan/upcoming" %}{% set show_lead = true %}{% include "partials/upcoming_calendar.html" %}

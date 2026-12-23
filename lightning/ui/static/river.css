@@ -255,11 +255,11 @@
 .rv-s .phone-txn-amount b:not(#_) { font:800 18.5px/1.2 var(--body); letter-spacing:-.025em; color:var(--rv-ink); } .rv-s .phone-txn-amount b.pos:not(#_) { color:var(--rv-good); }
 
 /* 5. The phone's frame around them. */
-html.phone .phone-appbar:not(#_) { height:60px; border-bottom-color:transparent; background:var(--s1); }
-html.phone .phone-appbar.is-deep:not(#_) { background:var(--t0); }
-html.phone .phone-appbar.is-deep:not(#_) :is(.phone-appbar-title, .phone-icon, .phone-back) { color:var(--rv-sky-on, #fff); }
-html.phone .phone-appbar.is-deep .phone-icon[aria-pressed="true"]:not(#_) { background:var(--rv-glass); color:var(--rv-ink); }
-html.phone .phone-appbar.is-deep .phone-mark img { filter:drop-shadow(0 0 5px #ffffff80); }
+html.phone .phone-appbar:not(#_) { height:60px; border-bottom-color:transparent; background:var(--t0); }   /* the bar is the top of the sky, one tone with it (owner, 2026-12-23) */
+html.phone .phone-appbar:not(#_) :is(.phone-appbar-title, .phone-icon, .phone-back) { color:var(--rv-sky-on, #fff); }
+html.phone .phone-appbar .phone-icon[aria-pressed="true"]:not(#_) { background:var(--rv-glass); color:var(--rv-ink); }
+html.phone .phone-appbar .phone-mark img { filter:drop-shadow(0 0 5px #ffffff80); }
+html.phone .rv-inner .main.phone-content:not(#_):has(details[open] > :is(.phone-period-panel, .phone-sheet-panel)) { z-index:calc(var(--z-sticky) + 19); }   /* an open sheet lies over the bar too */
 html.phone .phone-tabbar:not(#_) { height:76px; padding-top:8px; background:var(--rv-card); border-top-color:var(--rv-line); box-shadow:0 -14px 30px -18px #0d223359; }
 html.phone .phone-tab-icon:not(#_) { width:56px; height:32px; border-radius:16px; }
 html.phone .phone-tab-name:not(#_) { font-size:12.5px; }
@@ -341,7 +341,7 @@ html.phone .rv-inner .phone-content > .phone-rows:not(:is(.phone-section, .phone
 html.phone .rv-inner .phone-content > :is(.phone-search-field, .search-pill):not(#_):not(#_):not(#_) { margin:6px 24px 12px; border-radius:26px; background:var(--rv-glass); overflow:hidden; } .rv-inner .phone-content > :is(.phone-search-field, .search-pill) input:not(#_) { background:none; }
 html.phone .rv-inner .phone-content > .phone-flow-wells:not(#_) { display:flex; gap:0 22px; margin:12px 24px 4px; } html.phone .rv-inner .phone-content > .phone-flow-wells .phone-well:not(#_) { flex:0 1 auto; min-height:0; padding:0; border:0; border-radius:0; background:none; box-shadow:none; } .rv-inner .phone-flow-wells .phone-well b:not(#_) { font:800 25px/1.15 var(--body); letter-spacing:-.04em; color:var(--rv-ink); } .rv-inner .phone-flow-wells .phone-well b.pos:not(#_) { color:var(--rv-good); }
 /* Rows, buttons and fields in the sheets' size and tone. */
-.rv-inner .phone-row { font-size:16px; } .rv-inner .phone-row > b:not(.phone-row-action):not(#_) { font:800 17.5px/1.2 var(--body); letter-spacing:-.025em; } .rv-inner .phone-row small:not(#_) { font-size:13.5px; }
+.rv-inner .phone-row { font-size:16px; } .rv-inner .phone-row:has(.health-meter-track) > b:not(#_) { flex:0 0 32%; text-align:end; white-space:normal; } .rv-inner .phone-row > b:not(.phone-row-action):not(#_) { font:800 17.5px/1.2 var(--body); letter-spacing:-.025em; } .rv-inner .phone-row small:not(#_) { font-size:13.5px; }
 .rv-inner .phone-row :is(.btn, .phone-pill, .phone-chip, button):not(#_) { font-size:14px; } .rv-inner .phone-todo .phone-row { font-size:15px; }
 .rv-inner .phone-txn { min-height:64px; } .rv-inner .phone-txn-who b:not(#_) { font:700 16px/1.3 var(--body); } .rv-inner .phone-txn-who small:not(#_) { font-size:13.5px; }
 .rv-inner .phone-txn-amount b:not(#_) { font:800 18px/1.2 var(--body); letter-spacing:-.025em; color:var(--rv-ink); } .rv-inner .phone-txn-amount b.pos:not(#_) { color:var(--rv-good); }

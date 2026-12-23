@@ -115,6 +115,7 @@ def _from_review(form) -> str:
 
 # ------------------------------------------------------------------- tabs
 @router.get("")
+@router.get("/forecast")   # V2: the forecast in tables, beside the new Plan (lightning/ui/pc.py)
 async def plan_page(request: Request):
     c = container(request)
     day = today()
