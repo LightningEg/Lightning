@@ -55,11 +55,7 @@ class BudgetFunding:
             "AND t.id IN (SELECT transaction_id FROM reserve_transaction_links "
             "UNION SELECT transaction_id FROM loan_extra_payments WHERE due_date IS NULL "
             "UNION SELECT transaction_id FROM budget_outside_plan)")
-        # Work's part is out of the line already, so what its receipts gave back to a reserve no longer pays for the rest.
-        work_back = {row['expense_id']: int(row['amount_e6']) for row in self.db.all(
-            "SELECT b.expense_id,SUM(b.amount_e6) amount_e6 FROM reserve_refunds b "
-            "JOIN payback_links p ON p.kind='receipt' AND p.payment_id=b.refund_id AND p.expense_id=b.expense_id "
-            "JOIN reimbursement_claims rc ON rc.id=p.claim_id AND rc.paid_for_work=1 GROUP BY b.expense_id")}
+        work_back = self._work_back()
         wanted, dates, outside = {}, {}, set()
         categories = defaultdict(lambda: defaultdict(int))
         for row in rows:
@@ -92,6 +88,22 @@ class BudgetFunding:
                     parts['outside'] = from_e6(amounts[cid] - principal_parts[cid] - reserve_parts[cid])
                 result[(dates[txn_id], txn_id, cid)] = parts
         result.update(self._money_back(in_plan))
+        return result
+
+    def _work_back(self):
+        """Per work expense, what came back to a reserve for work's part. That part is out of the expense's line already,
+        so the reserve no longer pays for any of the rest with it; the person's own part of a refund is `_money_back`'s."""
+        back = self.db.all("SELECT b.refund_id,b.expense_id,SUM(b.amount_e6) amount_e6 FROM reserve_refunds b "
+                           "JOIN reimbursement_claims rc ON rc.expense_id=b.expense_id AND rc.paid_for_work=1 "
+                           "GROUP BY b.refund_id,b.expense_id")
+        if not back:
+            return {}
+        own = {(row['transaction_id'], row['expense_id']): int(row['amount_e6']) for row in self.db.all(
+            "SELECT transaction_id,expense_id,SUM(amount_e6) amount_e6 FROM effective_lines WHERE kind='refund' "
+            "GROUP BY transaction_id,expense_id")}
+        result = defaultdict(int)
+        for row in back:
+            result[row['expense_id']] += max(int(row['amount_e6']) - own.get((row['refund_id'], row['expense_id']), 0), 0)
         return result
 
     def _money_back(self, in_plan):

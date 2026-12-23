@@ -42,3 +42,18 @@ def test_a_new_rate_shrinks_the_last_reserve_link_without_saying_it_is_gone(c, s
                   revision=c.transactions.revision(spent)))
     assert answer.status_code == 303 and "no+longer" not in answer.headers["location"] and "no%20longer" not in answer.headers["location"]
     assert [(link["name"], link["amount"]) for link in c.reserves.links_for_transaction(spent)] == [("A", 300), ("B", 150)]
+
+
+@pytest.mark.parametrize("frequency,every,start,moved", [
+    ("MONTHLY", 6, "2025-01-01", "2025-03-01"), ("QUARTERLY", 1, "2026-02-01", "2026-03-18")])
+def test_a_loans_paid_instalments_stay_paid_however_far_its_day_moves(c, setup, frequency, every, start, moved):
+    account = c.account_flows.open_account("Old bank", "BANK", "2025-01-01", "90000").id
+    values = dict(kind="LOAN", name="Car", amount="10000", frequency=frequency, interval_count=every, payment_count=10,
+                  account_id=account)
+    loan = c.planning.create(**values, start_date=start)
+    first = [p.due_date for p in c.planning.payments(c.planning.get(loan), "2026-12-31", date(2026, 12, 31))]
+    for due in first:
+        c.planning.record_payment(loan, due, due, "10000", account)
+    c.planning.update(loan, **values, start_date=moved)
+    after = c.planning.payments(c.planning.get(loan), "2026-12-31", date(2026, 12, 31))
+    assert len(after) == len(first) == 4 and all("PAID" in str(p.status) for p in after)

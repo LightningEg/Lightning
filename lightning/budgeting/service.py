@@ -750,6 +750,18 @@ class BudgetService:
         income = self.reporting.cash_flow(first, last).inflows
         return BudgetMonth(month, [s for s in sections.values() if s.lines], income, warnings)
 
+    def limit_line(self, category_id: int, month: str, *, schedule: ScheduleView) -> BudgetLine | None:
+        """A category's line as its Change limit form reads it. One outside the budget has no limit in the month view, so
+        the form reads the limit it keeps against what the plan would have paid for it."""
+        line = next((row for section in self.month_view(month, schedule=schedule).sections
+                     for row in section.lines if row.category_id == category_id), None)
+        kept = self.amounts_for(month, loans=False, schedule=schedule).get(category_id)
+        if line is None or not line.outside or kept is None:
+            return line
+        funded, tree = self.plan_funded_spending(*parse_month(month)), self.tree_ids(category_id)
+        return replace(line, direct=kept[0], budget=kept[0], one_off=kept[1], average_months=kept[2],
+                       income_percent=kept[3], planned_actual=sum((v for cid, v in funded.items() if cid in tree), ZERO))
+
     def plan_left(self, category_id: int, month: str, *, schedule: ScheduleView) -> dict | None:
         """What is left of the plan for a category this month (the phone's transaction sheet, 3AD2): the limit that
         covers it (its own, else the nearest group above that has one), what is spent against it and what is left,

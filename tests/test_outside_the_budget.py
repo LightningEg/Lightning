@@ -166,3 +166,31 @@ def test_a_first_plan_never_offers_a_group_that_is_outside(c, setup):
     page = _client(c).get("/budget?month=2026-12").text
     form = page[page.index('action="/budget/setup'):]
     assert f'<option value="{personal}"' not in form[:form.index("</form>")]
+
+
+def test_change_limit_leaves_out_what_a_reserve_paid(c, setup):
+    accounts, cats = setup
+    food = cats["EXP.PERSONAL.FOOD"].id
+    c.budgets.set_budget(food, "2026-12", "1000", schedule=c.schedules.view())
+    reserve = c.reserves.create("Fridge", "1000")["id"]
+    c.reserves.allocate(reserve, "1000")
+    c.reserves.set_expense_link(reserve, c.transactions.record_outflow("2026-12-02", accounts["cib"].id, "1000", food).id, "1000")
+    c.transactions.record_outflow("2026-12-03", accounts["cib"].id, "200", food)
+    for outside in (False, True):
+        c.budgets.set_one_off(food, outside)
+        line = c.budgets.limit_line(food, "2026-12", schedule=c.schedules.view())
+        assert (line.available, line.planned_actual, line.remaining) == (1000, 200, 800)
+
+
+def test_payday_shares_cash_the_same_wherever_the_outside_category_sits(c, setup, monkeypatch):
+    from datetime import date
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-12-10")
+    accounts, cats = setup
+    food = cats["EXP.PERSONAL.FOOD"].id
+    c.budgets.set_budget(food, "2026-12", "1000", schedule=c.schedules.view())
+    party = c.categories.create(food, "Wedding party").id
+    c.budgets.set_one_off(party, True)
+    c.planning.create(kind="BILL", name="Hall", amount="600", frequency="ONCE", start_date="2026-12-10",
+                      category_id=party, account_id=accounts["cib"].id)
+    proposal = c.funding.preview(date(2026, 12, 10))["proposal"]
+    assert (proposal["bills"], proposal["to_plan"]) == (600, 1000)

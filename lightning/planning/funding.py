@@ -70,9 +70,11 @@ class CashFundingService:
             key = (payment.item.id, payment.due_date)
             owed_in_base[key] = amount
             due.append((payment, max(amount - bill_coverage.get(key, ZERO) - apart.get(key, ZERO), ZERO)))
-        rows = []
+        rows, outside = [], self.budgets.one_off_ids()
         for cid, cat in selected.items():
             ids = {cid, *(child.id for child in self.categories.descendants(cid))}
+            if cid not in outside:
+                ids -= outside  # paid beside the plan, so neither their bills nor their spending use this one's cash
             actual = max(sum((spent.get(key, ZERO) for key in ids), ZERO), ZERO)
             remaining = max(stored.get(cid, ZERO) - actual, ZERO)
             line = lines.get(cid)

@@ -170,3 +170,19 @@ def test_money_received_ahead_refills_the_reserve_only_once_it_has_paid(c, setup
     claim = c.reimbursements.create_claim(trip, "1000")
     c.reimbursements.link_receipt(claim["id"], ahead, "1000")
     assert [c.reserves.allocation_at(day) for day in ("2026-10-10", "2026-10-25", "2026-12-31")] == [D("1000")] * 3
+
+
+@pytest.mark.parametrize("reserve_paid,received,refunded,spent,plan", [("700", "600", "100", 0, 300), ("500", None, "400", 100, 500)])
+def test_a_refund_of_works_part_leaves_your_own_part_in_the_plan(c, setup, reserve_paid, received, refunded, spent, plan):
+    """The whole 1,000 was work's; work paid less than it, a shop refunded some, and the claim was closed."""
+    bank, food = setup[0]["cib"].id, _food(c)
+    reserve = c.reserves.create("Trips", "1000")["id"]
+    c.reserves.allocate(reserve, "1000")
+    trip = c.transactions.record_outflow("2026-10-10", bank, "1000", food).id
+    c.reserves.set_expense_link(reserve, trip, reserve_paid)
+    claim = c.reimbursements.create_work_claim(trip, "1000")["id"]
+    if received:
+        c.reimbursements.link_receipt(claim, c.transactions.record_inflow("2026-11-06", bank, received, food).id, received)
+    c.refunds.link(c.transactions.record_inflow("2026-11-09", bank, refunded, food).id, trip, refunded)
+    c.reimbursements.close_work_claim(claim, "2026-12-30")
+    assert (c.reserves.get(reserve)["spent"], sum(_plan(c, month, food) for month in ("2026-10", "2026-11", "2026-12"))) == (spent, plan)

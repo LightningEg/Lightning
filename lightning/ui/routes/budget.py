@@ -4,7 +4,6 @@ from datetime import timedelta
 from decimal import Decimal
 import json
 import uuid
-from dataclasses import replace
 
 from fastapi import APIRouter, Request, Response
 
@@ -491,15 +490,9 @@ async def one_category_limit(request: Request, category_id: int):
     if category.movement != Movement.OUTFLOW or category.is_root or category.is_system or not category.active:
         raise ValidationError("Choose an active spending category.")
     month = _month(request)
-    line = next((row for section in c.budgets.month_view(month, schedule=c.schedules.view()).sections
-                 for row in section.lines if row.category_id == category_id), None)
+    line = c.budgets.limit_line(category_id, month, schedule=c.schedules.view())
     if line is not None and line.from_loans:
         raise ValidationError("Change loan payments from Loans.")
-    outside = category_id in c.budgets.one_off_ids()
-    kept = c.budgets.amounts_for(month, loans=False, schedule=c.schedules.view()).get(category_id) if outside else None
-    if line is not None and kept:  # not in the plan, but this form shows the limit it keeps
-        line = replace(line, direct=kept[0], budget=kept[0], one_off=kept[1], average_months=kept[2],
-                       income_percent=kept[3], planned_actual=line.actual)
     rule = (f"{line.income_percent.normalize():f}%" if line and line.income_percent is not None
             else f"{line.direct.normalize():f}" if line and line.direct is not None and not line.average_months else "")
     # IV-12Q3: the popup says what was spent against the limit, with a small bar, before you change it.
@@ -508,7 +501,7 @@ async def one_category_limit(request: Request, category_id: int):
     return render(request, "budget_category_rule.html", category=category, month=month, rule=rule, line=line,
                   used=used, bar=meter(used, line.available if line else None),
                   subcategories=exclusion_context(c)["subcategory_counts"].get(category_id, 0),
-                  estimate_excluded=outside)
+                  estimate_excluded=category_id in c.budgets.one_off_ids())
 
 
 @router.post("/limit/{category_id:int}")

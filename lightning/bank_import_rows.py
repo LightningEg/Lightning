@@ -290,15 +290,20 @@ def _separate_amount(inflow: str, outflow: str) -> str:
 def _single_quoted(text: str, options: dict) -> bool:
     """Whether ' is the file's quote mark: its headers are written in it, or a row only fits the headers that way, and
     then every row does."""
-    header, *rows = [row for row in csv.reader(io.StringIO(text, newline=""), **options) if row] or [[]]
+    def read(**quoting) -> tuple[list[int], list[str]]:
+        records = [row for row in csv.reader(io.StringIO(text, newline=""), **options, **quoting) if row]
+        # Empty cells at a row's end are a trailing delimiter, not a wider row.
+        return [max((n for n, cell in enumerate(row, 1) if cell.strip()), default=0) for row in records], (records or [[]])[0]
+
+    widths, header = read()
     quoted = header and all(len(h) > 1 and h.startswith("'") and h.endswith("'") for h in header)
-    if not quoted and all(len(row) <= len(header) for row in rows):
+    if not quoted and all(width <= len(header) for width in widths):
         return False
     try:
-        records = [row for row in csv.reader(io.StringIO(text, newline=""), quotechar="'", strict=True, **options) if row]
+        single, names = read(quotechar="'", strict=True)
     except csv.Error:
         return False
-    return len({len(row) for row in records}) == 1
+    return len(single) == len(widths) and all(width <= len(names) for width in single)
 
 
 def decode_csv(data: bytes) -> tuple[list[str], list[dict[str, str]]]:
