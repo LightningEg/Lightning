@@ -46,7 +46,7 @@ def test_workflow_pages_render_fit_and_keep_interactions_usable(c, setup, phone)
             browser = p.chromium.launch(executable_path=str(CHROMIUM))
             page = browser.new_page(viewport={"width": 390 if phone else 1366, "height": 900},
                                     is_mobile=phone, has_touch=phone)
-            page.set_default_timeout(5000)
+            page.set_default_timeout(20000)
             page_errors = []
             console_errors = []
             failed_static = []

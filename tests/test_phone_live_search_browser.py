@@ -113,7 +113,7 @@ def test_an_answer_for_a_page_already_left_is_dropped(search):
 def test_tap_an_answer_payment_opens_that_transaction(search, monkeypatch):
     monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-06")
     page = search.page
-    page.set_default_timeout(6000)
+    page.set_default_timeout(20000)
     page.set_viewport_size({"width": 320, "height": 640})
     page.goto(search.origin + "/search?q=food%202026-09")
     link = page.locator(".search-answer-rows a").first

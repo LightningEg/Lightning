@@ -6,7 +6,7 @@
    answers lead #}
 {% macro budget_answers(unspent, afford, afford_amount, afford_error, afford_plan_url, month, phone=false) %}
 <div class="budget-answers{{ ' is-phone' if phone }}">
-  {% if unspent and not phone %}<p class="budget-unspent muted small">{{ unspent_text(unspent) }} <a href="/settings?section=budget">{{ 'Change it'|tr(locale) }}</a></p>{% endif %}
+  {% if unspent and not phone %}<p class="budget-unspent muted small">{{ unspent_text(unspent) }} <a class="pill-link" href="/settings?section=budget">{{ 'Change it'|tr(locale) }}</a></p>{% endif %}
   <form method="get" action="/budget" class="budget-afford" role="search" aria-labelledby="budget-afford-h"><input type="hidden" name="month" value="{{ month }}">
     <label id="budget-afford-h" for="budget-afford-price">{{ 'Can I afford this?'|tr(locale) }}</label>
     <input id="budget-afford-price" name="afford" inputmode="decimal" class="money-input" value="{{ afford_amount }}" placeholder="{{ 'Price'|tr(locale) }}">

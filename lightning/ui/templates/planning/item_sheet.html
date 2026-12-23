@@ -19,7 +19,7 @@
   <div class="category-sheet-actions">
     {% if r.next and not r.due %}<a class="btn" data-popup-open href="/plan/items/{{ i.id }}/pay?due={{ r.next.due_date }}&amp;back={{ back|urlencode }}">{{ ('Mark received' if inc else 'Mark paid')|tr(locale) }}</a>{% endif %}
     <a class="btn" data-popup-open href="/plan/items/{{ i.id }}/edit">{{ 'Edit'|tr(locale) }}</a>
-    <a href="/plan/recurring">{{ 'All recurring'|tr(locale) }}</a>
+    <a class="btn" href="/plan/recurring">{{ 'All recurring'|tr(locale) }}</a>
   </div>
 </section>
 {% endblock %}

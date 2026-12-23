@@ -7,6 +7,7 @@
 {% from "phone/partials/sheet.html" import sheet with context %}
 {% from "phone/partials/working.html" import working_rows with context %}
 {% from "partials/chevron.html" import chevron %}
+{% from "phone/partials/fit.html" import fit_figure %}
 {% from "phone/partials/tip.html" import left_out_tip with context %}
 {% block title %}Money{% endblock %}
 {% block heading %}<h1>{{ 'Money'|tr(locale) }}</h1>{% endblock %}
@@ -20,7 +21,7 @@
    Each step opens its sheet whose rows add up to it; Net worth's keeps its trend and its other units. #}
 {% macro rung(label, value, fig_key, id='', gap=none) -%}
 <span class="phone-rung-dot" aria-hidden="true"></span><span class="phone-rung-label">{% if id %}<span id="{{ id }}">{{ label }}</span>{% else %}{{ label }}{% endif %}{{ left_out_tip(gap) }}</span>
-<b class="phone-rung-fig fig{{ ' is-negative' if value < 0 }}" data-fig="{{ fig_key }}">{{ value|money }}</b><small class="phone-rung-cur">{{ base }}</small>
+<b class="phone-rung-fig fig{{ ' is-negative' if value < 0 }}" data-fig="{{ fig_key }}">{{ fit_figure(value|money) }}</b><small class="phone-rung-cur">{{ base }}</small>
 {%- endmacro %}
 <section class="phone-hero phone-ladder{{ ' is-over' if s.net_worth < 0 }}" aria-labelledby="worth-heading">
   <div class="phone-rungs">

@@ -78,7 +78,7 @@ def test_phone_safe_to_spend_bars_use_the_reconciled_display(c, setup, monkeypat
     section = response.text.split('id="home-safe"', 1)[1].split('phone-working', 1)[1].split('</div>\n', 1)[0]   # the Safe to spend step's sheet
     rows = re.findall(r'<div class="phone-row"><span>([^<]+)</span><b><bdi class="fig">([^<]+)</bdi></b>', section)
     values = [int(value.replace(',', '').replace('−', '-')) for _, value in rows]
-    headline = int(re.search(r'data-fig="safe_to_spend">([\d,]+)', response.text).group(1).replace(',', ''))   # the card's own figure
+    headline = int(re.search(r'data-fig="safe_to_spend"><span class="fit-figure"[^>]*>([\d,]+)', response.text).group(1).replace(',', ''))   # the card's own figure
     assert [name for name, _ in rows] == [name for name, _ in parts]
     assert values[0] == 312505 and headline == 297688 and sum(values) == headline   # the shown rows add up to the shown figure
     assert f.free_cash == D('312504.51') and f.safe_to_spend == D('297687.98')

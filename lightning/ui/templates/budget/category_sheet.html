@@ -26,7 +26,7 @@
   <div class="category-sheet-actions">
     {% if r and r.cover %}<a class="btn primary" data-popup-open href="{{ r.cover }}">{{ 'Cover it'|tr(locale) }}</a>{% endif %}
     {% if editable %}<a class="btn" data-popup-open href="/budget/category/{{ category.id }}/edit?month={{ month }}">{{ ('Edit limit' if r else 'Set a limit')|tr(locale) }}</a>{% endif %}
-    <a href="{{ see_all }}">{{ 'See transactions'|tr(locale) }}</a>
+    <a class="btn" href="{{ see_all }}">{{ 'See transactions'|tr(locale) }}</a>
   </div>
 </section>
 {% endblock %}

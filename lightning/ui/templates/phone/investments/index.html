@@ -15,7 +15,7 @@
   <div id="lead-heading" class="phone-hero-label" role="heading" aria-level="2">{{ fig.portfolio_value.label }}{% if period.end_text != today %} <span>{{ "As of {date}"|tr(locale, date=period.end_text) }}</span>{% endif %}</div>
   <div class="phone-lead">{{ ph.value|money }} <small>{{ lens.code }}</small></div>
   {% if ph.verdict %}<p class="phone-hero-line"><b class="is-{{ ph.verdict.tone }}">{{ ph.verdict.text }}</b> {{ "Prices as of {date}."|tr(locale, date=period.end_text) }}</p>
-  {% elif result_gap %}<p class="phone-hero-line"><a class="phone-hero-link" href="{{ result_gap.href }}">{{ result_gap.action|tr(locale, **result_gap['values']) }} {{ result_gap.text|tr(locale) }}</a></p>
+  {% elif result_gap %}<p class="phone-hero-line"><a class="pill-link" href="{{ result_gap.href }}">{{ result_gap.action|tr(locale, **result_gap['values']) }} {{ result_gap.text|tr(locale) }}</a></p>
   {% else %}<p class="phone-hero-line">{{ ph.line.text|tr(locale, **ph.line['values'])|keep_dates }}</p>{% endif %}
   {% if investment_donut.segments %}<div class="phone-alloc"><div class="phone-alloc-bar" role="img" aria-label="{{ 'By asset class'|tr(locale) }}">{% for s in investment_donut.segments %}<i class="tone-{{ s.tone }}" style="flex-grow:{{ '%.2f'|format(s.share) }}"></i>{% endfor %}</div>
     <ul class="phone-alloc-legend">{% for s in investment_donut.segments %}<li><i class="tone-{{ s.tone }}" aria-hidden="true"></i>{{ s.label }} {{ '%.0f'|format(s.share) }}%</li>{% endfor %}</ul></div>{% endif %}

@@ -8,6 +8,7 @@
 {% from "phone/partials/txn.html" import txn_list with context %}
 {% from "phone/partials/todo.html" import todo_rows with context %}
 {% from "phone/partials/tip.html" import tip with context %}
+{% from "phone/partials/fit.html" import fit_figure %}
 {% block title %}Home{% endblock %}
 {% block heading %}<h1>{{ 'Home'|tr(locale) }}</h1>{% endblock %}
 {% macro ring(pct, big, small, bad=False) -%}
@@ -69,7 +70,7 @@
 {% else %}{% set line = 'From free cash, after what is promised over the next 3 months.'|tr(locale) %}{% endif %}{% endif %}
 {% macro rung(label, value, fig_key) -%}
 <span class="phone-rung-dot" aria-hidden="true"></span><span class="phone-rung-label"{% if fig_key == 'cash_in_accounts' %} id="home-hero"{% elif fig_key == 'safe_to_spend' %} id="home-safe"{% endif %}>{{ label }}</span>
-<b class="phone-rung-fig fig{{ ' is-negative' if value is not none and value < 0 }}" data-fig="{{ fig_key }}">{{ value|money if value is not none else '–' }}</b><small class="phone-rung-cur">{{ base }}</small>
+<b class="phone-rung-fig fig{{ ' is-negative' if value is not none and value < 0 }}" data-fig="{{ fig_key }}">{{ fit_figure(value|money if value is not none else '–') }}</b><small class="phone-rung-cur">{{ base }}</small>
 {%- endmacro %}
 <section class="phone-hero phone-ladder{{ ' is-over' if s.safe < 0 }}" aria-labelledby="home-hero">
   <div class="phone-rungs">
@@ -82,7 +83,7 @@
     {% call sheet(fig.free_cash.label, rung(fig.free_cash.label, s.free_cash, 'free_cash'), 'phone-rung is-free') %}{% if s.free_working %}{{ working_rows(s.free_working) }}{% endif %}{% endcall %}
     {% call sheet(fig.safe_to_spend.label, rung(fig.safe_to_spend.label, s.safe, 'safe_to_spend'), 'phone-rung is-safe') %}{{ working_rows(s.working) }}{{ expected_block(s.expected, base) }}{{ no_job_block(s.no_job, base) }}{% endcall %}
   </div>
-  <p class="phone-hero-line">{% if verdict %}<b class="{{ vclass }}">{{ verdict|tr(locale) }}</b> {% endif %}{% if s.per_day is not none and s.state != 'overspent' %}<a class="phone-hero-link" href="/budget">{{ line|keep_dates }}</a>{% else %}{{ line|keep_dates }}{% endif %}</p>
+  <p class="phone-hero-line">{% if verdict %}<b class="{{ vclass }}">{{ verdict|tr(locale) }}</b> {% endif %}{% if s.per_day is not none and s.state != 'overspent' %}<a class="phone-hero-link" href="/budget">{{ line|keep_dates }} {{ chevron() }}</a>{% else %}{{ line|keep_dates }}{% endif %}</p>
   {% if pct is not none %}<span class="phone-pay-meter{{ ' is-ahead' if s.meter.ahead }}" role="img" aria-label="{{ '{n}% spent'|tr(locale, n=pct|round|int) }}"><i style="width:{{ '%.1f'|format([pct, 100]|min) }}%"></i><b style="inset-inline-start:{{ '%.1f'|format([s.meter.pace, 100]|min) }}%"></b></span>{% endif %}
 </section>
 {# Four quick actions in one strip, by meaning (owner, 2026-11-25: much smaller than the tiles). Paste a bank SMS lives in Add. #}
