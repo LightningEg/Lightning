@@ -13,7 +13,7 @@ None.
 
 ## Next
 
-- **V2 look (12-23):** the owner likes the simplicity but not that it lost Lightning. The whole app is redrawn with the logo, welcome, header drawing, meadow palette, richer charts and a real Add, and waits for their approval. Build nothing yet. **Read:** `issues/11-phone-ux/r66-v2-look/report.md` › Lightning, back in V2.
+- **V2 look (12-23):** the owner likes the direction a lot; their small touches (white welcome on a morning sky, section heads, 6-month average, gain and XIRR for funds) are in the mockup, which waits for their approval. Build nothing yet. **Read:** `issues/11-phone-ux/r66-v2-look/report.md` › Small touches.
 
 - **Plan cut (owner, 11-11):** 29 parked, 3H and 9A dropped; findings go to `issues/INBOX.md`. **Read:** AGENTS §3.
 

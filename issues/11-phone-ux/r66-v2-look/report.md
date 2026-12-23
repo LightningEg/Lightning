@@ -250,3 +250,19 @@ Kept simple on purpose: one figure on each page, three rows a section, no strip 
 **A third outside review, of the version before (an AI's; the owner had not checked it).** Agrees, and is built: a category opened from September stays in September; a transfer changes both accounts, has one Undo and refuses the same account; the message repeats the exact amount (*150.50 saved to Food*); Add has a day; Save is always in reach; a half-typed payment survives a turned phone; Arabic digits are read, and 1,50, −250 or 1.2.3 is refused with an example; a purchase that was checked can be added with the result the check gave; the first payment finishes the first day; *over your safe money* offers one step that fixes it; Home says how much of the safe money is still invested; a popup keeps the focus and gives it back. Does not fit: a smaller 431 with its trend in a popup, *Review* in place of *Pay* and *Confirm*, a sale scenario in place of the count-as-cash switch (the owner asked for the switch), and a study with 8 to 12 people (tester checks are waived, 2026-11-22).
 
 Checked: 70 steps through the pages, 93 screens at four sizes, contrast and hidden amounts by day and night, and an accessibility scan of 88 screens on the phone and the PC, day and night, with no finding. Not a real phone. The same file as online: [v2-mockup.html](evidence/v2-mockup.html).
+
+### Small touches (2026-12-23, waiting for approval)
+
+The owner likes this direction a lot and asked for small touches:
+
+| The owner said | Now |
+|---|---|
+| Home is monotonous: one colour and its shades. The welcome should break it, slightly larger and maybe white | The welcome is white and larger, on a sky that runs from deep azure through mint to gold at the water. The other four main pages do the same in their own colours (Cairo rose, Plan teal, Money green, Giza azure into sand); the pages inside them stay light |
+| A section is good, its header looks like someone put text there | Three soft banks of the river in the section's own colour run behind the title |
+| (on a draft) No to the new leaf icons on the sections; the title must not be grey, it reads as subtext | The icons are gone. The title is larger, bolder and in the deepest step of the section's colour |
+| Compare with a 6-month average, not only last month | Two buttons, *September* and *6-month average*, on Spending, on a category and on The month. It is the Glossary's *Usual month*: the six months before, up to the same day. In the sample it changes the answer: 1,332 less than September, 744 more than the average |
+| A fund's goal belongs to the brokerage; the gain and XIRR are enough | A Cloud shows what it is worth, what it gained and its XIRR, over a line against what was put in. No goal, not even when a new one is added, and Clouds left the goals on Plan |
+
+Open for the owner: today's app shows XIRR only after 365 days and the plain return before that. The mockup shows XIRR on Clouds from the start and keeps the plain return for shares and gold.
+
+Checked: 80 steps, 93 screens at four sizes, the words on every sky and section head against the pixels behind them, and an accessibility scan of 88 screens, on the phone and the PC, day and night, with no finding. Not a real phone. The same file as online: [v2-mockup.html](evidence/v2-mockup.html).
