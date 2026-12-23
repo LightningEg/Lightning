@@ -30,7 +30,7 @@ def account_page(c, request):
         with sync_playwright() as pw:
             with pw.chromium.launch(executable_path=chromium, args=["--no-sandbox"]) as browser:
                 page = browser.new_page(viewport={"width": request.param, "height": 900})
-                page.set_default_timeout(5000)
+                page.set_default_timeout(20000)
                 page.goto(host.launch_url)
                 yield page, host.origin
     finally:

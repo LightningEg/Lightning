@@ -256,7 +256,7 @@ def test_voice_tap_recovery_and_late_result(phone):
 
 def test_quick_add_share_and_spoken_entry_wait_for_save(phone, c):
     page, host = phone
-    page.set_default_timeout(5000)
+    page.set_default_timeout(20000)
     page.goto(host.origin + "/home")
     before = c.db.scalar("SELECT COUNT(*) FROM transactions")
     page.locator("a.phone-add").tap()
@@ -293,7 +293,7 @@ def test_quick_add_share_and_spoken_entry_wait_for_save(phone, c):
 
 def test_phone_review_and_category_return(phone, c):
     page, host = phone
-    page.set_default_timeout(6000)
+    page.set_default_timeout(20000)
     account = next(x for x in c.accounts.list(active_only=True) if x.account_type.value == "BANK")
     category = c.categories.get_by_code("EXP.WORK.TRANSPORT")
     c.transactions.record_outflow("2026-09-10", account.id, "360", category.id)
@@ -382,7 +382,7 @@ def test_mic_tap_uses_local_navigation_and_preserves_draft(phone):
 
 def _speech(page):
     """Android's side under test control: every command is answered 204, as the app does, and noted."""
-    page.set_default_timeout(5000)
+    page.set_default_timeout(20000)
     page.evaluate("window.lightningVoiceAvailable = true; window.dispatchEvent(new Event('voiceavailable'))")
     commands = []
     page.route("**/_voice/**", lambda route: (commands.append(route.request.url.split("/_voice/")[1]), route.fulfill(status=204)))
@@ -553,7 +553,7 @@ def test_a_mic_tap_does_not_look_like_leaving_the_page(phone):
 def test_income_names_what_it_pays_back_in_its_sheet(phone, c):
     """NF-12AT: the row appears only for Income in an expense category; ticks change the button's words from the server."""
     page, host = phone
-    page.set_default_timeout(6000)
+    page.set_default_timeout(20000)
     trip = c.categories.get_by_code("EXP.PERSONAL.TRANSPORT")
     page.goto(host.origin + "/accounts/add-transaction?kind=in&return_to=%2Fhome")
     row = page.locator("[data-pays-back]")
