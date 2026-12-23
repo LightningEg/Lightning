@@ -26,6 +26,7 @@ from .session import ProfileError, RestoreNeedsRepair
 
 
 SKIES = {"hello": "night", "vault": "late", "pay": "late", "sort": "first", "safe": "dawn", "build": "rise"}
+TOUR_SEEN = "lightning_tour_seen"  # Start fresh shows the tutorial until this device has seen it (owner, 2026-12-23)
 PROFILE_STEPS = 4   # the profile's name, password and question, then its recovery key
 SETUP_STEPS = 8     # the phone goes on: first account, salary, cash wallet, this phone (ui/phone/start.py)
 LEGACY_GONE = "That old database is no longer there. Go back to profiles and choose again."
@@ -210,10 +211,16 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
         asked = request.query_params.get("card", "1")
         n = int(asked) if asked.isdigit() and 1 <= int(asked) <= len(found) else 1
         card = found[n - 1]
-        way_in = "/profiles/new" if getattr(request.state, "phone", False) else "/profiles?begin=1"
-        return river(request, "tour", card.stop, f"/profiles/tour?card={n - 1}" if n > 1 else "/profiles", n,
+        # The PC's three ways in are Welcome's; with a profile or a copy already here, Start fresh goes straight on.
+        here = choices({})
+        fresh = any(here.get(k) for k in ("profiles", "borrowed", "backups", "removed_count"))
+        way_in = "/profiles/new" if fresh or getattr(request.state, "phone", False) else "/profiles?begin=1"
+        response = river(request, "tour", card.stop, f"/profiles/tour?card={n - 1}" if n > 1 else "/profiles", n,
                      len(found), card=card, reasons=REASONS, way_in=way_in,
                      before=found[n - 2].stop if n > 1 else "hello", after=found[n].stop if n < len(found) else "")
+        response.set_cookie(TOUR_SEEN, "1", max_age=60 * 60 * 24 * 365, httponly=True, secure=request.url.scheme == "https",
+                            samesite="lax", path="/profiles")
+        return response
 
     @app.post("/profiles/locale")
     async def save_gate_locale(request: Request):

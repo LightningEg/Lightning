@@ -145,6 +145,35 @@ class Report:
         return " ".join(parts)
 
 
+    def note(self) -> dict | None:
+        """The one-line message after a background fetch and the rows its details show, as i18n templates; None when
+        there is nothing to tell (owner, 2026-12-23: done or not, and why only when asked)."""
+        rows = []
+
+        def row(label, value, warn=False, **values):
+            rows.append({"label": label, "value": value, "warn": warn, "values": values})
+
+        if self.saved:
+            row("Investments", "{n} updated", n=len(self.priced))
+        if self.rates:
+            row("Exchange rates", "{n} updated", n=self.rates)
+        if self.saved and self.gold:
+            row("Gold", "Estimated")
+        for source in self.failed:
+            row(source, "No answer", True)
+        for name, day in self.missing[:3]:
+            row(name, "{date} missing", True, date=day)
+        if len(self.missing) > 3:
+            row("More prices", "{n} missing", True, n=len(self.missing) - 3)
+        for name in self.unmatched[:3]:
+            row(name, "Not on Mubasher", True)
+        for name in self.unknown[:3]:
+            row(name, "Type its price", True)
+        for name in self.other_currency[:3]:
+            row(name, "Another currency", True)
+        return {"ok": not any(r["warn"] for r in rows), "rows": rows} if rows else None
+
+
 def enabled() -> bool:
     return os.environ.get(OFFLINE_ENV, "").strip() not in ("1", "true", "yes")
 
@@ -569,32 +598,32 @@ def running(c) -> bool:
     return job is not None and job.container is c and not job.done.is_set()
 
 
-def apply_finished(c) -> str:
+def apply_finished(c) -> dict | None:
     """Save a finished background fetch for this profile, on the caller's (the database's) thread, and say
-    what it did, once. "" while it runs, or when there is nothing to save."""
+    what it did (`Report.note`), once. None while it runs, or when there is nothing to tell."""
     global _job
     job = _job
     if job is None:
-        return ""
+        return None
     # A caller for a newly opened profile proves the old container has been
     # closed. Drop its completed result without touching either connection.
     if job.container is not c:
         _job = None
-        return ""
+        return None
     db = getattr(c, "db", None)
     if db is None:
         _job = None
-        return ""
+        return None
     if db.has_table("journal_meta"):
         _job = None
-        return ""
+        return None
     if not job.done.is_set():
-        return ""
+        return None
     _job = None
     if job.container is not c or c.db.read_only:
-        return ""  # the profile it was for is closed, or reopened read-only
+        return None  # the profile it was for is closed, or reopened read-only
     report = save(c, job.work, job.found, job.failed)
-    return f"Month-end prices: {report.summary()}"
+    return report.note()
 
 
 # ------------------------------------------------------------------ Settings › Price files › Test price sources

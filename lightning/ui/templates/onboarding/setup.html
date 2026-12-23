@@ -13,7 +13,7 @@
     {% if legacy %}<p>{{ 'Your old data becomes this new profile, locked with the password you choose. The old file is not changed.'|tr(locale) }}</p>{% endif %}
     <div class="nile-form">
       <input class="nile-big" id="profile-name" name="name" type="text" value="{{ name }}" required autocomplete="off" maxlength="80" spellcheck="false" aria-label="{{ 'Your name'|tr(locale) }}" placeholder="{{ 'Your name'|tr(locale) }}">
-      {% if not legacy %}<div class="nile-currency"><label class="nile-label" for="profile-currency">{{ 'Your totals are in'|tr(locale) }}</label><select class="nile-well" id="profile-currency" name="currency" data-own-picker>{% for code, label in profile_currencies %}<option value="{{ code }}"{% if currency == code %} selected{% endif %}>{{ code }} — {{ label }}</option>{% endfor %}</select></div>{% endif %}
+      {% if not legacy %}<div class="nile-currency"><label class="nile-label" for="profile-currency">{{ 'Your totals are in'|tr(locale) }}</label><select class="nile-well" id="profile-currency" name="currency" data-own-picker>{% for code, label in profile_currencies %}<option value="{{ code }}" data-short="{{ code }}"{% if currency == code %} selected{% endif %}>{{ code }} — {{ label }}</option>{% endfor %}</select></div>{% endif %}
     </div>
     <div class="nile-actions" data-stepping><button type="button" class="nile-go" data-step-next>{{ 'Continue'|tr(locale) }}</button></div>
   </div>
@@ -22,7 +22,7 @@
     <p>{{ 'Only this opens your numbers. Even we can’t.'|tr(locale) }} {{ ask('sheet-safe', 'Why your numbers are safe') }}</p>
     <input type="hidden" name="suggestion" value="{{ suggestion }}">
     <div class="nile-form">
-      <label class="nile-tile"><input type="checkbox" name="use_suggestion" value="yes" data-use-suggestion><span class="words"><b class="suggestion-words" dir="ltr">{{ suggestion }}</b><small>{{ 'Four random words, easy to keep'|tr(locale) }}</small></span><span class="nile-sw" aria-hidden="true"></span></label>
+      <label class="nile-tile"><input type="checkbox" name="use_suggestion" value="yes" data-use-suggestion><span class="words"><b class="suggestion-words" dir="ltr">{{ suggestion }}</b></span><span class="nile-sw" aria-hidden="true"></span></label>
       <div data-own-password><input class="nile-well" id="new-password" name="password" type="password" autocomplete="new-password" data-strength="new-password-strength" aria-label="{{ 'Or type your own password'|tr(locale) }}" placeholder="{{ 'Or type your own'|tr(locale) }}"><small id="new-password-strength" class="strength" aria-live="polite"></small></div>
       <div data-own-password data-confirm><input class="nile-well" id="confirm-password" name="confirm" type="password" autocomplete="new-password" aria-label="{{ 'Confirm password'|tr(locale) }}" placeholder="{{ 'Type it once more'|tr(locale) }}"></div>
     </div>

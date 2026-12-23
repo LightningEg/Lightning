@@ -1,0 +1,7 @@
+{# Details that open when asked for (owner, 2026-12-23): a sheet from the bottom on the phone, a small dialog on the PC. Anything with
+   data-sheet-open="<id>" opens it; data-sheet-close, Escape, or a press outside closes it (app.js). #}
+{% macro quiet_sheet(id, title, show=false) %}<dialog class="quiet-sheet" id="{{ id }}" aria-labelledby="{{ id }}-title"{% if show %} data-sheet-show{% endif %}>
+  <div class="quiet-sheet-head"><h2 id="{{ id }}-title">{{ title }}</h2><button type="button" class="quiet-sheet-close" data-sheet-close aria-label="{{ 'Close'|tr(locale) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  {{ caller() }}
+</dialog>{% endmacro %}
+{% macro fact(label, value, warn=false) %}<div class="quiet-fact"><span>{{ label }}</span><b{% if warn %} class="is-warn"{% endif %}>{{ value }}</b></div>{% endmacro %}

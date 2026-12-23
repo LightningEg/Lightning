@@ -496,8 +496,7 @@ def render(request: Request, name: str, status_code: int = 200, **context) -> HT
     c = container(request)
     context.setdefault("msg", request.query_params.get("msg", ""))
     note = live_prices.apply_finished(c)  # month-end prices fetched in the background since the profile opened
-    if note:
-        context["msg"] = f"{context['msg']} {note}".strip()
+    context["price_note"] = note or context.get("price_note")
     context.setdefault("error", "")
     context.setdefault("error_field", "")
     # A sheet opened by its own address (not in a popup) gets the page frame: a title and a way back.

@@ -64,6 +64,7 @@ class StartScreens:
     page: Callable[..., Any]
     kept: Any                              # staying signed in on the phone, or None
     nearby: Nearby
+    fingerprint: Any = None                # fingerprint unlock on the phone, or None
 
 
 def this_name(devices, phone: bool) -> str:
@@ -108,6 +109,37 @@ def register(app, screens: StartScreens) -> None:
                 key = await asyncio.to_thread(removed.remove_profile, devices, paths)
                 _forget_reminders()
         except (ProfileError, OSError, ValueError) as exc:
+            return refused(request, str(exc) if isinstance(exc, ProfileError) else removed.IN_USE)
+        return chooser(removed=key)
+
+    @app.post("/profiles/delete")
+    async def delete_open(request: Request):
+        """Settings › Delete your data (owner, 2026-12-23): the open profile closes and leaves this device. It waits 30 days
+        in Recently removed, or goes at once and for good when `how` is "now" and its password is typed."""
+        if session.container is None or session.borrowed is not None or session.paths is None or session.paths.profile is None:
+            return RedirectResponse("/profiles", 303)
+        form = await request.form()
+        for_good = form.get("how") == "now"
+        if for_good:
+            try:
+                session.prove_password(str(form.get("password", "")))  # on the thread that owns the encrypted database
+            except ProfileError as exc:
+                wrong = str(exc) == "The password is incorrect."
+                return RedirectResponse(f"/settings?delete={'wrong' if wrong else 'wait'}", 303)
+        paths = session.paths
+        profile_id = paths.profile.profile_id
+        session.close()
+        app.state.container = None
+        try:
+            key = await asyncio.to_thread(removed.remove_profile, devices, paths)
+            for unlock in (kept, screens.fingerprint if for_good else None):
+                if unlock is not None:
+                    unlock.disable(profile_id)
+            _forget_reminders()
+            if for_good:
+                await asyncio.to_thread(removed.delete_now, devices, Path(session.root), key)
+                return chooser()
+        except (ProfileError, OSError) as exc:
             return refused(request, str(exc) if isinstance(exc, ProfileError) else removed.IN_USE)
         return chooser(removed=key)
 

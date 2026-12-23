@@ -101,6 +101,29 @@ const dismissFlash = (flash) => {
   if (flash.matches(".phone-flash")) flash.hidden = true;
   else if (flash.isConnected) flash.remove();
 };
+// One short line: what a message says after its first sentence waits behind it, and a press on the line shows it.
+const shortenFlash = (flash) => {
+  let line = flash.matches(".phone-flash") ? flash.querySelector(":scope > span") : flash.querySelector(":scope > .flash-line");
+  if (!line) {
+    const text = [...flash.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+    if (!text) return;
+    line = document.createElement("span"); line.className = "flash-line";
+    text.replaceWith(line); line.textContent = text.textContent.trim();
+  }
+  if (line.children.length) return;
+  const words = line.textContent.trim();
+  // A full stop after a short word is an abbreviation ("Dr. Ahmed", "ج.م."), not the end of the sentence.
+  const end = [...words.matchAll(/([^\s.!?؟]+)[.!?؟]+\s+(?=\S)/g)].find((match) => match[1].length > 3);
+  if (!end) return;
+  const cut = end.index + end[0].length;
+  const more = document.createElement("button");
+  more.type = "button"; more.className = "flash-more"; more.setAttribute("aria-expanded", "false");
+  more.textContent = words.slice(0, cut).trim();
+  const rest = document.createElement("span");
+  rest.className = "flash-rest"; rest.hidden = true; rest.textContent = " " + words.slice(cut);
+  more.addEventListener("click", () => { rest.hidden = !rest.hidden; more.setAttribute("aria-expanded", String(!rest.hidden)); });
+  line.replaceChildren(more, rest);
+};
 const startFlashTimer = (flash) => {
   const prior = flashTimers.get(flash);
   if (prior) clearTimeout(prior);
@@ -138,6 +161,7 @@ const initFlashMessages = (root = document, refresh = false) => {
     flash.setAttribute("aria-atomic", "true");
     if (flash.classList.contains("device-line")) return;
     addFlashClose(flash);
+    if (!isError) shortenFlash(flash);
     const prior = flashTimers.get(flash);
     if (prior) clearTimeout(prior);
     flashTimers.delete(flash);
@@ -546,7 +570,7 @@ const initOwnDataPickers = (root = document) => {
   if (select.hasAttribute("form")) input.setAttribute("form", select.getAttribute("form"));
   input.autocomplete = "off";
   input.className = select.className;
-  input.placeholder = select.selectedOptions[0]?.textContent.trim() || select.options[0]?.textContent.trim() || t("Type to find");
+  input.placeholder = select.selectedOptions[0]?.dataset.short || select.selectedOptions[0]?.textContent.trim() || select.options[0]?.textContent.trim() || t("Type to find");
   input.setAttribute("role", "combobox");
   input.setAttribute("aria-autocomplete", "list");
   input.setAttribute("aria-expanded", "false");
@@ -578,7 +602,7 @@ const initOwnDataPickers = (root = document) => {
   const choose = (option) => {
     if (!option || select.disabled || !entries().includes(option)) return;
     select.value = option.value;
-    input.value = option.textContent.trim();
+    input.value = said(option);
     input.setCustomValidity("");
     select.dispatchEvent(new Event("change", { bubbles: true }));
     close();
@@ -586,7 +610,8 @@ const initOwnDataPickers = (root = document) => {
   // Guideline 3.6 A10.3 / A11: an empty choice ("Choose a category", value "") is a hint, never text to
   // delete; categories show under their L1 as a header (never "L1 › L2"); focus lists every choice.
   const groupOf = (option) => option.parentElement?.tagName === "OPTGROUP" ? option.parentElement.label : "";
-  const shown = () => { const option = select.selectedOptions[0]; return option && option.value !== "" ? option.textContent.trim() : ""; };
+  const said = (option) => option.dataset.short || option.textContent.trim();  // data-short: "EGP" in the field, "EGP — Egyptian Pound" in the list
+  const shown = () => { const option = select.selectedOptions[0]; return option && option.value !== "" ? said(option) : ""; };
   const picker = {wrapper, list, close, place: () => placePicker(input, list)};
   const render = async (all = false) => {
     activatePicker(picker);
@@ -2911,6 +2936,34 @@ window.lightningPrivacy = (() => {
 
 window.initCommandBar?.();
 
+// Say it in one line; the rest opens when asked for (owner, 2026-12-23). data-sheet-open names a partials/quiet_sheet.html
+// dialog. A note about something done leaves by itself, like a save message; one about a problem waits for its X.
+const initQuiet = () => {
+  document.querySelectorAll("[data-quiet-note][data-leaves]:not([data-ready])").forEach((note) => {
+    note.dataset.ready = "1";
+    let timer = 0;
+    const wait = () => { window.clearTimeout(timer); timer = window.setTimeout(() => note.remove(), FLASH_SECONDS); };
+    ["pointerenter", "focusin"].forEach((name) => note.addEventListener(name, () => window.clearTimeout(timer)));
+    ["pointerleave", "focusout"].forEach((name) => note.addEventListener(name, wait));
+    wait();
+  });
+  document.querySelectorAll("dialog[data-sheet-show]:not([open])").forEach((sheet) => { sheet.removeAttribute("data-sheet-show"); sheet.showModal(); });
+};
+document.addEventListener("click", (event) => {
+  if (!(event.target instanceof Element)) return;
+  const opener = event.target.closest("[data-sheet-open]");
+  if (opener) {
+    const sheet = document.getElementById(opener.dataset.sheetOpen);
+    if (sheet && !sheet.open) sheet.showModal();
+    opener.closest("[data-quiet-note]")?.remove();
+    return;
+  }
+  if (event.target.closest("[data-note-close]")) { event.target.closest("[data-quiet-note]")?.remove(); return; }
+  if (event.target.closest("[data-sheet-close]") || event.target.matches("dialog.quiet-sheet")) event.target.closest("dialog")?.close();
+});
+document.addEventListener("lightning:page", initQuiet);
+initQuiet();
+
 // Show that the app is working, never stuck (brand guideline A10.6). A pressed button becomes unavailable and,
 // if the next page takes more than a moment, shows a small turning square (and its data-busy words). A slow
 // page, and work running in the background (month-end prices after opening a profile), show the same square
@@ -2918,14 +2971,11 @@ window.initCommandBar?.();
 (() => {
   // The profile pages have no toast; their buttons still go unavailable, so Enter and a click unlock once (2AC).
   const toast = document.getElementById("busy-toast");
-  const text = toast?.querySelector(".busy-text"), link = toast?.querySelector(".busy-link");
-  let slow = 0, safety = 0, fade = 0;
-  const show = (words, done = false) => {
-    window.clearTimeout(fade);
+  const text = toast?.querySelector(".busy-text");
+  let slow = 0, safety = 0;
+  const show = (words) => {
     if (!toast) return;
     text.textContent = t(words);
-    toast.classList.toggle("done", done);
-    link.hidden = !done;
     toast.hidden = false;
   };
   const hide = () => { if (toast) toast.hidden = true; };
@@ -3002,7 +3052,8 @@ window.initCommandBar?.();
       try {
         const state = await (await fetch(watch, { headers: { "X-Requested-With": "fetch", "X-Lightning-Quiet": "1" } })).json();
         if (state.running) { window.setTimeout(ask, 2000); return; }
-        if (state.note) { show(state.note, true); fade = window.setTimeout(hide, 8000); } else hide();
+        hide();
+        if (state.note) { document.body.insertAdjacentHTML("beforeend", state.note); initQuiet(); }
       } catch (error) { hide(); }
     };
     window.setTimeout(ask, 2000);

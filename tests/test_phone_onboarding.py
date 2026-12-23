@@ -69,6 +69,18 @@ def test_welcome_shows_the_river_and_offers_the_tour_or_setup(phone):
     assert "passphrase" not in page.text.lower()
 
 
+def test_start_fresh_beside_another_profile_goes_through_the_tour_once(phone):
+    """Owner, 2026-12-23: with a profile, a backup or a removed profile here, Start fresh skipped the tutorial."""
+    client, _ = phone
+    create(client, "Home")
+    page = client.get("/settings")
+    client.post("/profiles/delete", data={"csrf": token(page.text.split('id="delete-sheet"', 1)[1])})
+    assert '<a class="start-tile" href="/profiles/tour">' in client.get("/profiles").text
+    last = client.get("/profiles/tour?card=5")
+    assert 'href="/profiles/new"' in last.text
+    assert '<a class="start-tile" href="/profiles/new">' in client.get("/profiles").text  # seen: straight to setup
+
+
 def test_the_tour_is_five_scenes_in_the_owners_order_and_ends_on_setup(phone):
     client, _ = phone
     keys = [card.key for card in cards()]

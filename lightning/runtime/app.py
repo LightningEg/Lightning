@@ -238,6 +238,7 @@ class SessionGate:
             scope.setdefault("state", {}).update(fingerprint_row=self.fingerprint_row(request.url.path),
                                                   recents_row=self.recents_row(request.url.path),
                                                   outside_row=self.outside_row(request.url.path) if scope["method"] == "GET" else None,
+                                                  borrowed_from=self.session.borrowed_home if self.session.borrowed is not None else None,
                                                   secure_profiles=True, csrf=self.session.csrf, profile_name=getattr(self.session, "name", ""),
                                                   phone=getattr(self, "phone", False),
                                                   session_token=self.session.token,
@@ -484,7 +485,7 @@ def profile_app(credentials: Credentials, root: Path | str | None = None, device
     register_device_screens(app, DeviceScreens(session, devices, gate, page))
     nearby = Nearby(devices)
     register_borrow_screens(app, BorrowScreens(session, devices, page, action, kept, open_profile_id, nearby))
-    register_start_screens(app, StartScreens(session, devices, page, kept, nearby))
+    register_start_screens(app, StartScreens(session, devices, page, kept, nearby, fingerprint))
 
     secured = Guard(gate, credentials)
     secured.session = session  # Lifecycle tests inspect synthetic state only.

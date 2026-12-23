@@ -15,13 +15,13 @@
   <form method="post" action="/setup/currency" class="welcome-currency">
     <div class="field">
       <label for="welcome-currency">{{ 'Profile currency'|tr(locale) }}</label>
-      <select id="welcome-currency" name="currency" data-own-picker>{% for code, label in currencies %}<option value="{{ code }}"{% if code == base %} selected{% endif %}>{{ code }} — {{ label }}</option>{% endfor %}</select>
+      <select id="welcome-currency" name="currency" data-own-picker>{% for code, label in currencies %}<option value="{{ code }}" data-short="{{ code }}"{% if code == base %} selected{% endif %}>{{ code }} — {{ label }}</option>{% endfor %}</select>
     </div>
     <div class="field">
       <label for="welcome-extra">{{ 'Other currencies you hold'|tr(locale) }}</label>
       <select id="welcome-extra" data-own-picker data-chip-add="#welcome-chips" data-chip-name="extra" aria-label="{{ 'Other currencies you hold'|tr(locale) }}">
         <option value="">{{ 'Add a currency'|tr(locale) }}</option>
-        {% for code, label in currency_choices %}<option value="{{ code }}">{{ code }} — {{ label }}</option>{% endfor %}
+        {% for code, label in currency_choices %}<option value="{{ code }}" data-short="{{ code }}">{{ code }} — {{ label }}</option>{% endfor %}
       </select>
       <div id="welcome-chips" class="chips chip-picks">{% for code in extra_currencies %}<span class="chip">{{ code }} <button type="button" class="chip-x" data-chip-remove aria-label="{{ 'Remove'|tr(locale) }}">×</button><input type="hidden" name="extra" value="{{ code }}"></span>{% endfor %}</div>
     </div>

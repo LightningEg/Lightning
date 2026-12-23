@@ -147,6 +147,21 @@ def remove_profile(devices, paths: ProfilePaths, *, kind: str = "profile", devic
     return key
 
 
+def delete_now(devices, root: Path, key: str) -> None:
+    """Delete one removed item for good, backups inside its folder included, without waiting the 30 days. Its records go
+    before its note, so an interrupted delete still shows in the list and can be finished."""
+    item = find(devices, root, key)
+    if item is None:
+        raise ProfileError("That profile is no longer in Recently removed.")
+    with devices.shelf_lock:
+        try:
+            shutil.rmtree(item.payload)
+        except OSError as exc:
+            raise ProfileError(IN_USE) from exc
+        shutil.rmtree(item.folder, ignore_errors=True)
+        shutil.rmtree(_app_shelf(devices) / key, ignore_errors=True)
+
+
 def remove_link(devices, profile_id: str, *, name: str, device: str) -> str:
     """Forget a profile that lives on another device. What was typed here and never reached that device stays whole
     in Recently removed."""

@@ -70,7 +70,7 @@
     <form method="post" action="/settings/backup" class="settings-control"><button class="btn small">{{ 'Back up now'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">{% if backups %}<a class="btn small" href="/settings/backup/latest">{{ 'Save a copy'|tr(locale) }}</a>{% endif %}</form></div>
   <div class="settings-row" id="data-portability"><div><span class="settings-name">{{ 'Move your data'|tr(locale) }}</span><small>{{ 'A full copy for a backup or another computer, or records in from another profile. Not the file for an AI.'|tr(locale) }}</small></div>
     <div class="settings-control"><a class="btn small" href="/exports/all" data-popup-open>{{ 'Export your data'|tr(locale) }}</a><a class="btn small" href="/exports/import">{{ 'Import your data'|tr(locale) }}</a></div></div>
-  
+  {% if request.state.secure_profiles|default(false) %}<div class="settings-row" id="delete-data"><div><span class="settings-name">{{ 'Delete your data'|tr(locale) }}</span></div><div class="settings-control"><button type="button" class="btn small danger" data-sheet-open="delete-sheet">{{ 'Delete'|tr(locale) }}</button></div></div>{% include "partials/delete_sheet.html" %}{% endif %}
 </section>
 <section class="card settings-list" id="zakat-switch" aria-labelledby="features-heading"><h2 id="features-heading">{{ 'Features and guide'|tr(locale) }}</h2>
   <form method="post" action="/zakat/enabled" class="settings-row"><div><label for="zakat-on">{{ 'Show zakat'|tr(locale) }}</label><small>{{ 'A zakat estimate under Transactions.'|tr(locale) }}</small></div>
