@@ -161,3 +161,45 @@ def test_a_save_stays_a_save_when_the_list_cannot_be_read_after_it(sample, monke
     done = client.post("/reminders/settings", data={"enabled": "1"}, headers={"referer": "http://testserver" + page},
                        follow_redirects=False)
     assert done.status_code == 303 and done.headers["location"].startswith("/settings")
+
+
+def test_the_x_works_the_list_out_before_its_transaction(sample, monkeypatch):
+    """Inside a transaction the request's memo is off: the X took four seconds on an encrypted profile and looked dead."""
+    build, inside = todo.build, []
+
+    def spy(c, day):
+        inside.append(c.db.conn.in_transaction)
+        return build(c, day)
+    monkeypatch.setattr(todo, "build", spy)
+    row = build(sample, DAY).rows[0]
+    todo.set_dismissed(sample, DAY, row.key, True)
+    assert row in build(sample, DAY).dismissed
+    todo.set_dismissed(sample, DAY, row.key, False)
+    assert row in build(sample, DAY).rows and inside == [False, False]
+
+
+def test_a_second_x_pressed_meanwhile_keeps_the_first(sample, monkeypatch):
+    build = todo.build
+    first, second = build(sample, DAY).rows[:2]
+
+    def slow(c, day):
+        shown = build(c, day)
+        monkeypatch.setattr(todo, "build", build)
+        todo.set_dismissed(c, day, first.key, True)     # saved after the second X read its list
+        return shown
+    monkeypatch.setattr(todo, "build", slow)
+    todo.set_dismissed(sample, DAY, second.key, True)
+    assert {first.key, second.key} <= {row.key for row in build(sample, DAY).dismissed}
+
+
+def test_budget_s_dismiss_reads_the_inbox_before_its_transaction(sample, monkeypatch):
+    inbox, read, inside = ReviewInbox(sample), ReviewInbox.items, []
+    item = inbox.items(DAY)[0]
+
+    def spy(self, *args, **kwargs):
+        inside.append(self.c.db.conn.in_transaction)
+        return read(self, *args, **kwargs)
+    monkeypatch.setattr(ReviewInbox, "items", spy)
+    inbox.decide_all([item["review_id"]], "reviewed", DAY)
+    assert inside and not any(inside)
+    assert item["review_id"] not in {i["review_id"] for i in inbox.items(DAY)}

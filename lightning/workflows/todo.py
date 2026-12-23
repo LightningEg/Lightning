@@ -183,16 +183,14 @@ def count(c, day: date) -> int:
 
 def set_dismissed(c, day: date, key: str, dismiss: bool) -> None:
     """Save only current reminder IDs, without marking a bill paid or undoing an import."""
-    with c.db.transaction(undo_label="To do"):
-        shown = build(c, day)
-        hidden = set(c.settings.get("phone_hidden_todos").split()) & {row.key for row in shown.dismissed}
-        if dismiss and any(row.key == key for row in shown.rows):
-            hidden.add(key)
-        elif not dismiss and key in hidden:
-            hidden.remove(key)
-        elif not dismiss and any(row.key == key for row in shown.dismissed):
-            ReviewInbox(c).decide(key, "restore", day)
-            return
-        else:
-            return
-        c.settings.set("phone_hidden_todos", " ".join(sorted(hidden)))
+    # Work the list out before the transaction: inside one the request's memo is off, and it took seconds.
+    hidden_here = set(c.settings.get("phone_hidden_todos").split())
+    shown = build(c, day)
+    rows, dismissed = {row.key for row in shown.rows}, {row.key for row in shown.dismissed}
+    if not dismiss and key in dismissed - hidden_here:
+        ReviewInbox(c).decide(key, "restore", day)  # marked as reviewed or snoozed before there was one list
+    elif key in (rows if dismiss else hidden_here):
+        with c.db.transaction(undo_label="To do"):
+            # Read again: another row's X may have saved meanwhile. Reminders that no longer exist drop out.
+            hidden = set(c.settings.get("phone_hidden_todos").split()) & (rows | dismissed)
+            c.settings.set("phone_hidden_todos", " ".join(sorted(hidden | {key} if dismiss else hidden - {key})))
