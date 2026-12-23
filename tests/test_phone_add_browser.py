@@ -454,6 +454,45 @@ def test_a_new_sentence_replaces_the_old_one_and_a_complete_one_does_not_wait(ph
     assert [command.split("?")[0] for command in commands] == ["record", "finish"]
 
 
+def test_the_mic_shows_that_it_hears(phone):
+    """White, at the end of the row; its bars and rings move with the voice and lie flat without one (owner, 2026-12-23)."""
+    page, host = phone
+    page.goto(host.origin + "/home")
+    page.locator("a.phone-add").tap()
+    page.wait_for_selector("#popup-amount")
+    _speech(page)
+    mic = page.locator("[data-voice-mic]")
+    mic.wait_for()
+    state = lambda: page.locator("[data-voice-entry]").get_attribute("data-voice-state")
+    bar = lambda: page.locator(".voice-wave i").nth(2).evaluate(
+        "e => new Promise(done => setTimeout(() => done(e.getBoundingClientRect().height), 260))")
+    sheet, disc = page.locator(".quick-add .phone-form").bounding_box(), mic.bounding_box()
+    assert abs(sheet["x"] + sheet["width"] - disc["x"] - disc["width"]) < 2 and min(disc["width"], disc["height"]) >= 48
+    link = mic.get_attribute("href").split("id=")[1].split("&")[0]
+    mic.tap()
+    assert state() == "starting"
+    page.evaluate("id => lightningVoiceState(id, 'listening')", link)
+    assert state() == "listening"
+    page.evaluate("id => lightningVoiceHeard(id, '150', false)", link)       # no loudness from this phone: a beat a word
+    level = "document.querySelector('.voice-wave').style.getPropertyValue('--voice')"
+    assert page.evaluate(level) == ".8"
+    page.wait_for_timeout(300)
+    assert page.evaluate(level) == "0"
+    page.evaluate("id => lightningVoiceLevel(id, -2)", link)
+    quiet = bar()
+    page.evaluate("id => lightningVoiceLevel(id, 9)", link)
+    assert bar() > quiet * 2.5
+    page.evaluate("id => lightningVoiceHeard(id, '150 Talabat', false)", link)
+    status = page.locator("[data-voice-status]")
+    assert status.inner_text() == "150 Talabat" and page.input_value("#popup-amount") == ""
+    assert page.locator("[data-voice-wave], .voice-wave").evaluate("e => getComputedStyle(e).pointerEvents") == "none"
+    mic.tap()                                                                 # Stop: the wave rests while Android finishes
+    assert state() == "processing" and mic.get_attribute("href").startswith("/_voice/finish")
+    page.evaluate("id => lightningVoiceResult(id, '150 Talabat', '')", link)
+    assert state() == "" and page.input_value("#popup-counterparty") == "Talabat"
+    assert "is-heard" not in status.get_attribute("class")
+
+
 def test_a_missing_language_offers_its_download_and_the_other_one(phone):
     page, host = phone
     page.goto(host.origin + "/home")

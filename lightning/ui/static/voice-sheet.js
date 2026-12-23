@@ -9,6 +9,8 @@
   };
   // The words so far; done: the person paused after them.
   window.lightningVoiceHeard = (id, words, done) => { if (active?.id === id) active.hear(words, done); };
+  // How loud the voice is, as Android measures it: about -2 dB in a quiet room, about 10 when someone speaks up.
+  window.lightningVoiceLevel = (id, level) => { if (active?.id === id) active.level(Math.min(1, Math.max(0, (level + 1) / 10))); };
   window.lightningVoiceResult = (id, text, reason) => {
     if (active?.id !== id) return;
     clearTimeout(active.timer);
@@ -25,6 +27,12 @@
     const status = box.querySelector("[data-voice-status]");
     const mic = box.querySelector("[data-voice-mic]");
     const micLabel = mic.textContent;
+    const wave = box.querySelector(".voice-wave");
+    const show = state => {
+      box.dataset.voiceState = state;
+      status.classList.remove("is-heard");
+      wave.style.setProperty("--voice", "0");
+    };
     const choices = box.querySelector("[data-voice-choices]");
     const prompt = status.textContent;
     const lang = form.querySelector("[data-voice-language]");
@@ -150,6 +158,7 @@
     let nextId;
     const language = () => lang.value === "ar-EG" ? "ar-EG" : "en-US";  // only ever one of the two, never the field's text
     function arm() {
+      show("");
       discard.remove();
       nextId = Array.from(crypto.getRandomValues(new Uint8Array(16)),
         byte => byte.toString(16).padStart(2, "0")).join("");
@@ -237,6 +246,7 @@
         if (active.processing) return;
         active.listening = state === "listening";
         active.processing = state === "processing";
+        show(active.processing ? "processing" : active.listening ? "listening" : "starting");
         if (active.listening) {
           status.textContent = !follow && (missed || !learnt()) ? say(`Listening… Say: ${example}`, `سامعك… قول: ${example}`)
             : say("Listening… Tap stop when done.", "سامعك… اضغط إيقاف لما تخلص.");
@@ -254,14 +264,26 @@
         active.timer = setTimeout(expire, active.processing ? 9000 : 32000);
       };
       // Everything is there, the day too: no need to wait for the pause to end.
+      let measured = false;
       const hear = (words, done) => {
-        if (!done || follow || !active.listening) return;
+        if (!active.listening) return;
+        if (!measured) {  // a phone that never says how loud it is: every new word is one beat
+          wave.style.setProperty("--voice", ".8");
+          setTimeout(() => wave.style.setProperty("--voice", "0"), 180);
+        }
+        status.textContent = words;
+        status.classList.add("is-heard");
+        if (!done || follow) return;
         const draft = window.lightningVoiceParse(words, names());
         if (draft.amount && draft.category && draft.dateSpoken && draft.date) command("finish", id);
       };
-      active = {id, receive, update, hear, timer: setTimeout(expire, 4000),
+      active = {id, receive, update, hear, level: value => {
+        measured = true;
+        wave.style.setProperty("--voice", value.toFixed(2));
+      }, timer: setTimeout(expire, 4000),
         unchanged: () => initial.every(([name, value]) => field(name).value === value)};
       mic.textContent = say("Cancel recording", "إلغاء التسجيل");
+      show("starting");
       status.textContent = say("Starting microphone…", "بنشغّل الميكروفون…");
     });
     form.addEventListener("change", e => {
