@@ -85,7 +85,14 @@ def present(request, c, context: dict) -> dict:
     date_from, date_to = context["span"]
     kind = context["chosen_kind"]
     unsorted = context["unsorted_ids"] if kind == "unsorted" else c.reporting.register_unsorted(account_id, date_from, date_to)
-    return {"reg": _phone_register(c, account_id, context["base_url"], dict(parse_qsl(context["keep_qs"])), kind,
+    rows = context["rows"]
+    edges = set()
+    if rows and context["page_number"] > 1:
+        edges.add(rows[0].date)
+    if rows and context["page_number"] < context["total_pages"]:
+        edges.add(rows[-1].date)
+    return {"edge_nets": c.reporting.register_day_nets(account_id, edges, context["replace_ids"]),
+            "reg": _phone_register(c, account_id, context["base_url"], dict(parse_qsl(context["keep_qs"])), kind,
                                    context["month"], context["preset"], context["date_from"], context["date_to"],
                                    context["matched_flows"], unsorted, date_from, date_to),
             "matching_ids": None, "import_accounts": [],
