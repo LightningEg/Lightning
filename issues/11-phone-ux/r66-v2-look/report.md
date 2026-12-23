@@ -173,6 +173,12 @@ needs to be a drawing, you can have charts and simple graphs". So the drawn scen
 each job are out; the page structure (431 a day first, one Spending page, three items then *Other*) was not objected to.
 
 [A small study](evidence/v2-numbers-and-sections.html) asks only those two things, on Home, Spending and Money at once,
-with no drawing in it: numbers as *Fading* (today's typeface, the last three digits step back), *Tall* (a narrow face,
-very large) or *By colour* (a slab face, coloured by what the money is); sections as *Bands*, *Lines* or *Cards*. In all
-nine, each page has one colour and one simple chart, and the line under every row is its bar. It waits for the owner's pick.
+with no drawing in it. Each page has one colour and one simple chart, and the line under every row is its bar.
+
+- **First round:** numbers *Fading*, *Tall* (a narrow face) or *By colour* (a slab face); sections *Bands*, *Lines* or
+  *Cards*. The owner: "something between bands and cards, I dislike your numbers, tall is not it, it looks weird, you can
+  make it size bigger but not tall or elongated".
+- **Second round, waiting for the pick:** every number in a face of normal width, larger than in the app, in its page's
+  own colour: *Clean* (Manrope, the app's text face), *Round* (Red Hat Display) or *Wide* (Sora). Sections as *Sheets* (a
+  band with a card's round shoulders, each lying over the one before) or *Blocks* (a card's shape filled with a band's
+  colour, almost edge to edge).
