@@ -563,7 +563,8 @@ def test_quotes_and_apostrophes_never_move_a_row_into_a_note():
     "Date,Details,Amount\n2026-01-05,'Shop, 12, Maadi',-50.00\n2026-01-06,'Bar',-60.00\n",
     "'Date','Details','Amount'\n'2026-01-05','Shop, 12, Maadi','-50.00'\n'2026-01-06','Bar','-60.00'\n",
     "'Date','Details','Amount'\n'2026-01-05','Shop','-50.00'\n'2026-01-06','Bar','-60.00'\n",
-    "Date,Details,Amount\n2026-01-05,'Shop, 12, Maadi',-50.00,\n2026-01-06,'Bar',-60.00,\n"])
+    "Date,Details,Amount\n2026-01-05,'Shop, 12, Maadi',-50.00,\n2026-01-06,'Bar',-60.00,\n",
+    "Date;Details;Amount\n2026-01-05;Shop;'-50.00'\n'2026-01-06';Bar;-60.00\n"])
 def test_a_file_quoted_with_single_quotes_reads_its_own_amounts(text):
     """Without this the first file read its amount as 12, money in, and said nothing."""
     from lightning.bank_import_rows import decode_csv
