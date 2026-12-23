@@ -106,6 +106,7 @@
 .rv-label { display:flex; align-items:center; gap:6px; margin:0; font:700 17px/1.25 var(--body); color:inherit; }
 .rv-hero { display:flex; align-items:baseline; gap:9px; margin:0 0 6px; padding:2px 0 0; container-type:inline-size; white-space:nowrap; }
 .rv-hero > b { flex:none; margin-inline-start:-.035em; font:800 min(var(--rv-hero-max, 124px), calc((100cqw - var(--unit, 0) * 8.4px - 12px) / var(--em, 3)))/1.04 var(--body); letter-spacing:-.055em; color:inherit; }
+.rv-hero > b bdi { display:inline-block; } .rv-say a:not(#_) { display:inline-flex; align-items:center; min-height:40px; padding:0 16px; border-radius:20px; background:var(--rv-glass); color:var(--ink0, var(--rv-ink)); font-weight:700; text-decoration:none; }
 .rv-hero > small { flex:none; font:600 15px/1.2 var(--body); color:inherit; }
 .rv-hero-words:not(#_) { margin:0; padding:6px 0 8px; font:800 34px/1.12 var(--display); letter-spacing:-.03em; color:inherit; text-wrap:balance; }
 .rv-say { margin:0; font-size:16px; font-weight:600; line-height:1.4; color:inherit; text-wrap:balance; }
@@ -254,7 +255,7 @@
 .rv-s .phone-txn-amount b:not(#_) { font:800 18.5px/1.2 var(--body); letter-spacing:-.025em; color:var(--rv-ink); } .rv-s .phone-txn-amount b.pos:not(#_) { color:var(--rv-good); }
 
 /* 5. The phone's frame around them. */
-html.phone .phone-appbar:not(#_):is(.rv-bar) { height:60px; border-bottom-color:transparent; background:var(--s1); }
+html.phone .phone-appbar:not(#_) { height:60px; border-bottom-color:transparent; background:var(--s1); }
 html.phone .phone-appbar.is-deep:not(#_) { background:var(--t0); }
 html.phone .phone-appbar.is-deep:not(#_) :is(.phone-appbar-title, .phone-icon, .phone-back) { color:var(--rv-sky-on, #fff); }
 html.phone .phone-appbar.is-deep .phone-icon[aria-pressed="true"]:not(#_) { background:var(--rv-glass); color:var(--rv-ink); }
@@ -367,6 +368,7 @@ html.phone .rv-inner .phone-offer .phone-more-menu:not(#_) { position:static; } 
 /* One transaction: its amount on the sheet's own colour, then plain lines; no card in a card. */
 html.phone .phone-body .phone-txn-hero:not(#_) { margin:-6px -24px 0; padding:8px 60px 18px 24px; border-radius:32px 32px 0 0; } [dir="rtl"] .phone-body .phone-txn-hero:not(#_) { padding:8px 24px 18px 60px; }
 html.phone .phone-body .phone-txn-rows:not(#_) { margin-top:4px; padding:0; border:0; border-radius:0; background:none; box-shadow:none; }
+html.phone .phone-body .planner-mode-seg:not(#_) { flex-wrap:wrap; height:auto; } html.phone .phone-body .planner-mode-seg label:not(#_) { flex:1 1 auto; min-width:0; }
 /* What an older part brings into a sheet lies flat on it. */
 html.phone .rv-page .rv-s :is(.card, .phone-card, .phone-section):not(#_):not(#_):not(#_) { margin:0; padding:0; border:0; border-radius:0; background:none; box-shadow:none; }
 html.phone .rv-page .rv-s .phone-section::before, html.phone .rv-page .rv-s .phone-section::after { content:none; }

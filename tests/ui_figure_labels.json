@@ -2,7 +2,7 @@
  "keynotes.py": 3,
  "kpis.py": 7,
  "phone/presenters/health.py": 2,
- "phone/screens/money.py": 2,
+ "phone/screens/money.py": 1,
  "routes/accounts.py": 2,
  "routes/analysis.py": 1,
  "routes/dashboard.py": 2,

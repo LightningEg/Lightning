@@ -81,7 +81,7 @@
 {# One category's limit (phone/screens/budget.CategoryRow): what is left, or how far over; the mark is today's place in the month. #}
 {% macro limit_row(r, month, back='', pace=none, last=False) -%}
 {%- set over = r.left < 0 -%}
-{{ row(r.name, '{spent} of {limit}'|tr(locale, spent=r.spent|money, limit=r.limit|money), value=r.left|abs|money, sub=('over' if over else 'left')|tr(locale), sub_tone='bad' if over else '', tone='bad' if over else '', over=over, bar=r.share, tick=pace if not over else none, lead=icon(category_mark(r.category_id), 'p' if over else 'g'), href='/budget/category/' ~ r.category_id ~ '/sheet?month=' ~ month ~ ('&return_to=' ~ back|urlencode if back else ''), popup=True, last=last) }}
+{{ row(r.name, '{spent} of {limit}'|tr(locale, spent=r.spent|money, limit=r.limit|money) ~ (' · ' ~ 'This month only'|tr(locale) if r.month_only is defined and r.month_only else ''), value=r.left|abs|money, sub=('over' if over else 'left')|tr(locale), sub_tone='bad' if over else '', tone='bad' if over else '', over=over, bar=r.share, tick=pace if not over else none, lead=icon(category_mark(r.category_id), 'p' if over else 'g'), href='/budget/category/' ~ r.category_id ~ '/sheet?month=' ~ month ~ ('&return_to=' ~ back|urlencode if back else ''), popup=True, last=last) }}
 {%- endmacro %}
 {# This month's running spending against another's. #}
 {% macro against_chart(lines, v, month, usual) -%}

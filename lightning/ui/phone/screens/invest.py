@@ -12,6 +12,7 @@ from lightning.core.money import ZERO
 from lightning.investments import owned, views
 from lightning.investments.owned import counts_as_invested
 from lightning.ui import river
+from lightning.ui.targets import target_plan
 from lightning.ui.visuals import month_ends
 
 SHOWN = 3
@@ -62,7 +63,8 @@ def gain_line(c, day: date, total, certificates: set) -> dict | None:
     """What the holdings had gained at each month end; the last point is the page's own Gained."""
     ends = month_ends(day, GAIN_MONTHS, c.reporting.first_activity_date())
     values = [owned.gained(c.reporting, c.money_from_others, c.investments.portfolio(fmt_date(end), include_returns=False), fmt_date(end), certificates)
-              for _, end in ends[:-1]] + [total]
+              for _, end in ends[:-1]]
+    values.append(total)
     first = next((i for i, v in enumerate(values) if v), len(values))
     start = max(first - 1, 0)  # not money: the month before the first gain, so the line rises from it
     line = river.trend(values[start:])
@@ -79,7 +81,6 @@ def brokers(c, day: date) -> list[dict]:
 
 
 def build(c, period, context: dict, expanded: bool) -> dict:
-    from lightning.ui.routes.investments import target_plan
     position, divisor = context["pos"], context["lens"]["divisor"]
     outside = {(i.account_id, i.asset_id) for cls in position.classes if not counts_as_invested(cls.code) for i in cls.items}
     code = {(i.account_id, i.asset_id): cls.code for cls in position.classes for i in cls.items}

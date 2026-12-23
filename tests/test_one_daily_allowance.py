@@ -42,20 +42,17 @@ def _phone(c):
 def test_home_gives_budgets_own_per_day_figure(sample):
     everyday = sample.forecaster.everyday("2026-10", date(2026, 10, 4))
     html = _phone(sample).get("/home").text
-    lines = [re.sub(r"<[^>]+>", "", m) for m in re.findall(r'<p class="phone-hero-line">(.*?)</p>', html, re.S)]
-    line = next(l for l in lines if "a day" in l).strip().removeprefix("On pace.").removeprefix("Ahead of pace.").strip()   # IV-11M3: a verdict leads
-    # IV-11S (r51 P3): the line says it is the everyday budget and leaves payday to the greeting
-    assert line.strip() == f"Everyday budget: about {fmt(everyday.per_day, 0)} a day.", line
-    # r40: the figure is Budget's, so it opens Budget and never reads as Safe to spend by the day
-    assert re.search(r'<a class="phone-hero-link" href="/budget">Everyday budget: about [\d,]+ a day', html)
-    root = _phone(sample).get("/").text   # the phone's / is Home: the same figure
-    assert re.findall(r"about ([\d,]+) a day", root) == [fmt(everyday.per_day, 0)], root
+    # V2 (owner's mockup, 2026-12-23): the figure a day is Home's answer, named Everyday money; Safe to spend is a pill
+    # under it with its own name, so one is never read as the other. The phone's / is Home: the same figure.
+    for page in (html, _phone(sample).get("/").text):
+        head = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", page.split('id="home-hero"', 1)[1].split('class="rv-pills"', 1)[0]))
+        assert "Everyday money" in head and re.findall(r"([\d,]+) EGP a day", head) == [fmt(everyday.per_day, 0)], head
 
 
-def test_phone_and_pc_budget_show_the_same_per_day_figure(sample):
+def test_home_and_the_pc_budget_show_the_same_per_day_figure(sample):
     everyday = sample.forecaster.everyday("2026-10", date(2026, 10, 4))
     figure = fmt(everyday.per_day, 0)
     pc = TestClient(create_app(sample)).get("/budget?period=month&month=2026-10").text
-    phone = _phone(sample).get("/budget?period=month&month=2026-10").text
+    phone = re.sub(r"<[^>]+>", "", _phone(sample).get("/home").text)
     assert re.search(rf"about {figure} a day", pc), figure
-    assert re.search(rf"About {figure} a day", phone), figure  # flexible Budget's hero line (3AY9; "for N days" follows, IV-11M5)
+    assert re.search(rf"{figure}\s*EGP a day", phone), figure

@@ -18,7 +18,7 @@ RIVER_AR = {
     'Left this month': 'الباقي الشهر ده', 'spent today': 'اتصرف النهارده', 'spent this month': 'اتصرف الشهر ده', '{amt} more than an even pace': '{amt} أكتر من المعدّل الثابت',
     'See it in Plan': 'شوفها في الخطة', 'No payments yet.': 'مفيش دفعات لسه.',
     # Spending, The month and All categories
-    'All categories': 'كل الفئات', 'Left in limits': 'الباقي في الحدود', 'over your limits': 'فوق حدودك', 'Limits': 'الحدود', 'Edit limits': 'عدّل الحدود', 'Adjust limits': 'ظبّط الحدود',
+    'All categories': 'كل الفئات', 'over your limits': 'فوق حدودك', 'Limits': 'الحدود', 'Edit limits': 'عدّل الحدود', 'Adjust limits': 'ظبّط الحدود',
     'Against last month': 'مقارنة بالشهر اللي فات', 'Against your usual': 'مقارنة بالمعتاد', 'Your usual': 'المعتاد', 'the first {n} days of each': 'أول {n} يوم من كل شهر', 'the whole month': 'الشهر كله',
     'The whole month': 'الشهر كله', 'The whole period': 'الفترة كلها', '{n} more categories': '{n} فئات تانية', '{was} before': 'كان {was}',
     'Nothing spent from a limit yet.': 'مفيش حاجة اتصرفت من حد لسه.', 'Nothing was spent in this period.': 'مفيش مصروف في الفترة دي.',
@@ -27,7 +27,7 @@ RIVER_AR = {
     'The month': 'الشهر', 'The period': 'الفترة', 'What became of it': 'راحت فين', 'Who got it': 'راحت لمين', 'No name': 'من غير اسم', '{n} names': '{n} أسماء', 'most on {sa}': 'أكتر يوم {sa}',
     'from {amt} that came in': 'من {amt} دخلوا', 'nothing came in': 'مفيش حاجة دخلت', 'Spent more than came in': 'اتصرف أكتر من اللي دخل',
     # Plan
-    'Add a bill': 'ضيف فاتورة', '{n} payments. They are covered.': '{n} دفعات. متغطيين.', 'Your free cash does not cover them.': 'نقديتك المتاحة مش بتغطيهم.', 'Nothing is due': 'مفيش حاجة مستحقة',
+    'Day by day, income too': 'يوم بيوم، والدخل كمان', 'Then what you owe': 'وبعدين اللي عليك', 'Add a bill': 'ضيف فاتورة', '{n} payments. They are covered.': '{n} دفعات. متغطيين.', 'Your free cash does not cover them.': 'نقديتك المتاحة مش بتغطيهم.', 'Nothing is due': 'مفيش حاجة مستحقة',
     'Nothing before payday': 'مفيش حاجة قبل القبض', 'Next: {name}, {date}.': 'الجاي: {name}، {date}.', 'No bills yet.': 'مفيش فواتير لسه.', 'Due in the next 3 months': 'مستحق في الـ3 شهور الجايين',
     'See what is coming before it comes.': 'اعرف اللي جاي قبل ما ييجي.', 'Add your salary and bills, and see where your cash is heading.': 'ضيف مرتبك وفواتيرك، وشوف فلوسك رايحة على فين.',
     'Add an account first, then your salary and bills.': 'ضيف حساب الأول، وبعده مرتبك وفواتيرك.', 'Cash ahead': 'فلوسك لقدّام', 'on {sa}, after the bills': 'يوم {sa}، بعد الفواتير',

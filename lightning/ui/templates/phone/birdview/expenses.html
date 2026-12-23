@@ -14,7 +14,7 @@
 {% set here_url = request.url.path ~ ('?' ~ request.url.query if request.url.query else '') %}
 {% set span = 'period=' ~ period ~ '&month=' ~ month ~ ('&date_from=' ~ custom_from ~ '&date_to=' ~ custom_to if period == 'custom') %}
 <header class="rv-head">
-  <div class="rv-deep"><div class="rv-top"><p class="rv-label" role="heading" aria-level="2">{{ category_name if category_name else 'Spent'|tr(locale) }}</p>{{ period_control("/birdview/expenses", period, month, this_month, date_from, date_to, category_filter) }}</div></div>
+  <div class="rv-deep"><div class="rv-top"><p class="rv-label" role="heading" aria-level="2">{{ category_name if category_name else fig.spent.label }}</p>{{ period_control("/birdview/expenses", period, month, this_month, date_from, date_to, category_filter) }}</div></div>
   <div class="rv-fall">{{ hero(total|money, base) }}
   {% if versus %}<p class="rv-say"><b><bdi class="fig">{{ versus.diff|abs|money }}</bdi></b> {{ (('less than your usual by now' if versus.diff <= 0 else 'more than your usual by now') if usual and versus.partial else ('less than your usual month' if versus.diff <= 0 else 'more than your usual month') if usual else ('less than this time in {month}' if versus.diff <= 0 else 'more than this time in {month}') if versus.partial else ('less than in {month}' if versus.diff <= 0 else 'more than in {month}'))|tr(locale, month=versus.month|month_name(locale)) }}</p>
   {% elif total and compare and period != 'month' %}<p class="rv-say">{{ compare[-1].label|tr(locale) }} <b>{{ compare[-1].text|tr(locale) }}</b></p>{% endif %}
@@ -23,7 +23,7 @@
 </header>
 <div class="rv-stack">
 {% if error %}<div class="flash error">{{ error|tr(locale) }}</div>{% endif %}
-{% if limits %}{% call sheet_of('Left in limits'|tr(locale), 'g' if limits.left >= 0 else 'p', 1, limits.left|abs|money, '' if limits.left >= 0 else 'over your limits'|tr(locale), '/budget?month=' ~ month, 'bad' if limits.left < 0, id='limits-heading') %}
+{% if limits %}{% call sheet_of(fig.everyday_left.label, 'g' if limits.left >= 0 else 'p', 1, limits.left|abs|money, '' if limits.left >= 0 else 'over your limits'|tr(locale), '/budget?month=' ~ month, 'bad' if limits.left < 0, id='limits-heading') %}
   {% for r in limits.rows %}{{ limit_row(r, month, here_url, limits.pace, last=loop.last and not limits.more) }}{% else %}{{ nothing('Nothing spent from a limit yet.'|tr(locale)) }}{% endfor %}
   {% if limits.more %}{{ more_row('All categories'|tr(locale), '/budget?month=' ~ month) }}{% endif %}
 {% endcall %}{% elif period == 'month' and month == this_month and not category_filter %}{% call sheet_of('Limits'|tr(locale), 'g', 1, id='limits-heading') %}

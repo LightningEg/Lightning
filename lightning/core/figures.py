@@ -210,7 +210,7 @@ _TABLE = [
      "the plan's money for everyday spending, never below zero when the bills are more than the plan. Planned always "
      "names the whole plan, bills included (IT-7BB).",
      "Planned − Bills inside the plan"),
-    ("everyday_left", "Left for everyday", "The plan's remaining money after unpaid planned bills and loans, "
+    ("everyday_left", "Left in limits", "The plan's remaining money after unpaid planned bills and loans, "
      "floored at zero this month. Other months use Left in plan. The phone Budget's everyday spending allowance and "
      "the phone Home's lead (owner, 2026-11-09); Safe to spend today leads Cash planning on both apps (IV-12P)."),
     ("plan_leaves_to_save", "Plan leaves to save", "What this month's plan leaves of average monthly income.",

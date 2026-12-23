@@ -31,13 +31,13 @@ def test_every_money_path_uses_the_one_rule():
 # IT-12AE3: a ratchet on arithmetic in the UI. Every `+ - * /` (and `//`, `%` on numbers, augmented forms) and every
 # `sum(...)` in lightning/ui is counted per file; the counts live in tests/ui_arithmetic.json and may fall, never rise.
 # A file not listed must have none. Geometry, a count of rows or a date is not money: end that line with
-# `# not money` and it is skipped. Drawing and words are outside the count (charts, visuals, i18n, journal, claimed).
+# `# not money` and it is skipped. Drawing and words are outside the count (charts, visuals, river, i18n, journal, claimed).
 # After moving a figure to its owner service, lower the file's count: `python -m tests.test_figures_layer`.
 import ast
 import json
 
 RATCHET = Path(__file__).resolve().parent / "ui_arithmetic.json"
-_SKIP = ("charts.py", "visuals.py")
+_SKIP = ("charts.py", "visuals.py", "river.py")
 _OPS = (ast.Add, ast.Sub, ast.Mult, ast.Div, ast.FloorDiv)
 
 

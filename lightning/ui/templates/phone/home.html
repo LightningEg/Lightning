@@ -20,9 +20,10 @@
 {% set done = s.steps|selectattr(1)|list|length %}{% set count = s.steps|length %}
 {% macro hello() %}<p class="rv-hello"><b>{{ ('Welcome' if first else s.greeting)|tr(locale) }}{% if s.name %}{{ '،' if locale == 'ar' else ',' }} <bdi>{{ s.name }}</bdi>{% endif %}</b><span>{{ s.today|weekday(locale) }}{% if s.days_to_payday is not none and not first %}{{ '،' if locale == 'ar' else ',' }} {% if s.days_to_payday <= 0 %}{{ 'payday today'|tr(locale) }}{% elif s.days_to_payday == 1 %}{{ 'payday tomorrow'|tr(locale) }}{% else %}{{ 'payday in {n} days'|tr(locale, n=s.days_to_payday) }}{% endif %}{% endif %}</span></p>{% endmacro %}
 {# How Safe to spend adds up: one sum from the money in the accounts down to the answer (the ladder, owner 2026-11-25). #}
-{% macro how(label, cls) %}{% set face %}<span>{{ label }}</span>{{ chev() }}{% endset %}{% call sheet(fig.safe_to_spend.label, face, cls) %}
+{% macro how(label, cls) %}{% set face %}<span data-fig="safe_to_spend">{{ label }}</span>{{ chev() }}{% endset %}{% call sheet(fig.safe_to_spend.label, face, cls) %}
   <details class="rv-fold"><summary class="rv-row"><span class="rv-t">{{ 'Cash and banks'|tr(locale) }}<small>{{ ('Across 1 account' if s.accounts_count == 1 else 'Across {n} accounts')|tr(locale, n=s.accounts_count) }}</small></span><b class="rv-v" data-fig="cash_in_accounts"><bdi class="fig">{{ s.accounts_total|money }}</bdi></b>{{ chev() }}</summary>
-    <div class="phone-hero-rows">{% for a in s.accounts %}{% set held = a.held is defined and a.held > 0 %}<div class="phone-acct{{ ' has-tip' if held }}"><span class="phone-acct-tile">{% if a.type %}{{ inst_tile(a.institution, kind=a.type) }}{% elif a.id %}<span class="inst-tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6 4 4 6-7M14 8h6v6"/></svg></span>{% else %}<span class="inst-tile">···</span>{% endif %}</span><span class="phone-acct-text"><b><a href="{{ a.href }}">{{ a.name|tr(locale) if a.name == 'Other' else a.name }}</a>{% if held %} {{ tip(('{whole} is in the bank. {held} of it is held for others, so {own} is yours.' if a.type == 'BANK' else '{whole} is in this account. {held} of it is held for others, so {own} is yours.')|tr(locale, whole=a.in_account|money, held=a.held|money, own=a.balance|money)) }}{% endif %}</b><small>{{ a.kind|tr(locale, n=a.get('count', 0)) }}</small></span><b class="fig">{{ a.balance|money }}</b></div>{% endfor %}</div></details>
+    {% for a in s.accounts %}{% set held = a.held is defined and a.held > 0 %}{{ row(a.name|tr(locale) if a.name == 'Other' else a.name, '{amt} more is held for others'|tr(locale, amt=a.held|money) if held else a.kind|tr(locale, n=a.get('count', 0)),
+      value=a.balance|money, href=a.href, last=loop.last, lead=inst_tile(a.institution, kind=a.type) if a.type else icon('up' if a.id else 'money', 'b')) }}{% endfor %}</details>
   {% if s.free_working %}{{ working_rows(s.free_working) }}{{ working_rows(s.working, title='Then what is promised') }}{% else %}{{ working_rows(s.working) }}{% endif %}{{ expected_block(s.expected, base) }}{{ no_job_block(s.no_job, base) }}{% endcall %}{% endmacro %}
 <header class="rv-head">
   <div class="rv-deep">{{ hello() }}<div class="rv-top"><p class="rv-label" id="home-hero" role="heading" aria-level="2">{{ 'You are almost set'|tr(locale) if first else 'Over your safe money'|tr(locale) if over else 'Everyday money'|tr(locale) if daily else fig.safe_to_spend.label }}</p></div></div>
@@ -47,7 +48,7 @@
   <div class="rv-btns">{{ btn('Read your bank SMS instead'|tr(locale), '/sms?return_to=%2Fhome', icon_name='sms') }}</div>
 {% endcall %}
 {% else %}
-{% if s.todo %}{% call sheet_of('Waiting for you'|tr(locale), 'p', 1, s.todo_total|string, id='todo-heading') %}
+{% if s.todo or s.dismissed_count %}{% call sheet_of('Waiting for you'|tr(locale), 'p' if s.todo else 'n', 1, s.todo_total|string if s.todo else none, id='todo-heading') %}
   {% set more = s.todo_total - s.todo|length %}
   {% for r in s.todo %}{{ todo_row(r, '/home', main=loop.first, last=loop.last and not more) }}{% endfor %}
   {% if more %}{{ other(('1 more can wait' if more == 1 else '{n} more can wait')|tr(locale, n=more), '/todo') }}{% elif s.dismissed_count %}{{ other('Dismissed reminders'|tr(locale), '/todo', s.dismissed_count) }}{% endif %}

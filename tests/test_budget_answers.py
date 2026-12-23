@@ -40,13 +40,13 @@ def mohab(tmp_path, monkeypatch):
 @pytest.mark.parametrize("phone", [False, True])
 def test_the_unspent_line_follows_the_carryover_setting(mohab, phone):
     # r58 P2: the phone says the rule in plain words; the PC keeps the full sentence.
-    none, every, some = ((r"Unused money<small>Stays in your accounts", r"Unused money<small>Moves to next month",
+    none, every, some = ((r"Unused money</bdi></b><small>Stays in your accounts", r"Unused money</bdi></b><small>Moves to next month",
                           r"\d+ categories move it to next month") if phone else
                          (r"stays in your accounts; next month starts from its plan",
                           r"carries into next month’s limits, and so does overspending", r"\d+ of \d+ categories carry unused room"))
     html = _client(mohab, phone).get("/budget").text
     assert re.search(none, html)
-    assert ('class="phone-row budget-unspent" href="/settings?section=budget">' if phone else 'href="/settings?section=budget">Change it<') in html
+    assert ('href="/settings?section=budget">' if phone else 'href="/settings?section=budget">Change it<') in html
     tracked = mohab.budgets.amounts_for("2026-10", schedule=mohab.schedules.view())
     mohab.budgets.set_carryover("2026-10", {cid: True for cid in tracked}, schedule=mohab.schedules.view())
     assert re.search(every, _client(mohab, phone).get("/budget").text)
@@ -58,7 +58,8 @@ def test_the_unspent_line_follows_the_carryover_setting(mohab, phone):
 @pytest.mark.parametrize("phone", [False, True])
 def test_can_i_afford_this_answers_on_budget(mohab, phone):
     browser = _client(mohab, phone)
-    assert 'class="budget-afford"' in browser.get("/budget").text and "afford-answer" not in browser.get("/budget").text
+    # V2 (2026-12-23): on the phone the question is asked on Home and Plan; Budget only shows an answer it was asked for
+    assert ('class="budget-afford"' in browser.get("/budget").text) == (not phone) and "afford-answer" not in browser.get("/budget").text
     html = browser.get("/budget", params={"afford": "8000"}).text
     answer = html[html.index('class="afford-answer'):][:600]
     assert re.search(r"Yes\. You keep [\d,]+ safe to spend today\.", answer)    # one verdict, whole EGP

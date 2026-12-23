@@ -42,7 +42,8 @@ def test_every_page_shows_the_same_count(sample):
     assert f'class="phone-lead">{count} ' in phone.get("/todo").text
     assert f"1 of {count}" in phone.get("/todo/cards").text
     assert f"<span>To do</span><b>{count}</b>" in phone.get("/activity").text
-    assert f"{count} wait for you" in phone.get("/money").text
+    waiting = phone.get("/home").text.split('id="todo-heading"', 1)[1].split("</section>", 1)[0]   # V2: Home's Waiting for you
+    assert re.search(rf">{count}<", waiting.split('class="rv-row', 1)[0]), waiting[:400]
     assert f"To do <span>· {count}</span>" in pc.get("/").text
     listed = pc.get("/todo").text
     assert listed.count('class="todo-what"') == count

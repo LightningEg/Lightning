@@ -1,6 +1,6 @@
 """NF-12AB4 (C06.1): on the phone, Money's Net worth and Budget's hero open their working as a sheet: the rows the
 owning service returns (lightning/core/working.py) and one link to the figure's home. With a plan, Home leads with
-Left for everyday (IV-12P): its hero opens the everyday budget and Safe to spend is one row that opens Cash planning."""
+Left in limits (IV-12P): its hero opens the everyday budget and Safe to spend is one row that opens Cash planning."""
 from __future__ import annotations
 
 import pytest

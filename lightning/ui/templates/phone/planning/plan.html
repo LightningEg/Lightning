@@ -7,7 +7,7 @@
 {% from "partials/charts.html" import trend %}
 {% from "phone/partials/sheet.html" import sheet with context %}
 {% from "phone/partials/tip.html" import tip with context %}
-{% from "partials/river.html" import hero, pill, sheet_of, row, other, nothing, icon, btn, chev, ahead_row, bubbles_chart, cash_chart with context %}
+{% from "partials/river.html" import hero, pill, sheet_of, row, other, nothing, icon, btn, chev, ahead_row, due_words, bubbles_chart, cash_chart with context %}
 {% from "partials/river_scenes.html" import river_scene %}
 {% block title %}Plan{% endblock %}
 {% block sky %}plan{% endblock %}
@@ -23,8 +23,8 @@
 <header class="rv-head">
   <div class="rv-deep"><div class="rv-top"><p class="rv-label" id="lead-heading" role="heading" aria-level="2">{{ (fig.payments_before_next_income.label if cash.until else 'Due in the next 3 months')|tr(locale) }}</p></div></div>
   <div class="rv-fall">{% if none_due %}<p class="rv-hero-words">{{ ('Nothing before payday' if cash.until else 'Nothing planned' if not has_items else 'Nothing is due')|tr(locale) }}</p>{% else %}{{ hero(cash.due|money, base, 'payments_before_next_income') }}{% endif %}
-  <p class="rv-say">{% if not has_items %}{{ 'Add your salary and bills, and see where your cash is heading.'|tr(locale) }}{% elif not cash.covered %}<b>{{ '{amt} short.'|tr(locale, amt=(-cash.keep)|money) }}</b> {{ 'Your free cash does not cover them.'|tr(locale) }}{% elif cash.safe < 0 %}<b>{{ '{amt} short of your plan.'|tr(locale, amt=(-cash.safe)|money) }}</b>{% elif none_due %}{% if v.next %}{{ 'Next: {name}, {date}.'|tr(locale, name=v.next.name, date=v.next.date|day(locale)) }}{% endif %}{% else %}{{ ('1 payment. It is covered.' if cash.bill_count == 1 else '{n} payments. They are covered.')|tr(locale, n=cash.bill_count) }}{% endif %}</p>
-  <div class="rv-pills">{% if not cash.covered and cash.budget_can_cover_gap %}{{ pill('Adjust limits'|tr(locale), '/budget', True) }}{% endif %}{{ pill('Add a bill'|tr(locale) if has_income else 'Add your salary'|tr(locale), '/plan/items/new?kind=' ~ ('BILL' if has_income else 'INCOME'), icon_name='plus', popup=True) }}{{ pill('Can I afford it?'|tr(locale), '/plan/scenarios?what=purchase&return_to=%2Fplan') }}</div>
+  <p class="rv-say">{% if not has_items and cash.safe >= 0 %}{{ 'Add your salary and bills, and see where your cash is heading.'|tr(locale) }}{% elif not cash.covered %}<b>{{ '{amt} short.'|tr(locale, amt=(-cash.keep)|money) }}</b> {{ 'Your free cash does not cover them.'|tr(locale) }}{% elif cash.safe < 0 %}<b>{{ '{amt} short of your plan.'|tr(locale, amt=(-cash.safe)|money) }}</b>{% elif none_due %}{% if v.next %}{{ 'Next: {name}, {date}.'|tr(locale, name=v.next.name, date=v.next.date|day(locale)) }}{% endif %}{% else %}{{ ('1 payment. It is covered.' if cash.bill_count == 1 else '{n} payments. They are covered.')|tr(locale, n=cash.bill_count) }}{% endif %}{% if cash.late_total %} <b>{{ '{amt} late.'|tr(locale, amt=cash.late_total|money) }}</b>{% endif %}</p>
+  <div class="rv-pills">{% if (not cash.covered and cash.budget_can_cover_gap) or (cash.covered and cash.safe < 0) %}{{ pill('Adjust limits'|tr(locale), '/budget', True) }}{% endif %}{{ pill('Add a bill'|tr(locale) if has_income else 'Add your salary'|tr(locale), '/plan/items/new?kind=' ~ ('BILL' if has_income else 'INCOME'), icon_name='plus', popup=True) }}{{ pill('Can I afford it?'|tr(locale), '/plan/scenarios?what=purchase&return_to=%2Fplan') }}</div>
   <div class="rv-ground">{{ river_scene('trip') }}</div></div>
 </header>
 <div class="rv-stack">
@@ -54,15 +54,16 @@
     {% if dated.unassigned_payments %}<p class="phone-note">{{ 'Unassigned scheduled payments are included in combined cash using your profile currency, but excluded from account checks.'|tr(locale) }} <a href="/plan/recurring">{{ 'Assign accounts'|tr(locale) }}</a>.</p>{% endif %}
     {% if dated.unvalued_currencies %}<p class="phone-note">{{ 'Combined cash is unavailable without a current rate for {currencies}. Account checks use each account’s own currency.'|tr(locale, currencies=dated.unvalued_currencies|join(', ')) }}</p>{% endif %}
 {% endcall %}{% endif %}
-{% call sheet_of('Coming up'|tr(locale), 'p', 1, coming.total|money if coming.rows else none, 'until {sa}'|tr(locale, sa=v.until|day(locale)) if coming.rows else '', '/plan/upcoming', id='plan-next') %}
+{% call sheet_of('Coming up'|tr(locale), 'p', 1, coming.total|money if coming.rows else none, 'until {sa}'|tr(locale, sa=v.until|day(locale)) if coming.rows else '', '/money/bills?return_to=/plan', id='plan-next') %}
   {% if coming.rows %}{{ bubbles_chart(v.dots, v.until, v.flag) }}
   {% for r in v.rows %}{{ ahead_row(r, pay=loop.first or r.late > 0) }}{% endfor %}
-  {% if v.more %}{{ other(('1 more' if v.more|length == 1 else '{n} more')|tr(locale, n=v.more|length), '/plan/upcoming', v.more_total|money) }}{% endif %}
+  {% if v.more %}{{ other(('1 more' if v.more|length == 1 else '{n} more')|tr(locale, n=v.more|length), '/money/bills?return_to=/plan', v.more_total|money) }}{% endif %}
   {% else %}{{ nothing(('Nothing is due in the next 30 days.' if has_items else 'No bills yet.')|tr(locale), 'plan') }}{% endif %}
-  {{ other('Every month'|tr(locale), '/plan/recurring') }}
+  {{ other('Recurring'|tr(locale), '/plan/recurring') }}
 {% endcall %}
 {% if v.cash %}{% set short = v.cash.low < 0 %}{% call sheet_of('Cash ahead'|tr(locale), 'p' if short else 'b', 2, v.cash.end|money, 'on {sa}, after the bills'|tr(locale, sa=v.until|day(locale)), id='plan-forecast', help=tip('Cash and banks, moved by each planned payment and income. Everyday spending is not in it.'|tr(locale))) %}
   {{ cash_chart(v.cash) }}
+  {% if v.income %}{% set i = v.income %}{{ row(i.name, (i.date|day(locale)) ~ (', ' ~ due_words(i.days, i.late)|lower if i.late or i.days <= 7), value=i.amount|money(True), tone='good', lead=icon('in', 'g'), href=i.href, popup=True) }}{% endif %}
   {% set face %}<span>{{ 'The next {n} months'|tr(locale, n=f.months|length) }}</span><i class="rv-go" aria-hidden="true">{{ chev() }}</i>{% endset %}
   {% call sheet('The next {n} months'|tr(locale, n=f.months|length), face, 'rv-other') %}
       {% if f.first_short_month %}<p class="flash error">{{ 'Runs short in {month}: the month ends below your reserves'|tr(locale, month=f.first_short_month.month|month(locale)) }}</p>{% endif %}

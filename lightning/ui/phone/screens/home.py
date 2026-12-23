@@ -77,7 +77,7 @@ class HomeScreen:
     month: str
     catch_up: bill_state.CatchUp
     month_bar: dict | None = None      # IV-11D2: the plan as one bar (spent, left, over); None without a plan
-    everyday_left: Decimal | None = None  # IV-12P: Left for everyday (owner, 2026-11-09); None with no plan
+    everyday_left: Decimal | None = None  # IV-12P: Left in limits (owner, 2026-11-09); None with no plan
     accounts: tuple = ()               # Cash and banks: spendable accounts and holdings counted as cash (dicts: id, name, kind, institution, balance, share, href)
     accounts_total: Decimal = Decimal(0)
     accounts_count: int = 0

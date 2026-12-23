@@ -64,7 +64,7 @@ class BudgetScreen:
     work_period: tuple[dict, ...] = ()
     plan_gap: Decimal = ZERO
     changes: list | None = None       # NF-12AL3: what changed this month (current month with a plan only)
-    plan_left: Decimal | None = None  # IV-12AN: Left in plan, shown beside Left for everyday at equal size
+    plan_left: Decimal | None = None  # IV-12AN: Left in plan, shown beside Left in limits at equal size
     bills_to_pay: Decimal = ZERO      # IV-12AN: the equation between the two
     pace_at: float | None = None      # today's place in the month, in percent: the mark on each limit's bar
 

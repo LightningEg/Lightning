@@ -43,9 +43,9 @@ def test_the_savings_line_marks_its_latest_and_lowest_month(phone):
 
 def test_held_for_others_is_a_fact_row_that_opens_its_page(phone):
     html = phone.get("/money").text
-    row = re.search(r'<a class="fact-row" href="/money-from-others\?return_to=/money">.*?</a>', html, re.S)
-    assert row and re.search(r'<b><bdi class="fig">[\d,]+</bdi></b> held for others', row.group(0))
-    assert "Includes" not in row.group(0) and 'class="fact-chevron"' in row.group(0)
+    row = re.search(r'<a class="rv-other[^"]*"[^>]*href="/money-from-others\?return_to=/money"[^>]*>.*?</a>', html, re.S)
+    assert row and "Held for others" in row.group(0) and re.search(r'<bdi class="fig">[\d,]+</bdi>', row.group(0))
+    assert "Includes" not in row.group(0) and "rv-go" in row.group(0)
 
 
 def test_the_transaction_sheet_names_the_category_alone(phone):

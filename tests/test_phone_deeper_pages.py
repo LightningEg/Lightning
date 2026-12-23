@@ -45,13 +45,14 @@ def _text(html: str) -> str:
 def test_investments_is_shorter_and_answer_first(phone):
     """P1: month names on the chart, no zero parts, the why behind "?", no horizon of one Unassigned bar, no PC note."""
     waiting = phone.get("/investments").text   # IV-11AL2: the sample's dollar rate is too old, so the header says what to add
-    assert "Add the dollar rate" in waiting and 'id="what-changed"' not in waiting
+    assert "Add the dollar rate" in waiting and "What changed this month?" not in waiting
     phone.services.fx.save("USD", "2026-12-01", "50")   # with it, the result and its working come back by themselves
     html = phone.get("/investments?return_to=%2Fmoney").text
     assert "Add the dollar rate" not in html
-    chart = html[html.index('class="chart-x"'):]
-    assert re.search(r'%">(Jul|Aug|Sep|Oct|Nov|Dec)<', chart[:800])
-    changed = html[html.index('id="what-changed"'):html.index("</section>", html.index('id="what-changed"'))]
+    gained = html.split('id="gained-heading"', 1)[1].split("</section>", 1)[0]
+    chart = gained.split('class="rv-axis"', 1)[1]
+    assert re.search(r">(July|August|September|October|November|December)<", chart[:200])
+    changed = gained.split("What changed this month?", 1)[1]
     assert not re.search(r'<bdi class="fig">[+−-]?0</bdi>', changed)
     assert "Prices missing:" not in html and "These prices are old" not in _text(changed).split("Net gain or loss")[0]
     assert "Rebalancing and the planner are best on your PC." not in html
@@ -109,9 +110,8 @@ def test_see_them_lists_the_income_the_card_adds_up(tmp_path, monkeypatch):
     rows = c.investments.report_transactions("dividends", "2026-01-01", "2026-12-04")
     assert rows and {r["counterparty"] for r in rows} == {"NBE"}
     total = sum(Decimal(r["amount_base_e6"]) for r in rows) / 1_000_000
-    page = _phone(c).get("/investments").text
-    card = page[page.index('id="income-heading"'):]
-    assert f"{round(total):,}" in _text(card)[:400]
+    page = TestClient(create_app(c)).get("/investments").text   # the PC's card; the phone keeps the list behind it (V2)
+    assert f"{round(total):,}" in _text(page).split("Income collected (dividends and interest)", 1)[1][:400]
     detail = _phone(c).get("/investments/report-detail?kind=dividends&from=2026-01-01&to=2026-12-04").text
     assert "No matching posted transactions." not in detail
     c.db.close()

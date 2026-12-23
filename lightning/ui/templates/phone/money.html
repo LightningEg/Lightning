@@ -22,6 +22,12 @@
 {{ row(r.name|tr(locale) if r.name in ('Owed to you', 'Other', 'Bills due now', 'You owe people') or r.colour else r.name, r.native or (r.note|tr(locale, **r.words) if r.note else ''), value=r.value|money, href=r.href, bar=r.share, last=last,
   lead=inst_tile(r.institution, kind=r.kind) if r.kind else solid(r.icon, r.colour) if r.colour else icon((category_mark(r.category_id) if r.category_id else '') or r.icon, kind)) }}
 {%- endmacro %}
+{% macro adds_up() %}
+  {% set face %}<span>{{ 'How it adds up'|tr(locale) }}</span><i class="rv-go" aria-hidden="true">{{ chev() }}</i>{% endset %}
+  {% call sheet(fig.net_worth.label, face, 'rv-other') %}{{ working_rows(s.workings[0]) }}{{ working_rows(s.workings[1], title='Then what you owe') }}
+    {% if s.units %}<div class="phone-rows net-worth-units">{% for u in s.units %}<div class="phone-row"><span>{{ ('In ' ~ u.unit)|tr(locale) }}<small>{{ 'at {price} on {date}'|tr(locale, price=u.price|money, date=u.date) }}</small></span><b><bdi class="fig">{{ u.value|money }}</bdi></b></div>{% endfor %}</div>{% endif %}
+  {% endcall %}
+{% endmacro %}
 <header class="rv-head">
   <div class="rv-deep"><div class="rv-top"><p class="rv-label" id="worth-heading" role="heading" aria-level="2">{{ fig.net_worth.label }}{{ left_out_tip(s.left_out) }}</p></div></div>
   <div class="rv-fall">{{ hero(s.net_worth|money, base, 'net_worth') }}
@@ -48,14 +54,12 @@
 {% endcall %}{% endif %}
 {% if s.trend %}{% call sheet_of('Since {month}'|tr(locale, month=s.trend_start|month_name(locale)), 'g' if s.grown >= 0 else 'p', 2, s.grown|money(True), 'net worth, month by month'|tr(locale), id='trend-heading') %}
   {{ line_chart(s.trend, s.trend_start|month_name(locale), 'Today'|tr(locale), 'Net worth, end of each month'|tr(locale)) }}
-  {% set face %}<span>{{ 'How it adds up'|tr(locale) }}</span><i class="rv-go" aria-hidden="true">{{ chev() }}</i>{% endset %}
-  {% call sheet(fig.net_worth.label, face, 'rv-other') %}{{ working_rows(s.working) }}
-    {% if s.units %}<div class="phone-rows net-worth-units">{% for u in s.units %}<div class="phone-row"><span>{{ ('In ' ~ u.unit)|tr(locale) }}<small>{{ 'at {price} on {date}'|tr(locale, price=u.price|money, date=u.date) }}</small></span><b><bdi class="fig">{{ u.value|money }}</bdi></b></div>{% endfor %}</div>{% endif %}
-  {% endcall %}
+  {{ adds_up() }}
 {% endcall %}{% endif %}
 {% call sheet_of('More'|tr(locale), 'n', 3, id='more-heading') %}
+  {% if not s.trend %}{{ adds_up() }}{% endif %}{# the first month has no line to stand behind #}
   {{ other('Every payment and transfer'|tr(locale), '/activity') }}
-  {% if s.held_for_others %}{{ other('Held for others'|tr(locale), '/money-from-others?return_to=/money', s.held_for_others|money) }}{% endif %}
+  {% if s.held_for_others %}{{ other(fig.held_for_others.label, '/money-from-others?return_to=/money', s.held_for_others|money) }}{% endif %}
   {% if s.zakat %}{{ other('Zakat'|tr(locale), '/zakat?return_to=/money', s.zakat_due|money if s.zakat_due is not none else none) }}{% endif %}
   {{ other('Report'|tr(locale), '/money/report') }}
 {% endcall %}

@@ -1,6 +1,6 @@
 {# All categories (V2, owner 2026-12-23), inside Spending: what is left of this month's plan and every limit, with the plan's
    tools behind Edit limits. What needs an answer comes first: the payday step, then what changed. No plan: Make my plan.
-   IV-12AN's pair (Left in plan, Left for everyday) is one sum in the hero's sheet; Can I afford it? is Home's and Plan's. #}
+   IV-12AN's pair (Left in plan, Left in limits) is one sum in the hero's sheet; Can I afford it? is Home's and Plan's. #}
 {% extends "base.html" %}
 {% from "phone/partials/working.html" import working_rows with context %}
 {% from "phone/partials/sheet.html" import sheet with context %}
@@ -18,7 +18,7 @@
 {% set listed = s.attention|list + s.categories|list %}
 {% macro stepper() %}<span class="rv-step"><a href="/budget?month={{ s.prev_month }}" aria-label="{{ 'Earlier month'|tr(locale) }}">{{ ic('back', 'rv-chev') }}</a><b>{{ s.month|month_chip(locale) }}</b>{% if s.next_month %}<a href="/budget?month={{ s.next_month }}" aria-label="{{ 'Later month'|tr(locale) }}">{{ chev() }}</a>{% else %}<span aria-hidden="true">{{ chev() }}</span>{% endif %}</span>{% endmacro %}
 <header class="rv-head is-plain">
-  <div class="rv-deep"><div class="rv-top"><p class="rv-label" id="lead-heading" role="heading" aria-level="2">{% if s.state == 'no_plan' %}{{ 'No plan yet'|tr(locale) }}{% elif s.left < 0 %}{{ 'Over plan'|tr(locale) }}{% else %}{{ ('Left in limits' if s.state == 'current' else 'Was left' if s.state == 'past' else 'Planned')|tr(locale) }}{% endif %}</p>{{ stepper() }}</div></div>
+  <div class="rv-deep"><div class="rv-top"><p class="rv-label" id="lead-heading" role="heading" aria-level="2">{% if s.state == 'no_plan' %}{{ 'No plan yet'|tr(locale) }}{% elif s.left < 0 %}{{ 'Over plan'|tr(locale) }}{% else %}{{ fig.everyday_left.label if s.state == 'current' else 'Was left'|tr(locale) if s.state == 'past' else fig.planned.label }}{% endif %}</p>{{ stepper() }}</div></div>
   <div class="rv-fall">{% if s.state == 'no_plan' %}<p class="rv-hero-words">{{ 'Say what a month may take, and see what is left.'|tr(locale) }}</p><p class="rv-pills">{{ pill('Make my plan'|tr(locale), '/budget/plan?month=' ~ s.month, True) }}</p>
   {% else %}{{ hero(s.left|abs|money, base, 'everyday_left' if s.left >= 0 else '') }}<p class="rv-say">{{ '{spent} of {plan} spent'|tr(locale, spent=s.everyday_spent|money, plan=s.everyday_plan|money) }}</p>
   <div class="rv-pills">{{ pill('Edit limits'|tr(locale), '/budget/plan?month=' ~ s.month, icon_name='pen') }}{% if s.working %}{% set face %}<span>{{ 'How it adds up'|tr(locale) }}</span>{{ chev() }}{% endset %}{% call sheet(fig.everyday_left.label, face, 'rv-pill', opened=request.query_params.get('breakdown') == '1') %}{{ working_rows(s.working, '/budget') }}{% if s.state == 'current' and s.plan_left is not none and s.plan_left >= 0 %}<div class="phone-rows"><div class="phone-row"><span>{{ fig.left_in_plan.label }}<small>{{ 'With {amt} of bills still to pay'|tr(locale, amt=s.bills_to_pay|money) }}</small></span><b data-fig="left_in_plan"><bdi class="fig">{{ s.plan_left|money }}</bdi></b></div></div>{% endif %}{% endcall %}{% endif %}</div>{% endif %}</div>
@@ -42,6 +42,7 @@
 {% if afford or afford_error %}{% call sheet_of('Can I afford it?'|tr(locale), 'b', 3, id='afford-heading') %}{{ budget_answers(unspent, afford, afford_amount, afford_error, afford_plan_url, s.month, phone=true) }}{% endcall %}{% endif %}
 {% endif %}
 {% if s.state == 'no_plan' %}{% call sheet_of('Limits'|tr(locale), 'g', 2, id='cats-heading') %}{{ nothing('No category has a limit yet.'|tr(locale), 'bars') }}{% endcall %}{% endif %}
+{% if s.state == 'no_plan' and screen.work_period %}{% call sheet_of('Paid for work'|tr(locale), 'b', 2, id='work-heading') %}{% with work_claims=screen.work_period %}{% include "partials/work_claim_period.html" %}{% endwith %}{% endcall %}{% endif %}
 {% if s.exclusions %}{% call sheet_of('Outside the plan'|tr(locale), 'n', 3, id='outside-heading') %}{% include 'phone/partials/budget_exclusions.html' %}{% endcall %}{% endif %}
 </div>
 {% endblock %}

@@ -19,8 +19,10 @@ INNER = ("/plan/items/4/edit", "/plan/purchases/new", "/payday", "/accounts/1/co
          "/investments/assets/new", "/budget/fill", "/settings/licences", "/exports/all", "/catch-up",
          "/reimbursements", "/analysis/category/11")
 # A section's own tab pages keep their row.
-TAB_PAGES = ("/plan", "/plan/recurring", "/plan/loans", "/plan/reserves", "/investments/planner",
-             "/investments/prices", "/accounts/currencies", "/birdview/expenses", "/spending/calendar", "/reports")
+TAB_PAGES = ("/plan/recurring", "/plan/loans", "/plan/reserves", "/investments/planner",
+             "/investments/prices", "/accounts/currencies", "/spending/calendar", "/reports")
+# V2 (owner's mockup, 2026-12-23): a main page opens on its answer, with no tab row and no way back; its tabs are pages below.
+MAIN_PAGES = ("/home", "/birdview/expenses", "/plan", "/money", "/investments")
 
 
 @pytest.fixture
@@ -59,6 +61,11 @@ def test_a_sections_own_tab_pages_keep_their_row(phone):
     for path in TAB_PAGES:
         page = phone.get(path).text
         assert "section-tabs" in page, f"{path} lost its tab row"
+        assert 'class="phone-back"' in _bar(page), f"{path} has no ‹"
+    for path in MAIN_PAGES:
+        page = phone.get(path).text
+        assert "section-tabs" not in page and 'class="rv-head' in page, path
+        assert ('class="phone-back"' in _bar(page)) == (path == "/investments"), path   # Investments opens from Money
 
 
 def test_the_page_name_moves_from_the_header_to_the_app_bar(phone):

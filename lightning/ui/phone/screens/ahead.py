@@ -34,14 +34,14 @@ class Ahead:
 
 
 def build(c, day: date, back: str = "%2Fplan", days: int = DAYS) -> Ahead:
-    until = day + timedelta(days=days)
+    until = day + timedelta(days=days)  # not money
     rows = [AheadRow(b.payment.item.name, b.due_date, b.days_until, b.late_days,
                      c.planning.still_owed_in_base([b.payment], day), b.payment.item.category_id, False,
                      f"/plan/items/{b.payment.item.id}/pay?due={b.due_date}&back={back}", True)
             for b in bill_state.unpaid_bills(c.planning, day, days)]
     if getattr(c, "gameya", None) is not None:
-        for e in gameya_due(c.planning, c.gameya, day, until + timedelta(days=1)):  # it stops the day before
-            left = (parse_date(e.date) - day).days
+        for e in gameya_due(c.planning, c.gameya, day, until + timedelta(days=1)):  # not money: it stops the day before
+            left = (parse_date(e.date) - day).days  # not money
             rows.append(AheadRow(e.name, e.date, max(left, 0), max(-left, 0), e.left, None, True,
                                  f"/gameya/{e.circle_id}?return_to={back}", False))
     rows.sort(key=lambda r: (r.date, r.name.casefold()))

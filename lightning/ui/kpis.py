@@ -117,7 +117,7 @@ def columns(values: list[Decimal], running: bool = False) -> dict | None:
 
 
 # ── Budget ─────────────────────────────────────────────────────────────────────────────────────────────────
-PAIR_TIP = ("Left in plan is what this month's plan still allows, bills included. Left for everyday is what stays once this month's unpaid bills are paid: your money for day-to-day spending.")  # IV-12AN: the "?" beside the two lead figures (owner, 2026-12-03)
+PAIR_TIP = ("Left in plan is what this month's plan still allows, bills included. Left in limits is what stays once this month's unpaid bills are paid: your money for day-to-day spending.")  # IV-12AN: the "?" beside the two lead figures (owner, 2026-12-03)
 
 
 def budget_month(e, *, over: list[dict], check, raise_offer: dict | None, move: dict | None, month: str, funded_elsewhere: bool = False) -> list[dict]:
@@ -137,7 +137,7 @@ def budget_month(e, *, over: list[dict], check, raise_offer: dict | None, move: 
                    if e.current else segments([(spent_label, min(e.spent, e.planned), "out"), ("Left", max(e.left, ZERO), "in")]))
     pair = None
     if e.current and e.days_left and e.left >= 0:
-        # IV-12AN (owner, 2026-12-03): Left in plan and Left for everyday lead side by side at equal size, joined by
+        # IV-12AN (owner, 2026-12-03): Left in plan and Left in limits lead side by side at equal size, joined by
         # the printed equation; the figures come from EverydayBudget, nothing is added up here.
         left_compare = compare(f"of {fmt(e.planned, 0)} planned")
         pair = {"key": "everyday-left", "fig": "everyday_left", "label": figure_label("everyday_left"),

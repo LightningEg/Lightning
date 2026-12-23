@@ -613,8 +613,8 @@ def test_planner_warns_about_partial_targets_and_preserves_saved_weights(inv):
     assert c.investments.target_weights() == {"High risk": D("70")}
 
 
-def test_phone_holdings_after_sale_use_the_sale_factors(inv, monkeypatch):
-    """Investments on the phone is the after-sale figure's one home since the older Overview went (3AY10)."""
+def test_holdings_after_sale_use_the_sale_factors(inv, monkeypatch):
+    """The PC's Investments shows it; the phone's V2 leaves it out (owner, 2026-12-23)."""
     c, accounts, _, comi, _ = inv
     monkeypatch.setenv("LIGHTNING_TODAY", "2026-09-25")
     stock = c.assets.get_class_by_code("STOCK")
@@ -622,16 +622,11 @@ def test_phone_holdings_after_sale_use_the_sale_factors(inv, monkeypatch):
     c.assets.set_price(comi.id, "2026-09-25", "100")
     app = create_app(c)
 
-    @app.middleware("http")
-    async def phone_frame(request, call_next):
-        request.state.phone = True
-        return await call_next(request)
-
     def after_sale() -> D:
         page = TestClient(app).get("/investments")
         assert page.status_code == 200
-        row = re.search(r'<div class="phone-row"><span>Holdings after sale \(estimate\)</span><b>([^<]+)</b>', page.text)
-        return D(row.group(1).replace(",", ""))
+        text = " ".join(re.sub(r"<[^>]+>", " ", page.text).split())
+        return D(re.search(r"Holdings after sale \(estimate\) ([\d,]+)", text).group(1).replace(",", ""))
 
     whole = after_sale()
     c.investments.set_liquidation_factor(stock.id, "50")

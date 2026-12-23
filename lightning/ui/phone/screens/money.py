@@ -6,7 +6,7 @@ picks and orders."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from lightning.core.dates import fmt_date
@@ -19,8 +19,8 @@ from lightning.planning.domain import PlanKind
 from lightning.ui import river
 from lightning.ui.phone.screens import invest
 from lightning.ui.status import missing_rate
+from lightning.ui.targets import target_plan
 from lightning.ui.visuals import month_ends
-from lightning.workflows import todo
 
 ZERO = Decimal(0)
 SHOWN = 3
@@ -88,12 +88,10 @@ class MoneyScreen:
     grown: Decimal | None = None       # between that line's first point and today
     trend_start: str = ""
     units: tuple[dict, ...] = ()       # 3AY10 (owner 2026-11-11): Net worth in US dollars and grams of 21K gold, dated
-    working: object = None             # NF-12AB4: Net worth's working, for the sheet behind the line
+    workings: tuple = ()               # NF-12AB4: how What you own, then Net worth, add up from the sheets above
     held_for_others: Decimal = ZERO
     zakat: bool = False
     zakat_due: Decimal | None = None   # None when below the nisab, or when it cannot be estimated
-    month_count: int = 0               # transactions this month so far
-    todo_total: int = 0
     left_out: LeftOut | None = None    # accounts the totals cannot count yet, behind the "!" beside Net worth
 
 
@@ -124,7 +122,7 @@ def _left_out(rows: list[AccountRow], position) -> LeftOut | None:
 def _part(c, total: Decimal, rows: list[Line], shown: int = SHOWN, bars: bool = True) -> Part:
     """The biggest rows, each with its length against the biggest; the rest are one figure."""
     rows = sorted((r for r in rows if r.value), key=lambda r: (-r.value, r.name.casefold()))
-    if len(rows) == shown + 1:  # one name is not worth an Other
+    if len(rows) == shown + 1:  # not money: one name is not worth an Other
         shown += 1  # not money: rows
     top = rows[0].value if rows else ZERO
     if bars and top > ZERO:
@@ -186,14 +184,13 @@ def _owe(c, position, day: date) -> tuple[Part, str]:
         rows.append(Line(account.name, owed, "{n} of {total} paid", {"n": p.paid, "total": terms.members}, f"/gameya/{account.id}?return_to=%2Fmoney", "people",
                          share=p.paid / terms.members * 100))  # not money: payments made
     if position.bills_due:
-        rows.append(Line("Bills due now", position.bills_due, "", {}, "/plan/upcoming", "bill"))
+        rows.append(Line("Bills due now", position.bills_due, "", {}, "/money/bills?return_to=/money", "bill"))
     if position.you_owe_people:
         rows.append(Line("You owe people", position.you_owe_people, "", {}, "/money-from-others?return_to=/money", "people"))
     return _part(c, position.what_you_owe, rows, bars=False), max(ends, default="")
 
 
 def build(c, day: date) -> MoneyScreen:
-    from lightning.ui.routes.investments import target_plan
     now = c.position.at(day)
     try:  # the Overview's own figure: the day before the month began to today (PositionService, one home)
         since, _reason = c.position.change_in_net_worth(day.replace(day=1), day)
@@ -210,9 +207,9 @@ def build(c, day: date) -> MoneyScreen:
         has_accounts=bool(c.accounts.list()), net_worth=now.net_worth, since_start=since, cash=_cash(c, now), invested=_invested(c, now),
         also=_also(c, now, day), owe=owe, owe_until=until, on_target=plan["on_target"], trend=river.trend([v for _, v in points]),
         grown=c.reporting.balances_total([points[-1][1], -points[0][1]]) if len(points) > 1 else None, trend_start=points[0][0] if points else "",
-        units=tuple(c.position.in_other_units(now.net_worth, day, c.zakat.gold_price_24k(fmt_date(day)))), working=now.net_worth_working,
+        units=tuple(c.position.in_other_units(now.net_worth, day, c.zakat.gold_price_24k(fmt_date(day)))), workings=now.money_workings,
         held_for_others=now.held_for_others, zakat=c.zakat.enabled(), zakat_due=due,
-        month_count=c.reporting.entry_count(day.replace(day=1), day), todo_total=todo.count(c, day), left_out=_left_out(_balances(c, day), now))
+        left_out=_left_out(_balances(c, day), now))
 
 
 @dataclass(frozen=True)
@@ -241,7 +238,7 @@ class BillsPage:
     late_total: Decimal = Decimal(0)          # what is still owed on the Late group; due today is not late (BT-12AZ)
     payday: str = ""                          # the next income date, "" when none is planned
     # IV-11AJ3: the gam'eya instalments Due before payday counts, as rows beside the bills (owner, 2026-12-18),
-    # keyed by the group they sit in: late, week or before (dicts: name, date, amount, late_days, href).
+    # keyed by the group they sit in: late, week, before or after (dicts: name, date, amount, late_days, href).
     gameya: tuple = ()
 
     owed: dict = field(default_factory=dict)  # still owed on each bill in the profile currency, by item and due date
@@ -268,17 +265,18 @@ def bills_page(c, day: date) -> BillsPage:
 
 
 def _gameya_rows(c, forecast, day: date) -> tuple:
-    """IV-11AJ3: the gam'eya instalments behind Due before payday (the same rows Plan lists), grouped as bills are."""
+    """IV-11AJ3: the gam'eya instalments, grouped as bills are; those in late, week and before are in Due before payday."""
     from lightning.core.dates import parse_date
     from lightning.planning.calendar import gameya_due
     from lightning.planning.funding import GAMEYA_BEFORE_PAYDAY
-    until = forecast.next_income_date
-    if not until or not forecast.taken_off(GAMEYA_BEFORE_PAYDAY) or getattr(c, "gameya", None) is None:
+    if getattr(c, "gameya", None) is None:
         return ()
+    until = parse_date(forecast.next_income_date) if forecast.next_income_date and forecast.taken_off(GAMEYA_BEFORE_PAYDAY) else None
+    counted = {(e.circle_id, e.date) for e in gameya_due(c.planning, c.gameya, day, until)} if until else set()
     rows = []
-    for e in gameya_due(c.planning, c.gameya, day, parse_date(until)):
+    for e in gameya_due(c.planning, c.gameya, day, day + timedelta(days=BILLS_HORIZON_DAYS)):  # not money: the bills' own window
         days = (parse_date(e.date) - day).days  # not money
-        group = "late" if days < 0 else "week" if days <= bill_state.SOON_DAYS else "before"
+        group = "late" if days < 0 else "after" if (e.circle_id, e.date) not in counted else "week" if days <= bill_state.SOON_DAYS else "before"
         rows.append({"name": e.name, "date": e.date, "amount": e.left, "late_days": max(-days, 0), "group": group,
                      "href": f"/gameya/{e.circle_id}"})
     return tuple(rows)

@@ -109,9 +109,11 @@ def test_a_balance_just_typed_is_asked_about_from_the_next_day(day_one, monkeypa
 
 def test_starting_balances_are_not_counted_as_transactions(day_one):
     d = day_one
-    assert "0 so far this month" in d.phone.get("/money").text
+    from lightning.core.dates import parse_date
+    start, day = parse_date(TODAY).replace(day=1), parse_date(TODAY)
+    assert d.c.reporting.entry_count(start, day) == 0
     d.c.transactions.record_outflow(TODAY, d.bank, "450", d.food, counterparty="Carrefour")
-    assert "1 so far this month" in d.phone.get("/money").text
+    assert d.c.reporting.entry_count(start, day) == 1
 
 
 def test_saving_without_a_budget_only_says_saved(day_one):

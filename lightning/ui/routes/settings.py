@@ -169,7 +169,7 @@ async def settings_page(request: Request):
     section = request.query_params.get("section", "general")
     plan = None
     if section == "targets":
-        from .investments import target_plan
+        from lightning.ui.targets import target_plan
         plan = target_plan(c)
     health_limits = c.health.limit_settings() if section == "financial-health" else []
     health_fund = c.health.emergency_fund(today()) if section == "financial-health" else None

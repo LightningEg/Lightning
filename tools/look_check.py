@@ -41,7 +41,7 @@ SHARED = r"""
  const painted = cs => alpha(cs.backgroundColor) > .02 || cs.backgroundImage !== 'none' ||
    (parseFloat(cs.borderLeftWidth) > 0 && parseFloat(cs.borderRightWidth) > 0 && alpha(cs.borderLeftColor) > 0);
  const hidden = e => { for (; e && e !== document.body; e = e.parentElement) { const r = e.getBoundingClientRect(); if (Math.min(r.width, r.height) < 3 && getComputedStyle(e).overflow !== 'visible') return true; } return false; };
- const bars = '.phone-appbar, .phone-tabbar, .phone-save-bar, .flash, .phone-flash, [class*=select-bar], dialog, .sr-only, script, style, template, option, datalist';
+ const bars = '.phone-appbar, .phone-tabbar, .phone-save-bar, .flash, .phone-flash, [class*=select-bar], dialog, .sr-only, script, style, template, option, datalist, .rv-seg';
 """
 
 # Words are measured line by line: a wrapped sentence's own box covers more than its words do.
@@ -53,7 +53,9 @@ FIT = "() => {" + SHARED + r"""
    const p = n.parentElement;
    if (!n.textContent.trim() || !p || p.closest(bars) || !seen(p) || hidden(p)) continue;
    const range = document.createRange(); range.selectNodeContents(n);
-   const rects = [...range.getClientRects()].filter(r => r.width > 1 && r.height > 1);
+   // a big figure's line box is a third taller than its digits (V2's answers, 40px and up): measure the digits
+   const tall = parseFloat(getComputedStyle(p).fontSize), ink = tall >= 40 && !/[A-Za-z\u0600-\u065f\u0670-\u06ef]/.test(n.textContent);
+   const rects = [...range.getClientRects()].filter(r => r.width > 1 && r.height > 1).map(r => { const mid = r.top + r.height / 2, half = ink ? tall * .42 : r.height / 2; return {left: r.left, right: r.right, width: r.width, top: mid - half, bottom: mid + half, height: half * 2}; });
    if (!rects.length) continue;
    for (const r of rects) lines.push([p, r, n.textContent]);
    const left = Math.min(...rects.map(r => r.left)), right = Math.max(...rects.map(r => r.right)), top = Math.min(...rects.map(r => r.top)), bottom = Math.max(...rects.map(r => r.bottom));
@@ -112,7 +114,7 @@ FILLS = "() => {" + SHARED + r"""
    const [R, G, B] = [+m[1], +m[2], +m[3]], max = Math.max(R, G, B), min = Math.min(R, G, B), d = max - min;
    if (max < 200 || min >= 245) continue;
    const sat = d / max, hue = !d ? 0 : max === R ? 60 * (((G - B) / d + 6) % 6) : max === G ? 60 * ((B - R) / d + 2) : 60 * ((R - G) / d + 4);
-   const icon = /(^|-)(av|ic|icon|tile|key)(\.|$|-)/.test(name(e)), blue = hue >= 185 && hue <= 240 && sat < .2;
+   const icon = /(^|-)(av|ic|icon|tile|key|i)(\.|$|-)/.test(name(e)), blue = hue >= 185 && hue <= 240 && sat < .2;
    if (blue && icon) continue;
    if (/(^|[.-])(transfer|cal-day|tm-tile|hz-\w+)(\.|$|-)/.test(name(e)) || e.matches('input[type=checkbox]')) continue;   // data and an off switch
    if (blue || sat < .052) found.add(`${blue ? 'pale blue' : 'gray'} #${[R, G, B].map(x => x.toString(16).padStart(2, '0')).join('').toUpperCase()}: ${name(e).slice(0, 90)}`);

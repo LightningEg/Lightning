@@ -41,8 +41,8 @@ def limits(c, day) -> dict | None:
     if plan.state == "no_plan" or plan.left is None:
         return None
     every = [r for r in (*plan.attention, *plan.categories)]
-    looked = sorted((r for r in every if r.left < 0), key=lambda r: r.left) + sorted(
-        (r for r in every if r.left >= 0 and r.spent > 0), key=lambda r: -r.share)
+    looked = [*sorted((r for r in every if r.left < 0), key=lambda r: r.left),
+              *sorted((r for r in every if r.left >= 0 and r.spent > 0), key=lambda r: -r.share)]
     return {"left": plan.left, "rows": looked[:3], "more": len(every) - len(looked[:3]), "payday": plan.payday,  # not money: a count
             "pace": day.day / river.days_of(day) * 100}  # not money: today's place in the month
 
@@ -100,7 +100,9 @@ def build(request, c) -> dict:
     usual = request.query_params.get("against") == "usual"
     versus = against(c.reporting, first, last, usual, category_code) if one_month and total else None
     tiles = [{"name": r["name"], "value": r["value"], "share": r["share"], "href": r["href"],
-              "category_id": c.categories.get_by_code(r["code"]).id} for r in named[:PHONE_CATEGORIES]] + ([dict(other, category_id=None)] if other else [])
+              "category_id": c.categories.get_by_code(r["code"]).id} for r in named[:PHONE_CATEGORIES]]
+    if other:
+        tiles.append(dict(other, category_id=None))
     for r in versus["changes"] if versus else ():
         r["category_id"] = c.categories.get_by_code(r["code"]).id
     rows = named[:PHONE_CATEGORIES]

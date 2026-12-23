@@ -36,9 +36,9 @@ def _text(html: str) -> str:
 
 def test_the_net_worth_sheet_has_its_parts_then_dollars_and_gold_and_the_line_shows_once(phone):
     html = phone.get("/money").text
-    sheet = html[html.index('phone-rung is-safe'):]   # Net worth, the ladder's last step (owner, 2026-11-25)
-    sheet = sheet[:sheet.index("</details>")]
-    assert html.count('class="phone-chart-trend"') == 1 and "phone-chart-trend" in sheet   # IV-11M7 (mockup v2.0): the line lives in Net worth's sheet
+    assert html.count('class="rv-plot"') == 1
+    sheet = html.split('id="trend-heading"', 1)[1].split("</section>", 1)[0]
+    assert "How it adds up" in sheet and "phone-working" in sheet   # one tap behind the line (V2)
     units = re.findall(r'<span>(In [^<]+)<small>', sheet)
     assert units == ["In US dollars", "In grams of 21K gold"]
 
@@ -61,15 +61,15 @@ def test_the_older_phone_overview_is_gone():
     assert source.strip().endswith('{% extends "phone/home.html" %}')   # the address is Home
 
 
-def test_money_is_a_ladder_whose_steps_add_up(phone, tmp_path):
-    """Owner, 2026-11-25: What you own, What you owe, then Net worth in Nile, each sheet adding up to its step."""
+def test_money_s_parts_add_up_to_net_worth(phone, tmp_path):
+    """V2 (owner, 2026-12-23): Net worth first, then Cash and banks, Invested, Also yours and You owe, in that order."""
     from datetime import date
     html = phone.get("/money").text
-    assert html.index('data-fig="what_you_own"') < html.index('data-fig="what_you_owe"') < html.index('data-fig="net_worth"')
-    assert html.count('href="/investments"') == 1   # the holdings are listed once, in Accounts
+    order = ['data-fig="net_worth"', 'id="cash-heading"', 'id="invested-heading"', 'id="also-heading"', 'id="owe-heading"', 'id="trend-heading"']
+    assert [html.index(mark) for mark in order] == sorted(html.index(mark) for mark in order)
     c = build(tmp_path / "ladder.db")
     load_mohab_2026(c)
     position = c.position.at(date(2026, 11, 11))
-    assert position.what_you_own_working.sum == position.what_you_own
-    assert position.what_you_owe_working.sum == position.what_you_owe
+    own, net = position.money_workings
+    assert own.adds_up and own.total == position.what_you_own and net.adds_up and net.total == position.net_worth
     assert position.what_you_own - position.what_you_owe == position.net_worth

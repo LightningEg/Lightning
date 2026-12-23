@@ -45,7 +45,7 @@ def area(line: str, points) -> str:
 
 def burn(everyday) -> dict | None:
     """What is left of the month's everyday money, day by day, against the pace that would use it up on the last day.
-    The line starts at the money there was (left now and spent so far) and stops at today's Left for everyday."""
+    The line starts at the money there was (left now and spent so far) and stops at today's Left in limits."""
     if everyday is None or not everyday.current or not everyday.by_day or everyday.days_in_month < 2:
         return None
     start = everyday.everyday_left + max(everyday.everyday_spent, Decimal(0))
