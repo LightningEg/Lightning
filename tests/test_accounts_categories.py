@@ -337,3 +337,18 @@ def test_correct_starting_balance_and_refuse_a_stale_edit(c):
     response = client.post(url, data={**fields, "name": "Stale wallet", "opening_balance": "5000"})
     assert response.status_code == 400 and "Reopen the account" in response.text
     assert c.account_flows.opening_of(account) == 4200 and c.accounts.get(account.id).name == "Wallet"
+
+
+def test_a_subcategory_outside_the_budget_stays_out_of_its_parents_average_limit(c, setup):
+    """A 9,000 wedding a month, kept outside the budget, had set Entertainment's average limit at 9,300."""
+    bank, fun = setup[0]["cib"].id, c.categories.get_by_code("EXP.PERSONAL.ENTERTAINMENT").id
+    weddings = c.categories.create(fun, "Weddings").id
+    for month in ("09", "10", "11"):
+        c.transactions.record_outflow(f"2026-{month}-15", bank, "300", fun)
+        c.transactions.record_outflow(f"2026-{month}-16", bank, "9000", weddings)
+    c.budgets.set_one_off(weddings, True)
+    schedule = c.schedules.view()
+    c.budgets.set_budget(fun, "2026-12", "", average_months=3, schedule=schedule)
+    assert c.budgets.amounts_for("2026-12", schedule=schedule)[fun][0] == 300
+    averages = c.budgets.category_averages("2026-12", schedule=schedule)
+    assert (averages[fun]["average3"], averages[weddings]["average3"]) == (300, 9000)

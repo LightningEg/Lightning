@@ -5,7 +5,7 @@ from lightning.core.errors import ValidationError
 from lightning.import_profile import profile_dates, read_date
 from lightning.bank_import_rows import (
     REQUIRED, OPTIONAL, SEPARATE_AMOUNT_FIELDS,
-    _date, _separate_amount, _amount, direction_sign, currency_code, clean_merchant, SkipRow, is_total_line,
+    _date, _decimal_amount, _separate_amount, _amount, direction_sign, currency_code, clean_merchant, SkipRow, is_total_line,
 )
 
 
@@ -57,8 +57,7 @@ def normalize_rows(raw_rows, mapping, amount_model, invert_amount, account_curre
                 raise ValueError(message)
         except SkipRow as exc:
             parsed["_skip_reason"] = str(exc)
-            if not parsed["Amount"].strip() or not _readable(parsed["Amount"]):
-                parsed["Amount"] = "0"
+            parsed["Amount"] = _shown_amount(parsed["Amount"])
         except ValueError as exc:
             errors.append(str(exc))
         if not mapping.get("Counterparty") and (parsed.get("Notes") or "").strip() and not parsed.get("Counterparty"):
@@ -78,12 +77,12 @@ def normalize_rows(raw_rows, mapping, amount_model, invert_amount, account_curre
     return stored
 
 
-def _readable(text: str) -> bool:
+def _shown_amount(text: str) -> str:
+    """A skipped row's amount as the review shows it: "0" for one that does not read as money ("nan", "1e999999")."""
     try:
-        Decimal(text)
-        return True
-    except ArithmeticError:
-        return False
+        return format(_decimal_amount(text), "f")
+    except ValueError:
+        return "0"
 
 
 class _Moves(list):
@@ -93,7 +92,6 @@ class _Moves(list):
 def _balance_moves(raw_rows, mapping, date_profile) -> _Moves:
     """IT-7AA5: a statement with only a Balance column. Each row's amount is the change from the balance before it
     (the earlier line, whichever way the file is sorted); the earliest line has none, so it opens as a skip."""
-    from lightning.bank_import_rows import _decimal_amount
     from lightning.import_profile import read_date
     balances, days = [], []
     for raw in raw_rows:

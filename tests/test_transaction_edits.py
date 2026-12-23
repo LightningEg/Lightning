@@ -223,3 +223,23 @@ def test_removing_an_unknown_alias_is_not_found(c):
         c.counterparties.remove_alias(talabat, breadfast_alias)
     c.counterparties.remove_alias(breadfast, breadfast_alias)
     assert c.counterparties.aliases_for(breadfast) == []
+
+
+def test_a_register_row_keeps_a_category_that_was_archived_or_is_lightnings_own(c, setup):
+    """A new note on such a row was refused ("Choose one of the suggested broad categories"); the popup accepted it."""
+    bank = setup[0]["cib"].id
+    food = c.categories.get_by_code("EXP.PERSONAL.FOOD").id
+    beans = c.categories.create(food, "Coffee beans").id
+    old = c.transactions.record_outflow("2026-10-01", bank, "100", beans).id
+    c.categories.update(beans, "Coffee beans", active=False)
+    counted = c.reconciliation.adjust(bank, "2026-10-02", c.reconciliation.balance(bank, "2026-10-02") - 300).id
+    for txn_id, amount in ((old, "-100"), (counted, "-300")):
+        txn = c.transactions.get(txn_id)
+        category = txn.lines[0].category_id
+        row = {"date": txn.date, "amount": amount, "category": c.categories.display_name(category),
+               "category_choice": category, "counterparty": "", "notes": "A note", "revision": c.transactions.revision(txn_id)}
+        assert client(c).post(f"/accounts/{bank}/register/{txn_id}", data=row, follow_redirects=False).status_code == 303
+        saved = c.transactions.get(txn_id)
+        assert (saved.notes, saved.lines[0].category_id) == ("A note", category)
+    row |= {"category": "Coffee beans", "category_choice": beans, "revision": c.transactions.revision(counted)}
+    assert client(c).post(f"/accounts/{bank}/register/{counted}", data=row, follow_redirects=False).status_code == 400

@@ -41,7 +41,7 @@ Measure first, change the one worst thing, measure again. Never read a service f
 
 With four years of records (2,570 entries, processor ms before and after IT-1AA): Reserves 174 to 119 (sample year), Spending 154 to 91, all time 350 to 240, Money 176 to 143, Home 154 to 117, PC Overview 175 to 159. A `deep=True` cache on `ReportingService._spending` saved nothing: the copy costs what the read did.
 
-On the phone (`--phone`) Home is 213 queries, Money 302, Investments 185, Activity 210. These are measurements, not ideas: re-measure before acting.
+On the phone (`--phone`) Home is 213 queries, Money 302, Investments 185, Activity 210. These are measurements, not ideas: re-measure before acting. On ten years (7,795 entries, 2026-12-23) the slowest are `/birdview/expenses?period=all` 414 ms and 109 queries (was 2,423 and 500: months are read together), `/` 389 ms and the phone's Money 327 ms.
 
 ## Report
 

@@ -58,3 +58,15 @@ def test_the_popup_edit_does_the_same(c, paid_bill):
     reply = client.post(f"/transactions/{txn}/edit-popup", data=form, follow_redirects=False)
     assert reply.status_code == 303 and "no longer fits Internet" in unquote_plus(reply.headers["location"])
     assert _february(c, item).status != PaymentStatus.PAID
+
+
+def test_a_new_note_never_reopens_a_payment_the_plan_has_moved_on_from(c, paid_bill):
+    """The price went from 500 to 1,300: the old payment still paid its month, whatever is written on it now."""
+    client, bank, item, txn = paid_bill
+    c.planning.set_amount(item, "1300")
+    for changes in (dict(notes="Receipt kept"), dict(date="2026-02-06"), dict(amount="-500", date="2026-02-07")):
+        message = _edit(c, client, bank, txn, **changes)
+        paid = _february(c, item)
+        assert "no longer fits" not in message
+        assert paid.status == PaymentStatus.PAID and paid.paid_amount == D("500")
+    assert "no longer fits Internet" in _edit(c, client, bank, txn, amount="-400", date="2026-02-07")

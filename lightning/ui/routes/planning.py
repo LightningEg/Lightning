@@ -646,12 +646,12 @@ async def edit_item(request: Request, item_id: int):
     c = container(request)
     item = c.planning.get(item_id)
     party = c.counterparties.get(item.counterparty_id)["name"] if item.counterparty_id else ""
-    values = {"kind": item.kind.value, "name": item.name, "amount": f"{item.amount:.2f}",
+    values = {"kind": item.kind.value, "name": item.name, "amount": str(item.amount),
               "frequency": item.frequency.value, "interval_count": str(item.interval_count),
               "start_date": item.start_date, "end_date": item.end_date or "",
               "payment_count": str(item.payment_count or ""), "account_id": str(item.account_id or ""),
               "category_id": str(item.category_id or ""), "counterparty": party,
-              "principal": f"{item.principal:.2f}" if item.principal else "", "notes": item.notes,
+              "principal": str(item.principal) if item.principal else "", "notes": item.notes,
               "weekend_move": item.weekend_move.value,
               "match_window_days": str(item.match_window_days),
               "match_tolerance_pct": str(item.match_tolerance_pct),

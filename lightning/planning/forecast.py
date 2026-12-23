@@ -153,6 +153,7 @@ class CashForecaster:
         covered = {line.category_id for section in view.sections for line in section.lines
                    if line.budget is not None or line.covered}
         covered |= {estimate["category_id"] for estimate in summary["estimates"]}
+        covered -= self.budgets.one_off_ids()  # a bill outside the budget is paid beside the plan, not from it
         room = summary["left"] if current else summary["planned"]
         return max(room, ZERO), frozenset(covered)
 

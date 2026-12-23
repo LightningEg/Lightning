@@ -5,6 +5,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from lightning.core.memo import request_cache
+from lightning.planning.schedule import describe
 from lightning.planning.schedule_view import (
     PlanSchedule,
     ScheduleSource,
@@ -239,3 +240,60 @@ def test_schedule_source_caching_per_request():
     assert isinstance(view3, PlanSchedule)
     assert isinstance(view4, PlanSchedule)
     assert view3 is not view4
+
+
+def _monthly(c, **values):
+    food = c.categories.get_by_code("EXP.PERSONAL.UTILITIES").id
+    return dict(kind="BILL", name="Rent", amount="1000", frequency="MONTHLY", start_date="2026-05-05",
+                category_id=food) | values
+
+
+@pytest.mark.parametrize("start,paid", [
+    ("2026-05-10", ["2026-05-10", "2026-06-10", "2026-07-10"]),
+    ("2026-05-25", ["2026-05-25", "2026-06-25", "2026-07-25"]),
+    ("2026-06-05", ["2026-06-05", "2026-07-05"]),  # it now starts a month later: May is off the schedule
+    ("2026-04-28", ["2026-04-28", "2026-05-28", "2026-06-28"]),
+])
+def test_a_new_due_day_keeps_every_paid_month_paid(c, setup, monkeypatch, start, paid):
+    """Rent moved from the 5th to the 10th: every month already paid was due again, and free cash fell by each."""
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-07-30")
+    bank = setup[0]["cib"].id
+    item = c.planning.create(**_monthly(c))
+    for month in (5, 6, 7):
+        c.planning.record_payment(item, f"2026-{month:02d}-05", f"2026-{month:02d}-05", "1000", bank)
+    c.planning.update(item, **_monthly(c, start_date=start))
+    shown = c.planning.payments(c.planning.get(item), "2026-07-30")
+    assert [p.due_date for p in shown if p.status.value == "PAID"] == paid
+    # The dates stay the ones a person acts on: opening one again finds it.
+    c.planning.reopen(item, paid[-1])
+    assert c.planning.payments(c.planning.get(item), "2026-07-30")[len(paid) - 1].status.value == "DUE"
+    # Back to the first day: nothing is lost on the way.
+    c.planning.update(item, **_monthly(c))
+    assert sum(p.status.value == "PAID" for p in c.planning.payments(c.planning.get(item), "2026-07-30")) == 2
+
+
+def test_a_loan_keeps_its_paid_part_paid_and_skipped_instalments_on_a_new_day(c, setup, monkeypatch):
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-07-30")
+    bank = setup[0]["cib"].id
+    values = _monthly(c, kind="LOAN", name="Car", payment_count="6", principal="6000")
+    item = c.planning.create(**values)
+    c.planning.record_payment(item, "2026-05-05", "2026-05-05", "1000", bank)
+    c.planning.skip(item, "2026-06-05")
+    c.planning.record_payment(item, "2026-07-05", "2026-07-05", "400", bank)
+    c.planning.record_payment(item, "2026-07-05", "2026-07-06", "100", bank)
+    before = [(p.status, p.still_owed) for p in c.planning.payments(c.planning.get(item), "2999-12-31")]
+    c.planning.update(item, **(values | {"start_date": "2026-05-07", "weekend_move": "after"}))
+    after = c.planning.payments(c.planning.get(item), "2999-12-31")
+    assert [(p.status, p.still_owed) for p in after] == before
+    c.planning.update(item, **(values | {"start_date": "2026-05-07"}))
+    assert [(p.status, p.still_owed) for p in c.planning.payments(c.planning.get(item), "2999-12-31")] == before
+
+
+def test_a_quarterly_day_31_survives_a_save(c, setup, monkeypatch):
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-06")
+    item = c.planning.create(**_monthly(c, frequency="QUARTERLY", start_date="2026-08-31"))
+    assert c.planning.start_after_paid(item) == "2026-11-30"
+    c.planning.update(item, **_monthly(c, frequency="QUARTERLY", start_date="2026-11-30", name="Renamed"))
+    saved = c.planning.get(item)
+    assert [p.due_date for p in c.planning.payments(saved, "2027-06-30")] == ["2026-11-30", "2027-02-28", "2027-05-31"]
+    assert describe(saved) == "Every 3 months on day 31"

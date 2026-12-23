@@ -20,7 +20,7 @@ from lightning.core.money import ZERO, check_places, to_decimal
 from lightning.transactions.domain import TxnSource
 from lightning.workflows.save import settled_write
 from lightning.workflows.starter_workbook import EXAMPLE, HEADERS
-from lightning.workflows.workbook_import import read_workbook
+from lightning.workflows.workbook_import import from_excel_serial, read_workbook
 
 GROUP_PARENT = {"personal": "EXP.PERSONAL", "work": "EXP.WORK", "investment": "EXP.INVEST"}
 NEW, EXISTS, DUPLICATE, ERROR = "new", "exists", "duplicate", "error"
@@ -158,7 +158,7 @@ def prepare(c, data: bytes) -> Preview:
                 raise ValueError("An opening balance cannot be negative.")
             if item.balance != ZERO and item.account_type in ("DEPOSIT", "GAMEYA"):
                 raise ValueError("This kind of account starts empty. Record what it holds as entries.")
-            day = parse_date(row["Opening date"], "opening date")
+            day = parse_date(from_excel_serial(row["Opening date"], True), "opening date")
             if day > today():
                 raise ValueError("The opening date cannot be in the future.")
             item.date = fmt_date(day)
@@ -211,7 +211,7 @@ def prepare(c, data: bytes) -> Preview:
                     raise ValueError("This reference is not in this profile. Leave it empty for a new entry.")
                 item.status, item.ref = EXISTS, found
                 continue
-            item.date = fmt_date(parse_date(row["Date"], "date"))
+            item.date = fmt_date(parse_date(from_excel_serial(row["Date"], True), "date"))
             item.amount = to_decimal(row["Amount"], "amount")
             if item.amount == ZERO:
                 raise ValueError("The amount cannot be zero.")
