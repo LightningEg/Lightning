@@ -1,6 +1,7 @@
 -- Owner, 2026-12-23: what someone who owed you pays back goes back to the reserve that paid, as a refund already does
 -- (NF-12AK4). `reserve_refunds` counted refunds only, so a reserve that lent 1,000 stayed 1,000 short after it was paid
--- back. It now reads every linked payment. Only views change; no row does.
+-- back. It now reads every linked payment, on its date or the purchase's if that is later: money received ahead goes
+-- back once the reserve has paid. Only views change; no row does.
 DROP VIEW reserve_spending;
 DROP VIEW reserve_refunds;
 
@@ -10,7 +11,7 @@ WITH funded AS (
            SUM(l.amount_e6) OVER (PARTITION BY l.transaction_id ORDER BY l.id) - l.amount_e6 before_e6
     FROM reserve_transaction_links l JOIN transactions t ON t.id=l.transaction_id WHERE t.status='POSTED'
 ), back AS (
-    SELECT p.payment_id refund_id, p.expense_id, p.live_e6 amount_e6, r.date,
+    SELECT p.payment_id refund_id, p.expense_id, p.live_e6 amount_e6, MAX(r.date, e.date) date,
            SUM(p.live_e6) OVER (PARTITION BY p.expense_id ORDER BY r.date, p.payment_id, p.kind, p.link_id) - p.live_e6 before_e6
     FROM payback_links p JOIN transactions r ON r.id=p.payment_id JOIN transactions e ON e.id=p.expense_id
     WHERE r.status='POSTED' AND e.status='POSTED'

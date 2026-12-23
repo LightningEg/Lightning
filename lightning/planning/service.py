@@ -213,7 +213,9 @@ class PlanningService:
         with self.db.transaction():
             self.repo.update(item_id, clean)
             # A new day or weekend rule moves the schedule, not the history: what was paid stays paid.
-            self.repo.move_due_dates(item_id, moved_due_dates(old, self.get(item_id), self.repo.due_dates(item_id)))
+            new = self.get(item_id)
+            self.repo.move_due_dates(item_id, moved_due_dates(old, new, self.repo.due_dates(item_id),
+                                                              max(new.match_window_days, 45)))
 
     def start_after_paid(self, item_id: int, as_of: date | None = None) -> str | None:
         """The user says payments dated up to today are already paid: link any posted transaction

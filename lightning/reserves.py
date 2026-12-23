@@ -578,8 +578,9 @@ class CashReserveService:
         dropped = []
         for link in before:
             amount = min(link["amount"], total)
-            if kept.get(link["reserve_id"]) == amount:
-                continue
+            others = sum((value for reserve_id, value in kept.items() if reserve_id != link["reserve_id"]), ZERO)
+            if link["reserve_id"] in kept and kept[link["reserve_id"]] == min(amount, total - others):
+                continue  # kept by the save itself, at what the expense still leaves for it
             try:
                 if amount <= ZERO:
                     raise ValidationError("No expense amount.")

@@ -684,9 +684,10 @@ class BudgetService:
         budget: dict[int, Decimal | None] = {}
         for c in reversed(cats):  # children before parents
             kids = children.get(c.id, [])
-            # A child outside the budget keeps its own actual but does not add to its parent's.
-            actual[c.id] = spent.get(c.id, ZERO) + sum((actual[k] for k in kids if k not in one_offs), ZERO)
-            funded_actual[c.id] = funded.get(c.id, ZERO) + sum((funded_actual[k] for k in kids if k not in one_offs), ZERO)
+            # A child outside the budget keeps its own actual but does not add to a parent that is in it.
+            actual[c.id] = spent.get(c.id, ZERO) + sum((actual[k] for k in kids if k not in one_offs or c.id in one_offs), ZERO)
+            funded_actual[c.id] = funded.get(c.id, ZERO) + sum(
+                (funded_actual[k] for k in kids if k not in one_offs or c.id in one_offs), ZERO)
             if c.id in direct:
                 amount, _, period, percent = direct[c.id]
                 budget[c.id] = amount
@@ -722,8 +723,7 @@ class BudgetService:
             section = sections["INVESTMENT"] if c.family == CategoryFamily.INVESTMENT else sections[c.scope or Scope.PERSONAL]
             covered = ancestor_has_direct(c)
             if c.id in one_offs:
-                if c.parent_id not in one_offs:
-                    section.one_off += actual[c.id]
+                section.one_off += spent.get(c.id, ZERO)
             elif c.id not in direct and not covered:
                 section.unbudgeted += funded.get(c.id, ZERO)
             shows = c.active or actual[c.id] != ZERO or c.id in direct
@@ -738,7 +738,7 @@ class BudgetService:
                 planned_actual=planned_actual[c.id], covered=covered,
                 opening_carryover=opening_carryovers.get(c.id, ZERO),
                 carryover_enabled=carryover_settings.get(c.id, False),
-                income_percent=income_percent, from_loans=c.id in from_loans, from_bills=c.id in from_bills,
+                income_percent=income_percent, from_loans=c.id in from_loans, from_bills=c.id in from_bills, outside=c.id in one_offs,
             ))
             child_limits = [budget[k] + opening_carryovers.get(k, ZERO)
                             for k in children.get(c.id, []) if budget[k] is not None]

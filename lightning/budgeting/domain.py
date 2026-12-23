@@ -49,6 +49,7 @@ class BudgetLine:
     income_percent: Decimal | None = None
     from_loans: bool = False  # planned amount = loan payments scheduled this month (no rule set)
     from_bills: bool = False  # planned amount includes bills and subscriptions scheduled this month
+    outside: bool = False  # outside the budget: its spending is the section's one_off, never its actual
 
     @property
     def remaining(self) -> Decimal | None:
@@ -80,7 +81,7 @@ class BudgetSection:
 
     @property
     def actual(self) -> Decimal:
-        return sum((g.actual for g in self.groups), ZERO)
+        return sum((g.actual for g in self.groups if not g.outside), ZERO)
 
     @property
     def planned_actual(self) -> Decimal:

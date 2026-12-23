@@ -4,6 +4,7 @@ from datetime import timedelta
 from decimal import Decimal
 import json
 import uuid
+from dataclasses import replace
 
 from fastapi import APIRouter, Request, Response
 
@@ -495,13 +496,12 @@ async def one_category_limit(request: Request, category_id: int):
     if line is not None and line.from_loans:
         raise ValidationError("Change loan payments from Loans.")
     outside = category_id in c.budgets.one_off_ids()
-    if outside:  # not in the plan, but the limit it keeps shows here, so saving never clears it unseen
-        amount, _, average, percent = c.budgets.amounts_for(month, loans=False, schedule=c.schedules.view()).get(
-            category_id, (None, False, None, None))
-    else:
-        amount, average, percent = (line.direct, line.average_months, line.income_percent) if line else (None, None, None)
-    rule = (f"{percent.normalize():f}%" if percent is not None
-            else f"{amount.normalize():f}" if amount is not None and not average else "")
+    kept = c.budgets.amounts_for(month, loans=False, schedule=c.schedules.view()).get(category_id) if outside else None
+    if line is not None and kept:  # not in the plan, but this form shows the limit it keeps
+        line = replace(line, direct=kept[0], budget=kept[0], one_off=kept[1], average_months=kept[2],
+                       income_percent=kept[3], planned_actual=line.actual)
+    rule = (f"{line.income_percent.normalize():f}%" if line and line.income_percent is not None
+            else f"{line.direct.normalize():f}" if line and line.direct is not None and not line.average_months else "")
     # IV-12Q3: the popup says what was spent against the limit, with a small bar, before you change it.
     from ..charts import meter
     used = line.planned_actual if line else ZERO
@@ -545,6 +545,9 @@ async def inline_rule(request: Request, category_id: int):
     c = container(request); form = await request.form()
     month = str(form.get("month", month_of(today())))
     raw = str(form.get("rule", "")).strip().replace("٪", "%")
+    if not raw and form.get("average"):  # the box is empty because the limit is an average: nothing was typed
+        return Response(status_code=204) if request.headers.get("X-Requested-With") == "fetch" else redirect(
+            f"/budget?month={month}", "Nothing changed.")
     try:
         with settled_save(request, container(request)):
             if getattr(c, "is_journal", False):

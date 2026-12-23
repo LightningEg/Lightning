@@ -141,3 +141,32 @@ def test_free_cash_is_the_same_whoever_pays_a_reserve_back(c, setup, claimed):
     assert c.forecaster.free_cash(date(2026, 12, 31)) == before
     c.transactions.void(back)
     assert c.reserves.get(reserve)["spent"] == D("1000")
+
+
+@pytest.mark.parametrize("kind", ["someone", "work", "work, closed"])
+def test_your_own_part_stays_in_the_plan_once_the_rest_came_back_to_the_reserve(c, setup, kind):
+    """1,000 paid, 500 of it from a reserve, 600 owed: once the 600 is back the reserve is whole and 400 is the plan's."""
+    bank, food = setup[0]["cib"].id, _food(c)
+    reserve = c.reserves.create("Trips", "1000")["id"]
+    c.reserves.allocate(reserve, "1000")
+    trip = c.transactions.record_outflow("2026-09-10", bank, "1000", food).id
+    c.reserves.set_expense_link(reserve, trip, "500")
+    claim = (c.reimbursements.create_claim if kind == "someone" else c.reimbursements.create_work_claim)(trip, "600")
+    c.paybacks.set_links(c.transactions.record_inflow("2026-10-05", bank, "600", food).id, [trip])
+    if kind == "work, closed":
+        c.reimbursements.close_work_claim(claim["id"], "2026-10-30")
+    assert (c.reserves.get(reserve)["spent"], _plan(c, "2026-09", food), _plan(c, "2026-10", food)) == (0, 400, 0)
+
+
+def test_money_received_ahead_refills_the_reserve_only_once_it_has_paid(c, setup, monkeypatch):
+    bank, food = setup[0]["cib"].id, _food(c)
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-09-30")
+    reserve = c.reserves.create("Trips", "1000")["id"]
+    c.reserves.allocate(reserve, "1000")
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-12-31")
+    ahead = c.transactions.record_inflow("2026-10-05", bank, "1000", food).id
+    trip = c.transactions.record_outflow("2026-10-20", bank, "1000", food).id
+    c.reserves.set_expense_link(reserve, trip, "1000")
+    claim = c.reimbursements.create_claim(trip, "1000")
+    c.reimbursements.link_receipt(claim["id"], ahead, "1000")
+    assert [c.reserves.allocation_at(day) for day in ("2026-10-10", "2026-10-25", "2026-12-31")] == [D("1000")] * 3

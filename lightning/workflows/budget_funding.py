@@ -55,6 +55,11 @@ class BudgetFunding:
             "AND t.id IN (SELECT transaction_id FROM reserve_transaction_links "
             "UNION SELECT transaction_id FROM loan_extra_payments WHERE due_date IS NULL "
             "UNION SELECT transaction_id FROM budget_outside_plan)")
+        # Work's part is out of the line already, so what its receipts gave back to a reserve no longer pays for the rest.
+        work_back = {row['expense_id']: int(row['amount_e6']) for row in self.db.all(
+            "SELECT b.expense_id,SUM(b.amount_e6) amount_e6 FROM reserve_refunds b "
+            "JOIN payback_links p ON p.kind='receipt' AND p.payment_id=b.refund_id AND p.expense_id=b.expense_id "
+            "JOIN reimbursement_claims rc ON rc.id=p.claim_id AND rc.paid_for_work=1 GROUP BY b.expense_id")}
         wanted, dates, outside = {}, {}, set()
         categories = defaultdict(lambda: defaultdict(int))
         for row in rows:
@@ -63,7 +68,7 @@ class BudgetFunding:
             if spent <= ZERO:
                 continue
             txn_id = row['id']
-            wanted[txn_id] = (int(row['principal_e6']), int(row['reserve_e6']))
+            wanted[txn_id] = (int(row['principal_e6']), max(int(row['reserve_e6']) - work_back.get(txn_id, 0), 0))
             if row['outside']:
                 outside.add(txn_id)
             dates[txn_id] = row['date']

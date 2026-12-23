@@ -71,12 +71,13 @@ def payment_dates(item: PlannedItem, until: str | date) -> list[tuple[int, str]]
     return [(number, due) for number, _, due in scheduled_dates(item, until)]
 
 
-def moved_due_dates(old: PlannedItem, new: PlannedItem, dues) -> dict[str, str]:
+def moved_due_dates(old: PlannedItem, new: PlannedItem, dues, within: int = 45) -> dict[str, str]:
     """Where each of ``dues`` (dates on the old schedule) falls once an item's day or weekend rule changed.
 
     A payment keeps its place: rent paid on 5 May is still May's when the rent moves to the 10th. A start moved by up
     to half a period moves every payment with it; a longer move keeps each payment in its own month (or, for a weekly
-    item, its nearest week). Another frequency has no such places, so nothing moves."""
+    item, its nearest week). Another frequency has no such places, so nothing moves,
+    and neither does a payment whose new date is more than ``within`` days away: no payment settles a bill that far off."""
     if (old.frequency, old.interval_count) != (new.frequency, new.interval_count) or not dues:
         return {}
     first, start = date.fromisoformat(old.start_date), date.fromisoformat(new.start_date)
@@ -95,8 +96,10 @@ def moved_due_dates(old: PlannedItem, new: PlannedItem, dues) -> dict[str, str]:
     before = scheduled_dates(replace(old, payment_count=None, end_date=None), until)
     after = {number: due for number, _, due in scheduled_dates(replace(new, payment_count=None, end_date=None), until)}
     place = {day: number for number, day, _ in before} | {due: number for number, _, due in before}
-    return {due: after[place[due] - earlier] for due in dues
-            if due in place and after.get(place[due] - earlier, due) != due}
+    moved = {due: after[place[due] - earlier] for due in dues
+             if due in place and after.get(place[due] - earlier, due) != due}
+    return {due: day for due, day in moved.items()
+            if abs((date.fromisoformat(day) - date.fromisoformat(due)).days) <= within}
 
 
 def previous_due(item: PlannedItem, due: str) -> str | None:

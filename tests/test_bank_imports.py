@@ -559,6 +559,18 @@ def test_quotes_and_apostrophes_never_move_a_row_into_a_note():
     assert [row["Amount"] for row in rows] == ["-5", "-6"]
 
 
+@pytest.mark.parametrize("text", [
+    "Date,Details,Amount\n2026-01-05,'Shop, 12, Maadi',-50.00\n2026-01-06,'Bar',-60.00\n",
+    "'Date','Details','Amount'\n'2026-01-05','Shop, 12, Maadi','-50.00'\n'2026-01-06','Bar','-60.00'\n",
+    "'Date','Details','Amount'\n'2026-01-05','Shop','-50.00'\n'2026-01-06','Bar','-60.00'\n"])
+def test_a_file_quoted_with_single_quotes_reads_its_own_amounts(text):
+    """Without this the first file read its amount as 12, money in, and said nothing."""
+    from lightning.bank_import_rows import decode_csv
+    headers, rows = decode_csv(text.encode())
+    assert headers == ["Date", "Details", "Amount"]
+    assert [(row["Details"][:4], row["Amount"]) for row in rows] == [("Shop", "-50.00"), ("Bar", "-60.00")]
+
+
 def test_an_unreadable_amount_on_a_skipped_row_never_breaks_the_review(c, setup, monkeypatch):
     from fastapi.testclient import TestClient
     from lightning.ui.web import create_app

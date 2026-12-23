@@ -34,7 +34,7 @@
   <header class="phone-section-head"><h2 id="pay-record">{{ 'Record it now'|tr(locale) }}</h2></header>
   <form class="phone-form" method="post" action="/plan/items/{{ item.id }}/pay">{{ hidden() }}<input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><input type="hidden" name="outcome" value="record">
     {% if has_match %}<label class="import-check"><input type="checkbox" name="different_payment" value="1"> {{ 'This is a different payment'|tr(locale) }}</label><p class="phone-note">{{ 'A matching payment is already recorded above. Link it instead of recording a second one.'|tr(locale) }}</p>{% endif %}
-    <label for="pay-amount">{{ 'Amount'|tr(locale) }} ({{ currency }})</label><input id="pay-amount" name="amount" value="{{ payment.still_owed }}" inputmode="decimal" class="money-input">
+    <label for="pay-amount">{{ 'Amount'|tr(locale) }} ({{ currency }})</label><input id="pay-amount" name="amount" value="{{ '%.2f'|format(payment.still_owed) }}" inputmode="decimal" class="money-input">
     <label for="date_paid">{{ 'Date'|tr(locale) }}</label><input id="date_paid" name="date_paid" value="{{ [payment.due_date, today]|min }}" data-smart-date inputmode="numeric">
     <label for="pay-account">{{ 'Account'|tr(locale) }}</label><select id="pay-account" name="account_id" data-own-picker>{% for a in accounts %}<option value="{{ a.id }}" {{ 'selected' if a.id == item.account_id }}>{{ a.name }}</option>{% endfor %}</select>
     <button class="btn primary phone-save">{{ ('Record and mark received' if item.is_income else 'Record and mark paid')|tr(locale) }}</button>

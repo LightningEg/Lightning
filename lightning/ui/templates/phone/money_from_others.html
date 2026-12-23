@@ -15,7 +15,7 @@
 {% for row in owners %}<section class="phone-section" aria-label="{{ row.owner }}">
   <div class="phone-row">{{ name_icon(none, row.owner) }}<span>{{ row.owner }}<small>{{ 'In {account}'|tr(locale, account=row.account_name) }}</small></span><b><bdi class="fig">{{ row.amount|money }}</bdi></b></div>
   {% if row.owner_id %}{% set q = 'owner_id=' ~ row.owner_id ~ '&counterparty=' ~ row.owner|urlencode ~ '&return_to=%2Fmoney-from-others' %}<div class="row-acts">
-    {% if row.amount > 0 %}<a class="btn primary" data-popup-open href="/accounts/{{ row.account_id }}/transaction/new?kind=out&amp;amount={{ row.amount }}&amp;notes={{ 'Given back'|tr(locale)|urlencode }}&amp;{{ q }}">{{ 'Give back'|tr(locale) }}</a>
+    {% if row.amount > 0 %}<a class="btn primary" data-popup-open href="/accounts/{{ row.account_id }}/transaction/new?kind=out&amp;amount={{ '%.2f'|format(row.amount) }}&amp;notes={{ 'Given back'|tr(locale)|urlencode }}&amp;{{ q }}">{{ 'Give back'|tr(locale) }}</a>
     <a class="btn" data-popup-open href="/accounts/{{ row.account_id }}/transaction/new?kind=out&amp;{{ q }}">{{ 'Spend for them'|tr(locale) }}</a>{% endif %}
     <a class="btn" data-popup-open href="/accounts/{{ row.account_id }}/transaction/new?kind=in&amp;notes={{ 'Received to hold'|tr(locale)|urlencode }}&amp;{{ q }}">{{ 'Receive more'|tr(locale) }}</a></div>{% endif %}
 </section>

@@ -287,6 +287,20 @@ def _separate_amount(inflow: str, outflow: str) -> str:
     return format(signed, "f")
 
 
+def _single_quoted(text: str, options: dict) -> bool:
+    """Whether ' is the file's quote mark: its headers are written in it, or a row only fits the headers that way, and
+    then every row does."""
+    header, *rows = [row for row in csv.reader(io.StringIO(text, newline=""), **options) if row] or [[]]
+    quoted = header and all(len(h) > 1 and h.startswith("'") and h.endswith("'") for h in header)
+    if not quoted and all(len(row) <= len(header) for row in rows):
+        return False
+    try:
+        records = [row for row in csv.reader(io.StringIO(text, newline=""), quotechar="'", strict=True, **options) if row]
+    except csv.Error:
+        return False
+    return len({len(row) for row in records}) == 1
+
+
 def decode_csv(data: bytes) -> tuple[list[str], list[dict[str, str]]]:
     if len(data) > MAX_BYTES:
         raise ValidationError("CSV files must be 5 MB or smaller.", "file")
@@ -316,6 +330,8 @@ def decode_csv(data: bytes) -> tuple[list[str], list[dict[str, str]]]:
             if len(candidates) != 1:
                 raise
             options = {"delimiter": candidates[0]}
+        if _single_quoted(text, options):
+            options["quotechar"] = "'"
         reader = csv.DictReader(io.StringIO(text, newline=""), **options)
         headers = [str(h or "").strip() for h in (reader.fieldnames or [])]
         if not headers or any(not h for h in headers):

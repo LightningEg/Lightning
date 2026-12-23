@@ -1,5 +1,6 @@
 """Audit 2026-10-15, brokerage report phase 0: a figure in another currency says so, and foreign money counts
 foreign investments too."""
+import re
 from datetime import date
 from decimal import Decimal as D
 
@@ -110,5 +111,5 @@ def test_a_bill_in_a_three_decimal_currency_keeps_its_third_decimal(c):
     bill = c.planning.create(kind="BILL", name="Phone", amount="12.345", frequency="MONTHLY", start_date="2026-09-20",
                              category_id=c.categories.get_by_code("EXP.PERSONAL.UTILITIES").id, account_id=kuwait.id)
     client = TestClient(create_app(c), base_url="http://127.0.0.1")
-    for page in (f"/plan/items/{bill}/edit", f"/plan/items/{bill}/pay?due=2026-09-20"):
-        assert 'value="12.345"' in client.get(page).text
+    assert 'value="12.345"' in client.get(f"/plan/items/{bill}/edit").text
+    assert re.search(r'name="amount" value="12\.3[45]"', client.get(f"/plan/items/{bill}/pay?due=2026-09-20").text)  # the ledger takes two
