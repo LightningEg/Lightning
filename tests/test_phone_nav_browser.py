@@ -61,14 +61,16 @@ def test_tabs_links_and_the_month_stepper_swap_the_page_and_keep_working(phone):
     arrived = "(m) => new URLSearchParams(location.search).get('month') === m && !document.querySelector('main[aria-busy]')"
     shown = lambda: page.locator(".rv-step > b").first.inner_text().strip()  # noqa: E731
     now = shown()
+    this = page.evaluate("() => new URLSearchParams(location.search).get('month')")   # the link here already carries a month
     page.click(".rv-step a[aria-label='Earlier month']")
-    page.wait_for_function("() => new URLSearchParams(location.search).get('month')")
+    page.wait_for_function("(m) => { const month = new URLSearchParams(location.search).get('month'); return month && month !== m; }", arg=this)
     earlier = page.evaluate("() => new URLSearchParams(location.search).get('month')")
     page.wait_for_function(arrived, arg=earlier)
     before = shown()
     assert before != now and before.split()[-1] == earlier[:4] and before.split()[0].isalpha() and phone.same()  # the month in words (IV-3BK)
     page.click(".rv-step a[aria-label='Later month']")  # the stepper of the swapped page works too
     page.wait_for_function("(m) => new URLSearchParams(location.search).get('month') > m", arg=earlier)
+    page.wait_for_function(arrived, arg=this)
     assert phone.same() and shown() == now
 
     page.go_back()
