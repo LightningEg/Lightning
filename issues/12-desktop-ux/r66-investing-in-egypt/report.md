@@ -1,0 +1,127 @@
+# Investing in Egypt: do we match how people invest here, and is it comfortable?
+
+Date: 2026-12-24 · Author/reviewer: Claude
+Repository: app · Reviewed commit: acd5ed21e03cc805e272c05b6db878dae4dd383a (and pull request 958 at b36ba72b67bf0c1d9d25cbc0508b89ada46f4c38)
+Code: r66 · App version: 3.1.0
+
+## Answer
+
+**We match what Egyptians own. We do not yet match how they do it.** Certificates, gold by the piece, funds, shares,
+property on instalments and gam'eya all have a real place, and their figures hold up. The discomfort is at the doors (a
+first investment, Arabic names, paying from the bank) and at the end (the plan does not know you invest).
+
+| Stage | Fits how Egyptians invest | Comfortable | Why |
+| --- | --- | --- | --- |
+| Recording | mostly | not for a beginner | Every main kind can be recorded. Arabic search finds nothing, a first fund takes three forms, and a purchase paid from the bank is refused |
+| Analysis | yes | yes | Worth, mix, gain since you bought, what changed, honest making charge on gold, dollar view, the next interest payments |
+| Planning | partly | no | The planner answers in risk levels, not in gold, certificates or funds; the monthly amount never reaches Plan or Safe to spend |
+
+**Pull request 958 (Add › Invest) is the right direction.** For someone who already holds investments, a dividend is 3
+taps and one figure from the Invest tab, and a fund bought by amount is the same. It does not fix the first-time path, and makes it a dead
+end (F3).
+
+## Scope and method
+
+Question: from recording to analysis to planning, does Lightning match how Egyptians invest, is it comfortable, and what
+would make it better? Builds on [r30](../r30-investments-beyond-stocks/report.md) (kinds beyond stocks) and
+[r48](../../2-safe-for-real-money/r48-investment-workflows/report.md) (the accounting); it does not repeat them.
+
+- **App:** demo household and an empty profile, phone at 390 px in English and Arabic, and the PC, driven through the real
+  forms on 2026-12-24. Taps count from the page the form opens on. The same steps on pull request 958's build.
+- **Behind the screens:** [probe.py](evidence/probe.py) repeats every finding in seconds, on disposable profiles.
+- **Market:** public figures from September to December 2026, listed under *Sources*.
+
+## How Egyptians invest, and what we have for it
+
+| What people do | How big | In Lightning today |
+| --- | --- | --- |
+| Bank certificates and deposits | 7.39 trillion EGP held by households in October [1] | Good: interest forecast, matching, maturity. Stepped and variable rates are hard to enter |
+| Gold bars, coins, jewellery | 17.8 t of bars and coins and 13.9 t of jewellery, January to September [2] | Good: by piece and karat, making charge kept apart. The shop's buy-back is not known |
+| Gold by app, from fractions of a gram | Gold funds: 383,200 clients [3]; Thndr Gold since June [4] | Works as grams at the broker, once you know to do it that way |
+| Funds, mostly money market | 505 billion EGP in 232 funds, 60% money market [3] | Partly: 57 funds are listed, and prices match by name only |
+| Egyptian shares by phone | 550,000 new investors in 2026, 79% aged 18 to 45 [5]; Thndr has over 5.5 million users [6] | Good once a broker account exists. No Thndr import (Interactive Brokers only) |
+| Property on instalments | Offers run 4 to 12 years; no household figure found | Good: counts what was paid, instalments, rent |
+| Gam'eya | No current figure found | Good, and linked to the plan |
+| Treasury bills | Open to individuals on the exchange since February, from 25,000 EGP [7] | *Something else* with a typed value (owner's decision, 2026-11-09), through a form made for shares |
+
+What makes this market different: high rates (deposit rate 20%, inflation 14.3% in November [8]), so a certificate's
+date matters as much as its rate; gold bought for safety, with the shop's margin as the real cost; and small, frequent
+first purchases on a phone, in Arabic.
+
+## Findings
+
+Severity: high = wrong money or a job that cannot be done; medium = a wrong or misleading answer; low = polish.
+
+| ID | Severity | Observation and expected behavior | Evidence | Follow-up |
+| --- | --- | --- | --- | --- |
+| F1 | high | **A purchase counted twice.** The bank message (30,000 to the gold shop) is read first, then the gold is recorded: net worth is 30,000 short until the person finds and deletes the payment. Nothing warns, and *Merge* refuses the pair. The other order is right: the bank's line links to the gold | [probe](evidence/probe.py) | [BT-12BE](../BT-12BE-a-bank-payment-that-bought-an-investment.md) |
+| F2 | medium | **A purchase paid from the bank is refused.** The form offers bank accounts as the money's source, then answers "Brokerage purchases must use cash already in that brokerage account." The person must leave, record a transfer, and start again. Same on pull request 958 | [Screens](evidence/paid-from-the-bank-pr958.png), probe | [Inbox](../../INBOX.md) |
+| F3 | high, in 958 only | **A first share or fund cannot be added from Add › Invest.** With no broker account, *New investment* › *Stock or fund* returns to the same empty list, and typing COMI or AZG finds nothing. Nothing says a broker is needed | [Screens](evidence/first-investment-pr958.png), probe | Pull request 958 |
+| F4 | medium | **Arabic search finds nothing.** بلتون, ذهب and التجاري الدولي give no result, in the Arabic app too, though its own example in the name field is البنك التجاري الدولي. None of the 353 Egyptian names has Arabic letters | [Screens](evidence/arabic-search.png), probe | [Inbox](../../INBOX.md) |
+| F5 | medium | **A certificate with no withdrawal date is saved as locked until it matures.** Bought today for three years, its page says "Cashing it in today: Not before 24 Dec 2029". Egyptian banks usually allow it after six months, with a deduction [9] | probe | [Inbox](../../INBOX.md) |
+| F6 | medium | **A savings fund is filed as shares.** B-Yawmy (BYA) starts as an equity fund, Medium risk; its issuer lists it with fixed-income money funds [10]. The mix and the planner then read it wrong. B-Couponat (BCU) looks the same, not confirmed | probe | [Inbox](../../INBOX.md) |
+| F7 | medium | **The monthly investing amount changes nothing.** After *Invest this every month* with 10,000, Safe to spend stayed 51,420 and the payday proposal stayed the same. Only the planner reads it | probe; `investment_monthly_goal` is read in `routes/investments.py` and `phone/screens/invest.py` only | [Inbox](../../INBOX.md) |
+| F8 | medium | **Fund prices depend on an exact name.** None of the 57 funds is tied to Mubasher's own number. AZ Gold Fund, among the largest gold funds, seems to be there under another name: "Azimut Gold Islamic 1 fund" | probe, *Dated follow-ups* | [IT-6G](../../6-market-data/IT-6G-mubasher-prices-for-bwa-and-azg.md) |
+| F9 | low | **The fund list is one broker's.** 57 of 232 Egyptian funds; the banks' own funds, such as CIB Osoul, are missing. Money-market funds are filed as fixed income, so the emergency fund does not know they can be reached in days | probe, `planning/emergency_context.py` | [Inbox](../../INBOX.md) |
+
+## Where it is uncomfortable, though nothing is wrong
+
+- **A first Thndr fund:** open a broker, add the fund to the list, then *I already own it*: three forms, 10 taps, 5
+  fields. With a broker already there, 958 brings it to 3 taps and 3 fields from the Invest tab, which is excellent.
+- **A stepped certificate** (Banque Misr's pays 22%, 17.5%, then 13.25% [12]): the form takes one rate. The other years need *Change its terms*, twice.
+  The forecast is then right.
+- **Gold's making charge** sits under *More options*, though on a small bar it is the main cost
+  ([screens](evidence/gold-and-planner.png)). Selling assumes 95% of value for every kind until changed in Settings; a
+  sealed bar usually returns much closer to its value.
+- **The planner** answers "Low risk 5,792 · Medium risk 3,215 · High risk 994". People here ask "gold, a certificate or a
+  fund?"
+- **What to do with a maturing certificate** is asked only after the redemption is recorded, not in the weeks before.
+- **Goals hold cash only.** Saving for marriage or a flat in gold or a certificate cannot be shown as that goal.
+- **Prices update by themselves only after a month ends,** by the owner's decision; 21K gold fell from 5,790 to 5,595
+  between 21 and 23 December [11].
+
+## What would make it better
+
+New ideas, for the owner to pick from; none is started. In the order I would build them:
+
+| # | Idea | Why it comes here | Size |
+| --- | --- | --- | --- |
+| 1 | **"What did this buy?"** on a payment or bank message: turn it into gold, a certificate or a fund in one step | Fixes F1. Buying starts with the bank's message | M |
+| 2 | **A first investment in one go:** search works before any broker exists, then asks "Where do you keep it?" and opens the account in the same save. Paying from the bank records the transfer too | Fixes F2 and F3 | M |
+| 3 | **Arabic names and everyday names in search,** and the full fund list with the right kinds | Fixes F4, F6, F9 | M |
+| 4 | **Certificates the way banks sell them:** fixed, stepped or variable, with the six-month rule filled in | Fixes F5 | M |
+| 5 | **Investing inside the plan:** the monthly amount becomes a line on payday and leaves Safe to spend | Fixes F7 | M |
+| 6 | **A planner that names things:** under each risk level, the gold, certificate or fund you already hold | Uses the split we have | S |
+| 7 | **Gold the shop's way:** making charge in view, buy-back per gram, a sale estimate from both | Honest gain on the most common purchase | S |
+| 8 | **What frees up, and when:** certificates maturing over the next three years, asked about a month before | Rates are moving; the choice comes early | M |
+| 9 | **Goals held in gold or a certificate** | Marriage and property savings are rarely cash | L |
+| 10 | **Read Thndr's monthly statement** | The largest group of new investors; needs a real sample with the private details removed | L |
+
+## Validation and limits
+
+- `python issues/12-desktop-ux/r66-investing-in-egypt/evidence/probe.py`, on main and on pull request 958
+  (`R66_ROOT=<its checkout>`): the same answers, except F3, which exists only in 958.
+- Ten investment test files pass on main (100 tests): doors, certificates, property, targets, prices, phone, silver,
+  reconciliation, items.
+- Screens were a phone-sized browser, not a real phone. No tester was asked. Live prices were not fetched.
+- Market figures were read from search results, not always the full article, so check one before quoting it in public.
+- Pull request 958 was tried for investing only; this is not a review of its code.
+
+## Sources
+
+1. Household pound deposits and certificates, October 2026: [Al Taameer](https://eltaameer.com/archives/489710), [where Egyptians keep their savings](https://eltaameer.com/archives/484680)
+2. Gold demand, World Gold Council, Q3 2026: [Arab Finance](https://arabfinance.com/egypt-gold-jewelry-demand-falls-12-percent-in-q3-2026), [Al Taameer](https://eltaameer.com/archives/484680)
+3. Funds, end of September 2026: [Al Taameer](https://eltaameer.com/archives/479916), [Al Mawqe](https://almawq3.com); gold funds: [Egyin](https://www.egyin.com/article/163731/)
+4. Thndr Gold: [Arab Finance](https://arabfinance.com/thndr-launches-digital-gold-investment-service)
+5. New investors: [Arab Finance](https://arabfinance.com/egx-attracts-new-investors-since-start-of-2026)
+6. Thndr's users: [Invest-Gate](https://invest-gate.me/news/thndr-consolidates-its-position-as-egypts-largest-digital-platform-for-savings-and-investment-more-than-5-5-million-users-and-a-threefold-growth-in-assets-under-management/)
+7. Treasury bills for individuals: [El Folos](https://elfolos.com/treasury-bills-individuals-egypt-guide)
+8. Rates and inflation: [Daily News Egypt, 2026-12-19](https://dailynewsegypt.com/2026/12/19/cbe-explains-decision-to-keep-interest-rates-unchanged-amid-inflation-risks/)
+9. Cashing in after six months: [Banker](https://www.banker.news/164645)
+10. B-Yawmy: [Mubasher's fund page](https://english.mubasher.info/countries/EG/funds/4163799) and [Beltone's fund list](https://www.beltoneholding.com/ar/business-line/bltwn-lidart-alaswl-1)
+11. Gold price, 23 December 2026: Youm7, story 7666395
+12. Banque Misr's certificates: [Banks Egypt](https://banksegypt.com/banque-misr-certificates)
+
+## Dated follow-ups
+
+- 2026-12-24: F8's name comes from search results; Mubasher's site is closed to this session's network. Not confirmed.
