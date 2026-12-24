@@ -147,3 +147,5 @@ html .rv-pc:not(#_) { background:var(--rv-page); color:var(--rv-ink); }
 .rv-below .phone-as-of .phone-chip.is-chosen:not(#_):not(#_) { background:var(--rv-glass); color:var(--rv-ink); }
 :root:is([data-theme="nile"], [data-theme="christmas-night"], [data-theme="dendera-night"], [data-theme="royal-obsidian-gold"], [data-theme="papyrus"]) .rv-pc { & :is(.kc-compare b.is-bad, .health-outside .health-status, .btn.danger, .answer-delta.is-up, td.is-up):not(#_) { color:var(--rv-bad); } & :is(.kc-compare b.is-hold, .num.held):not(#_) { color:color-mix(in srgb, #3A93EB 55%, var(--rv-ink)); } }
 [dir="rtl"] .rv-wide .rv-scene.is-route :is(.z-halo, .z-orb) { transform:translateX(-580px); }
+/* A bill's Type holds three choices: its form's columns are never narrower than they are. */
+.rv-pc .plan-form-compact > .form-grid:has(.planner-mode-seg label + label):not(#_) { grid-template-columns:repeat(auto-fill, minmax(min(264px, 100%), 1fr)); }

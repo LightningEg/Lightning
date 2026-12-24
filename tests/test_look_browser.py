@@ -60,3 +60,48 @@ def test_a_form_opened_as_a_page_keeps_its_words(c, monkeypatch):
     finally:
         host.stop()
     assert not lost, lost
+
+
+def test_chips_columns_and_colours_found_by_eye(c, monkeypatch):
+    """Found by eye on every page before V2 shipped (2026-12-24): Buy's chips keep the page's side gap, a form's first sheet
+    has no white strip above it, and the pages The month opens wear Spending's colour and go back to it."""
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-12-22")
+    monkeypatch.setenv("LIGHTNING_PRICES_OFFLINE", "1")
+    pytest.importorskip("playwright")
+    from playwright.sync_api import sync_playwright
+    chromium = require_chromium()
+    host = open_sample(c, phone=True)
+    try:
+        with sync_playwright() as p, p.chromium.launch(executable_path=chromium, args=["--no-sandbox"]) as browser:
+            page = browser.new_page(viewport={"width": 390, "height": 800}, is_mobile=True, has_touch=True)
+            page.goto(host.launch_url)
+            page.goto(host.origin + "/investments/new?kind=buy")
+            assert page.locator(".phone-cat-chips a").first.bounding_box()["x"] >= 20
+            page.goto(host.origin + "/plan/purchases/new")
+            form, sheet = page.locator(".form-cards").bounding_box(), page.locator(".form-cards .phone-section").first.bounding_box()
+            assert abs(form["y"] - sheet["y"]) < 1
+            for path in ("/spending/compare", "/spending/calendar", "/reports"):
+                page.goto(host.origin + path)
+                assert "rv-sky-spend" in page.locator("body").get_attribute("class"), path
+                assert page.locator(".phone-back").get_attribute("href") == "/birdview/expenses/month", path
+    finally:
+        host.stop()
+
+
+@pytest.mark.parametrize("width", [1100, 1366])
+def test_a_bills_type_fits_its_column_on_the_pc(c, monkeypatch, width):
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-12-22")
+    monkeypatch.setenv("LIGHTNING_PRICES_OFFLINE", "1")
+    pytest.importorskip("playwright")
+    from playwright.sync_api import sync_playwright
+    chromium = require_chromium()
+    host = open_sample(c, phone=False)
+    try:
+        with sync_playwright() as p, p.chromium.launch(executable_path=chromium, args=["--no-sandbox"]) as browser:
+            page = browser.new_page(viewport={"width": width, "height": 800})
+            page.goto(host.launch_url)
+            page.goto(host.origin + "/plan/items/new?kind=BILL")
+            strip = page.locator(".plan-form .planner-mode-seg").first
+            assert strip.evaluate("e => e.getBoundingClientRect().right <= e.closest('.field').getBoundingClientRect().right + 1")
+    finally:
+        host.stop()

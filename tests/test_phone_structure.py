@@ -90,7 +90,7 @@ def test_back_goes_to_the_page_above():
             self.app = type("A", (), {"state": type("S", (), {})()})()
     assert _phone_back(R("/plan")) == "" and _phone_back(R("/home")) == ""
     assert _phone_back(R("/transactions/10")) == "/activity"
-    assert _phone_back(R("/spending/calendar")) == "/money"  # IV-11AJ2: a Spending tab, as Compare and Reports
+    assert _phone_back(R("/spending/calendar")) == "/birdview/expenses/month"  # V2: The month opens it, as Compare and Reports
 
 
 def test_prefill_drops_only_a_trailing_zero_fraction():

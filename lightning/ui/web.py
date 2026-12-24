@@ -416,7 +416,9 @@ def _phone_back(request) -> str:
     if tab is None:
         return ""
     target = urlsplit(tab.href).path
-    if target == path:  # a section's own tab page (Investments, Spending): Money opened it
+    if section and section.key == "spending" and target == path:  # V2: Compare, Calendar and Reports open from The month
+        return "/birdview/expenses/month"
+    if target == path:  # a section's own tab page (Investments): Money opened it
         return "" if section and section.key in ("budget", "plan") else "/money"
     return "/money" if target == "/accounts" else tab.href  # the phone's account list is Money (C03.1)
 
