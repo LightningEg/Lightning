@@ -65,3 +65,11 @@ def test_publishing_is_judged_on_the_newest_run_that_tried(tmp_path):
     assert status("skipped", "success") == fresh.OK
     assert status("skipped", "failure", "success") == fresh.STALE
     assert status("skipped") == fresh.STALE
+
+
+def test_the_skill_names_only_real_tools():
+    """test_skills.py skips skills that name website tools, so the two repositories' tools are told apart here."""
+    website = {"app_release.py", "shots.py", "geeks_stats.py", "salary_calc.py", "footer.py"}
+    text = (ROOT / "skills" / "freshness-check" / "SKILL.md").read_text(encoding="utf-8")
+    for tool in set(re.findall(r"\btools/([a-z_]+\.py)\b", text)) - website:
+        assert (ROOT / "tools" / tool).is_file(), tool
