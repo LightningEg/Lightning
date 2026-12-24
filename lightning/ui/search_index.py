@@ -132,8 +132,10 @@ def matches(c, query: str, privacy: bool = False, per_group: int = 6, payments: 
         add(1.0, txn.ref, f"/transactions/{txn.id}", "Transaction", f"{txn.date} · {txn.counterparty or txn.description}")
     except LightningError:
         pass
+    # A page's near spelling counts only when no page has the word itself: "loan" is Loans, never Plan.
+    near = fuzzy and not any(_score(needle, f"{label} {words}", False) for label, _, words in pages)
     for label, href, words in pages:
-        add(max(_score(needle, label, fuzzy), _score(needle, words, False) * 0.85), label, href, "Page")  # not money: search scores
+        add(max(_score(needle, label, near), _score(needle, words, False) * 0.85), label, href, "Page")  # not money: search scores
     for label, href, words in ACTIONS:
         add(max(_score(needle, label, fuzzy), _score(needle, words, False) * 0.85), label, href, "Action")  # not money: search scores
     add(max(_score(needle, privacy_action["label"], fuzzy), _score(needle, "privacy hide show amounts blur", False) * 0.85),  # not money: search scores

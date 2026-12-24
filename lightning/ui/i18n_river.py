@@ -25,7 +25,7 @@ RIVER_AR = {
     'Nothing spent from a limit yet.': 'مفيش حاجة اتصرفت من حد لسه.', 'Nothing was spent in this period.': 'مفيش مصروف في الفترة دي.',
     'Say how much a month may take, and see what is left.': 'حدّد الشهر ياخد كام، وشوف فاضل كام.', 'Say what a month may take, and see what is left.': 'حدّد الشهر ياخد كام، وشوف فاضل كام.',
     'How much each category may take': 'كل فئة تاخد كام', 'The plan': 'الخطة', 'Outside the plan': 'برّه الخطة', 'With {amt} of bills still to pay': 'مع فواتير {amt} لسه ما اتدفعتش', '{paid} paid': 'اتدفع {paid}',
-    'The month': 'الشهر', 'The period': 'الفترة', 'What became of it': 'راحت فين', 'Who got it': 'راحت لمين', 'No name': 'من غير اسم', '{n} names': '{n} أسماء', 'most on {sa}': 'أكتر يوم {sa}',
+    'The month': 'الشهر', 'The period': 'الفترة', 'What became of it': 'راحت فين', 'Who got it': 'راحت لمين', 'No name': 'من غير اسم', '1 name': 'اسم واحد', '{n} names': '{n} أسماء', 'most on {sa}': 'أكتر يوم {sa}',
     'from {amt} that came in': 'من {amt} دخلوا', 'nothing came in': 'مفيش حاجة دخلت', 'Spent more than came in': 'اتصرف أكتر من اللي دخل',
     # Plan
     'Day by day, income too': 'يوم بيوم، والدخل كمان', 'Then what you owe': 'وبعدين اللي عليك', 'Add a bill': 'ضيف فاتورة', '{n} payments. They are covered.': '{n} دفعات. متغطيين.', 'Your free cash does not cover them.': 'نقديتك المتاحة مش بتغطيهم.', 'Nothing is due': 'مفيش حاجة مستحقة',

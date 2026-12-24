@@ -28,3 +28,35 @@ def test_nothing_spills_nothing_is_bare_nothing_is_gray(c, monkeypatch, phone, h
         host.stop()
     assert opened >= 12
     assert not found, found
+
+
+FORMS = ("/accounts/1/convert", "/accounts/new", "/plan/purchases/new", "/plan/items/new?kind=BILL", "/budget/fill", "/investments/gold/new",
+         "/accounts/1/transaction/new", "/settings?section=budget", "/no-such-page")
+
+
+def test_a_form_opened_as_a_page_keeps_its_words(c, monkeypatch):
+    """A pop-up's form also opens as a page (a link, a save that failed). It stands on a sheet, never on the bare deep sky,
+    whose words are white: in the day theme its labels, titles and notes stay dark (found by eye, 2026-12-24)."""
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-12-22")
+    monkeypatch.setenv("LIGHTNING_PRICES_OFFLINE", "1")
+    pytest.importorskip("playwright")
+    from playwright.sync_api import sync_playwright
+    chromium = require_chromium()
+    host = open_sample(c, phone=True)
+    pale = """() => [...document.querySelectorAll('.phone-content :is(label, legend, h2, .phone-note, .adrift h1, .adrift p)')]
+      .filter(e => e.checkVisibility() && !e.closest('.phone-header, .btn, .rv-deep, .phone-txn-hero, .is-chosen, .phone-wells')
+        && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()))
+      .filter(e => { const [r, g, b] = getComputedStyle(e).color.match(/[\\d.]+/g).map(Number); return r + g + b > 600; })
+      .map(e => e.textContent.trim().slice(0, 40))"""
+    try:
+        with sync_playwright() as p, p.chromium.launch(executable_path=chromium, args=["--no-sandbox"]) as browser:
+            page = browser.new_page(viewport={"width": 390, "height": 800}, is_mobile=True, has_touch=True)
+            page.goto(host.launch_url)
+            lost = {}
+            for path in FORMS:
+                page.goto(host.origin + path)
+                if words := page.evaluate(pale):
+                    lost[path] = words
+    finally:
+        host.stop()
+    assert not lost, lost
