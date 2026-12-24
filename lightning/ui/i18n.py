@@ -4897,17 +4897,26 @@ def _one_of(template: str, values: dict) -> str:
                            if m.group(1) in ones else m.group(0), template)
 
 
+def _fill(template: str, values: dict) -> str:
+    """The sentence with its values. Pages also translate what a person typed (a certificate called "Car {2027}"):
+    braces that name none of the values stay as typed, they never break the page."""
+    try:
+        return template.format(**values)
+    except (LookupError, ValueError, AttributeError):
+        return template
+
+
 def translate(text: str, locale: str = "en", **values: object) -> str:
     value = str(text)
     if locale != "ar":
-        return _one_of(value, values).format(**values) if values else value
+        return _fill(_one_of(value, values), values) if values else value
     counts = dict(values)
     if values:  # a system name passed in (an asset class, a category) is shown in Arabic; a typed name has no entry
         values = {k: _translate_text(v) if isinstance(v, str) else v for k, v in values.items()}
     if value in ARABIC_UI:
         translated = ARABIC_UI[value]
         return _agree_counts(translated, counts).format(**values) if values else translated
-    return _translate_text(value.format(**values) if values else value)
+    return _translate_text(_fill(value, values) if values else value)
 
 
 _TAG = re.compile(r"(<script\b.*?</script>|<style\b.*?</style>|<textarea\b.*?</textarea>|<!--.*?-->|<[^>]+>|[^<]+)", re.S | re.I)

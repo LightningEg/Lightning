@@ -50,6 +50,15 @@ def test_literal_excel_dates_and_signed_amounts_keep_the_banks_columns():
     assert converted==[{'Date':'2026-09-01','Amount':'-125','Counterparty':'Example shop'},{'Date':'2026-09-02','Amount':'1000','Counterparty':'Example employer'}]
 
 
+def test_excel_amounts_keep_the_figure_shown_not_its_binary_tail():
+    """Excel itself stores 17 digits: a computed -1,234.56 can sit in the file as -1234.5600000000002."""
+    data=workbook([['Date','Description','Amount'],['2026-12-01','Shop',-1234.56]])
+    stored=BytesIO()
+    with ZipFile(BytesIO(data)) as source,ZipFile(stored,'w') as target:
+        for name in source.namelist():target.writestr(name,source.read(name).replace(b'<v>-1234.56</v>',b'<v>-1234.5600000000002</v>'))
+    assert rows(read_excel(stored.getvalue()))[0]['Amount']=='-1234.56'
+
+
 @pytest.mark.parametrize('rows_',[[['Date','Amount'],['2026-09-01','=1+1']]])
 def test_formula_cells_are_refused_without_evaluation(rows_):
     with pytest.raises(ValidationError,match='formulas'):read_excel(workbook(rows_))
