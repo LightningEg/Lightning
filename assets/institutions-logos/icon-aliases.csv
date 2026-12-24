@@ -106,10 +106,10 @@ IDB,idb,institutions.csv short_name
 بنك التنمية الصناعية,idb,institutions.csv arabic_name
 MIDBank,midbank,institutions.csv name
 ميد بنك,midbank,institutions.csv arabic_name
-Nasser Social Bank,nasser,institutions.csv name
-Nasser Bank,nasser,institutions.csv short_name
-بنك ناصر الاجتماعي,nasser,institutions.csv arabic_name
-nasser,nasser,institutions.csv code
+Nasser Social Bank,nasser-bank,institutions.csv name
+Nasser Bank,nasser-bank,institutions.csv short_name
+بنك ناصر الاجتماعي,nasser-bank,institutions.csv arabic_name
+nasser,nasser-bank,institutions.csv code
 Citibank Egypt,citibank,institutions.csv name
 Citibank,citibank,institutions.csv short_name
 سيتي بنك مصر,citibank,institutions.csv arabic_name
@@ -255,9 +255,9 @@ awlad-ragab,awlad-ragab,institutions.csv code
 Gourmet Egypt,gourmet-egypt,institutions.csv name
 جورميه مصر,gourmet-egypt,institutions.csv arabic_name
 gourmet-egypt,gourmet-egypt,institutions.csv code
-Amazon Egypt,amazon-eg,institutions.csv name
-أمازون مصر,amazon-eg,institutions.csv arabic_name
-amazon-eg,amazon-eg,institutions.csv code
+Amazon Egypt,amazon,institutions.csv name
+أمازون مصر,amazon,institutions.csv arabic_name
+amazon-eg,amazon,institutions.csv code
 noon,noon,institutions.csv name
 نون,noon,institutions.csv arabic_name
 Jumia,jumia,institutions.csv name
@@ -315,3 +315,29 @@ QNB-AA,qnb,"SMS sender or picker name (sms_imports.py, WALLET_BRANDS)"
 Halan Cash,halan,"SMS sender or picker name (sms_imports.py, WALLET_BRANDS)"
 NBE Phone Cash,nbe,"SMS sender or picker name (sms_imports.py, WALLET_BRANDS)"
 CIB SmartWallet,cib,"SMS sender or picker name (sms_imports.py, WALLET_BRANDS)"
+Masary,masary,icon-sources.csv display name
+Burger King,burgerking,icon-sources.csv display name
+Shell,shell,icon-sources.csv display name
+eBay,ebay,icon-sources.csv display name
+AliExpress,aliexpress,icon-sources.csv display name
+Airbnb,airbnb,icon-sources.csv display name
+YouTube,youtube,icon-sources.csv display name
+Apple Music,apple-music,icon-sources.csv display name
+Deezer,deezer,icon-sources.csv display name
+Google Play,google-play,icon-sources.csv display name
+App Store,app-store,icon-sources.csv display name
+PlayStation,playstation,icon-sources.csv display name
+Visa,visa,icon-sources.csv display name
+Mastercard,mastercard,icon-sources.csv display name
+American Express,american-express,icon-sources.csv display name
+PayPal,paypal,icon-sources.csv display name
+Apple Pay,apple-pay,icon-sources.csv display name
+Google Pay,google-pay,icon-sources.csv display name
+Wise,wise,icon-sources.csv display name
+Revolut,revolut,icon-sources.csv display name
+Amazon,amazon,icon-sources.csv display name
+Careem,careem,icon-sources.csv display name
+Egyptian pharmacy chains,pharmacies,icon-sources.csv display name
+TotalEnergies / Mobil / Wataneya,total-mobil-fuel,icon-sources.csv display name
+"Seoudi, Spinneys, Kazyon, Hyper One, Metro, Fathalla, Kheir Zaman, Awlad Ragab, Gourmet Egypt",supermarkets-egypt,icon-sources.csv display name
+"EFG Hermes, Azimut, CI Capital, Mubasher, Beltone, Naeem, HC, Pharos, Arqaam, Prime, IBKR, Saxo, Swissquote, Al Rajhi, SNB, Derayah, Sahm, Schwab, Trading 212",brokers-egypt,icon-sources.csv display name
