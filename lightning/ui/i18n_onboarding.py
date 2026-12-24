@@ -52,7 +52,7 @@ ONBOARDING = {
     'Your salary arrives in cash, so it needs this wallet.': 'مرتبك بينزل كاش، فمحتاج المحفظة دي.',
     'Bank messages log themselves': 'رسايل البنك تتسجّل لوحدها',
     'On this device, paste a bank message from Add › From SMS instead.':
-        "على الجهاز ده، الصق رسالة البنك من أضف › من رسايل البنك.",
+        "على الجهاز ده، الصق رسالة البنك من ضيف › من رسايل البنك.",
     'Unlock with your fingerprint': 'افتح ببصمتك',
     'Finish setup': 'خلّص التجهيز',
     'Your regular bills': 'فواتيرك الثابتة',

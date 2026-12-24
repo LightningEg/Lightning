@@ -91,7 +91,7 @@ PLAIN_AR = {
     'Adding this plan does not post or edit a transaction.': 'إضافة الخطة دي مش بتسجّل ولا بتعدّل أي معاملة.',
     # Accounts, deposits and investments
     'Add a bank or cash account in {currency} to fund the purchase and receive its payouts.':
-        'أضف حساب بنك أو كاش بعملة {currency} تدفع منه وتستلم عليه العوايد.',
+        "ضيف حساب بنك أو كاش بعملة {currency} تدفع منه وتستلم عليه العوايد.",
     'Certificate interest': 'فايدة شهادة',
     'The expected receipt for {name} on {date} still needs confirmation. It is not assumed received.':
         'لسه محتاج تأكيد إن {name} وصل يوم {date}. مش محسوب إنه وصل.',
@@ -138,7 +138,7 @@ PLAIN_AR = {
     'Saved view.': 'اتحفظت طريقة العرض.',
     'Deleted saved view.': 'اتحذفت طريقة العرض.',
     'No {currency} exchange rate to {base} is available on {date}. Add a rate to value {amt} {cur} for {name}.':
-        'مفيش سعر صرف من {currency} لـ {base} يوم {date}. أضف سعر عشان نحسب {amt} {cur} لـ {name}.',
+        "مفيش سعر صرف من {currency} لـ {base} يوم {date}. ضيف سعر عشان نحسب {amt} {cur} لـ {name}.",
     '{name} is still where {who} pays or is paid from. Choose another account there first, then deactivate it.':
         '{who} لسه بيدفع أو بيقبض من {name}. اختار له حساب تاني الأول، وبعدين وقّف الحساب.',
     'This is not an Interactive Brokers activity statement: it has no Header and Data lines.':
@@ -151,14 +151,14 @@ PLAIN_AR = {
     'Choose Activate, Archive, or Delete.': 'اختار تفعيل أو أرشفة أو حذف.',
     'Choose Add holding, Purchase, or Sale.': 'اختار إضافة استثمار أو شراء أو بيع.',
     'Choose bar, coin or jewellery.': 'اختار سبيكة أو جنيه أو مشغولات.',
-    'No gold price is set up yet: add one under Prices first.': 'لسه مفيش سعر دهب: أضف واحد من الأسعار الأول.',
+    'No gold price is set up yet: add one under Prices first.': "لسه مفيش سعر دهب: ضيف واحد من الأسعار الأول.",
     'Choose where the money came from, or I already own it.': 'اختار الفلوس جت منين، أو إنه عندك من الأول.',
     'Workmanship cannot exceed what you paid.': 'المصنعية ما ينفعش تزيد عن اللي دفعته.',
     'Workmanship cannot exceed the total purchase cost.': 'المصنعية ما ينفعش تزيد عن إجمالي الشراء.',
     'Check the weight, amount and date.': 'راجع الوزن والمبلغ والتاريخ.',
-    'Opened {bank} CD. Add the certificate here.': 'اتفتح حساب شهادات {bank}. أضف الشهادة هنا.',
+    'Opened {bank} CD. Add the certificate here.': "اتفتح حساب شهادات {bank}. ضيف الشهادة هنا.",
     'Saved. Download shared prices on Investment prices brings the markets you added.':
-        'اتحفظ. «نزّل الأسعار المشتركة» في صفحة أسعار الاستثمار بيجيب البورصات اللي أضفتها.',
+        "اتحفظ. «نزّل الأسعار المشتركة» في صفحة أسعار الاستثمار بيجيب البورصات اللي ضفتها.",
     'Saved {n} prices. Your holdings are valued with them.': 'اتحفظ {n} سعر، واستثماراتك اتقيّمت بيهم.',
     'Choose Short, Medium, Long, or Unassigned.': 'اختار قصير أو متوسط أو طويل أو غير محدد.',
     'Online price fetch started on the journal home. Results will be applied through the journal.':
