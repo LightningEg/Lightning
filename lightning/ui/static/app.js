@@ -991,6 +991,49 @@ window.confirmSubmit = (() => {
     return false;
   };
 })();
+// An investment whose payment is already in the ledger (a bank message saved it first) would be counted twice, so Save
+// asks (BT-12BE). data-same-payment names the form's account, amount and date fields; data-same-way is "buy" or "sell",
+// data-same-way-field the field that says so. If the check fails the form saves, and To do offers the pair.
+(() => {
+  const answered = new WeakSet();
+  const asking = new WeakSet();
+  document.addEventListener("submit", (event) => {
+    const form = event.target;
+    if (!form.matches("[data-same-payment]") || answered.has(form)) return;
+    const value = (name) => String(form.elements[name]?.value ?? "").trim();
+    form.querySelector('input[name="same_payment"]')?.remove();
+    const [account, amount, day] = form.dataset.samePayment.split(" ").map(value);
+    const way = form.dataset.sameWay || value(form.dataset.sameWayField);
+    const owner = value("owner") || value("owner_id") || value("whom");
+    if (!/^\d+$/.test(account) || !amount || owner || !["buy", "sell"].includes(way)
+        || form.elements.already_owned?.checked || value("paid_how") === "owned") return;
+    event.preventDefault(); event.stopImmediatePropagation();
+    if (asking.has(form)) return;
+    asking.add(form);
+    const submitter = event.submitter?.form === form ? event.submitter : undefined;
+    const send = (answer) => {
+      asking.delete(form);
+      if (answer === null) return;   // Escape: back to the form, nothing saved
+      if (answer) {
+        const input = document.createElement("input");
+        input.type = "hidden"; input.name = "same_payment"; input.value = answer;
+        form.append(input);
+      }
+      answered.add(form);
+      try { form.requestSubmit(submitter); } finally { answered.delete(form); }
+    };
+    fetch(`/transactions/same-payment?${new URLSearchParams({ account, amount, date: day, way })}`, { headers: { "Accept": "application/json" } })
+      .then((response) => (response.ok ? response.json() : {})).catch(() => ({})).then((payment) => {
+        if (!payment.id) { send(""); return; }
+        window.askChoice({
+          title: t("Is this the same payment?"),
+          message: [payment.name, payment.amount, payment.day, payment.account].filter(Boolean).join(" · "),
+          choices: [{ label: t("No, another one"), value: `other:${payment.id}` },
+            { label: t("Yes, the same"), value: `same:${payment.id}`, primary: true }],
+        }).then(send);
+      });
+  }, true);
+})();
 
 // Date quick buttons (Today / Yesterday) — always yyyy-mm-dd.
 document.addEventListener("click", (e) => {

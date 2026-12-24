@@ -10,6 +10,7 @@ from datetime import date
 from lightning.accounts.domain import AccountType
 from lightning.core.errors import NotFoundError, ValidationError
 from lightning.core.refs import DocType
+from .domain import TxnStatus
 from .tags import tags_in
 
 
@@ -51,6 +52,29 @@ class MergeService:
             self.tx.void(drop_id, f"Merged into {keep.ref}")
             self.tx.audit.record("transaction", keep_id, "merge", f"Merged duplicate {drop.ref} into {keep.ref}")
         return self.tx.get(keep_id)
+
+    def can_be_taken_over(self, payment) -> bool:
+        """Whether an investment may stand in for this payment: nothing but bank lines tied to it, in open history."""
+        try:
+            self._check_dependencies(None, payment.id, INVESTMENT_DEPENDENCIES)
+        except ValidationError:
+            return False
+        return not payment.is_void and len(self._cash_moves(payment)) == 1 and not self._is_reconciled(payment.id)
+
+    def record_instead(self, payment_id: int, post):
+        """Record an investment in place of the payment already in the ledger for it; ``post`` records it.
+
+        The payment steps aside first: its money has already left the account, so the purchase would otherwise be
+        refused for cash the account no longer has. It is back before the merge, which checks the pair and voids it.
+        """
+        payment = self.tx.get(payment_id)
+        if payment is None or payment.is_void:
+            raise ValidationError("These entries changed. Check them again before merging.")
+        with self.db.transaction():
+            self.tx.repo.set_status(payment.id, TxnStatus.VOID)
+            investment = post()
+            self.tx.repo.set_status(payment.id, payment.status)
+            return self.merge(investment.id, payment.id, self.preview(investment.id, payment.id).fingerprint)
 
     def moves_an_investment(self, txn) -> bool:
         """A purchase or sale of an investment, or a transfer to or from a broker's cash."""

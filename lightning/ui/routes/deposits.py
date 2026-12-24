@@ -10,6 +10,7 @@ from lightning.core.dates import fmt_date, today
 from lightning.core.errors import LightningError, NotFoundError, ValidationError
 from lightning.core.money import fmt, quantize
 from lightning.core.plural import counted
+from lightning.transactions.duplicates import record_answered
 
 from ..web import container, redirect, render, settled_save
 
@@ -106,6 +107,7 @@ async def purchase(request: Request, account_id: int):
     c = container(request)
     submission = None if getattr(c, "is_journal", False) else str(form.get("submission", ""))
     payload = values | {"account": account_id}
+    certificate = None
     try:
         with settled_save(request, c):
             earlier = c.transactions.submitted(submission, payload)  # a resent form returns its first purchase
@@ -118,9 +120,13 @@ async def purchase(request: Request, account_id: int):
             if values["already_owned"]:  # NF-12I: bought before tracking began, no money moves
                 certificate, txn = c.deposits.record_owned(account_id, *terms, term_years=values["term_years"])
             else:
-                certificate, txn = c.deposits.purchase(account_id, *terms,
-                                                       _int(values["funding_account_id"], "funding_account_id"),
-                                                       term_years=values["term_years"])
+                def bought():
+                    nonlocal certificate
+                    certificate, txn = c.deposits.purchase(account_id, *terms,
+                                                           _int(values["funding_account_id"], "funding_account_id"),
+                                                           term_years=values["term_years"])
+                    return txn
+                txn = record_answered(c, form.get("same_payment"), bought)
             c.transactions.remember_submission(submission, payload, txn.id)
     except (LightningError, ValueError) as exc:
         message = exc.message if isinstance(exc, LightningError) else "Choose the funding and payout accounts."
@@ -168,9 +174,9 @@ async def redeem(request: Request, account_id: int, certificate_id: int):
         if cert.terms.account_id != account_id:
             raise NotFoundError("Certificate not found in this portfolio.")
         with settled_save(request, container(request)):
-            txn = c.deposits.redeem(certificate_id, str(form.get("date", "")),
-                                    str(form.get("proceeds", "")),
-                                    _int(str(form.get("destination_account_id", ""))))
+            txn = record_answered(c, form.get("same_payment"), lambda: c.deposits.redeem(
+                certificate_id, str(form.get("date", "")), str(form.get("proceeds", "")),
+                _int(str(form.get("destination_account_id", "")))))
     except (LightningError, ValueError) as exc:
         message = exc.message if isinstance(exc, LightningError) else "Choose a valid destination account."
         return _page(request, account_id, error=message, status_code=400)

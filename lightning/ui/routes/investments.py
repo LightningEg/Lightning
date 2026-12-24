@@ -33,6 +33,7 @@ from lightning.core.figures import label
 from lightning.core.plural import counted
 from lightning.investments.service import PRICE_REFERENCE_CODES
 from lightning.market.packs import chosen, read_zip
+from lightning.transactions.duplicates import record_answered
 from lightning.market.update import DEFAULT_URL, update_packs
 from lightning.workflows import live_prices, investment_prices
 from lightning.workflows.market_prices import (fill_followed, followed_packs, forget, held_packs, local_folder,
@@ -731,7 +732,7 @@ async def create_trade(request: Request):
         with settled_save(request, c):
             txn = c.transactions.submitted(submission, payload)  # a resent form returns its first save (2AD)
             if txn is None:
-                txn = _save(request, kind, values)
+                txn = record_answered(c, form.get("same_payment"), lambda: _save(request, kind, values))
                 c.transactions.remember_submission(submission, payload, txn.id)
     except LightningError as exc:
         return _form(request, kind, values, error=exc, status=400)

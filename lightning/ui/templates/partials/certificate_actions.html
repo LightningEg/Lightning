@@ -11,7 +11,7 @@
             <button class="btn">{{ 'Save terms'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
           </form>
           {% if not cert.redeemed and cert.units == 1 and today_iso >= t.lockup_end_date %}
-          <form method="post" action="/deposits/{{ account.id }}/certificates/{{ cert.id }}/redeem" class="stack" style="margin-top:16px">
+          <form method="post" action="/deposits/{{ account.id }}/certificates/{{ cert.id }}/redeem" class="stack" data-same-payment="destination_account_id proceeds date" data-same-way="sell" style="margin-top:16px">
             <h3>{{ 'Record actual redemption'|tr(locale) }} <button type="button" class="info-tip" data-tip="{{ 'Use the date and amount shown by the bank. Lightning records the actual proceeds; it never creates an interest transaction.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button></h3>
             <label>{{ 'Date'|tr(locale) }}<input name="date" type="text" value="{{ today_iso }}" placeholder="yyyy-mm-dd" data-smart-date required></label>
             <label>Principal proceeds after any early withdrawal fee ({{ account.currency }})<input name="proceeds" inputmode="decimal" value="{{ '%.2f'|format(outlooks[t.id].expected) if redeem_id == t.id and today_iso >= t.maturity_date and outlooks[t.id].expected else '' }}" required></label>

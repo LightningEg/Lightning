@@ -13,7 +13,9 @@ from __future__ import annotations
 import json
 from datetime import date, datetime, timedelta
 
+from lightning.core.dates import parse_date
 from lightning.core.errors import LightningError
+from lightning.core.money import to_decimal, to_e6
 
 WINDOW_DAYS = 3          # a bank posts a card payment a day or two after it was typed in by hand
 KEPT = "duplicates_kept"
@@ -117,4 +119,52 @@ def keep_both(c, keep_id: int, drop_id: int, on: date) -> None:
     if (keep_id, drop_id) not in possible_duplicates(c, on - timedelta(days=90), on, limit=1000):  # not money
         raise ValidationError("These two are no longer offered as possible duplicates.")
     with c.db.transaction(undo_label="Keep both"):
-        c.settings.set(KEPT, json.dumps(sorted(_kept(c) | {pair_key(keep_id, drop_id)})))
+        _remember_kept(c, keep_id, drop_id)
+
+
+def _remember_kept(c, a: int, b: int) -> None:
+    c.settings.set(KEPT, json.dumps(sorted(_kept(c) | {pair_key(a, b)})))
+
+
+WAYS = {"buy": ("OUT", -1), "sell": ("IN", 1)}
+
+
+def payment_like(c, way: str, account_id: int, amount, day):
+    """The payment an investment about to be saved may already be in the ledger as, or None: the same amount, out of
+    (``buy``) or into (``sell``) the same account, at most ``WINDOW_DAYS`` apart. The nearest day wins, then the newest."""
+    from .merge import MergeService
+    if way not in WAYS:
+        return None
+    kind, sign = WAYS[way]
+    on, money = parse_date(day), to_decimal(amount)
+    rows = c.db.all(
+        "SELECT t.id, t.date FROM transactions t JOIN ledger_entries le ON le.transaction_id=t.id "
+        "JOIN financial_assets fa ON fa.id=le.asset_id AND fa.is_cash=1 "
+        "WHERE t.status<>'VOID' AND t.type=? AND t.date BETWEEN ? AND ? AND le.account_id=? AND le.owner_id IS NULL "
+        "GROUP BY t.id HAVING SUM(le.quantity_e6)=? ORDER BY t.id DESC",
+        (kind, (on - timedelta(days=WINDOW_DAYS)).isoformat(), (on + timedelta(days=WINDOW_DAYS)).isoformat(),
+         account_id, sign * to_e6(money)))
+    merge = MergeService(c.transactions)
+    for row in sorted(rows, key=lambda r: abs((date.fromisoformat(r["date"]) - on).days)):
+        payment = c.transactions.get(int(row["id"]))
+        if merge.can_be_taken_over(payment):
+            return payment
+    return None
+
+
+def record_answered(c, answer: str, post):
+    """Save an investment with the answer to "Is this the same payment?": ``same:<id>`` records it in place of that
+    payment, ``other:<id>`` beside it and To do doesn't ask again; anything else just saves. ``post`` records it."""
+    said, _, number = str(answer or "").partition(":")
+    payment_id = int(number) if number.isdigit() and len(number) < 19 else None  # not money: an id
+    if payment_id is None or said not in ("same", "other"):
+        return post()
+    if said == "same" and not getattr(c, "is_journal", False):
+        return c.transactions.record_instead(payment_id, post)
+    # A synchronized profile sends commands one by one, so the investment comes first; a device that waits for the
+    # home stops there and To do offers the pair.
+    txn = post()
+    if said == "same":
+        return c.transactions.merge(txn.id, payment_id, c.transactions.merge_preview(txn.id, payment_id).fingerprint)
+    _remember_kept(c, txn.id, payment_id)
+    return txn

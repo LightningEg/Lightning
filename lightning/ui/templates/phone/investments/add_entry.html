@@ -12,7 +12,7 @@
 {% set told = {} %}{% for key, a in actions.items() %}{% set _ = told.update({key: {'label': a.label|tr(locale), 'icon': drawn(a.icon), 'figure': a.figure, 'tile': a.tile, 'cash': a.cash, 'unit': {'split': 'units now'|tr(locale), 'move': 'units'|tr(locale)}.get(key, '')}}) %}{% endfor %}
 <section class="app-popup-content phone-entry is-new add-sheet rv-b" data-add-sheet="invest" data-kind="invest">
   <h2 data-popup-title class="sr-only">{{ 'Invest'|tr(locale) }}</h2>
-  <form method="post" action="/add/invest" class="phone-form add-form" data-phone-toast>
+  <form method="post" action="/add/invest" class="phone-form add-form" data-phone-toast data-same-payment="cash_account_id amount date" data-same-way-field="happened">
     <input type="hidden" name="return_to" value="{{ return_to }}">
     <input type="hidden" name="submission" value="{{ values.submission or new_submission() }}">
     <input type="hidden" name="holding" value="{{ values.holding }}">

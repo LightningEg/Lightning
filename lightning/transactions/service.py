@@ -67,6 +67,11 @@ class TransactionService:
         from .merge import MergeService
         return MergeService(self).merge(keep_id, drop_id, fingerprint)
 
+    def record_instead(self, payment_id: int, post):
+        """Record an investment in place of a payment already in the ledger; ``post`` records it (BT-12BE)."""
+        from .merge import MergeService
+        return MergeService(self).record_instead(payment_id, post)
+
     # ======================================================================
     # Recording
     # ======================================================================

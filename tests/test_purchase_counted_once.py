@@ -1,15 +1,16 @@
 """BT-12BE: a payment recorded from the bank's message, then the investment it bought, is one payment. The pair is
 offered in To do, and answering it leaves the same net worth as the investment recorded alone."""
 from datetime import timedelta
-from decimal import Decimal
 
 import pytest
+from fastapi.testclient import TestClient
 
 from lightning.bootstrap import build
 from lightning.core.dates import fmt_date, today
 from lightning.core.errors import ValidationError
 from lightning.demo import build_demo
 from lightning.transactions.duplicates import keep_both, possible_duplicates
+from lightning.ui.web import create_app
 
 SPENDING = "EXP.PERSONAL.SHOPPING"
 
@@ -121,3 +122,92 @@ def test_a_payment_a_bill_or_goal_uses_is_not_taken_over(home):
     assert _pairs(c) == []
     with pytest.raises(ValidationError, match="Unlink them first"):
         c.transactions.merge_preview(bought.id, paid.id)
+
+
+# -- The question on Save ------------------------------------------------------------------------------------------
+def _app(c):
+    return TestClient(create_app(c))
+
+
+def _asked(app, **values):
+    return app.get("/transactions/same-payment", params=values).json()
+
+
+def _add_gold(app, ids, amount, answer=None):
+    form = {"kind": "Bar", "name": "5g bar", "weight": "5", "karat": "24", "pieces": "1", "total": amount, "workmanship": "0",
+            "date": fmt_date(today()), "paid_from": str(ids["CIB Payroll"]), "notes": ""}
+    return app.post("/investments/gold/new", data=form | ({"same_payment": answer} if answer else {}), follow_redirects=False)
+
+
+def _balance(c, account_id):
+    return c.reporting.account_balance(account_id, today())
+
+
+def test_save_asks_about_the_payment_of_the_same_amount_from_the_same_account(home):
+    c, ids = home
+    cib, app = ids["CIB Payroll"], _app(c)
+    ask = {"way": "buy", "account": cib, "amount": "20,000", "date": fmt_date(today())}
+    assert _asked(app, **ask) == {}
+    paid = _paid(c, cib, "20,000")
+    found = _asked(app, **ask)
+    assert found["id"] == paid.id and found["name"] == "BTC Gold" and found["account"] == "CIB Payroll"
+    assert found["amount"].startswith("20,000") and found["day"]
+    for other in ({"amount": "20,001"}, {"account": ids["Cash wallet"]}, {"way": "sell"}, {"way": "holding"}, {"owner": "Mona"},
+                  {"date": fmt_date(today() - timedelta(days=4))}, {"amount": ""}, {"account": "owned"}, {"date": "soon"}):
+        assert _asked(app, **ask | other) == {}, other
+    assert _asked(app, **ask | {"date": fmt_date(today() - timedelta(days=3))})["id"] == paid.id
+
+
+def test_yes_records_the_gold_in_place_of_the_payment_even_when_the_account_no_longer_has_the_cash(home):
+    c, ids = home
+    cib, app = ids["CIB Payroll"], _app(c)
+    everything = _balance(c, cib)
+    amount = str(everything - 100)
+    paid = _paid(c, cib, amount)
+    assert _balance(c, cib) == 100
+    assert _add_gold(app, ids, amount).status_code == 400          # counted twice, it would not even be affordable
+    assert _add_gold(app, ids, amount, f"same:{paid.id}").status_code == 303
+    assert _balance(c, cib) == 100 and c.transactions.get(paid.id).is_void
+    assert _pairs(c) == []
+
+
+def test_no_keeps_both_and_to_do_does_not_ask_again(home):
+    c, ids = home
+    cib, app = ids["CIB Payroll"], _app(c)
+    before = _balance(c, cib)
+    paid = _paid(c, cib, "20,000")
+    assert _add_gold(app, ids, "20,000", f"other:{paid.id}").status_code == 303
+    assert _balance(c, cib) == before - 40000 and not c.transactions.get(paid.id).is_void
+    assert _pairs(c) == []
+
+
+def test_a_refused_save_leaves_the_payment_as_it_was(home):
+    c, ids = home
+    paid = _paid(c, ids["CIB Payroll"], "20,000")
+    assert _add_gold(_app(c), ids, "19,000", f"same:{paid.id}").status_code == 400   # not the same money after all
+    assert not c.transactions.get(paid.id).is_void
+    assert _add_gold(_app(c), ids, "abc", f"same:{paid.id}").status_code == 400
+    assert not c.transactions.get(paid.id).is_void
+
+
+def test_certificate_forms_answer_too(home):
+    c, ids = home
+    cib, app = ids["CIB Payroll"], _app(c)
+    paid = _paid(c, cib, "20,000", "NBE")
+    before = _balance(c, cib)
+    form = {"name": "Three-year", "start_date": fmt_date(today()), "maturity_date": "2029-12-24", "principal": "20,000",
+            "annual_rate": "18.75", "interest_method": "SIMPLE", "payout_frequency": "MONTHLY", "compounding_frequency": "MONTHLY",
+            "destination_account_id": str(cib), "funding_account_id": str(cib), "same_payment": f"same:{paid.id}"}
+    assert app.post(f"/deposits/{ids['NBE CDs']}/purchase", data=form, follow_redirects=False).status_code == 303
+    assert _balance(c, cib) == before and c.transactions.get(paid.id).is_void
+
+
+def test_every_form_that_can_repeat_a_payment_asks(home):
+    c, ids = home
+    app = _app(c)
+    gold = c.physical_items.create(ids["Gold at home"], "Bar 5 g", "Bar", "5", 24, c.assets.get_asset_by_code("REF:GLD-24K").id)
+    assert gold
+    for path in ("/investments/gold/new", f"/accounts/{ids['Gold at home']}", f"/deposits/{ids['NBE CDs']}?add=1",
+                 "/investments/new?kind=buy", "/investments/new?kind=sell"):
+        assert "data-same-payment=" in app.get(path).text, path
+    assert "data-same-payment=" not in app.get("/investments/new?kind=dividend").text
