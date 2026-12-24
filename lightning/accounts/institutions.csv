@@ -1,47 +1,47 @@
 code,name,short_name,arabic_name,kind,website,logo,markets,home_currency,aliases
-nbe,National Bank of Egypt,NBE,البنك الأهلي المصري,bank,nbe.com.eg,nbe.png,,,
-banque-misr,Banque Misr,Banque Misr,بنك مصر,bank,banquemisr.com,banque-misr.png,,,
-banque-du-caire,Banque du Caire,BdC,بنك القاهرة,bank,bdc.com.eg,banque-du-caire.png,,,
-abe,Agricultural Bank of Egypt,ABE,البنك الزراعي المصري,bank,abe.com.eg,abe.png,,,
-alexbank,Bank of Alexandria,AlexBank,بنك الإسكندرية,bank,alexbank.com,alexbank.png,,,
+nbe,National Bank of Egypt,NBE,البنك الأهلي المصري,bank,nbe.com.eg,nbe.png,,,البنك الأهلي|NBE Egypt
+banque-misr,Banque Misr,Banque Misr,بنك مصر,bank,banquemisr.com,banque-misr.png,,,Bank Misr|Misr Bank|Banque Masr
+banque-du-caire,Banque du Caire,BdC,بنك القاهرة,bank,bdc.com.eg,banque-du-caire.png,,,Bank of Cairo
+abe,Agricultural Bank of Egypt,ABE,البنك الزراعي المصري,bank,abe.com.eg,abe.png,,,البنك الزراعي|Agri Bank|Agricultural Bank
+alexbank,Bank of Alexandria,AlexBank,بنك الإسكندرية,bank,alexbank.com,alexbank.png,,,Alex Bank
 cib,Commercial International Bank,CIB,البنك التجاري الدولي,bank,cibeg.com,cib.png,,,
-qnb,QNB Egypt,QNB,بنك قطر الوطني مصر,bank,qnb.com,qnb.png,,,
-hsbc,HSBC Egypt,HSBC,إتش إس بي سي مصر,bank,hsbc.com.eg,hsbc.png,,,
-credit-agricole,Crédit Agricole Egypt,Crédit Agricole,كريدي أجريكول مصر,bank,ca-egypt.com,credit-agricole.png,,,
-enbd,Emirates NBD Egypt,Emirates NBD,الإمارات دبي الوطني مصر,bank,emiratesnbd.com.eg,enbd.png,,,
-bank-abc,Bank ABC Egypt,Bank ABC,بنك ABC مصر,bank,bank-abc.com,bank-abc.png,,,
+qnb,QNB Egypt,QNB,بنك قطر الوطني مصر,bank,qnb.com,qnb.png,,,QNB Alahli|QNB الأهلي|بنك قطر الوطني
+hsbc,HSBC Egypt,HSBC,إتش إس بي سي مصر,bank,hsbc.com.eg,hsbc.png,,,اتش اس بي سي|إتش إس بي سي
+credit-agricole,Crédit Agricole Egypt,Crédit Agricole,كريدي أجريكول مصر,bank,ca-egypt.com,credit-agricole.png,,,كريدي اجريكول|كريدي أجريكول
+enbd,Emirates NBD Egypt,Emirates NBD,الإمارات دبي الوطني مصر,bank,emiratesnbd.com.eg,enbd.png,,,بنك الإمارات دبي الوطني
+bank-abc,Bank ABC Egypt,Bank ABC,بنك ABC مصر,bank,bank-abc.com,bank-abc.png,,,ABC|بنك ABC
 attijariwafa,Attijariwafa Bank Egypt,Attijariwafa,التجاري وفا بنك مصر,bank,attijariwafabank.com.eg,attijariwafa.png,,,
-faisal,Faisal Islamic Bank of Egypt,Faisal Bank,بنك فيصل الإسلامي المصري,bank,faisalbank.com.eg,faisal.png,,,
-adib,ADIB Egypt,ADIB,مصرف أبوظبي الإسلامي مصر,bank,adib.eg,adib.png,,,
+faisal,Faisal Islamic Bank of Egypt,Faisal Bank,بنك فيصل الإسلامي المصري,bank,faisalbank.com.eg,faisal.png,,,بنك فيصل|Faisal Islamic Bank|بنك فيصل الإسلامي
+adib,ADIB Egypt,ADIB,مصرف أبوظبي الإسلامي مصر,bank,adib.eg,adib.png,,,أبوظبي الإسلامي|مصرف أبوظبي الإسلامي
 adcb,ADCB Egypt,ADCB,بنك أبوظبي التجاري مصر,bank,adcb.com,adcb.png,,,
-fab-misr,First Abu Dhabi Bank Misr,FAB Misr,بنك أبوظبي الأول مصر,bank,bankfab.com,fab-misr.png,,,
+fab-misr,First Abu Dhabi Bank Misr,FAB Misr,بنك أبوظبي الأول مصر,bank,bankfab.com,fab-misr.png,,,FAB|First Abu Dhabi Bank|بنك أبوظبي الأول
 mashreq,Mashreq Bank Egypt,Mashreq,بنك المشرق مصر,bank,mashreq.com,mashreq.png,,,
-nbk,National Bank of Kuwait Egypt,NBK,بنك الكويت الوطني مصر,bank,nbk.com,nbk.png,,,
-abk,Al Ahli Bank of Kuwait Egypt,ABK,البنك الأهلي الكويتي مصر,bank,e-ahli.com,abk.png,,,
-kfh,Kuwait Finance House Egypt,KFH,بيت التمويل الكويتي مصر,bank,kfh.com,kfh.png,,,
-al-baraka,Al Baraka Bank Egypt,Al Baraka,بنك البركة مصر,bank,albaraka.com.eg,al-baraka.png,,,
-saib,SAIB Bank,SAIB,ساب بنك,bank,saib.com.eg,saib.png,,,
+nbk,National Bank of Kuwait Egypt,NBK,بنك الكويت الوطني مصر,bank,nbk.com,nbk.png,,,National Bank of Kuwait|بنك الكويت الوطني
+abk,Al Ahli Bank of Kuwait Egypt,ABK,البنك الأهلي الكويتي مصر,bank,e-ahli.com,abk.png,,,Al Ahli Bank of Kuwait|البنك الأهلي الكويتي
+kfh,Kuwait Finance House Egypt,KFH,بيت التمويل الكويتي مصر,bank,kfh.com,kfh.png,,,Kuwait Finance House
+al-baraka,Al Baraka Bank Egypt,Al Baraka,بنك البركة مصر,bank,albaraka.com.eg,al-baraka.png,,,Albaraka|بنك البركة
+saib,SAIB Bank,SAIB,ساب بنك,bank,saib.com.eg,saib.png,,,ساب|SAIB Bank
 suez-canal,Suez Canal Bank,Suez Canal Bank,بنك قناة السويس,bank,scbank.com.eg,suez-canal.png,,,
 egb,Egyptian Gulf Bank,EG Bank,المصرف المصري الخليجي,bank,egbank.com.eg,egb.png,,,
-edbe,Export Development Bank of Egypt,EDBE,البنك المصري لتنمية الصادرات,bank,edbebank.com,edbe.png,,,
-arab-international,Arab International Bank,AIB,المصرف العربي الدولي,bank,aib.com.eg,arab-international.png,,,
+edbe,Export Development Bank of Egypt,EDBE,البنك المصري لتنمية الصادرات,bank,edbebank.com,edbe.png,,,Egyptian Development Bank
+arab-international,Arab International Bank,AIB,المصرف العربي الدولي,bank,aib.com.eg,arab-international.png,,,البنك العربي الدولي
 aaib,Arab African International Bank,AAIB,البنك العربي الأفريقي الدولي,bank,aaib.com,aaib.png,,,
-arab-bank,Arab Bank Egypt,Arab Bank,البنك العربي مصر,bank,arabbank.com,arab-bank.png,,,
+arab-bank,Arab Bank Egypt,Arab Bank,البنك العربي مصر,bank,arabbank.com,arab-bank.png,,,البنك العربي
 hdb,Housing and Development Bank,HDB,بنك التعمير والإسكان,bank,hdb-egy.com,hdb.png,,,
 ealb,Egyptian Arab Land Bank,EALB,البنك العقاري المصري العربي,bank,ealb.com.eg,ealb.png,,,
 idb,Industrial Development Bank,IDB,بنك التنمية الصناعية,bank,idb.gov.eg,idb.png,,,
-midbank,MIDBank,MIDBank,ميد بنك,bank,midbank.com.eg,midbank.png,,,
+midbank,MIDBank,MIDBank,ميد بنك,bank,midbank.com.eg,midbank.png,,,Mid Bank|ميد بنك
 nasser,Nasser Social Bank,Nasser Bank,بنك ناصر الاجتماعي,bank,nasserbank.gov.eg,,,,
-citibank,Citibank Egypt,Citibank,سيتي بنك مصر,bank,citibank.com,citibank.png,,,
-bank-nxt,Bank NXT,Bank NXT,بنك نكست,bank,banknxt.com.eg,bank-nxt.png,,,aiBANK|بنك الاستثمار العربي
-thndr,THNDR,THNDR,ثندر,broker,thndr.app,thndr.png,egx eg-funds,EGP,
-efg-hermes,EFG Hermes,EFG Hermes,إي إف جي هيرمس,broker,efghermes.com,efg-hermes.png,egx eg-funds gcc,EGP,
-azimut,Azimut Egypt,Azimut,أزيموت مصر,broker,azimut.eg,azimut.png,egx eg-funds,EGP,
+citibank,Citibank Egypt,Citibank,سيتي بنك مصر,bank,citibank.com,citibank.png,,,Citi|سيتي بنك
+bank-nxt,Bank NXT,Bank NXT,بنك نكست,bank,banknxt.com.eg,bank-nxt.png,,,aiBANK|بنك الاستثمار العربي|بنك NXT
+thndr,THNDR,THNDR,ثندر,broker,thndr.app,thndr.png,egx eg-funds,EGP,ثاندر
+efg-hermes,EFG Hermes,EFG Hermes,إي إف جي هيرمس,broker,efghermes.com,efg-hermes.png,egx eg-funds gcc,EGP,EFG|إي إف جي هيرميس
+azimut,Azimut Egypt,Azimut,أزيموت مصر,broker,azimut.eg,azimut.png,egx eg-funds,EGP,أزيموت
 ci-capital,CI Capital,CI Capital,سي آي كابيتال,broker,cicapital.com,ci-capital.png,egx eg-funds,EGP,
 mubasher-trade,Mubasher Trade,Mubasher,مباشر تريد,broker,mubashertrade.com,mubasher-trade.png,egx eg-funds,EGP,
-beltone,Beltone Financial,Beltone,بلتون المالية,broker,beltonefinancial.com,beltone.png,egx eg-funds,EGP,
-naeem,Naeem Brokerage,Naeem,نعيم للوساطة,broker,naeemholding.com,naeem.png,egx eg-funds,EGP,
-hc-securities,HC Securities & Investment,HC Securities,إتش سي للأوراق المالية والاستثمار,broker,hc-si.com,hc-securities.png,egx eg-funds,EGP,
+beltone,Beltone Financial,Beltone,بلتون المالية,broker,beltonefinancial.com,beltone.png,egx eg-funds,EGP,بلتون
+naeem,Naeem Brokerage,Naeem,نعيم للوساطة,broker,naeemholding.com,naeem.png,egx eg-funds,EGP,نعيم
+hc-securities,HC Securities & Investment,HC Securities,إتش سي للأوراق المالية والاستثمار,broker,hc-si.com,hc-securities.png,egx eg-funds,EGP,HC|HC Securities
 pharos,Pharos Holding,Pharos,فاروس القابضة,broker,pharosholding.com,,egx eg-funds,EGP,
 arqaam-capital,Arqaam Capital,Arqaam,أرقام كابيتال,broker,arqaamcapital.com,,egx eg-funds,EGP,
 prime-securities,Prime Securities,Prime,برايم للأوراق المالية,broker,primegroup.org,,egx eg-funds,EGP,
@@ -51,75 +51,75 @@ saxo,Saxo Bank,Saxo,ساكسو بنك,broker,home.saxo,saxo.png,us europe,USD,
 swissquote,Swissquote,Swissquote,سويس كوت,broker,swissquote.com,swissquote.png,us europe,USD,
 al-rajhi-capital,Al Rajhi Capital,Al Rajhi Capital,الراجحي المالية,broker,alrajhi-capital.com,al-rajhi-capital.png,gcc,SAR,
 snb-capital,SNB Capital,SNB Capital,الأهلي المالية,broker,,snb-capital.png,gcc,SAR,
-derayah,Derayah Financial,Derayah,دراية المالية,broker,derayah.com,derayah.png,gcc us,SAR,
+derayah,Derayah Financial,Derayah,دراية المالية,broker,derayah.com,derayah.png,gcc us,SAR,دراية
 sahm-capital,Sahm Capital,Sahm,سهم كابيتال,broker,,,gcc us,SAR,
 emirates-nbd-securities,Emirates NBD Securities,ENBD Securities,الإمارات دبي الوطني للأوراق المالية,broker,,,gcc,AED,
-charles-schwab-intl,Charles Schwab International,Schwab International,تشارلز شواب الدولية,broker,,charles-schwab-intl.png,us,USD,
-trading-212,Trading 212,Trading 212,تريدينج 212,broker,trading212.com,trading-212.png,us europe,USD,
+charles-schwab-intl,Charles Schwab International,Schwab International,تشارلز شواب الدولية,broker,,charles-schwab-intl.png,us,USD,Charles Schwab|Schwab
+trading-212,Trading 212,Trading 212,تريدينج 212,broker,trading212.com,trading-212.png,us europe,USD,Trading212
 vodafone-cash,Vodafone Cash,Vodafone Cash,فودافون كاش,wallet,vodafone.com.eg,vodafone-cash.png,,,
-orange-cash,Orange Cash,Orange Cash,أورنج كاش,wallet,orange.eg,orange-cash.png,,,
-etisalat-cash,e& Cash,e& Cash,اتصالات كاش,wallet,etisalat.eg,etisalat-cash.png,,,
-telda,Telda,Telda,تلدا,wallet,telda.app,telda.png,,,
-we-pay,WE Pay,WE Pay,وي باي,wallet,te.eg,we-pay.png,,,
+orange-cash,Orange Cash,Orange Cash,أورنج كاش,wallet,orange.eg,orange-cash.png,,,اورانج كاش|أورانج كاش
+etisalat-cash,e& Cash,e& Cash,اتصالات كاش,wallet,etisalat.eg,etisalat-cash.png,,,Etisalat Cash|e& money|Etisalat money|اتصالات موني
+telda,Telda,Telda,تلدا,wallet,telda.app,telda.png,,,تيلدا
+we-pay,WE Pay,WE Pay,وي باي,wallet,te.eg,we-pay.png,,,WePay
 valu,valU,valU,فاليو,fintech,valu.com.eg,valu.png,,,
 fawry,Fawry,Fawry,فوري,fintech,fawry.com,fawry.png,,,
 money-fellows,MoneyFellows,MoneyFellows,موني فيلوز,fintech,moneyfellows.com,money-fellows.png,,,
-halan,Halan,Halan,حالا,fintech,halan.com,halan.png,,,
+halan,Halan,Halan,حالا,fintech,halan.com,halan.png,,,حالان
 khazna,Khazna,Khazna,خزنة,fintech,khazna.app,khazna.png,,,
-instapay,InstaPay,InstaPay,إنستاباي,fintech,instapay.eg,instapay.png,,,
-egypt-post,Egypt Post,Egypt Post,البريد المصري,bank,egyptpost.gov.eg,egypt-post.png,,,
-standard-chartered,Standard Chartered Egypt,Standard Chartered,ستاندرد تشارترد مصر,bank,sc.com/eg,standard-chartered.png,,,
-united-bank,The United Bank,United Bank,المصرف المتحد,bank,theubeg.com,united-bank.png,,,
-onebank,onebank,onebank,وان بنك,bank,onebank.eg,onebank.png,,,
+instapay,InstaPay,InstaPay,إنستاباي,fintech,instapay.eg,instapay.png,,,انستاباي
+egypt-post,Egypt Post,Egypt Post,البريد المصري,bank,egyptpost.gov.eg,egypt-post.png,,,بريد مصر|Egyptian Post
+standard-chartered,Standard Chartered Egypt,Standard Chartered,ستاندرد تشارترد مصر,bank,sc.com/eg,standard-chartered.png,,,ستاندرد تشارترد
+united-bank,The United Bank,United Bank,المصرف المتحد,bank,theubeg.com,united-bank.png,,,البنك المتحد|United Bank
+onebank,onebank,onebank,وان بنك,bank,onebank.eg,onebank.png,,,ون بنك
 carrefour,Carrefour,Carrefour,كارفور,supermarket,,carrefour.png,,,
-fathalla-market,Fathalla Market,Fathalla Market,فتح الله ماركت,supermarket,,fathalla-market.png,,,
+fathalla-market,Fathalla Market,Fathalla Market,فتح الله ماركت,supermarket,,fathalla-market.png,,,فتح الله
 kazyon,Kazyon,Kazyon,كازيون,supermarket,,kazyon.png,,,
 hyper-one,Hyper One,Hyper One,هايبر وان,supermarket,,hyper-one.png,,,
-seoudi,Seoudi,Seoudi,سعودي,supermarket,,seoudi.png,,,
+seoudi,Seoudi,Seoudi,سعودي,supermarket,,seoudi.png,,,سعودي ماركت
 spinneys,Spinneys,Spinneys,سبينيس,supermarket,,spinneys.png,,,
 metro-markets,Metro Markets,Metro Markets,مترو ماركت,supermarket,,,,,
 kheir-zaman,Kheir Zaman,Kheir Zaman,خير زمان,supermarket,,,,,
 bim,BIM,BIM,بيم,supermarket,,bim.png,,,
 awlad-ragab,Awlad Ragab,Awlad Ragab,أولاد رجب,supermarket,,,,,
 gourmet-egypt,Gourmet Egypt,Gourmet Egypt,جورميه مصر,supermarket,,,,,
-amazon-eg,Amazon Egypt,Amazon Egypt,أمازون مصر,brand,,amazon.png,,,
+amazon-eg,Amazon Egypt,Amazon Egypt,أمازون مصر,brand,,amazon.png,,,Amazon|أمازون|امازون
 noon,noon,noon,نون,brand,,noon.png,,,
 jumia,Jumia,Jumia,جوميا,brand,,jumia.png,,,
-talabat,Talabat,Talabat,طلبات,brand,,talabat.svg,,,
+talabat,Talabat,Talabat,طلبات,brand,,talabat.png,,,Talabat Egypt
 breadfast,Breadfast,Breadfast,بريدفاست,brand,,breadfast.png,,,
-mcdonalds,McDonald's,McDonald's,ماكدونالدز,brand,,mcdonalds.svg,,,
-kfc,KFC,KFC,كنتاكي,brand,,kfc.svg,,,
+mcdonalds,McDonald's,McDonald's,ماكدونالدز,brand,,mcdonalds.png,,,
+kfc,KFC,KFC,كنتاكي,brand,,kfc.png,,,Kentucky Fried Chicken
 starbucks,Starbucks,Starbucks,ستاربكس,brand,,starbucks.png,,,
 pizza-hut,Pizza Hut,Pizza Hut,بيتزا هت,brand,,pizza-hut.png,,,
 netflix,Netflix,Netflix,نتفليكس,brand,,netflix.png,,,
 spotify,Spotify,Spotify,سبوتيفاي,brand,,spotify.png,,,
 uber,Uber,Uber,أوبر,brand,,uber.png,,,
-ikea,IKEA,IKEA,إيكيا,brand,,ikea.png,,,
+ikea,IKEA,IKEA,إيكيا,brand,,ikea.png,,,ايكيا
 nike,Nike,Nike,نايكي,brand,,nike.png,,,
-adidas,adidas,adidas,أديداس,brand,,adidas.png,,,
+adidas,adidas,adidas,أديداس,brand,,adidas.png,,,اديداس
 zara,Zara,Zara,زارا,brand,,zara.png,,,
-visa,Visa,Visa,,card,,visa.png,,,
-google-pay,Google Pay,Google Pay,,card,,google-pay.png,,,
-american-express,American Express,American Express,,card,,american-express.png,,,
-wise,Wise,Wise,,card,,wise.png,,,
-mobil,Mobil,Mobil,,fuel,,mobil.png,,,
-totalenergies,TotalEnergies,TotalEnergies,,fuel,,totalenergies.png,,,
-playstation,PlayStation,PlayStation,,subscription,,playstation.png,,,
+visa,Visa,Visa,,card,,visa.png,,,فيزا
+google-pay,Google Pay,Google Pay,,card,,google-pay.png,,,GPay
+american-express,American Express,American Express,,card,,american-express.png,,,Amex|AMEX|أمريكان إكسبريس|امريكان اكسبريس
+wise,Wise,Wise,,card,,wise.png,,,TransferWise
+mobil,Mobil,Mobil,,fuel,,mobil.png,,,موبيل
+totalenergies,TotalEnergies,TotalEnergies,,fuel,,totalenergies.png,,,Total|توتال
+playstation,PlayStation,PlayStation,,subscription,,playstation.png,,,PS Store
 seif,Seif Pharmacies,Seif,صيدلية سيف,pharmacy,,seif.png,,,
 vodafone,Vodafone,Vodafone,فودافون,telecom,,vodafone-cash.png,,,
-orange,Orange,Orange,أورانج,telecom,,orange.png,,,
+orange,Orange,Orange,أورانج,telecom,,orange.png,,,اورنج
 e-and,e&,e&,e&,telecom,,etisalat-cash.png,,,
-we,WE,WE,وي,telecom,,we.png,,,
+we,WE,WE,وي,telecom,,we.png,,,المصرية للاتصالات|Telecom Egypt
 airbnb,Airbnb,Airbnb,إير بي إن بي,brand,airbnb.com,airbnb.png,,,
 burgerking,Burger King,Burger King,برجر كينج,brand,burgerking.com.eg,burgerking.png,,,
 revolut,Revolut,Revolut,ريفولوت,card,revolut.com,revolut.png,,,
 youtube,YouTube,YouTube,يوتيوب,brand,youtube.com,youtube.png,,,
 deezer,Deezer,Deezer,ديزر,brand,deezer.com,deezer.png,,,
 careem,Careem,Careem,كريم,brand,careem.com,careem.png,,,
-ebay,eBay,eBay,إي باي,brand,ebay.com,ebay.png,,,
-aliexpress,AliExpress,AliExpress,علي إكسبريس,brand,aliexpress.com,aliexpress.png,,,
-apple-music,Apple Music,Apple Music,آبل ميوزك,brand,music.apple.com,apple-music.png,,,
+ebay,eBay,eBay,إي باي,brand,ebay.com,ebay.png,,,اي باي
+aliexpress,AliExpress,AliExpress,علي إكسبريس,brand,aliexpress.com,aliexpress.png,,,علي اكسبريس
+apple-music,Apple Music,Apple Music,آبل ميوزك,brand,music.apple.com,apple-music.png,,,ابل ميوزك
 paypal,PayPal,PayPal,باي بال,card,paypal.com,paypal.png,,,
-mastercard,Mastercard,Mastercard,ماستركارد,card,mastercard.com,mastercard.png,,,
+mastercard,Mastercard,Mastercard,ماستركارد,card,mastercard.com,mastercard.png,,,ماستر كارد
 apple-pay,Apple Pay,Apple Pay,آبل باي,card,apple.com,apple-pay.png,,,
-google-play,Google Play,Google Play,جوجل بلاي,brand,play.google.com,google-play.png,,,
+google-play,Google Play,Google Play,جوجل بلاي,brand,play.google.com,google-play.png,,,Play Store

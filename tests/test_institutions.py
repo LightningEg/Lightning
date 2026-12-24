@@ -114,7 +114,7 @@ def test_popular_retailers_have_distinct_picker_groups_and_a_single_vodafone_cas
     assert next(o for o in opts if o["value"] == "Carrefour")["group"] == "Supermarkets"
     assert next(o for o in opts if o["value"] == "McDonald's")["group"] == "Popular brands"
     for name in ("Talabat", "McDonald's", "KFC"):
-        assert institutions.tile(name)["logo"].endswith(".svg"), name
+        assert institutions.tile(name)["logo"].endswith(".png"), name  # round 7: the approved PNG tiles
     for name in ("Carrefour", "BIM", "noon", "Starbucks"):
         assert institutions.tile(name)["logo"].endswith(".png"), name
     assert c.institutions.form_hints()["Carrefour"]["type"] == ""

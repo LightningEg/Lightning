@@ -7,7 +7,7 @@ approved icon from assets/institutions-logos/icon-sources.csv (`file` column; th
 column is empty or names another brand in SOURCE_BRAND). It trims the white margin around the mark (a wordmark in a
 big white square is unreadable at tile size), centres it on a square, shrinks it to 64 px and at most 8 KB, saves
 lightning/ui/static/institutions/<name>.png and writes the file name into the CSV's `logo` column. A brand with no
-approved icon keeps no logo and shows its monogram. KEEP_SVG are brands whose SVG mark is pinned by tests/test_institutions.py.
+approved icon keeps no logo and shows its monogram.
 Needs Pillow.
 """
 from __future__ import annotations
@@ -20,8 +20,6 @@ from PIL import Image, ImageChops
 
 # A shop or brand whose catalogue row names another brand's icon (the same mark on the app stores).
 SOURCE_BRAND = {"amazon-eg": "amazon", "vodafone": "vodafone-cash", "e-and": "etisalat-cash"}
-# Logos the tests pin as SVG files; their approved PNG icons stay in icons/ until the owner picks one.
-KEEP_SVG = {"talabat", "mcdonalds", "kfc"}
 
 ROOT = Path(__file__).resolve().parents[1]
 CSV_FILE = ROOT / "lightning" / "accounts" / "institutions.csv"
@@ -64,8 +62,6 @@ def main() -> int:
     done = 0
     for row in rows:
         code = row["code"]
-        if code in KEEP_SVG:
-            continue
         brand = SOURCE_BRAND.get(code, code)
         icon = ICONS.parent / approved[brand] if brand in approved else ICONS / f"{brand}.png"
         if not icon.exists():
