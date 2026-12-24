@@ -103,6 +103,7 @@ class DepositService:
             "next_amount": coming["amount"] if coming else None,
             "next_days": (parse_date(next_date) - day).days if next_date else None,
             "unlock_days": (unlock - day).days if held and unlock > day else None,
+            "can_cash_in": held and fmt_date(day) >= terms.cash_in_from,
             "maturity_days": (maturity - day).days if held and maturity > day else None,
             "sale_factor": sale_factor, "cash_in": cash_in,
             "maturity_amount": sum((p["amount"] for p in payments if p["date"] == terms.maturity_date), ZERO),
@@ -365,7 +366,7 @@ class DepositService:
         if certificate.redeemed or certificate.units != Decimal(1):
             raise ValidationError("This certificate is no longer available to redeem.")
         day = parse_date(date_value, "date")
-        if day < parse_date(terms.lockup_end_date):
+        if day < parse_date(terms.cash_in_from):
             raise ValidationError("The bank's earliest withdrawal date has not arrived.", "date")
         amount = check_places(to_decimal(proceeds, "proceeds"), 2, "proceeds")
         if amount <= ZERO:

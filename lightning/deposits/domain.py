@@ -58,6 +58,12 @@ class CertificateTerms:
     destination_account_id: int
     purchase_transaction_id: int
 
+    @property
+    def cash_in_from(self) -> str:
+        """The first day a cash-in can be recorded. An earliest withdrawal date left blank is saved as the maturity date,
+        which says nothing about the bank's rule, so it never stops recording what the bank paid."""
+        return self.lockup_end_date if self.lockup_end_date < self.maturity_date else self.start_date
+
 
 @dataclass(frozen=True)
 class Certificate:
