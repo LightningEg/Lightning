@@ -68,6 +68,8 @@ def profile_dates(values) -> DateProfile:
 def read_date(value: object, profile: DateProfile | None = None) -> date:
     """One cell to a date, honouring the file's order, a trailing time and month names."""
     text = _clean(value)
+    if re.fullmatch(r"(?:19|20)[0-9]{6}", text):  # 20261201, past any date Excel can number
+        return _make(int(text[:4]), int(text[4:6]), int(text[6:]), text)
     if re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", text):
         # CSV has no workbook epoch: numeric dates use Excel's 1900 system.
         try:

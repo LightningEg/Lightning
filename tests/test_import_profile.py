@@ -1,6 +1,9 @@
 """IT-7AA1: a file's date order is decided once for the whole file."""
+from decimal import Decimal
+
 import pytest
 
+from lightning.bank_import_rows import decode_csv
 from lightning.core.errors import ValidationError
 from lightning.import_profile import profile_dates, read_date
 
@@ -266,3 +269,18 @@ def test_a_movement_written_as_two_lines_is_offered_once(c, setup):
     _, rows = c.bank_imports.preview(batch)
     assert not rows[0].get("_skip_reason") and "Pairs with line 2" in rows[1]["_skip_reason"]
     assert not rows[2].get("_skip_reason")
+
+
+def test_dates_without_marks_dashes_and_dr_cr_amounts_are_read(c, setup):
+    """Bank exports print 20261201, "-" for no amount, and "1,250.00 DR"; every row of such a file was refused."""
+    accounts, _ = setup
+    assert read_date("20261201").isoformat() == "2026-12-01"
+    files = {"Date,Details,Debit,Credit\n20261201,Shop,\"1,250.00\",-\n20261202,Employer,-,90\n": ["-1250.00", "90"],
+             "Date,Description,Amount\n20261203,Shop,\"1,250.00 DR\"\n20261204,Employer,90.00 Cr\n": ["-1250.00", "90.00"]}
+    for text, amounts in files.items():
+        headers, sample = decode_csv(text.encode())
+        mapping = c.bank_imports.suggested_mapping(accounts["cib"].id, headers, sample)
+        batch, _ = c.bank_imports.stage(accounts["cib"].id, "s.csv", text.encode(), mapping)
+        rows = c.bank_imports.preview(batch)[1]
+        assert [row["_errors"] for row in rows] == [[], []]
+        assert [Decimal(row["Amount"]) for row in rows] == [Decimal(a) for a in amounts]

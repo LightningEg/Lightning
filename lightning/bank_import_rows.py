@@ -198,8 +198,12 @@ def _decimal_amount(value: str) -> Decimal:
         text = re.sub(r"[\u200e\u200f\u202a-\u202e\u2066-\u2069]", "", ascii_digits(value or "")).strip()  # direction marks
         text = text.replace("−", "-").replace("–", "-")
         text = re.sub(r"[ \u00a0\u202f]", "", text)
-        if not text:
+        if not text.strip("-"):  # empty, or the dash banks print for no amount
             return Decimal("0")
+        marked = re.fullmatch(r"(.*\d\D*?)(DR|CR)\.?", text, flags=re.IGNORECASE)  # "1,250.00 DR": money out, or owed
+        if marked:
+            amount = abs(_decimal_amount(marked.group(1)))
+            return -amount if marked.group(2).upper() == "DR" else amount
         # Strip a recognized currency wrapper, never arbitrary non-digit text: stripping
         # punctuation would turn .50 into 50 and silently accept values such as 5%.
         currency = r"(?:EGP|USD|EUR|GBP|LE|E£|ج\.?م\.?|[$€£])"
