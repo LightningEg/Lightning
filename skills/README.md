@@ -11,6 +11,7 @@ A new skill is written once, here, in plain words with no tool-only commands.
 | [feedback-review](feedback-review/SKILL.md) | New user feedback arrives: preserve sanitized observations, investigate and link implementation work |
 | [bug-hunt](bug-hunt/SKILL.md) | Test the whole app on demo data: pages, forms, figures across tabs (`tools/bug_crawl.py`) |
 | [stale-check](stale-check/SKILL.md) | Find and clean stale notes, links, proposals and branches (`tools/stale_check.py`) |
+| [freshness-check](freshness-check/SKILL.md) | What is out of date, app and website, in one go: screenshots, downloads, prices and rates, icons, yearly rules, links, services (`tools/freshness_check.py`) |
 | [release-check](release-check/SKILL.md) | Before tagging a release (`tools/release_check.py`) |
 | [guideline-audit](guideline-audit/SKILL.md) | Check screens against the brand guideline (`tests/test_brand_audit.py`, `tools/phone_check.py`) |
 | [nothing-out-of-bounds](nothing-out-of-bounds/SKILL.md) | A figure, word or chart spills out of its tile: find every one, phone and PC, and fix the kind (`tools/look_check.py fit`) |
@@ -37,4 +38,4 @@ A new skill is written once, here, in plain words with no tool-only commands.
 | [supabase-migration](supabase-migration/SKILL.md) | Write, test and apply a Supabase migration safely (website repo) |
 | [usage-question](usage-question/SKILL.md) | Answer a question about users or traffic from Supabase and GoatCounter without exposing anyone |
 
-Order for a release: write-release-notes (`cut`), stale-check, security-sweep, release-check (which calls bug-hunt, number-audit, guideline-audit, arabic-check and perf-check), then website-sync, then site-recapture if the release changed what the site shows.
+Order for a release: write-release-notes (`cut`), stale-check, freshness-check, security-sweep, release-check (which calls bug-hunt, number-audit, guideline-audit, arabic-check and perf-check), then website-sync, then site-recapture if the release changed what the site shows.
