@@ -3,7 +3,7 @@ bills due, and the usual names and categories its lists open on. Only a new entr
 from __future__ import annotations
 
 from lightning.core.dates import today
-from lightning.database.seed import READY_FIRST
+from lightning.accounts.institutions import READY_FIRST
 from lightning.rules.import_suggestions import spoken_shops
 from lightning.ui.category_marks import mark
 
