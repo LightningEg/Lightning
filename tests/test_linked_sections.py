@@ -98,16 +98,21 @@ def test_the_panel_renders_in_the_phone_frame_too(sample, phone):
 
 
 # ------------------------------------------------------------------ 7T2
+def _ids(c):
+    return [c.counterparties.resolve(name)["id"] for name in ("ACME Egypt", "Mom", "Uber", "Vodafone")]
+
+
 def test_a_counterparty_page_gathers_money_by_month_plans_claims_and_money_held(sample):
     c, _ = sample
-    employer = c.linked.counterparty(1)
+    acme, mom, uber, _ = _ids(c)
+    employer = c.linked.counterparty(acme)
     assert employer["side"] == "money_in" and len(employer["months"]) == 12
     assert employer["total"] == sum(row["money_in"] for row in employer["months"])
     assert {plan["name"] for plan in employer["plans"]} == {"ACME Egypt", "Year-end bonus"}
-    assert [claim["payer_id"] for claim in employer["claims"]] == [1]
-    mom = c.linked.counterparty(13)
+    assert [claim["payer_id"] for claim in employer["claims"]] == [acme]
+    mom = c.linked.counterparty(mom)
     assert mom["side"] == "money_out" and mom["held"][0]["amount"] == Decimal("6900.00")
-    uber = c.linked.counterparty(14)
+    uber = c.linked.counterparty(uber)
     spent = c.reporting.spending_by_counterparty("2025-11-01", "2026-10-02")
     # Money paid to Uber keeps every trip; spending is less by the trip ACME paid back (two dates, NF-12AT).
     assert uber["money_out"] == dict(spent)["Uber"] + Decimal("1200")
@@ -115,7 +120,7 @@ def test_a_counterparty_page_gathers_money_by_month_plans_claims_and_money_held(
 
 def test_a_counterparty_page_lists_the_rules_that_look_at_its_names(sample):
     c, _ = sample
-    rules = c.linked.counterparty(20)["rules"]  # the sample's Vodafone rule
+    rules = c.linked.counterparty(_ids(c)[3])["rules"]  # the sample's Vodafone rule
     assert rules and "Vodafone" in rules[0]["when"]
 
 

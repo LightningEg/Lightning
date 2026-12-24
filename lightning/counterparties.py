@@ -278,23 +278,22 @@ class CounterpartyService:
     def _suggestion_spellings(self):
         return self.db.all(
             "SELECT name, normalized_name AS normalized, normalized_name AS saved, EXISTS("
-            "SELECT 1 FROM transactions t WHERE t.counterparty_id=counterparties.id) AS used FROM counterparties WHERE active=1 "
+            "SELECT 1 FROM transactions t WHERE t.counterparty_id=counterparties.id) OR default_category_id IS NOT NULL AS used FROM counterparties WHERE active=1 "
             "UNION SELECT c.name, a.normalized_alias, c.normalized_name, EXISTS("
-            "SELECT 1 FROM transactions t WHERE t.counterparty_id=c.id) FROM counterparty_aliases a "
+            "SELECT 1 FROM transactions t WHERE t.counterparty_id=c.id) OR c.default_category_id IS NOT NULL FROM counterparty_aliases a "
             "JOIN counterparties c ON c.id=a.counterparty_id WHERE c.active=1"
         )
 
     def suggestions(self, value: str, limit: int = 3, *, known_missing: bool = False) -> list[tuple[str, float]]:
         """Rank likely matches for a human to confirm; suggestions are never auto-merged. A ready-made payee nobody has
-        used yet counts only when the whole name is nearly the same or starts the typed one (Carrefour Maadi), so ACME Egypt is not asked about Amazon Egypt."""
+        used or set up yet counts only when the whole name is nearly the same, so ACME Egypt is not asked about Amazon Egypt."""
         key = normalize(value)
         if len(key) < 3 or (not known_missing and self.resolve(value)):
             return []
         best: dict[str, float] = {}
         ready = ready_payees()
         for row in self._suggestion_spellings():
-            if (not row["used"] and row["saved"] in ready and not key.startswith(row["normalized"] + " ")
-                    and spelling_ratio(key, row["normalized"]) < 85):
+            if not row["used"] and row["saved"] in ready and spelling_ratio(key, row["normalized"]) < 85:
                 continue
             ratio = match_score(key, row["normalized"], kind="Counterparty")
             if ratio > 0:
