@@ -14,7 +14,7 @@
 {% set f_date %}<div class="field"><label for="date">{{ 'Date'|tr(locale) }}</label><input id="date" name="date" type="date" value="{{ values.date }}"></div>{% endset %}
 {% set f_notes %}<div class="field"><label for="notes">{{ 'Notes'|tr(locale) }}</label><input id="notes" name="notes" value="{{ values.notes }}" placeholder="{{ 'Optional'|tr(locale) }}"></div>{% endset %}
 {% set rare = [(f_work, values.workmanship|string not in ('', '0') or error_field == 'workmanship'), (f_date, values.date not in ('', today_iso)), (f_notes, values.notes)] %}
-<form method="post" class="form-cards">
+<form method="post" class="form-cards" data-same-payment="paid_from total date" data-same-way="buy">
   {% if error %}<p class="flash error" role="alert">{{ error|tr(locale) }}</p>{% endif %}
   <section class="phone-section phone-fields">
     <div class="field{{ bad('kind') }}"><span class="phone-field-label" id="gold-kind">{{ 'What is it'|tr(locale) }}</span>

@@ -21,7 +21,7 @@
       <div><dt>{{ 'Valuation'|tr(locale) }}</dt><dd>{% if item.position %}{{ valuation_text(item.valuation, item.karat) }}{% else %}{{ 'No pieces held'|tr(locale) }}{% endif %}</dd></div>
     </dl>
     <a class="btn phone-save" data-popup-open href="/accounts/{{ account.id }}/items/{{ item.asset_id }}/edit">{{ 'Edit'|tr(locale) }}</a>
-    <form method="post" action="/accounts/{{ account.id }}/items/{{ item.asset_id }}/trade" class="phone-form phone-section"><input type="hidden" name="submission" value="{{ new_submission() }}">
+    <form method="post" action="/accounts/{{ account.id }}/items/{{ item.asset_id }}/trade" class="phone-form phone-section" data-same-payment="cash_account_id total date" data-same-way-field="action"><input type="hidden" name="submission" value="{{ new_submission() }}">
       <header class="phone-section-head"><h2>{{ 'Purchase, sale, or add an existing holding'|tr(locale) }}</h2></header>
       <label>{{ 'Type'|tr(locale) }}<select name="action"><option value="buy">{{ 'Record purchase'|tr(locale) }}</option><option value="sell">{{ 'Record sale'|tr(locale) }}</option><option value="holding">{{ 'Add existing holding'|tr(locale) }}</option></select></label>
       <label>{{ 'Date'|tr(locale) }}<input name="date" value="{{ today }}" type="text" placeholder="yyyy-mm-dd" inputmode="numeric" autocomplete="off" data-smart-date required></label>

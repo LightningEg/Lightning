@@ -60,3 +60,24 @@ def test_a_transaction_from_the_account_form_and_a_saved_view_on_the_screens(scr
     pc.sync_with(hd.home)
     assert [v["name"] for v in pc.c.saved_views.list(None)] == ["Food"]
     same(hd, pc)
+
+
+def test_gold_answered_as_the_payment_already_there_on_the_home_s_screens(screens):
+    """BT-12BE: a synchronized profile records the gold, then merges the payment into it; the other device follows."""
+    (hd, pc), (home, replica) = screens
+    bank = account(hd, "Bank").id
+    before = next(r for r in hd.balances() if r["name"] == "Bank")["balance"]
+    paid = home.post(f"/accounts/{bank}/transaction/new", data={
+        "kind": "out", "date": "2026-09-05", "amount": "300", "category_id": str(category(hd).id), "counterparty": "BTC Gold",
+        "owner_id": "", "to_account_id": "", "notes": ""})
+    assert paid.status_code == 303
+    asked = home.get("/transactions/same-payment", params={"way": "buy", "account": bank, "amount": "300", "date": "2026-09-05"}).json()
+    assert asked["name"] == "BTC Gold"
+    gold = {"kind": "Bar", "name": "1g bar", "weight": "1", "karat": "24", "pieces": "1", "total": "300", "workmanship": "0",
+            "date": "2026-09-05", "paid_from": str(bank), "notes": "", "same_payment": f"same:{asked['id']}"}
+    saved = home.post("/investments/gold/new", data=gold)
+    assert saved.status_code == 303, saved.text[-2000:]
+    pc.sync_with(hd.home)
+    for device in (hd, pc):
+        assert next(r for r in device.balances() if r["name"] == "Bank")["balance"] == before - 300
+    same(hd, pc)

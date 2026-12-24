@@ -10,7 +10,7 @@
   {% endfor %}
 </div>
 {% endif %}
-<form method="post" class="card investment-ownership-form" data-trade-kind="{{ kind }}" data-trade-currency='{{ trade_currency | tojson }}' {% if txn %}data-autosave-existing{% endif %} style="max-width:780px" autocomplete="off">
+<form method="post" class="card investment-ownership-form" data-trade-kind="{{ kind }}" data-trade-currency='{{ trade_currency | tojson }}' {% if txn %}data-autosave-existing{% elif kind in ('buy', 'sell') %}data-same-payment="cash_account_id total date" data-same-way="{{ kind }}"{% endif %} style="max-width:780px" autocomplete="off">
   <p class="help" data-trade-exchange aria-live="polite"{% if not trade_currency.exchange %} hidden{% endif %}>{{ trade_currency.exchange }}</p>
   {% if txn %}<input type="hidden" name="revision" value="{{ values.revision }}">{% else %}<input type="hidden" name="submission" value="{{ new_submission() }}">{% endif %}
   <div class="row">

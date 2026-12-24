@@ -392,6 +392,7 @@ def phone_router() -> APIRouter:
     async def save_add_invest(request: Request):
         from contextlib import nullcontext
         from lightning.core.errors import LightningError
+        from lightning.transactions.duplicates import record_answered
         from lightning.ui.phone.screens import add_invest
         from lightning.ui.web import settled_save
         c, form = container(request), await request.form()
@@ -402,7 +403,8 @@ def phone_router() -> APIRouter:
         try:
             with journal(token) if journal else nullcontext(), settled_save(request, c):
                 if c.transactions.submitted(submission, values) is None:  # a resent form returns its first save (2J)
-                    c.transactions.remember_submission(submission, values, add_invest.save(c, values).id)
+                    c.transactions.remember_submission(submission, values, record_answered(
+                        c, form.get("same_payment"), lambda: add_invest.save(c, values)).id)
         except (LightningError, ValueError, ArithmeticError) as exc:
             return invest_page(request, values | {"submission": token}, back, 400, add_invest.failed(exc))
         if form.get("again") == "1":

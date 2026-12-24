@@ -46,7 +46,7 @@
   {% set f_method %}<label>{{ 'Interest method'|tr(locale) }}<select name="interest_method">{% for key,label in [('SIMPLE','Simple'),('COMPOUND','Compound')] %}<option value="{{ key }}" {{ 'selected' if values.interest_method == key }}>{{ label|tr(locale) }}</option>{% endfor %}</select></label>{% endset %}
   {% set f_lock %}<label>{{ 'Earliest withdrawal date'|tr(locale) }}<input name="lockup_end_date" type="text" value="{{ values.lockup_end_date }}" placeholder="yyyy-mm-dd" data-smart-date></label>{% endset %}
   {% set f_compound %}<label>{{ 'Compounding frequency'|tr(locale) }}<select name="compounding_frequency">{% for key,label in [('MONTHLY','Monthly'),('QUARTERLY','Quarterly'),('YEARLY','Yearly')] %}<option value="{{ key }}" {{ 'selected' if values.compounding_frequency == key }}>{{ label|tr(locale) }}</option>{% endfor %}</select></label>{% endset %}
-  <form method="post" action="/deposits/{{ account.id }}/purchase" class="stack" style="max-width:900px"><input type="hidden" name="submission" value="{{ new_submission() }}">
+  <form method="post" action="/deposits/{{ account.id }}/purchase" class="stack" data-same-payment="funding_account_id principal start_date" data-same-way="buy" style="max-width:900px"><input type="hidden" name="submission" value="{{ new_submission() }}">
     <div class="row">
       <label>{{ 'Certificate name'|tr(locale) }}<input name="name" value="{{ values.name }}" placeholder="e.g. CIB 3-year certificate" required spellcheck="false" autocomplete="off"></label>
       <label>{{ 'Purchase date'|tr(locale) }}<input name="start_date" type="text" value="{{ values.start_date }}" placeholder="yyyy-mm-dd" data-smart-date required></label>
