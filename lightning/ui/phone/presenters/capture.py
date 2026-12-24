@@ -3,6 +3,7 @@ bills due, and the usual names and categories its lists open on. Only a new entr
 from __future__ import annotations
 
 from lightning.core.dates import today
+from lightning.database.seed import READY_FIRST
 from lightning.rules.import_suggestions import spoken_shops
 from lightning.ui.category_marks import mark
 
@@ -34,9 +35,12 @@ def _capture_context(c, account) -> dict:
     # From lists accounts money is paid from (cash and bank), plus the one this sheet is already for.
     spend = [a for a in _entry_accounts(c) if a.account_type.value in ("CASH", "BANK") or a.id == account.id]
     spend_ids = {a.id for a in spend}
+    lately = [{"name": p["name"], "kind": p["kind"]} for days in (30, 180) for p in c.transactions.usual_payees(USUAL_NAMES, days)]
+    lately += [name for kind in ("out", "in") for ready in READY_FIRST if (name := {"name": ready, "kind": kind}) not in lately]
     return {"entry_accounts": [{"id": a.id, "name": a.name, "institution": a.institution, "kind": a.account_type.value} for a in spend],
-            # What the Payee tile's list opens on: the names used most lately, each for the direction it was used in
-            "usual_names": [{"name": p["name"], "kind": p["kind"]} for p in c.transactions.usual_payees(USUAL_NAMES)],
+            # What the Payee tile's list opens on: the names used most lately, each for the direction it was used in,
+            # then the common ready-made ones
+            "usual_names": lately,
             "category_marks": {cat.id: marked for cat in c.categories.pickable() if (marked := mark(cat.code))},
             # IV-11U Log again: the two payees paid most often, with what the last payment was (a tap fills it in)
             "log_again": [p | {"amount_text": _plain(p["amount"])} for p in c.transactions.recent_expenses(8)

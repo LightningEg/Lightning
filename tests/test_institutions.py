@@ -105,19 +105,19 @@ def test_every_catalog_logo_is_an_institution_with_its_tile():
         assert linked[code] == f"{code}.png"
 
 
-def test_popular_retailers_have_distinct_picker_groups_and_a_single_vodafone_cash(c):
+def test_popular_retailers_are_not_places_for_an_account_and_a_single_vodafone_cash(c):
     codes = [item.code for item in institutions.builtin()]
     assert codes.count("vodafone-cash") == 1
     assert not set(["nbe-phone-cash","bm-wallet","cib-smartwallet","qnb-wallet","saib-wallet","aib-wallet","faisal-cash","banki-wallet","qahera-cash","nbk-wallet","adib-wallet","cash2go","audi2pay","halan-cash","easycash","axis","e-pocket","masary"]).intersection(codes)
     opts = c.institutions.options()
     assert len([o for o in opts if o["value"] == "Vodafone Cash"]) == 1
-    assert next(o for o in opts if o["value"] == "Carrefour")["group"] == "Supermarkets"
-    assert next(o for o in opts if o["value"] == "McDonald's")["group"] == "Popular brands"
+    assert not {"Carrefour", "McDonald's"} & {o["value"] for o in opts}   # shops are payees, never a place for an account
+    assert [o["label"] for o in opts[:5]] == ["CIB", "NBE", "Banque Misr", "Vodafone Cash", "InstaPay"]
     for name in ("Talabat", "McDonald's", "KFC"):
         assert institutions.tile(name)["logo"].endswith(".png"), name  # round 7: the approved PNG tiles
     for name in ("Carrefour", "BIM", "noon", "Starbucks"):
         assert institutions.tile(name)["logo"].endswith(".png"), name
-    assert c.institutions.form_hints()["Carrefour"]["type"] == ""
+    assert "Carrefour" not in c.institutions.form_hints()
 
 
 def test_every_linked_retail_logo_is_a_small_offline_asset():
