@@ -36,6 +36,7 @@ class Institution:
     custom: bool = False
     markets: tuple[str, ...] = ()   # brokers only: the price packs they trade (lightning/market/packs.py ids)
     home_currency: str = ""         # brokers only: the currency the account is usually held in
+    aliases: tuple[str, ...] = ()   # other names the brand went by (aiBANK is Bank NXT, 2024), `|`-separated in the CSV
 
     @property
     def label(self) -> str:
@@ -70,7 +71,8 @@ def builtin() -> tuple[Institution, ...]:
         return tuple(Institution(code=row["code"], name=row["name"], short_name=row["short_name"],
                                  arabic_name=row["arabic_name"], kind=row["kind"], website=row["website"],
                                  logo=row["logo"], markets=tuple((row.get("markets") or "").split()),
-                                 home_currency=(row.get("home_currency") or "").strip().upper())
+                                 home_currency=(row.get("home_currency") or "").strip().upper(),
+                                 aliases=tuple(a for a in (row.get("aliases") or "").split("|") if a.strip()))
                      for row in csv.DictReader(handle))
 
 
@@ -78,7 +80,7 @@ def builtin() -> tuple[Institution, ...]:
 def _builtin_index() -> dict[str, Institution]:
     index: dict[str, Institution] = {}
     for item in builtin():
-        for text in (item.name, item.short_name, item.arabic_name, item.code):
+        for text in (item.name, item.short_name, item.arabic_name, item.code, *item.aliases):
             key = normalize(text)
             if key:
                 index.setdefault(key, item)

@@ -82,8 +82,8 @@ egb,egb,institutions.csv code
 Export Development Bank of Egypt,edbe,institutions.csv name
 EDBE,edbe,institutions.csv short_name
 البنك المصري لتنمية الصادرات,edbe,institutions.csv arabic_name
-aiBANK,aibank,institutions.csv name
-بنك الاستثمار العربي,aibank,institutions.csv arabic_name
+aiBANK,bank-nxt,institutions.csv aliases (aiBANK is Bank NXT since 2024)
+بنك الاستثمار العربي,bank-nxt,institutions.csv aliases (aiBANK's Arabic name)
 Arab International Bank,arab-international,institutions.csv name
 AIB,arab-international,institutions.csv short_name
 المصرف العربي الدولي,arab-international,institutions.csv arabic_name
