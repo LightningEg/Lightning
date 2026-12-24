@@ -16,7 +16,7 @@ from lightning.runtime.http import Credentials
 from test_profile_app import create, token
 from tests.screens import said
 
-NAMES = ("Lightning", "EGP", "Microbus", "Carrefour", "ACME", "Landlord")  # the brand, the currency and names the sample typed
+NAMES = ("Lightning", "EGP", "Microbus", "Carrefour", "ACME", "Landlord", "Toyota Finance")  # the brand, the currency and names the sample typed
 
 
 @pytest.fixture(scope="module")
@@ -101,7 +101,7 @@ def test_investments_draws_no_line_until_it_has_two_months(phone, monkeypatch):
     assert not drawn() and 'id="holdings-heading"' in phone.get("/investments").text
 
 
-def test_spending_opens_on_this_month_with_the_limits_then_where_it_went(phone):
+def test_spending_opens_on_this_month_with_where_it_went_then_the_limits(phone):
     from lightning.core.dates import today
     html = phone.get("/birdview/expenses").text
     assert "Birdview" not in html and "Expense analysis" not in html
@@ -110,9 +110,10 @@ def test_spending_opens_on_this_month_with_the_limits_then_where_it_went(phone):
     tiles = re.findall(r'<a class="rv-tile[^>]*>', where)
     assert 1 <= len(tiles) <= 5   # A16: four, then Other
     assert re.search(r'href="/birdview/expenses/month\?', where)   # the whole month, where the analysis lives
-    assert html.index('id="limits-heading"') < html.index('id="where-heading"')
-    for heavy in ("cal-months", "multiples", "cluster-bars", "chart-sankey", "phone-flow", "phone-months", "<table"):
-        assert heavy not in html, heavy  # the heat map, flows, small multiples and month grid are a page behind
+    # The swipe box opens on Where it went; the limits, never behind a swipe, are right under it (owner, 2026-12-24).
+    assert html.index('id="where-heading"') < html.index('id="limits-heading"')
+    for heavy in ("multiples", "cluster-bars", "chart-sankey", "phone-flow", "phone-months", "<table"):
+        assert heavy not in html, heavy  # flows, small multiples and the month grid are a page behind
 
 
 def test_spending_more_analysis_loads_apart_with_the_heat_map_and_the_flows(phone):
@@ -123,12 +124,13 @@ def test_spending_more_analysis_loads_apart_with_the_heat_map_and_the_flows(phon
 
 
 def test_spending_light_first_page_does_not_draw_the_rest(phone, monkeypatch):
-    """3AN12: the first page reads only the lead and the category rows; its heavy charts are never worked out."""
+    """3AN12: the first page reads only the lead and the swipe box's five charts (owner, 2026-12-24: 51 ms against 48
+    without the box, sample household); the heavy ones are never worked out."""
     from lightning.ui import visuals
 
     def boom(*args, **kwargs):
         raise AssertionError("the first page drew a chart that lives in More analysis")
-    for name in ("day_calendars", "cash_flow_charts", "month_calendar", "spending_trend", "counterparty_bars", "account_bars"):
+    for name in ("cash_flow_charts", "month_calendar", "spending_trend", "counterparty_bars", "account_bars"):
         monkeypatch.setattr(visuals, name, boom)
     assert phone.get("/birdview/expenses").status_code == 200
 

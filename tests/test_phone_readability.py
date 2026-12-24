@@ -54,10 +54,11 @@ def test_phone_content_fits_and_controls_remain_readable(phone_page, width):
     assert save.bounding_box()["height"] >= 48
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
-    # Spending (3AN12, V2): Spending is the answer and its sheets; the heavy charts are on The month, load when
-    # "More analysis" opens, and must fit too
+    # Spending (3AN12, V2): Spending is the answer, the swipe box's five charts (owner, 2026-12-24) and the limits; the
+    # heavy charts are on The month, load when "More analysis" opens, and must fit too
     page.goto(origin + "/birdview/expenses")
-    assert page.locator(".cluster-bars, .treemap, .cal-months").count() == 0  # nothing heavy on the first page
+    assert page.locator(".cluster-bars, .treemap, .multiple").count() == 0  # nothing heavy on the first page
+    assert page.locator(".rv-card").evaluate_all("cards => cards.length > 1 && cards.every(c => c.scrollWidth <= c.clientWidth)")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.locator("main a[href^='/birdview/expenses/month?']").first.click()
     page.wait_for_url("**/birdview/expenses/month?**")

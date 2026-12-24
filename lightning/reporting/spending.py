@@ -84,6 +84,25 @@ def months_of(reporting, ids: set[int], month: str, count: int = 6) -> dict | No
     for line in reporting.spending_lines(parse_month(earlier[0])[0], last):
         if line["category_id"] in ids:
             totals[line["date"][:7]] += line["value"]
+    return _by_month(totals, earlier, count)
+
+
+def months_spent(reporting, month: str, code_filter: str = "", count: int = 6) -> dict | None:
+    """Everything spent (or one category's, by its code) over the ``count`` months up to ``month``, as ``months_of`` gives
+    one category's: each month is that month's Spent, so a bar equals the page of its month."""
+    first, last = parse_month(month)
+    earlier = months_back(first - timedelta(days=1), 6, reporting.first_activity_date())
+    if not earlier:
+        return None
+    totals = dict.fromkeys([*earlier, month], ZERO)
+    for key, flow in reporting.flows_by_date(parse_month(earlier[0])[0], last, "month", code_filter).items():
+        if key in totals:
+            totals[key] += flow["spending" if code_filter else "spent"]
+    return _by_month(totals, earlier, count)
+
+
+def _by_month(totals: dict[str, Decimal], earlier: list[str], count: int) -> dict | None:
+    """The last ``count`` months with their height against the highest, and the Usual month over ``earlier``."""
     if not any(value > ZERO for value in totals.values()):
         return None
     shown = list(totals.items())[-count:]
