@@ -1034,7 +1034,8 @@ async def online_status(request: Request):
     finished fetch saved (saving here, on the database's own thread, as a page render would)."""
     c = container(request)
     note = live_prices.apply_finished(c)
-    return JSONResponse({"running": live_prices.running(c), "note": note})
+    shown = render(request, "partials/price_note.html", price_note=note).body.decode("utf-8") if note else ""
+    return JSONResponse({"running": live_prices.running(c), "note": shown})
 
 
 @router.post("/prices/markets/test")

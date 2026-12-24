@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "partials/charts.html" import tone_icon %}
 {% block title %}{{ h.asset_name }}{% endblock %}
-{% block heading %}<div><h1>{{ h.asset_name }}</h1><div class="muted page-subtitle">{{ h.account_label }} · {{ h.asset_class.split(' › ')[-1] }}{% if asset %}{% if asset.exchange %} · {{ '{ticker} on {exchange}'|tr(locale, ticker=asset.ticker, exchange=asset.exchange) }}{% endif %}{% if asset.isin %} · ISIN {{ asset.isin }}{% endif %}{% endif %} · {{ h.quantity|units_of(h.unit) }} · as of {{ day }}</div></div>{% endblock %}
+{% block heading %}<div><h1>{{ h.asset_name }} <button type="button" class="info-tip" data-tip='{{ "Price change, sales and payouts since you bought it"|tr(locale) }}' aria-label="{{ 'More about this'|tr(locale) }}">?</button></h1><div class="muted page-subtitle">{{ h.account_label }} · {{ h.asset_class.split(' › ')[-1] }}{% if asset %}{% if asset.exchange %} · {{ '{ticker} on {exchange}'|tr(locale, ticker=asset.ticker, exchange=asset.exchange) }}{% endif %}{% if asset.isin %} · ISIN {{ asset.isin }}{% endif %}{% endif %} · {{ h.quantity|units_of(h.unit) }} · as of {{ day }}</div></div>{% endblock %}
 {% block top_actions %}{# IN-8 (3H2): act from the holding, its account and asset filled in #}{% set q = '&account=' ~ h.account_id ~ '&asset=' ~ h.asset_id %}<a class="btn" data-popup-open href="/investments/new?kind=buy{{ q }}">{{ 'Buy more'|tr(locale) }}</a><details class="action-menu"><summary class="btn">{{ 'More actions'|tr(locale) }}</summary><div><a data-popup-open href="/investments/new?kind=sell{{ q }}">{{ 'Sell'|tr(locale) }}</a><a data-popup-open href="/investments/new?kind=dividend{{ q }}">{{ 'Record a dividend'|tr(locale) }}</a><a href="/investments/prices?date={{ day }}#asset-{{ h.asset_id }}">{{ 'Update price'|tr(locale) }}</a>{% if cash_item %}<a href="#holding-cash" data-open-details>{{ 'Count in free cash'|tr(locale) }}</a>{% endif %}{% if not h.has_other_owners and (h.flows or []) %}<a href="#risk-free" data-open-details>{{ 'Against the risk-free rate'|tr(locale) }}</a>{% endif %}<a href="/investments">{{ 'All holdings'|tr(locale) }}</a></div></details>{% endblock %}
 {% block content %}
 {% from "partials/charts.html" import trend, diverging, waterfall %}
@@ -18,7 +18,7 @@
     <span class="stat-tile-sub">{% if cost_known %}{{ fig.cost.label }} {{ h.cost_basis|money }}{% if j.currency and j.average_native is not none %} · {{ fig.average_cost.label }} {{ j.average_native|money(False,2) }} {{ j.currency }}{% endif %}{% else %}{{ 'Cost unknown'|tr(locale) }}{% endif %}{% if display_return and display_return.days_held is not none %} · {{ ('Held {n} day' if display_return.days_held == 1 else 'Held {n} days')|tr(locale, n=display_return.days_held) }}{% endif %}{% if display_return and display_return.explanation %} · {{ display_return.explanation|tr(locale) }}{% elif display_return and display_return.annualized and display_return.percent is not none %} · {{ display_return.percent|signed_pct }}{{ '% a year'|tr(locale) }}{% endif %}</span></div>
   {% if show_total %}<div class="stat-tile surface-{{ 'over' if total_return < 0 else 'in' }}"><span class="stat-tile-head">{{ tone_icon('in') }}<span class="stat-tile-label">{{ "Total return"|tr(locale) }}</span></span>
     <span class="stat-tile-value{{ ' is-negative' if total_return < 0 }}">{{ total_return|money(True) }}<small>{{ base }}</small></span>
-    <span class="stat-tile-sub">{{ "Price change, sales and payouts since you bought it"|tr(locale) }}</span></div>{% endif %}
+   </div>{% endif %}
 </section>
 
 
@@ -49,7 +49,7 @@
 {% endif %}
 
 {# IV-11AL2: what is read once in a while waits in one fold, after the trades. #}
-<details class="card flow-disclosure inv-more" id="more-about"><summary><h2>{{ 'More about it'|tr(locale) }}</h2> <span class="muted">{{ 'Ups and downs, against the risk-free rate, planning, free cash'|tr(locale) }}</span></summary>
+<details class="card flow-disclosure inv-more" id="more-about"><summary><h2>{{ 'More about it'|tr(locale) }}</h2></summary>
 {% set moves = (j.up or 0) + (j.down or 0) %}
 {% if not j.flat and moves >= 3 %}<header class="overview-section-head inv-head"><h2>{{ "How bumpy has it been?"|tr(locale) }}</h2><span>{{ "Month-to-month price moves"|tr(locale) }}</span></header>
 <section class="inv-more-part"><div class="overview-split">

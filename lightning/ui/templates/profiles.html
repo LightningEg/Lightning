@@ -9,7 +9,7 @@
   <title>{% if mode == 'choose' %}{{ 'Your profiles'|tr(locale) }}{% elif mode == 'removed' %}{{ 'Recently removed'|tr(locale) }}{% elif mode == 'send' %}{{ 'Move a profile'|tr(locale) }}{% elif mode == 'unlock' %}{{ 'Unlock your profile'|tr(locale) }}{% elif mode == 'recover' %}{{ 'Reset your password'|tr(locale) }}{% elif mode == 'restore' %}{{ 'Restore a backup'|tr(locale) }}{% elif mode == 'open-file' %}{{ 'Open a profile file'|tr(locale) }}{% elif mode == 'resume-restore' %}{{ 'Repair an interrupted restore'|tr(locale) }}{% elif mode == 'repair-restore' %}{{ 'Restore needs checking'|tr(locale) }}{% elif mode == 'manage' %}{{ 'Profile settings'|tr(locale) }}{% elif mode == 'devices' %}{{ 'Devices'|tr(locale) }}{% elif mode in ['connect', 'connected'] %}{{ 'Connect to your phone'|tr(locale) }}{% elif mode == 'borrowed' %}{{ 'Open from your phone'|tr(locale) }}{% elif mode == 'receive' %}{{ 'Bring a profile from your PC'|tr(locale) }}{% elif mode == 'checking' %}{{ 'One moment'|tr(locale) }}{% else %}{{ 'Profiles'|tr(locale) }}{% endif %} · Lightning</title>
   <link rel="icon" type="image/svg+xml" href="/static/lightning-mark.svg">
   <link rel="stylesheet" href="/static/fonts/fonts.css?v=2">
-  <link rel="stylesheet" href="/static/profiles{{ '.rtl' if locale == 'ar' else '' }}.css?v=9">
+  <link rel="stylesheet" href="/static/profiles{{ '.rtl' if locale == 'ar' else '' }}.css?v=10">
 </head>
 <body>
   {% from "partials/welcome_scene.html" import welcome_scene %}
@@ -338,7 +338,7 @@
         <section class="panel v2-rows" aria-labelledby="active-heading"><div class="v2-row"><span class="row-ic is-plain is-letter" aria-hidden="true">{{ active_name[:1]|upper }}</span><span><h2 id="active-heading"><bdi>{{ active_name }}</bdi></h2><small>{{ 'Open on this phone'|tr(locale) }}</small></span></div></section>
         <section class="panel v2-rows">
           <a class="v2-row" href="/">{{ row_icon('bank') }}<span><b>{{ 'Open your money'|tr(locale) }}</b></span>{{ chevron() }}</a>
-          <a class="v2-row" href="/profiles/devices">{{ row_icon('pc') }}<span><b>{{ 'Your PC'|tr(locale) }}</b><small>{{ 'Pair it, or see what is paired'|tr(locale) }}</small></span>{{ chevron() }}</a>
+          <a class="v2-row" href="/profiles/devices">{{ row_icon('pc') }}<span><b>{{ 'Your PC'|tr(locale) }}</b></span>{{ chevron() }}</a>
           {% if not journal_enabled %}<a class="v2-row" href="/profiles/move">{{ row_icon('phone', 'plain') }}<span><b>{{ 'Move to another device'|tr(locale) }}</b></span>{{ chevron() }}</a>{% endif %}
           {% if not journal_enabled %}<a class="v2-row" href="/profiles/journal/setup">{{ row_icon('swap', 'plain') }}<span><b>{{ 'التعديل من أجهزتك' if locale == 'ar' else 'Edit on your phone and PC' }}</b></span>{{ chevron() }}</a>{% endif %}
         </section>
@@ -421,6 +421,7 @@
   <script nonce="{{ request.state.csp_nonce|default('') }}">window.LIGHTNING_UI=window.LIGHTNING_UI||{{ arabic_translations|default({})|tojson }};window.lightningT=(text,values)=>{const raw=String(text);let out=window.LIGHTNING_UI[raw];if(!out){for(const [pattern,translated] of Object.entries(window.LIGHTNING_UI)){if(!pattern.includes('{'))continue;const names=[...pattern.matchAll(/\{([a-z_]+)\}/g)].map(m=>m[1]);const parts=pattern.split(/\{[a-z_]+\}/g).map(part=>part.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));const match=new RegExp('^'+parts.join('(.+?)')+'$').exec(raw);if(match){out=translated;names.forEach((name,i)=>out=out.replaceAll(`{${name}}`,match[i+1]));break;}}}out=out||raw;for(const [key,value] of Object.entries(values||{}))out=out.replaceAll(`{${key}}`,String(value));return out;};</script>
   <script nonce="{{ request.state.csp_nonce|default('') }}">document.querySelectorAll("[data-locale-auto]").forEach(control=>control.addEventListener("change",()=>control.form?.requestSubmit()));</script>
   <script src="{{ static_url('app.js') }}" defer></script>
+  <script src="{{ static_url('info-tips.js') }}" defer></script>
   <script src="/static/session.js?v=4" defer></script>
   <script src="{{ static_url('start.js') }}" defer></script>
 </body>

@@ -152,6 +152,15 @@ def test_a_failing_source_is_named_and_the_month_end_waits_for_you(c, held):
     assert ("CIB", "2026-10-31") in market_prices.missing_prices(c)  # Needs you: Enter prices
 
 
+def test_the_note_says_done_or_not_and_keeps_the_rest_for_its_details():
+    done = live_prices.Report(saved=6, rates=1, priced=["a"] * 6, gold=["Gold"]).note()
+    assert done["ok"] and [(r["label"], r["value"], r["values"]) for r in done["rows"]] == [
+        ("Investments", "{n} updated", {"n": 6}), ("Exchange rates", "{n} updated", {"n": 1}), ("Gold", "Estimated", {})]
+    partly = live_prices.Report(saved=1, priced=["a"], failed=["Mubasher"], missing=[("CIB", f"2026-{m:02d}-28") for m in range(1, 6)]).note()
+    assert not partly["ok"] and [r["value"] for r in partly["rows"] if r["warn"]] == ["No answer"] + ["{date} missing"] * 3 + ["{n} missing"]
+    assert live_prices.Report().note() is None  # nothing new and nothing wrong: nothing to say
+
+
 def test_the_update_prices_button(c, held, monkeypatch):
     called = []
     monkeypatch.setattr(live_prices, "gather", lambda work: (called.append(work.on), ({}, ["TradingView"]))[1])
@@ -175,16 +184,17 @@ def test_opening_a_profile_fetches_in_the_background_and_the_next_page_saves_it(
     _wait()
     assert not c.reevaluations.has_price(held["cib"].id, "2026-10-31")  # nothing written off the database's thread
     page = TestClient(create_app(c)).get("/investments/prices").text
-    assert "Month-end prices: Fetched " in page  # said once, on the next page
+    assert "data-quiet-note" in page and "Month-end prices: Fetched" not in page  # said once, in one line, on the next page
+    assert 'data-sheet-open="price-note-sheet"' in page and "Open Prices" in page
     assert c.reporting.value_of(held["cib"].id, D(1), "2026-10-31").price == D("75")
-    assert apply_finished(c) == "" and live_prices._job is None
+    assert apply_finished(c) is None and live_prices._job is None
     assert not start_if_due(c, date(2026, 11, 3), sources)  # once a day
 
 
 def test_a_background_fetch_for_a_closed_profile_is_dropped(c, held):
     assert start_if_due(c, date(2026, 11, 3), Sources(), datetime(2026, 11, 3, 9, tzinfo=timezone.utc))
     _wait()
-    assert apply_finished(object.__new__(type(c))) == "" and live_prices._job is None
+    assert apply_finished(object.__new__(type(c))) is None and live_prices._job is None
 
 
 def test_after_two_failed_tries_the_shared_prices_are_offered(c, held):
@@ -234,7 +244,7 @@ def test_pages_show_the_background_fetch_and_then_what_it_did(c, held):
     gate.set()
     _wait()
     state = client.get("/investments/prices/online/status").json()
-    assert state["running"] is False and state["note"].startswith("Month-end prices: Fetched ")
+    assert state["running"] is False and "data-quiet-note" in state["note"] and "<html" not in state["note"]
     assert c.reporting.value_of(held["cib"].id, D(1), "2026-10-31").price == D("75")
 
 

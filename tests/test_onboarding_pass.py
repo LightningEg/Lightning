@@ -1,5 +1,5 @@
 """r62 (owner, 2026-12-05), IV-11AD and IV-11AU (owner, 2026-12-23): onboarding on the PC sails down the Nile. No profile
-yet opens the river at night with one promise, Show me how and Skip to setup; the three ways in come next. The profile is
+yet opens the river at night with one promise, Get started and Skip to setup; the three ways in come next. The profile is
 made in three short steps, name, password (the suggested words are one switch) and security question. The recovery key
 has Copy and Print and no file path. After it comes the morning with your name, then the first home, which greets you by
 name over the scene, with the three steps to your first answer and the account kinds as tiles."""
@@ -78,3 +78,15 @@ def test_the_first_home_greets_you_with_three_steps_and_tiles(tmp_path):
         assert 'class="first-ring"' in html and 'aria-label="Step 1 of 3"' in html
         assert re.findall(r'<a class="setup-row account-kind-tile[^"]*" data-popup-open href="/accounts/new\?type=(\w+)"', html) == [
             "BANK", "CASH", "DEPOSIT", "BROKERAGE", "PHYSICAL_ASSET"]
+
+
+def test_arabic_chosen_on_the_first_screen_stays_in_the_new_profile(tmp_path):
+    """The PC's new profile opened in English whatever its first screen had shown (found 2026-12-24)."""
+    with _start(tmp_path) as browser:
+        browser.cookies.set("lightning_ui_locale", "ar")
+        page = browser.post("/profiles/new", data={"csrf": _csrf(browser.get("/profiles/new").text), "name": "Mohab",
+                                                   "currency": "EGP", "password": PASSWORD, "confirm": PASSWORD,
+                                                   "question": "First school?", "answer": "Dummy"})
+        key = re.search(r'id="recovery-text"[^>]*>([0-9-]+)<', page.text).group(1)
+        browser.post("/profiles/confirm", data={"csrf": _csrf(page.text), "recovery": key})
+        assert '<html lang="ar-EG" dir="rtl"' in browser.get("/").text

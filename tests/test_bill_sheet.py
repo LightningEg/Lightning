@@ -23,7 +23,6 @@ def test_the_sheet_shows_the_reserve_and_budget_effect_before_recording(c, setup
     page = _sheet(TestClient(create_app(c)), bill)
     assert "If you record it" in page.text and "Cover fund" in page.text
     assert "800 → 0" in page.text
-    assert "Left in the budget before and after this payment" in page.text
     assert c.db.scalar("SELECT count(*) FROM transactions WHERE type='OUT'") == 0     # looking records nothing
 
 

@@ -4,7 +4,7 @@
 {% block heading %}{{ page_header(title|tr(locale), account.label) }}{% endblock %}
 {% block content %}
 <section class="card app-popup-content" data-transaction-form data-account-name="{{ account.name }}" data-currency="{{ account.currency }}">
-  <p class="muted">{{ 'Record one account activity. Enter a positive amount; choose Money out, Money in, or Transfer.'|tr(locale) }}</p>
+ 
   {% if error %}<div class="flash error" role="alert">{{ error|tr(locale) }}</div>{% endif %}
   <form method="post" action="{{ action }}" {% if txn_id %}data-popup-autosave{% endif %}>
     {% if values.sms_fp %}<input type="hidden" name="sms_fp" value="{{ values.sms_fp }}">{% endif %}

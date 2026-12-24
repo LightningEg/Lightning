@@ -61,7 +61,6 @@ ONBOARDING = {
     'Two steps, about a minute': 'خطوتين، حوالي دقيقة',
     '{n} steps, about a minute': '{n} خطوات، حوالي دقيقة',
     'Skip to setup': 'ادخل على التجهيز',
-    'Show me how': 'وريني إزاي',
     'Everything stays on this computer.': 'كل حاجة بتفضل على الكمبيوتر ده.',
     'Are my numbers safe?': 'أرقامي في أمان؟',
     'Why your numbers are safe': 'ليه أرقامك في أمان',

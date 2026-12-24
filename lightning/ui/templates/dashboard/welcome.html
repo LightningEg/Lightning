@@ -9,17 +9,17 @@
 <section class="card first-path-card" aria-labelledby="first-path-heading">
   <div class="first-path-head">
     <svg class="first-ring" viewBox="0 0 64 64" role="img" aria-label="{{ 'Step {n} of {total}'|tr(locale, n=1, total=3) }}"><circle class="track" cx="32" cy="32" r="26"/><circle class="now" cx="32" cy="32" r="26" pathLength="3" stroke-dasharray="1 3"/><text x="32" y="30" text-anchor="middle">1</text><text class="of" x="32" y="44" text-anchor="middle">{{ 'of {total}'|tr(locale, total=3) }}</text></svg>
-    <div><h2 id="first-path-heading">{{ 'Your first answer, in three steps'|tr(locale) }}</h2><p class="muted">{{ 'About five minutes. You can stop and come back.'|tr(locale) }}</p></div>
+    <div><h2 id="first-path-heading">{{ 'Your first answer, in three steps'|tr(locale) }}</h2></div>
   </div>
   <ol class="first-path">
-    <li class="is-now"><b>{{ 'The account your salary lands in'|tr(locale) }}</b><small>{{ 'Your bank, or cash if you are paid in cash'|tr(locale) }}</small></li>
-    <li><b>{{ 'Your salary'|tr(locale) }}</b><small>{{ 'How much, and the day it lands'|tr(locale) }}</small></li>
-    <li><b>{{ 'See what is safe to spend'|tr(locale) }}</b><small>{{ 'Home fills in from there'|tr(locale) }}</small></li>
+    <li class="is-now"><b>{{ 'The account your salary lands in'|tr(locale) }}</b></li>
+    <li><b>{{ 'Your salary'|tr(locale) }}</b></li>
+    <li><b>{{ 'See what is safe to spend'|tr(locale) }}</b></li>
   </ol>
 </section>
 <section class="card first-account-card" aria-labelledby="first-account-heading">
   <h2 id="first-account-heading">{{ "Where does your salary land?"|tr(locale) }}</h2>
-  <p class="muted">{{ "Start with that account. You can add the others whenever you like."|tr(locale) }}</p>
+ 
   <div class="setup-list first-account-choices">
     {% set icons = {
       'CASH': '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
@@ -44,20 +44,20 @@
   <form method="post" action="/setup/currency" class="welcome-currency">
     <div class="field">
       <label for="welcome-currency">{{ 'Profile currency'|tr(locale) }}</label>
-      <select id="welcome-currency" name="currency" data-own-picker>{% for code, label in currencies %}<option value="{{ code }}"{% if code == base %} selected{% endif %}>{{ code }} — {{ label }}</option>{% endfor %}</select>
+      <select id="welcome-currency" name="currency" data-own-picker>{% for code, label in currencies %}<option value="{{ code }}" data-short="{{ code }}"{% if code == base %} selected{% endif %}>{{ code }} — {{ label }}</option>{% endfor %}</select>
     </div>
     <div class="field">
       <label for="welcome-extra">{{ 'Other currencies you hold'|tr(locale) }}</label>
       <select id="welcome-extra" data-own-picker data-chip-add="#welcome-chips" data-chip-name="extra" aria-label="{{ 'Other currencies you hold'|tr(locale) }}">
         <option value="">{{ 'Add a currency'|tr(locale) }}</option>
-        {% for code, label in currency_choices %}<option value="{{ code }}">{{ code }} — {{ label }}</option>{% endfor %}
+        {% for code, label in currency_choices %}<option value="{{ code }}" data-short="{{ code }}">{{ code }} — {{ label }}</option>{% endfor %}
       </select>
       <div id="welcome-chips" class="chips chip-picks">{% for code in extra_currencies %}<span class="chip">{{ code }} <button type="button" class="chip-x" data-chip-remove aria-label="{{ 'Remove'|tr(locale) }}">{{ icon_close() }}</button><input type="hidden" name="extra" value="{{ code }}"></span>{% endfor %}</div>
     </div>
     <button class="btn small" type="submit">{{ 'Save currencies'|tr(locale) }}</button>
     <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
   </form>
-  <p class="muted small welcome-currency-note">{{ 'Choose the currency used for totals. You can change it before recording money or exchange rates.'|tr(locale) }}</p>
+ 
   {% endif %}
   </div>
 </section>
@@ -65,7 +65,7 @@
 <section class="sample-section">
   <div class="section-head"><div><h2>{{ 'Or explore a sample'|tr(locale) }}</h2></div></div>
   <div class="sample-boxes">
-    <form method="post" action="/sample/mohab-2026" class="sample-box card"><button type="submit"><span class="sample-box-name"><b>Mohab · {{ 'A full year'|tr(locale) }}</b></span><small>{{ 'Salary, a raise, Ramadan, THNDR and gold, January to today'|tr(locale) }}</small><span class="sample-box-load">{{ 'Load'|tr(locale) }}</span></button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
+    <form method="post" action="/sample/mohab-2026" class="sample-box card"><button type="submit"><span class="sample-box-name"><b>Mohab · {{ 'A full year'|tr(locale) }}</b></span><span class="sample-box-load">{{ 'Load'|tr(locale) }}</span></button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
     {% for story in sample_stories %}<form method="post" action="/sample/{{ story.key }}" class="sample-box card"><button type="submit"><span class="sample-box-name"><b>{{ story.name }} · {{ story.label|tr(locale) }}</b></span><small>{{ story.question|tr(locale) }}</small><span class="sample-box-load">{{ 'Load'|tr(locale) }}</span></button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endfor %}
   </div>
   <p class="muted small">{% if request.state.secure_profiles|default(false) %}{{ 'Samples fill this profile. Use a separate profile to keep them apart from your own money.'|tr(locale) }}{% else %}{{ 'Samples fill this Lightning. To keep them apart from your own money, start Lightning with'|tr(locale) }} <code>--demo</code>.{% endif %}</p>

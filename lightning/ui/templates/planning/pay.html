@@ -27,7 +27,7 @@
     {% if effects.reserve %}<div class="compact-row"><span>{{ effects.reserve.name }}</span><b>{{ effects.reserve.before|money(places=0) }} → {{ effects.reserve.after|money(places=0) }} {{ base }}</b></div>
     <p class="muted small">{{ 'The saved money covers {amount} {currency} of this bill.'|tr(locale, amount=effects.reserve.used|money(places=0), currency=base) }}</p>{% endif %}
     {% if effects.budget %}<div class="compact-row"><span>{{ effects.budget.name }} · {{ effects.budget.month }}</span><b class="{{ 'neg' if effects.budget.over }}">{{ effects.budget.left_before|money(places=0) }} → {{ effects.budget.left_after|money(places=0) }} {{ base }}</b></div>
-    <p class="muted small">{{ 'Left in the budget before and after this payment.'|tr(locale) }}</p>{% endif %}
+   {% endif %}
   </div></section>{% endif %}
 <form method="post" action="/plan/items/{{ item.id }}/pay" class="card stack">
   <h2>{{ "Record it now"|tr(locale) }}</h2>

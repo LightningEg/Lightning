@@ -110,7 +110,6 @@
             {% if reserve.planned_item_id and not bills|selectattr('id', 'equalto', reserve.planned_item_id)|list %}<option value="{{ reserve.planned_item_id }}" selected disabled>{{ 'Bill no longer active'|tr(locale) }}</option>{% endif %}
           </select>
         </label>
-        <small>{{ "Payments use the cash saved here. Plan counts the remaining bill cost instead of a separate reserve top-up."|tr(locale) }}</small>
         <button class="btn small">{{ 'Save bill link'|tr(locale) }}</button>
         <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
       </form>
@@ -119,9 +118,9 @@
     {% endfor %}
   </ul>{% endif %}
 </section>{% endif %}
-{% if completed_reserves %}<details class="card data-panel"><summary><b>{{ "Payments made"|tr(locale) }}</b><span class="muted small">{{ completed_reserves|length }} completed</span></summary><p class="muted small">{{ "A recurring payment moves here once it is paid. Savings goals stay separate."|tr(locale) }}</p><div class="table-wrap"><table><thead><tr><th>{{ "Payment"|tr(locale) }}</th><th>{{ "Due"|tr(locale) }}</th><th>{{ "State"|tr(locale) }}</th><th>{{ "Matched transaction"|tr(locale) }}</th></tr></thead><tbody>{% for reserve in completed_reserves %}<tr><td>{{ reserve.name }}</td><td>{{ reserve.due_date or '—' }}</td><td>{{ 'Paid/reconciled' if reserve.spent >= reserve.target else 'Completed' }}</td><td>{% for payment in reserve.payments %}<a class="pill-link" href="/transactions/{{ payment.id }}">{{ payment.date|day(locale) }} · {% if payment.amount < 0 %}{{ 'Back {amt}'|tr(locale, amt=(0 - payment.amount)|money) }}{% else %}{{ payment.amount|money }}{% endif %}</a>{% else %}<span class="muted">{{ "No linked transaction"|tr(locale) }}</span>{% endfor %}</td></tr>{% endfor %}</tbody></table></div></details>{% endif %}
+{% if completed_reserves %}<details class="card data-panel"><summary><b>{{ "Payments made"|tr(locale) }}</b><span class="muted small">{{ completed_reserves|length }} completed</span> <button type="button" class="info-tip" data-tip='{{ "A recurring payment moves here once it is paid. Savings goals stay separate."|tr(locale) }}' aria-label="{{ 'More about this'|tr(locale) }}">?</button></summary><div class="table-wrap"><table><thead><tr><th>{{ "Payment"|tr(locale) }}</th><th>{{ "Due"|tr(locale) }}</th><th>{{ "State"|tr(locale) }}</th><th>{{ "Matched transaction"|tr(locale) }}</th></tr></thead><tbody>{% for reserve in completed_reserves %}<tr><td>{{ reserve.name }}</td><td>{{ reserve.due_date or '—' }}</td><td>{{ 'Paid/reconciled' if reserve.spent >= reserve.target else 'Completed' }}</td><td>{% for payment in reserve.payments %}<a class="pill-link" href="/transactions/{{ payment.id }}">{{ payment.date|day(locale) }} · {% if payment.amount < 0 %}{{ 'Back {amt}'|tr(locale, amt=(0 - payment.amount)|money) }}{% else %}{{ payment.amount|money }}{% endif %}</a>{% else %}<span class="muted">{{ "No linked transaction"|tr(locale) }}</span>{% endfor %}</td></tr>{% endfor %}</tbody></table></div></details>{% endif %}
 <details id="add-reserve" class="card reserve-create" {{ 'open' if error }}>
-  <summary><b>{{ "Add a reserve"|tr(locale) if reserves else "What are you saving for?"|tr(locale) }}</b>{% if not reserves %}<span class="muted small">{{ "Add a reserve for a payment or a savings goal"|tr(locale) }}</span>{% endif %}</summary>
+  <summary><b>{{ "Add a reserve"|tr(locale) if reserves else "What are you saving for?"|tr(locale) }}</b></summary>
   
   <form method="post" action="/reserves" class="reserve-create-form">
     <label>{{ 'Name'|tr(locale) }}<input type="text" name="name" placeholder="e.g. Rent" required spellcheck="false" autocomplete="off"></label>

@@ -23,7 +23,7 @@
     <div class="field"><label for="pp-account">{{ 'Pay from'|tr(locale) }}</label><select id="pp-account" name="account_id" {{ bad('account_id') }} data-own-picker><option value="">{{ 'Choose later'|tr(locale) }}</option>{% for a in accounts %}<option value="{{ a.id }}" {{ 'selected' if values.account_id == a.id|string }}>{{ a.name }}</option>{% endfor %}</select></div></section>
 {% endif %}
   <button class="btn primary phone-save">{{ ('Add instalment plan' if quote else 'See the plan first')|tr(locale) }}</button>
-  <p class="phone-note is-centered">{{ 'Adds a loan to your plan. No money moves today.'|tr(locale) }}</p>
+ 
   <a class="btn phone-save" href="{{ edit_url if quote else '/plan/loans' }}" {{ 'data-popup-open' if quote else 'data-popup-close' }}>{{ ('Edit' if quote else 'Cancel')|tr(locale) }}</a>
   <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
 </form>{% endblock %}

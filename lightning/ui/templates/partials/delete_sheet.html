@@ -1,0 +1,17 @@
+{# Settings › Delete your data (owner, 2026-12-23): 30 days to change your mind, or for good with the password. On the phone and the PC. #}
+{% from "partials/quiet_sheet.html" import quiet_sheet with context %}
+{% set on_phone = request.state.phone|default(false) %}{% set wrong = request.query_params.get('delete', '') %}{% set owner = request.state.profile_name|default('') or 'this profile'|tr(locale) %}{% set who = '\u2068' ~ owner ~ '\u2069' if locale == 'ar' else owner %}
+{% if request.state.borrowed_from is not none %}{% call quiet_sheet('delete-sheet', 'These records live on {name}'|tr(locale, name=request.state.borrowed_from or 'your phone'|tr(locale))) %}
+  <p>{{ 'Delete them there. Lock here to give them back first.'|tr(locale) }}</p>
+  <form method="post" action="/profiles/lock"><input type="hidden" name="csrf" value="{{ request.state.csrf }}"><button class="btn primary quiet-sheet-act">{{ 'Lock Lightning'|tr(locale) }}</button></form>{% endcall %}
+{% else %}{% call quiet_sheet('delete-sheet', 'Delete {name}?'|tr(locale, name=who), wrong in ('wrong', 'wait')) %}
+  {% if request.state.device_line|default('') %}<p class="quiet-warn">{{ 'Another device has these records open now. Its new changes will have nowhere to come back to.'|tr(locale) }}</p>{% endif %}
+  <p>{{ ('Everything in this profile leaves this phone. You can put it back for 30 days.' if on_phone else 'Everything in this profile leaves this PC. You can put it back for 30 days.')|tr(locale) }}</p>
+  <form method="post" action="/profiles/delete"><input type="hidden" name="csrf" value="{{ request.state.csrf }}"><button class="btn danger quiet-sheet-act">{{ 'Delete profile'|tr(locale) }}</button></form>
+  <details class="quiet-more"{% if wrong %} open{% endif %}><summary>{{ 'Delete for good now'|tr(locale) }}</summary>
+    <form method="post" action="/profiles/delete"><input type="hidden" name="csrf" value="{{ request.state.csrf }}"><input type="hidden" name="how" value="now">
+      <p>{{ 'Its backups in Lightning go too, and nothing can bring it back.'|tr(locale) }}</p>
+      {% if wrong %}<p class="quiet-warn" role="alert">{{ ('The password is incorrect.' if wrong == 'wrong' else 'Too many wrong tries. Wait a little, then try again.')|tr(locale) }}</p>{% endif %}
+      <label for="delete-password">{{ 'Password'|tr(locale) }}</label><input id="delete-password" name="password" type="password" autocomplete="current-password" required>
+      <button class="btn danger quiet-sheet-act">{{ 'Delete for good'|tr(locale) }}</button></form></details>
+  <button type="button" class="btn quiet-sheet-act" data-sheet-close>{{ 'Cancel'|tr(locale) }}</button>{% endcall %}{% endif %}

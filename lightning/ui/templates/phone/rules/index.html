@@ -2,14 +2,13 @@
 {% extends "base.html" %}
 {% from "partials/rows.html" import name_icon with context %}
 {% block title %}Rules{% endblock %}
-{% block heading %}<h1>{{ 'Rules'|tr(locale) }}</h1><p class="phone-note">{{ 'A rule files a transaction for you when it matches.'|tr(locale) }}</p>{% endblock %}
+{% block heading %}<h1>{{ 'Rules'|tr(locale) }}</h1>{% endblock %}
 {% block content %}
 {% if undo %}<form method="post" action="/rules/undo" class="phone-row rule-undo"><span>{{ "Refiled the wrong ones?"|tr(locale) }}</span><input type="hidden" name="token" value="{{ undo }}"><button class="btn small">{{ 'Undo'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endif %}
 {% if rows %}{% for r in rows %}
 <a class="phone-section rule-row" href="/rules/{{ r.rule.id }}/edit" data-popup-open><span class="phone-row">{{ name_icon(r.category_id, r.then) }}<span>{% if r.rule.name %}{{ r.rule.name }}<small>{{ 'Goes to {name}'|tr(locale, name=r.then) }}</small>{% else %}{{ 'Goes to {name}'|tr(locale, name=r.then) }}{% endif %}</span><b>{{ chevron() }}</b></span>
   <small class="rule-when">{{ ('When all of these fit' if r.rule.match_all else 'When any of these fits')|tr(locale) if r.when_parts|length > 1 else 'When'|tr(locale) }}</small>
   <span class="rule-parts">{% for part in r.when_parts %}<span class="phone-chip">{{ part }}</span>{% endfor %}</span></a>{% endfor %}
-{% if rows|length > 1 %}<p class="phone-note">{{ 'The most specific rule wins.'|tr(locale) }}</p>{% endif %}
 {% else %}{% from "partials/facts.html" import empty_card with context %}{{ empty_card('tag', "No rules yet."|tr(locale), "A rule files a transaction by its payee, notes or amount, like Vodafone above 300 as Internet, before you review it."|tr(locale)) }}{% endif %}
 <a class="btn primary phone-save rule-add" data-popup-open href="/rules/new"><span aria-hidden="true">+</span> {{ "Add a rule"|tr(locale) }}</a>
 {% endblock %}

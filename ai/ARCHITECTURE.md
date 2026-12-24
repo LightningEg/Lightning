@@ -1,6 +1,6 @@
 # Architecture
 
-Last reviewed 2026-12-23 · app 3.0.0 · schema 0100
+Last reviewed 2026-12-24 · app 3.1.0 · schema 0100
 
 How Lightning is built and calculated: stack, module boundaries, data model and every calculation contract. History lives in [ai/changelog/](changelog/) (people read [RELEASES.md](../RELEASES.md)), the product story in [Project Overview](PROJECT_OVERVIEW.md), term definitions in the [Glossary](GLOSSARY.md), the visual system in the [Brand guideline](../guideline/), open items and unbuilt designs in [issues/](../issues/INDEX.md). Where the code or a test states a rule better, this file names it instead of copying it.
 

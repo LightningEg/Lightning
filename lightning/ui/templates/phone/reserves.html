@@ -48,7 +48,7 @@
 {# IV-11Z (r57 F2): Goals is one card with its own Add a goal; with none yet it is a short card first, not a lone empty
    card at the foot above a second card that repeats it. #}
 {% set goals_card %}<section class="phone-section is-green phone-form phone-fields">
-  <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span><span class="phone-head-text"><h2>{{ 'Goals'|tr(locale) }}</h2><small>{{ "What are you saving for?"|tr(locale) }}</small></span></header>
+  <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span><span class="phone-head-text"><h2>{{ 'Goals'|tr(locale) }}</h2></span></header>
   {# NF-12AW (owner's mockup, 2026-12-22): a goal is one row; its actions are one tap away, in plain words. #}
   <div class="phone-rows goal-rows">
     {% for reserve in reserves %}{% set open_goal = edit == reserve.id|string %}{% set to_go = [reserve.target - reserve.allocated, 0]|max %}

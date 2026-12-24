@@ -11,7 +11,7 @@
 {% block content %}
 
 <section class="phone-section is-rose" aria-labelledby="loans-list">
-  <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18M7 6h1v4M16.71 13.88l.7.71-2.82 2.82"/></svg></span><span class="phone-head-text"><h2 id="loans-list">{{ 'Loans'|tr(locale) }}</h2><small>{{ 'Paid down each month'|tr(locale) }}</small></span></header>
+  <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18M7 6h1v4M16.71 13.88l.7.71-2.82 2.82"/></svg></span><span class="phone-head-text"><h2 id="loans-list">{{ 'Loans'|tr(locale) }}</h2></span></header>
   {% if loans %}<div class="phone-rows">{% for l in loans %}{% set i = l.item %}{% set pr = l.progress %}
     {% set row %}<span class="phone-loan-row"><span class="phone-loan-top"><span class="phone-txn-av is-out" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9L18 10l-2.7-3.6A2 2 0 0 0 13.7 6H7.3a2 2 0 0 0-1.6.8L3 10.5V16c0 .6.4 1 1 1h2M7 17h8"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg></span><span class="phone-acct-text"><b>{{ i.name }}</b><small>{{ '{paid} of {total} paid'|tr(locale, paid=pr.paid, total=pr.total) }}{% if pr.due %} · {{ pr.due|length }} {{ 'Due'|tr(locale) }}{% endif %}</small></span><b class="phone-loan-left"><bdi class="fig">{{ pr.still_to_pay|money(False, 0) }}</bdi><small>{{ 'left'|tr(locale) }}</small></b></span>
       <span class="phone-plan-bar is-loan" aria-hidden="true"><i style="width:{{ '%.1f'|format(l.meter.width) }}%"></i></span>

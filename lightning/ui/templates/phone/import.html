@@ -9,7 +9,7 @@
 {% for w in waiting %}<section class="phone-section"><a class="phone-row import-waiting" href="/accounts/{{ w.account_id }}/import/{{ w.batch_id }}">{{ row_icon('file') }}<span>{{ w.file_name }}<small>{{ ('1 row needs your check' if w.waiting == 1 else '{n} rows need your check')|tr(locale, n=w.waiting) }}</small></span><span class="row-act is-main">{{ 'Continue'|tr(locale) }}</span></a></section>{% endfor %}
 {% if not accounts %}{{ empty_page('loan', 'No bank or cash accounts yet'|tr(locale)) }}<a class="btn primary phone-save" href="/accounts/new">{{ 'Add an account'|tr(locale) }}</a>{% else %}
 <section class="phone-section import-drop" data-import-drop aria-labelledby="import-choose">
-  <h2 id="import-choose">{{ 'Bring in a statement'|tr(locale) }}</h2><p class="phone-note">{{ 'You check every row before it is saved.'|tr(locale) }}</p>
+  <h2 id="import-choose">{{ 'Bring in a statement'|tr(locale) }}</h2>
   <label class="file-drop-box drop-zone" for="import-files">{{ row_icon('upload') }}<b>{{ 'Choose statement files'|tr(locale) }}</b><small>{{ 'CSV up to 5 MB; Excel or a CIB PDF up to 8 MB'|tr(locale) }}</small></label>
   <input id="import-files" type="file" accept=".csv,.xlsx,.pdf,text/csv,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
   <ol class="phone-rows import-files" data-import-list></ol>
@@ -21,7 +21,7 @@
 <section class="phone-section" aria-labelledby="history-head">{{ section_head('history-head', 'Already brought in'|tr(locale), ((('1 file' if history.files == 1 else '{n} files')|tr(locale, n=history.files)) ~ ' · ' ~ (('1 entry' if history.entries == 1 else '{n} entries')|tr(locale, n=history.entries))) if history.files else '', 'check') }}
   <div class="phone-rows">{% for b in history.rows %}<div class="phone-row">{{ row_icon('file', 'good' if b.live else 'plain') }}<span><a class="phone-row-name" href="/accounts/{{ b.account_id }}">{{ b.file_name }}</a><small>{{ b.account }} · {{ (b.posted_at or b.created_at)[:10] }} · {{ ('1 entry' if b.live == 1 else '{n} entries')|tr(locale, n=b.live) }}</small></span>
     {% if b.live %}<form method="post" action="/import/{{ b.id }}/undo" data-confirm-delete="{{ 'Undo this import? {n} entries from {filename} are deleted.'|tr(locale, n=b.live, filename=b.file_name) }}"><button class="btn small">{{ 'Undo'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% else %}<b class="muted">{{ ('Undone' if b.status == 'POSTED' else 'Discarded')|tr(locale) }}</b>{% endif %}</div>{% else %}<div class="phone-row">{{ row_icon('file', 'plain') }}<span>{{ 'No statements imported yet.'|tr(locale) }}</span></div>{% endfor %}
-  <a class="phone-row" href="/sms">{{ row_icon('message') }}<span>{{ 'Bank messages'|tr(locale) }}<small>{{ 'What was read from your SMS'|tr(locale) }}</small></span><b>{{ chevron() }}</b></a></div>
+  <a class="phone-row" href="/sms">{{ row_icon('message') }}<span>{{ 'Bank messages'|tr(locale) }}</span><b>{{ chevron() }}</b></a></div>
 </section>
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('import-drop.js') }}" defer></script>
 {% endblock %}

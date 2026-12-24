@@ -61,7 +61,7 @@
   {% if on_phone %}<button class="button button-secondary start-add" type="button" data-open="start-add">{{ ic('<path d="M12 5v14M5 12h14"/>') }}{{ 'Add a profile'|tr(locale) }}</button>
   {% else %}<h2 class="start-sub">{{ 'Add a profile'|tr(locale) }}</h2>
   <div class="start-tiles">
-    <a class="start-tile" href="/profiles/new">{{ ic(SPROUT) }}<strong>{{ 'Start fresh'|tr(locale) }}</strong><span>{{ 'A new profile'|tr(locale) }}</span></a>
+    <a class="start-tile" href="{{ '/profiles/new' if request.cookies.get('lightning_tour_seen') else '/profiles/tour' }}">{{ ic(SPROUT) }}<strong>{{ 'Start fresh'|tr(locale) }}</strong><span>{{ 'A new profile'|tr(locale) }}</span></a>
     <a class="start-tile" href="/profiles/receive">{{ ic(DEVICES) }}<strong>{{ 'From another device'|tr(locale) }}</strong><span>{{ 'A phone or PC'|tr(locale) }}</span></a>
     <a class="start-tile" href="/profiles/open-file">{{ ic(FILE) }}<strong>{{ 'From a saved copy'|tr(locale) }}</strong><span>{{ 'A file you kept'|tr(locale) }}</span></a>
   </div>{% endif %}
@@ -131,7 +131,7 @@
 
 {% if on_phone %}<dialog class="start-dialog" id="start-add" aria-labelledby="start-add-title"><h2 id="start-add-title">{{ 'Add a profile'|tr(locale) }}</h2>
   <div class="start-tiles">
-    <a class="start-tile" href="/profiles/new">{{ ic(SPROUT) }}<strong>{{ 'Start fresh'|tr(locale) }}</strong><span>{{ 'A new profile'|tr(locale) }}</span></a>
+    <a class="start-tile" href="{{ '/profiles/new' if request.cookies.get('lightning_tour_seen') else '/profiles/tour' }}">{{ ic(SPROUT) }}<strong>{{ 'Start fresh'|tr(locale) }}</strong><span>{{ 'A new profile'|tr(locale) }}</span></a>
     <a class="start-tile" href="/profiles/receive">{{ ic(DEVICES) }}<strong>{{ 'From another device'|tr(locale) }}</strong><span>{{ 'Your PC or another phone'|tr(locale) }}</span></a>
     <a class="start-tile" href="/profiles/open-file">{{ ic(FILE) }}<strong>{{ 'From a saved copy'|tr(locale) }}</strong><span>{{ 'A file you kept'|tr(locale) }}</span></a>
   </div></dialog>

@@ -26,12 +26,12 @@
     <div class="field"><label for="g-members">{{ 'Members'|tr(locale) }}</label><input id="g-members" name="members" value="{{ values.members }}" inputmode="numeric" placeholder="10" required enterkeyhint="next"></div>
     <div class="field phone-amount"><label for="g-installment">{{ 'Instalment'|tr(locale) }} ({{ account.currency }})</label><input id="g-installment" name="installment" value="{{ values.installment }}" inputmode="decimal" placeholder="2000" required enterkeyhint="next"></div>
     <div class="field"><label for="g-first">{{ 'First instalment'|tr(locale) }}</label><input id="g-first" name="first_date" type="text" value="{{ values.first_date }}" placeholder="yyyy-mm-dd" data-smart-date required enterkeyhint="next"></div>
-    <div class="field"><label for="g-turn">{{ 'Your turn'|tr(locale) }}</label><input id="g-turn" name="my_turn" value="{{ values.my_turn }}" inputmode="numeric" placeholder="3" required enterkeyhint="next"><small class="phone-note">{{ 'Month number, 1 is the first pot.'|tr(locale) }}</small></div>
-    <div class="field"><label for="g-payout">{{ 'Your payout'|tr(locale) }} ({{ account.currency }})</label><input id="g-payout" name="payout" value="{{ values.payout }}" inputmode="decimal" placeholder="{{ 'Members × instalment'|tr(locale) }}" enterkeyhint="next"><small class="phone-note">{{ 'Leave blank for members × instalment. Change it if the organiser keeps a cut.'|tr(locale) }}</small></div>
+    <div class="field"><label for="g-turn">{{ 'Your turn'|tr(locale) }} <button type="button" class="info-tip" data-tip="{{ 'Month number, 1 is the first pot.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button></label><input id="g-turn" name="my_turn" value="{{ values.my_turn }}" inputmode="numeric" placeholder="3" required enterkeyhint="next"></div>
+    <div class="field"><label for="g-payout">{{ 'Your payout'|tr(locale) }} ({{ account.currency }}) <button type="button" class="info-tip" data-tip="{{ 'Leave blank for members × instalment. Change it if the organiser keeps a cut.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button></label><input id="g-payout" name="payout" value="{{ values.payout }}" inputmode="decimal" placeholder="{{ 'Members × instalment'|tr(locale) }}" enterkeyhint="next"></div>
     <div class="phone-segment" role="radiogroup" aria-label="{{ 'Interest'|tr(locale) }}" style="grid-template-columns:repeat(2,1fr)">
       <label><input type="radio" name="interest" value="none" {{ 'checked' if values.interest != 'rate' }}><span>{{ 'No interest'|tr(locale) }}</span></label>
       <label><input type="radio" name="interest" value="rate" {{ 'checked' if values.interest == 'rate' }}><span>{{ 'Estimated return'|tr(locale) }}</span></label></div>
-    <div class="field" data-gameya-rate {{ 'hidden' if values.interest != 'rate' }}><label for="g-rate">{{ 'Annual rate (%)'|tr(locale) }}</label><input id="g-rate" name="annual_rate" value="{{ values.annual_rate }}" inputmode="decimal" placeholder="0" enterkeyhint="done"><small class="phone-note">{{ 'A planning estimate on what you have paid in, counted at your turn. Never posted: record what you actually get as money in.'|tr(locale) }}</small></div>
+    <div class="field" data-gameya-rate {{ 'hidden' if values.interest != 'rate' }}><label for="g-rate">{{ 'Annual rate (%)'|tr(locale) }} <button type="button" class="info-tip" data-tip="{{ 'A planning estimate on what you have paid in, counted at your turn. Never posted: record what you actually get as money in.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button></label><input id="g-rate" name="annual_rate" value="{{ values.annual_rate }}" inputmode="decimal" placeholder="0" enterkeyhint="done"></div>
     <div class="field"><label for="g-from">{{ 'Pay instalments from'|tr(locale) }}</label><select id="g-from" name="funding_account_id" data-own-picker required>{{ account_options(values.funding_account_id) }}</select></div>
     <div class="field"><label for="g-into">{{ 'Receive your payout in'|tr(locale) }}</label><select id="g-into" name="payout_account_id" data-own-picker required>{{ account_options(values.payout_account_id) }}</select></div>
     {% if not cash_accounts %}<p class="phone-note">{{ 'Add a bank or cash account in this currency first.'|tr(locale) }}</p>{% endif %}
@@ -82,13 +82,13 @@
 {% endif %}
 
 <section class="phone-section"><div class="phone-rows">
-  <a class="phone-row" href="/accounts/{{ account.id }}">{{ row_icon('clock', 'plain') }}<span>{{ 'Account activity'|tr(locale) }}<small>{{ 'Every payment in and out'|tr(locale) }}</small></span><b>{{ chevron() }}</b></a>
-  {% set row %}{{ row_icon('edit', 'plain') }}<span>{{ 'Change the terms'|tr(locale) }}<small>{{ 'Amount, dates or your turn'|tr(locale) }}</small></span><b>{{ chevron() }}</b>{% endset %}
+  <a class="phone-row" href="/accounts/{{ account.id }}">{{ row_icon('clock', 'plain') }}<span>{{ 'Account activity'|tr(locale) }}</span><b>{{ chevron() }}</b></a>
+  {% set row %}{{ row_icon('edit', 'plain') }}<span>{{ 'Change the terms'|tr(locale) }}</span><b>{{ chevron() }}</b>{% endset %}
   {% call sheet('Change the terms'|tr(locale), row, '', error and error_form == 'terms') %}
     {% if error and error_form == 'terms' %}<div class="flash error" role="alert">{{ error|tr(locale) }}</div>{% endif %}
-    <p class="phone-note">{{ 'Recorded instalments and your payout do not change.'|tr(locale) }}</p>
+   
     {{ terms_form('Save terms') }}{% endcall %}
-  <a class="phone-row" data-popup-open href="/accounts/{{ account.id }}/edit">{{ row_icon('loan', 'plain') }}<span>{{ 'Edit account'|tr(locale) }}<small>{{ 'Its name and settings'|tr(locale) }}</small></span><b>{{ chevron() }}</b></a></div></section>
+  <a class="phone-row" data-popup-open href="/accounts/{{ account.id }}/edit">{{ row_icon('loan', 'plain') }}<span>{{ 'Edit account'|tr(locale) }}</span><b>{{ chevron() }}</b></a></div></section>
 {% endif %}
 <script nonce="{{ request.state.csp_nonce|default('') }}">
 (() => {

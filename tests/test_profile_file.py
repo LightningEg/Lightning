@@ -397,8 +397,8 @@ def test_phone_settings_offers_the_outside_copy_and_writes_it(tmp_path):
         phone.portal.call(lambda: app.gate.outside_task)
         page = phone.get("/settings").text
         assert len(folder.files) == 1 and next(iter(folder.files)).startswith("Home-")
-        row = page[page.index("Keep a copy outside the app"):][:200]
-        assert "Last copy: Today, in Lightning copies." in row and "Change folder" in page, row
+        sheet = page.split('id="outside-sheet"', 1)[1].split("</dialog>", 1)[0]  # the row opens its details
+        assert "Lightning copies" in sheet and "Today" in sheet and "Change folder" in sheet, sheet
         phone.post("/profiles/outside-copy", data={"csrf": csrf, "action": "stop"})
         assert "Choose a folder" in phone.get("/settings").text and len(folder.files) == 1
     # A PC never offers it, and neither does a phone without the bridge.

@@ -22,7 +22,7 @@
     };
     near();
     if (document.readyState === "loading") new MutationObserver((_, seen) => { if (page.querySelector(".nile")) { near(); seen.disconnect(); } }).observe(page, { childList: true });
-    timer = setTimeout(() => page.classList.remove(...SAIL), 2600);
+    timer = setTimeout(() => page.classList.remove(...SAIL), 1700);
   };
   let last = [];
   try { last = (sessionStorage.getItem("lightning-river") || "").split(" "); } catch { /* storage is off */ }
@@ -38,7 +38,7 @@
     const reasons = all('input[name="why"]');
     if (reasons.length && !still) {
       let at = 0;
-      const turn = setInterval(() => { if (!$(":popover-open")) reasons[(at = (at + 1) % reasons.length)].checked = true; }, 5200);
+      const turn = setInterval(() => { if (!$(":popover-open")) reasons[(at = (at + 1) % reasons.length)].checked = true; }, 4000);
       page.addEventListener("pointerdown", (event) => { if (event.target.closest(".nile-why, .nile-why-lines")) clearInterval(turn); });
       page.addEventListener("keydown", () => clearInterval(turn));
     }

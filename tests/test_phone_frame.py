@@ -446,12 +446,13 @@ def test_phone_settings_are_the_phones_rows_and_the_rest_is_best_on_a_pc(phone):
     data; the PC's tools (sale factors, target allocation, price files) are one Best on your PC line, not sections."""
     html = phone.get("/settings").text
     # IV-11M8 (mockup v2.0): a profile card, then How it looks, Your data and Safety cards
-    for words in ("How it looks", "Language", "Your data", "Safety", "Bank messages", "Back up now", "Read the privacy notice", "About and licences",
-                  "Delete your data", "Best on your PC", "Encrypted on this phone"):
+    for words in ("How it looks", "Language", "Your data", "Safety", "Bank messages", "Backups", "Back up now", "Read the privacy notice", "About and licences"):
         assert words in html, words
+    for gone in ("Best on your PC", "Encrypted on this phone", "A workbook of all your records", "Stays on this phone"):
+        assert gone not in html, gone  # owner, 2026-12-23: a row says its name; what it does is inside it
     assert 'href="https://lightningeg.com/privacy.html#app"' in html and 'href="/settings/licences"' in html
     for pc in ("Sale factors", "Ask an AI", "Settings in each tab", "another computer"):
-        assert pc not in html.split("Best on your PC", 1)[0], pc
+        assert pc not in html, pc
     assert "Sale factors" in phone.get("/settings?section=valuations").text   # a section still opens the shared page
     licences = phone.get("/settings/licences").text
     assert "PolyForm Noncommercial" in licences and "fastapi" in licences.casefold()

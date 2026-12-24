@@ -21,7 +21,7 @@
   <p class="small muted" role="status" aria-live="polite" data-ask-status></p>
 </form>
 <details class="settings-more"><summary>{{ 'Other formats'|tr(locale) }}</summary>
-  <p class="small muted">{{ 'An Excel workbook, for tools that read spreadsheets. The file above is easier for most tools.'|tr(locale) }}</p>
+ 
   <form action="/settings/ai-analysis" method="post" data-ai-export-form>
     <input type="hidden" name="period" value="{{ ai_period.key }}"><input type="hidden" name="month" value="{{ ai_month }}">
     <input type="hidden" name="date_from" value="{{ ai_period.start_text }}"><input type="hidden" name="date_to" value="{{ ai_period.end_text }}">

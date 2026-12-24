@@ -15,7 +15,7 @@
 <p class="muted">{{ fig.payments_before_next_income.label }} {{ forecast.due_before_payday|money(places=0) }} {{ base }} · {{ 'Safe to spend today'|tr(locale) }} {{ forecast.safe_to_spend|money(places=0) }} {{ base }}</p>
 {{ expected_block(expected, base) }}</section>
 <section class="card" aria-labelledby="cash-funding-h"><h2 id="cash-funding-h">{{ 'Cash funding'|tr(locale) }}</h2>
-<div class="settings-row"><div><span class="settings-name">{{ ('Cash funding is on' if enabled else 'Cash funding is off')|tr(locale) }}</span><small>{{ 'Assigns cash you already own; moves no money and changes no budget limit.'|tr(locale) }}</small></div>
+<div class="settings-row"><div><span class="settings-name">{{ ('Cash funding is on' if enabled else 'Cash funding is off')|tr(locale) }} <button type="button" class="info-tip" data-tip="{{ 'Assigns cash you already own; moves no money and changes no budget limit.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button></span></div>
 <form method="post" action="/payday/enable"><input type="hidden" name="__session" value="{{ session_token }}"><input type="hidden" name="enabled" value="{{ '0' if enabled else '1' }}"><button class="btn{{ ' primary' if not enabled }}" type="submit">{{ ('Pause cash funding' if enabled else 'Turn on cash funding')|tr(locale) }}</button></form></div>
 <p class="muted">{{ 'Cash in another account or brokerage still needs a transfer before payment.'|tr(locale) }}</p></section>
 </div>

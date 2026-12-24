@@ -23,11 +23,11 @@
   <a class="quiet-link" href="/accounts/{{ account.id }}">{{ 'All rows'|tr(locale) }}</a></section>{% endif %}
 {% if check %}<section class="card reconcile-result">
   {% if check.matches %}
-  <h2>{{ "It matches"|tr(locale) }}</h2>
+  <h2>{{ "It matches"|tr(locale) }} <button type="button" class="info-tip" data-tip="{{ 'Protect these checked rows from edits and backdated entries. Unlock them here when a correction is needed.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button></h2>
   <p>{{ account.name }} matches your bank on {{ check.through }}.</p>
   {% if not checked_through or check.through > checked_through %}<form method="post" action="/accounts/{{ account.id }}/reconcile/close">
     <input type="hidden" name="__session" value="{{ session_token }}"><input type="hidden" name="date" value="{{ check.through }}"><input type="hidden" name="balance" value="{{ balance_input }}">
-    <p>{{ 'Protect these checked rows from edits and backdated entries. Unlock them here when a correction is needed.'|tr(locale) }}</p>
+   
     <button class="btn primary" type="submit">{{ 'Confirm checked history'|tr(locale) }}</button>
   </form>{% endif %}
   {% elif check.needs_more_precision %}
@@ -42,13 +42,13 @@
     <a class="btn" href="/accounts/{{ account.id }}?date_from={{ month_start }}&amp;date_to={{ check.through }}&amp;return_to={{ ('/accounts/' ~ account.id ~ '/reconcile?date=' ~ check.through ~ '&balance=' ~ balance_input)|urlencode }}">{{ "Review rows instead"|tr(locale) }}</a>
   <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
   {% else %}
-  <h2>{{ "Too big to adjust"|tr(locale) }}</h2>
+  <h2>{{ "Too big to adjust"|tr(locale) }} <button type="button" class="info-tip" data-tip='{{ "To redo an import, select its rows in the register, delete them, then import the statement again."|tr(locale) }}' aria-label="{{ 'More about this'|tr(locale) }}">?</button></h2>
   <p>Lightning is {{ check.difference|abs|money(False, places) }} {{ account.currency }} {{ 'below' if check.difference > 0 else 'above' }} your bank, more than the {{ check.limit|money(False, places) }} that counts as small. A row is probably missing, doubled or mistyped.</p>
   <div class="actions">
     <a class="btn primary" href="/accounts/{{ account.id }}?date_from={{ month_start }}&amp;date_to={{ check.through }}&amp;return_to={{ ('/accounts/' ~ account.id ~ '/reconcile?date=' ~ check.through ~ '&balance=' ~ balance_input)|urlencode }}">Review {{ month_start[:7] }} row by row</a>
     <a class="btn" href="/accounts/{{ account.id }}/import">{{ "Import the statement again"|tr(locale) }}</a>
   </div>
-  <p class="muted small">{{ "To redo an import, select its rows in the register, delete them, then import the statement again."|tr(locale) }}</p>
+ 
   {% endif %}
 </section>{% endif %}
 {% endblock %}

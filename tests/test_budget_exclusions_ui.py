@@ -1,5 +1,6 @@
 """IV-12AH: saved exclusions expose their scope and undo without hiding actual money."""
 from datetime import date
+from html import unescape
 
 import pytest
 from fastapi.testclient import TestClient
@@ -57,7 +58,7 @@ def test_scope_and_put_back_round_trip_preserve_cash_flow_and_spending(c, setup,
     page = client.get("/budget?month=2026-12")
     text = Screen(page).text
     assert tr("and its {n} subcategories", locale, n=2) in text
-    assert tr("These categories stay outside the budget until you put them back. Their spending still counts in Cash flow and Spending.", locale) in text
+    assert tr("These categories stay outside the budget until you put them back. Their spending still counts in Cash flow and Spending.", locale) in unescape(page.text)  # behind its "?"
     form = exclusion_form(page, parent.id, "restore")
     assert tr("Put back", locale) in form.text
     client.post(form.action, data=form.fields)

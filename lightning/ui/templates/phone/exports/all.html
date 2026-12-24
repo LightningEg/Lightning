@@ -6,7 +6,7 @@
 {% block heading %}<h1>{{ 'Export all data'|tr(locale) }}</h1>{% endblock %}
 {% from "partials/rows.html" import row_icon with context %}{% block content %}<form method="get" action="/exports/all" class="form-cards">
   <section class="phone-section choice-form"><fieldset><legend>{{ 'Save a copy of everything'|tr(locale) }}</legend>
-    <p class="choice-note">{{ 'Every record, with archived and voided entries, plans and unfinished imports.'|tr(locale) }}</p>
+   
     <div class="choices">{% for value, label, what in [('xlsx', 'Excel workbook', 'One file, a sheet for each kind of record'), ('csv', 'CSV files in a ZIP', 'For other apps and programs')] %}
       <label class="choice"><input type="radio" name="format" value="{{ value }}" {{ 'checked' if (chosen == 'csv') == (value == 'csv') }}><span><b>{{ label|tr(locale) }}</b><small>{{ what|tr(locale) }}</small></span></label>{% endfor %}</div>
   </fieldset></section>

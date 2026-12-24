@@ -39,7 +39,7 @@
   </div>
   <div class="row">
     {{ field('total', trade_currency.labels.total, values, error_field, help='Including fees, unless you tick Fees are extra.', placeholder='e.g. 10,000', attrs='inputmode="decimal" required class="money-input trade-total"') }}
-    <div class="field"><label for="trade-unit-price">{{ trade_currency.labels.price }}</label><input type="text" id="trade-unit-price" class="num unit-price-preview" readonly placeholder="Calculated from total ÷ units"><div class="help">{{ "Calculated automatically from the trade value and fee choice."|tr(locale) }}</div></div>
+    <div class="field"><label for="trade-unit-price">{{ trade_currency.labels.price }}</label><input type="text" id="trade-unit-price" class="num unit-price-preview" readonly placeholder="Calculated from total ÷ units"></div>
   </div>
   {% if not spec.fees %}
   {% else %}
@@ -68,14 +68,14 @@
   <div class="row">
     {{ date_field(values, error_field) }}
     <div class="field {{ 'has-error' if error_field == 'amount' }}">
-      <label for="dividend-basis">{{ 'Dividend amount entered as'|tr(locale) }}</label>
+      <label for="dividend-basis">{{ 'Dividend amount entered as'|tr(locale) }} <button type="button" class="info-tip" data-tip='{{ "For a per share amount, the total is calculated using this owner’s units held on the selected date."|tr(locale) }}' aria-label="{{ 'More about this'|tr(locale) }}">?</button></label>
       <select name="dividend_basis" id="dividend-basis"><option value="total" {{ 'selected' if values.get('dividend_basis', 'total') == 'total' }}>{{ 'Total amount received'|tr(locale) }}</option><option value="per_share" {{ 'selected' if values.get('dividend_basis') == 'per_share' }}>{{ 'Amount per share / unit'|tr(locale) }}</option></select>
-      <div class="help">{{ "For a per share amount, the total is calculated using this owner’s units held on the selected date."|tr(locale) }}</div>
+     
     </div>
     <div class="field {{ 'has-error' if error_field == 'amount' }}">
-      <label for="amount" id="dividend-amount-label">{{ trade_currency.labels.amount }}</label>
+      <label for="amount" id="dividend-amount-label">{{ trade_currency.labels.amount }} <button type="button" class="info-tip" data-tip='{{ "Enter the amount after any tax withheld."|tr(locale) }}' aria-label="{{ 'More about this'|tr(locale) }}">?</button></label>
       <input id="amount" type="text" name="amount" value="{{ values.amount }}" inputmode="decimal" required class="money-input">
-      <div class="help">{{ "Enter the amount after any tax withheld."|tr(locale) }}</div>
+     
     </div>
   </div>
   {% elif spec and spec.balance %}
@@ -104,20 +104,20 @@
     {{ field('total_cost', trade_currency.labels.total_cost, values, error_field, help='What you paid for these units in total, fees included. THNDR shows it as average cost × units.', attrs='inputmode="decimal" required') }}
   </div>
   <div class="field {{ 'has-error' if error_field == 'date' }}">
-    <label for="date">{{ 'As of'|tr(locale) }} <span class="muted small">{{ 'yyyy-mm-dd'|tr(locale) }}</span></label>
+    <label for="date">{{ 'As of'|tr(locale) }} <span class="muted small">{{ 'yyyy-mm-dd'|tr(locale) }}</span> <button type="button" class="info-tip" data-tip='{{ "Choose when you want this existing holding to enter your tracked history."|tr(locale) }}' aria-label="{{ 'More about this'|tr(locale) }}">?</button></label>
     <input type="text" id="date" name="date" value="{{ values.date }}" placeholder="yyyy-mm-dd" inputmode="numeric" data-smart-date>
-    <div class="help">{{ "Choose when you want this existing holding to enter your tracked history."|tr(locale) }}</div>
+   
   </div>
   {% endif %}
 
   <div class="field investment-owner-field">
-    <label for="investment-owner">{{ 'Held for'|tr(locale) }}</label>
+    <label for="investment-owner">{{ 'Held for'|tr(locale) }} <button type="button" class="info-tip" data-tip='{{ "You, or the person these units belong to."|tr(locale) }}' aria-label="{{ 'More about this'|tr(locale) }}">?</button></label>
     <select id="investment-owner" name="owner_id" data-own-picker><option value="">{{ 'You'|tr(locale) }}</option>{% for person in owners %}<option value="{{ person.id }}" {{ 'selected' if values.owner_id == person.id|string }}>{{ person.name }}</option>{% endfor %}</select>
-    <small class="muted">{{ "You, or the person these units belong to."|tr(locale) }}</small>
+   
   </div>
   <div class="field"><label for="notes">{{ 'Notes'|tr(locale) }}</label><textarea id="notes" name="notes" rows="2">{{ values.notes }}</textarea></div>
   <div class="actions">
-    {% if txn %}<span class="muted small">{{ "Changes save automatically."|tr(locale) }}</span><span class="inline-save-status" role="status" aria-live="polite"></span>{% else %}<button class="btn primary">{% if kind == 'return_of_capital' %}{{ 'Record return of capital'|tr(locale) }}{% else %}{{ 'Record {what}'|tr(locale, what=({'buy': 'Buy', 'sell': 'Sell', 'dividend': 'Dividend', 'bonus_or_split': 'Bonus or split', 'holding': 'Holding I already own'}.get(kind, kind)|tr(locale))|lower) }}{% endif %}</button>{% endif %}
+    {% if txn %}<span class="inline-save-status" role="status" aria-live="polite"></span>{% else %}<button class="btn primary">{% if kind == 'return_of_capital' %}{{ 'Record return of capital'|tr(locale) }}{% else %}{{ 'Record {what}'|tr(locale, what=({'buy': 'Buy', 'sell': 'Sell', 'dividend': 'Dividend', 'bonus_or_split': 'Bonus or split', 'holding': 'Holding I already own'}.get(kind, kind)|tr(locale))|lower) }}{% endif %}</button>{% endif %}
     <a class="btn" href="/investments">{{ 'Cancel'|tr(locale) }}</a>
     {% if txn %}<a class="btn" href="/transactions/{{ txn.id }}">{{ "Details &amp; history"|tr(locale) }}</a>{% endif %}
   </div>

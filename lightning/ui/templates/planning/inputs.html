@@ -5,7 +5,7 @@
 {% block top_actions %}<a class="btn" href="/plan">{{ 'Plan'|tr(locale) }}</a>{% endblock %}
 {% block content %}
 {# IV-12Q2: a title, the answer, then one row per account or currency with one action. #}
-<section class="card wide-card" aria-labelledby="inputs-h"><h2 id="inputs-h">{{ ('Old or missing inputs' if notes else 'Nothing old or missing')|tr(locale) }}</h2>
+<section class="card wide-card" aria-labelledby="inputs-h"><h2 id="inputs-h">{{ ('Old or missing inputs' if notes else 'Nothing old or missing')|tr(locale) }} <button type="button" class="info-tip" data-tip="{{ 'The forecast uses confirmed cash and scheduled payments. These notes change no balance or plan.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button></h2>
 {% if notes %}<div class="compact-list">{{ input_rows(groups) }}</div>{% else %}<p class="muted">{{ 'No old or missing inputs were found.'|tr(locale) }}</p>{% endif %}
-<p class="muted">{{ 'The forecast uses confirmed cash and scheduled payments. These notes change no balance or plan.'|tr(locale) }}</p></section>
+</section>
 {% endblock %}
