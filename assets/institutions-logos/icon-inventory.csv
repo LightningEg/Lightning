@@ -1,0 +1,85 @@
+file,folder,csv_codes,problem,note,decision
+aaib.png,lightning/ui/static/institutions,aaib,wordmark too small,illegible at 40 px,"keep, flagged"
+abe.png,lightning/ui/static/institutions,abe,none seen at 40 px,kept,keep
+abk.png,lightning/ui/static/institutions,abk,none seen at 40 px,kept,keep
+adcb.png,lightning/ui/static/institutions,adcb,wrong logo,replace: no trustworthy ADCB mark found on allowed hosts,missing
+adib-wallet.png,lightning/ui/static/institutions,(no CSV row),duplicate of bank,ADIB wallet: alias to adib,alias
+adib.png,lightning/ui/static/institutions,adib,none seen at 40 px,kept,keep
+adidas.svg,lightning/ui/static/institutions,adidas,none seen at 40 px,kept,keep
+aib-wallet.png,lightning/ui/static/institutions,(no CSV row),niche,wallet with no CSV row; owner to decide,owner decision
+aibank.png,lightning/ui/static/institutions,aibank,low detail at 40 px,check,"keep, flagged"
+al-baraka.png,lightning/ui/static/institutions,al-baraka,none seen at 40 px,kept,keep
+alexbank.png,lightning/ui/static/institutions,alexbank,none seen at 40 px,kept,keep
+arab-bank.png,lightning/ui/static/institutions,arab-bank,none seen at 40 px,kept,keep
+attijariwafa.png,lightning/ui/static/institutions,attijariwafa,wrong or doubtful logo,check: orange square does not read as Attijariwafa,"keep, flagged"
+audi2pay.png,lightning/ui/static/institutions,(no CSV row),niche,no CSV row; owner to decide,owner decision
+axis.png,lightning/ui/static/institutions,(no CSV row),niche,no CSV row; owner to decide,owner decision
+bank-abc.png,lightning/ui/static/institutions,bank-abc,none seen at 40 px,kept,keep
+bank-nxt.png,lightning/ui/static/institutions,bank-nxt,none seen at 40 px,kept,keep
+banki-wallet.png,lightning/ui/static/institutions,(no CSV row),niche,"third-party wallet, no CSV row; owner to decide",owner decision
+banque-du-caire.png,lightning/ui/static/institutions,banque-du-caire,none seen at 40 px,kept,keep
+banque-misr.png,lightning/ui/static/institutions,banque-misr,none seen at 40 px,kept,keep
+bim.svg,lightning/ui/static/institutions,bim,none seen at 40 px,kept,keep
+bm-wallet.png,lightning/ui/static/institutions,(no CSV row),duplicate of bank,Banque Misr wallet: alias to banque-misr,alias
+carrefour.svg,lightning/ui/static/institutions,carrefour,none seen at 40 px,kept,keep
+cash2go.png,lightning/ui/static/institutions,(no CSV row),niche,no CSV row; owner to decide,owner decision
+cib-smartwallet.png,lightning/ui/static/institutions,(no CSV row),duplicate of bank,CIB SmartWallet is a CIB product: alias to cib,alias
+cib.png,lightning/ui/static/institutions,cib,none seen at 40 px,kept,keep
+citibank.png,lightning/ui/static/institutions,citibank,none seen at 40 px,kept,keep
+credit-agricole.png,lightning/ui/static/institutions,credit-agricole,none seen at 40 px,kept,keep
+e-pocket.png,lightning/ui/static/institutions,(no CSV row),niche,no CSV row; owner to decide,owner decision
+ealb.png,lightning/ui/static/institutions,ealb,none seen at 40 px,kept,keep
+easycash.png,lightning/ui/static/institutions,(no CSV row),niche,no CSV row; owner to decide,owner decision
+edbe.png,lightning/ui/static/institutions,edbe,doubtful logo,"check: shows 'EBank', confirm it is EDBE","keep, flagged"
+egb.png,lightning/ui/static/institutions,egb,doubtful logo,"check: teal mark, confirm it is Egyptian Gulf Bank","keep, flagged"
+enbd.png,lightning/ui/static/institutions,enbd,low contrast on dark,check at 40 px on dark theme,"keep, flagged"
+etisalat-cash.png,lightning/ui/static/institutions,etisalat-cash,none seen at 40 px,kept,keep
+fab-misr.png,lightning/ui/static/institutions,fab-misr,none seen at 40 px,kept,keep
+faisal-cash.png,lightning/ui/static/institutions,(no CSV row),duplicate of bank,Faisal wallet: alias to faisal,alias
+faisal.png,lightning/ui/static/institutions,faisal,none seen at 40 px,kept,keep
+fawry.png,lightning/ui/static/institutions,fawry,wrong logo,old yellow raster; replaced by Simple Icons fawry,replace
+halan-cash.png,lightning/ui/static/institutions,(no CSV row),duplicate of halan,Halan Cash is Halan: alias to halan,alias
+halan.png,lightning/ui/static/institutions,halan,none seen at 40 px,kept,keep
+hdb.png,lightning/ui/static/institutions,hdb,wordmark too small,illegible at 40 px,"keep, flagged"
+hsbc.png,lightning/ui/static/institutions,hsbc,raster,replaced by Simple Icons hsbc,replace
+idb.png,lightning/ui/static/institutions,idb,none seen at 40 px,kept,keep
+ikea.svg,lightning/ui/static/institutions,ikea,none seen at 40 px,kept,keep
+instapay.png,lightning/ui/static/institutions,instapay,none seen at 40 px,kept,keep
+kfc.svg,lightning/ui/static/institutions,kfc,ok,"Simple Icons, same paths",keep
+kfh.png,lightning/ui/static/institutions,kfh,none seen at 40 px,kept,keep
+khazna.png,lightning/ui/static/institutions,khazna,low resolution,check at 40 px,"keep, flagged"
+masary.png,lightning/ui/static/institutions,(no CSV row),niche,no CSV row; owner to decide,owner decision
+mashreq.png,lightning/ui/static/institutions,mashreq,wordmark too small,illegible at 40 px,"keep, flagged"
+mcdonalds.svg,lightning/ui/static/institutions,mcdonalds,none seen at 40 px,kept,keep
+midbank.png,lightning/ui/static/institutions,midbank,wordmark too small,illegible at 40 px,"keep, flagged"
+money-fellows.png,lightning/ui/static/institutions,money-fellows,low contrast,"wordmark in blue, check on dark","keep, flagged"
+nbe-phone-cash.png,lightning/ui/static/institutions,(no CSV row),duplicate of bank,NBE Phone Cash is an NBE product: alias to nbe,alias
+nbe.png,lightning/ui/static/institutions,nbe,none seen at 40 px,kept,keep
+nbk-wallet.png,lightning/ui/static/institutions,(no CSV row),duplicate of bank,NBK wallet: alias to nbk,alias
+nbk.png,lightning/ui/static/institutions,nbk,none seen at 40 px,kept,keep
+netflix.svg,lightning/ui/static/institutions,netflix,none seen at 40 px,kept,keep
+nike.svg,lightning/ui/static/institutions,nike,none seen at 40 px,kept,keep
+noon.svg,lightning/ui/static/institutions,noon,source is a community pack,check the mark against noon's brand,"keep, flagged"
+onebank.png,lightning/ui/static/institutions,onebank,none seen at 40 px,kept,keep
+orange-cash.png,lightning/ui/static/institutions,orange-cash,wrong logo,"Arabic wordmark, not the Orange mark",replace
+qahera-cash.png,lightning/ui/static/institutions,(no CSV row),niche,no CSV row; owner to decide,owner decision
+qnb-wallet.png,lightning/ui/static/institutions,(no CSV row),duplicate of bank,QNB wallet: alias to qnb,alias
+qnb.png,lightning/ui/static/institutions,qnb,none seen at 40 px,kept,keep
+saib-wallet.png,lightning/ui/static/institutions,(no CSV row),duplicate of bank,SAIB wallet: alias to saib,alias
+saib.png,lightning/ui/static/institutions,saib,none seen at 40 px,kept,keep
+spotify.svg,lightning/ui/static/institutions,spotify,none seen at 40 px,kept,keep
+standard-chartered.png,lightning/ui/static/institutions,standard-chartered,none seen at 40 px,kept,keep
+starbucks.svg,lightning/ui/static/institutions,starbucks,none seen at 40 px,kept,keep
+suez-canal.png,lightning/ui/static/institutions,suez-canal,none seen at 40 px,kept,keep
+talabat.svg,lightning/ui/static/institutions,talabat,placeholder-like,"plain orange 't' tile, not the Talabat mark",replace: no source on allowed hosts
+telda.png,lightning/ui/static/institutions,telda,none seen at 40 px,kept,keep
+thndr.png,lightning/ui/static/institutions,thndr,none seen at 40 px,kept,keep
+uber.svg,lightning/ui/static/institutions,uber,none seen at 40 px,kept,keep
+united-bank.png,lightning/ui/static/institutions,united-bank,none seen at 40 px,kept,keep
+valu.png,lightning/ui/static/institutions,valu,none seen at 40 px,kept,keep
+vodafone-cash.png,lightning/ui/static/institutions,vodafone-cash,"wrong logo, duplicate",wordmark with Arabic text; 4 files for one brand,"replace, merged"
+we-pay.png,lightning/ui/static/institutions,we-pay,none seen at 40 px,kept,keep
+zara.svg,lightning/ui/static/institutions,zara,none seen at 40 px,kept,keep
+vodafone-cash.png,assets/institutions-logos/icons,vodafone-cash,duplicate,one of 4 files for the same brand,merged into vodafone-cash
+vodafone-cash.png,assets/institutions-logos/wordmarks,vodafone-cash,duplicate,one of 4 files for the same brand,merged into vodafone-cash
+vodafone-cash.png,assets/institutions-logos/originals,vodafone-cash,duplicate,one of 4 files for the same brand,merged into vodafone-cash

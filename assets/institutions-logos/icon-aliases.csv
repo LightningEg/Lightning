@@ -1,0 +1,358 @@
+alias,brand_id,origin
+National Bank of Egypt,nbe,institutions.csv name
+NBE,nbe,institutions.csv short_name
+البنك الأهلي المصري,nbe,institutions.csv arabic_name
+Banque Misr,banque-misr,institutions.csv name
+بنك مصر,banque-misr,institutions.csv arabic_name
+banque-misr,banque-misr,institutions.csv code
+Banque du Caire,banque-du-caire,institutions.csv name
+BdC,banque-du-caire,institutions.csv short_name
+بنك القاهرة,banque-du-caire,institutions.csv arabic_name
+banque-du-caire,banque-du-caire,institutions.csv code
+Agricultural Bank of Egypt,abe,institutions.csv name
+ABE,abe,institutions.csv short_name
+البنك الزراعي المصري,abe,institutions.csv arabic_name
+Bank of Alexandria,alexbank,institutions.csv name
+AlexBank,alexbank,institutions.csv short_name
+بنك الإسكندرية,alexbank,institutions.csv arabic_name
+Commercial International Bank,cib,institutions.csv name
+CIB,cib,institutions.csv short_name
+البنك التجاري الدولي,cib,institutions.csv arabic_name
+QNB Egypt,qnb,institutions.csv name
+QNB,qnb,institutions.csv short_name
+بنك قطر الوطني مصر,qnb,institutions.csv arabic_name
+HSBC Egypt,hsbc,institutions.csv name
+HSBC,hsbc,institutions.csv short_name
+إتش إس بي سي مصر,hsbc,institutions.csv arabic_name
+Crédit Agricole Egypt,credit-agricole,institutions.csv name
+Crédit Agricole,credit-agricole,institutions.csv short_name
+كريدي أجريكول مصر,credit-agricole,institutions.csv arabic_name
+credit-agricole,credit-agricole,institutions.csv code
+Emirates NBD Egypt,enbd,institutions.csv name
+Emirates NBD,enbd,institutions.csv short_name
+الإمارات دبي الوطني مصر,enbd,institutions.csv arabic_name
+enbd,enbd,institutions.csv code
+Bank ABC Egypt,bank-abc,institutions.csv name
+Bank ABC,bank-abc,institutions.csv short_name
+بنك ABC مصر,bank-abc,institutions.csv arabic_name
+bank-abc,bank-abc,institutions.csv code
+Attijariwafa Bank Egypt,attijariwafa,institutions.csv name
+Attijariwafa,attijariwafa,institutions.csv short_name
+التجاري وفا بنك مصر,attijariwafa,institutions.csv arabic_name
+Attijariwafa Bank,attijariwafa,institutions.csv aliases (Arabic and English names for the brand's own icon)
+Faisal Islamic Bank of Egypt,faisal,institutions.csv name
+Faisal Bank,faisal,institutions.csv short_name
+بنك فيصل الإسلامي المصري,faisal,institutions.csv arabic_name
+faisal,faisal,institutions.csv code
+ADIB Egypt,adib,institutions.csv name
+ADIB,adib,institutions.csv short_name
+مصرف أبوظبي الإسلامي مصر,adib,institutions.csv arabic_name
+ADCB Egypt,adcb,institutions.csv name
+ADCB,adcb,institutions.csv short_name
+بنك أبوظبي التجاري مصر,adcb,institutions.csv arabic_name
+First Abu Dhabi Bank Misr,fab-misr,institutions.csv name
+FAB Misr,fab-misr,institutions.csv short_name
+بنك أبوظبي الأول مصر,fab-misr,institutions.csv arabic_name
+fab-misr,fab-misr,institutions.csv code
+Mashreq Bank Egypt,mashreq,institutions.csv name
+Mashreq,mashreq,institutions.csv short_name
+بنك المشرق مصر,mashreq,institutions.csv arabic_name
+Mashreq Bank,mashreq,institutions.csv aliases (Arabic and English names for the brand's own icon)
+بنك المشرق,mashreq,institutions.csv aliases (Arabic and English names for the brand's own icon)
+National Bank of Kuwait Egypt,nbk,institutions.csv name
+NBK,nbk,institutions.csv short_name
+بنك الكويت الوطني مصر,nbk,institutions.csv arabic_name
+Al Ahli Bank of Kuwait Egypt,abk,institutions.csv name
+ABK,abk,institutions.csv short_name
+البنك الأهلي الكويتي مصر,abk,institutions.csv arabic_name
+Kuwait Finance House Egypt,kfh,institutions.csv name
+KFH,kfh,institutions.csv short_name
+بيت التمويل الكويتي مصر,kfh,institutions.csv arabic_name
+بيت التمويل الكويتي,kfh,institutions.csv aliases (Arabic and English names for the brand's own icon)
+Al Baraka Bank Egypt,al-baraka,institutions.csv name
+Al Baraka,al-baraka,institutions.csv short_name
+بنك البركة مصر,al-baraka,institutions.csv arabic_name
+al-baraka,al-baraka,institutions.csv code
+Albaraka Bank,al-baraka,institutions.csv aliases (Arabic and English names for the brand's own icon)
+SAIB Bank,saib,institutions.csv name
+SAIB,saib,institutions.csv short_name
+ساب بنك,saib,institutions.csv arabic_name
+Suez Canal Bank,suez-canal,institutions.csv name
+بنك قناة السويس,suez-canal,institutions.csv arabic_name
+suez-canal,suez-canal,institutions.csv code
+Egyptian Gulf Bank,egb,institutions.csv name
+EG Bank,egb,institutions.csv short_name
+المصرف المصري الخليجي,egb,institutions.csv arabic_name
+egb,egb,institutions.csv code
+بنك الخليج المصري,egb,institutions.csv aliases (Arabic and English names for the brand's own icon)
+Export Development Bank of Egypt,edbe,institutions.csv name
+EDBE,edbe,institutions.csv short_name
+البنك المصري لتنمية الصادرات,edbe,institutions.csv arabic_name
+aiBANK,bank-nxt,institutions.csv aliases (aiBANK is Bank NXT since 2024)
+بنك الاستثمار العربي,bank-nxt,institutions.csv aliases (aiBANK's Arabic name)
+Arab International Bank,arab-international,institutions.csv name
+AIB,arab-international,institutions.csv short_name
+المصرف العربي الدولي,arab-international,institutions.csv arabic_name
+arab-international,arab-international,institutions.csv code
+Arab African International Bank,aaib,institutions.csv name
+AAIB,aaib,institutions.csv short_name
+البنك العربي الأفريقي الدولي,aaib,institutions.csv arabic_name
+Arab Bank Egypt,arab-bank,institutions.csv name
+Arab Bank,arab-bank,institutions.csv short_name
+البنك العربي مصر,arab-bank,institutions.csv arabic_name
+arab-bank,arab-bank,institutions.csv code
+Housing and Development Bank,hdb,institutions.csv name
+HDB,hdb,institutions.csv short_name
+بنك التعمير والإسكان,hdb,institutions.csv arabic_name
+Egyptian Arab Land Bank,ealb,institutions.csv name
+EALB,ealb,institutions.csv short_name
+البنك العقاري المصري العربي,ealb,institutions.csv arabic_name
+Industrial Development Bank,idb,institutions.csv name
+IDB,idb,institutions.csv short_name
+بنك التنمية الصناعية,idb,institutions.csv arabic_name
+MIDBank,midbank,institutions.csv name
+ميد بنك,midbank,institutions.csv arabic_name
+بنك ميد,midbank,institutions.csv aliases (Arabic and English names for the brand's own icon)
+Nasser Social Bank,nasser-bank,institutions.csv name
+Nasser Bank,nasser-bank,institutions.csv short_name
+بنك ناصر الاجتماعي,nasser-bank,institutions.csv arabic_name
+nasser,nasser-bank,institutions.csv code
+Citibank Egypt,citibank,institutions.csv name
+Citibank,citibank,institutions.csv short_name
+سيتي بنك مصر,citibank,institutions.csv arabic_name
+Bank NXT,bank-nxt,institutions.csv name
+بنك نكست,bank-nxt,institutions.csv arabic_name
+bank-nxt,bank-nxt,institutions.csv code
+THNDR,thndr,institutions.csv name
+ثندر,thndr,institutions.csv arabic_name
+EFG Hermes,efg-hermes,institutions.csv name
+إي إف جي هيرمس,efg-hermes,institutions.csv arabic_name
+efg-hermes,efg-hermes,institutions.csv code
+Azimut Egypt,azimut,institutions.csv name
+Azimut,azimut,institutions.csv short_name
+أزيموت مصر,azimut,institutions.csv arabic_name
+CI Capital,ci-capital,institutions.csv name
+سي آي كابيتال,ci-capital,institutions.csv arabic_name
+ci-capital,ci-capital,institutions.csv code
+Mubasher Trade,mubasher-trade,institutions.csv name
+Mubasher,mubasher-trade,institutions.csv short_name
+مباشر تريد,mubasher-trade,institutions.csv arabic_name
+mubasher-trade,mubasher-trade,institutions.csv code
+Beltone Financial,beltone,institutions.csv name
+Beltone,beltone,institutions.csv short_name
+بلتون المالية,beltone,institutions.csv arabic_name
+Naeem Brokerage,naeem,institutions.csv name
+Naeem,naeem,institutions.csv short_name
+نعيم للوساطة,naeem,institutions.csv arabic_name
+HC Securities & Investment,hc-securities,institutions.csv name
+HC Securities,hc-securities,institutions.csv short_name
+إتش سي للأوراق المالية والاستثمار,hc-securities,institutions.csv arabic_name
+hc-securities,hc-securities,institutions.csv code
+Pharos Holding,pharos,institutions.csv name
+Pharos,pharos,institutions.csv short_name
+فاروس القابضة,pharos,institutions.csv arabic_name
+Arqaam Capital,arqaam-capital,institutions.csv name
+Arqaam,arqaam-capital,institutions.csv short_name
+أرقام كابيتال,arqaam-capital,institutions.csv arabic_name
+arqaam-capital,arqaam-capital,institutions.csv code
+Prime Securities,prime-securities,institutions.csv name
+Prime,prime-securities,institutions.csv short_name
+برايم للأوراق المالية,prime-securities,institutions.csv arabic_name
+prime-securities,prime-securities,institutions.csv code
+Interactive Brokers,interactive-brokers,institutions.csv name
+IBKR,interactive-brokers,institutions.csv short_name
+إنتراكتيف بروكرز,interactive-brokers,institutions.csv arabic_name
+interactive-brokers,interactive-brokers,institutions.csv code
+eToro,etoro,institutions.csv name
+إيتورو,etoro,institutions.csv arabic_name
+Saxo Bank,saxo,institutions.csv name
+Saxo,saxo,institutions.csv short_name
+ساكسو بنك,saxo,institutions.csv arabic_name
+Swissquote,swissquote,institutions.csv name
+سويس كوت,swissquote,institutions.csv arabic_name
+Al Rajhi Capital,al-rajhi-capital,institutions.csv name
+الراجحي المالية,al-rajhi-capital,institutions.csv arabic_name
+al-rajhi-capital,al-rajhi-capital,institutions.csv code
+SNB Capital,snb-capital,institutions.csv name
+الأهلي المالية,snb-capital,institutions.csv arabic_name
+snb-capital,snb-capital,institutions.csv code
+Derayah Financial,derayah,institutions.csv name
+Derayah,derayah,institutions.csv short_name
+دراية المالية,derayah,institutions.csv arabic_name
+Sahm Capital,sahm-capital,institutions.csv name
+Sahm,sahm-capital,institutions.csv short_name
+سهم كابيتال,sahm-capital,institutions.csv arabic_name
+sahm-capital,sahm-capital,institutions.csv code
+Emirates NBD Securities,emirates-nbd-securities,institutions.csv name
+ENBD Securities,emirates-nbd-securities,institutions.csv short_name
+الإمارات دبي الوطني للأوراق المالية,emirates-nbd-securities,institutions.csv arabic_name
+emirates-nbd-securities,emirates-nbd-securities,institutions.csv code
+Charles Schwab International,charles-schwab-intl,institutions.csv name
+Schwab International,charles-schwab-intl,institutions.csv short_name
+تشارلز شواب الدولية,charles-schwab-intl,institutions.csv arabic_name
+charles-schwab-intl,charles-schwab-intl,institutions.csv code
+Trading 212,trading-212,institutions.csv name
+تريدينج 212,trading-212,institutions.csv arabic_name
+trading-212,trading-212,institutions.csv code
+Vodafone Cash,vodafone-cash,institutions.csv name
+فودافون كاش,vodafone-cash,institutions.csv arabic_name
+vodafone-cash,vodafone-cash,institutions.csv code
+Orange Cash,orange-cash,institutions.csv name
+أورنج كاش,orange-cash,institutions.csv arabic_name
+orange-cash,orange-cash,institutions.csv code
+e& Cash,etisalat-cash,institutions.csv name
+اتصالات كاش,etisalat-cash,institutions.csv arabic_name
+etisalat-cash,etisalat-cash,institutions.csv code
+Telda,telda,institutions.csv name
+تلدا,telda,institutions.csv arabic_name
+WE Pay,we-pay,institutions.csv name
+وي باي,we-pay,institutions.csv arabic_name
+we-pay,we-pay,institutions.csv code
+valU,valu,institutions.csv name
+فاليو,valu,institutions.csv arabic_name
+ڤاليو,valu,institutions.csv aliases (Arabic and English names for the brand's own icon)
+Fawry,fawry,institutions.csv name
+فوري,fawry,institutions.csv arabic_name
+MoneyFellows,money-fellows,institutions.csv name
+موني فيلوز,money-fellows,institutions.csv arabic_name
+money-fellows,money-fellows,institutions.csv code
+Halan,halan,institutions.csv name
+حالا,halan,institutions.csv arabic_name
+Khazna,khazna,institutions.csv name
+خزنة,khazna,institutions.csv arabic_name
+InstaPay,instapay,institutions.csv name
+إنستاباي,instapay,institutions.csv arabic_name
+Egypt Post,egypt-post,institutions.csv name
+البريد المصري,egypt-post,institutions.csv arabic_name
+egypt-post,egypt-post,institutions.csv code
+Standard Chartered Egypt,standard-chartered,institutions.csv name
+Standard Chartered,standard-chartered,institutions.csv short_name
+ستاندرد تشارترد مصر,standard-chartered,institutions.csv arabic_name
+standard-chartered,standard-chartered,institutions.csv code
+The United Bank,united-bank,institutions.csv name
+United Bank,united-bank,institutions.csv short_name
+المصرف المتحد,united-bank,institutions.csv arabic_name
+united-bank,united-bank,institutions.csv code
+onebank,onebank,institutions.csv name
+وان بنك,onebank,institutions.csv arabic_name
+Carrefour,carrefour,institutions.csv name
+كارفور,carrefour,institutions.csv arabic_name
+Fathalla Market,fathalla-market,institutions.csv name
+فتح الله ماركت,fathalla-market,institutions.csv arabic_name
+fathalla-market,fathalla-market,institutions.csv code
+Kazyon,kazyon,institutions.csv name
+كازيون,kazyon,institutions.csv arabic_name
+Hyper One,hyper-one,institutions.csv name
+هايبر وان,hyper-one,institutions.csv arabic_name
+hyper-one,hyper-one,institutions.csv code
+Seoudi,seoudi,institutions.csv name
+سعودي,seoudi,institutions.csv arabic_name
+Spinneys,spinneys,institutions.csv name
+سبينيس,spinneys,institutions.csv arabic_name
+سبينس,spinneys,institutions.csv aliases (Arabic and English names for the brand's own icon)
+Metro Markets,metro-markets,institutions.csv name
+مترو ماركت,metro-markets,institutions.csv arabic_name
+metro-markets,metro-markets,institutions.csv code
+Metro Market,metro-markets,institutions.csv aliases (Arabic and English names for the brand's own icon)
+Kheir Zaman,kheir-zaman,institutions.csv name
+خير زمان,kheir-zaman,institutions.csv arabic_name
+kheir-zaman,kheir-zaman,institutions.csv code
+BIM,bim,institutions.csv name
+بيم,bim,institutions.csv arabic_name
+Awlad Ragab,awlad-ragab,institutions.csv name
+أولاد رجب,awlad-ragab,institutions.csv arabic_name
+awlad-ragab,awlad-ragab,institutions.csv code
+Gourmet Egypt,gourmet-egypt,institutions.csv name
+جورميه مصر,gourmet-egypt,institutions.csv arabic_name
+gourmet-egypt,gourmet-egypt,institutions.csv code
+Amazon Egypt,amazon,institutions.csv name
+أمازون مصر,amazon,institutions.csv arabic_name
+amazon-eg,amazon,institutions.csv code
+noon,noon,institutions.csv name
+نون,noon,institutions.csv arabic_name
+Jumia,jumia,institutions.csv name
+جوميا,jumia,institutions.csv arabic_name
+Talabat,talabat,institutions.csv name
+طلبات,talabat,institutions.csv arabic_name
+Breadfast,breadfast,institutions.csv name
+بريدفاست,breadfast,institutions.csv arabic_name
+McDonald's,mcdonalds,institutions.csv name
+ماكدونالدز,mcdonalds,institutions.csv arabic_name
+mcdonalds,mcdonalds,institutions.csv code
+KFC,kfc,institutions.csv name
+كنتاكي,kfc,institutions.csv arabic_name
+Starbucks,starbucks,institutions.csv name
+ستاربكس,starbucks,institutions.csv arabic_name
+Pizza Hut,pizza-hut,institutions.csv name
+بيتزا هت,pizza-hut,institutions.csv arabic_name
+pizza-hut,pizza-hut,institutions.csv code
+Netflix,netflix,institutions.csv name
+نتفليكس,netflix,institutions.csv arabic_name
+Spotify,spotify,institutions.csv name
+سبوتيفاي,spotify,institutions.csv arabic_name
+Uber,uber,institutions.csv name
+أوبر,uber,institutions.csv arabic_name
+IKEA,ikea,institutions.csv name
+إيكيا,ikea,institutions.csv arabic_name
+Nike,nike,institutions.csv name
+نايكي,nike,institutions.csv arabic_name
+adidas,adidas,institutions.csv name
+أديداس,adidas,institutions.csv arabic_name
+Zara,zara,institutions.csv name
+زارا,zara,institutions.csv arabic_name
+cib-smartwallet.png,cib,old file name
+nbe-phone-cash.png,nbe,old file name
+bm-wallet.png,banque-misr,old file name
+qnb-wallet.png,qnb,old file name
+nbk-wallet.png,nbk,old file name
+adib-wallet.png,adib,old file name
+Abu Dhabi Islamic Bank,adib,institutions.csv aliases (Arabic and English names for the brand's own icon)
+بنك أبوظبي الإسلامي,adib,institutions.csv aliases (Arabic and English names for the brand's own icon)
+saib-wallet.png,saib,old file name
+faisal-cash.png,faisal,old file name
+halan-cash.png,halan,old file name
+vodafone-cash.png,vodafone-cash,old file name
+orange-cash.png,orange-cash,old file name
+etisalat-cash.png,etisalat-cash,old file name
+we-pay.png,we-pay,old file name
+telda.png,telda,old file name
+VF-CASH,vodafone-cash,"SMS sender or picker name (sms_imports.py, WALLET_BRANDS)"
+VODAFONECASH,vodafone-cash,"SMS sender or picker name (sms_imports.py, WALLET_BRANDS)"
+انا فودافون,vodafone-cash,institutions.csv aliases (Arabic and English names for the brand's own icon)
+ETISALAT CASH,etisalat-cash,"SMS sender or picker name (sms_imports.py, WALLET_BRANDS)"
+19666,cib,"SMS sender or picker name (sms_imports.py, WALLET_BRANDS)"
+19623,nbe,"SMS sender or picker name (sms_imports.py, WALLET_BRANDS)"
+BANK-ALAHLY,nbe,"SMS sender or picker name (sms_imports.py, WALLET_BRANDS)"
+BANKALAHLY,nbe,"SMS sender or picker name (sms_imports.py, WALLET_BRANDS)"
+QNB-AA,qnb,"SMS sender or picker name (sms_imports.py, WALLET_BRANDS)"
+بنك QNB,qnb,institutions.csv aliases (Arabic and English names for the brand's own icon)
+Halan Cash,halan,"SMS sender or picker name (sms_imports.py, WALLET_BRANDS)"
+NBE Phone Cash,nbe,"SMS sender or picker name (sms_imports.py, WALLET_BRANDS)"
+CIB SmartWallet,cib,"SMS sender or picker name (sms_imports.py, WALLET_BRANDS)"
+Masary,masary,icon-sources.csv display name
+Burger King,burgerking,icon-sources.csv display name
+Shell,shell,icon-sources.csv display name
+eBay,ebay,icon-sources.csv display name
+AliExpress,aliexpress,icon-sources.csv display name
+Airbnb,airbnb,icon-sources.csv display name
+YouTube,youtube,icon-sources.csv display name
+Apple Music,apple-music,icon-sources.csv display name
+Deezer,deezer,icon-sources.csv display name
+Google Play,google-play,icon-sources.csv display name
+App Store,app-store,icon-sources.csv display name
+PlayStation,playstation,icon-sources.csv display name
+Visa,visa,icon-sources.csv display name
+Mastercard,mastercard,icon-sources.csv display name
+American Express,american-express,icon-sources.csv display name
+PayPal,paypal,icon-sources.csv display name
+Apple Pay,apple-pay,icon-sources.csv display name
+Google Pay,google-pay,icon-sources.csv display name
+Wise,wise,icon-sources.csv display name
+Revolut,revolut,icon-sources.csv display name
+Amazon,amazon,icon-sources.csv display name
+Careem,careem,icon-sources.csv display name
+Egyptian pharmacy chains,pharmacies,icon-sources.csv display name
+TotalEnergies / Mobil / Wataneya,total-mobil-fuel,icon-sources.csv display name
+"Seoudi, Spinneys, Kazyon, Hyper One, Metro, Fathalla, Kheir Zaman, Awlad Ragab, Gourmet Egypt",supermarkets-egypt,icon-sources.csv display name
+"EFG Hermes, Azimut, CI Capital, Mubasher, Beltone, Naeem, HC, Pharos, Arqaam, Prime, IBKR, Saxo, Swissquote, Al Rajhi, SNB, Derayah, Sahm, Schwab, Trading 212",brokers-egypt,icon-sources.csv display name
+اتصالات,e-and,institutions.csv aliases (Arabic and English names for the brand's own icon)
