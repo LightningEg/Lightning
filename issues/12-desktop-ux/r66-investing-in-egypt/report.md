@@ -94,11 +94,62 @@ from; none is started. In the order I would build them:
 | 3 | **Arabic names and everyday names in search,** and the full fund list with the right kinds | Fixes F4, F6, F9 | M |
 | 4 | **Certificates the way banks sell them:** fixed, stepped or variable, with the six-month rule filled in | Fixes F5 | M |
 | 5 | **Investing inside the plan:** the monthly amount becomes a line on payday and leaves Safe to spend | Fixes F7 | M |
-| 6 | **A planner that names things:** under each risk level, the gold, certificate or fund you already hold | Uses the split we have | S |
+| 6 | *Dropped 2026-12-24: the owner plans by risk.* **A planner that names things:** under each risk level, the gold, certificate or fund you already hold | Uses the split we have | S |
 | 7 | **Gold the shop's way:** making charge in view, buy-back per gram, a sale estimate from both | Honest gain on the most common purchase | S |
 | 8 | **What frees up, and when:** certificates maturing over the next three years, asked about a month before | Rates are moving; the choice comes early | M |
 | 9 | **Goals held in gold or a certificate** | Marriage and property savings are rarely cash | L |
 | 10 | **Read Thndr's monthly statement** | The largest group of new investors; needs a real sample with the private details removed | L |
+
+## Risk first: the biggest fall and the 52-week range
+
+Added 2026-12-24 at the owner's request. The owner thinks in risk more than in the asset, likes the biggest fall as the
+way to say it, and wants each holding's 52-week high and low beside it. Two figures, one question each:
+
+- **52-week range:** where does today's price stand between the year's lowest and highest?
+- **Biggest fall:** what is the most it lost, from a high to the low that came after it, in those 52 weeks?
+
+Real prices show why the pair is worth having:
+
+| Holding | Starts at | Price | 52-week low to high | Below its high |
+| --- | --- | --- | --- | --- |
+| AZ Gold Fund (AZG) [10] | Medium | 22.13 | 21.17 to 29.11 | 24% |
+| CIB (COMI), 16 December [13] | High | 122.65 | 98.30 to 145.01 | 15% |
+| Beltone B-Secure (BSC) [14] | Low | 2.09 | 1.77 to 2.09 | at its high |
+
+A gold fund bought at the year's high for 70,000 EGP is worth about 53,200 today. It starts at Medium risk, yet stands
+further below its high than CIB, which starts at High. A level alone does not say that; these two figures do.
+
+**What Lightning has.** A holding's page already has *Fall from its high*, *Worst month* and *Typical move*, under *More
+about it*. They use month-end prices, and only from the day of the first purchase (`investments/journey.py`), so a fall
+inside a month, or before you bought, is not seen. There is no 52-week figure and nothing for the whole portfolio.
+
+**What it needs**
+
+| Holding | Where the year's prices would come from |
+| --- | --- |
+| Shares | Yahoo's daily closes: the app already asks for them and keeps the month-ends only |
+| Funds | The history file Mubasher keeps for each fund, once the fund has its number (F8) |
+| Gold | The world price and the dollar, day by day, as the app prices gold now |
+| Certificates, property | No range: they have no daily price, so nothing is shown |
+
+**Rules that keep it honest**
+
+1. The range alone does not give the biggest fall, since the low may have come before the high. It needs the daily prices.
+2. Closing prices only. Other apps may use the day's highest and lowest trade, so their figures can differ a little.
+3. Undo splits and bonus shares, or a split looks like a crash.
+4. Less than a year of prices: say since when, never "52 weeks".
+5. For the whole portfolio, use today's holdings at the past year's prices. The real history would show money you added
+   or took out as gains and falls.
+6. Near its low is a fact, not a reason to buy. No advice, and the "?" popup explains the words.
+
+**Order.** First F8, since funds have no price without it. Then the ideas below, each shown as a mockup first:
+
+| # | Idea | From | Size |
+| --- | --- | --- | --- |
+| 11 | **Each holding:** a bar from the year's low to its high with today on it, and the biggest fall | The owner | M |
+| 12 | **The whole portfolio:** its biggest fall in percent and pounds, and how much of it each risk level explains | Suggested | M |
+| 13 | **A gold fund in grams:** what it is worth in gold today, beside what the same money would have bought | The owner | S |
+| 14 | **Money needed soon in high risk:** a goal or instalment due within a year that leans on High | Suggested | M |
 
 ## Validation and limits
 
@@ -124,6 +175,8 @@ from; none is started. In the order I would build them:
 10. [B-Yawmy on Mubasher](https://english.mubasher.info/countries/EG/funds/4163799), read 2026-12-24. AZ Gold Fund: [its page](https://english.mubasher.info/countries/EG/funds/3968601)
 11. Gold price, 23 December 2026: Youm7, story 7666395
 12. Banque Misr's certificates: [Banks Egypt](https://banksegypt.com/banque-misr-certificates)
+13. CIB's price and range on 2026-12-16: [Investing.com](https://www.investing.com/equities/com-intl-bk), read in a search result
+14. B-Secure: [its page on Mubasher](https://english.mubasher.info/countries/EG/funds/6035), read 2026-12-24
 
 ## Dated follow-ups
 
@@ -138,3 +191,5 @@ from; none is started. In the order I would build them:
   yet: a bad month for the whole portfolio in pounds, which risk level the swings come from, and money needed soon that
   sits in high risk. Each holding already shows its worst month and its fall from its high (`investments/journey.py`);
   nothing adds them up. Gram and risk figures for funds wait for F8, since they need a fresh fund price.
+- 2026-12-24, later: the owner likes the biggest fall as a concept and wants the 52-week low and high with it: see *Risk
+  first*. That section also holds the gram idea and the risk ideas of the line above.
