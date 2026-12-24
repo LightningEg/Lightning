@@ -39,6 +39,7 @@ bank-abc,bank-abc,institutions.csv code
 Attijariwafa Bank Egypt,attijariwafa,institutions.csv name
 Attijariwafa,attijariwafa,institutions.csv short_name
 التجاري وفا بنك مصر,attijariwafa,institutions.csv arabic_name
+Attijariwafa Bank,attijariwafa,institutions.csv aliases (Arabic and English names for the brand's own icon)
 Faisal Islamic Bank of Egypt,faisal,institutions.csv name
 Faisal Bank,faisal,institutions.csv short_name
 بنك فيصل الإسلامي المصري,faisal,institutions.csv arabic_name
@@ -56,6 +57,8 @@ fab-misr,fab-misr,institutions.csv code
 Mashreq Bank Egypt,mashreq,institutions.csv name
 Mashreq,mashreq,institutions.csv short_name
 بنك المشرق مصر,mashreq,institutions.csv arabic_name
+Mashreq Bank,mashreq,institutions.csv aliases (Arabic and English names for the brand's own icon)
+بنك المشرق,mashreq,institutions.csv aliases (Arabic and English names for the brand's own icon)
 National Bank of Kuwait Egypt,nbk,institutions.csv name
 NBK,nbk,institutions.csv short_name
 بنك الكويت الوطني مصر,nbk,institutions.csv arabic_name
@@ -65,10 +68,12 @@ ABK,abk,institutions.csv short_name
 Kuwait Finance House Egypt,kfh,institutions.csv name
 KFH,kfh,institutions.csv short_name
 بيت التمويل الكويتي مصر,kfh,institutions.csv arabic_name
+بيت التمويل الكويتي,kfh,institutions.csv aliases (Arabic and English names for the brand's own icon)
 Al Baraka Bank Egypt,al-baraka,institutions.csv name
 Al Baraka,al-baraka,institutions.csv short_name
 بنك البركة مصر,al-baraka,institutions.csv arabic_name
 al-baraka,al-baraka,institutions.csv code
+Albaraka Bank,al-baraka,institutions.csv aliases (Arabic and English names for the brand's own icon)
 SAIB Bank,saib,institutions.csv name
 SAIB,saib,institutions.csv short_name
 ساب بنك,saib,institutions.csv arabic_name
@@ -79,6 +84,7 @@ Egyptian Gulf Bank,egb,institutions.csv name
 EG Bank,egb,institutions.csv short_name
 المصرف المصري الخليجي,egb,institutions.csv arabic_name
 egb,egb,institutions.csv code
+بنك الخليج المصري,egb,institutions.csv aliases (Arabic and English names for the brand's own icon)
 Export Development Bank of Egypt,edbe,institutions.csv name
 EDBE,edbe,institutions.csv short_name
 البنك المصري لتنمية الصادرات,edbe,institutions.csv arabic_name
@@ -106,6 +112,7 @@ IDB,idb,institutions.csv short_name
 بنك التنمية الصناعية,idb,institutions.csv arabic_name
 MIDBank,midbank,institutions.csv name
 ميد بنك,midbank,institutions.csv arabic_name
+بنك ميد,midbank,institutions.csv aliases (Arabic and English names for the brand's own icon)
 Nasser Social Bank,nasser-bank,institutions.csv name
 Nasser Bank,nasser-bank,institutions.csv short_name
 بنك ناصر الاجتماعي,nasser-bank,institutions.csv arabic_name
@@ -203,6 +210,7 @@ WE Pay,we-pay,institutions.csv name
 we-pay,we-pay,institutions.csv code
 valU,valu,institutions.csv name
 فاليو,valu,institutions.csv arabic_name
+ڤاليو,valu,institutions.csv aliases (Arabic and English names for the brand's own icon)
 Fawry,fawry,institutions.csv name
 فوري,fawry,institutions.csv arabic_name
 MoneyFellows,money-fellows,institutions.csv name
@@ -241,9 +249,11 @@ Seoudi,seoudi,institutions.csv name
 سعودي,seoudi,institutions.csv arabic_name
 Spinneys,spinneys,institutions.csv name
 سبينيس,spinneys,institutions.csv arabic_name
+سبينس,spinneys,institutions.csv aliases (Arabic and English names for the brand's own icon)
 Metro Markets,metro-markets,institutions.csv name
 مترو ماركت,metro-markets,institutions.csv arabic_name
 metro-markets,metro-markets,institutions.csv code
+Metro Market,metro-markets,institutions.csv aliases (Arabic and English names for the brand's own icon)
 Kheir Zaman,kheir-zaman,institutions.csv name
 خير زمان,kheir-zaman,institutions.csv arabic_name
 kheir-zaman,kheir-zaman,institutions.csv code
@@ -296,6 +306,8 @@ bm-wallet.png,banque-misr,old file name
 qnb-wallet.png,qnb,old file name
 nbk-wallet.png,nbk,old file name
 adib-wallet.png,adib,old file name
+Abu Dhabi Islamic Bank,adib,institutions.csv aliases (Arabic and English names for the brand's own icon)
+بنك أبوظبي الإسلامي,adib,institutions.csv aliases (Arabic and English names for the brand's own icon)
 saib-wallet.png,saib,old file name
 faisal-cash.png,faisal,old file name
 halan-cash.png,halan,old file name
@@ -306,12 +318,14 @@ we-pay.png,we-pay,old file name
 telda.png,telda,old file name
 VF-CASH,vodafone-cash,"SMS sender or picker name (sms_imports.py, WALLET_BRANDS)"
 VODAFONECASH,vodafone-cash,"SMS sender or picker name (sms_imports.py, WALLET_BRANDS)"
+انا فودافون,vodafone-cash,institutions.csv aliases (Arabic and English names for the brand's own icon)
 ETISALAT CASH,etisalat-cash,"SMS sender or picker name (sms_imports.py, WALLET_BRANDS)"
 19666,cib,"SMS sender or picker name (sms_imports.py, WALLET_BRANDS)"
 19623,nbe,"SMS sender or picker name (sms_imports.py, WALLET_BRANDS)"
 BANK-ALAHLY,nbe,"SMS sender or picker name (sms_imports.py, WALLET_BRANDS)"
 BANKALAHLY,nbe,"SMS sender or picker name (sms_imports.py, WALLET_BRANDS)"
 QNB-AA,qnb,"SMS sender or picker name (sms_imports.py, WALLET_BRANDS)"
+بنك QNB,qnb,institutions.csv aliases (Arabic and English names for the brand's own icon)
 Halan Cash,halan,"SMS sender or picker name (sms_imports.py, WALLET_BRANDS)"
 NBE Phone Cash,nbe,"SMS sender or picker name (sms_imports.py, WALLET_BRANDS)"
 CIB SmartWallet,cib,"SMS sender or picker name (sms_imports.py, WALLET_BRANDS)"
@@ -341,3 +355,4 @@ Egyptian pharmacy chains,pharmacies,icon-sources.csv display name
 TotalEnergies / Mobil / Wataneya,total-mobil-fuel,icon-sources.csv display name
 "Seoudi, Spinneys, Kazyon, Hyper One, Metro, Fathalla, Kheir Zaman, Awlad Ragab, Gourmet Egypt",supermarkets-egypt,icon-sources.csv display name
 "EFG Hermes, Azimut, CI Capital, Mubasher, Beltone, Naeem, HC, Pharos, Arqaam, Prime, IBKR, Saxo, Swissquote, Al Rajhi, SNB, Derayah, Sahm, Schwab, Trading 212",brokers-egypt,icon-sources.csv display name
+اتصالات,e-and,institutions.csv aliases (Arabic and English names for the brand's own icon)
