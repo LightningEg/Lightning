@@ -1,0 +1,95 @@
+brand_id,display,kind,file,source,licence,status,note
+vodafone-cash,Vodafone Cash,wallet,vodafone.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=vodafone","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",new,merges 4 files; was a wordmark
+orange-cash,Orange Cash,wallet,orange.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=orange","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",new,Orange group mark; confirm the Egyptian wallet uses it
+etisalat-cash,e& Cash,wallet,etisalat-cash.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear: third-party directory,"kept, flagged",no Simple Icons entry for e&
+we-pay,WE Pay,wallet,we-pay.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear: third-party directory,"kept, flagged",no Simple Icons entry
+telda,Telda,wallet,telda.png,https://telda.app (via repo importer),"unclear: official site asset, trademark owner","kept, flagged",
+instapay,InstaPay,wallet,instapay.png,https://www.instapay.eg (via repo importer),unclear: official site asset,"kept, flagged",
+fawry,Fawry,wallet,fawry.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=fawry","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",new,replaces yellow raster
+valu,valU,wallet,valu.png,https://valugroup.com (via repo importer),unclear: official site asset,"kept, flagged",
+halan,Halan,wallet,halan.png,https://halan.com (via repo importer),unclear: official site asset,"kept, flagged",halan-cash aliased here
+khazna,Khazna,wallet,khazna.png,https://khazna.app (via repo importer),unclear: official site asset,"kept, flagged",
+money-fellows,MoneyFellows,wallet,money-fellows.png,https://moneyfellows.com (via repo importer),unclear: official site asset,"kept, flagged",
+masary,Masary,wallet,masary.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear,owner decision (niche),
+nbe,National Bank of Egypt,bank,nbe.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear: third-party directory,"kept, flagged",NBE Phone Cash aliased here
+cib,Commercial International Bank,bank,cib.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear: third-party directory,"kept, flagged",CIB SmartWallet aliased here
+banque-misr,Banque Misr,bank,banque-misr.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear: third-party directory,"kept, flagged",BM wallet aliased here
+qnb,QNB Egypt,bank,qnb.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear: third-party directory,"kept, flagged",QNB wallet aliased here
+hsbc,HSBC Egypt,bank,hsbc.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=hsbc","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",new,replaces raster
+adcb,ADCB Egypt,bank,,none,,missing,old file is a wrong play-button shape
+attijariwafa,Attijariwafa Bank Egypt,bank,attijariwafa.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear,"kept, flagged",check the mark
+edbe,EDBE,bank,edbe.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear,"kept, flagged",check the mark
+nbk,National Bank of Kuwait Egypt,bank,nbk.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear,"kept, flagged",NBK wallet aliased here
+standard-chartered,Standard Chartered Egypt,bank,standard-chartered.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear,"kept, flagged",
+citibank,Citibank Egypt,bank,citibank.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear,"kept, flagged",
+mashreq,Mashreq Bank Egypt,bank,mashreq.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear,"kept, flagged",wordmark small
+aaib,Arab African International Bank,bank,aaib.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear,"kept, flagged",wordmark small
+hdb,Housing and Development Bank,bank,hdb.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear,"kept, flagged",wordmark small
+midbank,MIDBank,bank,midbank.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear,"kept, flagged",wordmark small
+abe,Agricultural Bank of Egypt,bank,abe.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear,kept,
+alexbank,Bank of Alexandria,bank,alexbank.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear,kept,
+abk,Al Ahli Bank of Kuwait Egypt,bank,abk.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear,kept,
+adib,ADIB Egypt,bank,adib.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear,kept,ADIB wallet aliased here
+fab-misr,First Abu Dhabi Bank Misr,bank,fab-misr.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear,kept,
+enbd,Emirates NBD Egypt,bank,enbd.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear,"kept, flagged",low contrast on dark
+bank-abc,Bank ABC Egypt,bank,bank-abc.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear,kept,
+credit-agricole,Crédit Agricole Egypt,bank,credit-agricole.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear,kept,
+saib,SAIB Bank,bank,saib.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear,kept,SAIB wallet aliased here
+faisal,Faisal Islamic Bank of Egypt,bank,faisal.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear,kept,Faisal Cash aliased here
+suez-canal,Suez Canal Bank,bank,suez-canal.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear,kept,
+egb,Egyptian Gulf Bank,bank,egb.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear,"kept, flagged",check the mark
+aibank,aiBANK,bank,aibank.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear,"kept, flagged",low detail
+ealb,Egyptian Arab Land Bank,bank,ealb.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear,kept,
+idb,Industrial Development Bank,bank,idb.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear,kept,
+arab-bank,Arab Bank Egypt,bank,arab-bank.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear,kept,
+bank-nxt,Bank NXT,bank,bank-nxt.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear,kept,
+kfh,Kuwait Finance House Egypt,bank,kfh.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear,kept,
+al-baraka,Al Baraka Bank Egypt,bank,al-baraka.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear,kept,
+onebank,onebank,bank,onebank.png,https://www.onebank.eg (repo README),unclear: official site asset,kept,
+arab-international,Arab International Bank,bank,,none,,missing,no logo file in repo
+united-bank,The United Bank,bank,united-bank.png,"third-party directory (banksegypt.com / balad.me, fetched by the repo's earlier importer)",unclear,kept,
+thndr,THNDR,broker,thndr.png,https://thndr.app (via repo importer),unclear,"kept, flagged",
+carrefour,Carrefour,supermarket,carrefour.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=carrefour","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",kept (same paths),existing file is Simple Icons with a fill
+bim,BIM,supermarket,bim.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=bim","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",kept (same paths),
+talabat,Talabat,food,talabat.svg,community icon pack (repo importer),unclear,replace: placeholder-like,no Simple Icons entry
+mcdonalds,McDonald's,food,mcdonalds.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=mcdonalds","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",kept (same paths),
+kfc,KFC,food,kfc.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=kfc","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",kept (same paths),
+starbucks,Starbucks,food,starbucks.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=starbucks","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",kept (same paths),
+burgerking,Burger King,food,burgerking.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=burgerking","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",new,
+noon,noon,shop,noon.svg,community icon pack (repo importer),unclear,"kept, flagged",check the mark
+uber,Uber,transport,uber.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=uber","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",kept (same paths),
+shell,Shell,fuel,shell.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=shell","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",new,fuel: no Egyptian station brands on allowed hosts
+ikea,IKEA,shop,ikea.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=ikea","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",kept (same paths),
+nike,Nike,shop,nike.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=nike","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",kept (same paths),
+adidas,adidas,shop,adidas.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=adidas","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",kept (same paths),
+zara,Zara,shop,zara.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=zara","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",kept (same paths),
+ebay,eBay,online store,ebay.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=ebay","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",new,
+aliexpress,AliExpress,online store,aliexpress.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=aliexpress","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",new,
+airbnb,Airbnb,online store,airbnb.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=airbnb","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",new,
+netflix,Netflix,subscription,netflix.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=netflix","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",kept (same paths),
+spotify,Spotify,subscription,spotify.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=spotify","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",kept (same paths),
+youtube,YouTube,subscription,youtube.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=youtube","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",new,
+apple-music,Apple Music,subscription,applemusic.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=applemusic","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",new,
+deezer,Deezer,subscription,deezer.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=deezer","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",new,
+google-play,Google Play,subscription,googleplay.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=googleplay","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",new,
+app-store,App Store,subscription,appstore.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=appstore","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",new,
+playstation,PlayStation,subscription,playstation.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=playstation","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",new,not added: not in candidate list
+visa,Visa,card,visa.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=visa","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",new,
+mastercard,Mastercard,card,mastercard.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=mastercard","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",new,
+american-express,American Express,card,americanexpress.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=americanexpress","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",new,
+paypal,PayPal,card,paypal.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=paypal","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",new,
+apple-pay,Apple Pay,card,applepay.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=applepay","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",new,
+google-pay,Google Pay,card,googlepay.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=googlepay","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",new,
+wise,Wise,card,wise.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=wise","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",new,
+revolut,Revolut,card,revolut.svg,"https://github.com/simple-icons/simple-icons (icons/<slug>.svg, npm simple-icons 16.41.0) slug=revolut","Simple Icons, CC0-1.0 (artwork); trademark belongs to the brand",new,
+amazon,Amazon,online store,,none,,missing,not in Simple Icons; no other allowed source
+jumia,Jumia,online store,,none,,missing,
+careem,Careem,transport,,none,,missing,
+pizza-hut,Pizza Hut,food,,none,,missing,
+breadfast,Breadfast,food,,none,,missing,
+pharmacies,Egyptian pharmacy chains,pharmacy,,none,,missing,none found
+total-mobil-fuel,TotalEnergies / Mobil / Wataneya,fuel,,none,,missing,not in Simple Icons
+supermarkets-egypt,"Seoudi, Spinneys, Kazyon, Hyper One, Metro, Fathalla, Kheir Zaman, Awlad Ragab, Gourmet Egypt",supermarket,,none,,missing,no logo on allowed hosts
+brokers-egypt,"EFG Hermes, Azimut, CI Capital, Mubasher, Beltone, Naeem, HC, Pharos, Arqaam, Prime, IBKR, Saxo, Swissquote, Al Rajhi, SNB, Derayah, Sahm, Schwab, Trading 212",broker,,none,,missing,no logo file in repo; not searched on brand sites (blocked)
+egypt-post,Egypt Post,bank,,none,,missing,
+nasser-bank,Nasser Social Bank,bank,,none,,missing,
