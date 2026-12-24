@@ -3,7 +3,11 @@ accounts, assets, amounts and owners) dated at most three days apart, that the m
 a payment recorded twice does: one typed and one imported, two different imports, or typed twice the same day within
 the hour. The same coffee bought on two days by hand is not offered. Each entry is in one
 pair at most; a pair the person chose to keep (Keep both) is not offered again. The merge itself stays MergeService's,
-preview first, so nothing here changes money."""
+preview first, so nothing here changes money.
+
+An investment and the payment that bought it are one payment too (BT-12BE): a purchase, a sale or a transfer to or from
+a broker beside a money-in or money-out entry of the same amount on the same account. However the two came in, they
+are offered, since the same amount leaving twice for two different kinds of thing is rare."""
 from __future__ import annotations
 
 import json
@@ -47,15 +51,23 @@ def possible_duplicates(c, since: date, until: date, limit: int = 10) -> list[tu
     from .merge import MergeService
     rows = c.db.all(
         "SELECT t.id, t.date, t.source, COALESCE((SELECT MIN(b.batch_id) FROM bank_import_rows b WHERE b.transaction_id=t.id), 0) AS batch, t.created_at, le.account_id, le.asset_id, le.quantity_e6, le.effect, COALESCE(le.owner_id, 0) AS owner, "
-        "fa.is_cash FROM transactions t JOIN ledger_entries le ON le.transaction_id=t.id "
-        "JOIN financial_assets fa ON fa.id=le.asset_id "
-        "WHERE t.status<>'VOID' AND t.type IN ('IN','OUT','TRF') AND t.date BETWEEN ? AND ? ORDER BY t.id",
+        "fa.is_cash, t.type, a.account_type FROM transactions t JOIN ledger_entries le ON le.transaction_id=t.id "
+        "JOIN financial_assets fa ON fa.id=le.asset_id JOIN accounts a ON a.id=le.account_id "
+        "WHERE t.status<>'VOID' AND t.type IN ('IN','OUT','TRF','BUY','SEL') AND t.date BETWEEN ? AND ? ORDER BY t.id",
         (since.isoformat(), until.isoformat()))
     lines: dict[int, list] = {}
     dated: dict[int, str] = {}
     cash: dict[int, bool] = {}
     origin: dict[int, tuple] = {}
+    ordinary: dict[int, dict] = {}   # a money-in or money-out entry -> what it does to each cash balance
+    invested: dict[int, dict] = {}   # a purchase, a sale or a broker transfer -> the same
+    at_broker = {r["id"] for r in rows if r["type"] == "TRF" and r["account_type"] == "BROKERAGE"}
     for r in rows:
+        kind = ordinary if r["type"] in ("IN", "OUT") else invested if r["type"] != "TRF" or r["id"] in at_broker else None
+        if kind is not None and r["is_cash"]:
+            key = (int(r["account_id"]), int(r["asset_id"]), int(r["owner"]))
+            moves = kind.setdefault(r["id"], {})
+            moves[key] = moves.get(key, 0) + int(r["quantity_e6"])
         origin[r["id"]] = (r["source"], int(r["batch"]), r["created_at"])
         lines.setdefault(r["id"], []).append((int(r["account_id"]), int(r["asset_id"]), int(r["quantity_e6"]),
                                                r["effect"], int(r["owner"])))
@@ -67,20 +79,34 @@ def possible_duplicates(c, since: date, until: date, limit: int = 10) -> list[tu
             by_effect.setdefault(tuple(sorted(parts)), []).append(txn_id)
     kept, merge, used = _kept(c), MergeService(c.transactions), set()
     found: list[tuple[str, int, int]] = []
+
+    def offer(keep: int, drop: int) -> None:
+        if keep in used or drop in used or pair_key(keep, drop) in kept:
+            return
+        try:
+            keep_txn, drop_txn = merge._validate_pair(keep, drop)
+        except LightningError:
+            return
+        used.update((keep, drop))
+        found.append((max(dated[keep], dated[drop]), keep_txn.id, drop_txn.id))
+
+    payments: dict[tuple, list[int]] = {}
+    for txn_id, moves in ordinary.items():
+        if len(moves) == 1:
+            payments.setdefault(next(iter(moves.items())), []).append(txn_id)
+    for txn_id, moves in invested.items():
+        near = [p for move in moves.items() for p in payments.get(move, ())
+                if abs((date.fromisoformat(dated[p]) - date.fromisoformat(dated[txn_id])).days) <= WINDOW_DAYS]
+        for payment in sorted(near, key=lambda p: abs((date.fromisoformat(dated[p]) - date.fromisoformat(dated[txn_id])).days)):
+            offer(txn_id, payment)
     for ids in by_effect.values():
         for i, keep in enumerate(ids):
             for drop in ids[i + 1:]:
                 if keep in used or drop in used or pair_key(keep, drop) in kept:
                     continue
                 gap = abs((date.fromisoformat(dated[keep]) - date.fromisoformat(dated[drop])).days)
-                if gap > WINDOW_DAYS or not _twice(origin[keep], origin[drop], gap):
-                    continue
-                try:
-                    keep_txn, drop_txn = merge._validate_pair(keep, drop)
-                except LightningError:
-                    continue
-                used.update((keep, drop))
-                found.append((max(dated[keep], dated[drop]), keep_txn.id, drop_txn.id))
+                if gap <= WINDOW_DAYS and _twice(origin[keep], origin[drop], gap):
+                    offer(keep, drop)
     found.sort(key=lambda f: (f[0], f[2]), reverse=True)
     return [(keep, drop) for _, keep, drop in found[:limit]]
 

@@ -1,4 +1,5 @@
-"""Preview and safely merge two duplicate ordinary cash transactions."""
+"""Preview and safely merge two entries of one payment: two ordinary cash entries, or (BT-12BE) a payment and the
+investment it bought or came from, where the investment is always the one kept."""
 from __future__ import annotations
 
 import hashlib
@@ -6,12 +7,16 @@ import json
 from dataclasses import dataclass
 from datetime import date
 
+from lightning.accounts.domain import AccountType
 from lightning.core.errors import NotFoundError, ValidationError
 from lightning.core.refs import DocType
 from .tags import tags_in
 
 
 ALLOWED_DEPENDENCIES = {"ledger_entries", "bank_import_rows", "planned_payments", "reopened_payment_matches", "reserve_transaction_links"}
+# A payment an investment replaces carries only its bank lines over; a bill or a goal it paid stays the person's to unlink.
+INVESTMENT_DEPENDENCIES = {"ledger_entries", "bank_import_rows"}
+ORDINARY = {DocType.IN, DocType.OUT, DocType.TRF}
 
 
 @dataclass(frozen=True)
@@ -47,6 +52,30 @@ class MergeService:
             self.tx.audit.record("transaction", keep_id, "merge", f"Merged duplicate {drop.ref} into {keep.ref}")
         return self.tx.get(keep_id)
 
+    def moves_an_investment(self, txn) -> bool:
+        """A purchase or sale of an investment, or a transfer to or from a broker's cash."""
+        if txn.type in (DocType.BUY, DocType.SEL):
+            return True
+        return txn.type == DocType.TRF and any(
+            self.tx.accounts.get(line.account_id).account_type == AccountType.BROKERAGE for line in txn.lines)
+
+    def _investment_first(self, keep, drop):
+        """(investment, payment) when the pair is one money movement recorded as both; None for two ordinary entries."""
+        for investment, payment in ((keep, drop), (drop, keep)):
+            if payment.type in (DocType.IN, DocType.OUT) and self.moves_an_investment(investment):
+                return investment, payment
+        return None
+
+    def _cash_moves(self, txn) -> dict:
+        """What the entry does to each cash balance: {(account, asset, owner): millionths}."""
+        moves: dict[tuple[int, int, int], int] = {}
+        for row in self.db.all(
+                "SELECT le.account_id,le.asset_id,le.quantity_e6,le.owner_id FROM ledger_entries le "
+                "JOIN financial_assets fa ON fa.id=le.asset_id WHERE le.transaction_id=? AND fa.is_cash=1", (txn.id,)):
+            key = (int(row["account_id"]), int(row["asset_id"]), int(row["owner_id"] or 0))
+            moves[key] = moves.get(key, 0) + int(row["quantity_e6"])
+        return moves
+
     def _validate_pair(self, keep_id, drop_id):
         if any(isinstance(value, bool) or not isinstance(value, int) or
                not 1 <= value <= 2**63 - 1 for value in (keep_id, drop_id)):
@@ -57,26 +86,33 @@ class MergeService:
         drop = self.tx.get(drop_id)
         if keep is None or drop is None:
             raise NotFoundError("Transaction not found.")
+        pair = self._investment_first(keep, drop)
         for txn in (keep, drop):
             if txn.is_void:
                 raise ValidationError("Only active transactions can be merged.")
-            if txn.type not in {DocType.IN, DocType.OUT, DocType.TRF}:
+            if pair is None and txn.type not in ORDINARY:
                 raise ValidationError("Only ordinary money in, money out, and transfer entries can be merged.")
         if abs((date.fromisoformat(keep.date) - date.fromisoformat(drop.date)).days) > 7:
             raise ValidationError("Transactions must be dated within seven days of each other.")
-        keep_sig = self._cash_signature(keep)
-        drop_sig = self._cash_signature(drop)
-        if not keep_sig or keep_sig != drop_sig:
+        if pair is None:
+            keep_sig = self._cash_signature(keep)
+            same = keep_sig and keep_sig == self._cash_signature(drop)
+        else:
+            keep, drop = pair
+            keep_id, drop_id = keep.id, drop.id
+            paid = self._cash_moves(drop)
+            same = len(paid) == 1 and paid.items() <= self._cash_moves(keep).items()
+        if not same:
             raise ValidationError("These transactions do not have identical cash effects.")
         if self._is_reconciled(keep_id) or self._is_reconciled(drop_id):
             raise ValidationError("Unlock the checked account history before merging these transactions.")
         refs = {txn_id: self.db.scalar(
             "SELECT COUNT(*) FROM bank_import_rows WHERE transaction_id=? AND bank_reference IS NOT NULL AND trim(bank_reference)<>''",
             (txn_id,)) for txn_id in (keep_id, drop_id)}
-        if bool(refs[keep_id]) != bool(refs[drop_id]) and not refs[keep_id]:
+        if pair is None and bool(refs[keep_id]) != bool(refs[drop_id]) and not refs[keep_id]:
             keep, drop = drop, keep
             keep_id, drop_id = keep.id, drop.id
-        self._check_dependencies(keep_id, drop_id)
+        self._check_dependencies(keep_id, drop_id, ALLOWED_DEPENDENCIES if pair is None else INVESTMENT_DEPENDENCIES)
         self._check_link_collisions(keep_id, drop_id)
         return keep, drop
 
@@ -113,9 +149,9 @@ class MergeService:
                     links.append(f"{table}:{count}")
         return links
 
-    def _check_dependencies(self, keep_id, drop_id):
+    def _check_dependencies(self, keep_id, drop_id, allowed):
         for table, columns in self._fk_columns().items():
-            if table not in ALLOWED_DEPENDENCIES:
+            if table not in allowed:
                 for col in columns:
                     if self.db.scalar(f'SELECT 1 FROM "{table}" WHERE "{col}"=? LIMIT 1', (drop_id,)):
                         raise ValidationError("Other entries are linked to this one. Unlink them first.")
@@ -185,6 +221,8 @@ class MergeService:
         if cp != keep.counterparty or cp_id != header["counterparty_id"] or notes != keep.notes:
             self.db.execute("UPDATE transactions SET counterparty=?,counterparty_id=?,notes=?,updated_at=datetime('now') WHERE id=?",
                             (cp, cp_id, notes, keep.id))
+        if self._investment_first(keep, drop):
+            return  # an investment's cash line has no category to fill
         keep_lines = self.db.all("SELECT id,account_id,asset_id,quantity_e6,effect,owner_id,category_id FROM ledger_entries "
                                  "WHERE transaction_id=? ORDER BY line_no", (keep.id,))
         drop_lines = self.db.all("SELECT account_id,asset_id,quantity_e6,effect,owner_id,category_id FROM ledger_entries "
