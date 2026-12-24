@@ -203,5 +203,5 @@ def test_the_calendar_day_lists_the_money_back_its_figure_counts(c, setup):
     assert ([row["value"] for row in rows], total, tile["amount"]) == ([500, -200], 300, 300)
     page = TestClient(create_app(c)).get("/spending/calendar?month=2026-10&day=2026-10-07").text
     day = page[page.index('id="day-head"'):]
-    assert "1 payment · 300" in day and "Noon" in day
+    assert "1 payment · 300" in day and "noon" in day
     assert [row["value"] for row in c.reporting.largest_payments("2026-10-07", "2026-10-07")] == [500]
