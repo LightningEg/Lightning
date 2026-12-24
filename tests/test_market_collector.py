@@ -273,6 +273,22 @@ def test_a_run_writes_one_folder_per_pack_and_a_failing_source_keeps_its_last_pr
     assert alarms(root)["failing"] == [] and "fx/banque-misr" in alarms(root)["ok"]  # recovered
 
 
+def test_a_source_that_is_only_checked_raises_its_alarm_on_the_first_failed_run(tmp_path):
+    """r66 F8: the fund source is never published, so no run sees the one before it, and the alarm step was skipped for
+    it; it failed every day from 15 November 2026 and nobody was told."""
+    class Refused(FakeNet):
+        def get_json(self, url, params=None):
+            raise SourceError(f"{url} answered HTTP 401")
+
+    collect(tmp_path, Refused(), "2026-10-01", "2026-10-01T22:30:00Z", ("eg-funds",))
+    assert alarms(tmp_path)["failing"] == []
+    assert [a["name"] for a in alarms(tmp_path, after=1)["failing"]] == ["eg-funds/mubasher-funds"]
+
+    text = (Path(__file__).parents[1] / ".github" / "workflows" / "market-data.yml").read_text(encoding="utf-8")
+    step = text.split("- name: Open or close source alarms", 1)[1].split("- name:", 1)[0]
+    assert "if: always()" in step and '--root "$RUNNER_TEMP/market" --after 1' in step
+
+
 def test_a_source_that_answers_too_little_counts_as_failing(tmp_path):
     class Thin(FakeNet):
         def get_json(self, url, params=None):

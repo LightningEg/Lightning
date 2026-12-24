@@ -295,16 +295,16 @@ WKOL,Wadi Kom Ombo Land Reclamation,Stocks,STOCK,TradingView EGX scanner,https:/
 YAYT,Spring & Transportation Needs Manufacturing Co.,Stocks,STOCK,TradingView EGX scanner,https://scanner.tradingview.com/egypt/scan,2026-09-25
 ZEOT,Extracted Oils & Derivatives Co.,Stocks,STOCK,TradingView EGX scanner,https://scanner.tradingview.com/egypt/scan,2026-09-25
 ZMID,Zahraa Maadi Investment & Development,Stocks,STOCK,TradingView EGX scanner,https://scanner.tradingview.com/egypt/scan,2026-09-25
-MTF,Misr Takaful Fund (Sharia),Fund,FUND.FIXED_INCOME,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
-AZS,AZ Savings Fund,Fund,FUND.FIXED_INCOME,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
-AZN,AZ Nasser Fund,Fund,FUND.FIXED_INCOME,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
+MTF,Misr Takaful Fund (Sharia),Fund,FUND.MONEY_MARKET,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
+AZS,AZ Savings Fund,Fund,FUND.MONEY_MARKET,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
+AZN,AZ Nasser Fund,Fund,FUND.MONEY_MARKET,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
 BSC,B-Secure Fund,Fund,FUND.FIXED_INCOME,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
-ADM,Diamond Fund,Fund,FUND.FIXED_INCOME,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
-PGM,GIG Money Market,Fund,FUND.FIXED_INCOME,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
-PCM,Cashy Fund,Fund,FUND.FIXED_INCOME,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
+ADM,Diamond Fund,Fund,FUND.MONEY_MARKET,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
+PGM,GIG Money Market,Fund,FUND.MONEY_MARKET,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
+PCM,Cashy Fund,Fund,FUND.MONEY_MARKET,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
 ZST,Zaldi Star Fund,Fund,FUND.FIXED_INCOME,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
 CCS,CC Stream Fund,Fund,FUND.FIXED_INCOME,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
-ATD,Tamayoz Dividends Fund,Fund,FUND.FIXED_INCOME,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
+ATD,Tamayoz Dividends Fund,Fund,FUND.MONEY_MARKET,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
 AAF,Afaaq Fund,Fund,FUND.FIXED_INCOME,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
 AEF,El Fanar Fund,Fund,FUND.FIXED_INCOME,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
 ABR,Bareeq Fund,Fund,FUND.FIXED_INCOME,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
@@ -344,11 +344,29 @@ ZEM,Zaldi Elmasry Fund,Fund,FUND.EQUITY,Thndr Help Center,https://support.thndr.
 AKO,Kenz Opportunity Fund,Fund,FUND.EQUITY,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
 AKS,Kenz Sharia Fund,Fund,FUND.EQUITY,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
 OTR,Odin Trend Fund,Fund,FUND.EQUITY,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
-BCU,B-Couponat Fund,Fund,FUND.EQUITY,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
-BYA,B-Yawmy Fund,Fund,FUND.EQUITY,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
+BCU,B-Couponat Fund,Fund,FUND.FIXED_INCOME,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
+BYA,B-Yawmy Fund,Fund,FUND.MONEY_MARKET,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
 AZG,AZ Gold Fund,Fund,FUND.GOLD,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
 ADA,Al Ahly Dahab Fund,Fund,FUND.GOLD,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
 BSB,Beltone Sabayek Gold Fund,Fund,FUND.GOLD,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
 CGO,CI Gold Fund,Fund,FUND.GOLD,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
 BFA,Beltone Fadda Fund,Fund,FUND.OTHER,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
 MSI,Mubasher Silver Fund,Fund,FUND.OTHER,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-09-25
+ARA,Aspire Rawajj Fund,Fund,FUND.FIXED_INCOME,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-12-24
+OFO,Odin Fourth Fund,Fund,FUND.FIXED_INCOME,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-12-24
+ASA,Sarwaty Fund,Fund,FUND.FIXED_INCOME,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-12-24
+TFI,Target First Fund,Fund,FUND.FIXED_INCOME,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-12-24
+AWE,Wethaq Fund,Fund,FUND.FIXED_INCOME,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-12-24
+EMF,EFG Money Market Fund,Fund,FUND.MONEY_MARKET,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-12-24
+MMF,MidBank First Issue Fund,Fund,FUND.EQUITY,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-12-24
+AWP,Aspire Waffrah Plus Fund,Fund,FUND.EQUITY,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-12-24
+AK35,Kenz EGX35-LV Fund,Fund,FUND.EQUITY,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-12-24
+AK70,Kenz EGX70 Fund,Fund,FUND.EQUITY,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-12-24
+AIQ,Acumen Iqtinas Fund,Fund,FUND.EQUITY,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-12-24
+NHS,Al Hayah Sharia Fund,Fund,FUND.EQUITY,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-12-24
+NNA,Namaa Fund,Fund,FUND.EQUITY,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-12-24
+EEF,EFG Equity Fund - First Issue,Fund,FUND.EQUITY,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-12-24
+ESE,EFG Sharia Equity Fund,Fund,FUND.EQUITY,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-12-24
+BTO,B-Torohat Fund,Fund,FUND.EQUITY,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-12-24
+ABM,Bullion Metals Fund,Fund,FUND.OTHER,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-12-24
+EGO,EFG Gold Fund,Fund,FUND.GOLD,Thndr Help Center,https://support.thndr.app/en/articles/651226-mutual-fund-cutoff-times,2026-12-24

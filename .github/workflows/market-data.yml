@@ -7,7 +7,8 @@
 #   variable MARKET_PUBLISH set to true and the secret LIGHTNING_MARKET_TOKEN (Contents: read and write on
 #   the data repository only). Until then every run still asks every source and fails visibly when one
 #   breaks, and the packs it made are kept for seven days as an artifact.
-# - Once publishing, a source failing two runs in a row opens an issue here; its next good run closes it.
+# - A published source failing two runs in a row opens an issue here, and one that is only checked opens it on its
+#   first failed run; the next good run closes it.
 name: Price packs
 
 on:
@@ -193,11 +194,16 @@ jobs:
           git commit -q -m "Prices $(date -u +%F) ($PACKS)"
           git push -q origin HEAD
       - name: Open or close source alarms
-        if: steps.plan.outputs.publish == 'true' && always()
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ steps.plan.outputs.publish }}
         run: |
-          python -m tools.market alarm --root market-data > "$RUNNER_TEMP/alarm.json"
+          # Packs that are only checked keep no history between runs, so their first failure opens the issue.
+          {
+            if [ "$PUBLISH" = "true" ]; then python -m tools.market alarm --root market-data; fi
+            python -m tools.market alarm --root "$RUNNER_TEMP/market" --after 1
+          } | jq -s '{failing: (map(.failing) | add), ok: (map(.ok) | add)}' > "$RUNNER_TEMP/alarm.json"
           issue_for() {
             gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$1\" in:title" --json number,title \
               --jq ".[] | select(.title == \"$1\") | .number" | head -1
@@ -206,8 +212,8 @@ jobs:
             title="Price source failing: $(jq -r .name <<<"$source")"
             body="$(jq -r '"Failed \(.failures) runs in a row. Last good run: \(.last_ok).\n\nError: \(.error)\n\nFix the adapter in lightning/market/sources (issues/6-market-data/NF-6A-price-packs.md › Keeping it alive)."' <<<"$source")"
             number="$(issue_for "$title")"
-            if [ -n "$number" ]; then gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body "$body"
-            else gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"; fi
+            # One issue says it once: a source that stays down does not write to it again every day.
+            if [ -z "$number" ]; then gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"; fi
           done
           jq -r '.ok[]' "$RUNNER_TEMP/alarm.json" | while read -r name; do
             number="$(issue_for "Price source failing: $name")"

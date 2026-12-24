@@ -341,6 +341,17 @@ def test_a_reviewed_thndr_link_names_a_fund_whose_name_mubasher_spells_otherwise
     assert 3 not in work.linked
 
 
+def test_the_fund_list_files_each_fund_by_what_it_holds():
+    """r66 F6, F9: the list is all of Thndr's funds, and a savings fund is never filed as shares; a money market fund is
+    filed as one, so the emergency fund counts it as money reached in days."""
+    from lightning.assets import catalog
+    kinds = {row["ticker"]: row["class_code"] for row in catalog.instruments() if row["kind"] == "Fund" and row["currency"] == "EGP"}
+    assert len(kinds) == 75
+    assert {kinds[t] for t in ("BYA", "EMF", "ADM", "ATD", "AZN", "AZS", "MTF", "PCM", "PGM")} == {"FUND.MONEY_MARKET"}
+    assert {kinds[t] for t in ("BCU", "BSC", "ABR", "AIS")} == {"FUND.FIXED_INCOME"}
+    assert kinds["EGO"] == "FUND.GOLD" and kinds["EEF"] == kinds["AK70"] == "FUND.EQUITY"
+
+
 def test_the_reviewed_fund_links_file_reads_only_complete_rows(tmp_path, monkeypatch):
     from lightning.assets import catalog
     links = tmp_path / "fund_links.csv"
