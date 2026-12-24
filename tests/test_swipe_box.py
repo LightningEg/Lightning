@@ -17,6 +17,7 @@ from lightning.ui.phone.router import mount_phone
 from lightning.ui.web import create_app
 from tests.browser_support import require_chromium
 from tests.test_fewer_taps import _as_phone
+from tests.payees import own_payee
 
 DAY = "2026-10-04"
 
@@ -86,7 +87,7 @@ def test_a_day_read_off_the_line_adds_up(sample):
 
 def test_latest_marks_what_a_bank_message_recorded(c, setup):
     accounts, _ = setup
-    c.counterparties.create("Uber", c.categories.get_by_code("EXP.PERSONAL.TRANSPORT").id)
+    own_payee(c, "Uber", c.categories.get_by_code("EXP.PERSONAL.TRANSPORT").id)
     c.sms_imports.assign("2093", accounts["cib"].id)
     message = ("تم خصم 147.87 EGP من بطاقة الخصم المباشر رقم 2093 عند Uber                  Dow يوم 03/10/26 "
                "الساعه 11:13 المتاح 3512.40")

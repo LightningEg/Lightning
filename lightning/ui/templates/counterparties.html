@@ -71,7 +71,7 @@
       </div>
     <div class="cp-field"><span class="muted small">{{ 'Suggested category'|tr(locale) }}</span><select form="{{ edit_form }}" name="default_category_id" aria-label="Suggested category" data-submit-on-change data-own-picker>
       <option value="">{{ ('Learned: ' ~ learned_label.split(' › ')[-1]) if learned_label else 'No default' }}</option>{{ directory.options(party.default_category_id or '') }}
-    </select>{% if learned_label and not party.default_category_id %}<small class="muted learned-note">{{ learned.count }} of the last {{ learned.total }}</small>{% endif %}</div>
+    </select>{% if learned_label and learned.total and not party.default_category_id %}<small class="muted learned-note">{{ learned.count }} of the last {{ learned.total }}</small>{% endif %}</div>
     <div class="counterparty-actions">
       {% if party.active and (merge_choices|default([]))|length > 1 %}<form method="post" action="/counterparties" class="counterparty-merge" data-confirm-delete="{{ 'Merge {name} into the name you picked? Everything that uses {name} (transactions, rules, plans) moves to it, and {name} becomes one of its aliases. This cannot be split again.'|tr(locale, name=party.name) }}">
         <input type="hidden" name="counterparty_action" value="merge"><input type="hidden" name="counterparty_id" value="{{ party.id }}">

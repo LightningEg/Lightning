@@ -7,6 +7,7 @@ import re
 from test_phone_capture import _phone, month  # noqa: F401  (the fixture and the phone client)
 from lightning.database.currencies import CurrencyRegistry
 from lightning.sms_imports import fingerprint
+from tests.payees import own_payee
 
 
 def test_a_sheet_filled_from_an_sms_remembers_the_ending_and_marks_the_message_read(month):
@@ -32,7 +33,7 @@ def test_review_preference_on_the_phone_holds_a_classified_payment(month):
     from test_sms_autosave import NBE_UBER
 
     c, accounts, cats = month
-    c.counterparties.create("Uber", cats["EXP.PERSONAL.FOOD"].id)
+    own_payee(c, "Uber", cats["EXP.PERSONAL.FOOD"].id)
     c.sms_imports.assign("2093", accounts["cib"].id)
     phone = _phone(c)
     page = phone.get("/sms").text

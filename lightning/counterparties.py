@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from rapidfuzz.distance import DamerauLevenshtein
+from rapidfuzz.fuzz import ratio as spelling_ratio
 
 from lightning.core.matching import fold_search_text, match_score
 
@@ -12,6 +13,7 @@ from lightning.core.dates import now_iso
 from lightning.core.memo import request_cached
 from lightning.core.errors import ConflictError, NotFoundError, ValidationError
 from lightning.database.connection import Database
+from lightning.database.seed import ready_payees
 
 MAX_ALIASES_PER_COUNTERPARTY = 20
 KINDS = ("PERSON", "BUSINESS")
@@ -36,6 +38,8 @@ def _sms_fragment_matches(fragment, spellings):
             for name, parties in spellings.get(length, {}).items():
                 stable_ends = name[:2] == fragment[:2] and name[-2:] == fragment[-2:]
                 limit = 2 if min(length, size) >= 8 and stable_ends else 1
+                if name[0] != fragment[0]:
+                    continue  # a slip is rarely the first letter: Kareem is a person, Careem a ride
                 if name.isalpha() and DamerauLevenshtein.distance(name, fragment, score_cutoff=limit) <= limit:
                     owners.update(parties)
     return owners, False
@@ -273,18 +277,25 @@ class CounterpartyService:
     @request_cached
     def _suggestion_spellings(self):
         return self.db.all(
-            "SELECT name, normalized_name AS normalized FROM counterparties WHERE active=1 "
-            "UNION SELECT c.name, a.normalized_alias FROM counterparty_aliases a "
+            "SELECT name, normalized_name AS normalized, normalized_name AS saved, EXISTS("
+            "SELECT 1 FROM transactions t WHERE t.counterparty_id=counterparties.id) AS used FROM counterparties WHERE active=1 "
+            "UNION SELECT c.name, a.normalized_alias, c.normalized_name, EXISTS("
+            "SELECT 1 FROM transactions t WHERE t.counterparty_id=c.id) FROM counterparty_aliases a "
             "JOIN counterparties c ON c.id=a.counterparty_id WHERE c.active=1"
         )
 
     def suggestions(self, value: str, limit: int = 3, *, known_missing: bool = False) -> list[tuple[str, float]]:
-        """Rank likely matches for a human to confirm; suggestions are never auto-merged."""
+        """Rank likely matches for a human to confirm; suggestions are never auto-merged. A ready-made payee nobody has
+        used yet counts only when the whole name is nearly the same or starts the typed one (Carrefour Maadi), so ACME Egypt is not asked about Amazon Egypt."""
         key = normalize(value)
         if len(key) < 3 or (not known_missing and self.resolve(value)):
             return []
         best: dict[str, float] = {}
+        ready = ready_payees()
         for row in self._suggestion_spellings():
+            if (not row["used"] and row["saved"] in ready and not key.startswith(row["normalized"] + " ")
+                    and spelling_ratio(key, row["normalized"]) < 85):
+                continue
             ratio = match_score(key, row["normalized"], kind="Counterparty")
             if ratio > 0:
                 best[row["name"]] = max(best.get(row["name"], 0), ratio)

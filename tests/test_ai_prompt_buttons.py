@@ -15,6 +15,7 @@ from lightning.samples import load_mohab_2026
 from lightning.ui.i18n import ARABIC_UI
 from lightning.ui.web import create_app
 from lightning.workflows import ai_prompts
+from tests.payees import own_payee
 
 BAD_CSV = (b"Date,Amount,Counterparty\n2026-09-10,-250.75,Secret Merchant 9981\n"
            b"not a date,-7777.77,Other Merchant 5512\n2026-09-11,no amount,Zero Row\n")
@@ -88,7 +89,7 @@ def test_the_first_import_into_an_account_offers_the_category_mapping_prompt(c, 
 
 
 def test_counterparties_hands_over_names_and_aliases_for_clean_up(c):
-    c.counterparties.create("Talabat")
+    own_payee(c, "Talabat")
     other = c.counterparties.create("Talabat Egypt")
     c.counterparties.add_alias(other, "TLBT*EG")
     client = TestClient(create_app(c))

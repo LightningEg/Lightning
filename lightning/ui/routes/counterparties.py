@@ -47,13 +47,15 @@ async def list_counterparties(request: Request):
                any(query.casefold() in item["alias"].casefold() for item in known.get(party["id"], ())) or
                party["name"].casefold() in suggested_names]
     categories = c.categories.pickable()
+    offered = c.transactions.offered_categories()
+    own = [party for party in all_parties if offered.get(party["name"], {}).get("total", 1)]   # not the ready-made ones
     return render(request, "counterparties.html", **_directory_page(request, parties, query), categories=categories, query=query,
                   total_parties=len(all_parties), search_suggestions=suggestions,
                   category_labels={item.id: c.categories.display_name(item.id) for item in categories},
                   aliases_by_id=known,
-                  alias_limit=MAX_ALIASES_PER_COUNTERPARTY, usual=c.transactions.usual_categories(),
+                  alias_limit=MAX_ALIASES_PER_COUNTERPARTY, usual=offered,
                   merge_choices=[party for party in all_parties if party["active"]],
-                  cleanup_prompt=counterparty_cleanup_prompt(all_parties, known) if sum(1 for p in all_parties if p["active"]) > 1 else "")  # not money: counts
+                  cleanup_prompt=counterparty_cleanup_prompt(own, known) if sum(1 for p in own if p["active"]) > 1 else "")  # not money: counts
 
 
 @router.post("")

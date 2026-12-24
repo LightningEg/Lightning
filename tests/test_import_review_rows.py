@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from lightning.ui.web import create_app
 from tests.browser_support import require_chromium
+from tests.payees import own_payee
 
 
 def _stage(c, account_id, csv_text, name="statement.csv"):
@@ -252,7 +253,7 @@ def test_merging_a_counterparty_moves_its_history_and_keeps_its_names_as_aliases
     from lightning.ui.web import create_app
     accounts, cats = setup
     bank = accounts['cib'].id
-    keep = c.counterparties.create("Uber")
+    keep = own_payee(c, "Uber")
     drop = c.counterparties.create("Uber Downtown", alias="UBER TRIP CAIRO")
     client = TestClient(create_app(c))
     for name in ("Uber Downtown", "Uber"):

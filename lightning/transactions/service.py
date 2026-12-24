@@ -24,6 +24,7 @@ from lightning.core.money import ONE, ZERO, check_places, fmt, from_e6, to_decim
 from lightning.core.refs import DOC_LABELS, DocType, format_ref, ref_prefix
 from lightning.database.audit import AuditLog
 from lightning.database.connection import Database
+from lightning.database.seed import ready_payees
 from lightning.fx import MISSING_DAYS, rate_for
 
 from . import conversion, known_balance, search, submissions
@@ -481,6 +482,14 @@ class TransactionService:
         2 to 4. {name: {category_id, count, total}}."""
         return search.usual_categories(
             self.repo, window=self.USUAL_WINDOW, minimum=self.USUAL_MIN, days=self.USUAL_DAYS)
+
+    def offered_categories(self) -> dict[str, dict]:
+        """usual_categories, and for a ready-made payee never filed yet the category the app ships it with (total 0).
+        Only for a name the person picks and sees filled; reading a statement or an SMS never files by it."""
+        filed, by_code = self.recent_payee_categories(), {item.code: item.id for item in self.categories.pickable()}
+        ready = {row["name"]: by_code.get(row["payee_category"]) for row in ready_payees().values()}
+        return {name: {"category_id": category_id, "count": 0, "total": 0} for name, category_id in ready.items()
+                if category_id and name not in filed} | self.usual_categories()
 
     def recent_payee_categories(self) -> dict[str, list[int]]:
         """Distinct category choices in each payee's last few transactions, newest first."""

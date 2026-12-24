@@ -166,6 +166,7 @@ def test_upgrading_an_older_profile_keeps_its_import_rows(tmp_path, monkeypatch)
     monkeypatch.setattr(migrator, "MIGRATIONS_DIR", older)
     db = Database(tmp_path / "old.db")
     migrator.migrate(db)
+    monkeypatch.setattr("lightning.database.seed._seed_payees", lambda *_: None)   # it came later than this profile
     seed(db)
     db.execute("INSERT INTO accounts(id,code,name,account_type,currency,cash_class_id,opening_date,"
                "created_at,updated_at) VALUES (7,'A-7','Old bank','BANK','EGP',"

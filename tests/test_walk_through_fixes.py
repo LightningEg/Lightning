@@ -16,6 +16,7 @@ from lightning.ui.phone.router import mount_phone
 from lightning.ui.web import create_app
 from tests.browser_support import require_chromium
 from tests.screens import said
+from tests.payees import own_payee
 
 TODAY = "2026-12-23"
 
@@ -27,7 +28,7 @@ def day_one(c, monkeypatch):
     monkeypatch.setenv("LIGHTNING_PRICES_OFFLINE", "1")
     bank = c.account_flows.open_account("CIB", "BANK", "1900-01-01", "24300", opening_balance_date=TODAY, institution="CIB")
     food = c.categories.get_by_code("EXP.PERSONAL.FOOD")
-    c.counterparties.create("Carrefour", food.id)
+    own_payee(c, "Carrefour", food.id)
     inner = create_app(c)
     mount_phone(inner)
 

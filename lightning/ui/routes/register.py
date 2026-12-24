@@ -88,7 +88,7 @@ def counterparty_category_map(c, names) -> dict:
 
 def categories_for_parties(c, parties) -> dict:
     """Build picker suggestions from rows already resolved to their saved payees."""
-    usual = c.transactions.usual_categories()
+    usual = c.transactions.offered_categories()
     pickable = {item.id: item for item in c.categories.pickable()}
     by_rules = c.rules.name_categories(parties)
     found = {}

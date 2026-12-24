@@ -39,7 +39,7 @@
   <form method="post" action="/counterparties" class="phone-form"><input type="hidden" name="counterparty_action" value="rename"><input type="hidden" name="counterparty_id" value="{{ party.id }}">
     <label>{{ 'Name'|tr(locale) }}<input type="text" name="name" value="{{ party.name }}" spellcheck="false" autocomplete="off"></label>
     <label>{{ 'Suggested category'|tr(locale) }}<select name="default_category_id" data-own-picker><option value="">{{ (('Learned' |tr(locale)) ~ ': ' ~ learned_label.split(' › ')[-1]|tr(locale)) if learned_label else 'No default'|tr(locale) }}</option>{{ directory.options(party.default_category_id or '') }}</select></label>
-    {% if learned_label and not party.default_category_id %}<p class="phone-note">{{ learned.count }} of the last {{ learned.total }}</p>{% endif %}
+    {% if learned_label and learned.total and not party.default_category_id %}<p class="phone-note">{{ learned.count }} of the last {{ learned.total }}</p>{% endif %}
     <button class="btn phone-save">{{ 'Save'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
   <form method="post" action="/counterparties" class="phone-segment" data-two aria-label="{{ 'Person or business'|tr(locale) }}"><input type="hidden" name="counterparty_id" value="{{ party.id }}"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
     <button class="btn{{ ' primary' if party.kind == 'PERSON' }}" name="counterparty_action" value="kind:PERSON" aria-pressed="{{ 'true' if party.kind == 'PERSON' else 'false' }}">{{ 'Person'|tr(locale) }}</button>

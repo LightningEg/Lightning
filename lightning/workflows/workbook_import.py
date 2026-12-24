@@ -164,7 +164,7 @@ def _unused(c):
         raise ValueError('Import into a new, empty profile. Your existing setup would otherwise be overwritten.')
     if c.db.one('SELECT id FROM accounts WHERE is_system=0 LIMIT 1') or c.db.one('SELECT id FROM transactions LIMIT 1'):
         raise ValueError('Import into a new, empty profile. Your existing records will not be overwritten.')
-    for name in ('planned_items', 'cash_reserves', 'counterparties', 'rules', 'physical_items', 'budgets', 'price_history', 'fx_rates', 'bank_import_batches'):
+    for name in ('planned_items', 'cash_reserves', 'rules', 'physical_items', 'budgets', 'price_history', 'fx_rates', 'bank_import_batches'):
         if c.db.one(f'SELECT 1 FROM "{name}" LIMIT 1'):
             raise ValueError('Import into a new, empty profile. Your existing records will not be overwritten.')
 

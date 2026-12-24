@@ -9,6 +9,7 @@ from test_journal_finance import devices  # noqa: F401
 from test_journal_area_plans import account, category, same, status, uid
 from lightning.sync.journal.codec import origin_id, unpack
 from lightning.sync.journal.proxy import JournalServices, PendingOnHome
+from tests.payees import own_payee
 
 
 def act(hd, pc, call):
@@ -178,7 +179,7 @@ def test_settings_backed_screens(devices):
     assert pc.c.health.limit_values()["savings_rate"] == Decimal("22") == hd.c.health.limit_values()["savings_rate"]
     act(hd, pc, lambda s: s.health.restore_limit("savings_rate"))
     assert pc.c.health.limit_values()["savings_rate"] == hd.c.health.limit_values()["savings_rate"] != Decimal("22")
-    party = on_home(hd, lambda s: s.counterparties.create("Netflix", None, None, None))
+    party = on_home(hd, lambda s: own_payee(s, "Netflix", None, None, None))
     pc.sync_with(hd.home)
     act(hd, pc, lambda s: s.planning.not_recurring(party))
     assert pc.c.planning._not_recurring() == hd.c.planning._not_recurring() == {party}
