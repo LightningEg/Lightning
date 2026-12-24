@@ -64,6 +64,35 @@ def rest_of(rows: list[dict]) -> tuple[Decimal, Decimal]:
     return sum((r["value"] for r in rows), ZERO), sum((r["share"] for r in rows), ZERO)
 
 
+def beside(now: list[tuple], then: dict | None) -> list[dict]:
+    """Every category or payee of a period, biggest first: ``now`` holds (key, name, value), ``then`` each key's value in
+    the period before (None with nothing recorded then, so nothing is compared). ``bar`` is its length against the biggest."""
+    top = max((value for _, _, value in now), default=ZERO)
+    rows = [{"key": key, "name": name, "value": value, "diff": None if then is None else value - then.get(key, ZERO),
+             "bar": max(value, ZERO) / top * 100 if top > ZERO else ZERO} for key, name, value in now if value]
+    return sorted(rows, key=lambda r: (-r["value"], r["name"].casefold()))
+
+
+def months_of(reporting, ids: set[int], month: str, count: int = 6) -> dict | None:
+    """One category (``ids``: it and what is under it) over the ``count`` months up to ``month``, and its Usual month: the
+    average of the last six before it. Months before the first record are left out. None with no earlier month, or nothing spent."""
+    first, last = parse_month(month)
+    earlier = months_back(first - timedelta(days=1), 6, reporting.first_activity_date())
+    if not earlier:
+        return None
+    totals = dict.fromkeys([*earlier, month], ZERO)
+    for line in reporting.spending_lines(parse_month(earlier[0])[0], last):
+        if line["category_id"] in ids:
+            totals[line["date"][:7]] += line["value"]
+    if not any(value > ZERO for value in totals.values()):
+        return None
+    shown = list(totals.items())[-count:]
+    peak = max(value for _, value in shown)
+    return {"usual": average([totals[key] for key in earlier]),
+            "rows": [{"month": key, "value": value, "height": max(value, ZERO) / peak * 100 if peak > ZERO else ZERO}
+                     for key, value in shown]}
+
+
 def average(values: list[Decimal]) -> Decimal | None:
     """The average of some amounts; None without any."""
     return sum(values, ZERO) / len(values) if values else None

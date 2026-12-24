@@ -31,8 +31,8 @@
 {%- set hid = id or 'rv-' ~ (title|lower|replace(' ', '-')|replace("'", '')|replace('’', '')) -%}
 <section class="rv-s rv-{{ kind }} rv-{{ strength }}" aria-labelledby="{{ hid }}">
 {% set bank = RV_BANKS[title|length % 3] %}<svg class="rv-art" viewBox="0 0 390 130" preserveAspectRatio="none" aria-hidden="true"><path d="{{ bank[0] }}"/><path d="{{ bank[1] }}"/></svg>
-<header class="rv-h">{% if href %}<a class="rv-h-text" href="{{ href }}"{% if popup %} data-popup-open{% endif %}><h2 id="{{ hid }}">{{ title }}{{ chev() }}</h2>{% if note %}<small>{{ note }}</small>{% endif %}</a>{% else %}<div class="rv-h-text"><h2 id="{{ hid }}">{{ title }}{{ help }}</h2>{% if note %}<small>{{ note }}</small>{% endif %}</div>{% endif %}
-{% if figure is not none %}<span class="rv-fig{{ ' is-' ~ tone if tone }}{{ ' is-long' if figure|replace('\u2066', '')|replace('\u2069', '')|length > 9 }}"{% if key %} data-fig="{{ key }}"{% endif %}><bdi class="fig">{{ figure }}</bdi></span>{% endif %}{{ extra }}</header>
+{% if title %}<header class="rv-h">{% if href %}<a class="rv-h-text" href="{{ href }}"{% if popup %} data-popup-open{% endif %}><h2 id="{{ hid }}">{{ title }}{{ chev() }}</h2>{% if note %}<small>{{ note }}</small>{% endif %}</a>{% else %}<div class="rv-h-text"><h2 id="{{ hid }}">{{ title }}{{ help }}</h2>{% if note %}<small>{{ note }}</small>{% endif %}</div>{% endif %}
+{% if figure is not none %}<span class="rv-fig{{ ' is-' ~ tone if tone }}{{ ' is-long' if figure|replace('\u2066', '')|replace('\u2069', '')|length > 9 }}"{% if key %} data-fig="{{ key }}"{% endif %}><bdi class="fig">{{ figure }}</bdi></span>{% endif %}{{ extra }}</header>{% endif %}
 {{ caller() }}
 </section>
 {%- endmacro %}
@@ -115,6 +115,10 @@
 {# Two rings: what there is (wide) and what is wanted (thin), the same colours in the same order (lightning/ui/river.ring). #}
 {% macro rings(now, aim, middle, above='', below='', label='') -%}
 <div class="rv-ring" role="img" aria-label="{{ label }}"><svg viewBox="0 0 116 116" aria-hidden="true">{% for a in now %}<circle class="is-out" cx="58" cy="58" r="49" pathLength="100" stroke-dasharray="{{ a.dash }}" stroke-dashoffset="{{ a.offset }}" style="--c:{{ a.colour }}"/>{% endfor %}{% for a in aim %}<circle class="is-in is-aim" cx="58" cy="58" r="36.5" pathLength="100" stroke-dasharray="{{ a.dash }}" stroke-dashoffset="{{ a.offset }}" style="--c:{{ a.colour }}"/>{% endfor %}</svg><p>{% if above %}<span>{{ above }}</span>{% endif %}<b class="fig">{{ middle }}</b>{% if below %}<span>{{ below }}</span>{% endif %}</p></div>
+{%- endmacro %}
+{# One category month by month (reporting.spending.months_of): a bar each, its figure over it, the chosen month in full colour. #}
+{% macro months_chart(rows, month, label='') -%}
+<ol class="rv-months" aria-label="{{ label }}">{% for r in rows %}<li{% if r.month == month %} class="is-now"{% endif %} style="--at:{{ '%.3f'|format(r.height / 100) }}"><b class="fig">{{ r.value|compact }}</b><i aria-hidden="true"></i><span>{{ r.month|month_short(locale) }}</span></li>{% endfor %}</ol>
 {%- endmacro %}
 {# One whole as a bar of its parts, biggest first, with their names under it. #}
 {% macro share_bar(rows, label='') -%}

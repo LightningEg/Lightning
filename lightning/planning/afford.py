@@ -24,6 +24,14 @@ class Affordability:
     left: Decimal         # Safe to spend today after the purchase (negative when it does not fit)
     short: Decimal        # how much is missing from free cash; 0 unless verdict is "no"
     headline: str
+    arriving: Decimal = ZERO    # "after_income": what has to arrive first, and the day it does
+    arrives_on: str = ""
+    low_on: str = ""            # answered by Lowest point ahead (a date after payday): the day of that point
+
+    @property
+    def takes(self) -> Decimal:
+        """What the purchase itself takes from the plan: never a gap that was already there."""
+        return min(self.amount, max(-self.left, ZERO))
 
 
 def can_afford(amount: Decimal, safe_to_spend: Decimal, free_cash: Decimal, until: str | None,
@@ -43,7 +51,8 @@ def can_afford(amount: Decimal, safe_to_spend: Decimal, free_cash: Decimal, unti
             arriving += income.amount
             if safe_to_spend + arriving >= amount:
                 return Affordability(amount, "after_income", left, ZERO,
-                                     f"Fits only after {currency} {_amount(arriving)} arrives on {income.date}.")
+                                     f"Fits only after {currency} {_amount(arriving)} arrives on {income.date}.",
+                                     arriving=arriving, arrives_on=str(income.date))
     when = f" until {until}" if until else ""
     if free_cash - amount >= ZERO:
         if safe_to_spend < ZERO:
@@ -102,8 +111,8 @@ def after_payday(forecaster, amount: Decimal, on, account_id: int, day, end) -> 
     month = calendar.month_name[int(low[0][5:7])]
     if low[1] >= ZERO:
         return Affordability(amount, "yes", low[1], ZERO,
-                             f"Yes. Your lowest point ahead would be {_amount(low[1])} in {month}.")
-    return Affordability(amount, "no", low[1], -low[1], f"No. You would be {_amount(-low[1])} short in {month}.")
+                             f"Yes. Your lowest point ahead would be {_amount(low[1])} in {month}.", low_on=str(low[0]))
+    return Affordability(amount, "no", low[1], -low[1], f"No. You would be {_amount(-low[1])} short in {month}.", low_on=str(low[0]))
 
 
 def plan_purchase_url(amount: Decimal, on: str, account_id: int | None) -> str:

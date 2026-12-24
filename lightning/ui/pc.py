@@ -53,6 +53,21 @@ def pc_router() -> APIRouter:
         from lightning.ui.phone.screens import spending as screen
         return render_v2(request, "phone/birdview/month.html", **screen.month(request, container(request)))
 
+    @router.get("/birdview/expenses/categories")
+    async def spending_categories(request: Request):
+        from lightning.ui.phone.screens import spending as screen
+        return render_v2(request, "phone/birdview/every.html", **screen.every(request, container(request), "category"))
+
+    @router.get("/birdview/expenses/payees")
+    async def spending_payees(request: Request):
+        from lightning.ui.phone.screens import spending as screen
+        return render_v2(request, "phone/birdview/every.html", **screen.every(request, container(request), "payee"))
+
+    @router.get("/plan/afford")
+    async def afford(request: Request):
+        from lightning.ui.phone.screens import afford as screen
+        return render_v2(request, "phone/planning/afford.html", **screen.build(request, container(request)))
+
     @router.get("/money")
     async def money(request: Request):
         from lightning.core.dates import today

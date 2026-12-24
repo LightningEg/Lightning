@@ -97,7 +97,7 @@ def test_home_leads_with_budgets_own_figure_a_day_and_safe_to_spend_under_it(c, 
     home = _tokens(phone.get("/home").text)
     hero = home[home.index("Everyday money") + 1:]   # V2 (owner's mockup, 2026-12-23)
     assert hero[0] == f"{everyday.per_day:,.0f}" and hero[1] == "EGP a day"
-    assert home[home.index("safe to spend") - 1] == f"{c.forecaster.forecast(day).safe_to_spend:,.0f}"
+    assert home[home.index("Safe to spend") + 1] == f"{c.forecaster.forecast(day).safe_to_spend:,.0f}"
     plan = _tokens(phone.get("/plan").text)
     pc_plan = _tokens(_client(c, False).get("/plan").text)
     first = lambda tokens: next(t for t in tokens if t in LABELS)                     # noqa: E731

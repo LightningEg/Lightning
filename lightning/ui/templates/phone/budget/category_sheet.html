@@ -32,5 +32,9 @@
     {% elif earlier %}{% from "partials/facts.html" import fact_row, empty_card with context %}{{ fact_row(earlier|money(False, 0), 'Last month'|tr(locale) ~ ' · ' ~ last_month, see_last, 'calendar') }}
     {% else %}<p class="phone-note">{{ 'Nothing spent here yet this month.'|tr(locale) }}</p>{% endif %}
   </section>
+  {% if months %}{% from "partials/river.html" import months_chart with context %}<section class="phone-section is-rose" aria-labelledby="cat-months">
+    <header class="phone-section-head"><span class="phone-head-text"><h2 id="cat-months">{{ ('Six months' if months.rows|length == 6 else 'Month by month')|tr(locale) }}</h2><small>{{ '{amt} in a usual month'|tr(locale, amt=months.usual|money(False, 0)) }}</small></span><a class="phone-quiet" href="/analysis/category/{{ category.id }}">{{ 'The year'|tr(locale) }}{{ chevron() }}</a></header>
+    {{ months_chart(months.rows, month, 'Month by month'|tr(locale)) }}
+  </section>{% endif %}
 </div>
 {% endblock %}

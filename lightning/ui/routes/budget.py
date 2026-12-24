@@ -21,6 +21,8 @@ from lightning.planning.health import PlanCheck
 from .. import charts, keynotes, kpis, status as page_status
 from ..web import container, redirect, render, settled_save
 from ..periods import parse_period
+from lightning.reporting.spending import months_of
+
 from ..budget_rows import last_payments, neighbours, pace_line
 from ..budget_exclusions import exclusion_context
 from ..date_text import day_text
@@ -481,6 +483,7 @@ async def category_sheet(request: Request, category_id: int):
     rec = c.budgets.recoveries(tree, first, last, expected_back=c.reimbursements.expected_back(tree, first, last))
     return render(request, "budget/category_sheet.html", category=category, group=group, r=r, rec=rec,
                   spent=spent, whole=whole, planned=planned, editable=editable, sheet_back=f"/budget?month={month}",
+                  months=months_of(c.reporting, set(tree), month),
                   **last_payments(c, category_id, month))
 
 

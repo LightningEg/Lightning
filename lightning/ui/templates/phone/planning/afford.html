@@ -1,0 +1,29 @@
+{# Can I afford it? (owner, 2026-12-24): the amount, then yes or no and what is left. The date and the account are chips that
+   need no answer. The answer changes as you type (app.js, data-live); without a script, Enter asks again. #}
+{% extends "base.html" %}
+{% from "partials/river.html" import row, other, chev with context %}
+{% block title %}{{ 'Can I afford it?'|tr(locale) }}{% endblock %}
+{% block heading %}{% if not in_popup %}<h1>{{ 'Can I afford it?'|tr(locale) }}</h1>{% endif %}{% endblock %}
+{% block content %}
+<section class="app-popup-content rv-ask">
+  {% if in_popup %}<h2 data-popup-title id="app-popup-title">{{ 'Can I afford it?'|tr(locale) }}</h2>{% endif %}
+  <form method="get" action="/plan/afford" data-live>
+    <label class="rv-ask-amount"><input name="afford" inputmode="decimal" class="money-input" value="{{ amount }}" placeholder="0" autocomplete="off" autofocus aria-label="{{ 'How much is it?'|tr(locale) }}"><small>{{ base }}</small></label>
+    <div class="rv-ask-chips">
+      <input name="afford_date" data-smart-date value="{{ on }}" min="{{ as_of }}" placeholder="{{ 'Today'|tr(locale) }}" aria-label="{{ 'Date'|tr(locale) }}">
+      <span class="rv-ask-pick"><select name="afford_account" aria-label="{{ 'Pay from'|tr(locale) }}"><option value="">{{ 'Any account'|tr(locale) }}</option>{% for a in accounts %}<option value="{{ a.id }}"{{ ' selected' if account_id == a.id|string }}>{{ a.name }}</option>{% endfor %}</select>{{ chev() }}</span>
+    </div>
+    <button type="submit" class="sr-only">{{ 'Check'|tr(locale) }}</button>
+  </form>
+  <div data-live-answer role="status">
+  {% if afford_error %}<p class="rv-ask-say is-bad">{{ afford_error|tr(locale) }}</p>
+  {% elif answer %}
+    <p class="rv-ask-word is-{{ answer.tone }}">{{ answer.word|tr(locale) }}</p>
+    <p class="rv-ask-say">{{ answer.say|tr(locale, amt=answer.amt|money(False, 0), name=answer.name, sa=answer.on|day(locale) if answer.on else '') }}</p>
+    <details class="rv-more"><summary class="rv-other"><span>{{ 'How it adds up'|tr(locale) }}</span><i class="rv-go" aria-hidden="true">{{ chev() }}</i></summary>
+      {% for label, value, tone in answer.rows %}{{ row(label|tr(locale), value=value|money(False, 0), tone=tone if tone != 'near' else '', last=loop.last) }}{% endfor %}</details>
+    {{ other('Plan this purchase'|tr(locale), plan_url, popup=True) }}
+  {% endif %}
+  </div>
+</section>
+{% endblock %}

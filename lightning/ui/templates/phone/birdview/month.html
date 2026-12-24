@@ -11,6 +11,7 @@
 {% block heading %}<h1>{{ ('The month' if period == 'month' else 'The period')|tr(locale) }}</h1>{% endblock %}
 {% block content %}
 {% set span = 'period=' ~ period ~ '&month=' ~ month ~ ('&date_from=' ~ date_from ~ '&date_to=' ~ date_to if period == 'custom') %}
+{% set here_url = request.url.path ~ ('?' ~ request.url.query if request.url.query else '') %}
 <header class="rv-head is-plain">
   <div class="rv-deep"><div class="rv-top"><p class="rv-label" role="heading" aria-level="2">{{ ('Kept' if flow.net >= 0 else 'Spent more than came in')|tr(locale) }}</p>{{ period_control("/birdview/expenses/month", period, month, this_month, date_from, date_to, '') }}</div></div>
   <div class="rv-fall">{{ hero(flow.net|abs|money, base, 'net_flow') }}
@@ -23,11 +24,12 @@
   {{ day_calendar(calendar, 'spend') }}
 {% endcall %}{% endif %}
 {% if payees %}{% call sheet_of('Who got it'|tr(locale), 'p', 3, note=('1 name' if payee_count == 1 else '{n} names')|tr(locale, n=payee_count), id='who-heading') %}
-  {% for name, value in payees %}{{ row('No name'|tr(locale) if name == 'No counterparty' else name, value=value|money, bar=value / payees[0][1] * 100, lead=icon('people', 'p'), last=loop.last) }}{% endfor %}
+  {% for name, value in payees %}{{ row('No name'|tr(locale) if name == 'No counterparty' else name, value=value|money, bar=value / payees[0][1] * 100, lead=icon('people', 'p'), href='/analysis/payee?' ~ {'name': name}|urlencode ~ '&return_to=' ~ here_url|urlencode, last=loop.last and payee_count <= 3) }}{% endfor %}
+  {% if payee_count > 3 %}{{ more_row(('1 more name' if payee_count == 4 else '{n} more names')|tr(locale, n=payee_count - 3), '/birdview/expenses/payees?' ~ span, payees_rest|money) }}{% endif %}
 {% endcall %}{% endif %}
 {% call sheet_of('More about it'|tr(locale), 'n', 3, id='more-heading') %}
   {{ more_row('Every payment'|tr(locale), '/transactions?date_from=' ~ date_from ~ '&date_to=' ~ date_to) }}
-  {% for tab in here.section.tabs if tab.key in ('compare', 'calendar', 'reports') %}{{ more_row(tab.label|tr(locale), tab.href) }}{% endfor %}
+  {% for tab in here.section.tabs if tab.key in ('compare', 'calendar', 'reports') %}{{ more_row(tab.label|tr(locale), tab.href ~ ('?' ~ span if tab.key == 'compare' else '?month=' ~ month if tab.key == 'calendar' else '')) }}{% endfor %}
   <details class="rv-more"><summary class="rv-other"><span>{{ 'More analysis'|tr(locale) }}</span><i class="rv-go" aria-hidden="true">{{ chev() }}</i></summary><div class="phone-sheet-more" data-fold-src="/birdview/expenses/more?{{ more_query }}"><p class="chart-empty">{{ 'Loading…'|tr(locale) }}</p></div></details>
 {% endcall %}
 </div>

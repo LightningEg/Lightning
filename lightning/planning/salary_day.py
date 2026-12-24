@@ -29,8 +29,8 @@ def salary_review(db, on):
     return {"label": "Salary received", "detail": "Review bills, reserves, goals and safe to spend.",
             "href": "/payday", "action": "Review", "priority": 2,
             "source_version": [salary["ref"], salary["due_date"]],
-            # Home's To do at a glance (IV-11E; workflows.review.glance): "Salary arrived · 45,000  Plan ›"
-            "glance": {"name": "Salary arrived", "verb": "Plan", "amount": from_e6(salary["amount_e6"]), "when": "",
+            # Home's To do at a glance (IV-11E; workflows.review.glance): "Salary arrived · 45,000  Share it out ›"
+            "glance": {"name": "Salary arrived", "verb": "Share it out", "amount": from_e6(salary["amount_e6"]), "when": "",
                        "n": None, "sa": ""}}
 
 

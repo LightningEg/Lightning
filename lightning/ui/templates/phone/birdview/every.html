@@ -1,0 +1,26 @@
+{# Every category, or everyone paid (owner, 2026-12-24): the whole list behind Spending's "Other" and the month's
+   "22 more names", each row opening its own page. Against the period before, over the same days. #}
+{% extends "base.html" %}{% set hide_global_error = true %}
+{% from "partials/macros.html" import period_control with context %}
+{% from "partials/river.html" import hero, sheet_of, row, nothing, icon with context %}
+{% set title = ('Every category' if by == 'category' else 'Everyone you paid')|tr(locale) %}
+{% block title %}{{ title }}{% endblock %}
+{% block sky %}spend{% endblock %}
+{% block section_tabs %}{% endblock %}
+{% block heading %}<h1>{{ title }}</h1>{% endblock %}
+{% block content %}
+{% set count = rows|length %}{% set page = '/birdview/expenses/' ~ ('categories' if by == 'category' else 'payees') %}
+{% set here_url = request.url.path ~ ('?' ~ request.url.query if request.url.query else '') %}
+<header class="rv-head is-plain">
+  <div class="rv-deep"><div class="rv-top"><p class="rv-label" role="heading" aria-level="2">{{ fig.spent.label }}</p>{{ period_control(page, period, month, this_month, date_from, date_to, '') }}</div></div>
+  <div class="rv-fall">{{ hero(spent|money, base, 'spent') }}
+  <p class="rv-say">{{ (('1 category' if count == 1 else '{n} categories') if by == 'category' else ('1 name' if count == 1 else '{n} names'))|tr(locale, n=count) }}</p></div>
+</header>
+<div class="rv-stack">
+{% if error %}<div class="flash error">{{ error|tr(locale) }}</div>{% endif %}
+{% call sheet_of(title, 'p', 1, note=('against the first {n} days of {month}' if same_days else 'against {month}' if before else 'against the period before' if compared else '')|tr(locale, n=same_days, month=before|month_name(locale) if before else ''), id='every-heading') %}
+  {% for r in rows %}{{ row('No name'|tr(locale) if r.name == 'No counterparty' else r.name, '' if r.diff is none else 'the same'|tr(locale) if not r.diff|round else r.diff|money(True), value=r.value|money, bar=r.bar,
+    href=r.href ~ ('&return_to=' ~ here_url|urlencode), popup='/sheet' in r.href, lead=icon((category_mark(r.category_id) or 'tag') if r.category_id else 'people', 'p'), last=loop.last) }}{% else %}{{ nothing('Nothing was spent in this period.'|tr(locale), 'list') }}{% endfor %}
+{% endcall %}
+</div>
+{% endblock %}

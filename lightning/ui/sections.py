@@ -82,7 +82,7 @@ SECTIONS: tuple[Section, ...] = (
             gear="/settings?section=budget", gear_label="Budget settings"),
     )),
     Section("plan", "Cash planning", "cash", (          # How much can I spend?
-        Tab("plan", "Cash planning", "/plan", _I["plan"], ("=/plan", "/plan/upcoming", "/plan/items", "/plan/scenarios", "/plan/inputs", "/plan/catch-up", "/payday")),
+        Tab("plan", "Cash planning", "/plan", _I["plan"], ("=/plan", "/plan/upcoming", "/plan/items", "/plan/scenarios", "/plan/afford", "/plan/inputs", "/plan/catch-up", "/payday")),
         Tab("recurring", "Recurring", "/plan/recurring", _I["recurring"], ("/plan/recurring", "/setup/salary", "/plan/from-transaction")),
         Tab("loans", "Loans", "/plan/loans", _I["loans"], ("/plan/loans", "/plan/purchases")),
     )),
@@ -135,7 +135,7 @@ def _pc_sections() -> tuple[Section, ...]:
             Tab("spending-detail", "Spending in tables", "/birdview/expenses/detail", _I["transactions"], ("/birdview/expenses/detail",)),
             tab["compare"], tab["calendar"], tab["reports"])),
         Section("plan", "Plan", "cash", (
-            named("plan", "Plan", paths=("=/plan", "/plan/items", "/plan/scenarios", "/plan/inputs", "/plan/catch-up", "/payday")),
+            named("plan", "Plan", paths=("=/plan", "/plan/items", "/plan/scenarios", "/plan/afford", "/plan/inputs", "/plan/catch-up", "/payday")),
             Tab("upcoming", "Coming up", "/plan/upcoming", _I["upcoming"], ("/plan/upcoming",)),
             tab["recurring"], tab["loans"], tab["reserves"],
             Tab("forecast", "Forecast", "/plan/forecast", _I["plan"], ("/plan/forecast",)), tab["health"])),

@@ -295,11 +295,12 @@ function initPopup() {
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog) close();
   });
+  // A form that only asks (data-live) has nothing to save, so closing it never asks to discard.
   content.addEventListener("input", (event) => {
-    if (event.target.closest("form")) dirty = true;
+    if (event.target.closest("form:not([data-live])")) dirty = true;
   });
   content.addEventListener("change", (event) => {
-    if (event.target.closest("form")) dirty = true;
+    if (event.target.closest("form:not([data-live])")) dirty = true;
   });
   content.addEventListener("keydown", (event) => {
     if (event.key !== "Tab") return;

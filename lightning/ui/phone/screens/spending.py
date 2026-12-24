@@ -9,7 +9,8 @@ from urllib.parse import urlencode
 
 from lightning.core.dates import fmt_date, month_of, today
 from lightning.core.money import fmt
-from lightning.reporting.spending import against, average, change, change_percent, partial_months, rest_of, usual_for
+from lightning.reporting.period_compare import total as total_of
+from lightning.reporting.spending import against, average, beside, change, change_percent, partial_months, rest_of, usual_for
 from lightning.ui import charts, river, spending_page, visuals
 
 
@@ -61,8 +62,36 @@ def month(request, c) -> dict:
         parts.insert(0, {"name": "Kept", "value": flow.net, "kept": True})
     return dict(period=selected.key, month=last.strftime("%Y-%m"), this_month=month_of(today()), date_from=fmt_date(first), date_to=fmt_date(last),
                 flow=flow, saved=None if flow.rate_says_nothing else flow.savings_rate, invested=investing_rate(added, flow.net),
-                ways=river.flow(parts), calendar=visuals.day_calendars(c, first, last), payees=payees[:3], payee_count=len(payees),
+                ways=river.flow(parts), calendar=visuals.day_calendars(c, first, last), payees=payees[:3], payee_count=len(payees), payees_rest=total_of(v for _, v in payees[3:]),
                 more_query=urlencode(request.query_params), base=c.reporting.base_currency, error=f["error"], partial=bool(partial_months(first, last)))
+
+
+def every(request, c, by: str) -> dict:
+    """Every category, or every payee, of the period: what "Other" and "22 more names" stand for, each one a tap from its
+    own page (owner, 2026-12-24). Against the period before, over the same days."""
+    f = spending_page.facts(c, request.query_params)
+    selected, first, last = f["selected"], f["first"], f["last"]
+    before = (f["prior_from"], f["prior_to"]) if f["prior"] else None
+    start = c.reporting.first_activity_date()
+    if before and (start is None or start > fmt_date(before[1])):
+        before = None   # nothing was recorded then: not a rise from zero
+    if by == "payee":
+        listed = lambda a, b: [(name, name, value) for name, value in c.reporting.spending_by_counterparty(a, b)]  # noqa: E731
+    else:
+        listed = lambda a, b: [(g.code, g.label.split(" › ")[-1], g.value) for g in c.reporting.spending_by_category(a, b, depth=2)]  # noqa: E731
+    rows = beside(listed(first, last), {key: value for key, _, value in listed(*before)} if before else None)
+    one_month = selected.key == "month"
+    month, dates = last.strftime("%Y-%m"), urlencode({"date_from": fmt_date(first), "date_to": fmt_date(last)})
+    for r in rows:
+        if by == "payee":
+            r["href"], r["category_id"] = "/analysis/payee?" + urlencode({"name": r["key"]}), None
+        else:
+            r["category_id"] = c.categories.get_by_code(r["key"]).id
+            r["href"] = f"/budget/category/{r['category_id']}/sheet?month={month}" if one_month else f"/transactions?category_id={r['category_id']}&{dates}"
+    return dict(by=by, rows=rows, spent=f["flow"].spent, period=selected.key, month=month, this_month=month_of(today()),
+                date_from=fmt_date(first), date_to=fmt_date(last), base=c.reporting.base_currency, error=f["error"],
+                before=fmt_date(before[0])[:7] if before and one_month else "", compared=bool(before),
+                same_days=before[1].day if before and one_month and partial_months(first, last) else 0)
 
 
 def build(request, c) -> dict:
@@ -87,7 +116,9 @@ def build(request, c) -> dict:
     rest = named[PHONE_CATEGORIES:] + [r for r in analysis["rows"] if r.get("others")]  # not money: rows
     rest_value, rest_share = rest_of(rest)
     other = ({"name": "Other", "value": rest_value, "share": rest_share,
-              "href": f"/transactions?{query}"} if rest else None)
+              "href": f"/transactions?{query}" if category_filter else "/birdview/expenses/categories?" + urlencode(
+                  {k: v for k, v in request.query_params.items() if v and k in ("period", "month", "date_from", "date_to")}
+                  or {"period": "month", "month": last.strftime("%Y-%m")})} if rest else None)
     earlier = None
     if total == 0 and selected.key == "month" and not category_filter:
         start = (first - timedelta(days=1)).replace(day=1)  # not money

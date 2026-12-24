@@ -1,4 +1,4 @@
-"""r41 phase 1 (payday opens the month): the day after the salary, To do leads with "Salary arrived · Plan" (guideline
+"""r41 phase 1 (payday opens the month): the day after the salary, To do leads with "Salary arrived · Share it out" (guideline
 C13), and the payday step's Bills protected are the bills due before the next payday, the same total Safe to spend
 takes off, so the step and Home tell one story (r37 W8, r40 F13)."""
 from __future__ import annotations
@@ -39,7 +39,7 @@ def test_bills_protected_are_the_bills_before_the_next_payday(mohab):
 def test_the_payday_row_leads_to_do_on_payday_and_bills_follow(mohab):
     bill = BillRow(payment=mohab.forecaster.forecast(DAY).payments_before_income[0], state=BillState.DUE_SOON,
                    late_days=0, days_until=1)
-    payday_item = {"label": "Salary arrived", "href": "/payday", "action": "Plan"}
+    payday_item = {"label": "Salary arrived", "href": "/payday", "action": "Share it out"}
     away = CatchUp(days_since_entry=0, stale_bills=0, away=False)
     on_payday = todo_rows(mohab, DAY, [bill], [payday_item], away, paid_today=True)
     assert [r.kind for r in on_payday] == ["payday", "bill"]

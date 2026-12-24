@@ -140,8 +140,8 @@ def _cash(c, position) -> Part:
 
 
 def _invested(c, position) -> Part:
-    rows = [Line(k["name"], k["value"], "{n} holdings" if len(k["items"]) > 1 else "", {"n": len(k["items"])}, "/investments?holdings=all", k["icon"], colour=k["colour"])
-            if len(k["items"]) > 1 else Line(k["name"], k["value"], k["items"][0].asset, {}, "/investments?holdings=all", k["icon"], colour=k["colour"])
+    rows = [Line(k["name"], k["value"], "{n} holdings" if len(k["items"]) > 1 else "", {"n": len(k["items"])}, f"/investments?kind={k['key']}", k["icon"], colour=k["colour"])
+            if len(k["items"]) > 1 else Line(k["name"], k["value"], k["items"][0].asset, {}, f"/investments?kind={k['key']}", k["icon"], colour=k["colour"])
             for k in invest.kinds(c, position)]
     return _part(c, position.invested, rows)
 

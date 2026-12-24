@@ -1197,6 +1197,29 @@ document.addEventListener("change", (event) => {
   preview.querySelector("time").textContent = day || "";
 });
 
+// A form that asks a question (data-live: Can I afford it?): the server's answer under it changes as you type. Only the
+// answer is replaced, so the field keeps its place; the sum stays open if it was. Without this, Enter opens the page again.
+let liveTimer, liveTurn = 0;
+const askLive = async (form) => {
+  const box = form.parentElement?.querySelector("[data-live-answer]");
+  if (!box) return;
+  const turn = ++liveTurn, url = new URL(form.action);
+  url.search = new URLSearchParams(new FormData(form)).toString();
+  const response = await fetch(url, { headers: { "X-Lightning-Popup": "1" } });
+  const answer = new DOMParser().parseFromString(await response.text(), "text/html").querySelector("[data-live-answer]");
+  if (turn !== liveTurn || !box.isConnected || !answer) return;
+  const opened = box.querySelector("details")?.open;
+  box.replaceChildren(...answer.childNodes);
+  if (opened) box.querySelector("details")?.setAttribute("open", "");
+};
+for (const kind of ["input", "change", "submit"]) document.addEventListener(kind, (event) => {
+  const form = event.target.closest?.("form[data-live]");
+  if (!form) return;
+  if (kind === "submit") event.preventDefault();
+  clearTimeout(liveTimer);
+  liveTimer = setTimeout(() => askLive(form).catch(() => {}), kind === "input" ? 250 : 0);
+});
+
 let dateFieldCount = 0;
 const normalizeDateField = (input) => {
   if (!input.value.trim()) { input.setCustomValidity(""); return true; }
