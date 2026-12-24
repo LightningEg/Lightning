@@ -16,7 +16,7 @@ from heapq import nlargest
 from urllib.parse import urlencode
 
 from lightning.core.dates import fmt_date
-from lightning.core.matching import fold_search_text
+from lightning.core.matching import fold_search_text, without_article
 from lightning.core.money import ZERO
 from lightning.core.periods import Period, month, read_period
 from lightning.transactions.tags import normalize as normal_tag
@@ -28,20 +28,25 @@ def _period_label(period: Period) -> str:
     return period.start.strftime("%B %Y") if period.kind == "month" else str(period.start.year)
 
 
+def _one_language(name: str) -> str:
+    return name
+
+
 def _one(found: list, subject: str):
     """The match when there is exactly one, or one whose name is the subject itself."""
     exact = [item for item in found if item[0] == subject]
     return exact[0] if len(exact) == 1 else found[0] if len(found) == 1 else None
 
 
-def answer(c, text: str, today: date) -> dict | None:
+def answer(c, text: str, today: date, translated=_one_language) -> dict | None:
+    """`translated` gives a category's name in the app's other language, which finds it too («المطاعم الشهر اللي فات»)."""
     subject, period = read_period(text, today)
     if len(subject) < 3:
         return None
     period = period or month(today.year, today.month)
     before = period.before()
     found = None if subject.startswith("#") else (
-        _category(c, subject, period) or _account(c, subject, period) or _payee(c, subject, period))
+        _category(c, subject, period, translated) or _account(c, subject, period) or _payee(c, subject, period))
     found = found or _tag(c, subject, period)
     if not found:
         return None
@@ -79,9 +84,14 @@ def _payments(c, period, matches):
                     details[key]["description"], -amounts[key]) for key in largest], len(payments)
 
 
-def _category(c, subject: str, period: Period):
-    categories = [(fold_search_text(cat.name), cat) for cat in c.categories.pickable()
-                  if cat.code.startswith("EXP.") and subject in fold_search_text(cat.name)]
+def _category(c, subject: str, period: Period, translated=_one_language):
+    subject = without_article(subject)
+    categories = []
+    for cat in c.categories.pickable():
+        if cat.code.startswith("EXP."):
+            names = [without_article(fold_search_text(name)) for name in (cat.name, translated(cat.name))]
+            if found := next((name for name in names if name == subject), next((n for n in names if subject in n), None)):
+                categories.append((found, cat))
     category = _one(categories, subject)
     if not category:
         return None

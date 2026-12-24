@@ -150,3 +150,45 @@ def test_answer_finds_large_older_payment_beyond_first_500_and_only_counts_its_s
             got = answer(c, f"{subject} 2026-09", date(2026, 9, 30))
             assert got["count"] == count
             assert got["rows"][0].id == first.id and got["rows"][0].amount == -largest
+
+
+# --- r67 F1: search understands the app's own Arabic ---------------------------------------------------------
+
+def test_every_page_action_and_category_is_found_by_its_arabic_name(sample):
+    from lightning.ui.i18n import translate
+    from lightning.ui.search_index import ACTIONS, ARABIC_WORDS, PAGES, matches
+
+    c = sample
+    assert set(ARABIC_WORDS) == {label for label, _, _ in PAGES + ACTIONS}
+    for label, href, _ in PAGES + ACTIONS:
+        if href != "/zakat" or c.zakat.enabled():
+            assert href in {row["href"] for row in matches(c, translate(label, "ar"))}, label
+    for category in c.categories.tree():
+        if category.active and not category.is_root:
+            assert "Category" in {row["kind"] for row in matches(c, translate(category.name, "ar"))}, category.name
+
+
+@pytest.mark.parametrize("query,href", [("مصاريف", "/birdview/expenses"), ("قروض", "/plan/loans"), ("اشتراكات", "/plan/recurring"),
+                                        ("نسخه احتياطيه", "/settings"), ("خبي المبالغ", "#")])
+def test_everyday_arabic_words_find_the_page(sample, query, href):
+    from lightning.ui.search_index import matches
+
+    assert href in {row["href"] for row in matches(sample, query)}
+
+
+@pytest.mark.parametrize("arabic,english", [("المطاعم الشهر اللي فات", "eating out last month"),
+                                            ("مطاعم الشهر اللي فات", "eating out last month"),
+                                            ("الأكل والبقالة الشهر ده", "food & groceries this month")])
+def test_an_arabic_question_gets_the_same_answer_as_the_english_one(sample, arabic, english):
+    from lightning.ui.search_index import page_results
+
+    got, expected = page_results(sample, arabic, False)["answer"], page_results(sample, english, False)["answer"]
+    assert expected and got == expected
+
+
+@pytest.mark.parametrize("query", ["المواصلات 120", "مواصلات ١٢٠", "120 المواصلات"])
+def test_quick_add_picks_a_category_typed_in_arabic(sample, query):
+    from lightning.ui.search_index import entry
+
+    assert entry(sample, query)["href"] == entry(sample, "transportation 120")["href"]
+    assert "counterparty=" in entry(sample, "عم حسن 120")["href"]

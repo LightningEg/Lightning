@@ -13,11 +13,12 @@ from __future__ import annotations
 
 import heapq
 import re
+from functools import lru_cache
 from urllib.parse import quote, urlencode
 
 from lightning.core.dates import today
 from lightning.core.errors import LightningError
-from lightning.core.matching import NUMERIC as _LOOKS_NUMERIC, fold_search_text as _fold_search_text, match_score as _score
+from lightning.core.matching import NUMERIC as _LOOKS_NUMERIC, fold_search_text as _fold_search_text, folded_match_score, match_score as _score, without_article
 from lightning.core.money import ascii_digits
 from lightning.core.refs import parse_ref
 from lightning.core.plural import counted
@@ -25,8 +26,8 @@ from lightning.transactions.tags import normalize as normal_tag
 
 from lightning.workflows.answers import answer
 
+from .i18n import translate
 from .web import _money
-
 
 
 # Where each page is, and other words someone might type for it.
@@ -68,6 +69,62 @@ ACTIONS = (
     ("Add loan", "/plan/items/new?kind=LOAN", "new installment debt"),
     ("Add an investment to the catalogue", "/investments/assets/new", "new fund stock instrument"),
 )
+# What an Egyptian might type for the same places, beside their own Arabic names (r67 F1). Keyed by the English name.
+ARABIC_WORDS = {
+    "Home": "البداية النهارده ملخص",
+    "All categories": "ميزانية حدود الصرف فاضل كام",
+    "Investments": "محفظة أسهم صناديق دهب ذهب عائد أرباح بورصة",
+    "Spending": "مصاريف مصروفات صرفت كام فلوسي راحت فين",
+    "Plan": "تخطيط المتاح للصرف القبض اللي جاي",
+    "Money": "صافي ثروتي عندي كام عليا كام بنوك",
+    "Month report": "ملخص الشهر السنة نسبة الادخار داخل خارج",
+    "Forecast": "توقعات الشهر الجاي أقل رصيد كاش",
+    "Recurring": "فواتير اشتراكات أقساط ثابتة مرتب دخل",
+    "Loans": "قرض سلفة دين ديون أقساط",
+    "Reserves": "احتياطي طوارئ أهداف تحويش ادخار",
+    "Held for others": "أمانة أمانات فلوس حد تاني العيلة",
+    "Zakat": "زكاة نصاب",
+    "From SMS": "رسايل رسالة البنك انستاباي كارت",
+    "All transactions": "معاملات حركات السجل عمليات",
+    "Accounts": "حسابات بنوك محافظ محفظة",
+    "Categories": "فئات تصنيف تصنيفات",
+    "Payees": "أسماء محلات ناس أشخاص جهات",
+    "Rules": "قواعد تصنيف تلقائي",
+    "Investment planner": "خطة الاستثمار أستثمر فين",
+    "Update prices": "أسعار سعر الدهب الذهب",
+    "Investment list": "أسهم صناديق أدوات",
+    "Price files": "أسعار البورصة أسواق",
+    "Settings": "إعدادات ضبط نسخة احتياطية اللغة",
+    "Budget settings": "متوسط الدخل",
+    "Target allocation": "نسب الاستثمار",
+    "Valuations": "تقييم نسبة البيع",
+    "Data checks": "مراجعة البيانات",
+    "Deleted transactions": "محذوف سلة ارجع معاملة",
+    "Add transaction": "ضيف سجل مصروف دخل جديد معاملة جديدة",
+    "Add account": "ضيف حساب جديد بنك محفظة",
+    "Add recurring item": "ضيف فاتورة اشتراك مرتب",
+    "Add loan": "ضيف قرض سلفة قسط",
+    "Add an investment to the catalogue": "ضيف سهم صندوق جديد",
+}
+PRIVACY_WORDS = "privacy hide show amounts blur", "خصوصية خبي المبالغ اظهر المبالغ اخفي الأرقام"
+_ARABIC = re.compile(r"[\u0621-\u064a]")
+
+
+@lru_cache(maxsize=4096)
+def _arabic(text: str) -> str:
+    """The app's Arabic for an English name or list of Arabic words, folded for comparing and without "ال"."""
+    return without_article(_fold_search_text(translate(text, "ar")))
+
+
+def _arabic_score(needle: str, name: str, fuzzy: bool = True, kind: str = "Text", words: str = "") -> float:
+    """How well a query in Arabic matches a name as the app shows it in Arabic; words are whole typed words only."""
+    if not _ARABIC.search(needle):
+        return 0.0
+    bare = without_article(needle)
+    return max(folded_match_score(bare, _arabic(name), fuzzy, kind),
+               folded_match_score(bare, _arabic(words), False, kind) * 0.85)  # not money: search scores
+
+
 GROUPS = ("Transaction", "Page", "Action", "Account", "Person", "Counterparty", "Category", "Reserve", "Investment", "Tag", "Search")
 
 
@@ -88,8 +145,9 @@ def entry(c, query: str) -> dict | None:
     if not rest or not amount.replace(".", "").isdigit() or float(amount) <= 0:
         return None
     needle = _fold_search_text(rest)
+    arabic = without_article(needle) if _ARABIC.search(needle) else ""  # «مواصلات 120» is the category «المواصلات»
     category = next((cat for cat in c.categories.tree() if cat.active and not cat.is_root and not cat.is_system
-                     and _fold_search_text(cat.name) == needle), None)
+                     and (_fold_search_text(cat.name) == needle or arabic and _arabic(cat.name) == arabic)), None)
     party = next((p["name"] for p in c.counterparties.list_active() if _fold_search_text(p["name"]) == needle), None)
     income = raw.startswith("+") or bool(category and category.movement.name == "INFLOW")
     fields = {"kind": "in" if income else "out", "amount": amount}
@@ -133,12 +191,17 @@ def matches(c, query: str, privacy: bool = False, per_group: int = 6, payments: 
     except LightningError:
         pass
     # A page's near spelling counts only when no page has the word itself: "loan" is Loans, never Plan.
-    near = fuzzy and not any(_score(needle, f"{label} {words}", False) for label, _, words in pages)
+    near = fuzzy and not any(_score(needle, f"{label} {words}", False)
+                             or _arabic_score(needle, label, False, words=ARABIC_WORDS.get(label, ""))
+                             for label, _, words in pages)
     for label, href, words in pages:
-        add(max(_score(needle, label, near), _score(needle, words, False) * 0.85), label, href, "Page")  # not money: search scores
+        add(max(_score(needle, label, near), _score(needle, words, False) * 0.85,  # not money: search scores
+                _arabic_score(needle, label, near, words=ARABIC_WORDS.get(label, ""))), label, href, "Page")  # not money: search scores
     for label, href, words in ACTIONS:
-        add(max(_score(needle, label, fuzzy), _score(needle, words, False) * 0.85), label, href, "Action")  # not money: search scores
-    add(max(_score(needle, privacy_action["label"], fuzzy), _score(needle, "privacy hide show amounts blur", False) * 0.85),  # not money: search scores
+        add(max(_score(needle, label, fuzzy), _score(needle, words, False) * 0.85,  # not money: search scores
+                _arabic_score(needle, label, fuzzy, words=ARABIC_WORDS.get(label, ""))), label, href, "Action")  # not money: search scores
+    add(max(_score(needle, privacy_action["label"], fuzzy), _score(needle, PRIVACY_WORDS[0], False) * 0.85,  # not money: search scores
+            _arabic_score(needle, privacy_action["label"], fuzzy, words=PRIVACY_WORDS[1])),
         privacy_action["label"], "#", "Action", privacy_action["context"], action="privacy")
     for account in c.accounts.list(active_only=True):
         score = max(_score(needle, account.label, fuzzy, "Account"), _score(needle, account.code, False))
@@ -146,7 +209,8 @@ def matches(c, query: str, privacy: bool = False, per_group: int = 6, payments: 
             if hasattr(account.account_type, "label") else account.account_type.value.replace("_", " ").capitalize())
         if account.account_type.value in ("BANK", "CASH", "BROKERAGE"):
             for verb, path in (("Import CSV", "import"), ("Adjust balance", "reconcile")):
-                add(max(_score(needle, f"{verb} {account.label}", fuzzy), _score(needle, verb, False) * 0.85 if score  # not money: search scores
+                said = _arabic_score(needle, verb, False) * 0.85  # not money: search score
+                add(max(said, _score(needle, f"{verb} {account.label}", fuzzy), _score(needle, verb, False) * 0.85 if score  # not money: search scores
                         or len(needle) > 2 else 0), f"{verb} · {account.label}", f"/accounts/{account.id}/{path}", "Action")
     aliases = c.counterparties.aliases_by_counterparty()
     people = {p["id"] for p in c.counterparties.list_people()}
@@ -173,7 +237,7 @@ def matches(c, query: str, privacy: bool = False, per_group: int = 6, payments: 
     category_names = {category.id: category.name for category in categories}
     for category in categories:
         if category.active and not category.is_root:
-            add(_score(needle, category.name, fuzzy, "Category"), category.name, f"/transactions?category_id={category.id}",
+            add(max(_score(needle, category.name, fuzzy, "Category"), _arabic_score(needle, category.name, fuzzy, "Category")), category.name, f"/transactions?category_id={category.id}",
                 "Category", category_names.get(category.parent_id, ""))
     for asset in c.assets.list_assets():
         if not asset.is_cash:
@@ -217,7 +281,7 @@ def page_results(c, query: str, privacy: bool) -> dict:
         ids, total = c.transactions.newest_search_ids(ascii_digits(query), max(payment_limit, 2 * preview_limit))  # not money: candidate count
     rows = c.reporting.rows_for_transactions(ids)
     visible_ids = set(ids[:payment_limit])
-    return {"query": query, "answer": answer(c, query, today()) if query else None,
+    return {"query": query, "answer": answer(c, query, today(), lambda name: translate(name, "ar")) if query else None,
             "payments": [row for row in rows if row.txn_id in visible_ids and row.type != "VAL"],
             "payments_total": total, "see_all": "/transactions?" + urlencode({"q": query}),
             "results": matches(c, query, privacy=privacy, payments=preview_limit, payment_rows=rows)}
