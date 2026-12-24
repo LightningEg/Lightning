@@ -391,3 +391,14 @@ def test_the_pc_entry_form_says_the_cash_effect_in_whole_arabic_sentences():
         key = f"Cash in {{account}} {direction} by {{amount}} {{currency}}; balance owned by {{owner}}."
         assert f'"{key}"' in source
         assert not LATIN.search(re.sub(r"\{\w+\}", "", translate(key, "ar")))
+
+
+def test_no_english_catalogue_holds_arabic():
+    """An English page must never show Arabic: the pairing pages keep their two languages side by side."""
+    from lightning.ui import journal_enrollment_i18n, journal_i18n
+
+    arabic = re.compile(r"[\u0621-\u064a]")
+    for module in (journal_enrollment_i18n, journal_i18n):
+        english = {key: value for name, table in vars(module).items() if name.upper().endswith("EN") and isinstance(table, dict)
+                   for key, value in table.items()}
+        assert english and not {key: value for key, value in english.items() if arabic.search(str(value))}, module.__name__
