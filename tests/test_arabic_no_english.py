@@ -44,11 +44,16 @@ EXTRA_PAGES = ("/accounts/1", "/accounts/2", "/accounts/3", "/accounts/6", "/acc
                "/plan/items/2/pay", "/investments/planner", "/investments/prices/markets", "/investments/assets/new",
                "/investments/assets/13/edit", "/investments/new?kind=holding&account=4", "/investments/new?kind=return_of_capital&account=4", "/investments/holding/11", "/investments/reevaluations", "/rules/new",
                "/transactions/315", "/transactions/315/edit-popup", "/t/OUT-2026-08-12-001", "/transactions/deleted",
-               "/reserves", "/add-transaction", "/investments/targets", "/search?q=a")
+               "/reserves", "/add-transaction", "/investments/targets", "/search?q=a",
+               "/plan/catch-up", "/todo", "/payday", "/spending/compare", "/budget/fill?month=2026-08", "/rules/1/edit",
+               "/settings/glossary", "/birdview/settings", "/import", "/plan/upcoming", "/plan/scenarios")
 PHONE_EXTRA = ("/accounts/1", "/accounts/6", "/plan/loans", "/plan/recurring", "/plan/reserves", "/investments/holding/11",
                "/transactions/315", "/accounts/1/transaction/new", "/budget/raise?month=2026-10", "/search?q=a",
                "/search", "/search?q=carrefour", "/sms", "/transactions/315/sheet", "/transactions/315/sheet?change=1",
-               "/transactions/sorted", "/transactions?kind=unsorted")   # the capture half (3AN3, 3AN5, 3AN6)
+               "/transactions/sorted", "/transactions?kind=unsorted",
+               "/catch-up", "/todo", "/payday", "/spending/compare", "/budget/fill?month=2026-08", "/rules/1/edit",
+               "/money", "/money/bills", "/activity", "/budget/plan", "/add/invest", "/add/bills", "/settings/glossary",
+               "/plan/afford", "/plan/upcoming", "/investments/new?kind=buy&account=4", "/plan/items/new?kind=GAMEYA")   # the capture half (3AN3, 3AN5, 3AN6)
 PHONE_PAGES = ("/exports/all", "/plan/purchases/new", "/", "/budget", "/plan", "/investments", "/accounts", "/transactions", "/birdview/expenses",
                "/financial-health", "/settings", "/categories", "/zakat")
 
@@ -85,6 +90,7 @@ def _english(page: str, names: set[str]) -> list[str]:
     bad = []
     names = sorted(names, key=len, reverse=True)
     for text in parser.found:
+        bad += _stiff(text)  # Arabic written straight into a template, past the dictionaries
         for name in names:
             text = text.replace(name, " ")
         text = re.sub(r"[A-Z]{2,5}-\d{4}-\d\d-\d\d-\d{3}", " ", text)
@@ -129,7 +135,12 @@ def _typed_names(c) -> set[str]:
 
 
 def _client(c, phone: bool):
+    """The pages people see: the phone's or the PC's own screens are mounted, as the app does at launch (r67 F14)."""
+    from lightning.ui.pc import mount_pc
+    from lightning.ui.phone.router import mount_phone
+
     app = create_app(c)
+    (mount_phone if phone else mount_pc)(app)
     if phone:
         inner = app
 
@@ -179,6 +190,46 @@ def test_arabic_period_variants_and_detail_pages_have_no_english_system_text(sam
     assert not problems, problems
 
 
+# The voice (guideline/brand-voice.md, Arabic): how people in Egypt speak, and one word for each thing. Each pattern is
+# wording that was replaced; the reason says what to write instead.
+_WORD = r"(?<![\u0621-\u064a])"
+STIFF = {
+    _WORD + r"لازم (?:اختيار|كتابة|إدخال|تحديد|إضافة|تسجيل)": "a verb: لازم تختار، لازم تكتب",
+    r"النقدية|" + _WORD + r"نقدية": "كاش",
+    r"راتب|رواتب": "مرتب",
+    _WORD + r"(?:ال|بال|لل|وال)?ذهب": "دهب",
+    r"كلمة المرور": "كلمة السر",
+    r"السمة|السمات": "الشكل",
+    r"حيازة|حيازات|المقتنى|مقتنيات": "استثمار",
+    r"التعرّض|فئة الأصل|فئات الأصول": "مرتبط بإيه، نوع الاستثمار",
+    r"لايتننج|لايتنينغ": "لايتنينج",
+    r"علشان": "عشان",
+    _WORD + r"(?:هذا|هذه|التي|الذي|سوف|يرجى|يمكنك)(?![\u0621-\u064a])": "ده، دي، اللي، هـ، تقدر",
+    r"مملوك لـ": "أمانة لـ",
+}
+# Names other people gave: a fund's kind, a currency's own name.
+STIFF_ALLOWED = ("صندوق نقدي", "الوحدة النقدية الأوروبية")
+
+
+def _stiff(text: str) -> list[str]:
+    for name in STIFF_ALLOWED:
+        text = text.replace(name, " ")
+    return [f"«{found.group(0)}» (write: {instead})" for pattern, instead in STIFF.items()
+            if (found := re.search(pattern, text))]
+
+
+def test_no_message_goes_back_to_stiff_or_mixed_arabic():
+    from lightning.ui.i18n import ARABIC_UI
+
+    problems = {english: bad for english, arabic in ARABIC_UI.items() if (bad := _stiff(arabic))}
+    assert not problems, problems
+
+
+def test_the_wording_check_catches_what_it_is_for():
+    assert _stiff("لازم اختيار حساب") and _stiff("الراتب وصل") and _stiff("هذا الشهر") and _stiff("سعر الذهب")
+    assert not _stiff("لازم تختار حساب") and not _stiff("صندوق نقدي")
+
+
 def test_localize_html_translates_text_and_attributes_and_leaves_data():
     page = '<p title="Save">Save</p><b>Carrefour</b><script>var a="Save";</script>'
     out = localize_html(page)
@@ -207,7 +258,7 @@ def test_dates_are_iso_and_month_columns_keep_time_left_to_right(sample):
     investments = client.get("/investments").text
     body = investments[investments.index("</head>"):]
     assert "1 يناير" not in body and "1 January" not in body
-    assert "-01-01" in body  # Dividends collected: from yyyy-01-01 to today
+    assert re.search(r'name="date"[^>]*value="\d{4}-\d\d-\d\d"', client.get("/accounts/1/transaction/new").text)  # a field keeps ISO
     overview = client.get("/").text
     if "mcal-months" in overview:
         assert 'class="cal-months mcal-months" dir="ltr"' in overview
@@ -329,3 +380,25 @@ def test_a_certificate_and_its_portfolio_are_all_arabic(sample, phone):
         if bad:
             problems[path] = sorted(set(bad))[:8]
     assert not problems, problems
+
+
+def test_the_pc_entry_form_says_the_cash_effect_in_whole_arabic_sentences():
+    """r67 F2: the form glued the English "decreases" into an Arabic sentence. popup.js asks for a whole sentence."""
+    from pathlib import Path
+
+    source = (Path(__file__).resolve().parents[1] / "lightning/ui/static/popup.js").read_text(encoding="utf-8")
+    for direction in ("decreases", "increases"):
+        key = f"Cash in {{account}} {direction} by {{amount}} {{currency}}; balance owned by {{owner}}."
+        assert f'"{key}"' in source
+        assert not LATIN.search(re.sub(r"\{\w+\}", "", translate(key, "ar")))
+
+
+def test_no_english_catalogue_holds_arabic():
+    """An English page must never show Arabic: the pairing pages keep their two languages side by side."""
+    from lightning.ui import journal_enrollment_i18n, journal_i18n
+
+    arabic = re.compile(r"[\u0621-\u064a]")
+    for module in (journal_enrollment_i18n, journal_i18n):
+        english = {key: value for name, table in vars(module).items() if name.upper().endswith("EN") and isinstance(table, dict)
+                   for key, value in table.items()}
+        assert english and not {key: value for key, value in english.items() if arabic.search(str(value))}, module.__name__

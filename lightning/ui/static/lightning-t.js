@@ -20,6 +20,7 @@ window.lightningT=(text,values)=>{
   if(names.length){
     const phrase=new RegExp('\\{(\\w+)\\}\\s+('+names.join('|')+')(?![\\u0621-\\u064A])','g');
     out=out.replace(phrase,(whole,key,noun)=>{
+      if(/^(amt|amount|price)/.test(key))return whole;
       const value=key in given?given[key]:found[key];
       const number=typeof value==='number'?value:Number(String(value).replace(/,/g,''));
       if(value===undefined||value===''||!Number.isFinite(number))return whole;

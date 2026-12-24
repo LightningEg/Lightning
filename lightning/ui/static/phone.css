@@ -1510,6 +1510,7 @@ html.phone[data-theme]:not([data-theme="lightning-default"]) .phone-content .pho
 html.phone .phone-content .phone-track .phone-chip b { margin-inline-start: 4px; background: none; color: inherit; }
 .phone-search-field { position: relative; margin: 16px 0 0; }
 .phone-search-field svg { position: absolute; inset-inline-start: 16px; top: 50%; width: 20px; height: 20px; margin-top: -10px; fill: none; stroke: var(--c-muted); stroke-width: 1.8; pointer-events: none; }
+html[dir="rtl"] .phone-search-field svg { direction: rtl; } /* its start is the right: icons are left-to-right inside (r67 F13) */
 html.phone .phone-search-field input[type="search"] { width: 100%; min-height: 52px; padding-inline-start: 48px; border-radius: 18px; font-size: 15.5px; }
 html.phone .phone-content .phone-filter-chips .phone-chip { min-height: 40px; padding: 0 16px; border: 1px solid var(--v2-edge); border-radius: 20px; background: var(--v2-card); color: var(--c-ink); font-weight: 700; }
 html.phone .phone-content .phone-filter-chips .phone-chip.is-chosen { background: var(--c-nile); border-color: var(--c-nile); color: var(--c-on-nile); }
@@ -2329,3 +2330,5 @@ html.phone .phone-row:has(.phone-bar-track) > span:first-child { flex: 1 1 auto;
 html.phone .phone-row:has(.phone-bar-track, .row-meter) > b { min-width: 84px; text-align: end; }
 html.phone .phone-content > section.card.phone-card:not(#_) > .phone-card-title:first-child { margin-top: 0; }
 html.phone .phone-content > .phone-page-actions:not(#_) { margin-bottom: 16px; }
+/* An empty box shows its example in the page's direction; what is pasted keeps its own (dir="auto", r67 F13). */
+html[dir="rtl"] textarea[dir="auto"]:placeholder-shown, html[dir="rtl"] textarea[dir="auto"]::placeholder { direction: rtl; unicode-bidi: normal; }

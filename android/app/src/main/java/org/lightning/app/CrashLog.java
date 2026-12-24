@@ -104,7 +104,7 @@ final class CrashLog {
             new AlertDialog.Builder(activity)
                     .setTitle(arabic ? "لايتنينج واجه مشكلة" : "Lightning hit a problem")
                     .setMessage(arabic
-                            ? "آخر مرة لايتنينج واجه مشكلة. فلوسك وبياناتك في أمان. تبعتلنا التفاصيل علشان نصلحها؟ مفيهاش مبالغ ولا أسماء، بس المكان اللي حصلت فيه المشكلة."
+                            ? "آخر مرة لايتنينج واجه مشكلة. فلوسك وبياناتك في أمان. تبعتلنا التفاصيل عشان نصلحها؟ مفيهاش مبالغ ولا أسماء، بس المكان اللي حصلت فيه المشكلة."
                             : "Last time, Lightning hit a problem. Your money and data are safe. Send us the details so we can fix it? They hold no amounts or names, only where it happened.")
                     .setPositiveButton(arabic ? "ابعت التفاصيل" : "Send details", (dialog, which) -> send(activity, text))
                     .setNegativeButton(arabic ? "مش دلوقتي" : "Not now", null)

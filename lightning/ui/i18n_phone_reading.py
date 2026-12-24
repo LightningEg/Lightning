@@ -6,7 +6,7 @@ PHONE_READING = {
     # IV-11W (r55): Budget's look
     'From Plan · {paid} paid': 'من الخطة · اتدفع {paid}',
     'Where unused room goes': 'الفلوس اللي ما اتصرفتش بتروح فين',
-    'Confirming turns on cash funding.': 'التأكيد بيشغّل تخصيص النقدية.',
+    'Confirming turns on cash funding.': "التأكيد بيشغّل توزيع الفلوس.",
     # IV-11R (r50): Money's Reports and Plans cards, each place with its own figure; answers first on Zakat and Review
     'Plans': 'الخطط',
     'Money in this month: {amt}': 'دخل الشهر ده: {amt}',
@@ -33,7 +33,7 @@ PHONE_READING = {
     'Tomorrow': 'بكرة',
     # 3AN7: Budget in order of need, a category's sheet
     'Over its limit by {amt}': 'عدّيت الحد بـ {amt}',
-    'Ahead of pace: {n}% spent, {m}% of the month gone': 'أسرع من المعدل: صرفت {n}% وعدّى {m}% من الشهر',
+    'Ahead of pace: {n}% spent, {m}% of the month gone': "بتصرف أسرع من المعتاد: صرفت {n}% وعدّى {m}% من الشهر",
     'On pace: {n}% spent, {m}% of the month gone': 'على المعدل: صرفت {n}% وعدّى {m}% من الشهر',
     'Paid for this month': 'اتدفعت للشهر ده',
     '{amt} still due this month': 'باقي {amt} مستحقة الشهر ده',
@@ -47,7 +47,7 @@ PHONE_READING = {
     'Lowest {amt} in {month}': 'أقل رصيد {amt} في {month}',
     'Past month ends, then estimates': 'نهايات الشهور اللي فاتت، وبعدها تقديرات',
     'In {a} · out {b}': 'داخل {a} · خارج {b}',
-    'income is an average': 'الدخل متوسط',
+    'income is an average': "الدخل محسوب بالمتوسط",
     # 3AN12: Recurring, list first
     '{n} active': '{n} شغال',
     'Next {date}': 'الجاي {date}',
@@ -124,7 +124,7 @@ PHONE_READING = {
     '{n} amounts in': '{n} مبالغ داخلة',
     'due {sa}': 'مستحق {sa}',
     'your payout': 'قبضك',
-    'Reimbursement receipts': 'إيصالات الاسترداد',
+    'Reimbursement receipts': "الفلوس اللي رجعتلك",
     'Reimbursement': 'الاسترداد',
     "This month's plan": 'خطة الشهر ده',
     'Your income': 'دخلك',
@@ -165,10 +165,10 @@ PHONE_READING = {
     'No account and no analytics: your records stay on your devices.': 'من غير حساب ومن غير تتبع: سجلاتك بتفضل على أجهزتك.',
     'About and licences': 'عن التطبيق والتراخيص',
     'Licences': 'التراخيص',
-    'Lightning and the parts it is built from': 'Lightning والأجزاء المبني منها',
+    'Lightning and the parts it is built from': "لايتنينج والأجزاء المبني منها",
     'Built with': 'مبني بـ',
     'Delete your data': 'امسح بياناتك',
-    "Your profiles live only in Lightning’s own storage on this phone. To delete them all, open Android’s Settings › Apps › Lightning › Storage and clear it, or uninstall Lightning. Save a copy first if you may want them back.": 'بروفايلاتك موجودة بس في مساحة Lightning على الموبايل ده. عشان تمسحهم كلهم، افتح إعدادات أندرويد › التطبيقات › Lightning › التخزين وامسحه، أو امسح Lightning. احفظ نسخة الأول لو ممكن تحتاجهم تاني.',
+    "Your profiles live only in Lightning’s own storage on this phone. To delete them all, open Android’s Settings › Apps › Lightning › Storage and clear it, or uninstall Lightning. Save a copy first if you may want them back.": "بروفايلاتك موجودة بس في مساحة لايتنينج على الموبايل ده. عشان تمسحهم كلهم، افتح إعدادات أندرويد › التطبيقات › لايتنينج › التخزين وامسحه، أو امسح لايتنينج. احفظ نسخة الأول لو ممكن تحتاجهم تاني.",
     'Best on your PC': 'أحسن على الكمبيوتر',
     'Ask an AI, sale factors, target allocation, price files and each tab’s settings.': 'اسأل ذكاء اصطناعي، نسب البيع، التوزيع المستهدف، ملفات الأسعار وإعدادات كل تبويب.',
     # IV-3AY14: To do's See all page

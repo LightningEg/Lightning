@@ -40,7 +40,7 @@ def test_salary_review_requires_a_real_settlement_and_renews_for_new_salary(c, s
     monkeypatch.setenv('LIGHTNING_TODAY', '2026-11-30')   # To do offers the plan the day the salary arrives (C13)
     needs_ar = client.get('/todo')
     monkeypatch.setenv('LIGHTNING_TODAY', '2026-12-31')
-    assert 'وصل الراتب' in needs_ar.text
+    assert 'وصل المرتب' in needs_ar.text
     c.settings.set('locale', 'en')
     assert c.db.scalar('SELECT count(*) FROM transactions') == count
     assert c.db.scalar('SELECT count(*) FROM cash_funding') == before_funding

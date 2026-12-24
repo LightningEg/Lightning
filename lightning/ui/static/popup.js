@@ -198,13 +198,16 @@ function initPopup() {
       if (!note || (!changedKind && ![amount, owner, destination].includes(event?.target))) return;
       const value = Number((amount.value || "").replaceAll(",", ""));
       const shown = Number.isFinite(value) && value > 0 ? window.lightningNumber(value) : "…";
-      const account = root.dataset.accountName, currency = root.dataset.currency;
+      const account = root.dataset.accountName, currency = root.dataset.currency === "EGP" && document.documentElement.lang.startsWith("ar") ? "ج.م" : root.dataset.currency;
       if (kind === "transfer") {
-        const to = destination.selectedOptions[0]?.textContent || "the selected account";
+        const to = destination.selectedOptions[0]?.textContent || t("the selected account");
         note.textContent = t("Cash in {account} decreases by {amount} {currency}; cash in {target} increases by the same amount.", {account, amount: shown, currency, target: to});
       } else {
-        const own = owner.selectedOptions[0]?.textContent || "you";
-        note.textContent = t("Cash in {account} {direction} by {amount} {currency}; balance owned by {owner}.", {account, direction: t(kind === "out" ? "decreases" : "increases"), amount: shown, currency, owner: own});
+        // Each direction is a whole sentence, so a language never glues an English verb into it.
+        const own = owner.selectedOptions[0]?.textContent || t("you");
+        const effect = kind === "out" ? "Cash in {account} decreases by {amount} {currency}; balance owned by {owner}."
+          : "Cash in {account} increases by {amount} {currency}; balance owned by {owner}.";
+        note.textContent = t(effect, {account, amount: shown, currency, owner: own});
       }
     };
     form.addEventListener("input", update); form.addEventListener("change", update); update();
