@@ -430,14 +430,15 @@ class InvestmentService:
                                       f"you cannot move {_num(units)}.", "units")
             history = [r for r in self.position_lines(day, source.id) if r["asset_id"] == asset.id and r["owner_id"] is None]
             pieces = transfer_pieces(history, source.cost_method, units)
-            cost = sum((n for _, _, n, _ in pieces), ZERO)
+            # A document holds whole piastres; the lots keep their exact share (lots.replay_transfers).
+            cost = _money(sum((n for _, _, n, _ in pieces), ZERO))
             base_cost = sum((b for _, _, _, b in pieces), ZERO)
             per_unit = (cost / units).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP)
-            rate = base_cost / cost if cost else self._rate(source, date)
+            rate = (base_cost / cost).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP) if cost else self._rate(source, date)
             memo = f"Move {_num(units)} × {asset.code} to {target.label}"
             back = f"Move {_num(units)} × {asset.code} from {source.label}"
-            lines = [replace(PostingLine.units(account.id, asset.id, sign * units, sign * cost, Effect.INTERNAL,
-                                               per_unit, note, fx_rate=rate), amount_base=sign * base_cost)
+            lines = [PostingLine.units(account.id, asset.id, sign * units, sign * cost, Effect.INTERNAL,
+                                       per_unit, note, fx_rate=rate)
                      for account, sign, note in ((source, -1, memo), (target, 1, back))]
             return self.transactions.post(DocType.TRF, date, lines, f"Move {asset.name}", asset.name, notes)
 
