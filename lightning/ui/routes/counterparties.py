@@ -23,7 +23,7 @@ SHOWN = 5   # then Other opens the rest (owner, 2026-12-24); six fit as they are
 def _directory_page(c, request, parties, query=""):
     """One page of names: ``first``, the five used most (of a search, its first five), and ``parties``, the ones under
     Other. A later page of Other has no first five."""
-    fold = len(parties) > SHOWN + 1
+    fold = len(parties) > SHOWN + 1  # not money: a count of rows
     if fold and not query:
         place = {name: n for n, name in enumerate(c.transactions.payees_first())}
         first = sorted(parties, key=lambda party: place.get(party["name"], len(place)))[:SHOWN]
@@ -40,7 +40,7 @@ def _directory_page(c, request, parties, query=""):
         return "/counterparties?" + urlencode({"q": query, "page": number})
     here = parties[start:start + DIRECTORY_PAGE_SIZE]  # not money: page slice
     cut = 0 if page > 1 else SHOWN if fold else len(here)
-    return {"first": here[:cut], "parties": here[cut:], "other": len(parties) - cut,
+    return {"first": here[:cut], "parties": here[cut:], "other": len(parties) - cut,  # not money: a count of rows
             "previous_page": link(page - 1) if page > 1 else "",  # not money: page number
             "next_page": link(page + 1) if page < last else ""}  # not money: page number
 
