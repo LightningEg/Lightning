@@ -140,9 +140,9 @@ html .rv-pc:not(#_) { background:var(--rv-page); color:var(--rv-ink); }
 }
 /* A row that opens keeps its one round arrow; the older fold's own arrow stays away. */
 .rv-pc details > summary:is(.rv-other, .rv-row):not(#_)::after { display:none !important; }
-/* The older pages set quiet words on tinted cards, where the quiet grey is too light: half way to the second ink. */
-.rv-below .main { --muted:color-mix(in srgb, var(--rv-muted) 50%, var(--rv-ink2)); }
-.rv-below .lead-compare b.is-good:not(#_) { color:color-mix(in srgb, var(--rv-good) 72%, var(--rv-ink)); } .rv-below .lead-compare b.is-bad:not(#_) { color:color-mix(in srgb, var(--rv-bad) 72%, var(--rv-ink)); }
+/* The older pages' quiet words take V2's quiet ink, and the second ink on a coloured lead. */
+.rv-below .main { --muted:var(--rv-muted); } .rv-below .main :is(.lead-hero, .overview-wealth-card, .page-dates) { --muted:var(--rv-ink2); }
+.rv-below .lead-compare b.is-good:not(#_) { color:var(--rv-good); } .rv-below .lead-compare b.is-bad:not(#_) { color:var(--rv-bad); }
 .rv-below .overview-cash-figure .btn-planner:not(#_):not(#_) { background:var(--rv-nile); color:var(--rv-on)!important; }
 .rv-below .phone-as-of .phone-chip.is-chosen:not(#_):not(#_) { background:var(--rv-glass); color:var(--rv-ink); }
 :root:is([data-theme="nile"], [data-theme="christmas-night"], [data-theme="dendera-night"], [data-theme="royal-obsidian-gold"], [data-theme="papyrus"]) .rv-pc { & :is(.kc-compare b.is-bad, .health-outside .health-status, .btn.danger, .answer-delta.is-up, td.is-up):not(#_) { color:var(--rv-bad); } & :is(.kc-compare b.is-hold, .num.held):not(#_) { color:color-mix(in srgb, #3A93EB 55%, var(--rv-ink)); } }
