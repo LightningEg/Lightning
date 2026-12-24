@@ -1,0 +1,143 @@
+{# A new Expense, Income or Transfer (guideline C09.2): one popup, the amount first, two tiles, and one place under the wave
+   where the keys, a tile's choices and the rare options take turns. The named fields in .add-fields are what is posted; the
+   tiles are a layer over them (phone-add.js), so without the script the plain fields still save. #}
+{% from "phone/partials/add_sheet.html" import glyph, squiggle, sea, keypad, find, foot, amount, day with context %}
+{% set mode = values.kind if values.kind in ('in', 'transfer') else 'out' %}
+{% set tone = {'in': 'rv-g', 'transfer': 'rv-b'}.get(mode, 'rv-p') %}
+{% set extra = (payee_extras or {}).get((values.counterparty or '')|lower) or {} %}
+{% set split_usual = values.shares or extra.split %}
+{% macro tile(open, field, icon, out, into='') -%}
+<button type="button" class="add-tile" data-open="{{ open }}" aria-expanded="false"><span class="add-face" data-face>{{ glyph(icon) }}</span><span><em data-word-out="{{ out|tr(locale) }}" data-word-in="{{ (into or out)|tr(locale) }}">{{ (into if into and mode == 'in' else out)|tr(locale) }}</em><b data-value="{{ field }}" data-empty="{{ 'Choose'|tr(locale) }}">{{ 'Choose'|tr(locale) }}</b></span></button>
+{%- endmacro %}
+<section class="app-popup-content phone-entry is-new add-sheet {{ tone }}" data-add-sheet="money" data-kind="{{ mode }}" data-transaction-form data-source-id="{{ account.id }}" data-account-name="{{ account.name }}" data-currency="{{ account.currency }}">
+  <h2 data-popup-title class="sr-only">{{ 'Add'|tr(locale) }}</h2>
+  <form method="post" action="{{ action }}" class="phone-form add-form" data-phone-toast>
+    <input type="hidden" name="return_to" value="{{ return_to }}">
+    <input type="hidden" name="early_checked" value="{{ values.early_checked or '' }}">
+    <input type="hidden" name="submission" value="{{ values.submission or new_submission() }}">
+    <input type="hidden" name="sms_ending" value="{{ values.sms_ending or '' }}"><input type="hidden" name="sms_fp" value="{{ values.sms_fp or '' }}">
+    <div class="add-top">
+      <div class="add-tabs phone-entry-top phone-segment" role="group" aria-label="{{ 'Transaction type'|tr(locale) }}">
+        {% for value, label in [('out','Expense'),('in','Income'),('transfer','Transfer')] %}
+        <label><input type="radio" name="kind" value="{{ value }}" {{ 'checked' if mode == value }} required><span>{{ label|tr(locale) }}{{ squiggle() }}</span></label>
+        {% endfor %}
+        <a href="/add/invest?{{ {'return_to': return_to}|urlencode }}" data-add-swap><span>{{ 'Invest'|tr(locale) }}</span></a>
+      </div>
+      <div class="add-row">
+        {{ amount('popup-amount', values.amount, account.currency, error if error_field == 'amount' else '', ' autofocus' ~ (' data-repeat' if values.repeat else '')) }}
+        {% if voice_today %}
+        <div data-voice-entry data-voice-today="{{ voice_today }}" data-voice-shops='{{ voice_shops|tojson }}' hidden>
+          <a class="phone-pill" data-voice-mic data-no-swap href="#">{{ 'سجّل مصروف بصوتك' if locale == 'ar' else 'Speak expense' }}</a>
+          <span class="voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <p data-voice-status role="status">{{ 'قول المبلغ وصرفته على إيه، بأي ترتيب. مثلاً: «امبارح دفعت مية وخمسين جنيه بنزين».' if locale == 'ar' else 'Say the amount and what it was for, in any order. Try “Yesterday I spent 150 pounds on fuel”.' }}</p>
+          <div data-voice-choices></div>
+        </div>
+        {% endif %}
+      </div>
+      <div class="add-line">
+        {% if entry_accounts|length > 1 %}<button type="button" class="add-quiet money-only" data-open="account" aria-expanded="false"{{ ' hidden' if mode == 'transfer' }}><span class="sr-only">{{ 'Account'|tr(locale) }}</span><b data-value="account">{{ account.name }}</b>{{ glyph('down') }}</button>
+        {% else %}<span class="add-quiet money-only"{{ ' hidden' if mode == 'transfer' }}>{{ account.name }}</span>{% endif %}
+        {{ day(values.date) }}
+      </div>
+      <div class="add-tiles">
+        <div class="money-only"{{ ' hidden' if mode == 'transfer' }}>{{ tile('payee', 'payee', 'user', 'Payee', 'From') }}{{ tile('category', 'category', 'tag', 'Category') }}</div>
+        <div class="transfer-only"{{ ' hidden' if mode != 'transfer' }}>{{ tile('account', 'account', 'money', 'From') }}{{ tile('to', 'to', 'swap', 'To') }}</div>
+      </div>
+      {% from "partials/rows.html" import row_icon with context %}
+      <details class="phone-sheet-row pays-back" data-pays-back="/paybacks/choices" hidden>{# NF-12AT: Income in an expense category names what it pays back #}
+        <summary class="phone-row">{{ row_icon('swap') }}<span>{{ 'Pays back'|tr(locale) }}<small data-pays-line hidden></small></span><b data-pays-total>{{ 'Choose'|tr(locale) }}</b><span class="phone-chevron" aria-hidden="true">{{ chevron() }}</span></summary>
+        <div class="phone-sheet-panel" role="dialog" aria-label="{{ 'Pays back'|tr(locale) }}">
+          <span class="phone-grabber" aria-hidden="true"></span>
+          <h2 class="phone-sheet-title" data-pays-title></h2>
+          <div data-pays-list>{% for id in values.pays_back or [] %}<input type="hidden" name="pays_back" value="{{ id }}">{% endfor %}</div>
+          <button type="button" class="btn primary" data-sheet-close data-pays-done>{{ 'Done'|tr(locale) }}</button>
+        </div>
+      </details>
+    </div>
+
+    <div class="add-sea">{{ sea() }}
+      <div class="add-notes" aria-live="polite">
+        {% if error and error_field != 'amount' %}<p class="flash error" role="alert">{{ error|tr(locale) }}</p>{% endif %}
+        {% if request.query_params.get('msg') %}<p class="phone-note" role="status">{{ request.query_params.get('msg')|tr(locale) }}</p>{% endif %}
+        <p class="phone-draft-hint" data-add-hint role="status" hidden></p>
+        <p class="phone-sms-status" data-sms-paste-status role="status"></p>
+        <p class="inline-save-status" data-popup-status></p>
+      </div>
+      {{ keypad() }}
+      <div class="add-pick" data-pane="pick" hidden>
+        {{ find('Search'|tr(locale)) }}
+        <div class="add-options" data-choices role="group" data-new="{{ 'New: {name}'|tr(locale) }}" data-nothing="{{ 'Nothing matches.'|tr(locale) }}"
+             data-ask-payee="{{ 'Search payees'|tr(locale) }}" data-ask-payer="{{ 'Search who paid you'|tr(locale) }}" data-ask-category="{{ 'Search categories'|tr(locale) }}" data-ask-account="{{ 'Search accounts'|tr(locale) }}" data-ask-to="{{ 'Search accounts'|tr(locale) }}"></div>
+      </div>
+      <div class="add-tool" data-pane="split" data-add-tool data-split-panel hidden>
+        <h3 class="add-tool-title">{{ 'Split the bill'|tr(locale) }}</h3>
+        <div class="add-count"><button type="button" data-step="-1" aria-label="{{ 'Remove person'|tr(locale) }}">−</button><span data-count data-one="{{ '{n} people'|tr(locale) }}"></span><button type="button" data-step="1" aria-label="{{ 'Add person'|tr(locale) }}">+</button></div>
+        <div class="add-share"><span>{{ 'Your share'|tr(locale) }}</span><bdi data-share-total data-check="{{ 'Check the amount'|tr(locale) }}" aria-live="polite"></bdi></div>
+        <button type="button" class="btn primary" data-use-tool>{{ 'Use my share'|tr(locale) }}</button>
+        <button type="button" class="add-plain" data-tool-close>{{ 'Cancel'|tr(locale) }}</button>
+      </div>
+      <div class="add-extras" data-pane="more" data-more-options hidden>
+        <div class="add-doors">
+          <button type="button" class="out-only" data-tool="split"{{ ' hidden' if mode != 'out' }}>{{ glyph('split') }}{{ 'Split the bill'|tr(locale) }}</button>
+          <button type="button" data-sms-paste data-sms-url="/sms/read-one" hidden>{{ glyph('sms') }}{{ 'Paste a bank SMS'|tr(locale) }}</button>
+          {% if bills_due %}<a class="phone-pay-bill" href="/add/bills?{{ {'return_to': return_to}|urlencode }}">{{ glyph('bill') }}{{ 'Pay a bill'|tr(locale) }}</a>{% endif %}
+          <button type="submit" name="again" value="1" class="phone-save-again">{{ glyph('plus') }}{{ 'Save and add another'|tr(locale) }}</button>
+        </div>
+        {% if log_again and not values.repeat and not values.amount %}<div class="out-only phone-usual" data-usual-entries{{ ' hidden' if mode != 'out' }}>
+          <span class="add-word" id="popup-usual-label">{{ 'Log again'|tr(locale) }}</span>
+          <div class="add-doors" role="group" aria-labelledby="popup-usual-label">
+            {% for p in log_again %}<a class="phone-log-chip" data-popup-open href="/accounts/{{ p.account_id }}/transaction/new?{{ {'kind': p.kind, 'counterparty': p.name, 'amount': p.amount_text, 'category_id': p.category_id, 'return_to': return_to}|urlencode }}"><svg class="rv-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ category_mark(p.category_id) or 'M6 10h12M6 14h12' }}"/></svg><span>{{ p.name }}</span><b class="phone-log-amount">{{ p.amount|amount_role('total') }}</b></a>{% endfor %}
+          </div>
+        </div>{% endif %}
+        <div class="add-rare">
+          <div class="field"><label for="popup-notes">{{ 'Note'|tr(locale) }}</label><input id="popup-notes" name="notes" value="{{ values.notes }}" enterkeyhint="done"></div>
+          <div class="field"><label for="popup-owner">{{ 'Held for'|tr(locale) }}</label>
+            <select id="popup-owner" name="owner_id" data-own-picker><option value="">{{ 'You'|tr(locale) }}</option>
+              {% for person in owners %}<option value="{{ person.id }}" {{ 'selected' if values.owner_id == person.id|string }}>{{ person.name }}</option>{% endfor %}
+            </select></div>
+          {% import "partials/estimate_date.html" as dates with context %}<div class="money-only"{{ ' hidden' if mode == 'transfer' }}>{{ dates.field(values.estimate_date) }}</div>
+          {% from "partials/macros.html" import left_out_switch %}{{ left_out_switch(values) }}
+          {% if split_available or values.shares %}{% include "partials/people_split_entry.html" %}{% endif %}
+          {% include "partials/work_claim_entry.html" %}
+          {% if voice_today %}<label class="field speech-setting"><span>{{ 'لغة التسجيل' if locale == 'ar' else 'Speech language' }}</span>
+            <select data-voice-language aria-label="{{ 'لغة التسجيل' if locale == 'ar' else 'Speech language' }}">
+              <option value="ar-EG" {{ 'selected' if locale == 'ar' }}>مصري</option>
+              <option value="en-US" {{ 'selected' if locale != 'ar' }}>English</option>
+            </select></label>{% endif %}
+        </div>
+      </div>
+      {{ foot() }}
+    </div>
+
+    <div class="add-fields">
+      {% if entry_accounts|length > 1 %}<div class="field phone-account-chip"><label for="popup-account">{{ 'Account'|tr(locale) }}</label>
+        <select id="popup-account" data-account-chip data-native>{% for a in entry_accounts %}{% set brand = institution_tile(a.institution or a.name, a.kind) %}<option value="{{ a.id }}"{% if brand.logo %} data-logo="{{ brand.logo }}"{% endif %}{{ ' selected' if a.id == account.id }}>{{ a.name }}</option>{% endfor %}</select></div>{% endif %}
+      <div class="field money-only" data-category-field{{ ' hidden' if mode == 'transfer' }}><label for="popup-category">{{ 'Category'|tr(locale) }}</label>
+        <select id="popup-category" name="category_id" data-native data-marks='{{ category_marks|tojson }}' data-usual-out="{{ chips_out|map(attribute='id')|join(',') }}" data-usual-in="{{ chips_in|map(attribute='id')|join(',') }}">
+          <option value="">{{ 'Choose a category'|tr(locale) }}</option>
+          {% from "partials/macros.html" import category_options %}{{ category_options(category_groups(categories), values.category_id) }}
+        </select></div>
+      <div class="field transfer-only"{{ ' hidden' if mode != 'transfer' }}><label for="popup-to-account">{{ 'Transfer to'|tr(locale) }}</label>
+        <select id="popup-to-account" name="to_account_id" data-native>
+          <option value="">{{ 'Choose an account'|tr(locale) }}</option>
+          {% for a in accounts if a.id != account.id and a.account_type.value in ('CASH','BANK','DEPOSIT','BROKERAGE','GAMEYA') and a.currency == account.currency %}{% set brand = institution_tile(a.institution or a.name, a.account_type.value) %}<option value="{{ a.id }}"{% if brand.logo %} data-logo="{{ brand.logo }}"{% endif %} {{ 'selected' if values.to_account_id == a.id|string }}>{{ a.label }}</option>{% endfor %}
+        </select></div>
+      <div class="field money-only"{{ ' hidden' if mode == 'transfer' }}><label for="popup-counterparty">{{ 'Payee'|tr(locale) }}</label>
+        <input id="popup-counterparty" name="counterparty" value="{{ values.counterparty }}" list="popup-counterparties" autocomplete="off" spellcheck="false">
+        <datalist id="popup-counterparties" data-usual='{{ usual_names|tojson }}'>
+          {%- for person in counterparties %}
+            {%- set learned = counterparty_categories.get(person.name) %}
+            {%- set usual_account = usual_accounts.get(person.name) if usual_accounts %}
+            {%- set aliases = voice_aliases.get(person.id) if voice_aliases %}
+            {%- set history = voice_history.get(person.name) if voice_history -%}
+            {% set brand = institution_tile(person.name).logo %}
+            <option value="{{ person.name }}"{% if brand %} data-logo="{{ brand }}"{% endif %}{% if learned %} data-category="{{ learned.id }}"{% endif %}{% if usual_account %} data-account="{{ usual_account }}"{% endif %}
+              {%- if voice_today and person.default_category_id %} data-default-category="{{ person.default_category_id }}"{% endif %}
+              {%- if aliases %} data-aliases='{{ aliases|tojson }}'{% endif %}{% if history %} data-history="{{ history|join(',') }}"{% endif %}
+              {%- set usual = (payee_extras or {}).get(person.name|lower) %}{% if usual and usual.split %} data-split{% endif %}{% if usual and usual.work %} data-work{% endif %}>
+          {%- endfor %}
+        </datalist></div>
+    </div>
+    <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
+  </form>
+</section>

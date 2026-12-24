@@ -70,6 +70,16 @@ def record_certificate_interest(c, certificate_id: int, account_id: int, day: st
     return txn
 
 
+def record_item_sale(c, account_id: int, asset_id: int, day: str, pieces, total, cash_id: int | None, fees="", notes: str = ""):
+    """Gold or another item sold by the piece: the sale, and its line in the item's own history."""
+    if not cash_id:
+        raise ValidationError("Choose the cash account that paid or received the money.", "cash_account_id")
+    with c.db.transaction():
+        txn = c.investments.sell_total(day, account_id, asset_id, pieces, total, cash_id, notes, fees or "0", True, None)
+        c.physical_items.record_trade_details(txn.id, asset_id, "SEL", "0", notes)
+    return txn
+
+
 def record(c, account, values: dict):
     """Record the entry in `values` (FIELDS, plus is_others) on `account`; returns the posted transaction.
     `values` may be updated (price_basis) so a refused entry shows what was worked out."""

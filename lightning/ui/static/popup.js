@@ -211,7 +211,7 @@ function initPopup() {
     // A counterparty with a learned category (its own, a rule's, or the one it is usually filed under; each
     // datalist option carries it as data-category) fills an empty Category. A choice you made stays.
     const counterparty = form.querySelector('[name="counterparty"]');
-    const known = form.querySelector("datalist");
+    const known = form.querySelector("#popup-counterparties") || form.querySelector("datalist");  // the split has a list of its own
     let filled = "";
     // IV-11AP: a press on Save (or Enter) also ends typing the payee. What is on screen is what is saved then: the sheet
     // must not reopen for another account under the finger and swallow the press.

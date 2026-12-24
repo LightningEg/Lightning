@@ -1,0 +1,148 @@
+/* The Add popup (guideline C09.2, owner's mockup 2026-12-24): a quiet white top (four tabs, the amount, one small line, two tiles),
+   then the wave of the section headers rising into one place where the keys, a tile's choices and the rare options take turns.
+   One colour per tab, from the sheets' own tones (river.css): rose out, green in, blue to move or invest. Logical properties
+   only, so Arabic needs no second file. */
+.add-sheet { --sea:color-mix(in srgb, var(--e2) 45%, var(--e3)); --deep:color-mix(in srgb, var(--e2) 85%, var(--e3)); --lift:0 5px 12px -9px var(--t);
+  --row:clamp(44px, 7.6vh, 62px); position:relative; color:var(--rv-ink); font:600 16px/1.25 var(--body); -webkit-user-select:none; user-select:none; }
+.add-sheet :is(input, .flash) { -webkit-user-select:text; user-select:text; }
+.add-sheet [hidden]:not(#_):not(#_):not(#_) { display:none; }
+.add-sheet svg.rv-ic { flex:none; width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+html.phone .add-sheet .add-form:not(#_) { display:flex; flex-direction:column; gap:0; margin:0; }
+.add-sheet .field:not(#_) { margin:0; }
+
+/* The sheet itself: one height, so nothing jumps as the lower half changes. */
+html.phone .phone-body #app-popup:has(.add-sheet):not(#_) { max-height:none; padding:0; overflow:hidden; border:0; border-radius:36px 36px 0 0; background:var(--rv-card); box-shadow:0 -20px 60px -20px #04122a66; }
+html.phone .phone-body #app-popup:has(.add-sheet) .app-popup-frame:not(#_):not(#_) { position:relative; padding:0; max-height:none; overflow:hidden; background:none; }
+html.phone #app-popup:has(.add-sheet) .phone-grabber:not(#_) { position:absolute; inset:9px 0 auto; z-index:2; margin:0 auto; }
+html.phone #app-popup:has(.add-sheet) .app-popup-close:not(#_) { position:absolute; inset-block-start:17px; inset-inline:auto 10px; z-index:3; width:44px; height:44px; min-height:0; margin:0; border:0; background:none; box-shadow:none; color:var(--rv-ink2); }
+#app-popup .add-sheet .add-form:not(#_) { height:min(calc(var(--vv-h, 100vh) - 48px), 800px); }
+.phone-content > .add-sheet .add-form:not(#_) { height:max(560px, calc(100dvh - 150px)); }
+html.add-swap dialog.phone-sheet[open]:not(#_) { transition:none; animation:none; }
+@starting-style { html.add-swap dialog.phone-sheet[open]:not(#_) { transform:none; } }
+
+/* The top. */
+.add-top { flex:none; padding:17px 16px 0; }
+.phone-content > .add-sheet .add-top { padding:0; }
+html.phone .add-sheet .add-tabs:not(#_):not(#_) { display:flex; align-items:center; gap:2px; margin-inline:-6px; padding:0; padding-inline-end:46px; border:0; border-radius:0; background:none; box-shadow:none; }
+.phone-content > .add-sheet .add-tabs:not(#_):not(#_) { padding-inline-end:0; }
+.add-tabs label:not(#_) { position:relative; flex:none; display:block; margin:0; padding:0; } .add-tabs input:not(#_) { position:absolute; opacity:0; inset:0; margin:0; width:100%; height:100%; min-height:0; }
+html.phone .add-sheet .add-tabs a:not(#_) { flex:none; padding:0; background:none; border:0; text-decoration:none; }
+html.phone .add-sheet .add-tabs span:not(#_):not(#_) { position:relative; display:flex; align-items:center; min-height:44px; padding:0 9px; border-radius:14px; background:none; box-shadow:none; color:var(--rv-muted); font:600 16px/1.2 var(--body); }
+html.phone .add-sheet .add-tabs :is(input:checked + span, .is-on span):not(#_):not(#_) { color:var(--t); font-weight:800; }
+.add-tabs input:focus-visible + span:not(#_) { outline:3px solid var(--e); outline-offset:-3px; }
+.add-squiggle { position:absolute; inset:auto 0 1px; margin:auto; width:30px; height:7px; fill:none; stroke:var(--e); stroke-width:2.6; stroke-linecap:round; opacity:0; }
+.add-tabs :is(input:checked + span, .is-on span) .add-squiggle { opacity:1; }
+.add-row { position:relative; }
+html.phone .add-sheet .phone-amount:not(#_) { display:block; min-height:0; padding:0; background:none; }
+.add-amount { display:flex; align-items:baseline; justify-content:center; gap:8px; height:clamp(66px, 11vh, 94px); padding-inline:4px; padding-block-start:clamp(8px, 2vh, 18px); box-sizing:border-box; color:var(--t); }
+.add-row:has([data-voice-entry]:not([hidden])) .add-amount { padding-inline:56px; }
+html.phone .add-sheet .add-figure:not(#_) { --big:clamp(50px, 8.2vh, 68px); position:relative; display:inline-block; max-width:100%; min-width:.62em; font:800 var(--big)/1.05 var(--display); letter-spacing:-.035em; direction:ltr; }
+html.phone .add-sheet .add-figure[data-size="2"]:not(#_) { font-size:min(var(--big), 50px); } html.phone .add-sheet .add-figure[data-size="3"]:not(#_) { font-size:38px; } html.phone .add-sheet .add-figure[data-size="4"]:not(#_) { font-size:28px; }
+.add-figure::after { content:attr(data-figure); visibility:hidden; white-space:pre; padding-inline-end:5px; }
+html.phone .phone-body .add-sheet .add-figure input:not(#_):not(#_):not(#_) { position:absolute; inset:0; width:100%; min-width:0; height:100%; min-height:0; margin:0; padding:0; border:0; border-radius:0; outline:0 !important; background:none; box-shadow:none !important; color:inherit; caret-color:var(--e); font:inherit !important; letter-spacing:inherit; text-align:start; }
+.add-figure input::placeholder { color:color-mix(in srgb, var(--t) 50%, var(--rv-card)); opacity:1; }
+.add-sheet.is-off-amount .add-figure:not(#_) { opacity:.62; }
+.add-unit { flex:none; color:var(--rv-muted); font:600 15px/1 var(--body); }
+html.phone .add-sheet .phone-amount .field-error:not(#_) { display:block; margin:-4px 0 4px; text-align:center; color:var(--rv-bad); font:700 14px/1.3 var(--body); }
+.add-line { display:flex; justify-content:center; gap:2px; min-height:44px; }
+html.phone .add-sheet .add-quiet:not(#_) { position:relative; display:flex; align-items:center; gap:4px; min-height:44px; max-width:46vw; margin:0; padding:0 9px; border:0; border-radius:22px; background:none; box-shadow:none; color:var(--rv-ink2); font:600 15px/1.2 var(--body); }
+.add-quiet b { min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font:inherit; } .add-quiet svg.rv-ic:not(#_) { width:15px; height:15px; stroke-width:2.4; color:var(--d); }
+html.phone .add-sheet .add-quiet[aria-expanded="true"]:not(#_) { background:var(--e3); color:var(--t); }
+.add-day .add-quiet.is-enhanced :is(input, .iso-date-control):not(#_):not(#_) { position:absolute; inset:0; width:100%; min-width:0; height:100%; min-height:0; margin:0; padding:0; opacity:0; cursor:pointer; } .add-day .date-picker-button:not(#_) { display:none; }
+.add-day .add-quiet:focus-within { outline:3px solid transparent; } .add-day .add-quiet:has(:focus-visible) { outline-color:var(--e); outline-offset:-3px; }
+.add-tiles { padding-block:8px 2px; } .add-tiles > div { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
+html.phone .add-sheet .add-tile:not(#_):not(#_) { display:flex; flex-flow:row nowrap; align-items:center; gap:10px; box-sizing:border-box; min-width:0; width:100%; height:clamp(58px, 8.4vh, 68px); min-height:0; margin:0; padding:0 11px; border:0; border-radius:24px; background:color-mix(in srgb, var(--e3) 60%, var(--rv-card)); box-shadow:none; color:var(--rv-ink); text-align:start; font:700 16px/1.25 var(--body); }
+.add-tile > span:last-child { flex:1; min-width:0; } .add-tile em { display:block; font:600 13px/1.25 var(--body); color:var(--rv-muted); } .add-tile b { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font:700 16px/1.3 var(--body); }
+.add-tile.is-empty b { color:var(--d); }
+html.phone .add-sheet .add-tile:is([aria-expanded="true"], .is-typing):not(#_):not(#_) { box-shadow:inset 0 0 0 2px var(--e); }
+html.phone .phone-body .add-sheet .add-tile input:not(#_):not(#_):not(#_) { display:block; width:100%; min-width:0; height:23px; min-height:0; margin:0; padding:0; border:0; border-radius:0; outline:0 !important; background:none; box-shadow:none !important; color:var(--rv-ink); caret-color:var(--e); font:700 16px/1.3 var(--body) !important; }
+.add-tile input::placeholder { color:var(--d); opacity:1; }
+.add-tile .field-error { display:none; }
+.add-face { flex:none; display:grid; place-items:center; overflow:hidden; width:40px; height:40px; border-radius:50%; background:var(--e3); color:var(--d); } .add-face svg.rv-ic { width:21px; height:21px; }
+.add-tile .add-face { background:var(--rv-card); } .add-face:has(img):not(#_) { background:#fff; } .add-face img { width:100%; height:100%; box-sizing:border-box; padding:6px; object-fit:contain; }
+.add-sheet .pays-back:not(#_) { margin:8px 0 0; }
+
+/* Invest's first two steps: a question in place of the amount. */
+.add-ask { margin:16px 0 0; padding-inline:4px; color:var(--t); font:800 30px/1.15 var(--display); letter-spacing:-.025em; } [dir="rtl"] .add-ask { letter-spacing:0; line-height:1.4; }
+html.phone .add-sheet .add-chosen:not(#_) { margin-inline:-5px; }
+.add-sheet[data-stage="own"] :is(.add-chosen, .add-row, .add-line, .add-tiles):not(#_), .add-sheet:is([data-stage="act"], [data-stage="new"]) :is(.add-row, .add-line, .add-tiles):not(#_), .add-sheet[data-stage="new"] .add-chosen:not(#_) { display:none !important; }
+.add-sheet:not([data-stage="own"], [data-stage="act"], [data-stage="new"]) :is(.add-ask, .add-chosen):not(#_) { display:none !important; }
+
+/* The wave, and what it carries. */
+.add-sea { position:relative; flex:1; min-height:0; display:flex; flex-direction:column; margin-top:4px; padding:0 16px calc(14px + env(safe-area-inset-bottom)); }
+.phone-content > .add-sheet .add-sea { margin-inline:-16px; }
+.add-sea > :not(.add-wave) { position:relative; }
+.add-wave { position:absolute; inset:0; overflow:hidden; pointer-events:none; } .add-wave::after { content:""; position:absolute; inset:92px 0 0; background:linear-gradient(var(--sea), var(--deep)); }
+.add-wave svg { position:absolute; inset-block-start:0; left:-60%; width:220%; max-width:none; height:78px; animation:add-drift 13s ease-in-out infinite alternate; } .add-wave path { fill:color-mix(in srgb, var(--e2) 55%, var(--e3)); }
+.add-wave svg:nth-child(2) { inset-block-start:12px; animation-duration:9s; animation-direction:alternate-reverse; } .add-wave svg:nth-child(2) path { fill:var(--e2); }
+.add-wave svg:nth-child(3) { inset-block-start:22px; animation-duration:16s; } .add-wave svg:nth-child(3) path { fill:var(--sea); }
+.add-sea:not(:hover) .add-wave { will-change:auto; } @keyframes add-drift { to { transform:translateX(16%); } }
+.add-notes { flex:none; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:4px; min-height:clamp(48px, 7.6vh, 64px); padding-block-end:8px; box-sizing:border-box; }
+html.phone .add-sheet .add-notes p:not(#_) { margin:0; padding:5px 13px; border:0; border-radius:16px; background:var(--rv-card); color:var(--rv-ink2); font:700 14px/1.3 var(--body); text-align:center; } .add-notes p:empty:not(#_) { display:none; }
+html.phone .add-sheet .add-notes :is(.warning, .error):not(#_) { color:var(--rv-bad); }
+.add-sea > [data-pane]:not(.add-pad) { animation:add-in .22s ease-out; } @keyframes add-in { from { transform:translateY(12px); opacity:0; } }
+/* The keys. */
+html.phone .add-sheet .add-pad:not(#_) { flex:1; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); grid-auto-rows:minmax(0, 1fr); gap:clamp(6px, 1vh, 9px); min-height:0; margin:0; direction:ltr; }
+html.phone .add-sheet .add-pad button:not(#_):not(#_) { display:grid; place-items:center; width:auto; height:auto; min-height:0; margin:0; padding:0; border:0; border-radius:24px; background:var(--rv-card); box-shadow:var(--lift); color:var(--rv-ink); font:700 28px/1 var(--display); transition:background .25s, transform .12s; }
+html.phone .add-sheet .add-pad button:not(#_):not(#_):active { background:var(--e3); transform:scale(.97); transition:none; filter:none; }
+html.phone .add-sheet .add-pad .is-bare:not(#_):not(#_) { background:none; box-shadow:none; } .add-pad .is-bare svg.rv-ic { width:27px; height:27px; } html.phone .add-sheet .add-pad [data-key="all"]:not(#_):not(#_) { font:700 18px/1 var(--body); }
+.add-foot { flex:none; display:flex; gap:9px; margin-top:11px; }
+html.phone .add-sheet .add-foot button:not(#_):not(#_) { display:flex; align-items:center; justify-content:center; height:clamp(50px, 7vh, 56px); min-height:0; margin:0; padding:0; border:0; border-radius:28px; font:800 17px/1 var(--body); }
+html.phone .add-sheet .add-foot .phone-save:not(#_):not(#_) { flex:1; width:auto; background:var(--rv-nile); color:var(--rv-on); box-shadow:none; } .add-sheet.is-empty .phone-save:not(#_) { opacity:.72; }
+html.phone .add-sheet .add-foot .add-more:not(#_):not(#_) { flex:none; width:72px; background:var(--rv-card); color:var(--rv-ink); box-shadow:var(--lift); } .add-more svg.is-dots, .add-more svg.is-keys { stroke-width:4; } .add-more[aria-expanded="true"] .is-dots, .add-more:not([aria-expanded="true"]) .is-keys { display:none; }
+.add-sheet:is([data-stage="pick"], [data-stage="split"], [data-stage="own"], [data-stage="act"], [data-stage="new"]) .add-foot:not(#_) { display:none; }
+/* Choices: the search on top, then what it finds. */
+.add-pick, .add-own, .add-act, .add-new, .add-extras, .add-tool { flex:1; min-height:0; display:flex; flex-direction:column; }
+html.phone .add-sheet .add-find:not(#_) { flex:none; display:flex; align-items:center; gap:10px; height:52px; min-height:0; margin:0 0 10px; padding:0; padding-inline:16px 4px; border:0; border-radius:26px; background:var(--rv-card); box-shadow:var(--lift); color:var(--d); } html.phone .add-sheet .add-find:focus-within:not(#_) { box-shadow:inset 0 0 0 2px var(--e); }
+html.phone .phone-body .add-sheet .add-find input:not(#_):not(#_):not(#_) { flex:1; width:auto; min-width:0; height:52px; min-height:0; margin:0; padding:0; border:0; outline:0 !important; background:none; box-shadow:none !important; color:var(--rv-ink); font:600 16.5px/1.2 var(--body) !important; } .add-find input::placeholder { color:var(--rv-muted); opacity:1; }
+html.phone .add-sheet .add-find button:not(#_) { flex:none; display:grid; place-items:center; width:44px; height:44px; min-height:0; margin:0; padding:0; border:0; background:none; color:var(--rv-muted); } .add-find button svg.rv-ic { width:18px; height:18px; stroke-width:2.2; } .add-own .add-find:not(:focus-within):has(input:placeholder-shown) button:not(#_) { display:none; }
+.add-options, .add-list, .add-big, .add-extras { overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; margin:-4px -16px 0; padding:4px 16px 12px; }
+.add-options { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); grid-auto-rows:min-content; gap:9px; } .add-list, .add-doors { display:grid; grid-auto-rows:min-content; gap:8px; align-content:start; }
+.add-options p { grid-column:1 / -1; margin:12px 0; text-align:center; color:var(--rv-ink2); }
+html.phone .add-sheet :is(.add-options, .add-list, .add-big, .add-doors) > :is(button, a):not(#_):not(#_) { display:flex; align-items:center; gap:11px; box-sizing:border-box; width:100%; min-width:0; height:auto; min-height:60px; margin:0; padding:6px 11px; border:0; border-radius:22px; background:var(--rv-card); box-shadow:var(--lift); color:var(--rv-ink); text-align:start; text-decoration:none; white-space:normal; font:700 16px/1.25 var(--body); }
+html.phone .add-sheet :is(.add-options, .add-list, .add-big, .add-doors) > :is(button, a):not(#_):not(#_):active { background:var(--e3); }
+:is(.add-options, .add-list, .add-big, .add-doors) > * > span:not(.add-face) { flex:1; min-width:0; overflow-wrap:anywhere; } .add-sheet small:not(.field-error) { display:block; font:600 13px/1.3 var(--body); color:var(--rv-muted); }
+html.phone .add-sheet .add-options > button:not(#_):not(#_) { gap:9px; padding-inline:9px; font-size:15px; } .add-options .add-face { width:34px; height:34px; }
+.add-options small:not(#_) { display:none; } .add-options > [aria-pressed="true"]:not(#_) { box-shadow:inset 0 0 0 2px var(--e); } .add-options > .is-new:not(#_) { grid-column:1 / -1; }
+.add-list b { flex:none; max-width:46%; text-align:end; font:800 17px/1.2 var(--body); letter-spacing:-.02em; color:var(--t); }
+.add-big { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); grid-auto-rows:min-content; gap:10px; }
+html.phone .add-sheet .add-big > :not(.is-rare):not(#_):not(#_) { flex-direction:column; align-items:flex-start; justify-content:space-between; min-height:clamp(92px, 14.5vh, 122px); padding:14px 15px; border-radius:26px; font-size:18px; } .add-big > :not(.is-rare) > span:not(.add-face) { flex:none; }
+.add-big > .is-rare:not(#_) { grid-column:1 / -1; }
+/* The rare options. */
+html.phone .add-sheet .add-doors > :is(button, a):not(#_):not(#_) { min-height:54px; padding-inline:16px; } .add-doors svg.rv-ic { color:var(--d); } .add-doors > button:disabled { opacity:.55; }
+html.phone .add-sheet .add-doors > .phone-log-chip b:not(#_) { font:800 16px/1.2 var(--body); color:var(--t); }
+.add-word { display:block; margin:14px 4px 8px; font:700 14px/1.3 var(--body); color:var(--t); }
+html.phone .add-sheet .add-rare:not(#_) { display:grid; gap:0; margin-top:12px; padding:4px 16px; border-radius:22px; background:var(--rv-card); }
+.add-rare > * + *:not(#_) { border-top:1px solid var(--rv-line); } html.phone .add-sheet .add-rare .field:not(#_) { padding-block:10px; border-inline:0; border-bottom:0; background:none; }
+.add-rare :is(label, summary):not(#_) { font:600 14px/1.35 var(--body); color:var(--rv-ink2); }
+/* The bill shared out. */
+.add-tool { align-items:center; justify-content:center; gap:14px; text-align:center; } .add-tool-title { margin:0; font:800 21px/1.2 var(--display); color:var(--t); }
+.add-count { display:flex; align-items:center; gap:18px; font:800 21px/1.2 var(--display); } html.phone .add-sheet .add-count button:not(#_) { width:56px; height:56px; min-height:0; margin:0; padding:0; border:0; border-radius:50%; background:var(--rv-card); box-shadow:var(--lift); color:var(--rv-ink); font:700 26px/1 var(--body); } .add-count button:disabled { opacity:.5; }
+.add-share { display:grid; gap:2px; color:var(--rv-ink2); } .add-share bdi { font:800 34px/1.15 var(--display); letter-spacing:-.03em; color:var(--t); }
+html.phone .add-sheet .add-tool .btn.primary:not(#_):not(#_) { align-self:stretch; min-height:56px; margin:0; border:0; border-radius:28px; background:var(--rv-nile); color:var(--rv-on); font:800 17px/1 var(--body); } html.phone .add-sheet .add-plain:not(#_) { min-height:44px; margin:0; padding:0 18px; border:0; background:none; box-shadow:none; color:var(--rv-ink2); font:700 16px/1.2 var(--body); }
+
+/* The microphone at the end of the amount's row (owner, 2026-12-23): its rings follow the voice, --voice is the level Android hears, 0 to 1. */
+.add-sheet [data-voice-entry] { display:contents; }
+.add-sheet [data-voice-entry] :is([data-voice-mic], .voice-wave):not(#_) { position:absolute; inset-block-start:clamp(10px, 2.2vh, 22px); inset-inline-end:0; width:48px; height:48px; min-height:0; margin:0; padding:0; border:0; border-radius:50%; display:grid; place-items:center; }
+.add-sheet [data-voice-mic]:not(#_) { background:var(--e3); color:var(--d); font-size:0; line-height:0; box-shadow:none; transition:transform .15s; } .add-sheet [data-voice-mic]:active { transform:scale(.92); }
+.add-sheet [data-voice-mic]::before { content:""; display:block; width:25px; height:25px; background:currentColor; -webkit-mask:var(--mic) center/contain no-repeat; mask:var(--mic) center/contain no-repeat; }
+.add-sheet { --mic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='8.5' y='2.5' width='7' height='12' rx='3.5'/%3E%3Cpath fill='none' stroke='black' stroke-width='2.1' stroke-linecap='round' d='M5 11.5a7 7 0 0 0 14 0M12 18.5V21.5'/%3E%3C/svg%3E"); }
+.add-sheet .voice-wave { --voice:0; pointer-events:none; grid-auto-flow:column; justify-content:center; gap:3px; z-index:1; }
+.add-sheet .voice-wave::before, .add-sheet .voice-wave::after { content:""; position:absolute; inset:0; border-radius:50%; opacity:0; background:color-mix(in srgb, var(--e) 24%, transparent); transition:transform .12s linear, opacity .2s; }
+.add-sheet .voice-wave i { width:3.5px; height:24px; border-radius:3px; background:var(--d); opacity:0; transform:scaleY(.2); transition:transform .12s linear; }
+.add-sheet [data-voice-state="listening"] .voice-wave::before { opacity:1; transform:scale(calc(1.1 + var(--voice) * .4)); } .add-sheet [data-voice-state="listening"] .voice-wave::after { opacity:.7; transform:scale(calc(1.2 + var(--voice) * .8)); }
+.add-sheet [data-voice-state="listening"] .voice-wave i { opacity:1; transform:scaleY(calc(.2 + var(--voice) * var(--tall, .5))); } .add-sheet .voice-wave i:nth-of-type(3) { --tall:.8; } .add-sheet .voice-wave i:is(:nth-of-type(2), :nth-of-type(4)) { --tall:.65; }
+.add-sheet [data-voice-state="listening"] [data-voice-mic]::before { visibility:hidden; }
+.add-sheet :is([data-voice-state="starting"], [data-voice-state="processing"]) .voice-wave::before { inset:-5px; opacity:1; background:none; border:2px solid var(--e); border-top-color:transparent; animation:voice-turn .8s linear infinite; transition:none; } @keyframes voice-turn { to { transform:rotate(1turn); } }
+.add-sheet [data-voice-entry]:not(.active-voice) :is([data-voice-status], [data-voice-choices]):not(#_), .add-sheet [data-voice-choices]:empty:not(#_) { display:none; }
+html.phone .add-sheet [data-voice-status]:not(#_) { margin:2px 0 4px; min-height:0; text-align:center; color:var(--rv-ink2); font:600 15px/1.35 var(--body); } html.phone .add-sheet [data-voice-status].is-heard:not(#_) { font:700 17px/1.4 var(--body); color:var(--rv-ink); overflow-wrap:anywhere; }
+.add-sheet [data-voice-choices]:not(#_) { display:flex; flex-wrap:wrap; justify-content:center; gap:7px; padding-block:2px 6px; } html.phone .add-sheet [data-voice-choices] button:not(#_) { min-height:44px; margin:0; padding:0 16px; border:0; border-radius:22px; background:var(--e3); color:var(--t); font:700 15px/1.2 var(--body); }
+.add-top:has(.active-voice) .add-line { display:none; } .add-sheet:not(:has([data-voice-entry]:not([hidden]))) .speech-setting:not(#_) { display:none; }
+
+/* The named fields are what the tiles stand for: seen only where the script is not there to draw the tiles. */
+.add-sheet.is-live .add-fields { display:none; } .add-sheet:not(.is-live) :is(.add-tiles, .add-more, [data-open], [data-tool], .add-notes) { display:none; } .add-sheet:not(.is-live) .add-form:not(#_):not(#_) { height:auto; } .add-sheet:not(.is-live) .add-fields { padding:16px; }
+/* The phone's keyboard is up: what is typed and what it finds keep the room. */
+html.keyboard-open .add-sheet:has([data-find]:focus) .add-top:not(#_) { height:22px; padding:0; overflow:hidden; visibility:hidden; } html.keyboard-open .add-sheet .add-notes { min-height:34px; }
+html.keyboard-open #app-popup:has(.add-sheet) [data-find]:focus { scroll-margin:0; } html.keyboard-open #app-popup:has(.add-sheet [data-find]:focus) .app-popup-close:not(#_) { display:none; }
+@media (max-width:350px) { .add-options { grid-template-columns:minmax(0, 1fr); } html.phone .add-sheet .add-tabs span:not(#_):not(#_) { padding-inline:6px; font-size:14.5px; } .add-tile .add-face { width:32px; height:32px; } html.phone .add-sheet .add-tile:not(#_):not(#_) { gap:7px; padding-inline:9px; } }
+@media (prefers-reduced-motion:reduce) { .add-sheet *, .add-sheet *::before, .add-sheet *::after { animation:none !important; transition:none !important; } }
