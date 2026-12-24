@@ -8,17 +8,18 @@ Code: r66 · App version: 3.1.0
 
 **We match what Egyptians own. We do not yet match how they do it.** Certificates, gold by the piece, funds, shares,
 property on instalments and gam'eya all have a real place, and their figures hold up. The discomfort is at the doors (a
-first investment, Arabic names, paying from the bank) and at the end (the plan does not know you invest).
+first investment, Arabic names, paying from the bank) and at the end (the plan does not know you invest). One thing is
+plainly broken: **prices for Egyptian funds did not arrive** when tried today (F8).
 
 | Stage | Fits how Egyptians invest | Comfortable | Why |
 | --- | --- | --- | --- |
 | Recording | mostly | not for a beginner | Every main kind can be recorded. Arabic search finds nothing, a first fund takes three forms, and a purchase paid from the bank is refused |
-| Analysis | yes | yes | Worth, mix, gain since you bought, what changed, honest making charge on gold, dollar view, the next interest payments |
+| Analysis | yes | yes, except funds | Fund prices do not arrive (F8). The rest is strong: worth, mix, gain since you bought, what changed, honest making charge on gold, dollar view, the next interest payments |
 | Planning | partly | no | The planner answers in risk levels, not in gold, certificates or funds; the monthly amount never reaches Plan or Safe to spend |
 
 **Pull request 958 (Add › Invest) is the right direction.** For someone who already holds investments, a dividend is 3
-taps and one figure from the Invest tab, and a fund bought by amount is the same. It does not fix the first-time path, and makes it a dead
-end (F3).
+taps and one figure from the Invest tab, and a fund bought by amount is the same. It does not fix the first-time path,
+and makes it a dead end (F3).
 
 ## Scope and method
 
@@ -28,7 +29,8 @@ would make it better? Builds on [r30](../r30-investments-beyond-stocks/report.md
 
 - **App:** demo household and an empty profile, phone at 390 px in English and Arabic, and the PC, driven through the real
   forms on 2026-12-24. Taps count from the page the form opens on. The same steps on pull request 958's build.
-- **Behind the screens:** [probe.py](evidence/probe.py) repeats every finding in seconds, on disposable profiles.
+- **Behind the screens:** [probe.py](evidence/probe.py) repeats the findings in seconds, on disposable profiles; F8's refusal needs the
+  network and has its own command.
 - **Market:** public figures from September to December 2026, listed under *Sources*.
 
 ## How Egyptians invest, and what we have for it
@@ -38,7 +40,7 @@ would make it better? Builds on [r30](../r30-investments-beyond-stocks/report.md
 | Bank certificates and deposits | 7.39 trillion EGP held by households in October [1] | Good: interest forecast, matching, maturity. Stepped and variable rates are hard to enter |
 | Gold bars, coins, jewellery | 17.8 t of bars and coins and 13.9 t of jewellery, January to September [2] | Good: by piece and karat, making charge kept apart. The shop's buy-back is not known |
 | Gold by app, from fractions of a gram | Gold funds: 383,200 clients [3]; Thndr Gold since June [4] | Works as grams at the broker, once you know to do it that way |
-| Funds, mostly money market | 505 billion EGP in 232 funds, 60% money market [3] | Partly: 57 funds are listed, and prices match by name only |
+| Funds, mostly money market | 505 billion EGP in 232 funds, 60% money market [3] | Partly: 57 funds are listed, and their prices do not arrive today (F8) |
 | Egyptian shares by phone | 550,000 new investors in 2026, 79% aged 18 to 45 [5]; Thndr has over 5.5 million users [6] | Good once a broker account exists. No Thndr import (Interactive Brokers only) |
 | Property on instalments | Offers run 4 to 12 years; no household figure found | Good: counts what was paid, instalments, rent |
 | Gam'eya | No current figure found | Good, and linked to the plan |
@@ -59,17 +61,17 @@ Severity: high = wrong money or a job that cannot be done; medium = a wrong or m
 | F3 | high, in 958 only | **A first share or fund cannot be added from Add › Invest.** With no broker account, *New investment* › *Stock or fund* returns to the same empty list, and typing COMI or AZG finds nothing. Nothing says a broker is needed | [Screens](evidence/first-investment-pr958.png), probe | Pull request 958 |
 | F4 | medium | **Arabic search finds nothing.** بلتون, ذهب and التجاري الدولي give no result, in the Arabic app too, though its own example in the name field is البنك التجاري الدولي. None of the 353 Egyptian names has Arabic letters | [Screens](evidence/arabic-search.png), probe | [Inbox](../../INBOX.md) |
 | F5 | medium | **A certificate with no withdrawal date is saved as locked until it matures.** Bought today for three years, its page says "Cashing it in today: Not before 24 Dec 2029". Egyptian banks usually allow it after six months, with a deduction [9] | probe | [Inbox](../../INBOX.md) |
-| F6 | medium | **A savings fund is filed as shares.** B-Yawmy (BYA) starts as an equity fund, Medium risk; its issuer lists it with fixed-income money funds [10]. The mix and the planner then read it wrong. B-Couponat (BCU) looks the same, not confirmed | probe | [Inbox](../../INBOX.md) |
+| F6 | medium | **A savings fund is filed as shares.** B-Yawmy (BYA) starts as an equity fund, Medium risk; Mubasher classes it as money market [10]. The mix and the planner then read it wrong. B-Couponat (BCU) looks the same, not confirmed | probe | [Inbox](../../INBOX.md) |
 | F7 | medium | **The monthly investing amount changes nothing.** After *Invest this every month* with 10,000, Safe to spend stayed 51,420 and the payday proposal stayed the same. Only the planner reads it | probe; `investment_monthly_goal` is read in `routes/investments.py` and `phone/screens/invest.py` only | [Inbox](../../INBOX.md) |
-| F8 | medium | **Fund prices depend on an exact name.** None of the 57 funds is tied to Mubasher's own number. AZ Gold Fund, among the largest gold funds, seems to be there under another name: "Azimut Gold Islamic 1 fund" | probe, *Dated follow-ups* | [IT-6G](../../6-market-data/IT-6G-mubasher-prices-for-bwa-and-azg.md) |
+| F8 | high | **Egyptian fund prices do not arrive.** The app reads every fund's price from one Mubasher list, which now answers "401 Session invalid token". The site's own pages open from the same machine, so it does not look like a block on the place asking; not tried from a home connection. None of the 57 funds is tied to its Mubasher number, so nothing else can fetch its price. AZ Gold Fund would be missed even with the list back: it is there as "Azimut Gold Islamic 1 fund" | `python -m tools.market.fund_links`, 2026-12-24; probe | [IT-6G](../../6-market-data/IT-6G-mubasher-prices-for-bwa-and-azg.md) |
 | F9 | low | **The fund list is one broker's.** 57 of 232 Egyptian funds; the banks' own funds, such as CIB Osoul, are missing. Money-market funds are filed as fixed income, so the emergency fund does not know they can be reached in days | probe, `planning/emergency_context.py` | [Inbox](../../INBOX.md) |
 
 ## Where it is uncomfortable, though nothing is wrong
 
 - **A first Thndr fund:** open a broker, add the fund to the list, then *I already own it*: three forms, 10 taps, 5
   fields. With a broker already there, 958 brings it to 3 taps and 3 fields from the Invest tab, which is excellent.
-- **A stepped certificate** (Banque Misr's pays 22%, 17.5%, then 13.25% [12]): the form takes one rate. The other years need *Change its terms*, twice.
-  The forecast is then right.
+- **A stepped certificate** (Banque Misr's pays 22%, 17.5%, then 13.25% [12]): the form takes one rate. The other years
+  need *Change its terms*, twice. The forecast is then right.
 - **Gold's making charge** sits under *More options*, though on a small bar it is the main cost
   ([screens](evidence/gold-and-planner.png)). Selling assumes 95% of value for every kind until changed in Settings; a
   sealed bar usually returns much closer to its value.
@@ -82,7 +84,8 @@ Severity: high = wrong money or a job that cannot be done; medium = a wrong or m
 
 ## What would make it better
 
-New ideas, for the owner to pick from; none is started. In the order I would build them:
+F8 comes before all of these: it is a repair, and IT-6G already holds it. The rest are new ideas for the owner to pick
+from; none is started. In the order I would build them:
 
 | # | Idea | Why it comes here | Size |
 | --- | --- | --- | --- |
@@ -103,7 +106,7 @@ New ideas, for the owner to pick from; none is started. In the order I would bui
   (`R66_ROOT=<its checkout>`): the same answers, except F3, which exists only in 958.
 - Ten investment test files pass on main (100 tests): doors, certificates, property, targets, prices, phone, silver,
   reconciliation, items.
-- Screens were a phone-sized browser, not a real phone. No tester was asked. Live prices were not fetched.
+- Screens were a phone-sized browser, not a real phone. No tester was asked. Of the live prices, only the fund list was tried.
 - Market figures were read from search results, not always the full article, so check one before quoting it in public.
 - Pull request 958 was tried for investing only; this is not a review of its code.
 
@@ -118,10 +121,13 @@ New ideas, for the owner to pick from; none is started. In the order I would bui
 7. Treasury bills for individuals: [El Folos](https://elfolos.com/treasury-bills-individuals-egypt-guide)
 8. Rates and inflation: [Daily News Egypt, 2026-12-19](https://dailynewsegypt.com/2026/12/19/cbe-explains-decision-to-keep-interest-rates-unchanged-amid-inflation-risks/)
 9. Cashing in after six months: [Banker](https://www.banker.news/164645)
-10. B-Yawmy: [Mubasher's fund page](https://english.mubasher.info/countries/EG/funds/4163799) and [Beltone's fund list](https://www.beltoneholding.com/ar/business-line/bltwn-lidart-alaswl-1)
+10. [B-Yawmy on Mubasher](https://english.mubasher.info/countries/EG/funds/4163799), read 2026-12-24. AZ Gold Fund: [its page](https://english.mubasher.info/countries/EG/funds/3968601)
 11. Gold price, 23 December 2026: Youm7, story 7666395
 12. Banque Misr's certificates: [Banks Egypt](https://banksegypt.com/banque-misr-certificates)
 
 ## Dated follow-ups
 
-- 2026-12-24: F8's name comes from search results; Mubasher's site is closed to this session's network. Not confirmed.
+- 2026-12-24, later: the owner opened Mubasher's site to this session. Confirmed on its pages: B-Yawmy is money market
+  (F6), and AZ Gold Fund is number 3968601, 22.1325 EGP, classed as Commodity. The fund list answered 401, so F8 went from
+  medium to high. Still to check: the same list from a home connection, and a fund's own history file, which the app can
+  read without the list once the fund has its number.
