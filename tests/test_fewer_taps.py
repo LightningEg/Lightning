@@ -212,6 +212,11 @@ def test_the_answer_changes_as_you_type_and_closing_asks_nothing(tmp_path, monke
             page.goto(host.origin + "/")
             page.locator('a[href="/plan/afford"]').first.click()
             field = page.locator('.rv-ask input[name="afford"]')
+            field.click()   # one outline, the box's own: never a second one around the field inside it (owner, 2026-12-24)
+            for theme in (None, "dendera-night"):
+                page.evaluate("theme => theme && (document.documentElement.dataset.theme = theme)", theme)
+                assert field.evaluate("e => { const s = getComputedStyle(e); return [s.boxShadow, s.outlineStyle, s.borderTopWidth, s.backgroundColor]; }") \
+                    == ["none", "none", "0px", "rgba(0, 0, 0, 0)"]
             field.fill("6000")
             page.locator(".rv-ask-word", has_text="Yes").wait_for()
             field.fill("140000")
