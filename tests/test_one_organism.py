@@ -41,7 +41,7 @@ def test_ctrl_k_turns_a_typed_entry_into_a_filled_in_transaction(c, setup):
     _, cats = setup
     found = entry(c, "120 uber")
     assert found["label"] == "Add 120 out · Uber" and found["popup"]
-    assert "amount=120" in found["href"] and "kind=out" in found["href"] and "counterparty=uber" in found["href"]
+    assert "amount=120" in found["href"] and "kind=out" in found["href"] and "counterparty=Uber" in found["href"]
     food = cats["EXP.PERSONAL.FOOD"]
     by_category = entry(c, f"{food.name} 45.50")
     assert f"category_id={food.id}" in by_category["href"] and "amount=45.50" in by_category["href"]
