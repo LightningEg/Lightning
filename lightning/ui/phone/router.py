@@ -133,7 +133,7 @@ def phone_router() -> APIRouter:
     for path, to in (("/overview", "/money/report"), ("/birdview/expenses/detail", "/birdview/expenses"),
                      ("/plan/forecast", "/plan"), ("/investments/holdings", "/investments")):
         async def to_phone_page(request: Request, to: str = to):
-            return RedirectResponse(to + ("?" + request.url.query if request.url.query else ""), status_code=307)
+            return RedirectResponse(f"{to}?{request.url.query}" if request.url.query else to, status_code=307)
         router.add_api_route(path, to_phone_page, methods=["GET"], include_in_schema=False)
 
     @slots.get("/transactions")

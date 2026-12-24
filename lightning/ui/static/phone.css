@@ -427,7 +427,7 @@ html[dir="rtl"].phone .chevron.chevron-back:has(> path) { transform: none; }
 .phone-form [data-share-rows] > [data-share-row] { margin-block: 10px; }
 html.phone .phone-entry .phone-form [data-share-row] input:not(#_) { min-height: 54px; }
 .phone-form [data-people-split] .btn:not(#_) { min-height: 44px; }
-.phone-save { width: 100%; min-height: 48px; margin-top: 4px; justify-content: center; }
+.phone-save { width: 100%; min-height: 48px; margin-top: 4px; justify-content: center; } a.btn.phone-save { white-space: normal; text-align: center; }
 .phone-rows.is-list { margin: 0; }
 .phone-rows.is-list > .phone-row:first-child { border-top: 0; }
 .phone .phone-page-actions > .btn { width: auto; align-self: flex-start; min-height: 40px; padding: 0 18px; }
@@ -684,7 +684,6 @@ html.phone .date-popup-head button:not(#_) { width: 44px; height: 44px; }
 html.phone .date-popup .date-popup-cell:not(#_) { height: 44px; min-height: 44px; }
 html.phone .date-popup-head .date-popup-title:not(#_) { width: auto; }
 html.phone .iso-date-control:not(#_) { grid-template-columns: minmax(0, 1fr) 48px; }
-
 
 .locked-row b { font-weight:400; opacity:.75; }
 .plan-status-late { background:var(--rose-soft); color:var(--rose-strong, var(--rose)); display:inline-flex; padding:0 8px; border-radius:999px; font-size:12px; font-weight:700; }
@@ -1132,30 +1131,14 @@ button.is-busy::after { content: ""; display: inline-block; width: 14px; height:
 .phone-budget-cat .phone-bar-track i { background: var(--tone-spend); }  /* BV-12AP: spent is pink on both surfaces (A03) */
 .phone-budget-cat.is-over .phone-bar-track i { background: var(--rose); }
 .phone-done { color: var(--c-muted, var(--muted)); }
-.phone-month-bar { display: flex; height: 12px; margin: 12px 0 0; border-radius: 99px; overflow: hidden; background: var(--c-track); }
-.phone-month-bar i { display: block; height: 100%; }
-.phone-month-bar .is-spent { background: var(--tone-spend); }
-.phone-month-bar .is-left { background: var(--meadow); }
-.phone-month-bar .is-over { background: var(--rose); }
-.phone-donut { margin: 0; }
-.phone-donut-ring { position: relative; width: 168px; height: 168px; margin: 8px auto 12px; }
-.phone-donut-ring svg { width: 100%; height: 100%; }
-.phone-donut-track { fill: none; stroke: var(--c-track); stroke-width: 6; }
-.phone-donut-seg { fill: none; stroke-width: 6; }
-.phone-donut-hole { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
-.phone-donut-hole b { font-size: 17px; font-variant-numeric: tabular-nums; }
-.phone-donut-hole small { font-size: 12px; color: var(--c-muted, var(--muted)); }
-.phone-donut-seg.is-rank-0, .phone-key.is-rank-0 { stroke: var(--rose); background: var(--rose); }
-.phone-donut-seg.is-rank-1, .phone-key.is-rank-1 { stroke: var(--tone-spend); background: var(--tone-spend); }
-.phone-donut-seg.is-rank-2, .phone-key.is-rank-2 { stroke: var(--phone-rose-rank-2); background: var(--phone-rose-rank-2); }
-.phone-donut-seg.is-rank-3, .phone-key.is-rank-3 { stroke: var(--phone-rose-rank-3); background: var(--phone-rose-rank-3); }
-.phone-donut-seg.is-rank-4, .phone-key.is-rank-4 { stroke: var(--muted); background: var(--muted); }
+
+.phone-key.is-rank-0 { background: var(--rose); }
+.phone-key.is-rank-1 { background: var(--tone-spend); }
+.phone-key.is-rank-2 { background: var(--phone-rose-rank-2); }
+.phone-key.is-rank-3 { background: var(--phone-rose-rank-3); }
+.phone-key.is-rank-4 { background: var(--muted); }
 .phone-key { display: inline-block; width: 10px; height: 10px; margin-inline-end: 8px; border-radius: 3px; }
-.phone-donut-row small { color: var(--c-muted, var(--muted)); }
-@media (prefers-reduced-motion: no-preference) { .phone-donut-seg { animation: phone-donut-in 400ms ease-out; } }
-@keyframes phone-donut-in { from { opacity: 0; } to { opacity: 1; } }
-/* Home keeps its first screen to one and a fifth (test_phone_home): the bar is a thin line right under the row. */
-.phone-month-bar.is-compact { height: 5px; margin: 0; }
+
 /* IV-11D1, C06.1 / A08.4: Home's payday meter under Safe to spend. Fill: everyday money gone; tick: the pace today. */
 .phone-pay-meter { position: relative; display: block; height: 8px; margin: 4px 0 0; border-radius: 99px; background: var(--c-track); }
 .phone-hero.has-seam:has(.phone-pay-meter)::after { display: none; }  /* on Home the meter takes the seam's place (owner, 2026-11-09) */
@@ -1443,11 +1426,7 @@ html.phone .phone-content .phone-welcome-day { margin: 4px 0 0; font-size: 13px;
 .phone-hero-rows { margin: 10px 0 0; }
 .phone-acct { display: flex; align-items: center; gap: 12px; min-height: 58px; color: var(--c-ink); text-decoration: none; border-top: 1px solid rgba(13, 34, 51, .08); }
 .phone-acct:first-child { border-top: 0; }
-/* An account that holds money for others: the row is still one link, and its "?" sits above it (owner, 2026-12-22). */
-.phone-acct.has-tip { position: relative; }
-.phone-acct.has-tip a { color: inherit; text-decoration: none; }
-.phone-acct.has-tip a::after { content: ""; position: absolute; inset: 0; }
-html.phone .phone-acct.has-tip .info-tip { position: relative; z-index: 1; }
+
 .phone-acct-tile { position: relative; flex: none; }
 .phone-acct-tile .inst-tile { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 12px; overflow: hidden;
   background: var(--v2-card); border: 1px solid var(--v2-edge); box-sizing: border-box; font: 800 12px/1 var(--display, inherit); }
@@ -2164,7 +2143,6 @@ html.phone .quick-add .phone-form .phone-save-bar .phone-save:not(#_):not(#_) { 
 .quick-add .phone-amount-box input.long-amount:not(#_):not(#_) { font-size: clamp(19px, 6vw, 26px) !important; }
 .quick-add .phone-form:has([data-add-tool]:not([hidden])) [data-voice-entry] { display: none; }
 .quick-add .add-payee .counterparty-picker input { min-width: 0; }
-
 
 /* Review screens share the list card surface, including older forms without a header. */
 html.phone .phone-content > .phone-section > h2:first-child,

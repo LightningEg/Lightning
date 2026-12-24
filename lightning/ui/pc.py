@@ -74,7 +74,7 @@ def pc_router() -> APIRouter:
     # The shared pages link to these; the PC answers with its own page for the same thing.
     def goes(path: str, to: str) -> None:
         async def go(request: Request):
-            return redirect(to + ("&" if "?" in to else "?") + urlencode(request.query_params.multi_items())
+            return redirect(f"{to}{'&' if '?' in to else '?'}" + urlencode(request.query_params.multi_items())
                             if request.query_params else to)
         router.add_api_route(path, go, methods=["GET"], include_in_schema=False)
 

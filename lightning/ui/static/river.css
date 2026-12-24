@@ -88,8 +88,8 @@
 :root:is([data-theme="papyrus"], [data-theme="cotton"], [data-theme="royal-obsidian-gold"]) :is(.rv-sky-plan, .rv-sky-inv) { --k:var(--theme-held); }
 :root:is([data-theme="papyrus"], [data-theme="cotton"], [data-theme="royal-obsidian-gold"]) :is(.rv-sky-home, .rv-sky-rec) { --k:var(--accent); }
 :root:is([data-theme="papyrus"], [data-theme="cotton"], [data-theme="royal-obsidian-gold"]) .rv-inner .phone-section.is-green { --k:var(--theme-positive); }
-/* Obsidian's surface is almost the ground's black: a pill on the sky needs its own step up to be seen as a button. */
-:root[data-theme="royal-obsidian-gold"] { --rv-glass:color-mix(in srgb, var(--text) 15%, var(--surface)); }
+/* The dark plain-sky themes: their surface is almost the ground: a pill on the sky needs its own step up to be seen as a button. */
+:root:is([data-theme="papyrus"], [data-theme="royal-obsidian-gold"]) { --rv-glass:color-mix(in srgb, var(--text) 15%, var(--surface)); }
 :root:is([data-theme="papyrus"], [data-theme="royal-obsidian-gold"]) { --rv-t1a:color-mix(in srgb, var(--theme-expense) 56%, #1C0810); --rv-t1b:color-mix(in srgb, var(--theme-expense) 44%, #1C0810); }
 
 /* 2. The answer: a page's head. */
@@ -373,5 +373,7 @@ html.phone .phone-body .phone-txn-rows:not(#_) { margin-top:4px; padding:0; bord
 html.phone .phone-body .planner-mode-seg:not(#_) { flex-wrap:wrap; height:auto; } html.phone .phone-body .planner-mode-seg label:not(#_) { flex:1 1 auto; min-width:0; }
 /* What an older part brings into a sheet lies flat on it. */
 html.phone .rv-page .rv-s :is(.card, .phone-card, .phone-section):not(#_):not(#_):not(#_) { margin:0; padding:0; border:0; border-radius:0; background:none; box-shadow:none; }
+/* A paid theme paints every card (!important); inside a sheet the sheet is the card, on the phone and the PC. */
+html[data-theme] :is(.rv-s, .rv-inner .phone-section) :is(.card, .phone-card, .overview-panel, .interaction-panel):not(.phone-sheet-panel, .phone-sheet-panel *):not(#_):not(#_):not(#_):not(#_) { background:none !important; box-shadow:none !important; }
 html.phone .rv-page .rv-s .phone-section::before, html.phone .rv-page .rv-s .phone-section::after { content:none; }
 html.phone .rv-page .rv-s .budget-change:not(#_) { flex-wrap:wrap; padding:12px 0; border:0; border-top:1px solid var(--rv-line); border-radius:0; background:none; }

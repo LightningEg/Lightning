@@ -146,7 +146,7 @@ _PLAIN = (
     ("Emergency fund", "صندوق الطوارئ",
      "Money set aside to cover months of your spending if income stops. It is a reserve, so it is not part of free cash.",
      "فلوس محجوزة تغطي شهور من مصروفاتك لو الدخل وقف. ده احتياطي، فمش جزء من النقدية المتاحة.",
-     "Reserves", "المبالغ المحجوزة"),
+     "Plan, Reserves", "الخطة، المبالغ المحجوزة"),
     ("Plan", "الخطة",
      "What you intend: budgets, bills, loans and goals. A plan moves no money; only a recorded transaction does.",
      "اللي ناوي عليه: الميزانيات والفواتير والقروض والأهداف. الخطة ما بتحركش فلوس، المعاملة المسجلة بس هي اللي بتحرك.",
