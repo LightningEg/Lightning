@@ -3,9 +3,9 @@ first day. Keys are the exact English strings; `i18n.py` merges this map into `A
 (short, calm, concrete); the same words as the rest of the app (كلمة المرور, المتاح للصرف, صافي ثروتك)."""
 
 ONBOARDING = {
-    'See how Lightning works': 'شوف لايتننج بيشتغل إزاي',
-    'Already have a profile?': 'عندك ملف بالفعل؟',
-    'How Lightning works': 'لايتننج بيشتغل إزاي',
+    'See how Lightning works': "شوف لايتنينج بيشتغل إزاي",
+    'Already have a profile?': "عندك بروفايل بالفعل؟",
+    'How Lightning works': "لايتنينج بيشتغل إزاي",
     'Example': 'مثال',
     'How do I record my money?': 'أسجّل فلوسي إزاي؟',
     'Groceries': 'البقالة',
@@ -52,7 +52,7 @@ ONBOARDING = {
     'Your salary arrives in cash, so it needs this wallet.': 'مرتبك بينزل كاش، فمحتاج المحفظة دي.',
     'Bank messages log themselves': 'رسايل البنك تتسجّل لوحدها',
     'On this device, paste a bank message from Add › From SMS instead.':
-        'على الجهاز ده، الصق رسالة البنك من أضف › من رسائل البنك.',
+        "على الجهاز ده، الصق رسالة البنك من أضف › من رسايل البنك.",
     'Unlock with your fingerprint': 'افتح ببصمتك',
     'Finish setup': 'خلّص التجهيز',
     'Your regular bills': 'فواتيرك الثابتة',
@@ -68,26 +68,26 @@ ONBOARDING = {
     'No email, no phone number, no tracking. We don’t know who you are.':
         'لا إيميل ولا رقم موبايل ولا تتبّع. إحنا مش عارفين إنت مين.',
     'Encrypted on your device. Only your password opens it. Even we can’t.':
-        'متشفّر على جهازك. كلمة مرورك بس بتفتحه. حتى إحنا منقدرش.',
+        "متشفّر على جهازك. كلمة السر بتاعتك بس بتفتحه. حتى إحنا منقدرش.",
     'Public code': 'الكود متاح للكل',
     'Anyone can read how Lightning works, and check that this is true.':
-        'أي حد يقدر يقرا لايتننج بيشتغل إزاي، ويتأكد إن الكلام ده صح.',
+        "أي حد يقدر يقرا لايتنينج بيشتغل إزاي، ويتأكد إن الكلام ده صح.",
     'No account, no tracking.': 'لا حساب ولا تتبّع.',
     'Lightning has no sign-up and no analytics. Your name stays on this device.':
-        'لايتننج مفيهوش تسجيل ولا تحليلات استخدام. اسمك بيفضل على الجهاز ده.',
+        "لايتنينج مفيهوش تسجيل ولا تحليلات استخدام. اسمك بيفضل على الجهاز ده.",
     'One locked file, on your device.': 'ملف واحد مقفول، على جهازك.',
     'It is encrypted, and opens only with your password. We hold no copy.':
-        'متشفّر، ومبيفتحش غير بكلمة مرورك. ومعندناش نسخة منه.',
+        "متشفّر، ومبيفتحش غير بكلمة السر بتاعتك. ومعندناش نسخة منه.",
     'It can’t touch your money.': 'ميقدرش يلمس فلوسك.',
     'It never asks for a bank password, card number or PIN.': 'عمره ما يطلب كلمة سر البنك ولا رقم الكارت ولا الرقم السري.',
     'What goes out:': 'اللي بيطلع بره:',
     'updating prices sends the names of what you hold, never amounts. Buying a theme keeps an order number. Devices you pair talk end-to-end encrypted.':
-        'تحديث الأسعار بيبعت أسامي اللي عندك، مش المبالغ. شراء شكل بيحتفظ برقم الطلب. والأجهزة اللي بتربطها بتكلّم بعض بتشفير كامل من الطرف للطرف.',
+        "تحديث الأسعار بيبعت أسامي اللي عندك، مش المبالغ. لو اشتريت شكل، بيتحفظ رقم الطلب بس. والأجهزة اللي بتربطها بتكلّم بعض بتشفير كامل من الطرف للطرف.",
     'Check it yourself:': 'اتأكد بنفسك:',
     'Email': 'الإيميل',
     'Phone number': 'رقم الموبايل',
     'Location': 'المكان',
-    'Your bank texts. Lightning writes it down.': 'البنك بيبعت رسالة. لايتننج بيسجّلها.',
+    'Your bank texts. Lightning writes it down.': "البنك بيبعت رسالة. لايتنينج بيسجّلها.",
     'Your phone logs bank texts. Here, drop in a statement.': 'موبايلك بيسجّل رسايل البنك. وهنا، حط كشف الحساب.',
     'Every payment finds its place.': 'كل دفعة بتروح مكانها.',
     'You have': 'معاك',
@@ -122,11 +122,11 @@ ONBOARDING = {
     'On. Card payments save themselves.': 'شغّالة. دفعات الكارت بتتحفظ لوحدها.',
     'Fingerprint': 'البصمة',
     'Open with a touch': 'افتح بلمسة',
-    'On. Your password still works.': 'شغّالة. وكلمة مرورك لسه بتفتح.',
-    'Type your password once to turn it on.': 'اكتب كلمة المرور مرة واحدة علشان تشغّلها.',
+    'On. Your password still works.': "شغّالة. وكلمة السر بتاعتك لسه بتفتح.",
+    'Type your password once to turn it on.': "اكتب كلمة السر مرة واحدة عشان تشغّلها.",
     'Ready, {name}.': 'جاهزين يا {name}.',
     'Let’s see what is safe to spend.': 'يلا نشوف المتاح للصرف.',
-    'Open Lightning': 'افتح لايتننج',
+    'Open Lightning': "افتح لايتنينج",
     'What was the name of your first school?': 'اسم أول مدرسة ليك إيه؟',
     'In which city did your parents meet?': 'أهلك اتقابلوا في أنهي مدينة؟',
     'What was the name of your first pet?': 'اسم أول حيوان أليف عندك إيه؟',

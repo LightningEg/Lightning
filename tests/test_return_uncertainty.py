@@ -44,10 +44,10 @@ def test_ambiguity_is_explained_on_portfolio_and_holding(c, ambiguous_holding, p
     client.post("/settings/locale", data={"locale": locale}, follow_redirects=False)
     headers = {"user-agent": "Mozilla/5.0 (iPhone)"} if phone else {}
     expected = ("More than one annualized return fits these cash flows." if locale == "en"
-                else "فيه أكتر من عائد سنوي ينطبق على التدفقات النقدية دي.")
+                else "الحركات دي ممكن يطلع لها أكتر من عائد سنوي، فمش هنعرض رقم.")
     if c.investments.portfolio("2025-12-31", broker.id).display_return.status == "unavailable":
         expected = ("These cash flows have no annualized return." if locale == "en"
-                    else "التدفقات النقدية دي ملهاش عائد سنوي قابل للحساب.")
+                    else "حركات الفلوس دي ملهاش عائد سنوي قابل للحساب.")
     for url in ("/investments?period=custom&date_from=2024-01-01&date_to=2025-12-31",
                 f"/investments/holding/{stock.id}?account={broker.id}&date=2025-12-31"):
         response = client.get(url, headers=headers)

@@ -466,7 +466,7 @@ public final class MainActivity extends Activity {
         line.setTextSize(16);
         line.setGravity(android.view.Gravity.CENTER);
         line.setText(arabic
-                ? "لايتنينج محتاج «Android System WebView» علشان يفتح، وهو بيتحدّث أو مقفول دلوقتي. حدّثه أو شغّله من Google Play، وبعدين افتح لايتنينج تاني."
+                ? "لايتنينج محتاج «Android System WebView» عشان يفتح، وهو بيتحدّث أو مقفول دلوقتي. حدّثه أو شغّله من Google Play، وبعدين افتح لايتنينج تاني."
                 : "Lightning needs Android System WebView to open, and it is updating or turned off right now. Update or turn it on in Google Play, then open Lightning again.");
         frame.removeAllViews();
         frame.addView(line, new FrameLayout.LayoutParams(

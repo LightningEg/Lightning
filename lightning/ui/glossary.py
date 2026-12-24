@@ -27,23 +27,23 @@ def _name(key: str) -> str:
 
 # (figure key or None, English name, Arabic name, meaning, Arabic meaning, where, Arabic where)
 _ROWS = (
-    ("free_cash", None, "النقدية المتاحة",
+    ("free_cash", None, "الكاش المتاح",
      "Cash available after reserves and bills due, including the share of investments you count as cash. You need to redeem that share to spend it.",
-     "الفلوس المتاحة بعد الاحتياطي والفواتير المستحقة، ومعاها الجزء اللي بتحسبه نقدية من استثماراتك. عشان تصرف الجزء ده لازم تسيّله الأول.",
+     "الفلوس المتاحة بعد الاحتياطي والفواتير المستحقة، ومعاها الجزء اللي بتحسبه كاش من استثماراتك. عشان تصرف الجزء ده لازم تبيعه الأول.",
      "Month report, Plan", "تقرير الشهر، الخطة"),
     ("safe_to_spend", None, "المتاح للصرف النهارده",
      "Free cash after everything already promised until your next pay: bills, what is left of your budget, goals and "
      "your emergency fund top-up. Income that has not arrived yet is not counted, the salary included. It is an "
      "estimate. If it is below zero, more is promised than you have free.",
-     "النقدية المتاحة بعد كل اللي وعدت بيه لحد المرتب الجاي: الفواتير وباقي الميزانية والأهداف وتكملة صندوق الطوارئ. "
-     "الدخل اللي لسه ما وصلش مش محسوب، ولا المرتب. تقدير مش رقم نهائي. لو أقل من صفر يبقى الملتزم بيه أكتر من المتاح.",
+     "الكاش المتاح بعد كل اللي عليك لحد المرتب الجاي: الفواتير وباقي الميزانية والأهداف وتكملة صندوق الطوارئ. "
+     "الدخل اللي لسه ما وصلش مش محسوب، ولا المرتب. تقدير مش رقم نهائي. لو أقل من صفر يبقى اللي عليك أكتر من المتاح.",
      "Month report, Plan, Home", "تقرير الشهر، الخطة، الرئيسية"),
     ("expected_by_payday", None, "المتوقع لحد القبض",
      "What Safe to spend today becomes once the income expected before your next payday arrives. It shows the payday "
      "date, how payday was chosen (salary, highest recurring income or estimated) and each expected income with its "
      "amount and date. It was called Safe to spend before 2026-11-18.",
      "اللي المتاح للصرف النهارده هيبقى عليه لما الدخل المتوقع قبل يوم القبض الجاي يوصل. بيعرض تاريخ القبض واتحدد "
-     "إزاي (المرتب أو أعلى دخل متكرر أو تقدير) وكل دخل متوقع بمبلغه وتاريخه. كان اسمه المتاح للصرف قبل 2026-11-18.",
+     "إزاي (المرتب أو أعلى دخل متكرر أو تقدير) وكل دخل متوقع بمبلغه وتاريخه.",
      "Plan, Home", "الخطة، الرئيسية"),
     ("left_in_plan", None, "المتبقي في الخطة",
      "What is left of this month's plan: planned spending minus what you have spent. Refunds reduce what you spent.",
@@ -71,11 +71,11 @@ _ROWS = (
      "What was left of the money that came in after the money that went out.",
      "اللي فضل من الداخل بعد الخارج.",
      "Month report, Spending", "تقرير الشهر، الإنفاق"),
-    ("what_you_own", None, "ما تملكه",
+    ("what_you_own", None, "اللي تملكه",
      "The value of everything in your accounts that is yours: cash, investments and other things you own.",
-     "قيمة كل اللي في حساباتك وهو بتاعك: النقدية والاستثمارات وأي حاجة تانية بتملكها.",
+     "قيمة كل اللي في حساباتك وهو بتاعك: الكاش والاستثمارات وأي حاجة تانية بتملكها.",
      "Month report", "تقرير الشهر"),
-    ("what_you_owe", None, "ما عليك",
+    ("what_you_owe", None, "اللي عليك",
      "Payments you are certain to make: bills already due, loans still to pay and what you owe a gam'eya.",
      "المدفوعات اللي أكيد هتدفعها: الفواتير المستحقة والقروض المتبقية وباقي الجمعية.",
      "Month report, Plan", "تقرير الشهر، الخطة"),
@@ -88,12 +88,12 @@ _ROWS = (
     ("kept_apart", None, "محجوز على جنب",
      "Cash you own that is not ready to spend: cash in a brokerage, in another currency, or in an account you set apart. "
      "It stays in what you own.",
-     "نقدية بتملكها بس مش جاهزة للصرف: في شركة سمسرة أو بعملة تانية أو في حساب حجزته. بتفضل جزء من ما تملكه.",
+     "كاش بتملكه بس مش جاهز للصرف: عند السمسار أو بعملة تانية أو في حساب حجزته. بيفضل جزء من اللي تملكه.",
      "Month report", "تقرير الشهر"),
     ("reserves", None, "الاحتياطي",
      "Cash you set aside for emergencies and for goals with a date. It stays in your accounts and in what you own, "
      "but it is not free to spend.",
-     "نقدية حاطها على جنب للطوارئ وللأهداف اللي ليها ميعاد. بتفضل في حساباتك وفي ما تملكه، بس مش متاحة للصرف.",
+     "كاش حاطه على جنب للطوارئ وللأهداف اللي ليها ميعاد. بيفضل في حساباتك وفي اللي تملكه، بس مش متاح للصرف.",
      "Plan, Reserves", "الخطة، المبالغ المحجوزة"),
     ("payments_before_next_income", None, "مستحق قبل المرتب",
      "Everything to pay before your next income: bills, subscriptions, loan payments and gam'eya instalments, late ones included.",
@@ -106,19 +106,19 @@ _ROWS = (
     ("holdings_after_sale", None, "قيمة الاستثمارات بعد البيع (تقديري)",
      "What all your holdings could fetch using their sale factors. A locked certificate contributes zero until "
      "its early withdrawal date.",
-     "كل استثماراتك ممكن تجيب كام بعد تطبيق معاملات البيع. الشهادة المربوطة بتتحسب بصفر لحد أول يوم تقدر تفكّها فيه.",
+     "كل استثماراتك ممكن تجيب كام بعد تطبيق نسب البيع. الشهادة المربوطة بتتحسب بصفر لحد أول يوم تقدر تفكّها فيه.",
      "Investments", "الاستثمارات"),
     ("holdings_after_sale_beyond_cash", None, "قيمة الاستثمارات الباقية بعد البيع (تقديري)",
      "What you could get by selling the portion of each holding outside free cash, after its sale factor.",
-     "اللي ممكن تجيبه لو بعت الجزء من كل استثمار اللي برّه النقدية المتاحة، بعد تطبيق معامل البيع.",
+     "اللي ممكن تجيبه لو بعت الجزء من كل استثمار اللي بره الكاش المتاح، بعد تطبيق نسبة البيع.",
      "Month report", "تقرير الشهر"),
     ("if_you_sold_today", None, "لو بعت النهارده",
      "Start with free cash and add cash kept apart. For each investment, apply its sale factor only to the portion "
      "outside free cash. The portion already counted as cash is included at full value.",
-     "ابدأ بالنقدية المتاحة وزوّد عليها النقدية اللي حاططها على جنب. لكل استثمار، طبّق معامل البيع على الجزء اللي "
-     "برّه النقدية المتاحة بس. الجزء اللي حسبته نقدية داخل بقيمته كاملة.",
+     "ابدأ بالكاش المتاح وزوّد عليه الكاش اللي حاطه على جنب. لكل استثمار، طبّق نسبة البيع على الجزء اللي "
+     "بره الكاش المتاح بس. الجزء اللي حسبته كاش داخل بقيمته كاملة.",
      "Month report", "تقرير الشهر"),
-    ("held_for_others", None, "فلوس لغيرك",
+    ("held_for_others", None, "أمانة لغيرك",
      "Money and units in your accounts that belong to other people. They are never counted as yours.",
      "فلوس ووحدات في حساباتك بتاعة ناس تانية. عمرها ما بتتحسب بتاعتك.",
      "Accounts", "الحسابات"),
@@ -137,15 +137,15 @@ _PLAIN = (
     ("To do", "المطلوب منك",
      "The one list of things that want you: a late bill, salary that has not come, rows to sort, a forecast that runs "
      "short. Each row says what to do.",
-     "القايمة الواحدة للحاجات اللي مستنياك: فاتورة متأخرة أو مرتب ما جاش أو صفوف محتاجة ترتيب أو توقع إن النقدية هتنقص.",
+     "القايمة الواحدة للحاجات اللي مستنياك: فاتورة متأخرة أو مرتب ما جاش أو صفوف محتاجة ترتيب أو توقع إن الكاش مش هيكفي.",
      "Month report", "تقرير الشهر"),
     ("Payday", "يوم المرتب",
      "The day your salary usually arrives. Lightning plans from it: what is safe to spend runs until the next one.",
-     "اليوم اللي مرتبك بيجي فيه عادةً. Lightning بيخطط منه: الآمن للصرف بيمتد لحد اللي بعده.",
+     "اليوم اللي مرتبك بيجي فيه عادةً. لايتنينج بيخطط منه: المتاح للصرف بيمتد لحد اللي بعده.",
      "Plan", "الخطة"),
     ("Emergency fund", "صندوق الطوارئ",
      "Money set aside to cover months of your spending if income stops. It is a reserve, so it is not part of free cash.",
-     "فلوس محجوزة تغطي شهور من مصروفاتك لو الدخل وقف. ده احتياطي، فمش جزء من النقدية المتاحة.",
+     "فلوس محجوزة تغطي شهور من مصروفاتك لو الدخل وقف. ده احتياطي، فمش جزء من الكاش المتاح.",
      "Plan, Reserves", "الخطة، المبالغ المحجوزة"),
     ("Plan", "الخطة",
      "What you intend: budgets, bills, loans and goals. A plan moves no money; only a recorded transaction does.",
