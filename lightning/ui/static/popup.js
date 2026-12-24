@@ -211,7 +211,7 @@ function initPopup() {
     // A counterparty with a learned category (its own, a rule's, or the one it is usually filed under; each
     // datalist option carries it as data-category) fills an empty Category. A choice you made stays.
     const counterparty = form.querySelector('[name="counterparty"]');
-    const known = form.querySelector("datalist");
+    const known = form.querySelector("#popup-counterparties") || form.querySelector("datalist");  // the split has a list of its own
     let filled = "";
     // IV-11AP: a press on Save (or Enter) also ends typing the payee. What is on screen is what is saved then: the sheet
     // must not reopen for another account under the finger and swallow the press.
@@ -245,7 +245,9 @@ function initPopup() {
     const replacing = dialog.open;
     const priorOpener = opener;
     if (dialog.open && unsaved() && !(await askDiscard())) return;
-    if (dialog.open) close(false, true, true);
+    // The phone's Add changes tab or account in place: its sheet stays until the next one is here, so nothing blinks.
+    const inPlace = replacing && document.documentElement.classList.contains("add-swap");
+    if (dialog.open && !inPlace) close(false, true, true);
     opener = replacing ? priorOpener : (trigger || document.activeElement);
     if (!replacing) {
       baseUrl = location.href;
@@ -255,6 +257,7 @@ function initPopup() {
     if (!destination.searchParams.has("return_to")) destination.searchParams.set("return_to", baseUrl);
     const response = await fetch(destination.href, { headers: { "X-Lightning-Popup": "1" } });
     const doc = new DOMParser().parseFromString(await response.text(), "text/html");
+    if (dialog.open && inPlace) close(false, true, true);
     show(extract(doc), doc.title);
     content.querySelectorAll("form:not([action])").forEach((form) => { form.action = destination.href; });
     if (push) {

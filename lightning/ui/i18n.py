@@ -209,8 +209,8 @@ ARABIC_UI = {
     'Over by {amt} · limit {limit}': 'زيادة {amt} · الحد {limit}',
     '{left} left of {limit}': 'فاضل {left} من {limit}',
     'Split across {names}; the full amount and its split are kept.': 'متقسّمة على {names}؛ المبلغ كله وتقسيمه محفوظين.',
-    'Which account ends with {digits}? Choose it above; Lightning remembers it.': 'أنهي حساب آخره {digits}؟ اختاره فوق وLightning هيفتكره.',
-    'Where is your salary paid? Choose the account above; Lightning remembers it.': 'مرتبك بينزل على أنهي حساب؟ اختاره فوق وLightning هيفتكره.',
+    'Which account ends with {digits}? Choose it; Lightning remembers it.': 'أنهي حساب آخره {digits}؟ اختاره وLightning هيفتكره.',
+    'Where is your salary paid? Choose the account; Lightning remembers it.': 'مرتبك بينزل على أنهي حساب؟ اختاره وLightning هيفتكره.',
     '{name} is now the category of 1 row.': '{name} بقت فئة الصف ده.',
     'Find your phone or PC': 'دور على موبايلك أو الكمبيوتر',
     'Open pairing on the device with your profile.': 'افتح الاقتران على الجهاز اللي عليه ملفك.',
@@ -4669,6 +4669,7 @@ ARABIC_UI.update(_PHONE_READING)
 from lightning.ui.i18n_onboarding import ONBOARDING as _ONBOARDING  # noqa: E402
 
 ARABIC_UI.update(_ONBOARDING)
+from lightning.ui.i18n_add import ADD_AR as _ADD_AR  # noqa: E402
 from lightning.ui.i18n_errors import ERRORS_AR as _ERRORS_AR  # noqa: E402
 from lightning.ui.i18n_plain import PLAIN_AR as _PLAIN_AR  # noqa: E402
 from lightning.ui.i18n_river import RIVER_AR as _RIVER_AR  # noqa: E402
@@ -4677,10 +4678,10 @@ ARABIC_UI.update(_ERRORS_AR)
 _ORIGINAL = frozenset(ARABIC_UI)
 for _key, _value in SYSTEM_TEXT.items():
     ARABIC_UI.setdefault(_key, _value)
-for _key, _value in (_PLAIN_AR | _RIVER_AR).items():
+for _key, _value in (_PLAIN_AR | _RIVER_AR | _ADD_AR).items():
     ARABIC_UI.setdefault(_key, _value)
 # The page script (`lightningT`) only needs what the browser looks up; server-side sentences stay out of it.
-BROWSER_UI = {k: v for k, v in ARABIC_UI.items() if k in _ORIGINAL or (k not in SERVER_ONLY and k not in _PLAIN_AR and k not in _RIVER_AR)}
+BROWSER_UI = {k: v for k, v in ARABIC_UI.items() if k in _ORIGINAL or (k not in SERVER_ONLY and k not in _PLAIN_AR and k not in _RIVER_AR and k not in _ADD_AR)}
 
 _DATE_WORDS = {**MONTHS, **FULL_MONTHS}
 _MONTH_YEAR = re.compile(r"(" + "|".join(sorted(_DATE_WORDS, key=len, reverse=True)) + r")( \d{4})?")

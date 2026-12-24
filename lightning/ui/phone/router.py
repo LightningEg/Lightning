@@ -331,9 +331,12 @@ def phone_router() -> APIRouter:
         from fastapi.responses import JSONResponse
         from lightning.core.errors import LightningError
         from lightning.transactions.capture_preview import preview
+        from lightning.ui.i18n import translate
         fields = await request.form()
         try:
             hints = preview(container(request), fields)
+            if "name" in hints:
+                hints["name"] = translate(hints["name"], container(request).settings.get("locale"))
         except (LightningError, ValueError, TypeError, KeyError, OverflowError):
             hints = {}
         return JSONResponse(hints, headers={"Cache-Control": "no-store"})
@@ -344,10 +347,67 @@ def phone_router() -> APIRouter:
         from lightning.core.dates import today
         from lightning.planning import bill_state
         c = container(request)
-        back = request.query_params.get("return_to", "")
-        back = back if back.startswith("/") and not back.startswith("//") else "/home"
+        back = inside(request.query_params.get("return_to"))
         rows = bill_state.open_bills(c.planning, today(), bill_state.SOON_DAYS)
         return render_phone(request, "phone/add_bills.html", rows=rows, back=back)
+
+    @router.post("/add/category")
+    async def add_category(request: Request):
+        """A category typed in Add's search that is not there yet: made under Personal, chosen at once."""
+        from fastapi.responses import JSONResponse
+        from lightning.core.errors import LightningError
+        from lightning.ui.web import settled_save
+        c, form = container(request), await request.form()
+        try:
+            with settled_save(request, c):
+                category = c.categories.create(c.categories.get_by_code("EXP.PERSONAL").id, str(form.get("name", "")))
+                if form.get("kind") == "in":
+                    c.categories.set_direction(category.id, "IN")
+                category = c.categories.get(category.id)
+        except LightningError as exc:
+            return JSONResponse({"error": exc.message}, status_code=400)
+        return JSONResponse({"id": category.id, "name": category.name, "movement": category.movement.value})
+
+    def invest_page(request: Request, values: dict, back: str, status: int = 200, error=None):
+        from lightning.ui.phone.screens import add_invest
+        return render_phone(request, "phone/investments/add_entry.html", status, values=values, return_to=back,
+                            error=error.message if error else "", error_field=(error.field or "") if error else "",
+                            hide_global_error=True, **add_invest.context(container(request), values))
+
+    @router.get("/add/invest")
+    async def add_invest_tab(request: Request):
+        """Add's fourth tab (owner, 2026-12-24): what you own, what happened to it, then the amount."""
+        from lightning.core.dates import fmt_date, today
+        from lightning.ui.phone.screens.add_invest import FIELDS
+        asked = {key: request.query_params.get(key, "") for key in FIELDS}
+        return invest_page(request, asked | {"date": asked["date"] or fmt_date(today())}, inside(request.query_params.get("return_to")))
+
+    @router.get("/add/invest/find")
+    async def add_invest_find(request: Request):
+        from fastapi.responses import JSONResponse
+        from lightning.ui.phone.screens.add_invest import find
+        return JSONResponse(find(container(request), request.query_params.get("q", "")), headers={"Cache-Control": "no-store"})
+
+    @router.post("/add/invest")
+    async def save_add_invest(request: Request):
+        from contextlib import nullcontext
+        from lightning.core.errors import LightningError
+        from lightning.ui.phone.screens import add_invest
+        from lightning.ui.web import settled_save
+        c, form = container(request), await request.form()
+        values = {key: str(form.get(key, "")).strip() for key in add_invest.FIELDS}
+        back, token = inside(form.get("return_to")), str(form.get("submission", ""))
+        journal = getattr(c, "journal_submission", None)
+        submission = None if getattr(c, "is_journal", False) else token
+        try:
+            with journal(token) if journal else nullcontext(), settled_save(request, c):
+                if c.transactions.submitted(submission, values) is None:  # a resent form returns its first save (2J)
+                    c.transactions.remember_submission(submission, values, add_invest.save(c, values).id)
+        except (LightningError, ValueError, ArithmeticError) as exc:
+            return invest_page(request, values | {"submission": token}, back, 400, add_invest.failed(exc))
+        if form.get("again") == "1":
+            return redirect("/add/invest?" + urlencode({"date": values["date"], "return_to": back}), "Saved. Add the next one.")
+        return redirect(back, "Saved.")
 
     from lightning.ui.phone.start import start_router
     router.include_router(start_router())   # setup's steps 3 to 6 (IV-11N2)
@@ -357,6 +417,12 @@ def phone_router() -> APIRouter:
     router.include_router(unnarrowed)
     router.include_router(picking)
     return router
+
+
+def inside(url, otherwise: str = "/home") -> str:
+    """``url`` when it is a path of this app, else ``otherwise``."""
+    url = str(url or "")
+    return url if url.startswith("/") and not url.startswith(("//", "/\\")) else otherwise
 
 
 def _picks_account(request: Request) -> bool:

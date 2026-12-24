@@ -1,0 +1,585 @@
+/* The Add popup (guideline C09.8, owner 2026-12-24): Expense, Income, Transfer and Invest on one calm sheet.
+   The amount and two tiles are on top; under the wave one place holds the keys, a tile's choices (with a search bar that
+   filters as you type), the split and the rare options, one at a time.
+   Everything here is a layer over named fields: the tiles read and write them, and the form posts them. */
+(() => {
+  const voiceAssets = document.currentScript.dataset;  // the dictation code, asked for only where the phone can listen
+  const plain = (text) => (text || "").toLocaleLowerCase().normalize("NFKD").replace(/[\u0300-\u036f\u064b-\u0652]/g, "")
+    .replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").trim();
+  const SVG = "http://www.w3.org/2000/svg";
+  const mark = (path) => {
+    const svg = document.createElementNS(SVG, "svg"), line = document.createElementNS(SVG, "path");
+    svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("class", "rv-ic");
+    line.setAttribute("d", path); svg.append(line);
+    return svg;
+  };
+  const picture = (item) => {
+    if (!item.logo) return mark(item.mark);
+    const img = document.createElement("img");
+    img.src = item.logo; img.alt = "";
+    return img;
+  };
+  const face = (item) => { const span = document.createElement("span"); span.className = "add-face"; span.append(picture(item)); return span; };
+  const arabic = document.documentElement.lang.startsWith("ar");
+  const coin = (code) => arabic && code === "EGP" ? "ج.م" : code;
+  const TAG = "M3 3h8l10 10-8 8L3 11zM7.5 7.5h.01", USER = "M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-6 8-6s8 2 8 6",
+    MONEY = "M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 9h18M16 14h3", PLUS = "M12 5v14M5 12h14";
+
+  /* What both sheets share: the panes under the wave, the keys, the amount's size, the day, and the search. */
+  const sheetOf = (sheet) => {
+    const form = sheet.querySelector("form");
+    const get = (selector) => form.querySelector(selector);
+    const field = (name) => form.elements.namedItem(name);
+    const panes = [...form.querySelectorAll("[data-pane]")];
+    const amount = field("amount"), search = get("[data-pane='pick'] [data-find]"), choices = get("[data-choices]");
+    const more = get("[data-more-tools]"), figure = get("[data-figure]");
+    let typing = amount, opened = "", choosing = null, serial = 0, timer = 0;
+
+    const write = (name, value) => {
+      const input = field(name);
+      input.value = value;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+    const show = (pane, by = "") => {
+      opened = by;
+      sheet.dataset.stage = pane;
+      panes.forEach((part) => { part.hidden = part.dataset.pane !== pane; });
+      form.querySelectorAll("[data-open]").forEach((button) => {
+        if (button.hasAttribute("aria-expanded")) button.setAttribute("aria-expanded", String(!!by && button.dataset.open === by));
+      });
+      more.setAttribute("aria-expanded", String(pane === "more"));
+      if (pane !== "pick") { clearTimeout(timer); serial++; choosing = null; }
+      if (pane !== "pad") form.dispatchEvent(new Event("lightning:stop-dictation"));
+    };
+    /* The keys write into one field at a time: the amount, or the number in a tile. */
+    const typeInto = (input) => {
+      typing = input;
+      form.querySelectorAll("[data-tile]").forEach((tile) => tile.classList.toggle("is-typing", tile.contains(input)));
+      sheet.classList.toggle("is-off-amount", input !== amount);
+      if (sheet.dataset.stage !== "pad") show("pad");
+    };
+    const size = () => {
+      figure.dataset.figure = amount.value || amount.placeholder;
+      const length = amount.value.length;
+      figure.dataset.size = length > 11 ? "4" : length > 8 ? "3" : length > 5 ? "2" : "1";
+      sheet.classList.toggle("is-empty", !amount.value);
+    };
+    const press = (key) => {
+      if (key === "all") return;  // Invest's own key: every unit held
+      const input = typing;
+      let text = input.validity.customError ? input.value : input.value.replace(/,/g, "");  // only the grouping the field itself wrote
+      if (key === "back") text = text.slice(0, -1);
+      else if (key === ".") { if (!text.includes(".")) text = `${text || "0"}.`; }
+      else {
+        const next = (text + key).replace(/^0+(?=\d)/, "");
+        const places = input === amount && sheet.dataset.figure !== "units" ? 2 : 6;
+        if ((next.split(".")[1] || "").length <= places && next.replace(/\D/g, "").length <= 12) text = next;
+      }
+      input.value = text;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    const pad = get("[data-keypad]");
+    pad.addEventListener("pointerdown", (event) => event.preventDefault());  // a key keeps the caret where it is
+    pad.addEventListener("click", (event) => { const key = event.target.closest("[data-key]"); if (key) press(key.dataset.key); });
+    form.querySelectorAll("[name='amount'], [data-tile] input").forEach((input) => {
+      input.setAttribute("inputmode", "none");  // the keys are the keyboard; the field still takes typing
+      input.addEventListener("focus", () => typeInto(input));
+      input.addEventListener("click", () => typeInto(input));
+    });
+    form.addEventListener("input", size);
+    more.addEventListener("click", () => (sheet.dataset.stage === "more" ? show("pad") : show("more")));
+
+    /* A list of choices in the place of the keys. ``list`` = { ask, first, items, add, chosen, pick }. */
+    const draw = (items, typed) => {
+      const nodes = items.map((item) => {
+        const button = document.createElement("button"), label = document.createElement("span");
+        button.type = "button"; label.textContent = item.label;
+        if (item.note) { const note = document.createElement("small"); note.textContent = item.note; label.append(note); }
+        button.append(face(item), label);
+        button.setAttribute("aria-pressed", String(item.id === choosing.chosen));
+        button.addEventListener("click", () => choosing.pick(item));
+        return button;
+      });
+      if (typed && choosing.add && !choosing.items.some((item) => plain(item.label) === plain(typed))) {
+        const button = document.createElement("button"), label = document.createElement("span");
+        button.type = "button"; button.className = "is-new"; label.textContent = choices.dataset.new.replace("{name}", typed);
+        button.append(face({ mark: PLUS }), label);
+        button.addEventListener("click", () => choosing.add(typed));
+        nodes.push(button);
+      } else if (!nodes.length) {
+        const nothing = document.createElement("p"); nothing.textContent = choices.dataset.nothing; nodes.push(nothing);
+      }
+      choices.replaceChildren(...nodes);
+      choices.scrollTop = 0;
+    };
+    const filter = () => {
+      const typed = search.value.trim(), mine = ++serial;
+      clearTimeout(timer);
+      if (!typed) { draw(choosing.first.length ? [...choosing.first, ...choosing.items.filter((item) => !choosing.first.includes(item))].slice(0, 60) : choosing.items.slice(0, 60)); return; }
+      const words = plain(typed);
+      const direct = choosing.items.filter((item) => plain(`${item.label} ${item.note || ""}`).includes(words));
+      draw(direct.slice(0, 40), typed);
+      if (typeof rankPicker !== "function") return;
+      // The app's own search also forgives a misspelling and knows a name in the other alphabet.
+      timer = setTimeout(async () => {
+        const ids = await rankPicker(typed, choosing.items.map((item) => ({ id: item.id, label: item.label, context: item.note || "" })), choosing.kind);
+        if (mine !== serial || !choosing) return;
+        const byId = new Map(choosing.items.map((item) => [item.id, item]));
+        draw([...new Set([...ids.map((id) => byId.get(id)).filter(Boolean), ...direct])].slice(0, 40), typed);
+      }, 120);
+    };
+    const choose = (name, list) => {
+      if (opened === name) { show("pad"); return; }
+      show("pick", name);
+      choosing = list;
+      search.placeholder = list.ask; search.setAttribute("aria-label", list.ask);
+      search.value = "";
+      filter();
+    };
+    form.addEventListener("input", (event) => { if (event.target === search && choosing) filter(); });
+    form.addEventListener("keydown", (event) => {
+      if (!event.target.matches("[data-find]")) return;
+      if (event.key === "Enter") {
+        event.preventDefault();
+        event.target.closest("[data-pane]").querySelector("[data-choices] button, [data-own-list] button:not([hidden])")?.click();
+      } else if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); event.target.value ? (event.target.value = "", event.target.dispatchEvent(new Event("input", { bubbles: true }))) : show("pad"); }
+    });
+    form.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-find-close]");
+      if (!button) return;
+      event.preventDefault();
+      const box = button.closest("[data-pane]").querySelector("[data-find]");
+      if (box.value) { box.value = ""; box.dispatchEvent(new Event("input", { bubbles: true })); box.focus(); } else { box.blur(); show(box === search ? "pad" : "own"); }
+    });
+
+    /* A tab that is another sheet (Invest, or back from it) takes this one's place; what was typed is not asked about. */
+    form.querySelectorAll("a[data-add-swap]").forEach((link) => link.addEventListener("click", (event) => {
+      if (!sheet.closest("dialog") || !window.lightningPopupOpen) return;
+      event.preventDefault();
+      swap(link.href);
+    }));
+    const swap = (url) => {
+      const root = document.documentElement;
+      root.classList.add("add-swap");  // it changes in place: no second rise
+      sheet.inert = true;              // and nothing is saved from the one that is leaving
+      Promise.resolve(window.lightningPopupOpen(url)).catch(() => { sheet.inert = false; }).finally(() => setTimeout(() => root.classList.remove("add-swap"), 700));
+    };
+    sheet.addEventListener("lightning:before-save", (event) => { if (sheet.inert) { event.preventDefault(); event.stopImmediatePropagation(); } });
+
+    /* The day says Today or Yesterday; the date field lies over it, so a tap opens its calendar. */
+    const dated = get("[data-date-chip]"), date = field("date"), label = get("[data-date-label]");
+    const t = (text) => (window.lightningT ? window.lightningT(text) : text);
+    const paintDay = () => {
+      const now = new Date(), iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const [y, m, d] = (date.value || iso(now)).split("-").map(Number);
+      label.textContent = !date.value ? t("Choose date") : date.value === iso(now) ? t("Today")
+        : date.value === iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)) ? t("Yesterday")
+        : new Date(y, m - 1, d).toLocaleDateString(document.documentElement.lang || undefined, { day: "numeric", month: "short" });
+    };
+    label.hidden = false;
+    dated.classList.add("is-enhanced");
+    date.addEventListener("input", paintDay);
+    date.addEventListener("change", paintDay);
+    paintDay();
+
+    const paint = (tile, item, empty) => {
+      const value = tile.querySelector("[data-value]"), place = tile.querySelector("[data-face]");
+      value.textContent = item ? item.label : value.dataset.empty ?? empty ?? "";
+      tile.classList.toggle("is-empty", !item);
+      if (!place) return;
+      place.dataset.none ??= place.querySelector("path")?.getAttribute("d") || "";
+      place.replaceChildren(picture(item && (item.logo || item.mark) ? item : { mark: place.dataset.none }));
+    };
+    size();
+    return { sheet, form, get, field, amount, write, show, typeInto, choose, paint, swap, stage: () => sheet.dataset.stage, opened: () => opened };
+  };
+
+  /* Expense, Income and Transfer. */
+  const initMoney = (sheet) => {
+    const ui = sheetOf(sheet), { form, get, field, amount, write, show } = ui;
+    const kind = () => (get('[name="kind"]:checked') || {}).value || "out";
+    const category = field("category_id"), payee = field("counterparty"), to = field("to_account_id"), account = get("[data-account-chip]");
+    const known = get("#popup-counterparties"), marks = JSON.parse(category.dataset.marks), lately = JSON.parse(known.dataset.usual);
+    const choices = get("[data-choices]"), more = get("[data-more-options]"), hint = get("[data-add-hint]");
+    const TONES = { out: "rv-p", in: "rv-g", transfer: "rv-b" };
+    let waiting = null;  // Save pressed before the category: choosing it finishes the save
+
+    const option = (select, blank) => [...select.options].filter((o) => o.value && !o.disabled && !o.hidden)
+      .map((o) => ({ id: o.value, label: o.textContent.trim(), logo: o.dataset.logo, mark: marks[o.value] || blank }));
+    const categoryItem = (o) => ({ id: o.value, label: o.textContent.trim(), note: o.closest("optgroup")?.label || "", mark: marks[o.value] || TAG });
+    const payeeItem = (o) => ({ id: o.value, label: o.value, logo: o.dataset.logo, mark: marks[o.dataset.category] || USER, category: o.dataset.category });
+    const people = () => [...known.options].map(payeeItem);
+    const now = (select, item) => { const o = select?.selectedOptions[0]; return o && o.value ? item(o) : null; };
+    const plainItem = (o) => ({ id: o.value, label: o.textContent.trim(), logo: o.dataset.logo, mark: MONEY });
+    const currentPayee = () => {
+      const name = payee.value.trim();
+      const match = [...known.options].find((o) => o.value.toLocaleLowerCase() === name.toLocaleLowerCase());
+      return name ? { ...(match ? payeeItem(match) : { mark: USER }), id: name, label: name } : null;
+    };
+
+    const update = () => {
+      const mode = kind();
+      if (sheet.dataset.kind !== mode) {
+        sheet.dataset.kind = mode;
+        sheet.classList.remove(...Object.values(TONES));
+        sheet.classList.add(TONES[mode]);
+        if (ui.stage() !== "pad") show("pad");
+      }
+      form.querySelectorAll("[data-word-out]").forEach((word) => { word.textContent = mode === "in" ? word.dataset.wordIn : word.dataset.wordOut; });
+      form.querySelectorAll('[data-open="payee"]').forEach((tile) => ui.paint(tile, currentPayee()));
+      form.querySelectorAll('[data-open="category"]').forEach((tile) => ui.paint(tile, now(category, categoryItem)));
+      form.querySelectorAll('[data-open="to"]').forEach((tile) => ui.paint(tile, now(to, plainItem)));
+      form.querySelectorAll('[data-open="account"]').forEach((tile) => ui.paint(tile, account ? now(account, plainItem) : { label: sheet.dataset.accountName, mark: MONEY }));
+    };
+    const finish = () => {
+      show("pad");
+      const button = waiting;
+      waiting = null;
+      if (button) form.requestSubmit(button);
+    };
+    const open = {
+      payee: () => {
+        const items = people(), names = lately.filter((row) => row.kind === (kind() === "in" ? "in" : "out")).map((row) => row.name);
+        return { ask: kind() === "in" ? choices.dataset.askPayer : choices.dataset.askPayee, kind: "Counterparty", items, chosen: payee.value,
+          first: names.map((name) => items.find((item) => item.id === name)).filter(Boolean),
+          pick: (item) => { show("pad"); write("counterparty", item.id); }, add: (name) => { show("pad"); write("counterparty", name); } };
+      },
+      category: () => {
+        const items = [...category.options].filter((o) => o.value && !o.disabled && !o.hidden).map(categoryItem);
+        if (kind() === "in") {  // income first; a refund's own category after it
+          const income = (item) => category.querySelector(`option[value="${item.id}"]`).dataset.movement === "INFLOW" ? 0 : 1;
+          items.sort((a, b) => income(a) - income(b));
+        }
+        const usual = (kind() === "in" ? category.dataset.usualIn : category.dataset.usualOut).split(",");
+        return { ask: choices.dataset.askCategory, kind: "Category", items, chosen: category.value, first: usual.map((id) => items.find((item) => item.id === id)).filter(Boolean),
+          pick: (item) => { write("category_id", item.id); finish(); }, add: addCategory };
+      },
+      account: () => ({ ask: choices.dataset.askAccount, kind: "Account", items: account ? option(account, MONEY) : [], first: [], chosen: account?.value,
+        pick: (item) => { show("pad"); if (item.id !== account.value) { account.value = item.id; account.dispatchEvent(new Event("change", { bubbles: true })); } } }),
+      to: () => ({ ask: choices.dataset.askTo, kind: "Account", items: option(to, MONEY), first: [], chosen: to.value, pick: (item) => { write("to_account_id", item.id); finish(); } })
+    };
+    const addCategory = async (name) => {
+      const body = new URLSearchParams({ name, kind: kind(), __session: field("__session").value });
+      const response = await fetch("/add/category", { method: "POST", body });
+      const made = await response.json().catch(() => ({}));
+      if (!response.ok || !made.id) { show("pad"); say(made.error || ""); return; }
+      const added = new Option(made.name, made.id);
+      added.dataset.movement = made.movement;
+      category.append(added);
+      write("category_id", String(made.id));
+      finish();
+    };
+    form.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-open]");
+      if (!button || !open[button.dataset.open]) return;
+      waiting = null;
+      ui.choose(button.dataset.open, open[button.dataset.open]());
+    });
+    form.addEventListener("submit", () => { waiting = null; });
+    sheet.addEventListener("lightning:before-save", (event) => {
+      const missing = kind() === "transfer" ? !to.value && "to" : !category.value && "category";
+      if (!amount.value) { if (ui.stage() !== "pad") show("pad"); return; }  // the amount says so itself
+      if (!missing || !open[missing]().items.length) return;
+      event.preventDefault();
+      if (ui.opened() !== missing) ui.choose(missing, open[missing]());
+      waiting = event.detail;
+    });
+
+    /* Another account is the same sheet for it, with what was typed carried over. */
+    account?.addEventListener("change", () => {
+      const query = new URLSearchParams();
+      ["amount", "counterparty", "date", "estimate_date", "notes", "sms_fp", "sms_ending", "category_id", "to_account_id"].forEach((name) => {
+        const input = field(name);
+        if (input && !input.disabled && input.value) query.set(name, input.value);
+      });
+      query.set("kind", kind());
+      query.set("return_to", field("return_to").value || "/");
+      if (window.lightningPopupOpen) ui.swap(`/accounts/${account.value}/transaction/new?${query}`);
+    });
+    form.addEventListener("lightning:filled", (event) => { show("pad"); if (event.detail?.account && account) ui.choose("account", open.account()); });
+
+    /* The split of a bill, and the line that says what is left of the category's limit: both worked out by the server. */
+    const post = async (fields) => {
+      const response = await fetch("/add/preview", { method: "POST", body: new URLSearchParams({ ...fields, __session: field("__session")?.value || "" }) });
+      return response.json();
+    };
+    const total = get("[data-share-total]"), use = get("[data-use-tool]"), count = get("[data-count]");
+    let people2 = 2, share = "", ticket = 0;
+    const divide = async () => {
+      const mine = ++ticket;
+      share = ""; use.disabled = true; total.textContent = "…";
+      count.textContent = count.dataset.one.replace("{n}", people2);
+      get('[data-step="-1"]').disabled = people2 <= 2;
+      get('[data-step="1"]').disabled = people2 >= 99;
+      let result = {};
+      try { result = await post({ amount: amount.value, people: people2 }); } catch { /* the amount stays whole */ }
+      if (mine !== ticket) return;
+      share = result.share || "";
+      total.textContent = share ? `${share} ${coin(sheet.dataset.currency)}` : total.dataset.check;
+      use.disabled = !share;
+    };
+    get('[data-tool="split"]').addEventListener("click", () => {
+      if (!amount.value) { show("pad"); amount.focus(); window.lightningShowFormErrors?.(form); return; }
+      people2 = 2;
+      show("split");
+      divide();
+    });
+    form.querySelectorAll("[data-step]").forEach((button) => button.addEventListener("click", () => { people2 += Number(button.dataset.step); divide(); }));
+    use.addEventListener("click", () => { if (share) { show("pad"); write("amount", share); } });
+    get("[data-tool-close]").addEventListener("click", () => show("pad"));
+
+    let version = 0, timer = 0;
+    const say = (text, warning = true) => { hint.textContent = text; hint.classList.toggle("warning", warning); hint.hidden = !text; };
+    const preview = () => {
+      const stamp = ++version, shared = [...form.querySelectorAll('[name="share_amount"], [name="share_person"]')].some((input) => input.value);
+      clearTimeout(timer);
+      get('[data-tool="split"]').disabled = kind() !== "out" || shared;
+      say("");
+      const fields = { amount: amount.value, account: sheet.dataset.sourceId, date: field("date").value, payee: payee.value, category: category.value };
+      if (kind() !== "out" || !fields.amount || !fields.date || (!fields.category && !fields.payee)) return;
+      // A claim, someone else's money or a shared bill has another budget basis.
+      if (field("owner_id")?.value || field("paid_for_work")?.checked || form.querySelector('[name="left_out"]')?.checked || field("estimate_date")?.value || shared) fields.category = "";
+      timer = setTimeout(async () => {
+        try {
+          const result = await post(fields);
+          if (version !== stamp || !form.isConnected) return;
+          if (result.duplicate) say(arabic ? "ممكن يكون مكرر · نفس الجهة واليوم والمبلغ" : "Possible duplicate · Same payee, day and amount");
+          else if (result.after) say([result.name, result.after, coin(sheet.dataset.currency), result.over ? (arabic ? "زيادة" : "over") : (arabic ? "متبقي" : "left")].join(" "), !!result.over);
+        } catch { /* an unavailable preview never blocks an entry */ }
+      }, 250);
+    };
+
+    /* A tap on Log again with an amount already typed takes its payee and category only. */
+    get("[data-usual-entries]")?.addEventListener("click", (event) => {
+      const link = event.target.closest("a");
+      if (!link || !amount.value) return;
+      event.preventDefault(); event.stopPropagation();
+      const query = new URL(link.href).searchParams;
+      show("pad");
+      write("counterparty", query.get("counterparty"));
+      write("category_id", query.get("category_id"));
+    });
+    /* A payee whose last expense was shared or claimed from work opens those fields again (IV-11U). */
+    payee.addEventListener("change", () => {
+      const match = [...known.options].find((o) => o.value.toLocaleLowerCase() === payee.value.trim().toLocaleLowerCase());
+      if (!match || kind() !== "out" || !(match.hasAttribute("data-split") || match.hasAttribute("data-work"))) return;
+      const split = more.querySelector("[data-people-split]");
+      if (split && match.hasAttribute("data-split")) split.open = true;
+      show("more");
+    });
+    const work = field("paid_for_work"), workOptions = get("[data-work-options]");
+    if (work && workOptions) work.addEventListener("change", () => { workOptions.hidden = !work.checked; });
+
+    /* Which fields each tab uses; the popup's own set-up does the same, and a page has none. */
+    const direct = () => {
+      const mode = kind();
+      form.querySelectorAll(".transfer-only").forEach((part) => { part.hidden = mode !== "transfer"; });
+      form.querySelectorAll(".money-only").forEach((part) => { part.hidden = mode === "transfer"; });
+      form.querySelectorAll(".out-only").forEach((part) => { part.hidden = mode !== "out"; });
+      [...category.options].forEach((o) => { const out = mode === "out" && !!o.value && o.dataset.movement !== "OUTFLOW"; if (o.hidden !== out) o.hidden = out; });
+      if (category.selectedOptions[0]?.hidden) category.value = "";
+      category.disabled = mode === "transfer";
+      const spent = field("estimate_date"), income = mode === "in" && category.selectedOptions[0]?.dataset.movement === "INFLOW";
+      if (spent) { spent.disabled = mode === "transfer" || income; const part = spent.closest(".money-only"); if (part) part.hidden = spent.disabled; }
+    };
+    const voice = get("[data-voice-entry]");
+    const changed = () => { direct(); update(); preview(); };
+    form.addEventListener("input", changed);
+    form.addEventListener("change", changed);
+    window.lightningPaysBack?.(form);
+    initVoice(voice);
+    changed();
+    show(more.hasAttribute("data-opens") || more.querySelector("details[open]") || ["owner_id", "notes", "estimate_date"].some((name) => field(name)?.value) || form.querySelector('[name="left_out"]')?.checked || work?.checked ? "more" : "pad");
+    setTimeout(update, 0);  // after the popup's own set-up
+  };
+
+  /* Invest: which investment, what happened, then the amount. */
+  const initInvest = (sheet) => {
+    const ui = sheetOf(sheet), { form, get, field, amount, show } = ui;
+    const choices = get("[data-choices]"), actions = JSON.parse(get("[data-actions]").dataset.actions), board = get("[data-actions]");
+    const list = get("[data-own-list]"), search = get("[data-pane='own'] [data-find]"), ask = get("[data-ask]"), hint = get("[data-add-hint]");
+    const accounts = (name) => JSON.parse(choices.dataset[name]).map((a) => ({ ...a, id: String(a.id), label: a.name, mark: MONEY }));
+    const money = accounts("money"), brokers = accounts("brokers"), units = field("units");
+    let held = null, looking = 0, timer = 0;
+
+    const step = (pane) => {
+      ask.textContent = pane === "act" ? ask.dataset.act : pane === "new" ? ask.dataset.new : ask.dataset.own;
+      show(pane);
+    };
+    const place = () => brokers.find((b) => b.id === String(held?.account || field("broker_id").value));
+    const cashChoices = () => {
+      const here = money.filter((a) => a.currency === held.currency);
+      return held.item || !place() ? here : [{ ...place(), id: "" }, ...here];
+    };
+    const paint = () => {
+      const action = actions[field("happened").value];
+      form.querySelectorAll('[data-value="holding"]').forEach((part) => { part.textContent = held ? held.short : ""; });
+      const own = get(".add-tile[data-open='own']");
+      if (held) own.querySelector("[data-face]").replaceChildren(mark(held.icon));
+      get(".add-chosen").hidden = !held;
+      if (!held || !action) return;
+      get('[data-value="action"]').textContent = action.label;
+      sheet.dataset.figure = action.figure;
+      get("[data-unit]").textContent = action.unit || coin(held.currency);
+      form.querySelectorAll("[data-tile]").forEach((tile) => { tile.hidden = tile.dataset.tile !== action.tile; });
+      form.querySelectorAll("[data-for]").forEach((part) => { part.hidden = !part.dataset.for.split(" ").includes(field("happened").value); });
+      units.placeholder = held.by_price ? units.dataset.priced : units.dataset.many;
+      get('[data-value="before"]').textContent = get('[data-value="before"]').dataset.units.replace("{n}", held.plain);
+      const fresh = !held.account, line = (name, item) => { const button = get(`.add-line [data-open="${name}"]`); button.hidden = !item; if (item) button.querySelector("b").textContent = item.label; };
+      line("broker", fresh && brokers.length ? place() : null);
+      const from = action.cash && cashChoices().find((a) => a.id === field("cash_account_id").value);
+      line("cash", from && !(fresh && !from.id) ? from : null);
+      ui.paint(get('[data-tile="into"]'), money.find((a) => a.id === field("into_id").value));
+      ui.paint(get('[data-tile="broker"]'), brokers.find((b) => b.id === field("broker_id").value));
+      const dot = get('[data-keypad] [data-key="."], [data-keypad] [data-key="all"]');
+      const every = document.activeElement === units && field("happened").value === "sell";
+      dot.dataset.key = every ? "all" : ".";
+      dot.textContent = every ? get("[data-keypad]").dataset.all : ".";
+    };
+    const act = (name) => {
+      field("happened").value = name;
+      field("broker_id").value = held.account ? "" : field("broker_id").value || brokers.find((b) => b.currency === held.currency)?.id || brokers[0]?.id || "";
+      const usual = money.find((a) => a.id === choices.dataset.usual && a.currency === held.currency) || money.find((a) => a.currency === held.currency);
+      field("into_id").value ||= money.find((a) => a.id === String(held.into))?.id || usual?.id || "";
+      field("cash_account_id").value = cashChoices()[0]?.id === "" ? "" : usual?.id || "";
+      units.value = held.item && held.plain === "1" ? "1" : "";  // one bar, one ring: there is nothing to count
+      paint();
+      show("pad");
+      amount.focus({ preventScroll: true });
+    };
+    const pickHolding = (facts) => {
+      if (held?.key !== facts.key) { field("happened").value = ""; field("into_id").value = ""; }
+      held = facts;
+      field("holding").value = facts.key;
+      const tile = (label, icon, press, rare) => {
+        const button = document.createElement(typeof press === "string" ? "a" : "button");
+        if (typeof press === "string") button.href = press; else { button.type = "button"; button.addEventListener("click", press); }
+        const word = document.createElement("span"); word.textContent = label;
+        button.className = rare ? "is-rare" : "";
+        button.append(face({ mark: icon }), word);
+        return button;
+      };
+      board.replaceChildren(
+        ...facts.actions.map((name) => tile(name === "buy" && facts.account ? board.dataset.moreBuy : actions[name].label, actions[name].icon, () => act(name))),
+        ...facts.links.map((link) => tile(link.label, link.icon, link.href)),
+        ...facts.rare.map((name) => tile(actions[name].label, actions[name].icon, () => act(name), true)));
+      paint();
+      step("act");
+    };
+    list.addEventListener("click", (event) => {
+      const row = event.target.closest("[data-holding]");
+      if (row) { search.blur(); pickHolding(JSON.parse(row.dataset.holding)); }
+    });
+    /* The list filters as you type; under it come the stocks and funds you do not own yet. */
+    const filter = () => {
+      const words = plain(search.value), mine = ++looking;
+      list.querySelectorAll("[data-holding]:not([data-found])").forEach((row) => { row.hidden = !!words && !plain(row.dataset.words).includes(words); });
+      clearTimeout(timer);
+      if (!words) { list.querySelectorAll("[data-found]").forEach((row) => row.remove()); return; }
+      timer = setTimeout(async () => {
+        let found = [];
+        try { found = await (await fetch(`/add/invest/find?${new URLSearchParams({ q: search.value.trim() })}`, { credentials: "same-origin" })).json(); } catch { /* what you own is still there */ }
+        if (mine !== looking || !form.isConnected) return;
+        list.querySelectorAll("[data-found]").forEach((row) => row.remove());
+        const last = list.querySelector('[data-open="new"]');
+        found.forEach((item) => {
+          const row = document.createElement("button"), label = document.createElement("span"), name = document.createElement("small");
+          row.type = "button"; row.dataset.found = ""; row.dataset.holding = JSON.stringify({ ...item, icon: list.dataset[item.kind], account: "", into: "" });
+          name.textContent = item.name; label.append(item.short, name);
+          row.append(face({ mark: list.dataset[item.kind] }), label);
+          last.before(row);
+        });
+      }, 140);
+    };
+    search.addEventListener("input", filter);
+
+    const lists = {
+      cash: () => ({ items: cashChoices(), chosen: field("cash_account_id").value, name: "cash_account_id" }),
+      broker: () => ({ items: brokers, chosen: field("broker_id").value, name: "broker_id" }),
+      to: () => ({ items: brokers.filter((b) => b.id !== String(held.account)), chosen: field("broker_id").value, name: "broker_id" }),
+      into: () => ({ items: money.filter((a) => a.currency === held.currency), chosen: field("into_id").value, name: "into_id" })
+    };
+    form.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-open]"), name = button?.dataset.open;
+      if (!name) return;
+      if (name === "own" || name === "stock") { step("own"); if (name === "stock") search.focus(); }
+      else if (name === "act" || name === "new") step(name);
+      else {
+        const { items, chosen, name: target } = lists[name]();
+        ui.choose(name, { ask: get("[data-pane='pick'] [data-find]").placeholder, kind: "Account", items, first: [], chosen,
+          pick: (item) => { field(target).value = item.id; show("pad"); paint(); } });
+      }
+    });
+    get("[data-keypad]").addEventListener("click", (event) => {
+      if (!event.target.closest('[data-key="all"]')) return;
+      units.value = held.plain;
+      units.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    form.addEventListener("focusin", paint);
+    form.addEventListener("input", () => { hint.hidden = true; });
+    sheet.addEventListener("lightning:before-save", (event) => {
+      if (!held || !field("happened").value) { event.preventDefault(); step(held ? "act" : "own"); return; }
+      if (!amount.value) { if (ui.stage() !== "pad") show("pad"); return; }
+      if (actions[field("happened").value].tile === "units" && !units.value && !held.by_price) {
+        event.preventDefault();
+        units.focus();
+        hint.textContent = hint.dataset.units;
+        hint.hidden = false;
+      } else if (field("happened").value === "move" && !field("broker_id").value) { event.preventDefault(); get('[data-tile="broker"]').click(); }
+    });
+
+    const start = [...list.querySelectorAll("[data-holding]")].find((row) => JSON.parse(row.dataset.holding).key === field("holding").value);
+    if (start) {
+      const typed = { action: field("happened").value, broker: field("broker_id").value, into: field("into_id").value, cash: field("cash_account_id").value, units: units.value };
+      pickHolding(JSON.parse(start.dataset.holding));
+      if (actions[typed.action]) {
+        act(typed.action);
+        if (typed.broker) field("broker_id").value = typed.broker;
+        if (typed.into) field("into_id").value = typed.into;
+        if (typed.cash) field("cash_account_id").value = typed.cash;
+        units.value = typed.units;
+        paint();
+      }
+    } else step("own");
+  };
+
+  /* Save asks the sheet first, before the page's own check of empty fields: it can open what is missing instead. */
+  window.addEventListener("submit", (event) => {
+    const sheet = event.target.closest?.(".add-sheet.is-live");
+    if (!sheet) return;
+    const ask = new CustomEvent("lightning:before-save", { cancelable: true, detail: event.submitter });
+    if (!sheet.dispatchEvent(ask)) { event.preventDefault(); event.stopImmediatePropagation(); }
+  }, true);
+
+  let voiceModules;
+  const initVoice = (box) => {
+    if (!box || !window.lightningVoiceAvailable || box.dataset.voiceReady) return;
+    box.dataset.voiceReady = "1";
+    voiceModules ||= Promise.all([import(voiceAssets.voiceParser), import(voiceAssets.voiceSheet)]);
+    voiceModules.then(() => {
+      if (!box.isConnected) return;
+      window.lightningInitVoice(box.closest("form"));
+      const mic = box.querySelector("[data-voice-mic]"), status = box.querySelector("[data-voice-status]");
+      const rest = status.textContent, idle = mic.textContent;
+      const paint = () => {
+        box.classList.toggle("active-voice", status.textContent !== rest);
+        box.classList.toggle("recording", mic.textContent !== idle);
+        mic.setAttribute("aria-label", mic.textContent);
+      };
+      new MutationObserver(paint).observe(box, { subtree: true, childList: true, characterData: true });
+      paint();
+    }).catch(() => { voiceModules = null; delete box.dataset.voiceReady; });
+  };
+  window.addEventListener("voiceavailable", () => document.querySelectorAll("[data-voice-entry]").forEach(initVoice));
+
+  const init = (root) => root.querySelectorAll(".add-sheet:not(.is-live)").forEach((sheet) => {
+    sheet.classList.add("is-live");
+    (sheet.dataset.addSheet === "invest" ? initInvest : initMoney)(sheet);
+  });
+  const box = document.getElementById("app-popup-content");
+  if (box) new MutationObserver(() => init(box)).observe(box, { childList: true });
+  document.addEventListener("DOMContentLoaded", () => init(document));
+  if (document.readyState !== "loading") init(document);
+  document.addEventListener("lightning:page", (event) => init(event.detail.root));
+})();

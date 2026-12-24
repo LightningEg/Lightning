@@ -259,7 +259,7 @@ def test_the_phone_adds_it_left_out_under_more(c, setup):
     food, _ = _ids(c)
     client = _client(c, phone=True)
     page = client.get(f"/accounts/{accounts['cib'].id}/transaction/new").text
-    more = page.split('class="phone-more"')[1].split("</details>")[0]
+    more = page.split('data-pane="more"')[1].split('class="add-foot"')[0]
     assert "Leave out of estimates" in visible_text(more)
     saved = client.post(f"/accounts/{accounts['cib'].id}/transaction/new", data=dict(
         kind="out", date="2026-10-12", amount="9000", category_id=str(food), counterparty="", owner_id="",

@@ -1,9 +1,12 @@
 """The phone's Add sheet (templates/phone/transactions/form_popup.html): the accounts its From chip can change to, the
-bills due and the usual categories as chips. Only a new entry has them; editing shows the fields alone (3AY11)."""
+bills due, and the usual names and categories its lists open on. Only a new entry has them; editing shows the fields alone (3AY11)."""
 from __future__ import annotations
 
 from lightning.core.dates import today
 from lightning.rules.import_suggestions import spoken_shops
+from lightning.ui.category_marks import mark
+
+USUAL_NAMES = 8
 
 
 def _entry_accounts(c) -> list:
@@ -19,7 +22,7 @@ def _plain(amount) -> str:
 
 def _capture_context(c, account) -> dict:
     """What the phone's Add sheet shows besides the fields (3AN3): the accounts its From chip can change to, and the
-    usual categories for money out and money in as chips, most used first (computed from this person's history in
+    usual categories for money out and money in, most used first (computed from this person's history in
     TransactionService.usual_capture_categories; never in the template)."""
     def named(group):
         names = [c.categories.get(category_id).name for category_id in group]
@@ -31,8 +34,10 @@ def _capture_context(c, account) -> dict:
     # From lists accounts money is paid from (cash and bank), plus the one this sheet is already for.
     spend = [a for a in _entry_accounts(c) if a.account_type.value in ("CASH", "BANK") or a.id == account.id]
     spend_ids = {a.id for a in spend}
-    return {"entry_accounts": [{"id": a.id, "name": a.name} for a in spend],
-            "usual_payees": [p for p in c.transactions.usual_payees() if p["account_id"] in spend_ids][:3],
+    return {"entry_accounts": [{"id": a.id, "name": a.name, "institution": a.institution, "kind": a.account_type.value} for a in spend],
+            # What the Payee tile's list opens on: the names used most lately, each for the direction it was used in
+            "usual_names": [{"name": p["name"], "kind": p["kind"]} for p in c.transactions.usual_payees(USUAL_NAMES)],
+            "category_marks": {cat.id: marked for cat in c.categories.pickable() if (marked := mark(cat.code))},
             # IV-11U Log again: the two payees paid most often, with what the last payment was (a tap fills it in)
             "log_again": [p | {"amount_text": _plain(p["amount"])} for p in c.transactions.recent_expenses(8)
                           if p["account_id"] in spend_ids][:2],
