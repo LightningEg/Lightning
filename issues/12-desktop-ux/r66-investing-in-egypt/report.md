@@ -108,41 +108,47 @@ way to say it, and wants each holding's 52-week high and low beside it. Two figu
 - **52-week range:** where does today's price stand between the year's lowest and highest?
 - **Biggest fall:** what is the most it lost, from a high to the low that came after it, in those 52 weeks?
 
-Real prices show why the pair is worth having:
+The past year's prices show why the pair is worth having ([script](evidence/daily_prices.py)):
 
-| Holding | Starts at | Price | 52-week low to high | Below its high |
-| --- | --- | --- | --- | --- |
-| AZ Gold Fund (AZG) [10] | Medium | 22.13 | 21.17 to 29.11 | 24% |
-| CIB (COMI), 16 December [13] | High | 122.65 | 98.30 to 145.01 | 15% |
-| Beltone B-Secure (BSC) [14] | Low | 2.09 | 1.77 to 2.09 | at its high |
+| Holding | Starts at | Price | 52-week low to high | Below its high | Biggest fall | Month-ends alone would say |
+| --- | --- | --- | --- | --- | --- | --- |
+| Gold, 21K a gram, world price | Medium | 5,539 | 5,319 to 7,780 | 29% | 32%, 10 March to 20 November | 23% |
+| Fawry (FWRY) | High | 17.81 | 15.25 to 21.25 | 16% | 26%, 10 May to 2 November | 17% |
+| CIB (COMI) | High | 129.97 | 100.52 to 143.51 | 9% | 18%, 15 February to 16 March | 15% |
+| AZ Gold Fund (AZG) [10] | Medium | 22.13 | 21.17 to 29.11 | 24% | no daily prices | |
+| Beltone B-Secure (BSC) [13] | Low | 2.09 | 1.77 to 2.09 | at its high | no daily prices | |
 
-A gold fund bought at the year's high for 70,000 EGP is worth about 53,200 today. It starts at Medium risk, yet stands
-further below its high than CIB, which starts at High. A level alone does not say that; these two figures do.
+**Gold starts at Medium risk, yet this year it fell further than two shares that start at High.** A level alone does not
+say that; these two figures do. In money: a gold fund bought at the year's high for 70,000 EGP is worth about 53,200 today.
 
 **What Lightning has.** A holding's page already has *Fall from its high*, *Worst month* and *Typical move*, under *More
 about it*. They use month-end prices, and only from the day of the first purchase (`investments/journey.py`), so a fall
-inside a month, or before you bought, is not seen. There is no 52-week figure and nothing for the whole portfolio.
+inside a month, or before you bought, is not seen: Fawry would show 17% instead of 26%. There is no 52-week figure and
+nothing for the whole portfolio.
 
 **What it needs**
 
-| Holding | Where the year's prices would come from |
-| --- | --- |
-| Shares | Yahoo's daily closes: the app already asks for them and keeps the month-ends only |
-| Funds | The history file Mubasher keeps for each fund, once the fund has its number (F8) |
-| Gold | The world price and the dollar, day by day, as the app prices gold now |
-| Certificates, property | No range: they have no daily price, so nothing is shown |
+| Holding | Where the year's prices come from | Checked 2026-12-24 |
+| --- | --- | --- |
+| Shares | Yahoo's daily closes: the app already asks for them and keeps the month-ends only | Works: 241 days for COMI and FWRY |
+| Gold | The world price and the dollar, day by day, as the app prices gold now | Works: 251 days; 5,539 against 5,595 in the shops a day earlier |
+| Funds | Mubasher's history file for each fund | Does not work: none for AZG and B-Yawmy, and B-Secure's stops in May 2025 |
+| Certificates, property | No range: they have no daily price, so nothing is shown | |
 
 **Rules that keep it honest**
 
 1. The range alone does not give the biggest fall, since the low may have come before the high. It needs the daily prices.
-2. Closing prices only. Other apps may use the day's highest and lowest trade, so their figures can differ a little.
-3. Undo splits and bonus shares, or a split looks like a crash.
+2. Closing prices only. Other sites use the day's highest and lowest trade: TradingView gives COMI 98.30 to 145.01, the
+   closes 100.52 to 143.51.
+3. Adjust for splits and bonus shares, or a split looks like a crash. The app's Yahoo reader turns adjusted prices back
+   into the ones really traded, so this must be done again here.
 4. Less than a year of prices: say since when, never "52 weeks".
 5. For the whole portfolio, use today's holdings at the past year's prices. The real history would show money you added
    or took out as gains and falls.
 6. Near its low is a fact, not a reason to buy. No advice, and the "?" popup explains the words.
 
-**Order.** First F8, since funds have no price without it. Then the ideas below, each shown as a mockup first:
+**Order.** Shares and gold can start now. Funds, and so the gram idea, wait for a price source (F8). Each is shown as a
+mockup first:
 
 | # | Idea | From | Size |
 | --- | --- | --- | --- |
@@ -157,7 +163,8 @@ inside a month, or before you bought, is not seen. There is no 52-week figure an
   (`R66_ROOT=<its checkout>`): the same answers, except F3, which exists only in 958.
 - Ten investment test files pass on main (100 tests): doors, certificates, property, targets, prices, phone, silver,
   reconciliation, items.
-- Screens were a phone-sized browser, not a real phone. No tester was asked. Of the live prices, only the fund list was tried.
+- Screens were a phone-sized browser, not a real phone. No tester was asked. Of the live prices, the fund list was
+  tried, and a year of prices for two shares, gold and three funds.
 - Market figures were read from search results, not always the full article, so check one before quoting it in public.
 - Pull request 958 was tried for investing only; this is not a review of its code.
 
@@ -175,8 +182,7 @@ inside a month, or before you bought, is not seen. There is no 52-week figure an
 10. [B-Yawmy on Mubasher](https://english.mubasher.info/countries/EG/funds/4163799), read 2026-12-24. AZ Gold Fund: [its page](https://english.mubasher.info/countries/EG/funds/3968601)
 11. Gold price, 23 December 2026: Youm7, story 7666395
 12. Banque Misr's certificates: [Banks Egypt](https://banksegypt.com/banque-misr-certificates)
-13. CIB's price and range on 2026-12-16: [Investing.com](https://www.investing.com/equities/com-intl-bk), read in a search result
-14. B-Secure: [its page on Mubasher](https://english.mubasher.info/countries/EG/funds/6035), read 2026-12-24
+13. B-Secure: [its page on Mubasher](https://english.mubasher.info/countries/EG/funds/6035), read 2026-12-24
 
 ## Dated follow-ups
 
@@ -193,3 +199,7 @@ inside a month, or before you bought, is not seen. There is no 52-week figure an
   nothing adds them up. Gram and risk figures for funds wait for F8, since they need a fresh fund price.
 - 2026-12-24, later: the owner likes the biggest fall as a concept and wants the 52-week low and high with it: see *Risk
   first*. That section also holds the gram idea and the risk ideas of the line above.
+- 2026-12-24, later: the owner opened Yahoo, TradingView and Mubasher's file host. Shares and gold have a year of daily
+  prices; funds do not. So linking the funds to their numbers would not repair F8, as an earlier line hoped: Mubasher's
+  list is refused, its files are missing or old, and its site began to refuse this session's requests. Fund prices need
+  another source, or Mubasher's agreement.
