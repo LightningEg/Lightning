@@ -2,6 +2,49 @@
 
 What changed in each version, in plain words. Generated from `ai/changelog/` by `python tools/release_notes.py`; do not edit by hand. The full detail for each version is in the same folder.
 
+## 3.1.0 · 2026-12-24
+
+**Capture**
+
+- The register shows who owns foreign cash, labels conversion amounts correctly and counts fees in the daily total.
+- Daily totals cover the full day across pages and account searches only count fees paid there.
+- When the microphone mishears a shop or a category, Lightning works out what you probably meant, in English and Arabic.
+- The microphone no longer cuts you off at a pause, and it understands days like "December 15th" and "2 days ago", shops like Talabat even when misheard, and corrections like "150, no, 200".
+- The microphone in Add is easier to see and shows that it hears you: its bars move with your voice and your words appear as you speak.
+
+**Plan**
+
+- On the phone, Plan now says how much is late, shows your next pay, and lists every coming payment behind one tap.
+
+**Understand**
+
+- Search, the glossary and every page title use the same names as the new menu.
+
+**Own**
+
+- Foreign property stays in net worth without inflating cash on the Currencies page.
+
+**Protect**
+
+- Delete your data in Settings now works: 30 days to change your mind, or gone for good with your password.
+- Backups and the copy outside the app open from one row each, with their dates and buttons inside.
+
+**Feel**
+
+- The phone has a new look: one answer at the top of each page, on a sky you can recognise, then sheets of colour with the details.
+- The PC has the new look too: Home, Spending, Plan, Money and Investments answer first on their own sky, and the side menu shows every page of a section.
+- Messages say what happened in one short line you can close; tap one to see the details.
+- A quieter app: no line of explanation under every row and button; press "?" or open the row when you want it.
+- The first screens move smoothly on slower phones, and Start fresh shows the short tutorial first, with Skip.
+- A currency shows its code only; its full name is in the list you open and search.
+- On the PC, choosing Arabic on the first screen now keeps your new profile in Arabic.
+- On a narrow phone, the "review this bill's amount" card no longer runs off the edge.
+- In a paid theme, forms on the phone no longer show a pale box inside their card, and buttons on the sky are easy to see.
+- The X on a To do row, and Dismiss on Budget's cards, now work at once instead of after several seconds.
+- Large figures stay inside their tiles on Home, Money and Budget, and choices, calendar days and chart axes no longer spill over their edges.
+- Tabs, fields and small buttons are now a clear green instead of gray or pale blue, with the tab you are on in navy.
+- Everything you can press now looks like it: links at the end of a page are rows with an icon, and short ones are green buttons.
+
 ## 3.0.0 · 2026-12-23
 
 **Capture**
