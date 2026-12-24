@@ -9,6 +9,7 @@ import re
 import pytest
 
 from lightning.core.errors import ConflictError
+from tests.payees import own_payee
 
 NBE_UBER = ("NBE", "تم خصم 147.87 EGP من بطاقة الخصم المباشر رقم 2093 عند Uber                  Dow يوم 06/10/26 "
                    "الساعه 11:13 المتاح 3512.40", datetime(2026, 10, 6, 11, 13))
@@ -24,7 +25,7 @@ def known(c, setup):
     """CIB Current is card …2093, and Uber is a payee filed under Transport by habit."""
     accounts, _ = setup
     transport = c.categories.get_by_code("EXP.PERSONAL.TRANSPORT")
-    c.counterparties.create("Uber", transport.id)
+    own_payee(c, "Uber", transport.id)
     c.sms_imports.assign("2093", accounts["cib"].id)
     return accounts["cib"], transport
 
@@ -53,7 +54,7 @@ def test_the_general_rule_never_saves_itself(c, known):
 
 
 def test_an_ending_not_assigned_yet_waits(c, setup):
-    c.counterparties.create("Uber", c.categories.get_by_code("EXP.PERSONAL.TRANSPORT").id)
+    own_payee(c, "Uber", c.categories.get_by_code("EXP.PERSONAL.TRANSPORT").id)
     result = c.sms_imports.read([NBE_UBER])
     assert result["saved"] == 0 and result["waiting"] == 1
     c.sms_imports.assign("2093", setup[0]["cib"].id)  # answered now: it goes to review, never posts unseen
@@ -116,7 +117,7 @@ def test_phone_saving_modes_with_a_top_up(c, known):
     from lightning.ui.web import create_app
 
     cib, _ = known
-    vodafone = c.counterparties.create("Vodafone", alias="Voda")
+    vodafone = own_payee(c, "Vodafone", alias="Voda")
     client = TestClient(create_app(c))
     sender, text, when = NBE_UBER
     message = text.replace("Uber", "VODA TOP-UP")
@@ -135,7 +136,7 @@ def test_phone_saving_modes_with_a_top_up(c, known):
 
 
 def test_top_up_matches_only_a_complete_saved_name_or_alias(c):
-    vodafone = c.counterparties.create("Vodafone")
+    vodafone = own_payee(c, "Vodafone")
     assert c.counterparties.sms_payee("vodafone top up")["id"] == vodafone
     assert c.counterparties.sms_payee("Top-up Vodafone")["id"] == vodafone
     wallet = c.counterparties.create("Vodafone Cash")
@@ -146,7 +147,7 @@ def test_top_up_matches_only_a_complete_saved_name_or_alias(c):
 
 def test_sms_matches_profile_spellings_inside_unfamiliar_labels(c):
     bookshop = c.counterparties.create("Cedar Books", alias="Papertrail")
-    telco = c.counterparties.create("Vodafone")
+    telco = own_payee(c, "Vodafone")
     coffee = c.counterparties.create("بن النيل")
     for label, expected in [("POS CedarBooks terminal 42", bookshop), ("PAPERTRAIL monthly fee", bookshop),
                             ("web Papertrali invoice", bookshop), ("vodaphone top up", telco),

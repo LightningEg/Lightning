@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from lightning.core.errors import ConflictError, NotFoundError, ValidationError
 from lightning.ui.web import create_app
+from tests.payees import own_payee
 
 
 def client(c):
@@ -182,8 +183,8 @@ def test_unlinking_a_payment_gives_the_reserve_back_its_amount(c):
 # -- counterparty aliases ------------------------------------------------------
 
 def test_renaming_an_alias_to_another_counterpartys_spelling_is_a_conflict(c):
-    talabat = c.counterparties.create("Talabat", alias="Talabaat")
-    c.counterparties.create("Breadfast", alias="Bread Fast")
+    talabat = own_payee(c, "Talabat", alias="Talabaat")
+    own_payee(c, "Breadfast", alias="Bread Fast")
     alias_id = c.counterparties.aliases_for(talabat)[0]["id"]
     for taken in ("Breadfast", "bread fast"):
         with pytest.raises(ConflictError, match="already linked to Breadfast"):
@@ -193,7 +194,7 @@ def test_renaming_an_alias_to_another_counterpartys_spelling_is_a_conflict(c):
 
 def test_renaming_an_alias_links_past_transactions_with_no_counterparty(c, setup):
     accounts, cats = setup
-    talabat = c.counterparties.create("Talabat", alias="Talabaat")
+    talabat = own_payee(c, "Talabat", alias="Talabaat")
     alias_id = c.counterparties.aliases_for(talabat)[0]["id"]
     txn = c.transactions.record_outflow("2026-09-20", accounts["cib"].id, "125", cats["EXP.PERSONAL.FOOD"].id,
                                         counterparty="Talabaat")
@@ -214,8 +215,8 @@ def test_renaming_an_alias_links_past_transactions_with_no_counterparty(c, setup
 
 
 def test_removing_an_unknown_alias_is_not_found(c):
-    talabat = c.counterparties.create("Talabat", alias="Talabaat")
-    breadfast = c.counterparties.create("Breadfast", alias="Bread Fast")
+    talabat = own_payee(c, "Talabat", alias="Talabaat")
+    breadfast = own_payee(c, "Breadfast", alias="Bread Fast")
     breadfast_alias = c.counterparties.aliases_for(breadfast)[0]["id"]
     with pytest.raises(NotFoundError):
         c.counterparties.remove_alias(talabat, 999_999)

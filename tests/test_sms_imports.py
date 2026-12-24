@@ -575,7 +575,7 @@ def test_read_one_falls_back_to_prefill(c, setup):
     assert r.status_code == 200
     body = r.json()
     assert body["amount"] == "12.99" and body["currency"] == "USD" and body["date"] == "2026-11-08"
-    assert body["counterparty"] == "NETFLIX.COM" and body["note"] == "Check the account and who."
+    assert body["counterparty"] == "Netflix" and body["note"] == "Check the account and who."
     nothing = client.post("/sms/read-one", data={"text": "Hello there"})
     assert nothing.status_code == 422
 

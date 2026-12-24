@@ -36,6 +36,31 @@ def test_seed_does_not_resurrect_a_renamed_default_category(c):
     assert renamed.id == education.id and renamed.name == "Courses"
 
 
+def test_a_new_profile_starts_with_ready_payees_that_stay_the_users(c):
+    from lightning.accounts.institutions import match_builtin
+    from lightning.counterparties import normalize
+    payees = {row["name"]: row for row in c.counterparties.list_all()}
+    offered = c.transactions.offered_categories()
+    assert offered["Carrefour"]["category_id"] == c.categories.get_by_code("EXP.PERSONAL.FOOD").id
+    assert "Carrefour" not in c.transactions.usual_categories()   # offered when picked; an SMS still asks the first time
+    assert c.counterparties.resolve("كارفور")["name"] == "Carrefour"
+    assert "Commercial International Bank" not in payees and not [a for a in c.accounts.list() if a.institution]   # banks are offered, never owned
+    assert all(name in offered and match_builtin(name) for name in payees)
+    assert all(row["normalized_name"] == normalize(row["name"]) for row in c.db.all("SELECT * FROM counterparties"))
+
+    c.counterparties.delete_or_archive(payees["Uber"]["id"])
+    c.counterparties.rename(payees["Talabat"]["id"], "Food delivery")
+    seed(c.db)
+    names = {row["name"] for row in c.counterparties.list_all()}
+    assert "Uber" not in names and "Talabat" not in names and "Food delivery" in names
+
+
+def test_ready_payees_do_not_get_in_the_way_of_new_names(c):
+    assert c.counterparties.suggestions("ACME Egypt") == []           # Amazon Egypt and Gourmet Egypt are ready-made
+    assert c.counterparties.suggestions("Carefour")[0][0] == "Carrefour"
+    assert c.counterparties.sms_match("Kareem Ahmed") == (None, False)  # a person, not Careem
+
+
 def test_seed_structure(c):
     assert c.assets.get_class_by_code("FUND.GOLD").parent_id == c.assets.get_class_by_code("FUND").id
     work = c.categories.get_by_code("EXP.WORK.SOFTWARE")
@@ -103,7 +128,8 @@ def test_disk_full_preserves_original_error_after_sqlite_automatically_rolls_bac
 
 
 def test_a_new_profile_stores_only_settings_the_app_reads(c):
-    assert {row["key"] for row in c.db.all("SELECT key FROM settings")} == {"base_currency", "category_seed_version"}
+    assert {row["key"] for row in c.db.all("SELECT key FROM settings")} == {
+        "base_currency", "category_seed_version", "payee_seed_version"}
 
 
 def test_settings_nothing_reads_are_removed_from_older_profiles(c):

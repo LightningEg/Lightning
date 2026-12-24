@@ -3,17 +3,18 @@ from __future__ import annotations
 import pytest
 
 from lightning.core.errors import ConflictError, ValidationError
+from tests.payees import own_payee
 
 
 def test_alias_resolves_to_one_canonical_counterparty(c):
-    cid = c.counterparties.create("Talabat", alias="Talabaat")
+    cid = own_payee(c, "Talabat", alias="Talabaat")
     assert c.counterparties.resolve("TALABAT")["id"] == cid
     assert c.counterparties.resolve("talabaat")["id"] == cid
     assert c.counterparties.suggestions("Talabaat") == []
 
 
 def test_approximate_matches_are_suggestions_not_automatic_merges(c):
-    cid = c.counterparties.create("Talabat")
+    cid = own_payee(c, "Talabat")
     guesses = c.counterparties.suggestions("Talabaat")
     assert guesses and guesses[0][0] == "Talabat"
     assert c.counterparties.resolve("Talabaat") is None
@@ -22,14 +23,14 @@ def test_approximate_matches_are_suggestions_not_automatic_merges(c):
 
 
 def test_same_counterparty_cannot_be_created_twice(c):
-    c.counterparties.create("Talabat")
+    own_payee(c, "Talabat")
     with pytest.raises(ConflictError):
         c.counterparties.create(" talabat ")
 
 
 def test_transactions_link_confirmed_alias_to_canonical_record(c, setup):
     accounts, cats = setup
-    cid = c.counterparties.create("Talabat", alias="Talabaat")
+    cid = own_payee(c, "Talabat", alias="Talabaat")
     txn = c.transactions.record_outflow(
         "2026-09-25", accounts["cib"].id, "125", cats["EXP.PERSONAL.FOOD"].id,
         counterparty="Talabaat",
@@ -72,7 +73,7 @@ def test_usual_category_is_a_habit_not_one_odd_filing(c, setup):
     accounts, cats = setup
     cib = accounts["cib"].id
     food, software = cats["EXP.PERSONAL.FOOD"].id, cats["EXP.WORK.SOFTWARE"].id
-    c.counterparties.create("Talabat", alias="Talabaat")
+    own_payee(c, "Talabat", alias="Talabaat")
     # One filing is not a habit yet; two the same way are, and the alias counts with its counterparty.
     c.transactions.record_outflow("2026-09-01", cib, "10", food, counterparty="Talabat")
     assert "Talabat" not in c.transactions.usual_categories()
@@ -105,7 +106,7 @@ def test_usual_category_forgets_filings_older_than_180_days(c, setup):
 
 
 def test_a_counterparty_holds_up_to_20_aliases(c):
-    cid = c.counterparties.create("Vodafone")
+    cid = own_payee(c, "Vodafone")
     for i in range(20):
         c.counterparties.add_alias(cid, f"Vodafone branch {i}")
     with pytest.raises(ValidationError, match="at most 20"):

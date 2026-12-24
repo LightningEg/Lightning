@@ -1,10 +1,16 @@
 """Starter data: asset-class tree, cash assets, and the initial category tree.
 
-Categories are seeded once; later built-in category additions belong in migrations so
-user-renamed or deleted categories are not recreated on each application start.
+Categories and payees are seeded once; later built-in additions belong in migrations so
+user-renamed or deleted ones are not recreated on each application start.
 """
 
 from __future__ import annotations
+
+import csv
+import re
+import unicodedata
+from functools import lru_cache
+from pathlib import Path
 
 from lightning.core.dates import now_iso
 
@@ -12,6 +18,12 @@ from .connection import Database
 from .settings import DEFAULTS, SettingsStore
 
 CATEGORY_SEED_VERSION = "1"
+PAYEE_SEED_VERSION = "1"
+
+# The shops and billers a new profile starts with are the rows that name a payee_category, their usual one.
+INSTITUTIONS_FILE = Path(__file__).parents[1] / "accounts" / "institutions.csv"
+# Spellings that are also a person's name or an everyday word: a transfer to Karim is not a ride.
+PAYEE_ALIASES_LEFT_OUT = {"كريم", "سعودي", "نون", "Total"}
 
 # (code, name) — parent is derived from the dotted path
 ASSET_CLASSES: list[tuple[str, str]] = [
@@ -184,3 +196,39 @@ def seed(db: Database) -> None:
                     ),
                 )
             settings.set("category_seed_version", CATEGORY_SEED_VERSION)
+
+        if settings.get("payee_seed_version") != PAYEE_SEED_VERSION:
+            _seed_payees(db, now)
+            settings.set("payee_seed_version", PAYEE_SEED_VERSION)
+
+
+def _payee_key(name: str) -> str:
+    """The same key as counterparties.normalize, which sits in a layer above this one."""
+    return " ".join(re.sub(r"[^\w]+", " ", unicodedata.normalize("NFKC", name).casefold()).split())
+
+
+@lru_cache(maxsize=1)
+def ready_payees() -> dict[str, dict]:
+    """{saved key: catalogue row} of the payees every new profile starts with."""
+    with INSTITUTIONS_FILE.open(encoding="utf-8", newline="") as handle:
+        return {_payee_key(row["name"]): row for row in csv.DictReader(handle) if row["payee_category"]}
+
+
+def _seed_payees(db: Database, now: str) -> None:
+    """The ready-made payees and their other spellings; a name already saved is left as it is. Their usual category is
+    not stored: TransactionService.offered_categories offers it until this person's own filing shows a habit."""
+    def taken(key: str) -> bool:
+        return db.scalar("SELECT 1 FROM counterparties WHERE normalized_name=? UNION "
+                         "SELECT 1 FROM counterparty_aliases WHERE normalized_alias=?", (key, key)) is not None
+
+    for key, row in ready_payees().items():
+        if taken(key):
+            continue
+        payee = db.execute(
+            "INSERT INTO counterparties(name, normalized_name, kind, created_at, updated_at)"
+            " VALUES (?,?,'BUSINESS',?,?)", (row["name"], key, now, now)).lastrowid
+        for alias in (row["arabic_name"], *row["aliases"].split("|")):
+            key = _payee_key(alias)
+            if key and alias not in PAYEE_ALIASES_LEFT_OUT and not taken(key):
+                db.execute("INSERT INTO counterparty_aliases(counterparty_id, alias, normalized_alias, created_at)"
+                           " VALUES (?,?,?,?)", (payee, alias, key, now))

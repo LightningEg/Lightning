@@ -12,6 +12,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from lightning.accounts.domain import Account, AccountType
+from lightning.accounts.institutions import READY_FIRST
 from lightning.accounts.service import AccountService
 from lightning.assets.service import AssetService
 from lightning.categories.domain import Direction, Movement
@@ -24,6 +25,7 @@ from lightning.core.money import ONE, ZERO, check_places, fmt, from_e6, to_decim
 from lightning.core.refs import DOC_LABELS, DocType, format_ref, ref_prefix
 from lightning.database.audit import AuditLog
 from lightning.database.connection import Database
+from lightning.database.seed import ready_payees
 from lightning.fx import MISSING_DAYS, rate_for
 
 from . import conversion, known_balance, search, submissions
@@ -482,6 +484,14 @@ class TransactionService:
         return search.usual_categories(
             self.repo, window=self.USUAL_WINDOW, minimum=self.USUAL_MIN, days=self.USUAL_DAYS)
 
+    def offered_categories(self) -> dict[str, dict]:
+        """usual_categories, and for a ready-made payee never filed yet the category the app ships it with (total 0).
+        Only for a name the person picks and sees filled; reading a statement or an SMS never files by it."""
+        filed, by_code = self.recent_payee_categories(), {item.code: item.id for item in self.categories.pickable()}
+        ready = {row["name"]: by_code.get(row["payee_category"]) for row in ready_payees().values()}
+        return {name: {"category_id": category_id, "count": 0, "total": 0} for name, category_id in ready.items()
+                if category_id and name not in filed} | self.usual_categories()
+
     def recent_payee_categories(self) -> dict[str, list[int]]:
         """Distinct category choices in each payee's last few transactions, newest first."""
         choices = {}
@@ -505,6 +515,10 @@ class TransactionService:
         return [{"name": name, "kind": "in" if newest[name]["effect"] == "INFLOW" else "out",
                  "account_id": int(newest[name]["account_id"]), "category_id": int(newest[name]["category_id"])}
                 for name in order[:limit]]
+
+    def payees_first(self) -> list[str]:
+        """Payee names in the order a short list shows them: used most in the last 180 days, then the common ready ones."""
+        return list(dict.fromkeys([*(row["name"] for row in self.usual_payees(limit=1000, days=180)), *READY_FIRST]))
 
     def recent_expenses(self, limit: int = 3) -> list[dict]:
         """The payees paid most often among the last 60 expenses (money out), ties newest first, each with what its

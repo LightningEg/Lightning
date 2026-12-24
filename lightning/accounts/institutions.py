@@ -19,6 +19,8 @@ from lightning.database.connection import Database
 
 CSV_FILE = Path(__file__).with_name("institutions.csv")
 LOGO_URL = "/static/institutions/"
+# What a list of payees opens on until this person has their own habits.
+READY_FIRST = ("Carrefour", "Talabat", "Uber", "Vodafone", "Amazon Egypt")
 # What picking an institution of each kind says about the account (AccountType values). A kind not listed
 # (a fintech, a post office) leaves the type as it is.
 KIND_TO_ACCOUNT_TYPE = {"bank": "BANK", "broker": "BROKERAGE", "wallet": "CASH"}

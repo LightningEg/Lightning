@@ -8,6 +8,7 @@ from test_phone_capture import _phone, month  # noqa: F401
 from test_sms_autosave import NBE_UBER
 
 from lightning.ui import sms_queue
+from tests.payees import own_payee
 
 WITHDRAWAL = ("تم سحب مبلغ  EGP 5000.00  من بطاقة الخصم المباشر المنتهية بـ **7351 من CIB KZ IRAN ZAMALEK "
               "في 04/10/26 19:28 ، الرصيد المتاح EGP 12904.50")
@@ -75,7 +76,7 @@ def test_save_next_files_each_payment_and_opens_the_one_after(inbox):
     done = phone.post(second, data={"category": "more", "other_category": food, "__session": _token(sheet)})
     assert done.url.path == "/sms/checked" and "All checked" in done.text
     ikea, cilantro = _posted(c, before)
-    assert (ikea.counterparty, cilantro.counterparty) == ("IKEA CFC", "CILANTRO")
+    assert (ikea.counterparty, cilantro.counterparty) == ("IKEA", "CILANTRO")   # the ready-made payee
     assert {line.category_id for txn in (ikea, cilantro) for line in txn.lines if line.category_id} == {food}
     assert {line.account_id for line in ikea.lines} == {accounts["cib"].id}
     again = phone.post(first, data={"category": food, "__session": _token(sheet)})     # a second tap posts nothing
@@ -198,7 +199,7 @@ def test_a_second_payment_like_one_already_entered_is_saved_as_new(inbox):
 def test_undo_puts_the_message_back_on_the_list(inbox):
     c, _, cats = inbox
     c.settings.set("sms_save_mode", "classified")
-    c.counterparties.create("Uber", cats["EXP.PERSONAL.FOOD"].id)
+    own_payee(c, "Uber", cats["EXP.PERSONAL.FOOD"].id)
     assert c.sms_imports.read([NBE_UBER])["saved"] == 1
     phone = _phone(c)
     page = phone.get("/sms").text
