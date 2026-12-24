@@ -4,6 +4,7 @@ import pytest
 
 from lightning.runtime.http import Host
 from lightning.ui.web import create_app
+from tests.payees import own_payee
 from tests.browser_support import require_chromium
 
 
@@ -13,7 +14,7 @@ def test_scoped_account_category_owner_counterparty_and_instrument_fields(c, set
     from playwright.sync_api import sync_playwright
     accounts, _ = setup
     person = c.counterparties.create('أحمد', kind='PERSON')
-    c.counterparties.create('Talabat')
+    own_payee(c, 'Talabat')
     asset = c.assets.create_investment('Commercial International Bank', 'STOCK', 'COMI')
     app = create_app(c)
 

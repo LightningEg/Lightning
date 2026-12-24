@@ -55,7 +55,7 @@
           <input type="hidden" name="counterparty_action" value="remove_alias">
           <input type="hidden" name="counterparty_id" value="{{ party.id }}">
           <input type="hidden" name="alias_id" value="{{ item.id }}">
-          <button class="btn small danger" aria-label="Remove alias {{ item.alias }}">{{ icon_close() }}</button>
+          <button class="btn small danger" aria-label="{{ 'Remove alias'|tr(locale) }} {{ item.alias }}">{{ icon_close() }}</button>
         <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
       {% endfor %}</div>{% endif %}
       {% if aliases|length < alias_limit %}<div class="alias-entry">
