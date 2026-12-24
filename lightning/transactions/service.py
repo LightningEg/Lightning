@@ -24,7 +24,7 @@ from lightning.core.money import ONE, ZERO, check_places, fmt, from_e6, to_decim
 from lightning.core.refs import DOC_LABELS, DocType, format_ref, ref_prefix
 from lightning.database.audit import AuditLog
 from lightning.database.connection import Database
-from lightning.database.seed import ready_payees
+from lightning.database.seed import READY_FIRST, ready_payees
 from lightning.fx import MISSING_DAYS, rate_for
 
 from . import conversion, known_balance, search, submissions
@@ -514,6 +514,10 @@ class TransactionService:
         return [{"name": name, "kind": "in" if newest[name]["effect"] == "INFLOW" else "out",
                  "account_id": int(newest[name]["account_id"]), "category_id": int(newest[name]["category_id"])}
                 for name in order[:limit]]
+
+    def payees_first(self) -> list[str]:
+        """Payee names in the order a short list shows them: used most in the last 180 days, then the common ready ones."""
+        return list(dict.fromkeys([*(row["name"] for row in self.usual_payees(limit=1000, days=180)), *READY_FIRST]))
 
     def recent_expenses(self, limit: int = 3) -> list[dict]:
         """The payees paid most often among the last 60 expenses (money out), ties newest first, each with what its

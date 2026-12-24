@@ -43,7 +43,7 @@ MEASURE = """() => {
   const undoTop = !!(top && top.querySelector('[data-history]'));
   const undoAll = document.querySelectorAll('.main [data-history]').length;
   const primaries = [...document.querySelectorAll('.main .btn.primary, .main button.primary, .topbar .btn.primary, .topbar button.primary')]
-    .filter(b => { const r = b.getBoundingClientRect(); return r.width && r.height && r.top < innerHeight && getComputedStyle(b).visibility !== 'hidden'; })
+    .filter(b => { const r = b.getBoundingClientRect(); return r.width && r.height && r.top < innerHeight && getComputedStyle(b).visibility !== 'hidden' && b.checkVisibility(); })  // not one inside a closed row
     .map(b => b.textContent.trim());
   const kind = e => e.matches('.site-period-control') ? 'period' : e.matches('.history-form') ? 'undo'
     : e.matches('.section-gear') ? 'gear' : 'action';

@@ -7,6 +7,7 @@ import pytest
 
 from lightning.bootstrap import build
 from lightning.ui import sms_queue
+from tests.payees import own_payee
 
 
 def _message(shop, amount, day):
@@ -38,7 +39,7 @@ def _balance(c, account_id, on="2026-12-31"):
 
 
 def _shop(c, name):
-    return c.db.scalar("SELECT id FROM transactions WHERE counterparty=? AND status='POSTED'", (name,))
+    return c.db.scalar("SELECT id FROM transactions WHERE lower(counterparty)=lower(?) AND status='POSTED'", (name,))
 
 
 def _start(c, account_id):
@@ -117,7 +118,7 @@ def test_an_account_with_no_starting_balance_is_what_its_messages_say(tmp_path):
 
 def test_a_payment_that_saved_itself_and_its_undo_keep_the_balance(new):
     c, account = new
-    c.counterparties.create("TALABAT", c.categories.get_by_code("EXP.PERSONAL.FOOD").id)
+    own_payee(c, "TALABAT", c.categories.get_by_code("EXP.PERSONAL.FOOD").id)
     c.settings.set("sms_save_mode", "classified")
     assert c.sms_imports.read([_message("TALABAT", "420.00", 5)])["saved"] == 1
     assert _balance(c, account) == 15000 and _start(c, account) == ("2026-10-05", Decimal("15420"))

@@ -22,6 +22,8 @@ PAYEE_SEED_VERSION = "1"
 
 # The shops and billers a new profile starts with are the rows that name a payee_category, their usual one.
 INSTITUTIONS_FILE = Path(__file__).parents[1] / "accounts" / "institutions.csv"
+# What a list of payees opens on until this person has their own habits.
+READY_FIRST = ("Carrefour", "Talabat", "Uber", "Vodafone", "Amazon Egypt")
 # Spellings that are also a person's name or an everyday word: a transfer to Karim is not a ride.
 PAYEE_ALIASES_LEFT_OUT = {"كريم", "سعودي", "نون", "Total"}
 

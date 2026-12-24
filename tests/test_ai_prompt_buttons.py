@@ -15,7 +15,6 @@ from lightning.samples import load_mohab_2026
 from lightning.ui.i18n import ARABIC_UI
 from lightning.ui.web import create_app
 from lightning.workflows import ai_prompts
-from tests.payees import own_payee
 
 BAD_CSV = (b"Date,Amount,Counterparty\n2026-09-10,-250.75,Secret Merchant 9981\n"
            b"not a date,-7777.77,Other Merchant 5512\n2026-09-11,no amount,Zero Row\n")
@@ -89,13 +88,13 @@ def test_the_first_import_into_an_account_offers_the_category_mapping_prompt(c, 
 
 
 def test_counterparties_hands_over_names_and_aliases_for_clean_up(c):
-    own_payee(c, "Talabat")
-    other = c.counterparties.create("Talabat Egypt")
-    c.counterparties.add_alias(other, "TLBT*EG")
+    c.counterparties.create("Abu Auf")
+    other = c.counterparties.create("Abu Auf Egypt")
+    c.counterparties.add_alias(other, "ABUAUF*EG")
     client = TestClient(create_app(c))
     page = client.get("/counterparties").text
     window = _is_hand_off(page, "Here are the counterparty names saved", "same shop under two spellings")
-    assert "- Talabat\n" in window and "- Talabat Egypt (aliases: TLBT*EG)" in window and "Keep: <the name to keep>" in window
+    assert "- Abu Auf\n" in window and "- Abu Auf Egypt (aliases: ABUAUF*EG)" in window and "Keep: <the name to keep>" in window
 
 
 def test_counterparties_with_one_name_has_nothing_to_clean_up(c):
