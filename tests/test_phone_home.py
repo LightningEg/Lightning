@@ -97,13 +97,14 @@ def _text(html):
 
 def test_the_page_answers_first_then_what_waits_the_month_what_comes_and_latest(sample):
     """V2 (owner's mockup, 2026-12-23): everyday money a day leads; the ladder (Cash and banks, Free cash, Safe to spend)
-    is one sum in the sheet its pill opens; then Waiting for you, Until payday, Coming up, Latest."""
+    is one sum in the sheet its card opens; Cash and banks stands beside Safe to spend (owner, 2026-12-24); then Waiting for
+    you, Latest, and the swipe box with Until payday and Coming up."""
     c, day = _on(sample, "2026-10-04")
     screen = home.build(c, day)
     html = _page(sample).text
-    assert (html.index('id="home-hero"') < html.index('data-fig="safe_to_spend"') < html.index('data-fig="cash_in_accounts"')
-            < html.index('id="todo-heading"') < html.index('id="until-heading"') < html.index('id="ahead-heading"')
-            < html.index('id="latest-heading"'))
+    assert (html.index('id="home-hero"') < html.index('data-fig="cash_in_accounts"') < html.index('data-fig="safe_to_spend"')
+            < html.index('id="todo-heading"') < html.index('id="latest-heading"') < html.index('id="until-heading"')
+            < html.index('id="ahead-heading"'))
     assert f"{screen.per_day:,.0f}" in _text(html.split('class="rv-hero"', 1)[1].split("</p>", 1)[0])
     assert f"Safe to spend {screen.safe:,.0f}" in _text(html) and "/plan/afford" in html
     todo = _text(html.split('id="todo-heading"', 1)[1].split("</section>", 1)[0])
@@ -147,7 +148,7 @@ def test_home_ends_within_two_screens(sample):
                 # V2 (owner's mockup, 2026-12-23): five sheets, 1,870 px at 844 in the mockup; the last ends within
                 # two and a half screens above the tab bar, and what waits for you starts on the first.
                 above_tabs = page.evaluate("document.querySelector('.phone-tabbar').getBoundingClientRect().top")
-                end = page.evaluate("document.querySelector('[aria-labelledby=latest-heading]').getBoundingClientRect().bottom + scrollY")
+                end = page.evaluate("document.querySelector('.rv-swipe').getBoundingClientRect().bottom + scrollY")
                 assert end <= 2.5 * above_tabs, (end, above_tabs)
                 first = page.evaluate("document.querySelector('[aria-labelledby=todo-heading] .rv-row').getBoundingClientRect().bottom")
                 assert first < above_tabs, first

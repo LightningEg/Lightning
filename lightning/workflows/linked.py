@@ -32,6 +32,15 @@ class LinkedSections:
         self.c = container
         self.db = container.db
 
+    def from_sms(self, transaction_ids) -> frozenset[int]:
+        """Which of these payments a bank message recorded: the same mark ``transaction`` shows on its own page."""
+        ids = tuple(transaction_ids)
+        if not ids:
+            return frozenset()
+        return frozenset(row["transaction_id"] for row in self.db.all(
+            "SELECT DISTINCT r.transaction_id FROM bank_import_rows r JOIN bank_import_batches b ON b.id=r.batch_id "
+            f"WHERE b.file_name LIKE 'SMS %' AND r.transaction_id IN ({','.join('?' * len(ids))})", ids))
+
     # ------------------------------------------------------------------ 7T1 a transaction
     def transaction(self, transaction_id: int) -> dict:
         """Everything one transaction touches, gathered once for its page (PC and phone)."""

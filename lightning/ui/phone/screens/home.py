@@ -93,6 +93,7 @@ class HomeScreen:
     burn: dict | None = None           # V2: the everyday money line until the month ends (lightning.ui.river.burn)
     pace_gap: Decimal | None = None    # everyday spending less the pace (EverydayBudget.pace_gap), the words over that line
     ahead: object = None               # V2: Coming up (lightning.ui.phone.screens.ahead), Plan's own list
+    from_sms: frozenset = frozenset()  # the payments in Latest that a bank message recorded (their ids)
     ahead_rows: tuple = ()             # the few Home shows: the next ones that To do does not already ask for
 
 
@@ -207,6 +208,7 @@ def build(c, day: date, profile_name: str = "") -> HomeScreen:
                       burn=None if first_run else river.burn(everyday), pace_gap=everyday.pace_gap if everyday else None,
                       ahead=coming, ahead_rows=tuple(r for r in coming.rows if r.name not in asked)[:AHEAD_SHOWN] if coming else (),
                       todo=shown, todo_total=len(rows), dismissed_count=len(dismissed), latest=latest,
+                      from_sms=c.linked.from_sms(r.txn_id for r in latest),
                       spent=c.reporting.cash_flow(day.replace(day=1), day).spent,
                       left_in_plan=plan["left"] if plan else None, month=month, catch_up=away,
                       everyday_left=everyday.everyday_left if everyday and everyday.current else None,

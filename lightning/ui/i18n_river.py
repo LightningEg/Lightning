@@ -20,6 +20,7 @@ RIVER_AR = {
     # Home
     'Open Forecast': 'افتح التوقع', 'Month report': 'تقرير الشهر', 'Spending in tables': 'الإنفاق في جداول',
     'Everyday money': 'مصروف كل يوم', 'All {n} payments': 'كل الدفعات ({n})', '{n} more can wait': '{n} تانيين يقدروا يستنوا',
+    'Charts': 'الرسوم البيانية', 'From a bank message': 'من رسالة البنك', '{amt} spent by then': 'اتصرف {amt} لحد وقتها',
     'Until payday': 'لحد القبض', 'payday today': 'القبض النهارده', 'payday tomorrow': 'القبض بكرة', 'payday in {n} days': 'القبض بعد {n} يوم',
     'until {sa}': 'لحد {sa}', 'for the next {n} days': 'للـ{n} يوم الجايين', '{currency} a day': '{currency} في اليوم', '{amt} a day': '{amt} في اليوم',
     'after what is promised over the next 3 months': 'بعد اللي محجوز لـ3 شهور جايين', 'More is promised than your free cash holds.': 'اللي محجوز أكتر من نقديتك المتاحة.',
