@@ -198,7 +198,7 @@ function initPopup() {
       if (!note || (!changedKind && ![amount, owner, destination].includes(event?.target))) return;
       const value = Number((amount.value || "").replaceAll(",", ""));
       const shown = Number.isFinite(value) && value > 0 ? window.lightningNumber(value) : "…";
-      const account = root.dataset.accountName, currency = root.dataset.currency === "EGP" && document.documentElement.lang === "ar" ? "ج.م" : root.dataset.currency;
+      const account = root.dataset.accountName, currency = root.dataset.currency === "EGP" && document.documentElement.lang.startsWith("ar") ? "ج.م" : root.dataset.currency;
       if (kind === "transfer") {
         const to = destination.selectedOptions[0]?.textContent || t("the selected account");
         note.textContent = t("Cash in {account} decreases by {amount} {currency}; cash in {target} increases by the same amount.", {account, amount: shown, currency, target: to});
