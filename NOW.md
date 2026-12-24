@@ -6,6 +6,7 @@ An issue is claimed by its draft pull request. This table is only for long work 
 
 | Who | Work | Files | Since |
 |---|---|---|---|
+| Claude (V2) | Lightning V2 on the phone and the PC, both in one branch: `claude/determined-gates-g1cc6w`. Built and tested; not yet a pull request. | `lightning/ui/`, `guideline/` | 2026-12-23 |
 
 ## Messages
 
