@@ -53,7 +53,7 @@ def test_docs_and_ai_hold_only_the_carrying_files():
                "pillars"}  # google-play.md: the owner's Console answers (NF-11B2, 11B5)
     extra = {path.name for path in DOCS.iterdir()} - allowed
     assert not extra, f"new files under docs/ (people read these; AGENTS.md section 1; designs go in issues/): {sorted(extra)}"
-    allowed = {"INDEX.md", "PROJECT_OVERVIEW.md", "ARCHITECTURE.md", "GLOSSARY.md", "COMPETITION.md", "handbook",
+    allowed = {"INDEX.md", "PROJECT_OVERVIEW.md", "ARCHITECTURE.md", "GLOSSARY.md", "COMPETITION.md",
                "changelog", "archive"}
     extra = {path.name for path in AI.iterdir()} - allowed
     assert not extra, f"new files under ai/ (AGENTS.md section 1; designs go in issues/): {sorted(extra)}"

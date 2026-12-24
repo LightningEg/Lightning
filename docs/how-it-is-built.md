@@ -109,7 +109,7 @@ sequenceDiagram
 ## 8. Error handling, logging, configuration
 
 - **Errors:** typed financial errors (`core/errors.py`) become plain-language messages; writes roll back atomically; 64-bit overflow is checked on every `to_e6`.
-- **Logging:** minimal. Only a few modules in `lightning/` use `logging`; observability is mostly the `audit_log` table and UI status (see GAP-005).
+- **Logging:** minimal. Only a few modules in `lightning/` use `logging`; observability is mostly the `audit_log` table and UI status.
 - **Configuration:** CLI flags (`lightning/main.py`), per-profile `settings` table, `profile_identity`; no user setting is an environment variable; a few `LIGHTNING_*` variables exist for tests and review (`LIGHTNING_TODAY`, `LIGHTNING_PRICES_OFFLINE`, `LIGHTNING_LICENSE_DIR`).
 
 ## 9. Deployment
@@ -122,4 +122,4 @@ Loopback-only bind; session-token on every write; form size limits; SQLCipher wi
 
 ## 11. Known weaknesses
 
-Collected with evidence in [GAP_ANALYSIS](../ai/handbook/analysis/GAP_ANALYSIS.md): stale version stamps in references, sparse logging, unsigned Windows build, large single files (`ui/` ≈ 30k lines of Python, `sync/` ≈ 12k).
+Known: stale version stamps in references, sparse logging, unsigned Windows build, large single files (`ui/` ≈ 30k lines of Python, `sync/` ≈ 12k).

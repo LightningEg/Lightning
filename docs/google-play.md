@@ -2,7 +2,7 @@
 
 For the owner. Each answer comes from the code, with the file that proves it, so the Console can be filled from this
 page alone. The plan is NF-11B (done); the audit behind it is
-[r29](../issues/11-phone-ux/r29-google-play-readiness/report.md).
+[r29](../ai/archive/reports/r29-google-play-readiness/report.md).
 
 ## SMS: the Permissions Declaration (READ_SMS)
 

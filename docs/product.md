@@ -1,7 +1,7 @@
 # Product Requirements (as built)
 
 Source of truth for decisions: [`ai/PROJECT_OVERVIEW.md`](../ai/PROJECT_OVERVIEW.md). This page
-restates it in PRD shape and adds status. IDs link to [FUNCTIONAL_REQUIREMENTS](../ai/handbook/requirements/FUNCTIONAL_REQUIREMENTS.md).
+restates it in PRD shape and adds status.
 
 ## 1. Overview and vision
 
@@ -49,22 +49,22 @@ There are no user accounts. Access is by **profile password** (one profile = one
 
 Each has a status. "Implemented" means code plus tests exist; the owner waived the remaining device checks on 2026-11-22, so some features have not been checked on a real device (Overview §9).
 
-| Feature | Purpose | Users | Rules that matter | Depends on | Status | FR |
-|---|---|---|---|---|---|---|
-| Profiles and encryption | Keep data private and local | All | One password opens; two secrets change it | `security/`, `runtime/session.py` | Implemented | FR-001–004 |
-| Accounts and balances | Say *where* money is | All | One currency per account; cash asset per currency | `accounts/`, `assets/` | Implemented | FR-010–012 |
-| Transactions ledger | Single source of real money | All | Only `TransactionService` writes postings | `transactions/`, `core/ledger.py` | Implemented | FR-020–025 |
-| Categories, counterparties, rules | Sort activity consistently | All | Used categories archive, never delete; never silently merge names | `categories/`, `counterparties.py`, `rules/` | Implemented | FR-030–033 |
-| Import (CSV, Excel, CIB text PDF, SMS) | Get a month in minutes | Mohab | A file's rows post only after review; bank SMS Lightning is sure about can save themselves, with undo | `bank_imports.py`, `sms_imports.py` | Implemented; non-text PDFs use a local AI-to-CSV handoff | FR-040–042 |
-| Budget and reserves | Plan spending, set money aside | All | Reserve lowers Free cash; budget limit does not | `budgeting/`, `reserves.py` | Implemented | FR-050–053 |
-| Cash planning | Bills, income, loans, forecast, Safe to spend | All | Obligations count, forecasts never do | `planning/` | Implemented | FR-060–064 |
-| Investments and prices | Positions, returns, valuation | Investors | Typed price beats fetched | `investments/`, `market/`, `assets/` | Implemented, with purchase lots, checks and returns (milestone 5, finished) | FR-070–074 |
-| Certificates, gam'eya, gold | Egyptian instruments | Mohab | CD interest is an estimate | `deposits/`, `physical_items.py` | Implemented | FR-080–082 |
-| Foreign currency | USD etc. cash with dated rates | Mohab | Stored values never rewritten when rates change | `fx.py` | Implemented | FR-090–091 |
-| Reports, health, zakat, exports | Read the whole picture | All | Routes never compute figures | `reporting/`, `zakat.py`, `workflows/data_export.py` | Implemented | FR-100–104 |
-| Multi-device edit journal | Edit on phone and PC | Households | One home confirms every change | `sync/journal/` | Partial (building; NF-4A) | FR-110–113 |
-| Cosmetic themes | Optional support purchase | All | Appearance only; features stay free | `security/cosmetic_*.py` | Partial (owner steps open) | FR-120 |
-| Arabic / English | Egyptian Arabic RTL | All | Numbers/dates keep natural order | `ui/i18n*.py` | Implemented | FR-130 |
+| Feature | Purpose | Users | Rules that matter | Depends on | Status |
+|---|---|---|---|---|---|
+| Profiles and encryption | Keep data private and local | All | One password opens; two secrets change it | `security/`, `runtime/session.py` | Implemented |
+| Accounts and balances | Say *where* money is | All | One currency per account; cash asset per currency | `accounts/`, `assets/` | Implemented |
+| Transactions ledger | Single source of real money | All | Only `TransactionService` writes postings | `transactions/`, `core/ledger.py` | Implemented |
+| Categories, counterparties, rules | Sort activity consistently | All | Used categories archive, never delete; never silently merge names | `categories/`, `counterparties.py`, `rules/` | Implemented |
+| Import (CSV, Excel, CIB text PDF, SMS) | Get a month in minutes | Mohab | A file's rows post only after review; bank SMS Lightning is sure about can save themselves, with undo | `bank_imports.py`, `sms_imports.py` | Implemented; non-text PDFs use a local AI-to-CSV handoff |
+| Budget and reserves | Plan spending, set money aside | All | Reserve lowers Free cash; budget limit does not | `budgeting/`, `reserves.py` | Implemented |
+| Cash planning | Bills, income, loans, forecast, Safe to spend | All | Obligations count, forecasts never do | `planning/` | Implemented |
+| Investments and prices | Positions, returns, valuation | Investors | Typed price beats fetched | `investments/`, `market/`, `assets/` | Implemented, with purchase lots, checks and returns (milestone 5, finished) |
+| Certificates, gam'eya, gold | Egyptian instruments | Mohab | CD interest is an estimate | `deposits/`, `physical_items.py` | Implemented |
+| Foreign currency | USD etc. cash with dated rates | Mohab | Stored values never rewritten when rates change | `fx.py` | Implemented |
+| Reports, health, zakat, exports | Read the whole picture | All | Routes never compute figures | `reporting/`, `zakat.py`, `workflows/data_export.py` | Implemented |
+| Multi-device edit journal | Edit on phone and PC | Households | One home confirms every change | `sync/journal/` | Partial (building; NF-4A) |
+| Cosmetic themes | Optional support purchase | All | Appearance only; features stay free | `security/cosmetic_*.py` | Partial (owner steps open) |
+| Arabic / English | Egyptian Arabic RTL | All | Numbers/dates keep natural order | `ui/i18n*.py` | Implemented |
 
 ## 7. User stories (selection)
 
@@ -89,11 +89,11 @@ One ledger; plan ≠ money; held-for-others money is excluded from *What you own
 - Never open one live database on two computers (no cross-PC lock).
 - Prices from some sources cannot be redistributed; each app fetches its own.
 - Assumption: users on Android/Windows trust their device (no protection from malware on an unlocked device).
-- Risks and open items: [GAP_ANALYSIS](../ai/handbook/analysis/GAP_ANALYSIS.md).
+- Open items: `python tools/board.py`.
 
 ## 11. Success metrics
 
-**Decision D-001:** no product KPIs (installs, retention, time-to-first-month) are defined in the repository. The only acceptance measure found is Mohab's test passing, with each open gap asserted there and listed in the Overview.
+No product KPIs (installs, retention, time-to-first-month) are defined in the repository. The only acceptance measure found is Mohab's test passing, with each open gap asserted there and listed in the Overview.
 
 ## 12. Implementation status and future
 

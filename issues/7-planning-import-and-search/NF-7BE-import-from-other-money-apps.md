@@ -10,7 +10,7 @@ by: Claude
 ---
 
 ## Report
-[r41](r41-the-next-big-thing/report.md) phase 2; feedback 2026-11-05 FB1 (a 377-row CSV from another tracker was hard
+[r41](../../ai/archive/reports/r41-the-next-big-thing/report.md) phase 2; feedback 2026-11-05 FB1 (a 377-row CSV from another tracker was hard
 to import) and 2026-11-08 FB1-FB3 (multi-sheet Excel, encodings, spreadsheet dates). People arrive with years of data.
 
 ## Fix
