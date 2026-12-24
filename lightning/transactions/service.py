@@ -12,6 +12,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from lightning.accounts.domain import Account, AccountType
+from lightning.accounts.institutions import READY_FIRST
 from lightning.accounts.service import AccountService
 from lightning.assets.service import AssetService
 from lightning.categories.domain import Direction, Movement
@@ -24,7 +25,7 @@ from lightning.core.money import ONE, ZERO, check_places, fmt, from_e6, to_decim
 from lightning.core.refs import DOC_LABELS, DocType, format_ref, ref_prefix
 from lightning.database.audit import AuditLog
 from lightning.database.connection import Database
-from lightning.database.seed import READY_FIRST, ready_payees
+from lightning.database.seed import ready_payees
 from lightning.fx import MISSING_DAYS, rate_for
 
 from . import conversion, known_balance, search, submissions
