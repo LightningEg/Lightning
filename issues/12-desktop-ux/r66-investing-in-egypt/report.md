@@ -131,3 +131,5 @@ from; none is started. In the order I would build them:
   (F6), and AZ Gold Fund is number 3968601, 22.1325 EGP, classed as Commodity. The fund list answered 401, so F8 went from
   medium to high. Still to check: the same list from a home connection, and a fund's own history file, which the app can
   read without the list once the fund has its number.
+- 2026-12-24, the owner's answers: of the repairs, F8 (IT-6G) and F1 (BT-12BE) come first; F3 is left as it is on pull
+  request 958; no new idea is picked, "I only want the report". Nothing was started from this report.
