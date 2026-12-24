@@ -3,6 +3,14 @@ the exact English strings; `i18n.py` merges this map into `ARABIC_UI`. Voice: gu
 
 RIVER_AR = {
     # Shared parts
+    # Fewer taps to one thing (owner, 2026-12-24)
+    'How much is it?': 'بكام؟', 'Yes': 'أيوه', 'No': 'لأ', 'Not yet': 'لسه', 'Not quite': 'مش أوي', 'you keep {amt} safe to spend': 'هيفضلك {amt} متاح للصرف',
+    'it takes {amt} from your plan': 'هياخد {amt} من خطتك', 'you are {amt} short': 'ناقصك {amt}', 'it fits after {amt} arrives on {sa}': 'هتقدر بعد ما {amt} يوصلوا يوم {sa}',
+    '{amt} left at your lowest, on {sa}': 'هيفضل {amt} في أقل نقطة، يوم {sa}', '{amt} short on {sa}': 'ناقص {amt} يوم {sa}', '{name} is {amt} short on {sa}': '{name} ناقصه {amt} يوم {sa}',
+    'This purchase': 'الشراء ده', 'You keep': 'هيفضلك', 'From your plan': 'من خطتك', 'Short by': 'ناقص', 'Short until then': 'ناقص لحد وقتها',
+    'Share it out': 'وزّعه', '{n}% of what you invest': '{n}٪ من استثماراتك', '{amt} in a usual month': '{amt} في الشهر المعتاد', 'Six months': 'ست شهور', 'The year': 'السنة',
+    'Every category': 'كل فئة', 'Everyone you paid': 'كل اللي دفعتلهم', '1 category': 'فئة واحدة', '{n} categories': '{n} فئات', '1 more name': 'اسم كمان', '{n} more names': '{n} أسماء تانية',
+    'the same': 'زي ما هي', 'against {month}': 'مقارنة بـ{month}', 'against the first {n} days of {month}': 'مقارنة بأول {n} يوم من {month}', 'against the period before': 'مقارنة بالفترة اللي قبلها',
     'Cash from today to {sa}': 'فلوسك من النهارده لحد {sa}',
     'Due in {n} days': 'مستحق بعد {n} يوم', 'Due tomorrow': 'مستحق بكرة', 'Even pace': 'معدّل ثابت', 'Usual pace': 'معدّلك المعتاد',
     'Pay {amt}': 'ادفع {amt}', '{amt} at its lowest': '{amt} في أقل نقطة',

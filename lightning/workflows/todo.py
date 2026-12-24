@@ -130,7 +130,7 @@ def todo_rows(c, day: date, bills: list[BillRow], inbox_items: list[dict], away:
                             since=away.last_entry or "", amount=c.planning.still_owed_in_base(stale, day) if stale else None))
     rows.extend(_one_per_rate([_row(_kind(item), item) for item in others], others))
     rows.extend(duplicates)
-    # C13: on payday "Salary arrived · Plan it" is the first row; only a figure that is wrong comes before it (NF-2AJ),
+    # C13: on payday "Salary arrived · Share it out" is the first row; only a figure that is wrong comes before it (NF-2AJ),
     # since a wrong figure would make the plan wrong too. Bills follow it, earliest first.
     order = PAYDAY_ORDER if paid_today else ORDER
     # stable: bills earliest first, the rest in the inbox's order

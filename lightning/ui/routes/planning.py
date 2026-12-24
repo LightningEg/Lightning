@@ -28,7 +28,7 @@ from lightning.planning.totals import (LoanTotals, RecurringEntry, RecurringTota
                                        reserve_effect)
 
 from .. import charts, keynotes, kpis, visuals, status as page_status
-from ..answers import afford_answer as _afford_answer, paying_accounts as _paying_accounts
+from ..answers import afford_account_answer as _afford_account_answer, afford_answer as _afford_answer, paying_accounts as _paying_accounts
 from ..expected import expected_by_payday
 from ..no_job import no_job_yet
 from ..web import container, redirect, render, settled_save
@@ -723,32 +723,6 @@ async def delete_item(request: Request, item_id: int):
 
 
 # --------------------------------------------------------------- payments
-def _afford_account_answer(c, request, afford, day, on):
-    """Can I afford this? on a chosen account and date: that account's day-end balance on that date, scheduled-only,
-    beside the plan answer, with the assumptions and a link to record it only if the person confirms."""
-    from lightning.planning.afford import account_check
-    from lightning.planning.dated_cash import dated_cash_forecast
-    raw = str(request.query_params.get("afford_account", ""))
-    if on is None or not raw.isdecimal():
-        return None
-    account = next((a for a in c.accounts.list(active_only=True) if a.id == int(raw)), None)
-    if account is None or account.currency != c.base_currency:
-        return None
-    end = max(on, day + timedelta(days=90))  # not money
-    payments, events = c.forecaster.scheduled_inputs(day, end)
-    projection = dated_cash_forecast(c.reporting, payments, events, day, end)
-    answer = account_check(projection.account_series, account.id, fmt_date(on), afford.amount, account.name)
-    record_url = None
-    if on == day:
-        fields = {"kind": "out", "amount": f"{afford.amount:f}", "date": fmt_date(on), "return_to": "/plan"}
-        record_url = f"/accounts/{account.id}/transaction/new?{urlencode(fields)}"
-    # Day-end projections net all movements. List matching outgoing bills without
-    # attributing the whole deficit to whichever payment happens to sort first.
-    bills = [p for p in payments if answer.short_on and p.item.account_id == account.id and not p.item.is_income
-             and max(fmt_date(day), p.due_date) == answer.short_on]
-    return {"answer": answer, "account": account, "record_url": record_url, "bills": bills}
-
-
 def _payment_effects(c, item, payment, paid_on) -> dict | None:
     """What recording this payment would change, before it is recorded (NF-3AZ4): the bill's reserve and the
     category's budget line for the month it would be paid in. Read-only."""

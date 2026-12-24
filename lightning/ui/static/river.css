@@ -116,6 +116,11 @@
 .rv-pills { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 0; }
 .rv-pill:not(#_) { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 15px; border:0; border-radius:22px; background:var(--rv-glass); color:var(--rv-ink); font:700 14.5px/1.2 var(--body); text-decoration:none; white-space:nowrap; cursor:pointer; }
 .rv-pill.is-main:not(#_):not(.x_) { background:var(--rv-nile); color:var(--rv-on) !important; /* a summary in .main is coloured !important */ padding-inline:16px 11px; } .rv-pill > *:not(#_):not(.x_) { color:inherit; font:inherit; }
+/* Safe to spend and Can I afford it? in one card (owner, 2026-12-24): the figure opens its sum, the button asks. */
+.rv-pills.has-safe { flex-wrap:nowrap; align-items:center; gap:10px; box-sizing:border-box; max-width:420px; margin:18px 0 14px; padding-block:11px; padding-inline:20px 11px; border-radius:30px; background:var(--rv-glass); color:var(--rv-ink); }
+.rv-pills.has-safe > details { flex:1 1 auto; min-width:0; } .rv-pills.has-safe .rv-safe:not(#_):not(.x_) { display:flex; align-items:center; min-height:50px; padding:0; border:0; background:none; box-shadow:none; color:var(--rv-ink) !important; list-style:none; cursor:pointer; }
+.rv-safe small:not(#_) { display:block; font:600 13px/1.3 var(--body); color:var(--rv-ink2); } .rv-safe b:not(#_) { display:flex; align-items:center; gap:3px; font:800 clamp(18px, 6vw, 24px)/1.2 var(--body); letter-spacing:-.03em; color:var(--rv-ink); white-space:nowrap; }
+.rv-pills.has-safe > .rv-pill:not(#_):not(.x_) { flex:none; min-height:50px; padding-inline:17px; border-radius:25px; } .rv-pills.has-safe > .rv-pill .rv-chev:not(#_) { display:none; }
 .rv-ic { flex:none; display:block; width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .rv-chev { flex:none; width:17px; height:17px; stroke-width:2.4; }
 [dir="rtl"] .rv-chev { transform:scaleX(-1); }
@@ -255,6 +260,20 @@
 .rv-s .phone-txn-av.is-out:not(#_) { background:color-mix(in srgb, #D9668C 18%, var(--rv-card)); color:var(--rv-bad); } .rv-s .phone-txn-av.is-in:not(#_) { background:color-mix(in srgb, #14A874 18%, var(--rv-card)); color:var(--rv-good); } .rv-s .phone-txn-av:is(.is-move, .is-invest):not(#_) { background:color-mix(in srgb, #0B6DD6 16%, var(--rv-card)); color:var(--rv-ink); }
 .rv-s .phone-txn-who { flex:1 1 auto; min-width:0; } .rv-s .phone-txn-who b:not(#_) { font:700 16px/1.3 var(--body); color:var(--rv-ink); white-space:normal; } .rv-s .phone-txn-who small:not(#_) { font:500 13.5px/1.35 var(--body); color:var(--rv-muted); }
 .rv-s .phone-txn-amount b:not(#_) { font:800 18.5px/1.2 var(--body); letter-spacing:-.025em; color:var(--rv-ink); } .rv-s .phone-txn-amount b.pos:not(#_) { color:var(--rv-good); }
+
+/* One category month by month: its figure, its bar, its month. */
+.rv-months { display:flex; align-items:flex-end; gap:clamp(5px, 2.4vw, 10px); height:176px; margin:14px 0 6px; padding:0; list-style:none; } .rv-months li { flex:1 1 0; max-width:64px; min-width:0; height:100%; position:relative; display:grid; grid-template:minmax(0, 1fr) 24px / minmax(0, 1fr); justify-items:center; }
+.rv-months b { position:absolute; bottom:calc(27px + (100% - 48px) * var(--at)); font:700 clamp(11px, 3.4vw, 12.5px)/1.3 var(--body); color:var(--rv-ink2); white-space:nowrap; } .rv-months span { align-self:end; font:600 clamp(11px, 3.4vw, 13px)/1.3 var(--body); color:var(--rv-ink2); } .rv-months i { align-self:end; width:100%; height:calc((100% - 24px) * var(--at)); min-height:3px; border-radius:8px; background:var(--rv-t3); }
+.rv-months .is-now i { background:var(--rv-t1a); } .rv-months .is-now :is(b, span) { color:var(--rv-ink); font-weight:800; }
+/* Can I afford it?: the amount, two chips, the answer. */
+.rv-ask form:not(#_) { display:block; margin:0; padding:0; border:0; background:none; box-shadow:none; }
+.rv-ask-amount:not(#_) { display:flex; align-items:baseline; gap:8px; margin:4px 0 0; padding:12px 22px; border-radius:24px; background:var(--rv-well); } .rv-ask-amount:focus-within { box-shadow:inset 0 0 0 2px var(--rv-nile); }
+.rv-ask .rv-ask-amount input:not(#_):not(#_):not(#_) { flex:1 1 auto; width:100%; min-width:0; min-height:52px; margin:0; padding:0; border:0; border-radius:0; background:none !important; box-shadow:none !important; outline:0 !important; color:var(--rv-ink); font:800 38px/1.1 var(--body); letter-spacing:-.04em; text-align:start; } .rv-ask-amount small { flex:none; font:600 14px/1 var(--body); color:var(--rv-ink2); }
+.rv-ask-chips { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:14px 0 6px; } .rv-ask-chips .iso-date-control:not(#_) { position:relative; display:block; width:auto; min-width:0; margin:0; padding:0; border:0; background:none; } :root .rv-ask .rv-ask-chips .date-picker-button:not(#_):not(.x_) { display:none !important; }
+.rv-ask .rv-ask-chips :is(input:not(.date-picker-native), select):not(#_):not(.x_):not(.y_) { field-sizing:content; box-sizing:border-box; width:auto; min-width:84px; max-width:220px; min-height:44px; height:44px; margin:0; padding:0 18px; border:0; border-radius:22px; background-color:var(--rv-well); color:var(--rv-ink); box-shadow:none; font:700 14.5px/1.2 var(--body) !important; cursor:pointer; } .rv-ask .rv-ask-chips select:not(#_):not(.x_):not(.y_) { appearance:none; padding-inline:18px 36px !important; background:var(--rv-well) !important; } .rv-ask-pick { position:relative; } .rv-ask-pick .rv-chev:not(#_) { position:absolute; right:12px; top:calc(50% - 8px); width:16px; height:16px; rotate:90deg; pointer-events:none; } [dir="rtl"] .rv-ask-pick .rv-chev:not(#_) { right:auto; left:12px; } .rv-ask-chips input::placeholder { color:var(--rv-ink); opacity:1; }
+.rv-ask .rv-ask-word:not(#_) { margin:22px 0 0; font:800 40px/1.12 var(--display); letter-spacing:-.03em; color:var(--rv-ink); } .rv-ask .rv-ask-word.is-good:not(#_) { color:var(--rv-good); } .rv-ask .rv-ask-word.is-bad:not(#_) { color:var(--rv-bad); } .rv-ask .rv-ask-word.is-near:not(#_) { color:color-mix(in srgb, #B9731F 62%, var(--rv-ink)); }
+html[dir="rtl"] .rv-ask .rv-ask-word:not(#_) { line-height:1.4; } .popup-main > .topbar:has(+ .refresh-part .rv-ask):not(#_), .popup-main > .topbar:has(~ .rv-ask):not(#_) { display:none; }
+.rv-ask .rv-ask-say:not(#_) { margin:5px 0 12px; font:600 16px/1.4 var(--body); color:var(--rv-ink); } .rv-ask .rv-ask-say.is-bad:not(#_) { margin-top:18px; color:var(--rv-bad); }
 
 /* 5. The phone's frame around them. */
 html.phone .phone-appbar:not(#_) { height:60px; border-bottom-color:transparent; background:var(--t0); }   /* the bar is the top of the sky, one tone with it (owner, 2026-12-23) */
@@ -424,3 +443,5 @@ html.phone .quiet-sheet:not(#_):not(#_):not(#_) { margin:0; padding:18px 24px ca
 .rv-inner button.phone-row:not(#_) { font-size:16px; } html.phone .rv-inner .phone-content .phone-section .phone-row > span > label:first-child:not(#_) { font-weight:500; }
 /* A "?" sits beside its words, never on a line of its own. */
 .rv-inner .phone-content :is(.phone-row > span, .phone-form > label):has(> .info-tip):not(:has(> small)):not(#_) { display:block; }
+/* The category page's button never touches the card under it (owner, 2026-12-24). */
+.rv-inner .category-page > .phone-two-actions:not(#_):not(.x_) { margin-top:14px; margin-bottom:28px; }

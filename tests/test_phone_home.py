@@ -48,7 +48,7 @@ def test_an_empty_profile_is_the_first_run_with_no_hero(tmp_path, monkeypatch):
     c.db.close()
 
 
-# r41: on payday "Salary arrived · Plan" is To do's first row (guideline C13); bills lead on other days.
+# r41: on payday "Salary arrived · Share it out" is To do's first row (guideline C13); bills lead on other days.
 @pytest.mark.parametrize("day,state,first", [("2026-10-02", "payday", "payday"), ("2026-10-04", "calm", "bill"),
                                               ("2026-10-11", "catch_up", "bill")])
 def test_the_state_follows_the_day_and_to_do_leads_with_bills(sample, day, state, first):
@@ -105,7 +105,7 @@ def test_the_page_answers_first_then_what_waits_the_month_what_comes_and_latest(
             < html.index('id="todo-heading"') < html.index('id="until-heading"') < html.index('id="ahead-heading"')
             < html.index('id="latest-heading"'))
     assert f"{screen.per_day:,.0f}" in _text(html.split('class="rv-hero"', 1)[1].split("</p>", 1)[0])
-    assert f"{screen.safe:,.0f} safe to spend" in _text(html) and "/plan/scenarios?what=purchase" in html
+    assert f"Safe to spend {screen.safe:,.0f}" in _text(html) and "/plan/afford" in html
     todo = _text(html.split('id="todo-heading"', 1)[1].split("</section>", 1)[0])
     assert "Landlord" in todo and re.search(r"Pay [\d,]+", todo)
 

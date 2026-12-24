@@ -80,7 +80,9 @@ def brokers(c, day: date) -> list[dict]:
     return sorted((r for r in rows if r["value"]), key=lambda r: (-r["value"], r["name"].casefold()))
 
 
-def build(c, period, context: dict, expanded: bool) -> dict:
+def build(c, period, context: dict, expanded: bool, kind: str = "") -> dict:
+    """``expanded`` lists everything held; ``kind`` (a key of KINDS) lists that kind alone, whatever the grouping."""
+    kind = kind if any(kind == key for key, *_ in KINDS) else ""
     position, divisor = context["pos"], context["lens"]["divisor"]
     outside = {(i.account_id, i.asset_id) for cls in position.classes if not counts_as_invested(cls.code) for i in cls.items}
     code = {(i.account_id, i.asset_id): cls.code for cls in position.classes for i in cls.items}
@@ -94,7 +96,7 @@ def build(c, period, context: dict, expanded: bool) -> dict:
             _, r["colour"], r["icon"] = look[kind_key(code.get(place(r), ""))]
         if rows:
             groups.append(views.make_group(g["name"], rows, worth))
-    if context["view"] == "class":  # by kind, as the bar above names them: certificates are one kind whatever the bank calls them
+    if kind or context["view"] == "class":  # by kind, as the bar above names them: certificates are one kind whatever the bank calls them
         keyed: dict[str, list] = {}
         for r in (r for g in groups for r in g["rows"]):
             keyed.setdefault(look[kind_key(code.get(place(r), ""))][0], []).append(r)
@@ -103,11 +105,14 @@ def build(c, period, context: dict, expanded: bool) -> dict:
     gained = c.reporting.balances_total([g["gain"] for g in groups])
     certificates = {(r["account_id"], r["asset_id"]) for r in context["investment_report"].get("holdings", []) if r.get("certificate")}
     by_kind = shares(kinds(c, position), position.invested)
+    only = next((g for g in groups if g["name"] == look[kind][0]), None) if kind else None
+    expanded = expanded or bool(kind and not only)   # none of that kind is held: everything, not an empty page
     at = brokers(c, period.end)
     goal = c.settings.get("investment_monthly_goal")
     return {"worth": worth, "groups": groups if expanded else [], "rows": rows[:SHOWN], "more": rows[SHOWN:], "count": len(rows),
             "more_total": c.reporting.balances_total([r["value"] or ZERO for r in rows[SHOWN:]]), "kinds": by_kind,
-            "mix": None if expanded else mix(target_plan(c)), "gained": gained,
-            "line": None if expanded else gain_line(c, period.end, gained, certificates), "brokers": at,
+            "only": only, "only_share": next((r["share"] for r in by_kind if r["key"] == kind), None),
+            "mix": None if expanded or only else mix(target_plan(c)), "gained": gained,
+            "line": None if expanded or only else gain_line(c, period.end, gained, certificates), "brokers": at,
             "brokers_total": c.reporting.balances_total([b["value"] for b in at]),
             "goal": Decimal(goal) if goal else None, "expanded": expanded, "saved": context["waffle"]["saved"], "invested": context["waffle"]["invested"]}

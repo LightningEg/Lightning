@@ -1,7 +1,7 @@
 {# Investments (V2, owner 2026-12-23: "look at investment again"). Worth today on Giza, with this period's result and one
    small line for the savings and investing rates; then the four questions in order: Your mix (against its targets, and the
    level furthest off first), What you gained (since you bought; what changed in the period one tap away), What you hold
-   (by kind, the biggest three) and your brokers. ?holdings=all is everything you hold, by kind or by place.
+   (by kind, the biggest three) and your brokers. ?holdings=all is everything you hold, by kind or by place; ?kind=stock is that kind alone.
    Investing only: a flat or a car is Money's Also yours. Figures: phone/screens/invest.py. #}
 {% extends "base.html" %}
 {% from "partials/macros.html" import period_control, inst_tile with context %}
@@ -26,6 +26,12 @@
 <header class="rv-head"><div class="rv-deep"><p class="rv-label" role="heading" aria-level="2">{{ 'Investments'|tr(locale) }}</p></div><div class="rv-fall"><p class="rv-hero-words">{{ 'See what your savings are worth, and what they gain.'|tr(locale) }}</p><div class="rv-ground">{{ river_scene('giza') }}</div></div></header>
 <div class="rv-stack">{% call sheet_of('Start here'|tr(locale), 'b', 1, id='start-heading') %}{{ nothing('Gold, a certificate, shares or a fund: add the first one.'|tr(locale), 'up') }}
   <div class="rv-btns">{{ btn('Add investment'|tr(locale), '/investments/add', main=True, icon_name='plus', popup=True) }}</div>{% endcall %}</div>
+{% elif ph.only %}{# one kind alone (owner, 2026-12-24) #}{% set g = ph.only %}
+<header class="rv-head is-plain"><div class="rv-deep"><div class="rv-top"><p class="rv-label" role="heading" aria-level="2" id="kind-heading">{{ g.name|tr(locale) }}</p></div></div>
+  <div class="rv-fall">{{ hero(g.value|money, lens.code) }}<p class="rv-say">{% if g.gain > 0 %}{{ '{amt} gained'|tr(locale, amt=g.gain|money(True)) }}{% if ph.only_share is not none %}{{ '،' if locale == 'ar' else ',' }} {% endif %}{% endif %}{% if ph.only_share is not none %}{{ '{n}% of what you invest'|tr(locale, n=ph.only_share|round|int) }}{% endif %}</p>
+  <div class="rv-pills">{{ pill('Add investment'|tr(locale), '/investments/add', True, 'plus', popup=True) }}</div></div></header>
+<div class="rv-stack">{% call sheet_of('', 'b', 1, id='kind-heading') %}{% for r in g.rows %}{{ holding(r, loop.last) }}{% endfor %}{% endcall %}
+{% call sheet_of('More about it'|tr(locale), 'n', 3, id='more-heading') %}{{ other('Everything you hold'|tr(locale), ph.all_link, ph.worth|money) }}{% endcall %}</div>
 {% elif ph.expanded %}
 <header class="rv-head is-plain"><div class="rv-deep"><div class="rv-top"><p class="rv-label" role="heading" aria-level="2">{{ 'Everything you hold'|tr(locale) }}</p></div></div>
   <div class="rv-fall">{{ hero(ph.worth|money, lens.code, 'invested') }}<p class="rv-say">{{ ('1 holding' if ph.count == 1 else '{n} holdings')|tr(locale, n=ph.count) }}</p>

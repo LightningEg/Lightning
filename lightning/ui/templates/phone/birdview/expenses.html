@@ -37,7 +37,7 @@
   <nav class="rv-seg" aria-label="{{ 'Compare with'|tr(locale) }}"><a href="/birdview/expenses?{{ span }}#against-heading"{% if not usual %} aria-current="true"{% endif %}>{{ 'Last month'|tr(locale) }}</a><a href="/birdview/expenses?{{ span }}&amp;against=usual#against-heading"{% if usual %} aria-current="true"{% endif %}>{{ 'Your usual'|tr(locale) }}</a></nav>
   {{ against_chart(lines, versus, month, usual) }}
   {% for r in versus.changes %}{{ row(r.name, '{was} before'|tr(locale, was=r.then|money), value=('+' if r.diff > 0 else '−') ~ r.diff|abs|money, tone='good' if r.diff < 0 else '', lead=icon(category_mark(r.category_id) if r.category_id is defined else 'tag', 'g' if r.diff < 0 else 'p'), last=loop.last and not versus.others) }}{% endfor %}
-  {% if versus.others %}{{ more_row(('1 more category' if versus.others == 1 else '{n} more categories')|tr(locale, n=versus.others), '/birdview/expenses/month?' ~ span, ('+' if versus.rest > 0 else '−' if versus.rest < 0 else '') ~ versus.rest|abs|money) }}{% endif %}
+  {% if versus.others %}{{ more_row(('1 more category' if versus.others == 1 else '{n} more categories')|tr(locale, n=versus.others), '/birdview/expenses/categories?' ~ span, ('+' if versus.rest > 0 else '−' if versus.rest < 0 else '') ~ versus.rest|abs|money) }}{% endif %}
 {% endcall %}{% endif %}
 {% else %}{% call sheet_of('Where it went'|tr(locale), 'p', 1, id='where-heading') %}
   {{ nothing('Nothing was spent in this period.'|tr(locale), 'list') }}

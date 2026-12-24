@@ -227,7 +227,7 @@ def test_nothing_due_leads_with_all_covered_and_afford_opens_on_its_answer(c, se
     hero = _hero(phone.get("/plan").text)
     assert "Nothing before payday" in hero and "Next: Gym" in hero and hero.count("Due before payday") == 1
     closed = phone.get("/plan").text  # IV-11T (r52 P4): asked on the Ahead card, answered on the what-if page
-    assert 'id="afford-h"' not in closed and 'href="/plan/scenarios?what=purchase&amp;return_to=%2Fplan"' in closed
+    assert 'id="afford-h"' not in closed and 'href="/plan/afford"' in closed
     answered = phone.get("/plan?afford=100&afford_date=2026-10-20").text
     assert answered.index('id="afford-h"') < answered.index('id="plan-next"')   # the answer leads the sheets
     assert 'role="status"' in answered.split('id="afford-h"', 1)[1]
