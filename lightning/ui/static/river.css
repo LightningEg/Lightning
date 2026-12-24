@@ -243,7 +243,7 @@
 .rv-names { display:flex; flex-wrap:wrap; gap:4px 16px; margin:0 0 10px; padding:0; list-style:none; font:600 13.5px/1.4 var(--body); color:var(--rv-ink2); } .rv-names li { display:flex; align-items:center; gap:6px; } .rv-names i { width:10px; height:10px; border-radius:3px; background:var(--c); }
 .rv-key { display:flex; flex-wrap:wrap; justify-content:center; gap:4px 16px; margin:0 0 8px; font:600 13px/1.4 var(--body); color:var(--rv-ink2); }
 
-.rv-tile.is-low:not(#_) { justify-content:center; padding-block:4px; } .rv-tile.is-low svg { display:none; } .rv-tile.is-thin b { font-size:12.5px; overflow-wrap:anywhere; } .rv-tile.is-thin:not(#_) { padding-inline:8px; } .rv-tile.is-thin span span { font-size:13.5px; }
+.rv-tile.is-low:not(#_) { justify-content:center; padding-block:4px; } .rv-tile.is-low svg { display:none; } .rv-tile.is-thin b { font-size:12px; letter-spacing:-.03em; overflow-wrap:anywhere; hyphens:auto; } .rv-tile.is-thin:not(#_) { padding-inline:6px 4px; } .rv-tile.is-thin span span { font-size:13.5px; }
 .rv-flow { position:relative; height:var(--ch); margin:10px 0 14px; } .rv-flow svg { position:absolute; inset:0; width:100%; height:100%; } [dir="rtl"] .rv-flow svg { transform:scaleX(-1); }
 .rv-flow ul { position:absolute; inset:0; inset-inline-start:53%; margin:0; padding:0; list-style:none; } .rv-flow li { position:absolute; inset-inline:0; top:var(--y); transform:translateY(-50%); line-height:1.2; } .rv-flow li span { display:block; font:600 13.5px/1.25 var(--body); color:var(--rv-ink2); } .rv-flow li b { font:800 16px/1.2 var(--body); letter-spacing:-.02em; color:var(--rv-ink); } .rv-flow li b.is-good { color:var(--rv-good); }
 .rv-river svg { overflow:hidden; } .rv-water { fill:none; stroke:var(--rv-river, #B9D9F5); stroke-width:5; stroke-linecap:round; }
@@ -252,10 +252,12 @@
 /* The swipe box (C07.4, owner 2026-12-24): one sheet, a chart at a time, all as tall as the tallest so nothing jumps. */
 .rv-swipe:not(:last-child) { padding-bottom:50px; } .rv-swipe > .rv-seg:not(#_) { margin:0 0 12px; }
 .rv-cards { display:flex; margin-inline:-24px; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; } .rv-cards::-webkit-scrollbar { display:none; }
-.rv-card { flex:0 0 100%; box-sizing:border-box; display:flex; flex-direction:column; min-width:0; padding-inline:24px; scroll-snap-align:start; scroll-snap-stop:always; } .rv-card > .rv-other:not(#_) { margin-top:auto; }
+.rv-card { flex:0 0 100%; box-sizing:border-box; display:flex; flex-direction:column; min-width:0; padding-inline:24px; scroll-snap-align:start; scroll-snap-stop:always; } .rv-card > .rv-other:not(#_) { margin-top:auto; } .rv-card > .rv-seg:not(#_) { margin:10px 0 0; }
 /* A swipe past the first or last card stays on the page: a browser would take it for its own "back".
    Said on the page alone: said on the strip too, Chromium goes back again. */
 html.phone:has(.rv-swipe) { overscroll-behavior-x:none; }
+/* A month in a sheet: "٣٫٣ ألف" stays on one line under its day, and seven Arabic weekdays fit a narrow phone. */
+.rv-s .is-single .cal-day b { white-space:nowrap; } [dir="rtl"] .rv-card .is-single .cal-day b:not(.x_) { font-size:clamp(8px, 2.55vw, 10px); } .rv-s .is-single .cal-wd:not(.x_) { font-size:clamp(9.5px, 3vw, 12px); white-space:nowrap; }
 /* Read a day off a line: a hair and a dot under the finger, its words in the card's own title (phone-charts.js). */
 .rv-c[data-read] { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
 .rv-read { position:absolute; inset-block:0; left:var(--x); width:2px; margin-left:-1px; background:var(--rv-ink); pointer-events:none; } .rv-read::after { content:""; position:absolute; left:-6px; top:calc(var(--y) - 7px); width:14px; height:14px; border-radius:50%; background:var(--d); box-shadow:0 0 0 2.5px var(--rv-card); }

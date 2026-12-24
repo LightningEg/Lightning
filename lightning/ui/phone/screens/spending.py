@@ -10,7 +10,8 @@ from urllib.parse import urlencode
 from lightning.core.dates import fmt_date, month_of, today
 from lightning.core.money import fmt
 from lightning.reporting.period_compare import total as total_of
-from lightning.reporting.spending import against, average, beside, change, change_percent, partial_months, rest_of, usual_for
+from lightning.reporting.spending import (against, average, beside, change, change_percent, months_spent, partial_months, rest_of,
+                                          usual_for)
 from lightning.ui import charts, river, spending_page, visuals
 
 
@@ -94,10 +95,27 @@ def every(request, c, by: str) -> dict:
                 same_days=before[1].day if before and one_month and partial_months(first, last) else 0)
 
 
-def build(request, c) -> dict:
+def swipe_box(c, first, last, code_filter: str, versus: bool) -> dict | None:
+    """The charts that share Where it went's sheet on the phone (guideline C07.4, owner 2026-12-24): against last month,
+    day by day, who got it and month by month, each only when it has something to say. A category's own page has no Who:
+    a payee's figure there would be all they got, not the category's part of it."""
+    calendar = visuals.day_calendars(c, first, last, code_filter)
+    payees = [] if code_filter else c.reporting.spending_by_counterparty(first, last)
+    months = months_spent(c.reporting, last.strftime("%Y-%m"), code_filter)
+    cards = [("where-heading", "Where", "p"), *([("against-heading", "Pace", "p")] if versus else []),
+             *([("days-heading", "Days", "p")] if calendar["spend_days"] else []), *([("who-heading", "Who", "p")] if payees else []),
+             *([("months-heading", "Months", "p")] if months else [])]
+    if len(cards) < 2:
+        return None
+    return {"cards": cards, "calendar": calendar, "payees": payees[:3], "payee_count": len(payees),
+            "payees_rest": total_of(v for _, v in payees[3:]), "months": months}
+
+
+def build(request, c, boxed: bool = False) -> dict:
     """Spending on the phone (3AN12): the lead (spent against the same days usually), the four biggest categories then
     Other as rows, then one row "More analysis" whose sheet loads the heat map, the money-flow diagrams, the small
-    multiples and the month grid when it opens. A month with nothing spent yet offers last month (3AN9)."""
+    multiples and the month grid when it opens. A month with nothing spent yet offers last month (3AN9). ``boxed`` is the
+    phone: a month's charts share one swipe box; the PC has room for them as sheets."""
     f = spending_page.facts(c, request.query_params)
     selected, first, last, total, prior_total = f["selected"], f["first"], f["last"], f["spending_total"], f["prior_spending"]
     prior_label, category_filter, category_code = f["prior_label"], f["category_filter"], f["category_code"]
@@ -129,7 +147,11 @@ def build(request, c) -> dict:
     this = month_of(today())
     one_month = selected.key == "month"
     usual = request.query_params.get("against") == "usual"
-    versus = against(c.reporting, first, last, usual, category_code) if one_month and total else None
+    versus = against(c.reporting, first, last, usual, category_code, top=2 if boxed else 3) if one_month and total else None
+    lines = river.series({"now": versus["now"], "then": versus["then"]}) if versus else None
+    # What a finger on the line reads: each day so far, spent by then and what the other month had spent by then.
+    reads = [{"x": x, "y": y, "date": f"{last:%Y-%m}-{day:02d}", "now": now, "then": then} for day, ((x, y), now, then)
+             in enumerate(zip(lines["now"]["points"], versus["now"], versus["then"]), 1)] if lines and lines["now"] else []
     tiles = [{"name": r["name"], "value": r["value"], "share": r["share"], "href": r["href"],
               "category_id": c.categories.get_by_code(r["code"]).id} for r in named[:PHONE_CATEGORIES]]
     if other:
@@ -139,7 +161,8 @@ def build(request, c) -> dict:
     rows = named[:PHONE_CATEGORIES]
     return dict(limits=limits(c, today()) if one_month and last.strftime("%Y-%m") == this and not category_filter else None,
                   tiles=charts.treemap(tiles, TREE[0], TREE[1]) if tiles else [], tree=TREE, versus=versus, usual=usual,
-                  lines=river.series({"now": versus["now"], "then": versus["then"]}) if versus else None,
+                  lines=lines, reads=reads,
+                  box=swipe_box(c, first, last, category_code, bool(versus and lines)) if boxed and one_month and tiles else None,
                   period=selected.key, month=last.strftime("%Y-%m"),
                   this_month=this, date_from=fmt_date(first), date_to=fmt_date(last),
                   custom_from=request.query_params.get("date_from", ""), custom_to=request.query_params.get("date_to", ""),

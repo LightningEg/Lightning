@@ -99,10 +99,11 @@
 {%- set over = r.left < 0 -%}
 {{ row(r.name, '{spent} of {limit}'|tr(locale, spent=r.spent|money, limit=r.limit|money) ~ (' · ' ~ 'This month only'|tr(locale) if r.month_only is defined and r.month_only else ''), value=r.left|abs|money, sub=('over' if over else 'left')|tr(locale), sub_tone='bad' if over else '', tone='bad' if over else '', over=over, bar=r.share, tick=pace if not over else none, lead=icon(category_mark(r.category_id), 'p' if over else 'g'), href='/budget/category/' ~ r.category_id ~ '/sheet?month=' ~ month ~ ('&return_to=' ~ back|urlencode if back else ''), popup=True, last=last) }}
 {%- endmacro %}
-{# This month's running spending against another's. #}
-{% macro against_chart(lines, v, month, usual) -%}
+{# This month's running spending against another's. `reads` are the days so far, for a finger on the line. #}
+{% macro against_chart(lines, v, month, usual, reads=(), height=150) -%}
 {%- set now = lines.now -%}{%- set gone = now and now.x|float > 70 -%}
-<div class="rv-c" style="--ch:150px" role="img" aria-label="{{ 'What was spent by each day of the month'|tr(locale) }}"><div class="rv-plot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="rv-ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--e1)" stop-opacity=".6"/><stop offset="1" stop-color="var(--e2)" stop-opacity=".12"/></linearGradient></defs>
+{%- set ns = namespace(points=[]) -%}{%- for p in reads -%}{%- set ns.points = ns.points + [[p.x, p.y, p.date|day(locale), ('Your usual by then: {amt}'|tr(locale, amt=p.then|money) if usual else '{month} by then: {amt}'|tr(locale, month=v.month|month_name(locale), amt=p.then|money)), p.now|money]] -%}{%- endfor -%}
+<div class="rv-c"{{ readable(ns.points) }} style="--ch:{{ height }}px" role="img" aria-label="{{ 'What was spent by each day of the month'|tr(locale) }}"><div class="rv-plot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="rv-ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--e1)" stop-opacity=".6"/><stop offset="1" stop-color="var(--e2)" stop-opacity=".12"/></linearGradient></defs>
 <path class="rv-base" d="M0 100H100"/>{% if now %}<path d="{{ now.area }}" fill="url(#rv-ag)"/>{% endif %}<path class="rv-line is-soft" d="{{ lines.then.line }}"/>{% if now %}<path class="rv-line" d="{{ now.line }}"/>{% endif %}</svg>{% if now %}<i class="rv-dot" style="--x:{{ now.x }}%;--y:{{ now.y }}%"></i>{% endif %}
 <span class="rv-at is-end is-soft" style="--x:100%;--y:-3%">{{ 'Your usual'|tr(locale) if usual else v.month|month_name(locale) }}</span></div>
 <div class="rv-axis"><span class="is-start">1</span>{% if now and v.partial and not gone %}<b{% if now.x|float < 10 %} style="--x:10%"{% else %} style="--x:{{ now.x }}%"{% endif %}>{{ 'Today'|tr(locale) }}</b>{% endif %}<span class="is-end">{{ v.then|length }}</span></div></div>

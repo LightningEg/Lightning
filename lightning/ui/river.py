@@ -88,7 +88,8 @@ def balance(rows, day: date, incomes=()) -> dict | None:
 
 
 def series(lines, keep=None) -> dict:
-    """Several running totals over the same days on one scale. ``lines`` maps a name to its values by day."""
+    """Several running totals over the same days on one scale. ``lines`` maps a name to its values by day; ``points`` are
+    where each of its days sits, for a finger on the line."""
     days = max((len(v) for v in lines.values()), default=0)
     high = max((max(v) for v in lines.values() if v), default=0)
     if days < 2 or not high:
@@ -97,7 +98,8 @@ def series(lines, keep=None) -> dict:
     for name, values in lines.items():
         points = [(i / (days - 1) * 100, _y(v, high)) for i, v in enumerate(values)]
         line = path(points)
-        out[name] = {"line": line, "area": area(line, points), "x": _pct(points[-1][0]), "y": _pct(points[-1][1])} if points else None
+        out[name] = {"line": line, "area": area(line, points), "x": _pct(points[-1][0]), "y": _pct(points[-1][1]),
+                     "points": [(_pct(x), _pct(y)) for x, y in points]} if points else None
     return out
 
 

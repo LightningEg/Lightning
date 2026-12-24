@@ -1,10 +1,13 @@
 {# Spending (V2, owner's mockup 2026-12-23): Spent this month against the same days of last month, on Cairo at sunset.
-   Then Left in limits (what needs a look first; All categories holds the plan and its tools), Where it went (four tiles
-   and Other), and the line against last month or the usual month with the categories that moved it. Any other period
-   keeps Spent and Where it went. The screen (phone/screens/spending.py) works out nothing; the services do. #}
+   On the phone one swipe box (C07.4, owner 2026-12-24) then holds the month's charts: where it went (four tiles and
+   Other), the line against last month or the usual month with the categories that moved it, day by day, who got it and
+   month by month; Left in limits (what needs a look first; All categories holds the plan and its tools) is under it.
+   The PC has room: limits first, then the first two charts as sheets, the others behind The whole month. Any other
+   period keeps Spent and Where it went. The screen (phone/screens/spending.py) works out nothing; the services do. #}
 {% extends "base.html" %}{% set hide_global_error = true %}{# the page prints it itself, once #}
 {% from "partials/macros.html" import period_control with context %}
-{% from "partials/river.html" import hero, pill, sheet_of, row, other as more_row, nothing, icon, btn, ic, limit_row, against_chart with context %}
+{% from "partials/river.html" import hero, pill, sheet_of, swipe_open, swipe_close, row, other as more_row, nothing, icon, btn, ic, limit_row, against_chart, months_chart with context %}
+{% from "partials/charts.html" import day_calendar %}
 {% from "partials/river_scenes.html" import river_scene %}
 {% block title %}Spending{% endblock %}
 {% block sky %}spend{% endblock %}
@@ -13,6 +16,23 @@
 {% block content %}
 {% set here_url = request.url.path ~ ('?' ~ request.url.query if request.url.query else '') %}
 {% set span = 'period=' ~ period ~ '&month=' ~ month ~ ('&date_from=' ~ custom_from ~ '&date_to=' ~ custom_to if period == 'custom') %}
+{% macro limits_sheet(strength) %}{% if limits %}{% call sheet_of(fig.everyday_left.label, 'g' if limits.left >= 0 else 'p', strength, limits.left|abs|money, '' if limits.left >= 0 else 'over your limits'|tr(locale), '/budget?month=' ~ month, 'bad' if limits.left < 0, id='limits-heading') %}
+  {% for r in limits.rows %}{{ limit_row(r, month, here_url, limits.pace, last=loop.last and not limits.more) }}{% else %}{{ nothing('Nothing spent from a limit yet.'|tr(locale)) }}{% endfor %}
+  {% if limits.more %}{{ more_row('All categories'|tr(locale), '/budget?month=' ~ month) }}{% endif %}
+{% endcall %}{% elif period == 'month' and month == this_month and not category_filter %}{% call sheet_of('Limits'|tr(locale), 'g', strength, id='limits-heading') %}
+  {{ nothing('Say how much a month may take, and see what is left.'|tr(locale), 'bars') }}<div class="rv-btns">{{ btn('Make my plan'|tr(locale), '/budget/plan?month=' ~ month, main=True) }}</div>
+{% endcall %}{% endif %}{% endmacro %}
+{% macro where(card=False) %}{% call sheet_of('Where it went'|tr(locale), 'p', 2 if limits and not card else 1, id='where-heading', card=card) %}
+  <div class="rv-tree">{% for t in tiles %}{% set wide_ = t.w / tree[0] * 100 %}{% set tall_ = t.h / tree[1] * 100 %}<a class="rv-tile is-{{ 5 if t.name == 'Other' and not t.category_id else loop.index }}{{ ' is-big' if wide_ > 44 and tall_ > 44 }}{{ ' is-low' if t.h < 82 }}{{ ' is-thin' if t.w < 86 }}" style="--x:{{ '%.2f'|format(t.x / tree[0] * 100) }}%;--y:{{ '%.2f'|format(t.y / tree[1] * 100) }}%;--w:{{ '%.2f'|format(wide_) }}%;--h:{{ '%.2f'|format(tall_) }}%" href="{{ t.href ~ ('&return_to=' ~ here_url|urlencode if '/sheet' in t.href else '') }}"{% if '/sheet' in t.href %} data-popup-open{% endif %}>{% if t.category_id %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ category_mark(t.category_id) }}"/></svg>{% endif %}<span><b>{{ 'Other'|tr(locale) if t.name == 'Other' else t.name }}</b><span class="fig">{{ t.value|money }}</span></span></a>{% endfor %}</div>
+  {{ more_row('The whole month'|tr(locale) if period == 'month' else 'The whole period'|tr(locale), '/birdview/expenses/month?' ~ span) }}
+{% endcall %}{% endmacro %}
+{% macro against(card=False) %}{% call sheet_of('Against your usual'|tr(locale) if usual else 'Against last month'|tr(locale), 'p', 3, (('+' if versus.diff > 0 else '−' if versus.diff < 0 else '') ~ versus.diff|abs|money), 'the first {n} days of each'|tr(locale, n=date_to[8:]|int) if versus.partial else 'the whole month'|tr(locale), tone='good' if versus.diff < 0 else '', id='against-heading', card=card) %}
+  {% set switch %}<nav class="rv-seg" aria-label="{{ 'Compare with'|tr(locale) }}"><a href="/birdview/expenses?{{ span }}#against-heading"{% if not usual %} aria-current="true"{% endif %}>{{ 'Last month'|tr(locale) }}</a><a href="/birdview/expenses?{{ span }}&amp;against=usual#against-heading"{% if usual %} aria-current="true"{% endif %}>{{ 'Your usual'|tr(locale) }}</a></nav>{% endset %}{% if not card %}{{ switch }}{% endif %}
+  {{ against_chart(lines, versus, month, usual, reads, 112 if card else 150) }}
+  {% for r in versus.changes %}{{ row(r.name, '{was} before'|tr(locale, was=r.then|money), value=('+' if r.diff > 0 else '−') ~ r.diff|abs|money, tone='good' if r.diff < 0 else '', lead=icon(category_mark(r.category_id) if r.category_id is defined else 'tag', 'g' if r.diff < 0 else 'p'), last=loop.last and not versus.others) }}{% endfor %}
+  {% if versus.others %}{{ more_row(('1 more category' if versus.others == 1 else '{n} more categories')|tr(locale, n=versus.others), '/birdview/expenses/categories?' ~ span, ('+' if versus.rest > 0 else '−' if versus.rest < 0 else '') ~ versus.rest|abs|money) }}{% endif %}
+  {% if card %}{{ switch }}{# in the box the line answers first; the switch is under it #}{% endif %}
+{% endcall %}{% endmacro %}
 <header class="rv-head">
   <div class="rv-deep"><div class="rv-top"><p class="rv-label" role="heading" aria-level="2">{{ category_name if category_name else fig.spent.label }}</p>{{ period_control("/birdview/expenses", period, month, this_month, date_from, date_to, category_filter) }}</div></div>
   <div class="rv-fall">{{ hero(total|money, base) }}
@@ -23,23 +43,28 @@
 </header>
 <div class="rv-stack">
 {% if error %}<div class="flash error">{{ error|tr(locale) }}</div>{% endif %}
-{% if limits %}{% call sheet_of(fig.everyday_left.label, 'g' if limits.left >= 0 else 'p', 1, limits.left|abs|money, '' if limits.left >= 0 else 'over your limits'|tr(locale), '/budget?month=' ~ month, 'bad' if limits.left < 0, id='limits-heading') %}
-  {% for r in limits.rows %}{{ limit_row(r, month, here_url, limits.pace, last=loop.last and not limits.more) }}{% else %}{{ nothing('Nothing spent from a limit yet.'|tr(locale)) }}{% endfor %}
-  {% if limits.more %}{{ more_row('All categories'|tr(locale), '/budget?month=' ~ month) }}{% endif %}
-{% endcall %}{% elif period == 'month' and month == this_month and not category_filter %}{% call sheet_of('Limits'|tr(locale), 'g', 1, id='limits-heading') %}
-  {{ nothing('Say how much a month may take, and see what is left.'|tr(locale), 'bars') }}<div class="rv-btns">{{ btn('Make my plan'|tr(locale), '/budget/plan?month=' ~ month, main=True) }}</div>
+{% if box %}{{ swipe_open(box.cards, 1) }}
+{{ where(True) }}
+{% if versus and lines %}{{ against(True) }}{% endif %}
+{% if box.calendar.spend_days %}{% call sheet_of('Day by day'|tr(locale), 'p', figure=box.calendar.busiest[1]|money, note='most on {sa}'|tr(locale, sa=box.calendar.busiest[0]|day(locale)), id='days-heading', card=True) %}
+  {{ day_calendar(box.calendar, 'spend') }}
+  {% for tab in here.section.tabs if tab.key == 'calendar' %}{{ more_row(tab.label|tr(locale), tab.href ~ '?month=' ~ month) }}{% endfor %}
 {% endcall %}{% endif %}
-{% if tiles %}{% call sheet_of('Where it went'|tr(locale), 'p', 2 if limits else 1, id='where-heading') %}
-  <div class="rv-tree">{% for t in tiles %}{% set wide_ = t.w / tree[0] * 100 %}{% set tall_ = t.h / tree[1] * 100 %}<a class="rv-tile is-{{ 5 if t.name == 'Other' and not t.category_id else loop.index }}{{ ' is-big' if wide_ > 44 and tall_ > 44 }}{{ ' is-low' if t.h < 82 }}{{ ' is-thin' if t.w < 86 }}" style="--x:{{ '%.2f'|format(t.x / tree[0] * 100) }}%;--y:{{ '%.2f'|format(t.y / tree[1] * 100) }}%;--w:{{ '%.2f'|format(wide_) }}%;--h:{{ '%.2f'|format(tall_) }}%" href="{{ t.href ~ ('&return_to=' ~ here_url|urlencode if '/sheet' in t.href else '') }}"{% if '/sheet' in t.href %} data-popup-open{% endif %}>{% if t.category_id %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ category_mark(t.category_id) }}"/></svg>{% endif %}<span><b>{{ 'Other'|tr(locale) if t.name == 'Other' else t.name }}</b><span class="fig">{{ t.value|money }}</span></span></a>{% endfor %}</div>
-  {{ more_row('The whole month'|tr(locale) if period == 'month' else 'The whole period'|tr(locale), '/birdview/expenses/month?' ~ span) }}
-{% endcall %}
-{% if versus and lines %}{% call sheet_of('Against your usual'|tr(locale) if usual else 'Against last month'|tr(locale), 'p', 3, (('+' if versus.diff > 0 else '−' if versus.diff < 0 else '') ~ versus.diff|abs|money), 'the first {n} days of each'|tr(locale, n=date_to[8:]|int) if versus.partial else 'the whole month'|tr(locale), tone='good' if versus.diff < 0 else '', id='against-heading') %}
-  <nav class="rv-seg" aria-label="{{ 'Compare with'|tr(locale) }}"><a href="/birdview/expenses?{{ span }}#against-heading"{% if not usual %} aria-current="true"{% endif %}>{{ 'Last month'|tr(locale) }}</a><a href="/birdview/expenses?{{ span }}&amp;against=usual#against-heading"{% if usual %} aria-current="true"{% endif %}>{{ 'Your usual'|tr(locale) }}</a></nav>
-  {{ against_chart(lines, versus, month, usual) }}
-  {% for r in versus.changes %}{{ row(r.name, '{was} before'|tr(locale, was=r.then|money), value=('+' if r.diff > 0 else '−') ~ r.diff|abs|money, tone='good' if r.diff < 0 else '', lead=icon(category_mark(r.category_id) if r.category_id is defined else 'tag', 'g' if r.diff < 0 else 'p'), last=loop.last and not versus.others) }}{% endfor %}
-  {% if versus.others %}{{ more_row(('1 more category' if versus.others == 1 else '{n} more categories')|tr(locale, n=versus.others), '/birdview/expenses/categories?' ~ span, ('+' if versus.rest > 0 else '−' if versus.rest < 0 else '') ~ versus.rest|abs|money) }}{% endif %}
+{% if box.payees %}{% call sheet_of('Who got it'|tr(locale), 'p', note=('1 name' if box.payee_count == 1 else '{n} names')|tr(locale, n=box.payee_count), id='who-heading', card=True) %}
+  {% for name, value in box.payees %}{{ row('No name'|tr(locale) if name == 'No counterparty' else name, value=value|money, bar=value / box.payees[0][1] * 100, lead=icon('people', 'p'), href='/analysis/payee?' ~ {'name': name}|urlencode ~ '&return_to=' ~ here_url|urlencode, last=loop.last and box.payee_count <= 3) }}{% endfor %}
+  {% if box.payee_count > 3 %}{{ more_row(('1 more name' if box.payee_count == 4 else '{n} more names')|tr(locale, n=box.payee_count - 3), '/birdview/expenses/payees?' ~ span, box.payees_rest|money) }}{% endif %}
 {% endcall %}{% endif %}
-{% else %}{% call sheet_of('Where it went'|tr(locale), 'p', 1, id='where-heading') %}
+{% if box.months %}{% call sheet_of('Month by month'|tr(locale), 'p', note='{amt} in a usual month'|tr(locale, amt=box.months.usual|money), id='months-heading', card=True) %}
+  {{ months_chart(box.months.rows, month, 'Month by month'|tr(locale)) }}
+  {% for tab in here.section.tabs if tab.key == 'compare' %}{{ more_row(tab.label|tr(locale), tab.href ~ '?' ~ span) }}{% endfor %}
+{% endcall %}{% endif %}
+{{ swipe_close() }}
+{{ limits_sheet(2) }}
+{% elif tiles %}{{ limits_sheet(1) }}
+{{ where() }}
+{% if versus and lines %}{{ against() }}{% endif %}
+{% else %}{{ limits_sheet(1) }}
+{% call sheet_of('Where it went'|tr(locale), 'p', 1, id='where-heading') %}
   {{ nothing('Nothing was spent in this period.'|tr(locale), 'list') }}
   {% if earlier %}{{ more_row(earlier.month|month(locale), earlier.href, earlier.value|money) }}{% else %}{{ more_row('View transactions'|tr(locale), '/transactions?date_from=' ~ date_from ~ '&date_to=' ~ date_to) }}{% endif %}
 {% endcall %}{% endif %}
