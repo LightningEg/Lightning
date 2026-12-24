@@ -11,5 +11,5 @@ ADD_AR = {
     'How many?': 'كام وحدة؟', 'How many units?': 'كام وحدة؟', 'From the price': 'من السعر',
     'Choose the investment first.': 'اختار الاستثمار الأول.', 'Choose what happened first.': 'اختار حصل إيه الأول.', 'Enter the amount.': 'اكتب المبلغ.',
     'Choose the account the interest was paid into.': 'اختار الحساب اللي نزلت عليه الفايدة.', 'Choose the broker first.': 'اختار شركة الوساطة الأول.',
-    'Enter how many units.': 'اكتب كام وحدة.', 'Check the amount, the units and the date.': 'راجع المبلغ والوحدات والتاريخ.',
+    'Enter how many units.': 'اكتب كام وحدة.', 'Enter how many units you hold.': 'اكتب عندك كام وحدة.', 'Check the amount, the units and the date.': 'راجع المبلغ والوحدات والتاريخ.',
 }
