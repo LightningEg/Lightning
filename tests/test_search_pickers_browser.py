@@ -36,7 +36,7 @@ def test_scoped_account_category_owner_counterparty_and_instrument_fields(c, set
                 ('out', 'select[name=owner_id]', 'احمد', str(person)),
             ]:
                 page.goto(host.origin+path+'?kind='+kind)
-                if phone and 'owner' not in selector:  # the phone's Add has its own picker for these (C09.2)
+                if phone and 'owner' not in selector:  # the phone's Add has its own picker for these (C09.8)
                     tile = 'to' if kind == 'transfer' else 'category'
                     page.locator(f'.add-tile[data-open="{tile}"]').click()
                     page.locator('[data-pane="pick"] [data-find]').fill(query)

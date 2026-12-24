@@ -121,7 +121,7 @@ def test_rare_fields_wait_in_more_options_and_open_for_a_payee_that_had_them(mon
 
 
 def test_the_keys_come_after_the_amount_and_its_two_tiles(month):
-    """C09.2: the amount, the account and the day, two tiles, then the keys; what is rare waits behind More options."""
+    """C09.8: the amount, the account and the day, two tiles, then the keys; what is rare waits behind More options."""
     c, accounts, _ = month
     sheet = _phone(c).get(f"/accounts/{accounts['cib'].id}/transaction/new").text
     order = ['id="popup-amount"', 'data-open="account"', 'data-open="payee"', 'data-open="category"', "data-keypad", 'data-pane="more"']

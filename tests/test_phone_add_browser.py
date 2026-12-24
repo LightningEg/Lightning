@@ -1,5 +1,5 @@
 """J1 on the phone (IV-3AY7): from Home, a payment is saved in three taps (Add, Save, the category it then asks for) with
-the amount typed, and the person is back on Home. A real browser, the real sheet and script (guideline C09.2)."""
+the amount typed, and the person is back on Home. A real browser, the real sheet and script (guideline C09.8)."""
 from types import SimpleNamespace
 
 import pytest
@@ -161,7 +161,7 @@ def test_typing_an_amount_preserves_category_options_until_kind_changes(phone):
 
 
 def test_the_keys_a_tile_s_choices_and_the_rare_options_take_turns(phone):
-    """C09.2: one place under the wave. A tile opens its choices where the keys were, with a search that filters as you
+    """C09.8: one place under the wave. A tile opens its choices where the keys were, with a search that filters as you
     type; choosing or closing brings the keys back. Save is on the first screen, and above the tab bar on the page."""
     page, host = phone
     page.goto(host.origin + "/home")
@@ -620,7 +620,7 @@ def test_income_names_what_it_pays_back_in_its_sheet(phone, c):
 
 
 def test_invest_starts_from_what_you_own_and_filters_as_you_type(phone, c):
-    """C09.2 (owner, 2026-12-24): pick the holding, pick what happened, then the same amount, tiles and keys."""
+    """C09.8 (owner, 2026-12-24): pick the holding, pick what happened, then the same amount, tiles and keys."""
     page, host = phone
     page.goto(host.origin + "/home")
     before = c.db.scalar("SELECT COUNT(*) FROM transactions")

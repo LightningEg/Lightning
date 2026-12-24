@@ -1,4 +1,4 @@
-/* The Add popup (guideline C09.2, owner 2026-12-24): Expense, Income, Transfer and Invest on one calm sheet.
+/* The Add popup (guideline C09.8, owner 2026-12-24): Expense, Income, Transfer and Invest on one calm sheet.
    The amount and two tiles are on top; under the wave one place holds the keys, a tile's choices (with a search bar that
    filters as you type), the split and the rare options, one at a time.
    Everything here is a layer over named fields: the tiles read and write them, and the form posts them. */

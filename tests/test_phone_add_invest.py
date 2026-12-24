@@ -1,4 +1,4 @@
-"""Add's Invest tab (guideline C09.2, owner 2026-12-24: "start from what you own"): the list of holdings, the actions that
+"""Add's Invest tab (guideline C09.8, owner 2026-12-24: "start from what you own"): the list of holdings, the actions that
 fit each, the search for what is not owned yet, and one save per action read back from the services."""
 from __future__ import annotations
 
