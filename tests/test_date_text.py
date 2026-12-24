@@ -77,6 +77,7 @@ def test_a_chart_end_label_names_the_month_short():
 
 
 def test_a_date_joined_to_an_arabic_word_reads_as_a_date():
+    from lightning.ui.date_text import human_text
     """r67 F12: Compare spending said «مقارنة بـ2026-09-01 لحد ٢ سبتمبر»: a joined preposition hid the date."""
     today = date(2026, 10, 5)
     assert human_text("مقارنة بـ2026-09-01 لحد 2026-09-02", "ar", today) == "مقارنة بـ١–٢ سبتمبر"
