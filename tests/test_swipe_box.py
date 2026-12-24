@@ -144,6 +144,9 @@ def test_a_swipe_turns_the_box_and_a_hold_reads_the_line(tmp_path, monkeypatch, 
             session.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
             page.wait_for_function("name => document.querySelector('#until-heading').innerText === name", arg=named)
             assert page.evaluate(NAMED, "until-heading") and page.locator(".rv-read").count() == 0
+            _touch(page, session, *reversed(onward), y)              # past the first card: not the browser's "back"
+            page.wait_for_timeout(400)
+            assert page.url == host.origin + "/" and page.evaluate(NAMED, "until-heading")
             _touch(page, session, *onward, y)                       # a plain slide is the swipe, even on a chart
             page.wait_for_function(NAMED, arg="ahead-heading")
             assert "rv-p" in page.locator(".rv-swipe").get_attribute("class").split()

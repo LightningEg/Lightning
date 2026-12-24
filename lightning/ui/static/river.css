@@ -251,8 +251,11 @@
 .rv-in { position:absolute; left:var(--x); top:0; height:100%; width:3px; margin-left:-1.5px; border-radius:2px; background:var(--rv-kept); opacity:.55; } .rv-at.is-in { color:var(--rv-good); }
 /* The swipe box (C07.4, owner 2026-12-24): one sheet, a chart at a time, all as tall as the tallest so nothing jumps. */
 .rv-swipe:not(:last-child) { padding-bottom:50px; } .rv-swipe > .rv-seg:not(#_) { margin:0 0 12px; }
-.rv-cards { display:flex; margin-inline:-24px; overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x mandatory; scrollbar-width:none; } .rv-cards::-webkit-scrollbar { display:none; }
+.rv-cards { display:flex; margin-inline:-24px; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; } .rv-cards::-webkit-scrollbar { display:none; }
 .rv-card { flex:0 0 100%; box-sizing:border-box; display:flex; flex-direction:column; min-width:0; padding-inline:24px; scroll-snap-align:start; scroll-snap-stop:always; } .rv-card > .rv-other:not(#_) { margin-top:auto; }
+/* A swipe past the first or last card stays on the page: a browser would take it for its own "back".
+   Said on the page alone: said on the strip too, Chromium goes back again. */
+html.phone:has(.rv-swipe) { overscroll-behavior-x:none; }
 /* Read a day off a line: a hair and a dot under the finger, its words in the card's own title (phone-charts.js). */
 .rv-c[data-read] { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
 .rv-read { position:absolute; inset-block:0; left:var(--x); width:2px; margin-left:-1px; background:var(--rv-ink); pointer-events:none; } .rv-read::after { content:""; position:absolute; left:-6px; top:calc(var(--y) - 7px); width:14px; height:14px; border-radius:50%; background:var(--d); box-shadow:0 0 0 2.5px var(--rv-card); }
