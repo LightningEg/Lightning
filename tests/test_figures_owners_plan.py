@@ -73,6 +73,10 @@ def test_period_compare_owner():
     data = item_trend(["2026-01", "2026-02"], lines, lambda r: "Shop", "2026-02", "2026-01", 10)
     assert data["total"] == D(40) and data["average"] == D("20.00") and data["trend"][0]["pct"] == 33
     assert data["count"] == 2 and data["top"][0]["value"] == D(30)
+    # Click audit, 2026-12-24: months before the first record are not months of spending nothing.
+    since = item_trend(["2025-11", "2025-12", "2026-01", "2026-02"], lines, lambda r: "Shop", "2026-02", "2026-01", 10,
+                       since="2026-01")
+    assert since["total"] == D(40) and since["average"] == D("20.00") and len(since["trend"]) == 4
     assert change(D(150), D(100)) == (D(50), D(50)) and change(D(1), D(0))[1] is None
     assert average([D(10), D(20)], 2) == D(15) and average([], 0) is None
     assert usual_over(D(100), 3) == D(300) and usual_over(None, 3) is None

@@ -138,7 +138,8 @@ def analyse(c, kind: str, item, now: date | None = None) -> dict:
     this_key, last_key = now.strftime("%Y-%m"), add_months(now.replace(day=1), -1).strftime("%Y-%m")
     # on a payee's own page the name says nothing, so each payment says what it was for
     name = (lambda row: c.categories.get(row["category_id"]).name) if kind == "payee" else _payee
-    data = item_trend(keys, lines, name, this_key, last_key, TOP_SHOWN)
+    data = item_trend(keys, lines, name, this_key, last_key, TOP_SHOWN,
+                      since=(c.reporting.first_date() or "")[:7])
     top = data.pop("top")
     return {**data, "date_from": fmt_date(first), "date_to": fmt_date(now), "top": top}
 

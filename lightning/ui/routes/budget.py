@@ -460,6 +460,8 @@ async def category_sheet(request: Request, category_id: int):
     group = c.categories.get(category.parent_id).name if category.parent_id and category.depth > 2 else ""
     planned = line.available if line is not None else None
     spent = line.planned_actual if line is not None and planned is not None else (line.actual if line is not None else ZERO)
+    # What a reserve, a loan or a one-off kept outside the plan paid: Spending counts it, the limit does not.
+    whole = line.actual if line is not None and line.actual != spent else None
     r = None
     if planned is not None:
         figures = category_pace(planned, spent, first, last, today())
@@ -478,7 +480,7 @@ async def category_sheet(request: Request, category_id: int):
     tree = c.budgets.tree_ids(category_id)  # NF-12AK5: paid, returned, expected back and yours
     rec = c.budgets.recoveries(tree, first, last, expected_back=c.reimbursements.expected_back(tree, first, last))
     return render(request, "budget/category_sheet.html", category=category, group=group, r=r, rec=rec,
-                  spent=spent, planned=planned, editable=editable, sheet_back=f"/budget?month={month}",
+                  spent=spent, whole=whole, planned=planned, editable=editable, sheet_back=f"/budget?month={month}",
                   **last_payments(c, category_id, month))
 
 

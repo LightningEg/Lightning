@@ -276,3 +276,34 @@ def test_a_day_chosen_from_a_rows_sheet_fills_its_field(playwright_chromium, c, 
         browser.close()
     finally:
         host.stop()
+
+
+def test_an_open_sheet_covers_the_sections_after_it(phone_page):
+    """Click audit, 2026-12-24: the car loan's sheet opened under the gam'eya's card, which drew over Edit and Done."""
+    page, origin = phone_page
+    page.goto(origin + "/plan/loans")
+    # A long section after the loans, whatever circles the sample household is in.
+    page.evaluate("""() => { const s = document.createElement('section'); s.className = 'phone-section';
+      s.innerHTML = '<header class="phone-section-head"><h2>After</h2></header>' + '<p>Words</p>'.repeat(30);
+      document.querySelector('.phone-section:has(.phone-sheet-row)').after(s); }""")
+    page.locator(".phone-section .phone-sheet-row > summary").first.tap()
+    covered = page.evaluate("""() => { const p = document.querySelector('.phone-sheet-row[open] > .phone-sheet-panel');
+      const b = p.getBoundingClientRect(), out = [];
+      for (let y = b.top + 40; y < innerHeight - 4; y += 24) for (const x of [40, innerWidth / 2, innerWidth - 40]) {
+        const e = document.elementFromPoint(x, y); if (!p.contains(e)) out.push(`${x},${y}: ${e && e.outerHTML.slice(0, 80)}`); }
+      return out; }""")
+    assert not covered, covered[:3]
+
+
+def test_a_what_if_error_can_be_read(phone_page):
+    """Click audit, 2026-12-24: the sky's white words were on the error's own pale rose."""
+    page, origin = phone_page
+    page.goto(origin + "/plan/scenarios?what=purchase&purchase=6000&purchase_date=")
+    words, ground = page.evaluate("""() => { const s = getComputedStyle(document.querySelector('.phone-content > .flash.error'));
+      return [s.color, s.backgroundColor].map(c => c.match(/[0-9.]+/g).slice(0, 3).map(Number)); }""")
+
+    def light(rgb):
+        parts = [v / 255 / 12.92 if v / 255 <= .03928 else ((v / 255 + .055) / 1.055) ** 2.4 for v in rgb]
+        return .2126 * parts[0] + .7152 * parts[1] + .0722 * parts[2]
+    low, high = sorted((light(words), light(ground)))
+    assert (high + .05) / (low + .05) >= 4.5, (words, ground)

@@ -45,9 +45,10 @@ class CompareTotals:
 
 
 def item_trend(month_keys: Iterable[str], lines: Iterable[dict], payee: Callable[[dict], str], this_key: str,
-               last_key: str, top_shown: int) -> dict:
+               last_key: str, top_shown: int, since: str = "") -> dict:
     """One category, account or payee over the months: each month's total and its height against the peak,
-    the total, the monthly average, this month and last, how many payments and the biggest ones."""
+    the total, the monthly average, this month and last, how many payments and the biggest ones.
+    The average leaves out the months before `since`, the first month with any record."""
     months: dict[str, Decimal] = {key: ZERO for key in month_keys}
     by_txn: dict[int, dict] = {}
     for row in lines:
@@ -57,8 +58,9 @@ def item_trend(month_keys: Iterable[str], lines: Iterable[dict], payee: Callable
         entry["value"] += row["value"]
     total = sum(months.values(), ZERO)
     peak = max(months.values(), default=ZERO)
+    recorded = sum(1 for key in months if key >= since)  # not money: a count of months
     trend = [{"month": k, "value": v, "pct": int(v / peak * 100) if peak > ZERO else 0} for k, v in months.items()]
-    return {"trend": trend, "total": total, "average": (total / len(months)).quantize(Decimal("0.01")) if months else ZERO,
+    return {"trend": trend, "total": total, "average": (total / recorded).quantize(Decimal("0.01")) if recorded else ZERO,
             "this_month": months.get(this_key, ZERO), "last_month": months.get(last_key, ZERO),
             "count": len(by_txn),
             "top": sorted((e for e in by_txn.values() if e["value"] > ZERO), key=lambda e: -e["value"])[:top_shown]}
