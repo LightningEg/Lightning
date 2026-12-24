@@ -251,6 +251,26 @@ def test_a_certificate_already_owned_saves_with_no_bank_movement_and_redeems_nor
     assert c.reporting.account_balance(cib.id, "2026-12-31") == before + Decimal("99000")
 
 
+def test_a_blank_withdrawal_date_never_stops_recording_what_the_bank_paid(c, setup):
+    """r66 F5: left blank, the earliest withdrawal date is saved as the maturity date. A bank here lets the certificate
+    go long before that, so the cash-in is offered and recorded; only a date the person typed is held to."""
+    accounts, _ = setup
+    certificate, _ = _buy(c, accounts, lockup=None)
+    terms = certificate.terms
+    client = TestClient(create_app(c), follow_redirects=False)
+    assert terms.lockup_end_date == terms.maturity_date
+    assert "Record redemption" in client.get(f"/deposits/{accounts['cd'].id}").text
+    assert f"?redeem={terms.id}" in client.get(f"/investments/holding/{terms.asset_id}").text
+
+    with pytest.raises(ValidationError, match="earliest withdrawal date has not arrived"):
+        c.deposits.redeem(terms.id, "2026-08-31", "5000", accounts["cib"].id)  # before it was bought
+    before = c.reporting.account_balance(accounts["cib"].id, "2026-09-20")
+    c.deposits.redeem(terms.id, "2026-09-20", "4900", accounts["cib"].id)
+
+    assert c.deposits.certificate(terms.id).redeemed
+    assert c.reporting.account_balance(accounts["cib"].id, "2026-09-20") == before + Decimal("4900")
+
+
 def test_the_owned_choice_on_the_form_needs_no_funding_account(c, setup):
     accounts, _ = setup
     cd, cib = accounts["cd"], accounts["cib"]

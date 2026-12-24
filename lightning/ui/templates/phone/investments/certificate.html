@@ -18,7 +18,7 @@
   <div><dt>{{ 'Maturity'|tr(locale) }}</dt><dd>{{ t.maturity_date }}{% if cd.maturity_days is not none %} <small>{{ ('in {n} day' if cd.maturity_days == 1 else 'in {n} days')|tr(locale, n=cd.maturity_days) }}</small>{% endif %}</dd></div>
   <div><dt>{{ 'Earliest withdrawal'|tr(locale) }}</dt><dd>{% if cd.unlock_days is not none %}{{ 'Locked until {date}, in {n} days'|tr(locale, date=t.lockup_end_date, n=cd.unlock_days) }}{% else %}{{ t.lockup_end_date }}{% endif %}</dd></div>
 </dl>
-{% if cd.held and cd.unlock_days is none %}<a class="btn primary phone-save" href="/deposits/{{ portfolio.id }}?redeem={{ t.id }}#certificate-{{ t.id }}">{{ 'Record what the bank paid'|tr(locale) }}</a>{% endif %}
+{% if cd.can_cash_in %}<a class="btn primary phone-save" href="/deposits/{{ portfolio.id }}?redeem={{ t.id }}#certificate-{{ t.id }}">{{ 'Record what the bank paid'|tr(locale) }}</a>{% endif %}
 <section class="phone-section" aria-labelledby="h-payments">
   <header class="phone-section-head"><h2 id="h-payments">{{ 'Payments from the bank'|tr(locale) }}</h2></header>
   {% set ahead = cd.payments|rejectattr('past')|list %}
