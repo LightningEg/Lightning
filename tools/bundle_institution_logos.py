@@ -7,7 +7,8 @@ approved icon from assets/institutions-logos/icon-sources.csv (`file` column; th
 column is empty or names another brand in SOURCE_BRAND). It trims the white margin around the mark (a wordmark in a
 big white square is unreadable at tile size), centres it on a square, shrinks it to 64 px and at most 8 KB, saves
 lightning/ui/static/institutions/<name>.png and writes the file name into the CSV's `logo` column. A brand with no
-approved icon keeps no logo and shows its monogram.
+approved icon keeps no logo and shows its monogram. A file in icons/round-5/ is a finished 96 px tile the owner approved
+in round 5 (e& money, SAIB, The United Bank, American Express, Vodafone Cash): it is copied unchanged, not re-drawn.
 Needs Pillow.
 """
 from __future__ import annotations
@@ -29,6 +30,8 @@ SIZE, MAX_BYTES, MARGIN = 64, 8 * 1024, 0.08
 
 
 def tile(path: Path) -> bytes | None:
+    if path.parent == ICONS / "round-5" and path.stat().st_size <= MAX_BYTES:
+        return path.read_bytes()   # already the approved finished tile
     image = Image.open(path).convert("RGBA")
     flat = Image.new("RGBA", image.size, "white")
     flat.alpha_composite(image)

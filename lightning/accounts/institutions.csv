@@ -56,7 +56,7 @@ sahm-capital,Sahm Capital,Sahm,سهم كابيتال,broker,,,gcc us,SAR,
 emirates-nbd-securities,Emirates NBD Securities,ENBD Securities,الإمارات دبي الوطني للأوراق المالية,broker,,,gcc,AED,
 charles-schwab-intl,Charles Schwab International,Schwab International,تشارلز شواب الدولية,broker,,charles-schwab-intl.png,us,USD,Charles Schwab|Schwab
 trading-212,Trading 212,Trading 212,تريدينج 212,broker,trading212.com,trading-212.png,us europe,USD,Trading212
-vodafone-cash,Vodafone Cash,Vodafone Cash,فودافون كاش,wallet,vodafone.com.eg,vodafone-cash.png,,,
+vodafone-cash,Vodafone Cash,Vodafone Cash,فودافون كاش,wallet,vodafone.com.eg,vodafone-cash.png,,,Ana Vodafone
 orange-cash,Orange Cash,Orange Cash,أورنج كاش,wallet,orange.eg,orange-cash.png,,,اورانج كاش|أورانج كاش
 etisalat-cash,e& Cash,e& Cash,اتصالات كاش,wallet,etisalat.eg,etisalat-cash.png,,,Etisalat Cash|e& money|Etisalat money|اتصالات موني
 telda,Telda,Telda,تلدا,wallet,telda.app,telda.png,,,تيلدا
@@ -88,7 +88,7 @@ jumia,Jumia,Jumia,جوميا,brand,,jumia.png,,,
 talabat,Talabat,Talabat,طلبات,brand,,talabat.png,,,Talabat Egypt
 breadfast,Breadfast,Breadfast,بريدفاست,brand,,breadfast.png,,,
 mcdonalds,McDonald's,McDonald's,ماكدونالدز,brand,,mcdonalds.png,,,
-kfc,KFC,KFC,كنتاكي,brand,,kfc.png,,,Kentucky Fried Chicken
+kfc,KFC,KFC,كنتاكي,brand,,kfc.png,,,Kentucky Fried Chicken|Kentucky
 starbucks,Starbucks,Starbucks,ستاربكس,brand,,starbucks.png,,,
 pizza-hut,Pizza Hut,Pizza Hut,بيتزا هت,brand,,pizza-hut.png,,,
 netflix,Netflix,Netflix,نتفليكس,brand,,netflix.png,,,
@@ -108,7 +108,7 @@ playstation,PlayStation,PlayStation,,subscription,,playstation.png,,,PS Store
 seif,Seif Pharmacies,Seif,صيدلية سيف,pharmacy,,seif.png,,,
 vodafone,Vodafone,Vodafone,فودافون,telecom,,vodafone-cash.png,,,
 orange,Orange,Orange,أورانج,telecom,,orange.png,,,اورنج
-e-and,e&,e&,e&,telecom,,etisalat-cash.png,,,
+e-and,e&,e&,e&,telecom,,etisalat-cash.png,,,Etisalat
 we,WE,WE,وي,telecom,,we.png,,,المصرية للاتصالات|Telecom Egypt
 airbnb,Airbnb,Airbnb,إير بي إن بي,brand,airbnb.com,airbnb.png,,,
 burgerking,Burger King,Burger King,برجر كينج,brand,burgerking.com.eg,burgerking.png,,,
