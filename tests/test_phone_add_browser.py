@@ -617,3 +617,35 @@ def test_income_names_what_it_pays_back_in_its_sheet(phone, c):
     page.locator('label:has([name="kind"][value="out"])').first.tap()                 # an expense pays nothing back
     row.wait_for(state="hidden")
     assert not page.locator('[name="pays_back"]').count()
+
+
+def test_invest_starts_from_what_you_own_and_filters_as_you_type(phone, c):
+    """C09.2 (owner, 2026-12-24): pick the holding, pick what happened, then the same amount, tiles and keys."""
+    page, host = phone
+    page.goto(host.origin + "/home")
+    before = c.db.scalar("SELECT COUNT(*) FROM transactions")
+    page.locator("a.phone-add").tap()
+    page.wait_for_selector("#popup-amount")
+    page.locator(".add-tabs a").tap()
+    own = page.locator('[data-pane="own"]')
+    own.wait_for()
+    rows = page.locator("[data-own-list] button:visible")
+    everything = rows.count()
+    own.locator("[data-find]").fill("comi")
+    rows.filter(has_text="COMI").wait_for()
+    assert rows.count() < everything
+    rows.filter(has_text="COMI").first.tap()
+    page.locator("[data-actions] button:visible", has_text="Sell").tap()
+    for key in "880":
+        page.locator(f'[data-key="{key}"]').tap()
+    page.locator('[name="units"]').tap()
+    page.locator('[data-key="all"]').tap()                                    # every unit held, without typing it
+    held = page.input_value('[name="units"]')
+    assert float(held) > 0
+    page.locator('[data-key="back"]').tap()
+    page.fill('[name="units"]', "10")
+    assert page.locator(".add-sheet").evaluate("el => el.scrollWidth <= el.clientWidth")
+    page.locator(SAVE).tap()
+    page.wait_for_selector(".phone-flash")
+    assert c.db.scalar("SELECT COUNT(*) FROM transactions") == before + 1
+    assert page.locator("#app-popup").is_hidden()                             # closed, back where it was opened
