@@ -100,6 +100,24 @@ def test_a_stock_not_owned_yet_is_bought_or_put_in_as_already_owned(phone, c):
     assert "etel" not in [i["short"].casefold() for i in phone.get("/add/invest/find", params={"q": "etel"}).json()]
 
 
+def test_the_broker_s_own_cash_takes_a_fee_and_interest(phone, c):
+    row = max((r for r in add_invest.holdings(c) if r["kind"] == "cash" and r["currency"] == "EGP"), key=lambda r: r["value"])
+    before = c.reporting.account_balance(row["account_id"], DAY)
+    assert _save(phone, row["key"], "fee", amount="10").status_code == 200
+    assert _save(phone, row["key"], "cash_interest", amount="25").status_code == 200
+    assert c.reporting.account_balance(row["account_id"], DAY) - before == D("15")
+
+
+def test_shares_move_to_another_broker(phone, c):
+    held = _row(c, "COMI")
+    other = next(b["id"] for b in add_invest.context(c, {})["brokers"] if b["id"] != held["account_id"])
+    assert "move" in held["rare"]
+    moved = _save(phone, held["key"], "move", amount="10", broker_id=str(other))
+    assert moved.status_code == 200, re.findall(r'role="alert">(.*?)<', moved.text)
+    units = {r["account_id"]: r["units"] for r in add_invest.holdings(c) if r["asset_id"] == held["asset_id"]}
+    assert units == {held["account_id"]: held["units"] - 10, other: 10}
+
+
 def test_what_is_missing_comes_back_with_everything_typed_and_saves_nothing(phone, c):
     key, count = _row(c, "COMI")["key"], _count(c)
     for happened, fields, said in [("buy", {"amount": "900"}, "Enter how many units."), ("buy", {"units": "3"}, "Enter the amount."),
