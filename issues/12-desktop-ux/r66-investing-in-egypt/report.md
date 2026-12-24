@@ -133,3 +133,8 @@ from; none is started. In the order I would build them:
   read without the list once the fund has its number.
 - 2026-12-24, the owner's answers: of the repairs, F8 (IT-6G) and F1 (BT-12BE) come first; F3 is left as it is on pull
   request 958; no new idea is picked, "I only want the report". Nothing was started from this report.
+- 2026-12-24, the owner thinks in risk more than in the asset itself, so idea 6 (a planner that names the asset) is
+  dropped. The owner's own idea: a gold fund also shows what it is worth in grams of gold. Suggested beside it, none picked
+  yet: a bad month for the whole portfolio in pounds, which risk level the swings come from, and money needed soon that
+  sits in high risk. Each holding already shows its worst month and its fall from its high (`investments/journey.py`);
+  nothing adds them up. Gram and risk figures for funds wait for F8, since they need a fresh fund price.
