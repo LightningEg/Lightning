@@ -113,7 +113,7 @@ def test_home_and_plan_open_it_as_a_popup(page):
         link = re.search(r'<a[^>]*href="/plan/afford"[^>]*>', page(url))
         assert link and "data-popup-open" in link[0], url
     home = page("/")
-    card = home.split('class="rv-pills has-safe"', 1)[1].split("Can I afford it?", 1)[0]
+    card = home.split('class="rv-pills has-safe has-cash"', 1)[1].split("Can I afford it?", 1)[0]
     assert "Safe to spend" in card and 'data-fig="safe_to_spend"' in card
 
 

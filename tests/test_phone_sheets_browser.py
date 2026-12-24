@@ -95,17 +95,13 @@ def test_save_without_a_category_says_what_is_missing(phone_page):
     _open_entry_sheet(page, origin)
     page.fill("dialog input[name=amount]", "12")
     select = page.locator("dialog select[name=category_id]")
-    assert select.evaluate("el => el.required") is False  # the hidden select cannot show a message
-    page.click("dialog button.phone-save:not([type=button])")
+    page.click("dialog .add-foot .phone-save")
     assert page.locator("dialog[open]").count() == 1  # not saved
-    focused = page.evaluate("""() => ({tag: document.activeElement.tagName, role: document.activeElement.getAttribute('role'),
-        message: document.activeElement.validationMessage})""")
-    assert (focused["tag"], focused["role"]) == ("INPUT", "combobox")  # the visible category field
-    assert focused["message"] == "Choose an option from the list."
+    tile = page.locator('dialog .add-tile[data-open="category"]')
+    assert tile.get_attribute("aria-expanded") == "true"                       # it shows the categories instead of a message
+    assert page.locator("dialog [data-choices] button:visible").count() > 3
     page.check("dialog input[name=kind][value=transfer]", force=True)  # a transfer needs no category
-    assert select.evaluate("el => el.disabled")
-    assert page.locator("dialog .counterparty-picker:has(select[name=category_id]) input[role=combobox]").evaluate(
-        "el => !el.required")
+    assert select.evaluate("el => el.disabled") and not tile.is_visible()
 
 
 def test_a_counterparty_with_a_learned_category_fills_it_in(phone_page):
@@ -121,8 +117,9 @@ def test_a_counterparty_with_a_learned_category_fills_it_in(phone_page):
     page.wait_for_selector("dialog[open]", state="detached")
     _open_entry_sheet(page, origin)
     assert page.locator("dialog [name=category_id]").evaluate("el => el.value") == ""
-    page.fill("dialog input[name=counterparty]", name)
-    page.locator("dialog .counterparty-option", has_text=name).first.click()
+    page.click('dialog .add-tile[data-open="payee"]:visible')
+    page.fill("dialog [data-pane=pick] [data-find]", name)
+    page.locator("dialog [data-choices] button:visible", has_text=name).first.click()
     assert page.locator("dialog [name=category_id]").evaluate("el => el.value") == category
     page.fill("dialog input[name=amount]", "31.50")
     page.click("dialog button.phone-save:not([type=button])")
@@ -135,7 +132,7 @@ def test_second_submit_while_saving_posts_only_one_transaction(phone_page):
     _open_entry_sheet(page, origin)
     form = page.locator("dialog form:has(input[name=amount])")
     form.locator("input[name=amount]").fill("12.34")
-    form.locator("input[name=counterparty]").fill("Double tap check")
+    form.locator("input[name=counterparty]").evaluate("input => { input.value = 'Double tap check'; }")
     form.locator("select[name=category_id]").evaluate("""select => {
         select.value = [...select.options].find(o => o.dataset.movement === 'OUTFLOW' && !o.disabled).value;
         select.dispatchEvent(new Event('change', {bubbles: true}));

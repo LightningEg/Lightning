@@ -103,31 +103,31 @@ def test_log_again_is_the_two_payees_paid_most_often_with_what_each_was(month):
 def test_rare_fields_wait_in_more_options_and_open_for_a_payee_that_had_them(month):
     """IV-11U (r53 P5): Split with others and the work claim sit inside More options, closed; a payee whose last
     expense had a work claim opens More options again, and its datalist option says so for the script."""
+    MORE = r'<div class="add-extras" data-pane="more" data-more-options([^>]*)>(.*?)<div class="add-foot">'
     c, accounts, cats = month
     phone = _phone(c)
     cib = accounts["cib"].id
     sheet = phone.get(f"/accounts/{cib}/transaction/new").text
-    more = re.search(r"<details class=\"phone-more\" data-more-options([^>]*)>(.*?)</details>\s*<p class=\"small muted inline-save-status", sheet, re.S)
-    assert more and " open" not in more.group(1)
+    more = re.search(MORE, sheet, re.S)
+    assert more and "hidden" in more.group(1) and "data-opens" not in more.group(1)
     assert 'name="paid_for_work"' in more.group(2)
     assert "data-work-options hidden" in sheet  # Expected back and Payer wait behind the tick
     seoudi = _txn_id(c, "Seoudi")
     c.reimbursements.create_work_claim(seoudi, None, None)
     assert c.transactions.expense_extras()["seoudi"] == {"split": False, "work": True}
     sheet = phone.get(f"/accounts/{cib}/transaction/new?counterparty=Seoudi").text
-    assert re.search(r"<details class=\"phone-more\" data-more-options open>", sheet)
+    assert "data-opens" in re.search(MORE, sheet, re.S).group(1)                                # phone-add.js opens More for it
     assert re.search(r'<option value="Seoudi"[^>]*data-work', sheet)
 
 
-def test_the_keypad_sits_under_the_amount_and_pay_a_bill_by_paste(month):
-    """IV-11U (r53 P2): the keypad follows the amount field (with Done), and Pay a bill sits in the head beside
-    Paste a bank SMS, not between the form and the keypad."""
+def test_the_keys_come_after_the_amount_and_its_two_tiles(month):
+    """C09.8: the amount, the account and the day, two tiles, then the keys; what is rare waits behind More options."""
     c, accounts, _ = month
     sheet = _phone(c).get(f"/accounts/{accounts['cib'].id}/transaction/new").text
-    assert sheet.index('id="popup-amount"') < sheet.index("data-keypad") < sheet.index("data-category-field")
-    assert 'data-key="done"' in sheet and "phone-shortcuts" not in sheet
-    head = sheet[sheet.index('class="phone-entry-head"'):sheet.index("</div>", sheet.index('class="phone-entry-head"'))]
-    assert "data-sms-paste" in head
+    order = ['id="popup-amount"', 'data-open="account"', 'data-open="payee"', 'data-open="category"', "data-keypad", 'data-pane="more"']
+    assert [sheet.index(part) for part in order] == sorted(sheet.index(part) for part in order)
+    top = sheet[:sheet.index("data-keypad")]
+    assert "data-sms-paste " not in top and "phone-pay-bill" not in top and "phone-shortcuts" not in sheet
 
 
 def test_balance_after_is_the_account_just_after_that_row(month):
@@ -145,41 +145,32 @@ def test_balance_after_is_the_account_just_after_that_row(month):
 
 # ---- the Add sheet ----------------------------------------------------------------------------------------------------
 
-def test_the_add_sheet_is_amount_first_with_chips_and_no_card(month):
+def test_the_add_sheet_is_amount_first_with_tiles_and_no_card(month):
     c, accounts, cats = month
     phone = _phone(c)
     sheet = phone.get(f"/accounts/{accounts['cib'].id}/transaction/new").text
     assert 'inputmode="decimal"' in sheet and 'placeholder="0"' in sheet and "autofocus" in sheet
     assert " card " not in sheet.split('class="app-popup-content phone-entry')[1].split("</section>")[0]  # no card inside the sheet
-    assert 'class="phone-save-bar"' in sheet and sheet.count('type="submit" class="btn primary phone-save"') == 1     # one Save, pinned (Pays back has its own sheet)
-    assert 'data-account-chip' in sheet and 'data-sms-paste' in sheet and 'type="date"' in sheet
-    out_group = re.search(r'data-chip-kind="out"[^>]*>(.*?)</span>', sheet, re.S).group(1)
-    chips = re.findall(r'data-category="(\d+)"[^>]*>([^<]+)<', out_group)
-    # IV-11M4 (mockup v2.0): five usual categories, then More
-    assert [int(i) for i, _ in chips] == c.transactions.usual_capture_categories("out", 5)        # the service's order
-    assert unescape(chips[0][1]) == "Food & groceries"                                                       # the usual first
-    assert "data-chip-other" in sheet and 'name="category_id"' in sheet                          # the field itself stays
+    assert sheet.count('type="submit" class="btn primary phone-save"') == 1                       # one Save (Pays back has its own)
+    assert "data-account-chip" in sheet and "data-sms-paste" in sheet and 'type="date"' in sheet
+    usual = re.search(r'data-usual-out="([^"]*)"', sheet).group(1)
+    assert [int(i) for i in usual.split(",")] == c.transactions.usual_capture_categories("out", 5)  # the picker's first, in the service's order
+    assert 'name="category_id"' in sheet and sheet.count("data-find ") == 1                       # the field stays; one search
     assert "decreases by" not in sheet and "balance owned by" not in sheet
 
 
-def test_the_add_sheet_is_decluttered_amount_before_usual_and_shortcuts_are_quiet_links(month):
-    """Owner, 2026-11-12: the segment alone on its row, the amount first, one Primary Save, Save and add another and the
-    shortcuts as quiet links, and no placeholder that repeats its label."""
+def test_the_add_sheet_has_four_tabs_and_keeps_shortcuts_behind_more(month):
+    """Owner, 2026-12-24: Expense first, then Income, Transfer and Invest; Save and add another, Log again and a pasted
+    SMS wait behind More options, so nothing sits between the amount and the keys."""
     c, accounts, _ = month
-    sheet = _phone(c).get(f"/accounts/{accounts['cib'].id}/transaction/new").text
-    top = sheet.split('class="phone-entry-top"')[1].split("</div>\n    </div>")[0]
-    assert "phone-segment" in top and "phone-sms-paste" not in top and "phone-pay-bill" not in top  # nothing beside the segment
-    assert sheet.index('id="popup-amount"') < sheet.index("data-account-chip")
-    if "data-usual-entries" in sheet:  # IV-11M4 (mockup v2.0): Log again sits above the amount, as quick repeats
-        assert sheet.index("data-usual-entries") < sheet.index('id="popup-amount"')
-        assert "popup-usual-label" in sheet and 'phone-log-again' in sheet
-    bar = sheet.split('class="phone-save-bar"')[1]
-    assert bar.count('class="btn primary phone-save"') == 1 and "btn phone-save-again" not in sheet
-    assert 'name="again" value="1" class="phone-quiet phone-save-again"' in bar and "data-sms-paste" not in bar
-    # IV-11M4 (mockup v2.0): Paste a bank SMS is a pill beside the sheet's title, not a shortcut at the foot
-    head = sheet.split('class="phone-entry-head"')[1].split("</div>")[0]
-    assert 'class="phone-pill phone-sms-paste"' in head and "Paste a bank SMS" in head
-    assert "Who you paid or who paid you" not in sheet.split('id="popup-counterparty"')[1].split(">")[0]
+    sheet = unescape(_phone(c).get(f"/accounts/{accounts['cib'].id}/transaction/new").text)
+    tabs = sheet.split('class="add-tabs')[1].split("</div>")[0]
+    assert re.findall(r"<span>(\w+)", tabs) == ["Expense", "Income", "Transfer", "Invest"]
+    assert re.search(r'name="kind" value="out" checked', tabs) and 'href="/add/invest?return_to=' in tabs
+    more = sheet.split('data-pane="more"')[1].split('class="add-foot"')[0]
+    for part in ('name="again" value="1"', "Paste a bank SMS", "Log again", 'data-tool="split"', 'name="notes"'):
+        assert part in more and part not in sheet.split('data-pane="more"')[0], part
+    assert "Who you paid or who paid you" not in sheet
 
 
 def test_add_on_an_account_page_chooses_that_account_and_the_chip_lists_the_rest(month):
@@ -188,8 +179,8 @@ def test_add_on_an_account_page_chooses_that_account_and_the_chip_lists_the_rest
     page = phone.get(f"/accounts/{accounts['wallet'].id}").text
     assert f'class="phone-tab phone-add" href="/accounts/{accounts["wallet"].id}/transaction/new' in page
     sheet = phone.get(f"/accounts/{accounts['wallet'].id}/transaction/new").text
-    assert re.search(rf'<option value="{accounts["wallet"].id}" selected>Wallet</option>', sheet)
-    assert re.search(rf'<option value="{accounts["cib"].id}">CIB Current</option>', sheet)
+    assert re.search(rf'<option value="{accounts["wallet"].id}"[^>]* selected>Wallet</option>', sheet)
+    assert re.search(rf'<option value="{accounts["cib"].id}"[^>]*>CIB Current</option>', sheet)
 
 
 def test_add_without_a_remembered_account_opens_a_sheet_not_a_list(month):

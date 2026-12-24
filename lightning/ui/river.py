@@ -45,7 +45,8 @@ def area(line: str, points) -> str:
 
 def burn(everyday) -> dict | None:
     """What is left of the month's everyday money, day by day, against the pace that would use it up on the last day.
-    The line starts at the money there was (left now and spent so far) and stops at today's Left in limits."""
+    The line starts at the money there was (left now and spent so far) and stops at today's Left in limits. ``days`` is
+    what a finger on the line reads: each day so far, with what was spent by then and what it left."""
     if everyday is None or not everyday.current or not everyday.by_day or everyday.days_in_month < 2:
         return None
     start = everyday.everyday_left + max(everyday.everyday_spent, Decimal(0))
@@ -59,7 +60,9 @@ def burn(everyday) -> dict | None:
     pace = [(0.0, TOP)] + [(at(i), _y(1 - float(shape[min(i, len(shape)) - 1]), 1)) for i in range(1, days + 1)] if usual else [(0.0, TOP), (100.0, FLOOR)]
     line = path(left)
     x, y = left[-1]
-    return {"line": line, "area": area(line, left), "pace": path(pace), "usual": usual,
+    read = [{"x": _pct(place), "y": _pct(height), "date": f"{everyday.month}-{i:02d}", "spent": spent, "left": start - spent}
+            for i, (spent, (place, height)) in enumerate(zip(everyday.by_day[:everyday.day], left[1:]), 1)]
+    return {"line": line, "area": area(line, left), "pace": path(pace), "usual": usual, "days": read,
             "ahead": path([(x, y), (100.0, FLOOR)]), "x": _pct(x), "y": _pct(y),
             "start": f"{everyday.month}-01", "end": f"{everyday.month}-{days:02d}", "near_end": x > 78, "near_start": x < 22}
 
@@ -85,7 +88,8 @@ def balance(rows, day: date, incomes=()) -> dict | None:
 
 
 def series(lines, keep=None) -> dict:
-    """Several running totals over the same days on one scale. ``lines`` maps a name to its values by day."""
+    """Several running totals over the same days on one scale. ``lines`` maps a name to its values by day; ``points`` are
+    where each of its days sits, for a finger on the line."""
     days = max((len(v) for v in lines.values()), default=0)
     high = max((max(v) for v in lines.values() if v), default=0)
     if days < 2 or not high:
@@ -94,7 +98,8 @@ def series(lines, keep=None) -> dict:
     for name, values in lines.items():
         points = [(i / (days - 1) * 100, _y(v, high)) for i, v in enumerate(values)]
         line = path(points)
-        out[name] = {"line": line, "area": area(line, points), "x": _pct(points[-1][0]), "y": _pct(points[-1][1])} if points else None
+        out[name] = {"line": line, "area": area(line, points), "x": _pct(points[-1][0]), "y": _pct(points[-1][1]),
+                     "points": [(_pct(x), _pct(y)) for x, y in points]} if points else None
     return out
 
 

@@ -132,13 +132,13 @@
       const ending = form.querySelector('[name="sms_ending"]');
       if (ending && !found.account_id && found.ending) {
         ending.value = found.ending;  // saving remembers which account this ending is
-        say(found.ending === "salary" ? "Where is your salary paid? Choose the account above; Lightning remembers it."
-          : "Which account ends with {digits}? Choose it above; Lightning remembers it.", { digits: found.ending });
-        const chip = form.querySelector("[data-account-chip]");
-        if (chip) { chip.closest(".phone-account-chip").classList.add("needs-pick"); chip.focus({ preventScroll: true }); }
+        say(found.ending === "salary" ? "Where is your salary paid? Choose the account; Lightning remembers it."
+          : "Which account ends with {digits}? Choose it; Lightning remembers it.", { digits: found.ending });
       } else if (found.currency) say("This message is in {code}. Check the account and the amount.", { code: found.currency });
       else if (found.note) say(found.note);
       else say("Filled from the message. Check and save.");
+      // The Add popup goes back to its keys, or opens the account list when the message's account is not known yet.
+      form.dispatchEvent(new CustomEvent("lightning:filled", { detail: { account: !!(ending && !found.account_id && found.ending) } }));
       if (navigator.vibrate) navigator.vibrate(15);
     } finally { button.disabled = false; }
   });
