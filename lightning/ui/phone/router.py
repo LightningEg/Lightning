@@ -253,7 +253,7 @@ def phone_router() -> APIRouter:
     @router.get("/birdview/expenses")
     async def spending(request: Request):
         from lightning.ui.phone.screens import spending as screen
-        return render_phone(request, "phone/birdview/expenses.html", **screen.build(request, container(request)))
+        return render_phone(request, "phone/birdview/expenses.html", **screen.build(request, container(request), boxed=True))
 
     @router.get("/birdview/expenses/month")
     async def spending_month(request: Request):

@@ -97,6 +97,70 @@ def test_latest_marks_what_a_bank_message_recorded(c, setup):
     assert c.linked.from_sms(()) == frozenset()
 
 
+# ---------------------------------------------------------------- Spending
+SPENT = "/birdview/expenses?period=month&month=2026-10"
+NAMES = [("where-heading", "Where"), ("against-heading", "Pace"), ("days-heading", "Days"), ("who-heading", "Who"), ("months-heading", "Months")]
+
+
+def _card(page: str, heading: str) -> str:
+    return page.split(f'id="{heading}"', 1)[1].split('class="rv-card ', 1)[0]
+
+
+def test_the_months_charts_share_one_box_on_the_phone(sample):
+    """Five charts, one screen: where it went first, and Left in limits, which is never behind a swipe, under the box."""
+    phone, pc = (sample[1][name].get(SPENT).text for name in ("phone", "pc"))
+    assert _cards(phone) == NAMES
+    assert phone.count('class="rv-card ') == 5 and phone.index("rv-swipe") < phone.index('id="limits-heading"')
+    assert "rv-swipe" not in pc and "rv-card " not in pc
+    september = sample[1]["phone"].get(SPENT.replace("2026-10", "2026-09")).text
+    assert _cards(september) == NAMES and pc.index('id="limits-heading"') < pc.index('id="where-heading"') < pc.index('id="against-heading"')
+    for heading, way in (("where-heading", "/birdview/expenses/month?"), ("against-heading", "/birdview/expenses/categories?"),
+                         ("days-heading", "/spending/calendar?"), ("who-heading", "/birdview/expenses/payees?"), ("months-heading", "/spending/compare?")):
+        assert way in _card(september, heading), heading
+    whole_year = sample[1]["phone"].get("/birdview/expenses?period=ytd").text
+    assert "rv-swipe" not in whole_year and 'id="where-heading"' in whole_year
+
+
+def test_the_box_says_what_the_pages_behind_it_say(sample):
+    """Each month is its own page's Spent, the movers and the rest add up to the difference, and the names to what was spent."""
+    from lightning.reporting.spending import against, months_spent
+    from lightning.core.dates import parse_month
+    from lightning.core.money import fmt
+    c, clients = sample
+    months = months_spent(c.reporting, "2026-10")
+    assert [r["month"] for r in months["rows"]][-1] == "2026-10" and len(months["rows"]) > 2
+    for row in months["rows"]:
+        assert row["value"] == c.reporting.cash_flow(*parse_month(row["month"])).spent, row["month"]
+    before = [c.reporting.cash_flow(*parse_month(f"2026-{n:02d}")).spent for n in range(4, 10)]
+    assert months["usual"] == sum(before) / 6
+    assert f"{fmt(months['usual'], 0)} in a usual month" in _text(_card(clients["phone"].get(SPENT).text, "months-heading"))
+    first, last = parse_month("2026-09")
+    versus = against(c.reporting, first, last, top=2)
+    assert len(versus["changes"]) == 2 and sum(r["diff"] for r in versus["changes"]) + versus["rest"] == versus["diff"]
+
+
+def test_a_day_read_off_the_pace_line_names_both_months(sample):
+    from lightning.core.dates import parse_month
+    from lightning.core.money import fmt
+    from lightning.reporting.spending import against
+    c, clients = sample
+    versus = against(c.reporting, *parse_month("2026-09"))
+    page = clients["phone"].get("/birdview/expenses?period=month&month=2026-09").text
+    points = json.loads(html_module.unescape(re.search(r'data-read="([^"]+)"', _card(page, "against-heading"))[1]))
+    assert len(points) == 30 and _text(points[9][2]).strip().startswith("10 Sep")
+    assert _text(points[9][3]).strip() == f"August by then: {fmt(versus['then'][9], 0)}" and _text(points[9][4]).strip() == fmt(versus["now"][9], 0)
+    usual = clients["phone"].get("/birdview/expenses?period=month&month=2026-09&against=usual").text
+    assert "Your usual by then:" in html_module.unescape(_card(usual, "against-heading"))
+
+
+def test_a_categorys_own_page_has_no_who(sample):
+    """A payee's figure is all they got, not the category's part of it, so the box leaves it out there."""
+    c, clients = sample
+    food = c.categories.get_by_code("EXP.PERSONAL.FOOD")
+    page = clients["phone"].get(f"{SPENT}&category_id={food.id}").text
+    assert "who-heading" not in page and ("months-heading", "Months") in _cards(page)
+
+
 # ---------------------------------------------------------------- under a finger
 def _touch(page, session, start, end, y, hold=0, lift=True):
     send = lambda kind, points: session.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": points})  # noqa: E731
@@ -160,6 +224,18 @@ def test_a_swipe_turns_the_box_and_a_hold_reads_the_line(tmp_path, monkeypatch, 
             page.go_back()
             page.locator(".rv-swipe [aria-current]").wait_for()
             page.wait_for_function(NAMED, arg="ahead-heading")       # coming back opens the card that was open
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            page.goto(host.origin + SPENT)                           # Spending: the switch keeps the chart, a new visit does not
+            page.locator("[data-card=against-heading]").tap()
+            page.wait_for_function(NAMED, arg="against-heading")
+            page.locator(".rv-card a[href*='against=usual']").tap()
+            page.wait_for_url("**against=usual**")
+            page.wait_for_function(NAMED, arg="against-heading")
+            strip = page.locator(".rv-swipe > .rv-seg")
+            assert strip.evaluate("e => [...e.children].every(b => b.scrollWidth <= b.clientWidth) && e.scrollWidth <= e.clientWidth")
+            page.goto(host.origin + "/")
+            page.goto(host.origin + SPENT)
+            page.wait_for_function(NAMED, arg="where-heading")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth") and not errors
     finally:
         host.stop()
