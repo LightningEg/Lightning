@@ -396,3 +396,4 @@ html.phone .rv-page .rv-s .budget-change:not(#_) { flex-wrap:wrap; padding:12px 
 .rv-inner .phone-reg-period :is(.phone-reg-step, .phone-period-now):not(#_):not(#_) { border:0; background:none; box-shadow:none; color:var(--ink0); }
 /* What is chosen or asked first is one colour in every theme, the tab bar's. */
 .phone-body .phone-chip:is(.is-chosen, .is-primary, .primary):not(#_):not(#_) { background:var(--rv-nile); color:var(--rv-on); }
+.phone-body .quick-add .phone-save-bar .btn.primary:not(#_):not(#_) { background:var(--rv-nile); color:var(--rv-on); }
