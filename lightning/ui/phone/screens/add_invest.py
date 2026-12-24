@@ -32,7 +32,7 @@ ACTIONS = {
     "cash_interest": {"label": "Interest on cash", "icon": "percent", "figure": "money", "tile": "", "cash": False},
 }
 RECORDED_AS = {"split": "bonus_or_split", "capital": "return_of_capital", "own": "holding", "cash_interest": "interest"}
-FIELDS = ("holding", "action", "date", "amount", "units", "tax", "fees", "cash_account_id", "broker_id", "into_id", "notes", "whom")
+FIELDS = ("holding", "happened", "date", "amount", "units", "tax", "fees", "cash_account_id", "broker_id", "into_id", "notes", "whom")
 
 
 def _plain(value: Decimal) -> str:
@@ -157,9 +157,9 @@ def save(c, values: dict):
     row = chosen(c, values["holding"])
     if row is None:
         raise ValidationError("Choose the investment first.", "holding")
-    action = values["action"]
+    action = values["happened"]
     if action not in (*row["actions"], *row["rare"]):
-        raise ValidationError("Choose what happened first.", "action")
+        raise ValidationError("Choose what happened first.", "happened")
     if not values["amount"]:
         raise ValidationError("Enter the amount.", "amount")
     cash_id = values["cash_account_id"]

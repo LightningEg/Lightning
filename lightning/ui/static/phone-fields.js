@@ -132,8 +132,8 @@
       const ending = form.querySelector('[name="sms_ending"]');
       if (ending && !found.account_id && found.ending) {
         ending.value = found.ending;  // saving remembers which account this ending is
-        say(found.ending === "salary" ? "Where is your salary paid? Choose the account above; Lightning remembers it."
-          : "Which account ends with {digits}? Choose it above; Lightning remembers it.", { digits: found.ending });
+        say(found.ending === "salary" ? "Where is your salary paid? Choose the account; Lightning remembers it."
+          : "Which account ends with {digits}? Choose it; Lightning remembers it.", { digits: found.ending });
       } else if (found.currency) say("This message is in {code}. Check the account and the amount.", { code: found.currency });
       else if (found.note) say(found.note);
       else say("Filled from the message. Check and save.");

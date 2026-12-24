@@ -410,7 +410,7 @@
       return held.item || !place() ? here : [{ ...place(), id: "" }, ...here];
     };
     const paint = () => {
-      const action = actions[field("action").value];
+      const action = actions[field("happened").value];
       form.querySelectorAll('[data-value="holding"]').forEach((part) => { part.textContent = held ? held.short : ""; });
       const own = get(".add-tile[data-open='own']");
       if (held) own.querySelector("[data-face]").replaceChildren(mark(held.icon));
@@ -420,7 +420,7 @@
       sheet.dataset.figure = action.figure;
       get("[data-unit]").textContent = action.unit || held.currency;
       form.querySelectorAll("[data-tile]").forEach((tile) => { tile.hidden = tile.dataset.tile !== action.tile; });
-      form.querySelectorAll("[data-for]").forEach((part) => { part.hidden = !part.dataset.for.split(" ").includes(field("action").value); });
+      form.querySelectorAll("[data-for]").forEach((part) => { part.hidden = !part.dataset.for.split(" ").includes(field("happened").value); });
       units.placeholder = held.by_price ? units.dataset.priced : units.dataset.many;
       get('[data-value="before"]').textContent = get('[data-value="before"]').dataset.units.replace("{n}", held.plain);
       const fresh = !held.account, line = (name, item) => { const button = get(`.add-line [data-open="${name}"]`); button.hidden = !item; if (item) button.querySelector("b").textContent = item.label; };
@@ -430,12 +430,12 @@
       ui.paint(get('[data-tile="into"]'), money.find((a) => a.id === field("into_id").value));
       ui.paint(get('[data-tile="broker"]'), brokers.find((b) => b.id === field("broker_id").value));
       const dot = get('[data-keypad] [data-key="."], [data-keypad] [data-key="all"]');
-      const every = document.activeElement === units && field("action").value === "sell";
+      const every = document.activeElement === units && field("happened").value === "sell";
       dot.dataset.key = every ? "all" : ".";
       dot.textContent = every ? get("[data-keypad]").dataset.all : ".";
     };
     const act = (name) => {
-      field("action").value = name;
+      field("happened").value = name;
       field("broker_id").value = held.account ? "" : field("broker_id").value || brokers.find((b) => b.currency === held.currency)?.id || brokers[0]?.id || "";
       const usual = money.find((a) => a.id === choices.dataset.usual && a.currency === held.currency) || money.find((a) => a.currency === held.currency);
       field("into_id").value ||= money.find((a) => a.id === String(held.into))?.id || usual?.id || "";
@@ -446,7 +446,7 @@
       amount.focus({ preventScroll: true });
     };
     const pickHolding = (facts) => {
-      if (held?.key !== facts.key) { field("action").value = ""; field("into_id").value = ""; }
+      if (held?.key !== facts.key) { field("happened").value = ""; field("into_id").value = ""; }
       held = facts;
       field("holding").value = facts.key;
       const tile = (label, icon, press, rare) => {
@@ -516,19 +516,19 @@
     form.addEventListener("focusin", paint);
     form.addEventListener("input", () => { hint.hidden = true; });
     sheet.addEventListener("lightning:before-save", (event) => {
-      if (!held || !field("action").value) { event.preventDefault(); step(held ? "act" : "own"); return; }
+      if (!held || !field("happened").value) { event.preventDefault(); step(held ? "act" : "own"); return; }
       if (!amount.value) { if (ui.stage() !== "pad") show("pad"); return; }
-      if (actions[field("action").value].tile === "units" && !units.value && !held.by_price) {
+      if (actions[field("happened").value].tile === "units" && !units.value && !held.by_price) {
         event.preventDefault();
         units.focus();
         hint.textContent = hint.dataset.units;
         hint.hidden = false;
-      } else if (field("action").value === "move" && !field("broker_id").value) { event.preventDefault(); get('[data-tile="broker"]').click(); }
+      } else if (field("happened").value === "move" && !field("broker_id").value) { event.preventDefault(); get('[data-tile="broker"]').click(); }
     });
 
     const start = [...list.querySelectorAll("[data-holding]")].find((row) => JSON.parse(row.dataset.holding).key === field("holding").value);
     if (start) {
-      const typed = { action: field("action").value, broker: field("broker_id").value, into: field("into_id").value, cash: field("cash_account_id").value, units: units.value };
+      const typed = { action: field("happened").value, broker: field("broker_id").value, into: field("into_id").value, cash: field("cash_account_id").value, units: units.value };
       pickHolding(JSON.parse(start.dataset.holding));
       if (actions[typed.action]) {
         act(typed.action);
