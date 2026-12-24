@@ -9,7 +9,8 @@
     <label for="instrument-search">{{ 'Find a stock or fund'|tr(locale) }}</label>
     <input id="instrument-search" type="search" placeholder="Type a company, fund, or ticker (e.g. CIB or COMI)" autocomplete="off" aria-controls="instrument-results" aria-expanded="false" autofocus>
     <div id="instrument-results" class="instrument-results" role="listbox" hidden></div>
-    <div id="instrument-selection" class="help" aria-live="polite">{{ "Search the local EGX, Thndr fund and US stock and ETF list, or enter details below."|tr(locale) }}</div>
+    <div id="instrument-selection" class="help" aria-live="polite"></div>
+   
   </section>
   <script nonce="{{ request.state.csp_nonce|default('') }}" id="instrument-catalogue" type="application/json">{{ catalogue | tojson }}</script>
   {% endif %}
@@ -30,7 +31,7 @@
         <option value="" {{ 'selected' if not values.mic }}>—</option>
         {% for code, venue in venues.items() %}<option value="{{ code }}" {{ 'selected' if values.mic == code }}>{{ venue[0] }}</option>{% endfor %}
       </select>
-      <div class="help">{{ "A stock is on EGX unless you choose another. Funds and gold are not listed."|tr(locale) }}</div>
+     
     </div>
     {{ field('isin', 'ISIN', values, error_field, help='Optional, 12 characters from your statement, e.g. EGS60121C018.', placeholder='e.g. EGS60121C018') }}
   </div>
@@ -46,7 +47,7 @@
   <details>
     <summary>{{ "More options"|tr(locale) }}</summary>
     <div style="margin-top:10px">
-      {% if not asset %}<div class="field"><label for="currency">{{ 'Trading currency'|tr(locale) }}</label><input id="currency" name="currency" value="{{ values.currency }}" maxlength="3" placeholder="{{ 'Follows the exchange'|tr(locale) }}" autocomplete="off"><p class="muted small">{{ 'Only when it trades in another currency than its exchange, e.g. a dollar fund or a USD line in London.'|tr(locale) }}</p></div>{% endif %}
+      {% if not asset %}<div class="field"><label for="currency">{{ 'Trading currency'|tr(locale) }} <button type="button" class="info-tip" data-tip="{{ 'Only when it trades in another currency than its exchange, e.g. a dollar fund or a USD line in London.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button></label><input id="currency" name="currency" value="{{ values.currency }}" maxlength="3" placeholder="{{ 'Follows the exchange'|tr(locale) }}" autocomplete="off"></div>{% endif %}
       <div class="field"><label for="notes">{{ 'Notes'|tr(locale) }}</label><textarea id="notes" name="notes" rows="2">{{ values.notes }}</textarea></div>
       {% if asset %}<label class="small"><input type="checkbox" name="active" value="1" {{ 'checked' if values.active }}>{{ "Show in lists"|tr(locale) }}</label>{% endif %}
       {% if asset %}<input type="hidden" name="cash_switch" value="1"><label class="small"><input type="checkbox" name="counts_as_cash" value="1" {{ 'checked' if values.counts_as_cash }}>{{ "Count in free cash"|tr(locale) }}</label><p class="muted small">{{ "Applies from today to holdings using this investment default. You can choose a different amount on each holding."|tr(locale) }}</p>{% endif %}
@@ -56,6 +57,5 @@
     <button class="btn primary">{{ 'Save'|tr(locale) }}</button>
     <a class="btn" href="/investments">{{ 'Cancel'|tr(locale) }}</a>
   </div>
-  {% if not asset %}<p class="muted small">{{ "Picking a result fills in its name, ticker, and type. You can still edit those details."|tr(locale) }}</p>{% endif %}
 <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
 {% endblock %}

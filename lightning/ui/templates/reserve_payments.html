@@ -3,8 +3,8 @@
 {% from "partials/rows.html" import name_icon with context %}
 {% block title %}{{ 'Link payment'|tr(locale) }}{% endblock %}
 {% block heading %}<h1>{{ 'Paid for {name}'|tr(locale, name=reserve.name) }}</h1>{% endblock %}
-{% block content %}<section class="card icon-list" aria-labelledby="which-payment"><h2 id="which-payment">{{ 'Which payment was it?'|tr(locale) }}</h2>
-  <p class="muted">{{ 'Link the payment that used this money. If only part of it did, change the amount first. You can link another one later.'|tr(locale) }}</p>
+{% block content %}<section class="card icon-list" aria-labelledby="which-payment"><h2 id="which-payment">{{ 'Which payment was it?'|tr(locale) }} <button type="button" class="info-tip" data-tip="{{ 'Link the payment that used this money. If only part of it did, change the amount first. You can link another one later.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button></h2>
+ 
   {% for txn in payments %}{% set who = txn.counterparty or txn.description or txn.type_label|tr(locale) %}
   <form method="post" action="/reserves/{{ reserve.id }}/payments" class="icon-row"><input type="hidden" name="transaction_id" value="{{ txn.id }}">{{ name_icon(txn.category_id, who) }}<span class="row-who">{{ who }}<small>{{ txn.date }} · {{ txn.account_label }}</small></span><input type="text" name="amount" value="{{ (-txn.amount)|money(False, 2) }}" inputmode="decimal" aria-label="{{ 'Amount'|tr(locale) }}"><button class="btn small">{{ 'Link'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
   {% else %}<p class="empty">{{ "No posted expenses are available."|tr(locale) }}</p>{% endfor %}

@@ -5,8 +5,8 @@
 {% set waiting = interest_receipts|rejectattr('remaining', 'le', 0)|list %}{% set settled = interest_receipts|selectattr('remaining', 'le', 0)|list %}
 {% set many = interest_receipts|map(attribute='certificate_id')|unique|list|length > 1 %}
 <section id="interest-receipts" class="phone-section" aria-labelledby="interest-receipts-title">
-  {{ section_head('interest-receipts-title', 'Interest to confirm'|tr(locale), interest.summary(waiting) if interest_receipts else 'No past scheduled interest payouts.'|tr(locale), 'calendar') }}
-  {% if waiting %}<p class="phone-note">{{ 'Did these arrive? Confirming links each one to its bank payment. Nothing is recorded twice.'|tr(locale) }}</p>{{ interest.confirm_all() }}{% endif %}
+  {{ section_head('interest-receipts-title', 'Interest to confirm'|tr(locale), interest.summary(waiting) if interest_receipts else 'No past scheduled interest payouts.'|tr(locale), 'calendar', tip='Did these arrive? Confirming links each one to its bank payment. Nothing is recorded twice.'|tr(locale) if waiting else '') }}
+  {% if waiting %}{{ interest.confirm_all() }}{% endif %}
   {% if interest_receipts %}<div class="phone-rows">{% for event in waiting + settled %}
     {% set row %}{{ interest.icon(event) }}<span>{{ interest.title(event, many) }}<small>{{ interest.state(event) }}</small></span><b><bdi class="fig">{{ event.expected|money(False, 0) }}</bdi> {{ chevron() }}</b>{% endset %}
     {% call sheet(interest.title(event, many)|striptags, row) %}{{ interest.body(event) }}{% endcall %}{% endfor %}

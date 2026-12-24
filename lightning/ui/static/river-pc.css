@@ -32,7 +32,7 @@ html .rv-pc:not(#_) { background:var(--rv-page); color:var(--rv-ink); }
 
 /* 2. A main page: edge to edge, no page header of its own. */
 .rv-wide .shell > .main:not(#_) { --fs-meta:14px; position:relative; max-width:none !important; margin:0; padding:0 0 40px; }
-.rv-wide .main > .flash:not(#_) { margin:0; padding:12px 44px; border:0; border-radius:0; }
+.rv-wide .main > .flash:is(.error, .device-line):not(#_) { margin:0; padding:12px 44px; border:0; border-radius:0; }
 .rv-wide .rv-fall:not(:has(.rv-pills)) > .rv-ground:not(:first-child):not(#_) { margin-top:10px; } .rv-wide .rv-deep { padding:30px 44px 8px; } .rv-wide .rv-fall { --rv-dawn:190px; padding:0 44px; } .rv-wide .rv-fall:not(:has(.rv-pills)) { --rv-dawn:140px; } .rv-wide .rv-head.is-plain .rv-fall { --rv-dawn:80px; padding-bottom:72px; }
 .rv-wide .rv-ground { margin:-26px -44px 0; overflow-x:clip; } .rv-wide .rv-ground .rv-scene { max-height:230px; }
 .rv-wide .rv-hello { padding-bottom:20px; } .rv-wide .rv-hello b { font-size:38px; } .rv-wide .rv-hello span { font-size:16px; }
@@ -58,7 +58,7 @@ html .rv-pc:not(#_) { background:var(--rv-page); color:var(--rv-ink); }
 .rv-pc .phone-sheet-row { margin:0; } .rv-pc .phone-sheet-row > summary:not(#_) { list-style:none; cursor:pointer; } .rv-pc .phone-sheet-row > summary::-webkit-details-marker { display:none; } .rv-wide .main summary:not(#_):not(.x_)::after { content:none; }
 .rv-pc .phone-sheet-panel { position:fixed; inset:0; z-index:60; width:min(520px, calc(100vw - 48px)); height:max-content; max-height:min(86vh, 860px); margin:auto; padding:26px 28px 28px; box-sizing:border-box; overflow-y:auto; border-radius:36px; color:var(--rv-ink); text-align:start; white-space:normal;
   background:linear-gradient(var(--rv-rec-c), var(--rv-card) 130px) var(--rv-card); box-shadow:inset 0 2.5px 0 var(--rv-kept), 0 0 0 100vmax #04122a80; font:500 15px/1.45 var(--body); }
-.rv-pc :is(.phone-grabber) { display:none; } .rv-pc .phone-sheet-title:not(#_) { margin:0 0 10px; font:800 26px/1.14 var(--display); letter-spacing:-.03em; color:var(--rv-tab-on); }
+.rv-pc :is(.phone-grabber) { display:none; } .rv-pc .phone-sheet-title:not(#_) { margin:0 0 10px; font:800 26px/1.14 var(--display); letter-spacing:-.03em; color:var(--rv-title); }
 .rv-pc .phone-save:not(#_) { display:flex; align-items:center; justify-content:center; width:100%; min-height:50px; margin-top:18px; border:0; border-radius:25px; background:var(--rv-well); color:var(--rv-ink); font:700 15px/1.2 var(--body); } .rv-pc .phone-save.primary:not(#_) { background:var(--rv-nile); color:var(--rv-on); }
 .rv-pc .rv-fall:has(.phone-sheet-row[open]), .rv-pc .rv-s:has(.phone-sheet-row[open]) { z-index:61; } .rv-pc .rv-fall > :has(.phone-sheet-row[open]) { z-index:62; }
 .rv-pc .phone-row { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:50px; padding:8px 0; border-bottom:1px solid var(--rv-line); color:var(--rv-ink); text-decoration:none; }
@@ -79,20 +79,20 @@ html .rv-pc:not(#_) { background:var(--rv-page); color:var(--rv-ink); }
 
 /* 4. Every other page: the section's deep sky with the page's own answer in white, then the page's cards as sheets. */
 .rv-below .shell > .main:not(#_) { max-width:none !important; margin:0; padding:0 32px 56px; }
-.rv-below .main > .topbar:not(#_) { margin:0 -32px 24px; padding:26px 44px 28px; border:0; border-radius:0 0 36px 36px; background:linear-gradient(var(--t0), var(--t1)); color:var(--rv-sky-on, #fff); box-shadow:none; }
-.rv-below .main > .topbar:not(#_)::after, .rv-below .main > .topbar:not(#_)::before { content:none; }
-.rv-below .main > .topbar:not(#_) :is(.pc-landscape, .pc-welcome-scene, .pc-welcome-sky) { display:none; } .rv-below .main > .topbar:has(.pc-welcome-scene):not(#_) { min-height:0; }
-.rv-below .main > .topbar :is(h1, h2, p, small, .muted, .page-kicker, .page-hello, .page-sub, .page-status, .acct-title, .topbar-main, dt, dd, .page-title *):not(#_):not(.x_):not(.info-tip, .page-dates, .page-dates *, .action-menu > div *, .status-fig) { color:inherit !important; }
-.rv-below .main > .topbar h1:not(#_) { font-size:34px !important; line-height:1.14; letter-spacing:-.03em; text-wrap:balance; }
-.rv-below .main > .topbar :is(.status-fig, .page-hello b):not(#_) { background:none; -webkit-text-fill-color:currentColor; color:var(--rv-name) !important; }
-.rv-below .main > .topbar .page-dates:not(#_) { background:var(--rv-glass); color:var(--rv-ink) !important; }
-.rv-below .main > .topbar .section-tabs:not(#_), .rv-below .main > .topbar .period-buttons:not(#_), .rv-below .main > .topbar .month-stepper:not(#_) { background:var(--rv-glass); box-shadow:none; }
-.rv-below .main > .topbar .month-stepper:not(#_) { height:44px; border-radius:22px; } .rv-below .main > .topbar .period-buttons:not(#_) { padding:0; border-radius:22px; }
-.rv-below .main > .topbar .month-stepper :is(button, summary):not(#_):not(.x_):not(.month-popup *) { min-height:44px; height:44px; border:0; border-radius:22px; background:none; color:var(--rv-ink); box-shadow:none; font-weight:700; }
-.rv-below .main > .topbar :is(.btn, .action-menu > summary, .icon-btn, .section-gear):not(#_):not(.x_):not(.action-menu > div *) { min-height:44px; border:0; border-radius:22px; background:var(--rv-glass); color:var(--rv-ink); box-shadow:none; font-weight:700; } .rv-below .main > .topbar :is(.icon-btn, .section-gear):not(#_):not(.x_) { width:44px; min-width:44px; }
-.rv-below .main > .topbar .btn.primary.primary:not(#_):not(.x_):not(.y_) { background:var(--rv-card); color:var(--rv-ink); } .rv-below .main > .topbar .page-back:not(#_):not(.x_) { padding-inline:12px 18px; }
+.rv-below .main:where(:not(.popup-main)) > .topbar:not(#_) { margin:0 -32px 24px; padding:26px 44px 28px; border:0; border-radius:0 0 36px 36px; background:linear-gradient(var(--t0), var(--t1)); color:var(--rv-sky-on, #fff); box-shadow:none; }
+.rv-below .main:where(:not(.popup-main)) > .topbar:not(#_)::after, .rv-below .main:where(:not(.popup-main)) > .topbar:not(#_)::before { content:none; }
+.rv-below .main:where(:not(.popup-main)) > .topbar:not(#_) :is(.pc-landscape, .pc-welcome-scene, .pc-welcome-sky) { display:none; } .rv-below .main:where(:not(.popup-main)) > .topbar:has(.pc-welcome-scene):not(#_) { min-height:0; }
+.rv-below .main:where(:not(.popup-main)) > .topbar :is(h1, h2, p, small, .muted, .page-kicker, .page-hello, .page-sub, .page-status, .acct-title, .topbar-main, dt, dd, .page-title *):not(#_):not(.x_):not(.info-tip, .page-dates, .page-dates *, .action-menu > div *, .status-fig) { color:inherit !important; }
+.rv-below .main:where(:not(.popup-main)) > .topbar h1:not(#_) { font-size:34px !important; line-height:1.14; letter-spacing:-.03em; text-wrap:balance; }
+.rv-below .main:where(:not(.popup-main)) > .topbar :is(.status-fig, .page-hello b):not(#_) { background:none; -webkit-text-fill-color:currentColor; color:var(--rv-name) !important; }
+.rv-below .main:where(:not(.popup-main)) > .topbar .page-dates:not(#_) { background:var(--rv-glass); color:var(--rv-ink) !important; }
+.rv-below .main:where(:not(.popup-main)) > .topbar .section-tabs:not(#_), .rv-below .main:where(:not(.popup-main)) > .topbar .period-buttons:not(#_), .rv-below .main:where(:not(.popup-main)) > .topbar .month-stepper:not(#_) { background:var(--rv-glass); box-shadow:none; }
+.rv-below .main:where(:not(.popup-main)) > .topbar .month-stepper:not(#_) { height:44px; border-radius:22px; } .rv-below .main:where(:not(.popup-main)) > .topbar .period-buttons:not(#_) { padding:0; border-radius:22px; }
+.rv-below .main:where(:not(.popup-main)) > .topbar .month-stepper :is(button, summary):not(#_):not(.x_):not(.month-popup *) { min-height:44px; height:44px; border:0; border-radius:22px; background:none; color:var(--rv-ink); box-shadow:none; font-weight:700; }
+.rv-below .main:where(:not(.popup-main)) > .topbar :is(.btn, .action-menu > summary, .icon-btn, .section-gear):not(#_):not(.x_):not(.action-menu > div *) { min-height:44px; border:0; border-radius:22px; background:var(--rv-glass); color:var(--rv-ink); box-shadow:none; font-weight:700; } .rv-below .main:where(:not(.popup-main)) > .topbar :is(.icon-btn, .section-gear):not(#_):not(.x_) { width:44px; min-width:44px; }
+.rv-below .main:where(:not(.popup-main)) > .topbar .btn.primary.primary:not(#_):not(.x_):not(.y_) { background:var(--rv-card); color:var(--rv-ink); } .rv-below .main:where(:not(.popup-main)) > .topbar .page-back:not(#_):not(.x_) { padding-inline:12px 18px; }
 @media (min-width:901px) { .has-menu .main > .topbar > .section-bar:not(#_) { display:none; } .has-menu .main > .topbar:not(#_):has(> .section-bar) > .topbar-main:not(#_) { flex:1 1 320px; } } /* the side menu holds the section's pages */
-.rv-below .main > .topbar :is(.acct-figures, .acct-figures *, .page-figures *, .fullscreen-toggle):not(#_):not(.x_) { color:inherit !important; }
+.rv-below .main:where(:not(.popup-main)) > .topbar :is(.acct-figures, .acct-figures *, .page-figures *, .fullscreen-toggle):not(#_):not(.x_) { color:inherit !important; }
 @media (max-width:900px) { .rv-pc .nav-tabs { display:none; } .rv-wide .nav:not(#_) { flex-wrap:wrap; } .rv-wide .nav-tabs:not(#_) { display:flex; flex-wrap:wrap; order:9; flex:1 0 100%; padding:0; } }
 
 /* Its cards. The first is the strongest, as a sheet is; a title is its colour's deep tone and rows are ink. */
@@ -116,11 +116,11 @@ html .rv-pc:not(#_) { background:var(--rv-page); color:var(--rv-ink); }
 .rv-pc .main .btn.primary:not(#_):not(.topbar *) { border-color:transparent; background:var(--rv-nile); color:var(--rv-on); } .rv-pc .main .btn-planner:not(#_) { background:var(--rv-nile); color:var(--rv-on); }
 
 /* The price page's date, a chip on the sky. */
-.rv-below .main > .topbar .phone-chip:not(#_) { background:var(--rv-glass); color:var(--rv-ink) !important; }
+.rv-below .main:where(:not(.popup-main)) > .topbar .phone-chip:not(#_) { background:var(--rv-glass); color:var(--rv-ink) !important; }
 
 /* 5. The popup is the same sheet. */
 .rv-pc .app-popup-frame:not(#_) { border:0; border-radius:36px; color:var(--rv-ink); background:linear-gradient(var(--rv-rec-c), var(--rv-card) 130px) var(--rv-card); box-shadow:inset 0 2.5px 0 var(--rv-kept), 0 30px 90px -30px #04122a99; }
-.rv-pc .app-popup::backdrop { background:#04122a80; backdrop-filter:none; } .rv-pc .popup-main > .topbar:not(#_) { border:0; background:none; box-shadow:none; } .rv-pc .popup-main :is(h1, h2):not(#_) { color:var(--rv-tab-on); letter-spacing:-.03em; }
+.rv-pc .app-popup::backdrop { background:#04122a80; backdrop-filter:none; } .rv-pc .popup-main > .topbar:not(#_) { border:0; background:none; box-shadow:none; } .rv-pc .popup-main :is(h1, h2):not(#_) { color:var(--rv-title); letter-spacing:-.03em; }
 .rv-pc .popup-main .card:not(#_) { border:0; border-radius:24px; background:none; box-shadow:none; }
 .rv-pc :is(.app-popup-close, .app-popup-expand):not(#_) { width:44px; height:44px; background:var(--rv-well); color:var(--rv-ink); }
 /* A day still to come is a small dot, never a blob, on a wide calendar. */
@@ -135,8 +135,8 @@ html .rv-pc:not(#_) { background:var(--rv-page); color:var(--rv-ink); }
 /* A small window, menu on top: Add keeps its own width, and a main page's other pages stand in a row under the menu. */
 @media (max-width:900px) {
   .rv-pc .side-add:not(#_) { width:auto; min-width:120px; justify-self:start; align-self:flex-start; padding-inline:24px; }
-  .rv-below .main > .topbar > .section-bar:not(#_) { flex:1 1 100%; width:100%; max-width:100%; min-width:0; }
-  .rv-below .main > .topbar .section-tabs:not(#_) { flex-wrap:wrap; height:auto; border-radius:24px; max-width:100%; }
+  .rv-below .main:where(:not(.popup-main)) > .topbar > .section-bar:not(#_) { flex:1 1 100%; width:100%; max-width:100%; min-width:0; }
+  .rv-below .main:where(:not(.popup-main)) > .topbar .section-tabs:not(#_) { flex-wrap:wrap; height:auto; border-radius:24px; max-width:100%; }
 }
 /* A row that opens keeps its one round arrow; the older fold's own arrow stays away. */
 .rv-pc details > summary:is(.rv-other, .rv-row):not(#_)::after { display:none !important; }
@@ -149,3 +149,7 @@ html .rv-pc:not(#_) { background:var(--rv-page); color:var(--rv-ink); }
 [dir="rtl"] .rv-wide .rv-scene.is-route :is(.z-halo, .z-orb) { transform:translateX(-580px); }
 /* A bill's Type holds three choices: its form's columns are never narrower than they are. */
 .rv-pc .plan-form-compact > .form-grid:has(.planner-mode-seg label + label):not(#_) { grid-template-columns:repeat(auto-fill, minmax(min(264px, 100%), 1fr)); }
+/* What just happened: a save at the top, in the middle, clear of the menu; a job that ended by itself in the bottom corner. */
+.rv-pc .main .flash:not(.error, .device-line):not(#_) { margin:0 auto; } .rv-pc .quiet-note:not(#_) { inset-block-end:24px; inset-inline-end:24px; }
+/* An empty page's headline keeps to its own side of the sky, clear of the sun. */
+.rv-wide .rv-hero-words { max-width:640px; text-wrap:balance; }

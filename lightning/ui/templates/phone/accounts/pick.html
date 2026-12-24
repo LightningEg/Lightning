@@ -8,7 +8,7 @@
 <section class="card app-popup-content">
   {% if not accounts %}
   <h2 data-popup-title class="phone-sheet-title">{{ 'Add an account first'|tr(locale) }}</h2>
-  <p class="phone-note">{{ 'So Lightning knows where this money moved.'|tr(locale) }}</p>
+ 
   <a class="btn primary phone-save" href="/accounts/new?return_to=/accounts/add-transaction" data-popup-open>{{ 'Add an account'|tr(locale) }}</a>
   {% else %}
   <h2 data-popup-title class="phone-sheet-title">{{ 'Add transaction'|tr(locale) }}</h2>

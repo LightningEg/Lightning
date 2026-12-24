@@ -41,7 +41,7 @@
   {% if s.investing_result is not none %}<a class="phone-row" href="/investments">{{ row_icon('invest') }}<span>{{ 'Investing result'|tr(locale) }}{% if s.at_cost %} {{ tip('Holdings valued at cost'|tr(locale) ~ ': ' ~ s.at_cost|join(', ')) }}{% endif %}</span><b class="{{ 'neg' if s.investing_result < 0 else 'pos' }}"><bdi class="fig">{{ s.investing_result|money(True) }}</bdi> {{ chevron() }}</b></a>{% else %}<a class="phone-row" href="{{ s.investing_gap.href if s.investing_gap else '/investments' }}">{{ row_icon('invest') }}<span>{{ 'Investing result'|tr(locale) }}<small>{% if s.investing_gap %}{{ s.investing_gap.action|tr(locale, **s.investing_gap['values']) }}{% else %}{{ 'A price is missing'|tr(locale) }}{% endif %}</small></span><b>— {{ chevron() }}</b></a>{% endif %}
   {# IV-11Y (r56 F4): the savings rate names its period (Financial health's is the last completed month); holdings valued
      at cost sit behind the investing result's "?", not as a line on their own. #}
-  <a class="phone-row" href="/birdview/expenses">{{ row_icon('out', 'bad') }}<span>{{ 'Where it went'|tr(locale) }}<small>{{ 'Spending by category'|tr(locale) }}</small></span><b>{{ chevron() }}</b></a>
+  <a class="phone-row" href="/birdview/expenses">{{ row_icon('out', 'bad') }}<span>{{ 'Where it went'|tr(locale) }}</span><b>{{ chevron() }}</b></a>
 </div>
 </section>
 {% endblock %}

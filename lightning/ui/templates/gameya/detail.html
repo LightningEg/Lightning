@@ -23,13 +23,13 @@
       <label>{{ 'First instalment'|tr(locale) }}<input name="first_date" type="text" value="{{ values.first_date }}" placeholder="yyyy-mm-dd" data-smart-date required></label>
     </div>
     <div class="row">
-      <label>{{ 'Your turn'|tr(locale) }}<input name="my_turn" value="{{ values.my_turn }}" inputmode="numeric" placeholder="3" required><small class="muted">{{ 'Month number, 1 is the first pot.'|tr(locale) }}</small></label>
-      <label>{{ 'Your payout'|tr(locale) }} ({{ account.currency }})<input name="payout" value="{{ values.payout }}" inputmode="decimal" placeholder="{{ 'Members × instalment'|tr(locale) }}"><small class="muted">{{ 'Leave blank for members × instalment. Change it if the organiser keeps a cut.'|tr(locale) }}</small></label>
+      <label>{{ 'Your turn'|tr(locale) }} <button type="button" class="info-tip" data-tip="{{ 'Month number, 1 is the first pot.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button><input name="my_turn" value="{{ values.my_turn }}" inputmode="numeric" placeholder="3" required></label>
+      <label>{{ 'Your payout'|tr(locale) }} ({{ account.currency }}) <button type="button" class="info-tip" data-tip="{{ 'Leave blank for members × instalment. Change it if the organiser keeps a cut.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button><input name="payout" value="{{ values.payout }}" inputmode="decimal" placeholder="{{ 'Members × instalment'|tr(locale) }}"></label>
     </div>
     <div class="planner-mode" role="radiogroup" aria-label="{{ 'Interest'|tr(locale) }}"><span class="planner-mode-label">{{ 'Interest'|tr(locale) }}</span><span class="planner-mode-seg">
       <label><input type="radio" name="interest" value="none" {{ 'checked' if values.interest != 'rate' }}><span>{{ 'No interest'|tr(locale) }}</span></label>
       <label><input type="radio" name="interest" value="rate" {{ 'checked' if values.interest == 'rate' }}><span>{{ 'Estimated return'|tr(locale) }}</span></label></span></div>
-    <label data-gameya-rate {{ 'hidden' if values.interest != 'rate' }}>{{ 'Annual rate (%)'|tr(locale) }}<input name="annual_rate" value="{{ values.annual_rate }}" inputmode="decimal" placeholder="0"><small class="muted">{{ 'A planning estimate on what you have paid in, counted at your turn. Never posted: record what you actually get as money in.'|tr(locale) }}</small></label>
+    <label data-gameya-rate {{ 'hidden' if values.interest != 'rate' }}>{{ 'Annual rate (%)'|tr(locale) }} <button type="button" class="info-tip" data-tip="{{ 'A planning estimate on what you have paid in, counted at your turn. Never posted: record what you actually get as money in.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button><input name="annual_rate" value="{{ values.annual_rate }}" inputmode="decimal" placeholder="0"></label>
     <div class="row">
       <label>{{ 'Pay instalments from'|tr(locale) }}<select name="funding_account_id" data-own-picker required>{{ account_options(values.funding_account_id) }}</select></label>
       <label>{{ 'Receive your payout in'|tr(locale) }}<select name="payout_account_id" data-own-picker required>{{ account_options(values.payout_account_id) }}</select></label>
@@ -42,15 +42,15 @@
 
 {% if not terms %}
 <section class="card">
-  <h2>{{ 'Set up your circle'|tr(locale) }}</h2>
-  <p class="muted">{{ 'Everyone pays the same instalment each month and one member takes the pot. Saving the terms posts nothing.'|tr(locale) }}</p>
+  <h2>{{ 'Set up your circle'|tr(locale) }} <button type="button" class="info-tip" data-tip="{{ 'Everyone pays the same instalment each month and one member takes the pot. Saving the terms posts nothing.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button></h2>
+ 
   {% if error and error_form == 'terms' %}<p class="error" role="alert">{{ error|tr(locale) }}</p>{% endif %}
   {{ terms_form('Save terms') }}
 </section>
 {% else %}
 {% set owes_you = progress.balance > 0 %}{% set you_owe = progress.balance < 0 %}
 <section class="card">
-  <div class="overview-block-head"><div><h2>{{ 'Where you stand'|tr(locale) }}</h2><p>{{ 'As of'|tr(locale) }} {{ today_iso }}</p></div></div>
+  <div class="overview-block-head"><div><h2>{{ 'Where you stand'|tr(locale) }} <button type="button" class="info-tip" data-tip="{{ 'Instalments and your payout move money between your accounts. They are never income or spending.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button></h2><p>{{ 'As of'|tr(locale) }} {{ today_iso }}</p></div></div>
   {% if owes_you or you_owe %}
   <div class="overview-headline">{{ held(progress.balance|abs, '', 0) }} <small>{{ account.currency }}</small></div>
   <p class="muted">{{ 'The circle owes you'|tr(locale) if owes_you else 'You owe the circle'|tr(locale) }}</p>
@@ -68,16 +68,16 @@
   {% if progress.next_date and progress.next_date < today_iso %}<p><span class="kc-chip is-over">{{ 'Date passed · not recorded'|tr(locale) }}</span></p>{% endif %}
   {% if progress.all_recorded and not progress.finished %}<p class="muted">{{ 'Everything is recorded, but the balance is not zero. Record the difference, such as a fee, in this account.'|tr(locale) }}</p>{% endif %}
   {% if progress.finished %}<p class="muted">{{ 'This circle is finished. It no longer appears in your forecast.'|tr(locale) }}</p>{% endif %}
-  <p class="muted small">{{ 'Instalments and your payout move money between your accounts. They are never income or spending.'|tr(locale) }}</p>
+ 
 </section>
 
 {% if progress.next_index %}
 <section class="card" id="record-instalment" style="margin-top:16px">
-  <h2>{{ 'Record instalment'|tr(locale) }}</h2>
+  <h2>{{ 'Record instalment'|tr(locale) }} <button type="button" class="info-tip" data-tip="{{ 'Records one transfer for each scheduled date. Use this only for instalments you already paid.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button></h2>
   <p class="muted">{{ 'Instalment'|tr(locale) }} {{ progress.next_index }} {{ 'of'|tr(locale) }} {{ terms.members }}</p>
   {% if error and error_form == 'instalment' %}<p class="error" role="alert">{{ error|tr(locale) }}</p>{% endif %}
   {% if progress.due_count %}<form method="post" action="/gameya/{{ account.id }}/past-instalments" class="stack">
-    <p class="muted">{{ 'Records one transfer for each scheduled date. Use this only for instalments you already paid.'|tr(locale) }}</p>
+   
     <input type="hidden" name="expected_paid" value="{{ progress.paid }}">
     <button class="btn">{{ 'Record past instalments'|tr(locale) }} · {{ progress.due_count }} · {{ progress.due_amount|money }} {{ account.currency }}</button>
     <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
@@ -96,8 +96,8 @@
 
 {% if not progress.payouts %}
 <section class="card" id="record-payout" style="margin-top:16px">
-  <h2>{{ 'Record payout'|tr(locale) }}</h2>
-  <p class="muted">{{ 'Record it when the pot reaches you. Taking it before you have paid in everything leaves you owing the circle, and that is counted in What you owe.'|tr(locale) }}</p>
+  <h2>{{ 'Record payout'|tr(locale) }} <button type="button" class="info-tip" data-tip="{{ 'Record it when the pot reaches you. Taking it before you have paid in everything leaves you owing the circle, and that is counted in What you owe.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button></h2>
+ 
   {% if error and error_form == 'payout' %}<p class="error" role="alert">{{ error|tr(locale) }}</p>{% endif %}
   <form method="post" action="/gameya/{{ account.id }}/payout" class="stack" style="max-width:760px">
     <div class="row">
@@ -113,9 +113,9 @@
 
 <section class="card" style="margin-top:16px">
   <details {{ 'open' if error and error_form == 'terms' }}>
-    <summary><b>{{ 'Change terms'|tr(locale) }}</b></summary>
+    <summary><b>{{ 'Change terms'|tr(locale) }}</b> <button type="button" class="info-tip" data-tip="{{ 'Recorded instalments and your payout do not change.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button></summary>
     {% if error and error_form == 'terms' %}<p class="error" role="alert">{{ error|tr(locale) }}</p>{% endif %}
-    <p class="muted small">{{ 'Recorded instalments and your payout do not change.'|tr(locale) }}</p>
+   
     {{ terms_form('Save terms') }}
   </details>
 </section>

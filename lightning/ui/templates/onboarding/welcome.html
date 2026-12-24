@@ -8,7 +8,7 @@
 {{ title('Study your patterns. Control your future.'|tr(locale)) }}
 <p class="nile-safe">{{ ic('lock') }}{{ ('Everything stays on this phone.' if on_phone else 'Everything stays on this computer.')|tr(locale) }}</p>{% endblock %}
 {% block panel %}
-<div class="nile-actions"><a class="nile-go" href="/profiles/tour">{{ 'Show me how'|tr(locale) }}</a>
+<div class="nile-actions"><a class="nile-go" href="/profiles/tour">{{ 'Get started'|tr(locale) }}</a>
   <a class="nile-alt" href="{{ '/profiles/new' if on_phone else '/profiles?begin=1' }}">{{ 'Skip to setup'|tr(locale) }}</a>
 </div>
 {% if on_phone %}{{ have_profile() }}{% endif %}

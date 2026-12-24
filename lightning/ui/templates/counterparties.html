@@ -8,8 +8,8 @@
 
 {% if error %}<p class="flash error" role="alert">{{ error|tr(locale) }}</p>{% endif %}
 <details class="card" {{ 'open' if error or review_required }}>
-  <summary><b>{{ "Add a payee"|tr(locale) }}</b><span class="muted small">{{ "Save a name and optional suggested category"|tr(locale) }}</span></summary>
-  <p class="muted small">{{ "Use one saved name across transactions. You can set a suggested category; each transaction can still use a different one."|tr(locale) }}</p>
+  <summary><b>{{ "Add a payee"|tr(locale) }}</b></summary>
+ 
   <form method="post" action="/counterparties" class="stack">
     <label>{{ 'Name'|tr(locale) }}<input type="text" name="name" value="{{ entered_name or '' }}" placeholder="e.g. Talabat" required spellcheck="false" autocomplete="off"></label>
     <label>{{ 'Person or business'|tr(locale) }} <span class="muted small">{{ "(optional)"|tr(locale) }}</span>

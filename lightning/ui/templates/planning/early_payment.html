@@ -17,9 +17,9 @@
   <label>{{ 'Paid on'|tr(locale) }}<input name="date_paid" {{ 'aria-invalid=true' if error_field == 'date_paid' }} type="date" value="{{ values.date_paid }}" required class="{{ 'bad' if error_field == 'date_paid' }}"></label>
   <label>{{ 'Pay from'|tr(locale) }}<select name="account_id" {{ 'aria-invalid=true' if error_field == 'account_id' }} data-own-picker required><option value="">{{ 'Choose an account'|tr(locale) }}</option>{% for a in accounts %}<option value="{{ a.id }}" {{ 'selected' if values.account_id == a.id|string }}>{{ a.name }}</option>{% endfor %}</select></label>
   </div>
-  <details {{ 'open' if error_field == 'fee' }}><summary>{{ 'Early settlement fee'|tr(locale) }}</summary><label>{{ 'Fee'|tr(locale) }} ({{ base }})<input name="fee" {{ 'aria-invalid=true' if error_field == 'fee' }} value="{{ values.fee }}" inputmode="decimal" class="money-input {{ 'bad' if error_field == 'fee' }}" placeholder="0"></label></details>
+  <details {{ 'open' if error_field == 'fee' }}><summary>{{ 'Early settlement fee'|tr(locale) }} <button type="button" class="info-tip" data-tip="{{ 'The extra payment shortens the loan from the end. Earlier unpaid instalments still come first. A fee is spending, not a reduction of the loan.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button></summary><label>{{ 'Fee'|tr(locale) }} ({{ base }})<input name="fee" {{ 'aria-invalid=true' if error_field == 'fee' }} value="{{ values.fee }}" inputmode="decimal" class="money-input {{ 'bad' if error_field == 'fee' }}" placeholder="0"></label></details>
 {% endif %}
-  <p class="muted small">{{ 'The extra payment shortens the loan from the end. Earlier unpaid instalments still come first. A fee is spending, not a reduction of the loan.'|tr(locale) }}</p>
+ 
   <div class="actions"><button class="btn primary">{{ ('Record payment' if preview else 'Preview')|tr(locale) }}</button><a class="btn" href="{{ edit_url if preview else '/plan/loans' }}" {{ 'data-popup-open' if preview else 'data-popup-close' }}>{{ ('Edit' if preview else 'Cancel')|tr(locale) }}</a></div>
   <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
 </form>{% endblock %}

@@ -113,3 +113,53 @@ def test_a_bills_type_fits_its_column_on_the_pc(c, monkeypatch, width):
             assert strip.evaluate("e => e.getBoundingClientRect().right <= e.closest('.field').getBoundingClientRect().right + 1")
     finally:
         host.stop()
+
+
+@pytest.mark.parametrize("phone", [True, False])
+def test_quiet_messages_and_sheets_wear_the_new_look(c, monkeypatch, phone):
+    """#946's messages and sheets on V2 (found by eye, 2026-12-24): the message is round and inside the window, a sheet fills
+    the phone's width and stands on its bottom edge, and its words read in the day theme and in Obsidian & Gold, whose dark
+    tab ink had hidden every pop-up's title. On the PC a pop-up over an inner page keeps its title too."""
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-02")
+    monkeypatch.setenv("LIGHTNING_PRICES_OFFLINE", "1")
+    pytest.importorskip("playwright")
+    from playwright.sync_api import sync_playwright
+    chromium = require_chromium()
+    host = open_sample(c, phone=phone)
+    width, height = (390, 844) if phone else (1280, 800)
+    contrast = """(e) => {
+      const n = (s) => { const k = document.createElement('canvas').getContext('2d', {willReadFrequently: true}); k.fillStyle = s; k.fillRect(0, 0, 1, 1);
+        return [...k.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); };
+      const l = (s) => { const [r, g, b] = n(s); return .2126 * r + .7152 * g + .0722 * b; };
+      let back = e; while (back && /rgba\\(.*, 0\\)|transparent/.test(getComputedStyle(back).backgroundColor)) back = back.parentElement;
+      const [a, b] = [l(getComputedStyle(e).color), l(getComputedStyle(back || document.body).backgroundColor)].sort((x, y) => y - x);
+      return (a + .05) / (b + .05); }"""
+    try:
+        with sync_playwright() as p, p.chromium.launch(executable_path=chromium, args=["--no-sandbox"]) as browser:
+            page = browser.new_page(viewport={"width": width, "height": height}, is_mobile=phone, has_touch=phone, reduced_motion="reduce")
+            page.goto(host.launch_url)
+            for theme in ("lightning-default", "royal-obsidian-gold"):
+                page.goto(host.origin + "/")
+                page.evaluate("t => document.documentElement.dataset.theme = t", theme)
+                page.goto(host.origin + "/?msg=Saved.+Open+the+row+to+see+its+details.")
+                message = page.locator(".flash:visible").first
+                box = message.bounding_box()
+                assert box["x"] >= (0 if phone else 240) and box["x"] + box["width"] <= width
+                assert float(message.evaluate("e => parseFloat(getComputedStyle(e).borderTopLeftRadius)")) >= 20
+                page.goto(host.origin + "/settings")
+                page.evaluate("t => document.documentElement.dataset.theme = t", theme)
+                page.locator("[data-sheet-open=delete-sheet]").click()
+                page.locator("#delete-sheet .quiet-more > summary").click()
+                box = page.locator("#delete-sheet").bounding_box()
+                if phone:
+                    assert box["x"] == 0 and box["width"] == width and abs(box["y"] + box["height"] - height) <= 1
+                for words in page.locator("#delete-sheet :is(h2, p, label, button.btn, summary)").all():
+                    assert words.evaluate(contrast) >= 4.5, (theme, words.inner_text())
+            if not phone:
+                page.goto(host.origin + "/accounts")
+                page.locator("a[data-popup-open]:visible").first.click()
+                title = page.locator(".popup-main h1")
+                title.wait_for()
+                assert title.evaluate("e => getComputedStyle(e).color") != "rgb(255, 255, 255)"
+    finally:
+        host.stop()

@@ -83,7 +83,7 @@
   {% endcall %}
 {% endif %}
 {% if txn.type.value == 'OUT' and not txn.is_void %}
-  {% set row %}{{ row_icon('shield', 'plain') }}<span>{{ 'It came from a reserve'|tr(locale) }}<small>{{ 'Take it off the money set aside'|tr(locale) }}</small></span><b>{{ chevron() }}</b>{% endset %}
+  {% set row %}{{ row_icon('shield', 'plain') }}<span>{{ 'It came from a reserve'|tr(locale) }}</span><b>{{ chevron() }}</b>{% endset %}
   {% call sheet('It came from a reserve'|tr(locale), row) %}
   <p class="phone-note">{{ 'Link this payment to the plan it covers. Its amount will stop counting as cash still set aside, while the project keeps its progress. Repeating projects advance when linked payments reach the target. Matching payments are suggested for your confirmation in the account transaction list.'|tr(locale) }}</p>
   {% if reserves %}<form method="post" action="/transactions/{{ txn.id }}/reserve" class="phone-form">
@@ -95,7 +95,7 @@
 {% endif %}
 {% if can_date and editable %}{% import "partials/estimate_date.html" as dates with context %}
   {% set part = txn.type.value == 'IN' and refund and refund.link %}
-  {% set row %}{{ row_icon('calendar', 'plain') }}<span>{{ ('Count the rest in another month' if part else 'Count it in another month')|tr(locale) }}<small>{{ 'For spending estimates only'|tr(locale) }}</small></span><b>{{ chevron() }}</b>{% endset %}
+  {% set row %}{{ row_icon('calendar', 'plain') }}<span>{{ ('Count the rest in another month' if part else 'Count it in another month')|tr(locale) }}</span><b>{{ chevron() }}</b>{% endset %}
   {% call sheet('Count it in another month'|tr(locale), row, id='estimate-date') %}{{ dates.edit_form(txn, estimate_date, revision) }}{% endcall %}{% endif %}
 {% if cash %}{{ go('file', 'It is here twice'|tr(locale), 'Merge it with its copy'|tr(locale), '/transactions?select=1&pick=' ~ txn.id) }}{% endif %}
 {% endset %}
@@ -112,7 +112,7 @@
   {% if history %}<div class="phone-rows">{% for h in history %}<div class="phone-row"><span>{{ h.summary or h.action }}<small>{{ h.at }}</small></span></div>{% endfor %}</div>
   {% else %}<p class="phone-note">{{ 'No changes since it was recorded.'|tr(locale) }}</p>{% endif %}
   {% endcall %}
-  {% set row %}{{ row_icon('invest') }}<span>{{ 'What this changed'|tr(locale) }}<small>{{ 'Each account and category it moved'|tr(locale) }}</small></span><b>{{ chevron() }}</b>{% endset %}
+  {% set row %}{{ row_icon('invest') }}<span>{{ 'What this changed'|tr(locale) }}</span><b>{{ chevron() }}</b>{% endset %}
   {% call sheet('What this changed'|tr(locale), row) %}
   {% if cash_effects %}<div class="phone-rows">{% for effect in cash_effects %}<div class="phone-row"><span>{{ effect.account }}{% if effect.owner != 'you' %}<small>{{ 'Held for'|tr(locale) }} {{ effect.owner }}</small>{% endif %}</span><b class="{{ 'pos' if effect.quantity > 0 }}"><bdi class="fig">{{ effect.quantity|money(True) }} {{ effect.currency }}</bdi></b></div>{% endfor %}</div>
   <h3>{{ 'How this transaction affects balances'|tr(locale) }}</h3>{% endif %}

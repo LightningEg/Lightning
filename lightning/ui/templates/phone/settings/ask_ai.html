@@ -9,19 +9,19 @@
 {# IV-11AN2: what it does first, then the question as choices and how much goes with it. ask-ai.js runs the same form. #}
 {% macro question(key, sub='') %}<label class="choice"><input type="radio" name="preset" value="{{ key }}"{{ ' checked' if key == 'review' }}><span><b>{{ ai_presets[key][0]|tr(locale) }}</b>{% if sub %}<small>{{ sub }}</small>{% endif %}</span></label>{% endmacro %}
 <div data-ask-ai>
-  <section class="phone-section"><div class="phone-row">{{ row_icon('message') }}<span>{{ 'Ask the AI you already use'|tr(locale) }}<small>{{ 'Lightning writes the message. You copy it and paste it there. Nothing is sent by itself.'|tr(locale) }}</small></span></div></section>
+  <section class="phone-section"><div class="phone-row">{{ row_icon('message') }}<span>{{ 'Ask the AI you already use'|tr(locale) }} <button type="button" class="info-tip" data-tip="{{ 'Lightning writes the message. You copy it and paste it there. Nothing is sent by itself.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button></span></div></section>
   <form action="/settings/ask-ai" method="post" class="form-cards ask-ai-form" data-ask-form>
     {% for key, value in {'period': ai_period.key, 'month': ai_month, 'date_from': ai_period.start_text, 'date_to': ai_period.end_text}.items() %}{% if value %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endif %}{% endfor %}
     <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
     <section class="phone-section choice-form"><fieldset><legend>{{ 'What do you want to know?'|tr(locale) }}</legend>
       <div class="choices">{{ question('review', ai_period.start_text ~ ' ' ~ 'to'|tr(locale) ~ ' ' ~ ai_period.end_text ~ ' · ' ~ '{n} transactions'|tr(locale, n=ai_preview.transactions)) }}</div>
-      <details class="more-choices"><summary><span><b>{{ 'Something else'|tr(locale) }}</b><small>{{ 'Pick another question'|tr(locale) }}</small></span></summary><div class="choices">{% for key in ai_presets if key != 'review' %}{{ question(key) }}{% endfor %}</div></details>
+      <details class="more-choices"><summary><span><b>{{ 'Something else'|tr(locale) }}</b></span></summary><div class="choices">{% for key in ai_presets if key != 'review' %}{{ question(key) }}{% endfor %}</div></details>
       <div class="field"><label for="ask-question">{{ 'Your question (optional)'|tr(locale) }}</label><textarea id="ask-question" name="question" rows="2" maxlength="800" placeholder="{{ 'Can I save more next month?'|tr(locale) }}"></textarea></div>
     </fieldset></section>
     <section class="phone-section choice-form"><fieldset><legend>{{ 'How much to share'|tr(locale) }}</legend>
       <div class="size-choice">{% for key, size in ai_sizes.items() %}<label><input type="radio" name="size" value="{{ key }}"{{ ' checked' if key == 'standard' }}><span>{{ PLAIN_SIZES[key]|tr(locale) }}</span></label>{% endfor %}</div>
       {% for key, size in ai_sizes.items() %}<p class="phone-note size-note is-{{ key }}">{{ size[1]|tr(locale) }}</p>{% endfor %}</fieldset>
-      <div class="phone-row">{{ row_icon('lock', 'plain') }}<span><label for="ask-hide">{{ 'Hide names'|tr(locale) }}</label><small>{{ 'People, shops and accounts become labels, like Payee 1'|tr(locale) }}</small></span><label class="switch"><input id="ask-hide" type="checkbox" role="switch" name="hide_names" value="1"></label></div>
+      <div class="phone-row">{{ row_icon('lock', 'plain') }}<span><label for="ask-hide">{{ 'Hide names'|tr(locale) }} <button type="button" class="info-tip" data-tip="{{ 'People, shops and accounts become labels, like Payee 1'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button></label></span><label class="switch"><input id="ask-hide" type="checkbox" role="switch" name="hide_names" value="1"></label></div>
     </section>
     <button class="btn primary phone-save" type="button" data-ask-copy>{{ 'Copy the message'|tr(locale) }}</button>
     <p class="phone-note" role="status" aria-live="polite" data-ask-status></p>

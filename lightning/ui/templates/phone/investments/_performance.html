@@ -8,7 +8,7 @@
     <div><dt>{{ 'Cumulative return on current holdings'|tr(locale) }}</dt><dd>{{ measured_return|signed_pct ~ '%' if measured_return is not none else '—' }}</dd></div>
   </dl>
   {% if growth is none %}<p class="phone-note">{{ 'Unavailable for these valuations and cash flows'|tr(locale) }}</p>{% endif %}
-  <p class="phone-note">{{ 'Includes brokerage cash. External deposits and withdrawals are valued at the close of their recorded day.'|tr(locale) }}</p>
+ <button type="button" class="info-tip" data-tip="{{ 'Includes brokerage cash. External deposits and withdrawals are valued at the close of their recorded day.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button>
   {% if excluded %}
     <p class="phone-note">{{ 'Return covers holdings with known cost and value'|tr(locale) }}{% if coverage is not none %} · {{ '%.1f'|format(coverage) }}% {{ 'of known holdings value'|tr(locale) }}{% endif %}</p>
     {% for r in excluded %}<p>{{ r.name if r.balance else r.h.short_name }} · {% if r.value is none %}{{ 'Missing value'|tr(locale) }}{% else %}{{ r.value|money }} {{ base }} · {{ ('Unknown purchase cost' if r.balance else 'Valued at purchase cost')|tr(locale) }}{% endif %}</p>{% endfor %}

@@ -3,9 +3,9 @@
   <div class="section-head"><div><h2>{{ 'Zakat settings'|tr(locale) }}</h2></div></div>
   <form method="post" action="/zakat/settings">
     <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
-    <div class="field"><label for="zakat-day">{{ 'Zakat day'|tr(locale) }}</label>
+    <div class="field"><label for="zakat-day">{{ 'Zakat day'|tr(locale) }} <button type="button" class="info-tip" data-tip="{{ 'The next zakat day is 354 days after this one: it follows the lunar year.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button></label>
       <input id="zakat-day" name="zakat_day" type="date" value="{{ zakat_settings.zakat_day or '' }}">
-      <small class="muted">{{ 'The next zakat day is 354 days after this one: it follows the lunar year.'|tr(locale) }}</small></div>
+     </div>
     <div class="field"><label for="zakat-nisab">{{ 'Nisab you type'|tr(locale) }} ({{ base }})</label>
       <input id="zakat-nisab" name="typed_nisab" inputmode="decimal" value="{{ zakat_settings.typed_nisab or '' }}" placeholder="{{ 'Used only when there is no gold price'|tr(locale) }}">
       {% if zakat_settings.typed_nisab_date %}<small class="muted">{{ 'Typed on {date}'|tr(locale, date=zakat_settings.typed_nisab_date) }}</small>{% endif %}</div>

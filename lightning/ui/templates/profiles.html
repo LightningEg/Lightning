@@ -338,7 +338,7 @@
         <section class="panel v2-rows" aria-labelledby="active-heading"><div class="v2-row"><span class="row-ic is-plain is-letter" aria-hidden="true">{{ active_name[:1]|upper }}</span><span><h2 id="active-heading"><bdi>{{ active_name }}</bdi></h2><small>{{ 'Open on this phone'|tr(locale) }}</small></span></div></section>
         <section class="panel v2-rows">
           <a class="v2-row" href="/">{{ row_icon('bank') }}<span><b>{{ 'Open your money'|tr(locale) }}</b></span>{{ chevron() }}</a>
-          <a class="v2-row" href="/profiles/devices">{{ row_icon('pc') }}<span><b>{{ 'Your PC'|tr(locale) }}</b><small>{{ 'Pair it, or see what is paired'|tr(locale) }}</small></span>{{ chevron() }}</a>
+          <a class="v2-row" href="/profiles/devices">{{ row_icon('pc') }}<span><b>{{ 'Your PC'|tr(locale) }}</b></span>{{ chevron() }}</a>
           {% if not journal_enabled %}<a class="v2-row" href="/profiles/move">{{ row_icon('phone', 'plain') }}<span><b>{{ 'Move to another device'|tr(locale) }}</b></span>{{ chevron() }}</a>{% endif %}
           {% if not journal_enabled %}<a class="v2-row" href="/profiles/journal/setup">{{ row_icon('swap', 'plain') }}<span><b>{{ 'التعديل من أجهزتك' if locale == 'ar' else 'Edit on your phone and PC' }}</b></span>{{ chevron() }}</a>{% endif %}
         </section>

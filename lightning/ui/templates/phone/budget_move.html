@@ -1,7 +1,7 @@
 {# Move plan from a category with room to one that ran over (3AY15): this month only or the usual plan (NF-12AJ). The total plan stays the same. #}
 {% extends "base.html" %}
 {% block title %}Move plan to {{ to.name }}{% endblock %}
-{% block heading %}<h1>Move plan to {{ to.name }}</h1><p class="phone-note">{{ 'The total plan stays the same'|tr(locale) }}</p>{% endblock %}
+{% block heading %}<h1>Move plan to {{ to.name }}</h1>{% endblock %}
 {% block content %}
 <form method="post" action="/budget/move" class="phone-form">
   <input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="to" value="{{ to.id }}"><input type="hidden" name="from" value="{{ source.id }}">

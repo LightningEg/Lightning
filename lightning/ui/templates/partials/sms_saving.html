@@ -2,8 +2,8 @@
    button is only for a browser with no script). Phone and PC share it; the three values are sms_imports.SAVE_MODES. #}
 <form method="post" action="/sms/saving" class="choice-form" id="sms-saving">
   <fieldset>
-    <legend>{{ "When a bank message arrives"|tr(locale) }}</legend>
-    <p class="choice-note">{{ "Choose how much Lightning saves by itself. What it saves stays in Saved for you, with Undo."|tr(locale) }}</p>
+    <legend>{{ "When a bank message arrives"|tr(locale) }} <button type="button" class="info-tip" data-tip='{{ "Choose how much Lightning saves by itself. What it saves stays in Saved for you, with Undo."|tr(locale) }}' aria-label="{{ 'More about this'|tr(locale) }}">?</button></legend>
+   
     <div class="choices">
     {% for value, label, what in [
       ('review', 'Ask me every time', 'Each payment waits until you check it.'),

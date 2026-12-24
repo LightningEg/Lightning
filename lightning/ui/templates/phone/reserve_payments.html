@@ -7,8 +7,8 @@
 {% block heading %}<h1>{{ 'Paid for {name}'|tr(locale, name=reserve.name) }}</h1>{% endblock %}
 {% block content %}
 {% if payments %}
-<section class="phone-section" aria-labelledby="which-payment"><h2 id="which-payment">{{ 'Which payment was it?'|tr(locale) }}</h2>
-  <p class="phone-note">{{ 'Tap the payment that used this money. If only part of it did, change the amount. You can link another one later.'|tr(locale) }}</p></section>{% endif %}
+<section class="phone-section" aria-labelledby="which-payment"><h2 id="which-payment">{{ 'Which payment was it?'|tr(locale) }} <button type="button" class="info-tip" data-tip="{{ 'Tap the payment that used this money. If only part of it did, change the amount. You can link another one later.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button></h2>
+ </section>{% endif %}
 {# NF-12AW: "I paid it" for a payment Lightning does not have: the goal closes and its cash is free again. #}
 <form method="post" action="/reserves/{{ reserve.id }}/complete" class="phone-section"><div class="phone-rows"><button class="phone-row" type="submit">{{ row_icon('check', 'good') }}<span>{{ 'I paid it another way'|tr(locale) }}</span></button></div><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
 {% if payments %}

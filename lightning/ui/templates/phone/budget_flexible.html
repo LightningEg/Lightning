@@ -33,7 +33,7 @@
   {# IV-12AO: categories with nothing spent fold under one line #}{% if untouched %}<details class="rv-more"><summary class="rv-other"><span>{{ ('1 with nothing spent' if untouched|length == 1 else '{n} with nothing spent')|tr(locale, n=untouched|length) }}</span><i class="rv-go" aria-hidden="true">{{ chev() }}</i></summary>{% for r in untouched %}{{ limit_row(r, s.month, here_url, none, last=loop.last) }}{% endfor %}</details>{% endif %}
 {% endcall %}
 {% call sheet_of('The plan'|tr(locale), 'n', 3, id='plan-heading') %}
-  {{ row('Edit limits'|tr(locale), 'How much each category may take'|tr(locale), href='/budget/plan?month=' ~ s.month, lead=icon('pen', 'g'), value='', last=False) }}
+  {{ row('Edit limits'|tr(locale), href='/budget/plan?month=' ~ s.month, lead=icon('pen', 'g'), value='', last=False) }}
   {% if s.fixed_count %}{{ row('Fixed bills and savings'|tr(locale), '{paid} paid'|tr(locale, paid=s.fixed_paid|money), href='/plan/recurring?return_to=' ~ here_url|urlencode, value=s.fixed_planned|money, lead=icon('bill', 'p')) }}{% endif %}
   {% for w in s.work %}{{ row(w.name, 'Owed by {name}'|tr(locale, name=w.payer) if w.payer else 'Paid for work'|tr(locale), href='/reimbursements', value=w.outstanding|money, lead=icon('people', 'b')) }}{% endfor %}
   {% if unspent %}{{ row('Unused money'|tr(locale), 'Stays in your accounts'|tr(locale) if unspent.kind == 'none' else 'Moves to next month'|tr(locale) if unspent.kind == 'all' else '{n} categories move it to next month'|tr(locale, n=unspent.n), href='/settings?section=budget', lead=icon('jar', 'g'), value='', last=True) }}{% endif %}

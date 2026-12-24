@@ -19,9 +19,9 @@
 {%- set d = category_mark(category_id) -%}
 <span class="row-ic {{ 'is-' ~ category_tone(category_id) if d else 'is-plain is-letter' }}" aria-hidden="true">{% if d %}{{ path_icon(d) }}{% else %}{{ (name or '?')|trim|first|upper }}{% endif %}</span>
 {%- endmacro %}
-{# A section's header: a white tile, the title, one short line under it. #}
-{% macro section_head(id, title, sub='', icon='') -%}
-<header class="phone-section-head">{% if icon %}<span class="phone-head-tile" aria-hidden="true">{{ mark(icon) }}</span>{% endif %}<span class="phone-head-text"><h2 id="{{ id }}">{{ title }}</h2>{% if sub %}<small>{{ sub }}</small>{% endif %}</span></header>
+{# A section's header: a white tile, the title, one short line under it; tip waits behind "?". #}
+{% macro section_head(id, title, sub='', icon='', tip='') -%}
+<header class="phone-section-head">{% if icon %}<span class="phone-head-tile" aria-hidden="true">{{ mark(icon) }}</span>{% endif %}<span class="phone-head-text"><h2 id="{{ id }}">{{ title }}{% if tip %} <button type="button" class="info-tip" data-tip="{{ tip }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button>{% endif %}</h2>{% if sub %}<small>{{ sub }}</small>{% endif %}</span></header>
 {%- endmacro %}
 {# A page with nothing on it yet says what will be here (never one grey line on an empty page). #}
 {% macro empty_page(icon, line, sentence='') -%}
