@@ -163,7 +163,7 @@ This is why history ships in the file: it turns a minute of live requests that m
 
 - **Small adapters with samples.** When a site changes, one adapter's test fails against the new sample, and the fix is local.
 - **Fallbacks and cross-checks** per market, so one broken source lowers confidence instead of stopping prices.
-- **Health and alarms.** Two failed runs in a row open a GitHub issue naming the source and its error; recovery closes it. The app shows the file's age, so a stale file is visible.
+- **Health and alarms.** Two failed runs in a row of a published source, or one of a source that is only checked (it keeps no history between runs), open a GitHub issue naming the source and its error; recovery closes it. The app shows the file's age, so a stale file is visible.
 - **Our own history.** Because every day is kept in git, losing a source loses future prices from it, never past ones.
 - **The address can move.** The app reads the manifest address from a setting with a built-in default, and Import a file always works.
 - **Schedules keep running.** GitHub disables scheduled workflows after 60 days without activity; the daily data commit counts as activity.
