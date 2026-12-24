@@ -156,10 +156,11 @@ def test_answer_finds_large_older_payment_beyond_first_500_and_only_counts_its_s
 
 def test_every_page_action_and_category_is_found_by_its_arabic_name(sample):
     from lightning.ui.i18n import translate
-    from lightning.ui.search_index import ACTIONS, ARABIC_WORDS, PAGES, matches
+    from lightning.ui.search_index import ACTIONS, ARABIC_ACTION_WORDS, ARABIC_PAGE_WORDS, PAGES, matches
 
     c = sample
-    assert set(ARABIC_WORDS) == {label for label, _, _ in PAGES + ACTIONS}
+    assert set(ARABIC_PAGE_WORDS) == {href for _, href, _ in PAGES}
+    assert set(ARABIC_ACTION_WORDS) == {href for _, href, _ in ACTIONS}
     for label, href, _ in PAGES + ACTIONS:
         if href != "/zakat" or c.zakat.enabled():
             assert href in {row["href"] for row in matches(c, translate(label, "ar"))}, label

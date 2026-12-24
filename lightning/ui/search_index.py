@@ -69,42 +69,44 @@ ACTIONS = (
     ("Add loan", "/plan/items/new?kind=LOAN", "new installment debt"),
     ("Add an investment to the catalogue", "/investments/assets/new", "new fund stock instrument"),
 )
-# What an Egyptian might type for the same places, beside their own Arabic names (r67 F1). Keyed by the English name.
-ARABIC_WORDS = {
-    "Home": "البداية النهارده ملخص",
-    "All categories": "ميزانية حدود الصرف فاضل كام",
-    "Investments": "محفظة أسهم صناديق دهب ذهب عائد أرباح بورصة",
-    "Spending": "مصاريف مصروفات صرفت كام فلوسي راحت فين",
-    "Plan": "تخطيط المتاح للصرف القبض اللي جاي",
-    "Money": "صافي ثروتي عندي كام عليا كام بنوك",
-    "Month report": "ملخص الشهر السنة نسبة الادخار داخل خارج",
-    "Forecast": "توقعات الشهر الجاي أقل رصيد كاش",
-    "Recurring": "فواتير اشتراكات أقساط ثابتة مرتب دخل",
-    "Loans": "قرض سلفة دين ديون أقساط",
-    "Reserves": "احتياطي طوارئ أهداف تحويش ادخار",
-    "Held for others": "أمانة أمانات فلوس حد تاني العيلة",
-    "Zakat": "زكاة نصاب",
-    "From SMS": "رسايل رسالة البنك انستاباي كارت",
-    "All transactions": "معاملات حركات السجل عمليات",
-    "Accounts": "حسابات بنوك محافظ محفظة",
-    "Categories": "فئات تصنيف تصنيفات",
-    "Payees": "أسماء محلات ناس أشخاص جهات",
-    "Rules": "قواعد تصنيف تلقائي",
-    "Investment planner": "خطة الاستثمار أستثمر فين",
-    "Update prices": "أسعار سعر الدهب الذهب",
-    "Investment list": "أسهم صناديق أدوات",
-    "Price files": "أسعار البورصة أسواق",
-    "Settings": "إعدادات ضبط نسخة احتياطية اللغة",
-    "Budget settings": "متوسط الدخل",
-    "Target allocation": "نسب الاستثمار",
-    "Valuations": "تقييم نسبة البيع",
-    "Data checks": "مراجعة البيانات",
-    "Deleted transactions": "محذوف سلة ارجع معاملة",
-    "Add transaction": "ضيف سجل مصروف دخل جديد معاملة جديدة",
-    "Add account": "ضيف حساب جديد بنك محفظة",
-    "Add recurring item": "ضيف فاتورة اشتراك مرتب",
-    "Add loan": "ضيف قرض سلفة قسط",
-    "Add an investment to the catalogue": "ضيف سهم صندوق جديد",
+# What an Egyptian might type for the same places, beside their own Arabic names (r67 F1), by address.
+ARABIC_PAGE_WORDS = {
+    "/": "البداية النهارده ملخص",
+    "/budget": "ميزانية حدود الصرف فاضل كام",
+    "/investments": "محفظة أسهم صناديق دهب ذهب عائد أرباح بورصة",
+    "/birdview/expenses": "مصاريف مصروفات صرفت كام فلوسي راحت فين",
+    "/plan": "تخطيط المتاح للصرف القبض اللي جاي",
+    "/money": "صافي ثروتي عندي كام عليا كام بنوك",
+    "/overview": "ملخص الشهر السنة نسبة الادخار داخل خارج",
+    "/plan/forecast": "توقعات الشهر الجاي أقل رصيد كاش",
+    "/plan/recurring": "فواتير اشتراكات أقساط ثابتة مرتب دخل",
+    "/plan/loans": "قرض سلفة دين ديون أقساط",
+    "/plan/reserves": "احتياطي طوارئ أهداف تحويش ادخار",
+    "/money-from-others": "أمانة أمانات فلوس حد تاني العيلة",
+    "/zakat": "زكاة نصاب",
+    "/sms": "رسايل رسالة البنك انستاباي كارت",
+    "/transactions": "معاملات حركات السجل عمليات",
+    "/accounts": "حسابات بنوك محافظ محفظة",
+    "/categories": "فئات تصنيف تصنيفات",
+    "/counterparties": "أسماء محلات ناس أشخاص جهات",
+    "/rules": "قواعد تصنيف تلقائي",
+    "/investments/planner": "خطة الاستثمار أستثمر فين",
+    "/investments/prices": "أسعار سعر الدهب الذهب",
+    "/investments/assets": "أسهم صناديق أدوات",
+    "/investments/prices/markets": "أسعار البورصة أسواق",
+    "/settings": "إعدادات ضبط نسخة احتياطية اللغة",
+    "/settings?section=budget": "متوسط الدخل",
+    "/settings?section=targets": "نسب الاستثمار",
+    "/settings?section=valuations": "تقييم نسبة البيع",
+    "/checks": "مراجعة البيانات",
+    "/transactions/deleted": "محذوف سلة ارجع معاملة",
+}
+ARABIC_ACTION_WORDS = {
+    "/transactions": "ضيف سجل مصروف دخل جديد معاملة جديدة",
+    "/accounts/new": "ضيف حساب جديد بنك محفظة",
+    "/plan/items/new?kind=BILL": "ضيف فاتورة اشتراك مرتب",
+    "/plan/items/new?kind=LOAN": "ضيف قرض سلفة قسط",
+    "/investments/assets/new": "ضيف سهم صندوق جديد",
 }
 PRIVACY_WORDS = "privacy hide show amounts blur", "خصوصية خبي المبالغ اظهر المبالغ اخفي الأرقام"
 _ARABIC = re.compile(r"[\u0621-\u064a]")
@@ -192,14 +194,14 @@ def matches(c, query: str, privacy: bool = False, per_group: int = 6, payments: 
         pass
     # A page's near spelling counts only when no page has the word itself: "loan" is Loans, never Plan.
     near = fuzzy and not any(_score(needle, f"{label} {words}", False)
-                             or _arabic_score(needle, label, False, words=ARABIC_WORDS.get(label, ""))
-                             for label, _, words in pages)
+                             or _arabic_score(needle, label, False, words=ARABIC_PAGE_WORDS[href])
+                             for label, href, words in pages)
     for label, href, words in pages:
         add(max(_score(needle, label, near), _score(needle, words, False) * 0.85,  # not money: search scores
-                _arabic_score(needle, label, near, words=ARABIC_WORDS.get(label, ""))), label, href, "Page")  # not money: search scores
+                _arabic_score(needle, label, near, words=ARABIC_PAGE_WORDS[href])), label, href, "Page")  # not money: search scores
     for label, href, words in ACTIONS:
         add(max(_score(needle, label, fuzzy), _score(needle, words, False) * 0.85,  # not money: search scores
-                _arabic_score(needle, label, fuzzy, words=ARABIC_WORDS.get(label, ""))), label, href, "Action")  # not money: search scores
+                _arabic_score(needle, label, fuzzy, words=ARABIC_ACTION_WORDS[href])), label, href, "Action")  # not money: search scores
     add(max(_score(needle, privacy_action["label"], fuzzy), _score(needle, PRIVACY_WORDS[0], False) * 0.85,  # not money: search scores
             _arabic_score(needle, privacy_action["label"], fuzzy, words=PRIVACY_WORDS[1])),
         privacy_action["label"], "#", "Action", privacy_action["context"], action="privacy")
