@@ -36,7 +36,7 @@ def test_sale_formula_explains_both_holdings_amounts_on_desktop_and_phone(c):
 
     for locale, description, remaining, gross in (
         ("en", "add cash kept apart", "Remaining holdings after sale (estimate)", "Holdings after sale (estimate)"),
-        ("ar", "وزوّد عليها النقدية", "قيمة الاستثمارات الباقية بعد البيع", "قيمة الاستثمارات بعد البيع"),
+        ("ar", "وزوّد عليه الكاش", "قيمة الاستثمارات الباقية بعد البيع", "قيمة الاستثمارات بعد البيع"),
     ):
         c.settings.set("locale", locale)
         for client in (TestClient(create_app(c)), _phone(c)):

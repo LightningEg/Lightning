@@ -76,7 +76,7 @@ def test_average_source_says_when_the_profile_is_newer_than_the_window(c, setup)
     c.transactions.record_outflow("2026-10-12", accounts["cib"].id, "1100", food.id)
     row = next(row for row in _proposal(c, "average").rows if row.category_id == food.id)
     assert (row.amount, row.note) == (Decimal("1000"), "Your average of the last 3 months · Little history · 2 months with spending")
-    assert translate(row.note, "ar") == "متوسطك في آخر 3 شهور · تاريخ قليل · شهرين فيها صرف"
+    assert translate(row.note, "ar") == "متوسطك في آخر 3 شهور · لسه البيانات قليلة · شهرين فيها صرف"
     assert translate("Your average of the last 3 months · 1 of 3 months had spending", "ar") == "متوسطك في آخر 3 شهور · 1 من 3 شهور فيها صرف"
 
 

@@ -344,8 +344,8 @@
         try {
           const result = await post(fields);
           if (version !== stamp || !form.isConnected) return;
-          if (result.duplicate) say(arabic ? "ممكن يكون مكرر · نفس الجهة واليوم والمبلغ" : "Possible duplicate · Same payee, day and amount");
-          else if (result.after) say([result.name, result.after, coin(sheet.dataset.currency), result.over ? (arabic ? "زيادة" : "over") : (arabic ? "متبقي" : "left")].join(" "), !!result.over);
+          if (result.duplicate) say(arabic ? "ممكن تكون مكررة · نفس الاسم واليوم والمبلغ" : "Possible duplicate · Same payee, day and amount");
+          else if (result.after) say([result.name, result.after, coin(sheet.dataset.currency), result.over ? (arabic ? "زيادة" : "over") : (arabic ? "فاضل" : "left")].join(" "), !!result.over);
         } catch { /* an unavailable preview never blocks an entry */ }
       }, 250);
     };
