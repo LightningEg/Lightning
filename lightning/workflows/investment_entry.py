@@ -63,7 +63,7 @@ def record_certificate_interest(c, certificate_id: int, account_id: int, day: st
     bank = c.accounts.get(terms.account_id).institution or ""
     with c.db.transaction():
         txn = c.transactions.record_inflow(day, account_id, amount, c.categories.get_by_code(INTEREST_CATEGORY).id,
-                                           counterparty=bank, notes=notes)
+                                           counterparty=c.transactions.own_name(bank), notes=notes)
         for payout in c.deposit_receipts.match_plan(terms.account_id):
             if payout["certificate_id"] == terms.id and payout["suggested"] == txn.id:
                 c.deposit_receipts.confirm(terms.id, payout["event_date"], [txn.id])

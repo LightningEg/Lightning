@@ -17,7 +17,7 @@ from lightning.accounts.service import AccountService
 from lightning.assets.service import AssetService
 from lightning.categories.domain import Direction, Movement
 from lightning.categories.service import CategoryService
-from lightning.counterparties import CounterpartyService
+from lightning.counterparties import CounterpartyService, normalize
 from lightning.core.dates import entry_date, fmt_date, parse_date, today
 from lightning.core.errors import LightningError, NotFoundError, ValidationError
 from lightning.core.ledger import Effect, PostingLine, split_line_e6, validate_posting
@@ -1292,6 +1292,14 @@ class TransactionService:
             self.audit.record("transaction", current.id, "edit", f"Edited {current.ref}",
                               before=self._snapshot(current), after=self._snapshot(after))
         return after
+
+    def own_name(self, name: str) -> str:
+        """The payee for a name Lightning already holds (a bill, a broker, a bank), as opposed to one just typed: a
+        saved one that only looks alike is another payee, and there is nobody to ask, so a new name is saved as it is."""
+        if not normalize(name or ""):
+            return ""
+        party = self.counterparties.resolve(name)
+        return party["name"] if party else self.counterparties.get(self.counterparties.create(name))["name"]
 
     # Investment documents keep the name typed on them; every other one names a saved counterparty.
     _INVESTMENT_NAMED = {DocType.BUY, DocType.SEL, DocType.DIV, DocType.OPN}
