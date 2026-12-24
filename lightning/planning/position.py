@@ -42,6 +42,7 @@ from lightning.core.money import ZERO, quantize, round_to_total
 from lightning.core.working import Working, WorkingRow
 
 from lightning.investments.domain import default_sale_factor
+from lightning.investments.owned import counts_as_invested
 
 from .domain import WhatYouOwe
 from .kept_apart import kept_apart_bills
@@ -210,6 +211,20 @@ class Position:
     def other_you_own(self) -> Decimal:
         return self.what_you_own - self.cash_you_own - self.holdings_value
 
+    # V2 (owner's mockup, 2026-12-23): What you own in three parts that add up to it. Cash and banks is the figure Home
+    # leads its ladder with (spendable_account_cash); Invested is what Planner and Targets count; Also yours is the rest.
+    @property
+    def invested(self) -> Decimal:
+        return sum((c.value for c in self.classes if counts_as_invested(c.code)), ZERO)
+
+    @property
+    def also_yours(self) -> Decimal:
+        return self.what_you_own - self.spendable_account_cash - self.invested
+
+    def also_yours_rest(self, listed) -> Decimal:
+        """What is left of Also yours after the parts a screen lists by name (a person who owes you, a balance)."""
+        return self.also_yours - sum(listed, ZERO)
+
     @property
     def set_aside_or_due(self) -> Decimal:
         """IT-12AE4: owned cash that is not free: kept apart, in reserves, or owed to bills due."""
@@ -245,22 +260,14 @@ class Position:
         return Working("net_worth", self.net_worth, tuple(r for r in rows if r.amount), home="/")
 
     @property
-    def what_you_own_working(self):
-        """Money's ladder (owner, 2026-11-25): What you own, part by part, adding up to it."""
+    def money_workings(self):
+        """The phone's Money (V2, 2026-12-23): its three sheets make What you own, less What you owe is Net worth."""
         from lightning.core.working import Working, WorkingRow
-        rows = [WorkingRow("Cash you own", self.cash_you_own, "/money/accounts"),
-                WorkingRow("Holdings", self.holdings_value, "/investments"),
-                WorkingRow("Other you own", self.other_you_own, "/money/accounts")]
-        return Working("what_you_own", self.what_you_own, tuple(r for r in rows if r.amount))
-
-    @property
-    def what_you_owe_working(self):
-        """Money's ladder: What you owe, part by part, adding up to it."""
-        from lightning.core.working import Working, WorkingRow
-        rows = [WorkingRow("Loans and bills", self.owe.total, "/plan/loans"),
-                WorkingRow("Gam'eya still to pay", self.gameya_owed, "/money/accounts"),
-                WorkingRow("You owe people", self.you_owe_people, "/money-from-others")]
-        return Working("what_you_owe", self.what_you_owe, tuple(r for r in rows if r.amount))
+        own = [WorkingRow("Cash and banks", self.spendable_account_cash, "/money/accounts"), WorkingRow("Invested", self.invested, "/investments"),
+               WorkingRow("Also yours", self.also_yours, "/money/accounts")]
+        net = [WorkingRow("What you own", self.what_you_own, ""), WorkingRow("What you owe", -self.what_you_owe, "/plan/loans")]
+        return (Working("what_you_own", self.what_you_own, tuple(r for r in own if r.amount)),
+                Working("net_worth", self.net_worth, tuple(r for r in net if r.amount)))
 
     @property
     def portfolio_working(self):

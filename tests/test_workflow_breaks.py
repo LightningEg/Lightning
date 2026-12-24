@@ -104,7 +104,7 @@ def test_an_import_with_no_row_ready_says_so_and_saves_nothing(c, monkeypatch):
 def _todo_links(client):
     page = client.get("/todo").text.split("todo-hidden")[0]
     return [(html.unescape(href), "data-popup-open" in tag) for tag, href in
-            re.findall(r'(<a class="phone-row phone-todo-row[^>]*href="([^"]+)")', page)]
+            re.findall(r'<div class="todo-item">(<a class="rv-row" href="([^"]+)"[^>]*>)', page)]
 
 
 def test_every_page_opened_from_to_do_goes_back_to_it(c, monkeypatch):
@@ -147,7 +147,7 @@ def test_topping_up_from_to_do_ends_on_to_do_with_the_row_gone(phone, c, monkeyp
     page, host = phone
     monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-20")
     page.goto(host.origin + "/todo")
-    row = page.locator(".phone-todo-row", has_text="Top up")
+    row = page.locator(".todo-item .rv-row", has_text="Top up")
     row.first.tap()
     page.wait_for_selector('.fund-acts form[action="/reserves/emergency"]')
     assert page.locator(".phone-back").inner_text().strip() == "To do"

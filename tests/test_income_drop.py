@@ -158,4 +158,5 @@ def test_budget_keeps_the_gap_visible_until_the_plan_fits(c, setup, phone, limit
     after = client.get(budget).text
     assert f"{gap} EGP above what you can plan" in after and "Your plan continues" not in after
     c.budgets.set_budget(setup[1]["EXP.PERSONAL.FOOD"].id, MONTH, "14400", schedule=c.schedules.view())
-    assert "Your plan continues" in client.get(budget).text
+    done = client.get(budget).text
+    assert f"{gap} EGP above what you can plan" not in done and ("Your plan continues" in done) == (not phone)   # V2: the phone says nothing when nothing changed

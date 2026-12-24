@@ -153,7 +153,7 @@ def test_one_month_one_story_each_figure_one_name_one_value(household):
     kept = re.findall(r"you keep ([\d,]+) safe to spend", plan, re.I)
     assert kept in ([], [safe]) and f"keep {free}" not in plan
     assert "Going out" not in plan and "· 30 days" not in plan  # 2: one window, before payday (IV-11T, r52 P2)
-    assert ("Lowest point ahead" in plan) == (f.lowest is not None and not f.lowest_repeats_safe_to_spend)
+    assert f"Due before payday {fmt(f.due_before_payday, 0)}" in plan  # V2: Plan's answer; its line of cash names its own lowest day
 
     planned, everyday_plan = set(), set()  # 3: Planned is the whole plan everywhere; the everyday part has its own name
     for client, path in ((pc, "/"), (pc, "/budget"), (phone, "/budget"), (phone, "/home")):

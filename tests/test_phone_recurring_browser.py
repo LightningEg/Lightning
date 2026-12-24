@@ -65,12 +65,12 @@ def test_changed_monthly_payment_warning_fits_phone(c, setup, monkeypatch):
                         return r.top >= name.bottom - 1 && r.height >= 48 && text.left >= r.left &&
                                text.right <= r.right && e.scrollWidth <= e.clientWidth + 1;
                     }''')
-                    assert warning.evaluate('''e => {
+                    assert [] == warning.evaluate('''e => {
                         const h = e.querySelector('h2').getBoundingClientRect();
                         const p = e.querySelector('p').getBoundingClientRect();
                         const card = e.getBoundingClientRect();
-                        return h.bottom <= p.top + 1 && card.left >= 0 && card.right <= innerWidth &&
-                          e.scrollWidth <= e.clientWidth + 1;
+                        return [h.bottom <= p.top + 1, card.left >= 0, card.right <= innerWidth,
+                          e.scrollWidth <= e.clientWidth + 1].every(Boolean) ? [] : [h.bottom, p.top, card.left, card.right, e.scrollWidth, e.clientWidth];
                     }''')
                     page.goto(host.origin + '/accounts/currencies?period=all')
                     chart = page.locator('.chart-trend').first
@@ -108,8 +108,8 @@ def test_changed_monthly_payment_warning_fits_phone(c, setup, monkeypatch):
                     activity = page.locator('.phone-more-menu a[href="/activity"]').first
                     assert activity.is_visible()
                     assert activity.evaluate('e => { const r=e.getBoundingClientRect(); return r.height >= 48 && r.left >= 0 && r.right <= innerWidth; }')
-                    page.goto(host.origin + '/money')   # what waits is To do, one row of Money's Activity card (IV-11AR)
-                    assert page.locator('a.phone-row[href="/todo?return_to=/money"]').first.bounding_box()['height'] >= 48
+                    page.goto(host.origin + '/home')   # what waits is Home's first sheet; each of its buttons is a full touch target (V2)
+                    assert page.locator('section:has(#todo-heading) a').first.bounding_box()['height'] >= 48
                 context.close()
             browser.close()
     finally:

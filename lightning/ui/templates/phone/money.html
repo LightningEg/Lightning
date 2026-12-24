@@ -1,77 +1,68 @@
-{# Money (guideline C11 v2.0, IV-11M7; owner mockup 2026-11-14, ladder 2026-11-25; IV-11R, r50): What you own, What
-   you owe and Net worth as one ladder (each opens its sheet), then Accounts (the ones you spend from first), Activity,
-   Investments, and two cards of places, Reports and Plans, each row with its mark and the figure its page leads with.
-   No page only lists links (owner, 2026-12-03). Settings sit behind ⚙. #}
+{# Money (V2, owner's mockup 2026-12-23): Net worth on the fields, then what it is made of, each part a sheet whose rows add
+   up to it: Cash and banks, Invested, Also yours, You owe. Then how it grew month by month (its units and its working one
+   tap away), and the pages behind. phone/screens/money.py picks and orders; the services work it out. #}
 {% extends "base.html" %}
-{% from "phone/partials/charts.html" import area_trend, parts_bar with context %}
+{% from "partials/macros.html" import inst_tile with context %}
 {% from "phone/partials/sheet.html" import sheet with context %}
 {% from "phone/partials/working.html" import working_rows with context %}
-{% from "partials/chevron.html" import chevron %}
-{% from "phone/partials/fit.html" import fit_figure %}
-{% from "phone/partials/tip.html" import left_out_tip with context %}
+{% from "phone/partials/tip.html" import tip, left_out_tip with context %}
+{% from "partials/river.html" import hero, pill, sheet_of, row, other, nothing, icon, solid, btn, chev, line_chart with context %}
+{% from "partials/river_scenes.html" import river_scene %}
 {% block title %}Money{% endblock %}
+{% block sky %}money{% endblock %}
+{% block section_tabs %}{% endblock %}
 {% block heading %}<h1>{{ 'Money'|tr(locale) }}</h1>{% endblock %}
 {% block content %}
 {% set s = screen %}
 {% if not s.has_accounts %}
-{% from "partials/facts.html" import fact_row, empty_card, good_line with context %}<section class="phone-section">{{ empty_card('wallet', 'No accounts yet.'|tr(locale)) }}<a class="btn primary phone-save" href="/accounts/new" data-popup-open>{{ 'Add account'|tr(locale) }}</a></section>
+<header class="rv-head"><div class="rv-deep"><p class="rv-label" role="heading" aria-level="2">{{ fig.net_worth.label }}</p></div><div class="rv-fall"><p class="rv-hero-words">{{ 'Everything you have, in one figure.'|tr(locale) }}</p><div class="rv-ground">{{ river_scene('fields') }}</div></div></header>
+<div class="rv-stack">{% call sheet_of('Start here'|tr(locale), 'b', 1, id='start-heading') %}{{ nothing('No accounts yet.'|tr(locale), 'money') }}<div class="rv-btns">{{ btn('Add an account'|tr(locale), '/accounts/new', main=True, popup=True) }}</div>{% endcall %}</div>
 {% else %}
-{% from "partials/macros.html" import inst_tile, account_worth with context %}
-{# The ladder (owner, 2026-11-25), as on Home: What you own, then What you owe, then Net worth, the answer, in Nile.
-   Each step opens its sheet whose rows add up to it; Net worth's keeps its trend and its other units. #}
-{% macro rung(label, value, fig_key, id='', gap=none) -%}
-<span class="phone-rung-dot" aria-hidden="true"></span><span class="phone-rung-label">{% if id %}<span id="{{ id }}">{{ label }}</span>{% else %}{{ label }}{% endif %}{{ left_out_tip(gap) }}</span>
-<b class="phone-rung-fig fig{{ ' is-negative' if value < 0 }}" data-fig="{{ fig_key }}">{{ fit_figure(value|money) }}</b><small class="phone-rung-cur">{{ base }}</small>
+{% macro line(r, kind, last=False) -%}
+{{ row(r.name|tr(locale) if r.name in ('Owed to you', 'Other', 'Bills due now', 'You owe people') or r.colour else r.name, r.native or (r.note|tr(locale, **r.words) if r.note else ''), value=r.value|money, href=r.href, bar=r.share, last=last,
+  lead=inst_tile(r.institution, kind=r.kind) if r.kind else solid(r.icon, r.colour) if r.colour else icon((category_mark(r.category_id) if r.category_id else '') or r.icon, kind)) }}
 {%- endmacro %}
-<section class="phone-hero phone-ladder{{ ' is-over' if s.net_worth < 0 }}" aria-labelledby="worth-heading">
-  <div class="phone-rungs">
-    {% call sheet(fig.what_you_own.label, rung(fig.what_you_own.label, s.what_you_own, 'what_you_own'), 'phone-rung is-cash') %}{% if s.own_working %}{{ working_rows(s.own_working) }}{% endif %}{% if s.own_split %}{{ parts_bar(s.own_split, 'What you own, by kind'|tr(locale)) }}{% endif %}{% endcall %}
-    {% call sheet(fig.what_you_owe.label, rung(fig.what_you_owe.label, s.what_you_owe, 'what_you_owe'), 'phone-rung is-free') %}{% if s.owe_working %}{{ working_rows(s.owe_working) }}{% endif %}{% endcall %}
-    {% call sheet(fig.net_worth.label, rung(fig.net_worth.label, s.net_worth, 'net_worth', 'worth-heading', s.left_out), 'phone-rung is-safe') %}{{ working_rows(s.working) }}
-      {% if s.units %}<div class="phone-rows net-worth-units">{% for u in s.units %}<div class="phone-row"><span>{{ ('In ' ~ u.unit)|tr(locale) }}<small>{{ 'at {price} on {date}'|tr(locale, price=u.price|money, date=u.date) }}</small></span><b><bdi class="fig">{{ u.value|money }}</bdi></b></div>{% endfor %}</div>{% endif %}
-      {% if s.trend %}{{ area_trend(s.trend, 'Net worth, end of each month'|tr(locale)) }}{% endif %}
-    {% endcall %}
-  </div>
-  {% if s.since_start is not none %}<p class="phone-hero-line"><b class="{{ 'is-good' if s.since_start >= 0 else 'is-bad' }}">{{ s.since_start|money(True) }}</b> {{ 'this month.'|tr(locale) }}</p>{% endif %}
-</section>
-{% set held = s.accounts|length + s.accounts_more %}
-<section class="phone-section" aria-labelledby="accounts-heading">
-  <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></span><span class="phone-head-text"><h2 id="accounts-heading">{{ 'Accounts'|tr(locale) }}</h2><small>{{ ('{amt} in 1 account' if held == 1 else '{amt} in {n} accounts')|tr(locale, n=held, amt=s.accounts_total|money) }}</small></span><a class="phone-quiet" href="/money/accounts">{{ 'All {n}'|tr(locale, n=held) }}<span class="sr-only"> {{ 'accounts'|tr(locale) }}</span>{{ chevron() }}</a></header>
-  <div class="phone-rows">{% for a in s.accounts %}<a class="phone-row phone-acct-row" href="{{ ('/gameya/' ~ a.id ~ '?return_to=%2Fmoney') if a.type == 'GAMEYA' else ('/accounts/' ~ a.id) }}"><span class="phone-acct-tile">{{ inst_tile(a.institution, kind=a.type) }}</span><span class="phone-acct-text"><b>{{ a.name }}</b><small>{{ a.kind|tr(locale) }}</small></span><b>{{ account_worth(a) }} {{ chevron() }}</b></a>{% endfor %}</div>
-  {% if s.held_for_others %}{% from "partials/facts.html" import fact_row with context %}{{ fact_row(s.held_for_others|money, 'held for others'|tr(locale), '/money-from-others?return_to=/money', 'people') }}{% endif %}
-</section>
-<section class="phone-section" aria-labelledby="activity-heading">
-  <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span><span class="phone-head-text"><h2 id="activity-heading">{{ 'Activity'|tr(locale) }}</h2></span></header>
-  <div class="phone-rows">
-    <a class="phone-row phone-acct-row" href="/activity"><span class="phone-txn-av is-flat" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></span><span class="phone-acct-text"><b>{{ 'All transactions'|tr(locale) }}</b><small>{{ '{n} so far this month'|tr(locale, n=s.month_count) }}</small></span><b>{{ chevron() }}</b></a>
-    <a class="phone-row phone-acct-row" href="/todo?return_to=/money"><span class="phone-txn-av is-out" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8"/></svg></span><span class="phone-acct-text"><b>{{ 'To do'|tr(locale) }}</b><small>{{ ('Nothing waits' if not s.todo_total else '1 waits for you' if s.todo_total == 1 else '{n} wait for you')|tr(locale, n=s.todo_total) }}</small></span><b>{% if s.todo_total %}<span class="neg">{{ s.todo_total }}</span> {% endif %}{{ chevron() }}</b></a>
-  </div>
-</section>
-<section class="phone-section" aria-label="{{ 'Investments'|tr(locale) }}">
-  {# One row (owner, 2026-11-25): the holdings themselves are already in Accounts above. #}
-  <div class="phone-rows"><a class="phone-row phone-acct-row" href="/investments"><span class="phone-txn-av is-flat" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 17l6-6 4 4 6-7M14 8h6v6"/></svg></span><span class="phone-acct-text"><b>{{ 'Investments'|tr(locale) }}</b></span><b><bdi class="fig">{{ s.holdings_value|money }}</bdi> {{ chevron() }}</b></a></div>
-</section>
-{# IV-11R (r50 P1): the places, each with its mark and its own figure; a page opened from here comes back to Money. #}
-{% macro place(href, label, note, icon, tone='is-flat', figure=none) -%}
-<a class="phone-row phone-acct-row" href="{{ href }}"><span class="phone-txn-av {{ tone }}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="{{ icon }}"/></svg></span><span class="phone-acct-text"><b>{{ label|tr(locale) }}</b>{% if note %}<small>{{ note }}</small>{% endif %}</span><b>{% if figure is not none %}<bdi class="fig">{{ figure|money }}</bdi> {% endif %}{{ chevron() }}</b></a>
-{%- endmacro %}
-<section class="phone-section" aria-labelledby="reports-heading">
-  <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16M7 16v-4M12 16V8M17 16v-7"/></svg></span><span class="phone-head-text"><h2 id="reports-heading">{{ 'Reports'|tr(locale) }}</h2></span></header>
-  <div class="phone-rows">
-    {# The month's change is the hero's own line, so Report names what came in (one figure, one home). #}
-    {{ place('/money/report', 'Report', 'Money in this month: {amt}'|tr(locale, amt=s.in_this_month|money) if s.in_this_month else '', 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5') }}
-    {{ place('/birdview/expenses?return_to=/money', 'Spending', 'Money out this month'|tr(locale), 'M21 12A9 9 0 1 1 12 3v9zM15 3.5A9 9 0 0 1 20.5 9H15z', 'is-out', s.spent_this_month) }}
-  </div>
-</section>
-<section class="phone-section is-green" aria-labelledby="plans-heading">
-  <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></span><span class="phone-head-text"><h2 id="plans-heading">{{ 'Plans'|tr(locale) }}</h2></span></header>
-  <nav class="phone-rows" aria-label="{{ 'Plans'|tr(locale) }}">
-    {{ place('/money/bills', 'Bills', (('1 late' if s.late_count == 1 else '{n} late')|tr(locale, n=s.late_count) if s.late_count else fig.payments_before_next_income.label if s.due_before_payday is not none else ''), 'M4 2v20l3-2 3 2 3-2 3 2 3-2 2 2V2l-2 2-3-2-3 2-3-2-3 2zM8 8h8M8 12h8M8 16h5', 'is-out' if s.late_count else 'is-flat', s.due_before_payday) }}
-    {% if s.loans_left > 0 %}{{ place('/plan/loans?return_to=/money', 'Loans', '', 'M3 21h18M5 21V10M19 21V10M9 21v-7M15 21v-7M2 10l10-7 10 7z', figure=s.loans_left) }}{% endif %}
-    {{ place('/plan/reserves?return_to=/money', 'Goals and reserves', ('Set aside · {n} of {total} funded'|tr(locale, n=s.goals_funded, total=s.goals_count) if s.goals_count else 'Set aside'|tr(locale)), 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4', 'is-in', s.set_aside) }}
-    {{ place('/financial-health', 'Financial health', (('All good' if not s.health_watch else '1 to watch' if s.health_watch == 1 else '{n} to watch')|tr(locale, n=s.health_watch) if s.health_watch is not none else ''), 'M22 12h-4l-3 9L9 3l-3 9H2', 'is-out' if s.health_watch else 'is-flat') }}
-    {% if s.zakat %}{{ place('/zakat?return_to=/money', 'Zakat', ('Below the nisab' if s.zakat_reaches == false else 'Due on your zakat day' if s.zakat_reaches else '')|tr(locale), 'M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9', figure=s.zakat_due if s.zakat_reaches else none) }}{% endif %}
-  </nav>
-</section>
+{% macro adds_up() %}
+  {% set face %}<span>{{ 'How it adds up'|tr(locale) }}</span><i class="rv-go" aria-hidden="true">{{ chev() }}</i>{% endset %}
+  {% call sheet(fig.net_worth.label, face, 'rv-other') %}{{ working_rows(s.workings[0]) }}{{ working_rows(s.workings[1], title='Then what you owe') }}
+    {% if s.units %}<div class="phone-rows net-worth-units">{% for u in s.units %}<div class="phone-row"><span>{{ ('In ' ~ u.unit)|tr(locale) }}<small>{{ 'at {price} on {date}'|tr(locale, price=u.price|money, date=u.date) }}</small></span><b><bdi class="fig">{{ u.value|money }}</bdi></b></div>{% endfor %}</div>{% endif %}
+  {% endcall %}
+{% endmacro %}
+<header class="rv-head">
+  <div class="rv-deep"><div class="rv-top"><p class="rv-label" id="worth-heading" role="heading" aria-level="2">{{ fig.net_worth.label }}{{ left_out_tip(s.left_out) }}</p></div></div>
+  <div class="rv-fall">{{ hero(s.net_worth|money, base, 'net_worth') }}
+  {% if s.since_start is not none %}<p class="rv-say"><b><bdi class="fig">{{ s.since_start|money(True) }}</bdi></b> {{ 'this month'|tr(locale) }}</p>{% endif %}
+  <div class="rv-pills">{% if s.invested.total %}{{ pill('{amt} invested'|tr(locale, amt=s.invested.total|money), '/investments', True) }}{% endif %}{{ pill('Add an account'|tr(locale), '/accounts/new', icon_name='plus', popup=True) }}</div>
+  <div class="rv-ground">{{ river_scene('fields') }}</div></div>
+</header>
+<div class="rv-stack">
+{% if s.cash.rows %}{% call sheet_of('Cash and banks'|tr(locale), 'b', 1, s.cash.total|money, href='/money/accounts', id='cash-heading') %}
+  {% for r in s.cash.rows %}{{ line(r, 'b') }}{% endfor %}
+  {% if s.cash.more %}{{ other('{n} more'|tr(locale, n=s.cash.more|length), '/money/accounts', s.cash.more_total|money) }}{% endif %}
+{% endcall %}{% endif %}
+{% call sheet_of('Invested'|tr(locale), 'b', 2, s.invested.total|money if s.invested.total else none, '{n}% on target'|tr(locale, n=s.on_target|round|int) if s.on_target is not none and s.invested.total else '', '/investments', id='invested-heading') %}
+  {% for r in s.invested.rows %}{{ line(r, 'b') }}{% else %}{{ nothing('Nothing invested yet.'|tr(locale), 'up') }}<div class="rv-btns">{{ btn('Add investment'|tr(locale), '/investments/add', icon_name='plus', popup=True) }}</div>{% endfor %}
+  {% if s.invested.more %}{{ other('{n} more'|tr(locale, n=s.invested.more|length), '/investments', s.invested.more_total|money) }}{% endif %}
+{% endcall %}
+{% if s.also.rows %}{% call sheet_of('Also yours'|tr(locale), 'g', 2, s.also.total|money, 'not in Safe to spend'|tr(locale), id='also-heading') %}
+  {% for r in s.also.rows %}{{ line(r, 'g', loop.last and not s.also.more) }}{% endfor %}
+  {% if s.also.more %}{{ other('{n} more'|tr(locale, n=s.also.more|length), '/money/accounts', s.also.more_total|money) }}{% endif %}
+{% endcall %}{% endif %}
+{% if s.owe.total %}{% call sheet_of(fig.what_you_owe.label, 'p', 3, s.owe.total|money, 'until {sa}'|tr(locale, sa=s.owe_until[:7]|month_name(locale) ~ ' ' ~ s.owe_until[:4]) if s.owe_until else '', '/plan/loans?return_to=/money', id='owe-heading') %}
+  {% for r in s.owe.rows %}{{ line(r, 'p', loop.last and not s.owe.more) }}{% endfor %}
+  {% if s.owe.more %}{{ other('{n} more'|tr(locale, n=s.owe.more|length), '/plan/loans?return_to=/money', s.owe.more_total|money) }}{% endif %}
+{% endcall %}{% endif %}
+{% if s.trend %}{% call sheet_of('Since {month}'|tr(locale, month=s.trend_start|month_name(locale)), 'g' if s.grown >= 0 else 'p', 2, s.grown|money(True), 'net worth, month by month'|tr(locale), id='trend-heading') %}
+  {{ line_chart(s.trend, s.trend_start|month_name(locale), 'Today'|tr(locale), 'Net worth, end of each month'|tr(locale)) }}
+  {{ adds_up() }}
+{% endcall %}{% endif %}
+{% call sheet_of('More'|tr(locale), 'n', 3, id='more-heading') %}
+  {% if not s.trend %}{{ adds_up() }}{% endif %}{# the first month has no line to stand behind #}
+  {{ other('Every payment and transfer'|tr(locale), '/activity' if phone_mode() else '/transactions') }}
+  {% if s.held_for_others %}{{ other(fig.held_for_others.label, '/money-from-others?return_to=/money', s.held_for_others|money) }}{% endif %}
+  {% if s.zakat %}{{ other('Zakat'|tr(locale), '/zakat?return_to=/money', s.zakat_due|money if s.zakat_due is not none else none) }}{% endif %}
+  {{ other('Report'|tr(locale), '/money/report') }}
+{% endcall %}
+</div>
 {% endif %}
 {% endblock %}

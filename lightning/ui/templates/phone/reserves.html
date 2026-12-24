@@ -9,12 +9,12 @@
 <input id="{{ control_id }}" type="text" name="{{ name }}" value="{{ value or '' }}" placeholder="yyyy-mm-dd"
          inputmode="numeric" title="yyyy-mm-dd, like 2026-01-31" data-smart-date>
 {%- endmacro %}
-{% block title %}{{ 'Goals and reserves'|tr(locale) }} · {{ 'Safety'|tr(locale) }}{% endblock %}
+{% block title %}{{ 'Goals and reserves'|tr(locale) }} · {{ 'Plan'|tr(locale) }}{% endblock %}
 {% block heading %}{# IV-11M6 (mockup v2.0): Set aside leads, with the goals ring and Reserves and Goals wells. #}
 <section class="phone-hero" aria-labelledby="lead-heading"><div class="phone-hero-top"><div><div id="lead-heading" class="phone-hero-label" role="heading" aria-level="2">{{ 'Set aside'|tr(locale) }} {{ tip('Kept out of Safe to spend today, so it is there when you need it.'|tr(locale)) }}</div>
   <div class="phone-lead">{{ set_aside_total|money(False, 0) }} <small>{{ base }}</small></div></div>
   {% if goals_pct is not none %}<span class="phone-ring" role="img" aria-label="{{ '{pct}% of goals'|tr(locale, pct=goals_pct) }}"><svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="35"/><circle class="is-fill" cx="42" cy="42" r="35" pathLength="100" stroke-dasharray="{{ goals_pct }} 100"/></svg><span><b>{{ goals_pct }}%</b><small>{{ 'of goals'|tr(locale) }}</small></span></span>{% endif %}</div>
-  {% if goals_set %}<div class="phone-wells"><span class="phone-well"><span>{{ fig.reserves.label }}</span><b class="fig">{{ emergency_set_aside|money(False, 0) }}</b></span><span class="phone-well"><span>{{ 'Goals'|tr(locale) }}</span><b class="fig">{{ goals_set|money(False, 0) }}</b></span></div>{% endif %}
+  {% if goals_set %}<div class="phone-wells"><span class="phone-well"><span>{{ fig.reserves.label }}</span><b class="fig pos">{{ emergency_set_aside|money(False, 0) }}</b></span><span class="phone-well"><span>{{ 'Goals'|tr(locale) }}</span><b class="fig pos">{{ goals_set|money(False, 0) }}</b></span></div>{% endif %}
 </section>{% endblock %}
 {% block content %}
 {% macro late_text(late) %}{% if late.reached %}{{ 'Your plan leaves {amt} a month for it: set that aside each month and it is ready in {month}.'|tr(locale, amt=late.can|money(False, 0), month=late.reached) }}{% else %}{{ 'Your plan leaves nothing for it yet.'|tr(locale) }}{% endif %}{% endmacro %}
@@ -69,7 +69,7 @@
             {{ repeat_seg(reserve.recurrence or 'NONE') }}
             <details class="phone-more goal-more"{{ ' open' if reserve.planned_item_id or reserve.account_id or reserve.counterparty_id or reserve.category_id }}><summary>{{ 'More options'|tr(locale) }}{{ chevron() }}</summary>
               {{ match_by(reserve, 'Match payments for ' ~ reserve.name) }}
-              <label>{{ 'Bill funded by this reserve'|tr(locale) }} {{ tip("Payments use the cash saved here. Cash planning counts the remaining bill cost instead of a separate reserve top-up."|tr(locale)) }}
+              <label>{{ 'Bill funded by this reserve'|tr(locale) }} {{ tip("Payments use the cash saved here. Plan counts the remaining bill cost instead of a separate reserve top-up."|tr(locale)) }}
                 <select name="planned_item_id" data-own-picker>
                   <option value="">{{ 'No linked bill'|tr(locale) }}</option>
                   {% for bill in bills %}<option value="{{ bill.id }}"{% if reserve.planned_item_id == bill.id %} selected{% endif %}>{{ bill.name }}</option>{% endfor %}
@@ -100,7 +100,7 @@
 <section class="phone-section is-green phone-form phone-fields emergency-card">
   {{ section_head('emergency-head', 'Emergency fund'|tr(locale), 'For when things go wrong'|tr(locale), 'shield') }}
   {% set avg = fund.average %}{% set what = 'income' if fund.basis == 'income' else 'spending' %}
-  <div class="fund-now" data-reserve-refresh="emergency-progress"><p class="fund-line"><b class="fig">{{ emergency_set_aside|money(False, 0) }}</b>{% if fund.target %}<small>{{ 'of {amt}'|tr(locale, amt=fund.target|money(False, 0)) }}{% if fund.target > pos.cash_you_own %} {{ tip("Your emergency target is more than the cash you own."|tr(locale)) }}{% endif %}</small>{% endif %}</p>
+  <div class="fund-now" data-reserve-refresh="emergency-progress"><p class="fund-line"><b class="fig pos">{{ emergency_set_aside|money(False, 0) }}</b>{% if fund.target %}<small>{{ 'of {amt}'|tr(locale, amt=fund.target|money(False, 0)) }}{% if fund.target > pos.cash_you_own %} {{ tip("Your emergency target is more than the cash you own."|tr(locale)) }}{% endif %}</small>{% endif %}</p>
     {% if emergency_meter %}<span class="row-meter" aria-hidden="true"><i style="width:{{ '%.1f'|format(emergency_meter.width) }}%"></i></span>{% endif %}
     {% if fund.months is not none %}{% set months = ('%.1f'|format(fund.months))|replace('.0', '') %}<p class="phone-note">{{ (('Covers 1 month of income. The aim is six.' if months == '1' else 'Covers {n} months of income. The aim is six.') if what == 'income' else ('Covers 1 month of spending. The aim is six.' if months == '1' else 'Covers {n} months of spending. The aim is six.'))|tr(locale, n=months) }}</p>{% endif %}
     {% if emergency and emergency.spent %}<p class="phone-note">{{ '{left} left of {total} · {used} used'|tr(locale, left=emergency.effective_allocated|money(False, 0), total=(emergency.effective_allocated + emergency.spent)|money(False, 0), used=emergency.spent|money(False, 0)) }}</p>{% endif %}</div>

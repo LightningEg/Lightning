@@ -1,5 +1,5 @@
 """Brand audit in a real browser (guideline A03, A05, A10.3, A16): on the main PC pages, with the Mohab sample at
-1366 × 768 px, nothing is upper-case, text is only in A03 colours, plain links are Ink and underlined, H1 to H3 are Ink,
+1366 × 768 px, nothing is upper-case, text is only in A03 colours, plain links are Ink and underlined, H1 to H3 are Ink or their sheet's deep tone (V2),
 no field is white or boxed, fieldsets do not draw nested boxes, chart end labels do not overlap, money out in the
 register is rose and never a positive figure, and the register fits its card.
 Skipped on a machine without Playwright or Chromium; required in CI (tests/browser_support.py)."""
@@ -17,13 +17,17 @@ pytest.importorskip("playwright")
 CHROMIUM = chromium_executable()
 
 PAGES = ("/plan/purchases/new", "/exports/all", "/setup/salary", "/", "/transactions", "/accounts", "/accounts/1", "/accounts/currencies", "/settings", "/investments",
-         "/investments/prices", "/budget", "/plan", "/birdview/expenses", "/financial-health", "/categories", "/settings?section=budget",
+         "/investments/prices", "/budget", "/plan", "/birdview/expenses", "/money", "/birdview/expenses/month", "/overview", "/birdview/expenses/detail",
+         "/plan/forecast", "/investments/holdings", "/financial-health", "/categories", "/settings?section=budget",
          "/profiles", "/plan/recurring", "/plan/loans", "/plan/reserves", "/activity", "/sms", "/transactions/deleted",
          "/checks", "/counterparties")
 # A05: under the title, the page's answer and its dates; never a slogan or what the tab is for (3S4, 3S6).
-STATUS_PAGES = ("/birdview/expenses", "/activity", "/sms", "/transactions/deleted", "/checks", "/counterparties")
+STATUS_PAGES = ("/birdview/expenses/detail", "/activity", "/sms", "/transactions/deleted", "/checks", "/counterparties")
 # A03: Ink, Ink 2, Muted, Meadow text, Azure, Strong rose, Nile, and white on Nile or on the vivid gradient.
 TEXT = ["#0D2233", "#304A5C", "#566E7E", "#097852", "#0B6DD6", "#C93D72", "#0A2442", "#FFFFFF", "#0D3B2C"]  # the last: a strip's words (A03 Mint)
+# V2 (owner, 2026-12-23): a sheet's title wears its colour's deepest tone, its figure the next one (river.css, part 1).
+TITLES = ["#0D2233", "#065A3D", "#7E1742", "#083F82", "#0A3F55", "#075E41", "#FFFFFF"]   # green, rose, azure, a record, a popup; white on the sky
+TEXT += TITLES + ["#A62B5B", "#0A57AB", "#4E6475", "#07724C", "#B01A50", "#34101F", "#A9F5D4"]   # figures, notes, good, bad, words on a rose tile, the sky's green
 
 COLLECT = """() => {
   const TEXT = %TEXT%;
@@ -47,7 +51,7 @@ COLLECT = """() => {
       if (plain && (k !== '#0D2233' || !u)) out.links.push(name(el) + ' ' + k + (u ? ' u' : ' -') + ' ' + text);
       else if (!plain && (k === '#0B6DD6' || k === '#097852') && !hex(s.backgroundColor)) out.links.push(name(el) + ' (control) ' + k + ' ' + text);
     }
-    if (/^H[1-3]$/.test(el.tagName) && hex(s.color) !== '#0D2233') out.heads.push(el.tagName + ' ' + hex(s.color) + ' ' + text);
+    if (/^H[1-3]$/.test(el.tagName) && !(%TITLES%.includes(hex(s.color)) && (hex(s.color) !== '#FFFFFF' || el.closest('.topbar, .rv-deep, .rv-fall')))) out.heads.push(el.tagName + ' ' + hex(s.color) + ' ' + text);
     if (['INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName) && !['hidden', 'checkbox', 'radio', 'file', 'submit', 'button', 'range', 'color'].includes(el.type)) {
       const bg = hex(s.backgroundColor), line = parseFloat(s.borderTopWidth) > 0 && hex(s.borderTopColor);
       if (!el.readOnly && (bg === '#FFFFFF' || line)) out.fields.push(name(el) + ' ' + (el.name || el.id) + ' bg ' + bg + ' border ' + line);
@@ -122,7 +126,7 @@ COLLECT = """() => {
       if (!resting && !(button.right + 12 <= content.left || button.left - 12 >= content.right)) out.jump.push('Page control overlaps the content column');
     }
   }
-  return out; }""".replace("%TEXT%", json.dumps(TEXT))
+  return out; }""".replace("%TEXT%", json.dumps(TEXT)).replace("%TITLES%", json.dumps(TITLES))
 
 
 def _collect(page):
@@ -173,7 +177,7 @@ def audit():
                         const head = document.querySelector('.topbar') || document;
                         const line = head.querySelector('.page-status, .page-line');
                         return line ? line.textContent.trim() : null; }""")])
-                    if path == "/birdview/expenses":
+                    if path == "/birdview/expenses/detail":
                         result["spending_multiple_surfaces"] = page.locator('.multiples .multiple').evaluate_all(
                             'els => els.map(el => [getComputedStyle(el).borderTopWidth, getComputedStyle(el).backgroundColor])')
                     if path == "/categories":
@@ -315,7 +319,7 @@ def test_holding_average_cost_uses_neutral_reference(audit):
 
 
 def test_category_direction_text_uses_meaningful_colours(audit):
-    assert audit["category_direction_colors"] == ["rgb(13, 34, 51)", "rgb(13, 34, 51)", "rgb(9, 120, 82)"]
+    assert audit["category_direction_colors"] == ["rgb(13, 34, 51)", "rgb(13, 34, 51)", "rgb(7, 114, 76)"]
 
 
 def test_sample_load_action_is_ink_and_underlined(audit):
@@ -334,7 +338,7 @@ def test_activity_outflow_is_signed_and_ink(audit):
 
 
 def test_transaction_title_has_page_heading_size(audit):
-    assert audit["transaction_heading_size"] == "28px"
+    assert audit["transaction_heading_size"] == "34px"   # V2: the page's answer on its sky
 
 
 def test_pc_first_account_list_is_not_a_box(audit):

@@ -91,30 +91,34 @@ def _page(sample, day="2026-10-04"):
     return TestClient(app).get("/home")
 
 
-def test_the_page_shows_the_ladder_quick_actions_to_do_and_latest_in_that_order(sample):
-    """Owner proposal 2026-11-25: the ladder Cash and banks, Free cash, Safe to spend; four quick actions in one strip
-    (Pay a bill the fourth); To do; Latest."""
-    html = _page(sample).text
-    assert (html.index('id="home-hero"') < html.index('data-fig="free_cash"') < html.index('id="home-safe"')
-            < html.index('class="phone-quick"') < html.index('id="todo-heading"') < html.index('id="latest-heading"'))
-    assert 'id="month-heading"' not in html and 'href="/money/bills">' in html
-    for kind in ("out", "in", "transfer"):
-        assert f"/accounts/add-transaction?kind={kind}" in html
-    assert html.count('class="phone-row') >= 4
-    assert "Landlord" in html and re.search(r'class="phone-pill is-strong">Pay <svg class="chevron"', html)
+def _text(html):
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))
 
 
-def test_safe_to_spend_and_to_do_hold_at_most_ten_figures(sample):
+def test_the_page_answers_first_then_what_waits_the_month_what_comes_and_latest(sample):
+    """V2 (owner's mockup, 2026-12-23): everyday money a day leads; the ladder (Cash and banks, Free cash, Safe to spend)
+    is one sum in the sheet its pill opens; then Waiting for you, Until payday, Coming up, Latest."""
+    c, day = _on(sample, "2026-10-04")
+    screen = home.build(c, day)
     html = _page(sample).text
-    parts = [html.split('id="home-safe"', 1)[1].split('id="todo-heading"', 1)[0].split(">", 1)[1],  # Safe to spend's card, not To do twice
-             html.split('id="todo-heading"', 1)[1].split("</section>", 1)[0]]
-    text = re.sub(r'<div class="phone-sheet-panel".*?</details>', " ", " ".join(parts), flags=re.S)  # the working is a sheet, not on the screen
-    text = re.sub(r'<span class="phone-ring.*?</span></span>', " ", text, flags=re.S)  # the ring's share is a picture of the money, not more money
+    assert (html.index('id="home-hero"') < html.index('data-fig="safe_to_spend"') < html.index('data-fig="cash_in_accounts"')
+            < html.index('id="todo-heading"') < html.index('id="until-heading"') < html.index('id="ahead-heading"')
+            < html.index('id="latest-heading"'))
+    assert f"{screen.per_day:,.0f}" in _text(html.split('class="rv-hero"', 1)[1].split("</p>", 1)[0])
+    assert f"{screen.safe:,.0f} safe to spend" in _text(html) and "/plan/scenarios?what=purchase" in html
+    todo = _text(html.split('id="todo-heading"', 1)[1].split("</section>", 1)[0])
+    assert "Landlord" in todo and re.search(r"Pay [\d,]+", todo)
+
+
+def test_the_answer_and_what_waits_hold_at_most_ten_figures(sample):
+    html = _page(sample).text
+    parts = ["<p " + html.split('class="rv-hero"', 1)[1].split("</p>", 1)[0], "<p " + html.split('class="rv-hello"', 1)[1].split("</p>", 1)[0], "<h2 " + html.split('id="todo-heading"', 1)[1].split("</section>", 1)[0]]
+    text = re.sub(r"<svg.*?</svg>", " ", " ".join(parts), flags=re.S)
     text = re.sub(r"<[^>]+>", " ", text)
     months = "Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec"
-    text = re.sub(rf"\d{{4}}-\d\d-\d\d|\b\d{{1,2}} (?:{months})\b(?: \d{{4}})?|See all \d+", " ", text)  # dates (1 Nov) and "See all" are not figures
+    text = re.sub(rf"\d{{4}}-\d\d-\d\d|\b\d{{1,2}} (?:{months})\b(?: \d{{4}})?", " ", text)  # dates (1 Nov) are not figures
     figures = re.findall(r"\d[\d,]*(?:\.\d+)?(?!\d)(?!\s*(?:days?|bills?|more|items?))", text)  # amounts, not counts of days
-    assert len(figures) <= 10 and not any("." in f for f in figures), (figures, text)  # whole EGP; v2.0 adds two wells (IV-11M3)
+    assert len(figures) <= 10 and not any("." in f for f in figures), (figures, text)
 
 
 def test_home_ends_within_two_screens(sample):
@@ -139,14 +143,14 @@ def test_home_ends_within_two_screens(sample):
                 page = browser.new_page(viewport={"width": 412, "height": 915}, is_mobile=True, has_touch=True)
                 page.goto(host.launch_url)
                 page.goto(host.origin + "/home")
-                page.wait_for_selector(".phone-latest .phone-txn")
-                # Design v2.0 (owner, 2026-11-14, IV-11M): Home is two screens of cards in the owner's mockup (1,700 px
-                # at 844), so the last card ends within two screens above the tab bar; it was 1.2 before the cards.
+                page.wait_for_selector("[aria-labelledby=latest-heading] .phone-txn")
+                # V2 (owner's mockup, 2026-12-23): five sheets, 1,870 px at 844 in the mockup; the last ends within
+                # two and a half screens above the tab bar, and what waits for you starts on the first.
                 above_tabs = page.evaluate("document.querySelector('.phone-tabbar').getBoundingClientRect().top")
-                end = page.evaluate("document.querySelector('.phone-latest').getBoundingClientRect().bottom + scrollY")
-                assert end <= 2.0 * above_tabs, (end, above_tabs)
-                top = page.evaluate("document.querySelector('.phone-latest .phone-txn').getBoundingClientRect().top")
-                assert top < 2 * above_tabs, top
+                end = page.evaluate("document.querySelector('[aria-labelledby=latest-heading]').getBoundingClientRect().bottom + scrollY")
+                assert end <= 2.5 * above_tabs, (end, above_tabs)
+                first = page.evaluate("document.querySelector('[aria-labelledby=todo-heading] .rv-row').getBoundingClientRect().bottom")
+                assert first < above_tabs, first
     finally:
         host.stop()
 
@@ -175,19 +179,6 @@ def test_add_sheet_returns_to_its_slot_and_offers_bills(sample):
     assert bills.status_code == 200 and "/plan/items/" in bills.text
 
 
-def test_home_month_bar_adds_to_the_plan_and_agrees_with_left_in_plan(c, monkeypatch):
-    """IV-11D2: the bar under This month is the plan's spent and left; its parts add to the plan."""
-    from datetime import date
-    from lightning.samples import load_mohab_2026
-    from lightning.ui.phone.screens import home as screen
-    monkeypatch.setenv("LIGHTNING_PRICES_OFFLINE", "1")
-    monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-12")
-    load_mohab_2026(c)
-    s = screen.build(c, date(2026, 10, 12))
-    b = s.month_bar
-    assert b and b["spent"] + b["left"] == b["plan"] and b["left"] == max(s.left_in_plan, 0)
-
-
 def test_every_to_do_row_has_a_figure_and_a_verb_and_the_hero_says_a_day(sample):
     """IV-11E (guideline C11.1): a To do row is the thing's name, its figure (an amount or a count), when, and one verb
     that says what happens, never "Review"; the hero's line is about how much a day, Budget's own figure (BV-12A)."""
@@ -205,11 +196,12 @@ def test_every_to_do_row_has_a_figure_and_a_verb_and_the_hero_says_a_day(sample)
     screen = home.build(c, day)
     assert screen.todo and all(r.action != "Review" for r in screen.todo)
     html = _page(sample).text
-    line = re.sub(r"<[^>]+>", "", re.search(r'<p class="phone-hero-line">(.*?)</p>', html, re.S).group(1))
-    assert "a day" in line, line
+    assert "a day" in _text(html.split('class="rv-hero"', 1)[1].split("</p>", 1)[0])
     section = html.split('id="todo-heading"', 1)[1].split("</section>", 1)[0]
-    for row in re.findall(r'<a class="phone-row.*?</a>', section, re.S):
-        text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", row))
+    shown = section.split('class="rv-row')[1:]
+    assert len(shown) >= len(screen.todo)
+    for row in shown:
+        text = _text("<" + row)
         assert re.search(r"\d", text) and "Review" not in text, text
 
 
@@ -218,8 +210,9 @@ def test_days_not_recorded_is_a_to_do_row_not_the_hero_line(sample):
     screen = home.build(*_on(sample, "2026-10-11"))
     assert screen.state == "catch_up" and screen.per_day is not None
     html = _page(sample, "2026-10-11").text
-    line = re.search(r'<p class="phone-hero-line">(.*?)</p>', html, re.S).group(1)
-    assert "not recorded" not in line and "a day" in line
+    head = _text(html.split('class="rv-hero"', 1)[1].split("</header>", 1)[0])
+    assert "not recorded" not in head and "a day" in head
+    assert "not recorded" in _text(html.split('id="todo-heading"', 1)[1].split("</section>", 1)[0]) or screen.todo_total > len(screen.todo)
 
 
 def test_the_payday_meter_reads_budgets_own_everyday_figures(sample):
@@ -232,10 +225,9 @@ def test_the_payday_meter_reads_budgets_own_everyday_figures(sample):
     assert meter.spent == round(float(min(e.everyday_spent / e.everyday_plan, 1) * 100), 1)
     assert meter.pace == round(float(min(e.pace / e.everyday_plan, 1) * 100), 1)
     assert meter.ahead == (e.pace_gap > 0)
-    html = _page(sample).text
-    card = html.split('id="home-safe"', 1)[1].split('id="todo-heading"', 1)[0]
-    assert f'<i style="width:{min(meter.spent, 100):.1f}%">' in card   # the payday meter under the ladder (C11.1)
-    assert ("phone-pay-meter is-ahead" in card) == meter.ahead
+    card = _text(_page(sample).text.split('id="until-heading"', 1)[1].split("</section>", 1)[0])   # V2: the line until payday
+    assert f"{e.everyday_left:,.0f}" in card
+    assert ("more than" in card) == meter.ahead
 
 
 def test_no_meter_without_a_plan(tmp_path, monkeypatch):
@@ -258,7 +250,7 @@ def test_see_all_lists_every_to_do_row_and_home_links_to_it(sample):
     page = client.get("/todo")
     assert page.status_code == 200
     body = page.text[page.text.index('phone-todo"'):]   # the list card, after the hero (polish 2026-11-25)
-    assert len(re.findall(r'class="phone-row[ "]', body)) == len(rows)
+    assert len(re.findall(r'class="rv-row[ "]', body)) == len(rows)
     for r in rows:
         page_of, _, anchor = r.href.replace("&", "&amp;").partition("#")   # a page's link also carries its way back
         assert page_of in body and (not anchor or f"#{anchor}" in body)
@@ -289,11 +281,11 @@ def test_to_do_puts_needs_review_first_and_suggestions_below_with_the_count_unch
         assert lead == (str(len(rows)) if locale == "en" else str(len(rows)).translate(str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩"))) or lead == str(len(rows))
         assert text.index(heads[0]) < text.index(heads[1])
         between = text.split('id="todo-review"', 1)[1].split('id="todo-offers"', 1)[0]
-        assert len(re.findall(r'class="phone-row[ "]', between)) == len(review)
+        assert len(re.findall(r'class="rv-row[ "]', between)) == len(review)
     client.post("/settings/locale", data={"locale": "en"}, follow_redirects=False)  # the sample is shared
 
 
-def test_over_plan_meter_is_full_and_names_the_actual_percentage(c, setup, monkeypatch):
+def test_over_plan_leaves_nothing_and_says_by_how_much(c, setup, monkeypatch):
     monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-04")
     bank, food = setup[0]["cib"].id, setup[1]["EXP.PERSONAL.FOOD"].id
     c.budgets.set_budget(food, "2026-10", "100", schedule=c.schedules.view())
@@ -302,8 +294,9 @@ def test_over_plan_meter_is_full_and_names_the_actual_percentage(c, setup, monke
     app = create_app(c)
     mount_phone(app)
     page = TestClient(app).get("/home").text
-    assert 'aria-label="150% spent"' in page
-    assert '<i style="width:100.0%">' in page
+    left = _text(page.split('id="until-heading"', 1)[1].split("</section>", 1)[0])
+    assert " 0 " in left and "more than an even pace" in left   # nothing left, and by how much it went too fast
+
 
 def test_the_ladder_adds_up_step_by_step(sample):
     """Owner proposal 2026-11-25: Cash and banks is where Free cash starts (Spendable cash, with any holding counted
@@ -330,23 +323,23 @@ def test_home_welcomes_you_by_the_name_you_chose_else_the_profile_name(sample):
     assert c.settings.get("display_name") == "Mo Salah"
     assert home.build(c, day, "Mohab").name == "Mo Salah"
     page = client.get("/home").text
-    assert '<p class="phone-welcome-name"><bdi>Mo Salah</bdi></p>' in page and "Payday" in page
+    assert "<bdi>Mo Salah</bdi>" in page.split('class="rv-hello"', 1)[1].split("</p>", 1)[0] and "payday in" in page
     client.post("/settings/name", data={"name": "x" * 90}, follow_redirects=False)
     assert len(home.build(c, day).name) == home.NAME_LONGEST
     client.post("/settings/name", data={"name": ""}, follow_redirects=False)
     assert home.build(c, day, "Mohab").name == "Mohab"
 
 
-def test_pay_a_bill_opens_its_sheet_on_home_with_each_bill_one_tap_away(sample):
-    """Owner, 2026-11-25: Pay a bill in two taps. Home's strip opens a sheet of the bills due (or the next ones), each
-    row opening its payment and coming back to Home; every bill stays one link away."""
+def test_a_bill_is_paid_from_home_and_comes_back_to_it(sample):
+    """Owner, 2026-11-25: Pay a bill in two taps. V2: a bill that is due waits at the top of Home with its Pay button, the
+    next ones are in Coming up, and each payment comes back to Home; the whole list is one link away, in Plan."""
     c, day = _on(sample, "2026-10-04")
     screen = home.build(c, day)
-    soon = screen.bills.late + screen.bills.week + screen.bills.before_payday or screen.bills.after_payday[:3]
     html = _page(sample).text
-    sheet = html.split('phone-quick-bill', 1)[1].split("</details>", 1)[0]
-    assert sheet.count("back=%2Fhome") == len(soon) > 0
-    assert 'href="/money/bills"' in sheet
+    coming = html.split('id="ahead-heading"', 1)[1].split("</section>", 1)[0]
+    assert len(screen.ahead_rows) > 0 and coming.count("%2Fhome") >= len(screen.ahead_rows)
+    assert 'href="/plan"' in coming
+    assert not {r.name for r in screen.ahead_rows} & {r.subject for r in screen.todo if r.kind == "bill"}   # a bill is asked for once
 
 
 def test_certificate_interest_reads_as_the_job_in_plain_words(sample):

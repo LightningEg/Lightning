@@ -39,6 +39,7 @@ from lightning.workflows.market_prices import (fill_followed, followed_packs, fo
                                               pack_files, pack_rows)
 
 from .. import keynotes, visuals
+from ..targets import investment_rows, target_plan
 
 router = APIRouter(prefix="/investments")
 
@@ -87,6 +88,7 @@ def _int(value) -> int | None:
 
 
 @router.get("")
+@router.get("/holdings")   # V2: the holdings table, beside the new Investments (lightning/ui/pc.py)
 async def portfolio(request: Request):
     c = container(request)
     today_date = today()
@@ -367,7 +369,7 @@ async def _render_planner(request: Request, raw_amount: str="10000"):
     mode=c.settings.get("investment_planner_mode")
     if mode not in PLANNER_MODES: mode="prorata"
     metadata = c.assets.all_investment_preferences()
-    held = _investment_rows(c)  # the same holdings Targets lists (IV-11AJ4)
+    held = investment_rows(c)  # the same holdings Targets lists (IV-11AJ4)
     values = owned.values_by_bucket(held, lambda row: owned.risk_level(metadata, row.asset_id, row.class_code))
     values = {k: v for k, v in values.items() if v > ZERO}
     total = owned.bucket_total(values)
@@ -509,28 +511,6 @@ def _certificate_page(request: Request, c, h, certificate, day: date):
     return render(request, "investments/certificate.html", h=h, cd=info, t=info["terms"], day=fmt_date(day),
                   portfolio=c.accounts.get(certificate.terms.account_id),
                   payout_account=c.accounts.get(certificate.terms.destination_account_id))
-
-
-def _investment_rows(c) -> list:
-    """What Planner and Targets count: owned investment holdings, after units held for others (IV-11AJ4)."""
-    rows, _ = c.position.owned_holdings(today())
-    return owned.investment_holdings(rows)
-
-
-def target_plan(c) -> dict:
-    """Owned holdings by risk level (a holding's class's level unless moved) against targets, with the
-    holdings in each level, biggest first, so the user sees what counts where and can move one."""
-    from lightning.investments.report import allocation_plan
-    prefs = c.assets.all_investment_preferences()
-    rows = _investment_rows(c)
-    values = owned.values_by_bucket(rows, lambda row: owned.risk_level(prefs, row.asset_id, row.class_code))
-    plan = allocation_plan(dict(values), c.investments.target_weights(), _allocation_classes(c))
-    members = owned.holdings_by_level(rows, prefs)
-    for r in plan["rows"]:
-        r["holdings"] = members.get(r["name"], [])
-        r["tone"] = RISK_TONES.get(r["name"], "other")
-    plan["counted"] = sum(len(m) for m in members.values())  # not money: the same count Planner names (IV-11AJ4)
-    return plan
 
 
 @router.get("/targets")

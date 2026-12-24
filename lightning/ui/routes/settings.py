@@ -10,7 +10,7 @@ from lightning.core.money import ZERO
 from lightning.budgeting.domain import INCOME_BASIS_FROM, INCOME_FROM_RECURRING, dated_basis
 from lightning.core.dates import today, wall_now
 
-from ..sections import SECTIONS
+from ..sections import PC_SECTIONS, SECTIONS
 from .. import status as page_status
 from ..web import build_version, container, redirect, render, settled_save
 from lightning.categories.domain import Movement, CategoryFamily
@@ -169,7 +169,7 @@ async def settings_page(request: Request):
     section = request.query_params.get("section", "general")
     plan = None
     if section == "targets":
-        from .investments import target_plan
+        from lightning.ui.targets import target_plan
         plan = target_plan(c)
     health_limits = c.health.limit_settings() if section == "financial-health" else []
     health_fund = c.health.emergency_fund(today()) if section == "financial-health" else None
@@ -212,7 +212,7 @@ async def settings_page(request: Request):
                   # Every tab's gear, so each tab's settings can be reached from Settings too.
                   tab_settings=[{"label": tab.gear_label, "href": tab.gear, "where": section.label
                                  if len(section.tabs) == 1 else f"{section.label} · {tab.label}"}
-                                for section in SECTIONS for tab in section.tabs
+                                for section in (PC_SECTIONS if getattr(request.app.state, "pc_pages", False) else SECTIONS) for tab in section.tabs
                                 if tab.gear and (tab.key != "zakat" or zakat_on)])
 
 

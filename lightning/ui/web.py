@@ -31,7 +31,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from lightning import DISPLAY_VERSION
 from lightning.bootstrap import Container
 from lightning.core.dates import WEEK_STARTS, fmt_date, month_of, today
-from lightning.ui.date_text import day_text, human_dates, month_chip, month_short, month_text, range_text, weekday_text
+from lightning.ui.date_text import day_text, human_dates, month_chip, month_name, month_short, month_text, range_text, weekday_text
 from lightning.core.errors import LightningError, NotFoundError, ValidationError
 from lightning.core.figures import FIGURES
 from lightning.core.memo import request_cache
@@ -265,6 +265,7 @@ def _with_landscape(html, scene):
 templates.env.filters["with_landscape"] = _with_landscape
 templates.env.filters["weekday"] = lambda value, locale=None: weekday_text(value, _locale(locale))
 templates.env.filters["month"] = lambda value, locale=None: month_text(value, _locale(locale))
+templates.env.filters["month_name"] = lambda value, locale=None: month_name(value, _locale(locale))
 templates.env.filters["month_short"] = lambda value, locale=None: month_short(value, _locale(locale))
 templates.env.filters["month_chip"] = lambda value, locale=None: month_chip(value, _locale(locale))
 templates.env.filters["day_range"] = lambda start, end, locale=None: range_text(start, end, _locale(locale))
@@ -392,11 +393,12 @@ def _short_back(bar):
 templates.env.filters["short_back"] = _short_back
 
 # IV-11AJ1 (C03.2, C03.4): on the phone every page below a slot's top has ‹. Tops: the slots and Plan's tabs.
-_PHONE_TOPS = frozenset({"/", "/home", "/budget", "/budget/flexible", "/plan", "/plan/recurring", "/plan/loans",
+_PHONE_TOPS = frozenset({"/", "/home", "/birdview/expenses", "/plan", "/plan/recurring", "/plan/loans",
                          "/plan/reserves", "/money", "/accounts", "/search"})
 _PHONE_BACK = {"/reimbursements": "/activity",
                "/investments/gold/new": "/investments", "/transactions/deleted": "/activity",
-               "/sms": "/money", "/todo": "/home", "/todo/cards": "/todo", "/catch-up": "/home"}
+               "/sms": "/money", "/todo": "/home", "/todo/cards": "/todo", "/catch-up": "/home", "/budget": "/birdview/expenses", "/budget/flexible": "/birdview/expenses",
+               "/birdview/expenses/month": "/birdview/expenses"}
 
 
 def _phone_back(request) -> str:
@@ -414,7 +416,9 @@ def _phone_back(request) -> str:
     if tab is None:
         return ""
     target = urlsplit(tab.href).path
-    if target == path:  # a section's own tab page (Investments, Spending): Money opened it
+    if section and section.key == "spending" and target == path:  # V2: Compare, Calendar and Reports open from The month
+        return "/birdview/expenses/month"
+    if target == path:  # a section's own tab page (Investments): Money opened it
         return "" if section and section.key in ("budget", "plan") else "/money"
     return "/money" if target == "/accounts" else tab.href  # the phone's account list is Money (C03.1)
 
@@ -522,7 +526,7 @@ _HTTP_MESSAGES = {400: "That request was not complete.",
 _BARE_ERROR_PAGE = ("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
                     "<title>Something went wrong</title><body style='font:16px system-ui;margin:12vh auto;max-width:28rem;"
                     "padding:0 24px;color:#0D2233;background:#F5F8F7'><h1>Something went wrong</h1>"
-                    "<p>Lightning could not open this page. Your records are safe.</p><p><a href='/'>Back to Overview</a></p>")
+                    "<p>Lightning could not open this page. Your records are safe.</p><p><a href='/'>Back to Home</a></p>")
 
 _PHONE: contextvars.ContextVar[bool] = contextvars.ContextVar("lightning_phone", default=False)
 
@@ -593,7 +597,7 @@ templates.env.globals["page_status"] = _page_status
 
 def _render(request, name, status_code, c, total, owned_total, groups, context) -> HTMLResponse:
     phone = bool(getattr(request.state, "phone", False))
-    if phone:  # the phone layer picks its own template and adds what it shows (3AY11); this module knows no phone page
+    if phone or getattr(request.state, "v2", False):  # the phone layer picks its own template and adds what it shows (3AY11); this module knows no phone page; the PC's main pages are the same ones (ui/pc.py)
         from lightning.ui.phone.presenters import present
         name, context = present(request, c, name, context)
     marker = _PHONE.set(phone)
@@ -647,7 +651,7 @@ ARABIC_UI_SRC = "/static/ui-ar.js?v=" + hashlib.sha256(_ARABIC_UI_JS).hexdigest(
 # The phone's stylesheets as one cached file (phone roadmap M8): one request instead of six, in this order, which is
 # the cascade the shells rely on (style, then phone, then the theme layers). fonts.css stays apart (relative urls).
 PHONE_CSS = ("phone-base{rtl}.css", "phone{rtl}.css", "themes.generated.css", "theme-surfaces.css",
-             "theme-materials.css", "visual-flow.css")
+             "theme-materials.css", "visual-flow.css", "river.css")
 
 
 def _phone_bundle(rtl: str) -> bytes:
@@ -679,6 +683,7 @@ def _template_response(request, name, status_code, c, locale, total, owned_total
             "today": fmt_date(today()),
             "this_month": month_of(today()),
             "path": request.url.path,
+            "pc_pages": bool(getattr(request.app.state, "pc_pages", False)),
             "sidebar_total": total,
             "sidebar_owned_total": owned_total,
             "sidebar_groups": groups,
@@ -716,7 +721,7 @@ def redirect(url: str, msg: str = "") -> RedirectResponse:
 
 
 # Pages whose header has the period control, and what they remember of it.
-PERIOD_PAGES = {"/", "/budget", "/birdview/expenses", "/investments"}
+PERIOD_PAGES = {"/", "/overview", "/budget", "/birdview/expenses", "/birdview/expenses/detail", "/investments", "/investments/holdings"}
 PERIOD_KEYS = ("period", "month", "date_from", "date_to")
 PERIOD_COOKIE = "lightning_period"
 
@@ -819,6 +824,8 @@ def create_app(c: Container | None = None) -> FastAPI:
             return await call_next(request)
         if request.url.path in ("/", "/budget") and getattr(request.app.state, "phone_screens", False):
             return await call_next(request)  # the phone's Home is always today and its Budget steps months itself (3AY6, 3AY9)
+        if request.url.path == "/" and getattr(request.app.state, "pc_pages", False):
+            return await call_next(request)  # V2: Home is today on the PC too; /overview reads a period
         picked = {k: v for k, v in request.query_params.items() if k in PERIOD_KEYS}
         if not picked:
             saved = dict(parse_qsl(request.cookies.get(PERIOD_COOKIE, "")))

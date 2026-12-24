@@ -1,0 +1,2 @@
+{# A main page's two tools on the sky (V2, PC): Undo and Ask AI. An inner page has them in page_header.html. #}
+<div class="rv-tools">{% include "partials/history.html" %}{% set ask = ask_ai_for(request) %}{% if ask %}{% from "partials/ask_ai.html" import ask_ai_button with context %}{{ ask_ai_button(ask) }}{% endif %}</div>

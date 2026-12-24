@@ -79,7 +79,7 @@ def test_budgets_everyday_money_is_cash_plannings_budget_until_payday(mohab, mon
 
 
 def test_the_budget_opens_with_its_lead_and_no_card_row(mohab, monkeypatch):
-    """IV-12AN and IV-12AO (owner, 2026-12-03): Budget leads with Left in plan and Left for everyday side by side; the
+    """IV-12AN and IV-12AO (owner, 2026-12-03): Budget leads with Left in plan and Left in limits side by side; the
     Everyday spending and Plan leaves to save cards are hidden (the pace chart and Limits answer them)."""
     monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-19")
     c, client = mohab
@@ -87,7 +87,7 @@ def test_the_budget_opens_with_its_lead_and_no_card_row(mohab, monkeypatch):
     e = c.forecaster.everyday("2026-10", date(2026, 10, 19))
     left = _lead(html)
     assert 'class="kpi-row' not in html and "Plan leaves to save" not in _text(html)
-    assert left.strip().startswith("13 days left Left in plan") and f"Left for everyday {e.everyday_left:,.0f} EGP about {e.per_day:,.0f} a day for 13 days" in left
+    assert left.strip().startswith("13 days left Left in plan") and f"Left in limits {e.everyday_left:,.0f} EGP about {e.per_day:,.0f} a day for 13 days" in left
     assert f"of {e.planned:,.0f} planned" in left and f"{e.left:,.0f} − {e.bills_to_pay:,.0f} bills still to pay = {e.everyday_left:,.0f}" in left  # the equation, in the pop-up
     assert "Is everyday spending on pace?" in _text(html) and "Bills still to pay this month" in _text(html)
     assert 'class="waffle' not in html and 'class="key-notes' not in html   # the waffle and the strip left Budget
@@ -142,7 +142,7 @@ def test_neighbouring_figures_no_longer_disagree_or_read_wrong(mohab, monkeypatc
     monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-19")
     c, client = mohab
     scen = _page(client, "/plan/scenarios")                                    # (b) whole EGP and a note, (c) no "None None"
-    assert "None None" not in scen and "Your plan" in scen and "Cash planning’s; the change moves each day" in scen
+    assert "None None" not in scen and "Your plan" in scen and "Forecast’s; the change moves each day" in scen
     low = c.forecaster.forecast(date(2026, 10, 19)).lowest              # IV-12P: the plan's own Lowest point ahead
     from lightning.ui.date_text import month_text
     # IV-12Q2: the plan's own Lowest point ahead is the page's Lead, its month in the chip

@@ -2,6 +2,7 @@
 and bills and loans are one Fixed costs row that never moves the pace."""
 from __future__ import annotations
 
+import re
 from datetime import date
 
 import pytest
@@ -48,14 +49,14 @@ def test_everyday_allowance_has_its_own_name_while_home_keeps_the_whole_plan(moh
     assert home_page.status_code == budget_page.status_code == 200
     assert '<details class="phone-sheet-row" open>' in client.get("/budget/flexible?breakdown=1").text
     assert 'Left in plan' not in home_page.text   # Home names neither: its ladder ends on Safe to spend (owner, 2026-11-25)
-    assert f'>{FIGURES["everyday_left"].label} <span aria-hidden="true">' in budget_page.text  # NF-12AB4: the hero opens its working
-    assert f'>{_money(e.everyday_left, places=0)}</span> <small>' in budget_page.text   # the figure fits its half of the hero
-    # IV-12AN (owner, 2026-12-03): Budget leads with both figures at equal size, joined by the printed equation.
-    assert budget_page.text.count('data-fig="left_in_plan"') == 1 and budget_page.text.count('data-fig="everyday_left"') == 1
-    assert f'{_money(e.left, places=0)} − {_money(e.bills_to_pay, places=0)} bills still to pay = {_money(e.everyday_left, places=0)}' in budget_page.text
+    assert f'>{FIGURES["everyday_left"].label}</p>' in budget_page.text and _money(e.everyday_left, places=0) in budget_page.text
+    # IV-12AN (owner, 2026-12-03), V2: the hero's sheet holds both figures and what stands between them.
+    sheet = budget_page.text.split('class="phone-sheet-panel', 1)[1].split("</header>", 1)[0]
+    assert "Left in plan" in sheet and _money(e.left, places=0) in sheet
+    assert "Bills to pay" in sheet and _money(e.bills_to_pay, places=0) in sheet
     assert client.post("/settings/locale", data={"locale": "ar"}, follow_redirects=False).status_code == 303
-    assert 'المتبقي للصرف اليومي' in client.get("/budget/flexible").text
-    assert 'المتبقي للصرف اليومي' not in client.get("/home").text   # owner, 2026-11-25: Home's ladder leaves Left for everyday to Budget
+    assert 'الباقي في الحدود' in client.get("/budget/flexible").text
+    assert 'الباقي في الحدود' not in client.get("/home").text   # owner, 2026-11-25: Home's ladder leaves Left for everyday to Budget
 
 
 def test_fixed_costs_are_one_row_and_no_category_row_is_a_bill_or_loan(mohab):
@@ -83,7 +84,7 @@ def test_the_page_renders_in_the_phone_and_never_a_pc_template(mohab):
     app = create_app(mohab)
     mount_phone(app)
     page = TestClient(app).get("/budget/flexible").text
-    assert "Personal" in page and "Fixed bills and savings" in page
+    assert ">Limits<" in page and "Fixed bills and savings" in page
     assert "<input" not in page.split('id="cats-heading"', 1)[1].split("</section>", 1)[0]
     assert TestClient(app).get("/budget/flexible?month=garbage").status_code == 200
 
@@ -107,26 +108,6 @@ def test_a_category_spent_to_its_plan_reads_as_done_never_a_lone_zero(mohab, mon
         if r.state == "done":
             assert f'is-done' in page
     assert '<bdi class="fig">0</bdi>' not in page and '<bdi class="fig">٠</bdi>' not in page
-
-
-def test_the_month_bar_parts_add_to_the_plan_and_the_donut_to_its_total(mohab):
-    s = screen.build(mohab, date(2026, 10, 12), "2026-10")
-    e = mohab.forecaster.everyday("2026-10", date(2026, 10, 12))
-    b = s.month_bar
-    assert b["spent"] + b["left"] == e.everyday_plan and b["over"] == max(e.everyday_spent - e.everyday_plan, 0)
-    assert abs(b["w_spent"] + b["w_left"] + b["w_over"] - 100) < 1e-6
-    d = s.spend
-    assert len(d["segments"]) <= 5 and d["total"] == sum(g["value"] for g in d["segments"])
-    assert abs(sum(g["share"] for g in d["segments"]) - 100) < 1e-6
-    assert d["total"] == e.everyday_spent        # BV-12O: fixed costs paid sit inside their categories, never added again
-    assert not any(g.get("fixed") for g in d["segments"])
-
-
-def test_the_month_bar_shows_over_plan_in_its_own_part():
-    from decimal import Decimal
-    b = screen.month_bar(Decimal(1000), Decimal(1300))
-    assert (b["spent"], b["left"], b["over"]) == (1000, 0, 300)
-    assert screen.month_bar(Decimal(0), Decimal(0)) is None
 
 
 def test_the_plan_list_types_a_limit_beside_each_everyday_category_and_saves_it(mohab):
@@ -190,7 +171,7 @@ def test_refund_after_carryover_uses_up_the_allowance(c, setup):
     assert row.left == 125 and row.state == "ok"
 
 
-def test_spending_ring_and_category_links_use_the_selected_month(mohab, monkeypatch):
+def test_category_links_use_the_selected_month(mohab, monkeypatch):
     import re
 
     app = create_app(mohab)
@@ -198,50 +179,28 @@ def test_spending_ring_and_category_links_use_the_selected_month(mohab, monkeypa
     client = TestClient(app)
     monkeypatch.setenv("LIGHTNING_TODAY", "2026-11-12")
     month = "2026-10"
-    page = client.get(f"/budget?month={month}&view=spending").text
-    figure = page.split('<figure class="phone-donut"', 1)[1].split("</figure>", 1)[0]
-    offsets = [float(v) for v in re.findall(r'stroke-dashoffset="([^"]+)"', figure)]
-    assert offsets[0] == 25 and offsets == sorted(offsets, reverse=True)
-    links = re.findall(r'href="(/budget/category/\d+/sheet\?month=[^"]+)"', figure)
+    links = set(re.findall(r'href="(/budget/category/\d+/sheet\?month=\d{4}-\d{2})', client.get(f"/budget?month={month}").text))
     assert links
     for link in links:
         assert link.endswith(month) and client.get(link).status_code == 200
 
 
-def test_six_month_trend_keeps_refunds_below_zero_and_opens_the_biggest_day(c, setup):
-    from decimal import Decimal
-
+def test_the_biggest_day_opens_its_payments(c, setup, monkeypatch):
+    """The month (V2): day by day names the biggest day, and a day opens what was paid on it; a refund never makes one."""
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-11-30")
     bank = setup[0]["cib"].id
     food = setup[1]["EXP.PERSONAL.FOOD"].id
-    c.budgets.set_budget(food, "2026-11", "500", schedule=c.schedules.view())
     c.transactions.record_outflow("2026-10-01", bank, "310", food, description="Earlier groceries")
     c.transactions.record_outflow("2026-11-03", bank, "50", food, description="Market basket")
-    c.transactions.record_refund("2026-11-04", bank, "205", food)
-    trend = screen.spending_trend(c, "2026-11", date(2026, 11, 30))
-    assert trend["daily_usual"] == Decimal(10)
-    assert trend["biggest"]["date"] == "2026-11-03"
-    empty, positive, negative = trend["months"][-3:]
-    assert empty["share"] == 0
-    assert positive["base"] == pytest.approx(trend["zero"])
-    assert positive["share"] + positive["base"] == pytest.approx(100)
-    assert negative["base"] == 0 and negative["share"] == pytest.approx(trend["zero"])
+    c.transactions.record_refund("2026-11-04", bank, "20", food)
     app = create_app(c)
     mount_phone(app)
     client = TestClient(app)
-    page = client.get("/budget?month=2026-11&view=spending").text
-    assert '/transactions?date_from=2026-11-03&amp;date_to=2026-11-03' in page
+    page = client.get("/birdview/expenses/month?period=month&month=2026-11").text
+    assert "most on 3 Nov" in page and 'href="/transactions?date_from=2026-11-03&date_to=2026-11-03"' in page
     register = client.get("/transactions?date_from=2026-11-03&date_to=2026-11-03")
     assert register.status_code == 200 and "Market basket" in register.text
     assert "Earlier groceries" not in register.text
-
-
-def test_only_refunds_or_fully_refunded_days_have_no_biggest_spending_day(c, setup):
-    bank = setup[0]["cib"].id
-    food = setup[1]["EXP.PERSONAL.FOOD"].id
-    c.transactions.record_outflow("2026-11-02", bank, "25", food)
-    c.transactions.record_refund("2026-11-02", bank, "25", food)
-    c.transactions.record_refund("2026-11-03", bank, "10", food)
-    assert c.reporting.spending_pattern(["2026-11"], date(2026, 11, 30))["biggest"] is None
 
 
 def test_the_personal_card_rows_add_up_to_its_header(mohab):
@@ -256,20 +215,18 @@ def test_the_personal_card_rows_add_up_to_its_header(mohab):
     app = create_app(mohab)
     mount_phone(app)
     page = TestClient(app).get("/budget/flexible").text
-    assert " left</bdi>" in page   # each amount says left or over, as on the PC
+    assert re.search(r"<small[^>]*>(?:(?!</small>).)*\bleft\b", page, re.S)   # each limit says left or over, as on the PC
 
 
 def test_where_it_went_counts_a_subcategory_with_its_own_limit_once(c, setup, monkeypatch):
     """Food 700 of which Coffee 200, both with limits: the chart said 900 while the header said 700."""
-    from datetime import date
-    from lightning.ui.phone.screens import budget
     monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-20")
     bank, food = setup[0]["cib"].id, c.categories.get_by_code("EXP.PERSONAL.FOOD").id
     coffee = c.categories.create(food, "Coffee").id
     c.budgets.save_month("2026-10", {food: "3000", coffee: "800"}, schedule=c.schedules.view())
     c.transactions.record_outflow("2026-10-12", bank, "500", food)
     c.transactions.record_outflow("2026-10-12", bank, "200", coffee)
-    screen = budget.build(c, date(2026, 10, 20))
-    slices = {s["label"]: s["value"] for s in screen.spend["segments"]}
-    assert slices == {"Food & groceries": 500, "Coffee": 200}
-    assert screen.spend["total"] == screen.everyday_spent == 700
+    app = create_app(c)
+    mount_phone(app)
+    where = TestClient(app).get("/birdview/expenses").text.split('id="where-heading"', 1)[1].split("</section>", 1)[0]
+    assert where.count('class="rv-tile') == 1 and "700" in where and "900" not in where

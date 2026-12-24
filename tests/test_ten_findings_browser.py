@@ -52,9 +52,9 @@ def test_an_early_loan_payment_has_no_due_date_to_show(pages):
         assert "due None" not in _text(client.get(f"/transactions/{paid}"))
 
 
-def test_home_names_the_currency_of_a_conversion_and_what_is_set_aside(pages):
+def test_a_conversion_names_its_currency_and_home_what_is_set_aside(pages):
     home = pages.phone.get("/").text
-    conversion = re.search(r'<a class="phone-txn"(?:(?!</a>).)*Conversion.*?USD.*?</a>', home, re.S).group(0)
+    conversion = re.search(r'<a class="phone-txn"(?:(?!</a>).)*Conversion.*?USD.*?</a>', pages.phone.get("/activity?month=2026-09").text, re.S).group(0)
     assert "1,000" in conversion and "· </span>" not in conversion
     rows = pages.c.position.at("2026-10-02").free_cash_working
     assert "Set aside" in home and "Set aside" in str(rows)

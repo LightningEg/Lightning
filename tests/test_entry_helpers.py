@@ -8,6 +8,7 @@ it offers opens, and how privacy mode is remembered.
 from fastapi.testclient import TestClient
 
 from lightning.ui.routes.search import ACTIONS, GROUPS, PAGES, matches
+from lightning.ui.pc import mount_pc
 from lightning.ui.web import create_app
 
 
@@ -46,14 +47,16 @@ def test_links_are_encoded_and_the_empty_bar_is_a_launcher(c):
     party = next(row for row in matches(c, "carref") if row["kind"] == "Counterparty")
     assert party["href"] == "/transactions?q=Carrefour+%26+Co"
     launcher = matches(c, "")
-    assert launcher[0] == {"label": "Overview", "href": "/", "kind": "Page", "context": ""}
+    assert launcher[0] == {"label": "Home", "href": "/", "kind": "Page", "context": ""}
     assert launcher[-1]["label"] == "Hide amounts" and launcher[-1]["action"] == "privacy"
     assert matches(c, "", privacy=True)[-1]["label"] == "Show amounts"
 
 
 def test_every_page_and_action_offered_opens(c):
     _house(c)
-    client = TestClient(create_app(c), base_url="http://127.0.0.1")
+    app = create_app(c)
+    mount_pc(app)
+    client = TestClient(app, base_url="http://127.0.0.1")
     for label, href, _ in PAGES + ACTIONS:
         assert client.get(href).status_code == 200, f"{label} ({href})"
 

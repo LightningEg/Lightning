@@ -43,12 +43,12 @@ def test_every_page_renders_in_the_phone_frame(phone, path):
     assert "viewport-fit=cover" in html and "/static/phone-bundle.css" in html
     assert "/static/phone-fields.js" in html  # a tapped field opens empty, its old text back if left empty
     names = re.findall(r'class="phone-tab-name">([^<]+)<', html)
-    assert names == ["Home", "Budget", "Add", "Plan", "Money"]  # IV-11M1 (owner, 2026-11-14): Plan replaces Activity
+    assert names == ["Home", "Spending", "Add", "Plan", "Money"]  # V2 (owner's mockup, 2026-12-23): Spending, with the budget inside it
 
 
 def test_the_chosen_section_and_the_period_words(phone):
     html = phone.get("/budget").text
-    assert re.search(r'class="phone-tab is-chosen" href="/budget" aria-current="page"', html)
+    assert re.search(r'class="phone-tab is-chosen" href="/birdview/expenses" aria-current="page"', html)   # V2: Budget is Spending's All categories
     assert re.search(r'class="phone-tab is-chosen" href="/" aria-current="page"', phone.get("/").text)  # Home, IV-3AY10
     moved = phone.get("/?period=month", follow_redirects=False)  # 3AY10: the older Overview is gone
     assert moved.status_code in (302, 303) and moved.headers["location"] == "/money/report?period=month"
@@ -68,7 +68,7 @@ def test_the_pc_keeps_its_own_frame(tmp_path):
     assert 'class="shell"' in html and "phone-tabbar" not in html and "phone.css" not in html
 
 
-@pytest.mark.parametrize("path, marker", [("/budget?period=month", 'class="phone-row phone-budget-cat'), ("/plan", 'id="plan-next"'),
+@pytest.mark.parametrize("path, marker", [("/budget?period=month", 'id="cats-heading"'), ("/plan", 'id="plan-next"'),
                                           ("/investments", 'id="holdings-heading"')])
 def test_budget_cash_and_investments_have_phone_designs(phone, path, marker):
     html = phone.get(path).text
@@ -170,11 +170,13 @@ def test_one_navigation_the_app_bar_title_is_plain_text_and_every_old_menu_page_
         html = phone.get(path).text
         assert "phone-page-menu" not in html and "phone-page-grid" not in html and "⌄" not in html, path
     assert 'class="phone-appbar-title"' in phone.get("/").text
-    tabs = ("/", "/budget", "/plan", "/money")   # IV-11M1: the Plan slot
-    for href in ("/investments", "/money/accounts", "/money/bills", "/settings", "/financial-health",
-                 "/plan/reserves?return_to=/money", "/activity", "/todo?return_to=/money",
-                 "/money/report", "/birdview/expenses?return_to=/money"):
-        assert f'href="{href}"' in money, href  # Money reaches every page More used to reach; the analysis is its Reports card (IV-11R)
+    tabs = ("/", "/birdview/expenses", "/plan", "/money")
+    for href in ("/investments", "/money/accounts", "/settings", "/activity", "/money/report"):
+        assert f'href="{href}"' in money, href
+    # V2 (2026-12-23): the rest of what More used to reach opens from the page whose question it answers
+    for page, href in (("/home", "/todo"), ("/plan", "/money/bills?return_to=/plan"), ("/plan", "/plan/reserves"), ("/plan", "/plan/recurring"),
+                       ("/birdview/expenses", "/budget?month="), ("/plan/recurring", "/financial-health")):
+        assert f'href="{href}' in phone.get(page).text, href
     for href in tabs:
         assert f'href="{href}"' in phone.get("/").text
     assert 'href="/profiles?return_to=%2Fsettings"' in phone.get("/settings").text  # Profile and lock, from Settings
@@ -289,7 +291,7 @@ def test_inner_pages_have_a_back_destination_without_browser_history(phone):
         ("/checks", "/money", "Money"),
         ("/investments/planner", "/investments", "Investments"),
         ("/accounts/1/import", "/accounts/1", "Accounts"),
-        ("/settings?section=budget", "/budget", "Budget"),
+        ("/settings?section=budget", "/budget", "All categories"),
     ):
         html = phone.get(path).text
         assert f'class="phone-back" href="{destination}"' in html
@@ -312,7 +314,7 @@ def test_budget_category_returns_to_budget_and_leads_with_register(phone):
     from html import unescape
 
     budget = phone.get('/budget?period=month').text  # a category row opens its sheet, whose See transactions this is
-    sheet = re.search(r'href="(/budget/category/\d+/sheet\?month=[\d-]+)"', budget).group(1)
+    sheet = unescape(re.search(r'href="(/budget/category/\d+/sheet\?month=[^"]+)"', budget).group(1))
     match = re.search(r'href="(/transactions\?category_id=[^"]+)"', phone.get(sheet).text)
     assert match, 'the demo budget has a category link'
     page = phone.get(unescape(match.group(1)), headers={'referer': 'http://127.0.0.1:9861/budget'}).text
@@ -379,7 +381,7 @@ def test_the_safe_to_spend_card_opens_its_own_explanation():  # F11 (r24)
     tile = _safe_tile(SimpleNamespace(next_income_date="2026-12-01", safe_to_spend=Decimal("100"), expected_by_payday=Decimal("100"), free_cash=Decimal("400")))
     assert tile["href"] == "/plan#safe-section"
     phone_home = Path(__file__).resolve().parents[1] / "lightning/ui/templates/phone/home.html"
-    assert 'id="home-safe"' in phone_home.read_text(encoding="utf-8")   # IV-11M6: on the phone, Home's card opens it
+    assert "working_rows(s.working" in phone_home.read_text(encoding="utf-8")   # V2: on the phone, Home's pill opens it
 
 
 def test_cash_planning_lists_the_next_payments_before_the_secondary_cash_figures(c):  # F6 (r24)
@@ -398,8 +400,9 @@ def test_money_names_each_place_once_and_arabic_transfers_read_from_the_first_ac
     moving into CIB: each name is now isolated, so the line lays out right to left and the flipped arrow points onward."""
     import re
     money = phone.get("/money").text
-    for href in ("/investments", "/plan/reserves?return_to=/money", "/financial-health", "/money/report"):
-        assert money.count(f'href="{href}"') == 1, href   # IV-11M7: Investments is its card's Open link
+    stack = money.split('class="rv-stack"', 1)[1].split('<nav class="phone-tabbar"', 1)[0]
+    for href in ("/money/accounts", "/activity", "/money/report"):
+        assert stack.count(f'href="{href}"') == 1, href
     session = token(phone.get("/accounts/1/transaction/new").text, "__session")
     try:
         phone.post("/settings/locale", data={"locale": "ar", "__session": session})
@@ -470,7 +473,7 @@ def test_the_phone_app_bar_is_a_soft_well_not_near_white():
 
 def test_the_phone_investments_page_opens_the_add_investment_sheet(phone):
     """IV-12K: one button on the phone opens a sheet with the five kinds of investment (IV-11AL2: beside Update prices)."""
-    assert 'data-popup-open href="/investments/add">Add investment<' in phone.get("/investments").text
+    assert re.search(r'<a class="rv-btn[^"]*" href="/investments/add" data-popup-open>(?:(?!</a>).)*Add investment', phone.get("/investments").text, re.S)
     sheet = phone.get("/investments/add").text
     for door in ("Stock or fund", "Certificate", "Gold", "Property", "Something else"):
         assert door in sheet
@@ -495,8 +498,8 @@ def test_a_job_home_opens_keeps_home_chosen_and_comes_back_to_it(phone):
     says Home, and the Plan slot's tabs stay away. A plan item's ``back`` counts as where it was opened from."""
     client = phone
     home = client.get("/home").text
-    todo = home.split('class="phone-section is-rose phone-todo"', 1)[1].split("</section>", 1)[0]
-    links = re.findall(r'class="phone-row phone-todo-row[^"]*"(?: data-popup-open)? href="([^"]+)"', todo)
+    todo = home.split('id="todo-heading"', 1)[1].split("</section>", 1)[0]
+    links = re.findall(r'class="rv-row[^"]*" href="([^"]+)"', todo)
     assert links and all("return_to=/home" in h or "back=" in h for h in links), links
     assert all(h.index("return_to") < h.index("#") for h in links if "#" in h and "return_to" in h), links
     pay = next(h for h in re.findall(r'href="(/plan/items/\d+/pay\?[^"]+)"', home))

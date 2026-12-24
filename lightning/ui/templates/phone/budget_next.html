@@ -3,8 +3,8 @@
 {% extends "base.html" %}
 {% from "partials/chevron.html" import chevron %}
 {% set p = preview %}
-{% block title %}Budget{% endblock %}
-{% block heading %}<h1>{{ 'Budget'|tr(locale) }}</h1>{% endblock %}
+{% block title %}All categories{% endblock %}
+{% block heading %}<h1>{{ 'All categories'|tr(locale) }}</h1>{% endblock %}
 {% block content %}
 <div class="phone-chips phone-stepper"><span class="phone-chip phone-month-chip"><a href="/budget" aria-label="{{ 'Earlier month'|tr(locale) }}">{{ chevron(back=True) }}</a><span>{{ p.month|month(locale) }}</span><span class="phone-month-end" aria-hidden="true">&#160;</span></span></div>
 <div class="phone-hero"><div class="phone-hero-top"><div><div class="phone-hero-label" role="heading" aria-level="2">{{ 'Income the plan counts'|tr(locale) }}</div>

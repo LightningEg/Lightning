@@ -162,7 +162,7 @@ _TABLE = [
     ("money_out", "Money out", "Your posted spending in the period, after refunds. Transfers, trades and money held for others are left out."),
     ("net_flow", "Net flow", "What was left of money in after money out.", "Money in − Money out"),
     ("savings_rate", "Savings rate", "The share of money in that you kept. When money out is more than twice money "
-     "in (below −100%, such as a month whose pay came early), the Overview and Financial health say the gap in "
+     "in (below −100%, such as a month whose pay came early), the Month report and Limits say the gap in "
      "words instead.", "Net flow ÷ Money in"),
     ("opening_balances_in_period", "Opening balances in the period", "Money and assets you recorded as already yours (opening balances and existing holdings) during the period. They were yours before, so they are not a change."),
     ("change_in_what_you_own", "Change in what you own", "How much what you own grew or shrank in the period.",
@@ -204,15 +204,15 @@ _TABLE = [
      "\"!\" that says why.", "Base budget + Carryover"),
     ("spent", "Spent", "What you spent, on the date it counts. Money that pays an expense back lowers that expense's own "
      "month, whenever it arrives; Money out and Net flow stay on the day the money moved."),
-    ("left_in_plan", "Left in plan", "What is left of the plan; the Overview and Budget show the same month "
+    ("left_in_plan", "Left in plan", "What is left of the plan; the Month report and All categories show the same month "
      "figure, and a negative one reads \"Over plan\". Categories outside the budget are in neither.", "Planned − Spent"),
     ("everyday_plan", "Everyday plan", "Planned less the bills and loan payments scheduled in planned categories: "
      "the plan's money for everyday spending, never below zero when the bills are more than the plan. Planned always "
      "names the whole plan, bills included (IT-7BB).",
      "Planned − Bills inside the plan"),
-    ("everyday_left", "Left for everyday", "The plan's remaining money after unpaid planned bills and loans, "
-     "floored at zero this month. Other months use Left in plan. The phone Budget's everyday spending allowance and "
-     "the phone Home's lead (owner, 2026-11-09); Safe to spend today leads Cash planning on both apps (IV-12P)."),
+    ("everyday_left", "Left in limits", "The plan's remaining money after unpaid planned bills and loans, "
+     "floored at zero this month. Other months use Left in plan. It leads All categories on the phone and "
+     "stands beside Left in plan on the PC (owner, 2026-11-09); a day of it is Home's Everyday money."),
     ("plan_leaves_to_save", "Plan leaves to save", "What this month's plan leaves of average monthly income.",
      "Average monthly income − Planned"),
     ("not_yet_given_a_job", "Not yet given a job", "Income no plan, goal or emergency top-up has claimed this "

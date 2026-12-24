@@ -16,5 +16,5 @@
 {% endfor %}
 </section>{% endif %}
 {% if passed %}<details class="flow-disclosure"><summary>{{ 'Passed checks'|tr(locale) }}</summary><div class="compact-list">{% for check in passed %}<div class="compact-row"><span>{{ check.name }}<small>{{ check.detail }}</small></span><b class="pos">{{ 'passed'|tr(locale) }}</b></div>{% endfor %}</div></details>{% endif %}
-{% if open_checks %}<p class="small muted">{{ "A failed check points to a mismatch; this page does not change transactions or balances."|tr(locale) }}</p><p class="pill-row"><a class="pill-link" href="/transactions">{{ 'Transactions'|tr(locale) }}</a><a class="pill-link" href="/">{{ 'Overview'|tr(locale) }}</a><a class="pill-link" href="/reserves">{{ 'Reserves'|tr(locale) }}</a></p>{% endif %}
+{% if open_checks %}<p class="small muted">{{ "A failed check points to a mismatch; this page does not change transactions or balances."|tr(locale) }}</p><p class="pill-row"><a class="pill-link" href="/transactions">{{ 'Transactions'|tr(locale) }}</a><a class="pill-link" href="/">{{ 'Home'|tr(locale) }}</a><a class="pill-link" href="/reserves">{{ 'Reserves'|tr(locale) }}</a></p>{% endif %}
 {% endblock %}

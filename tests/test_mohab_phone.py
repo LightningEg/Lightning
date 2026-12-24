@@ -26,34 +26,38 @@ from test_mohab_year import Mohab, _live_the_year
 # The PC's link or button -> the phone's taps. A step starting with "/" opens that page; with "?" it is
 # typed into the page's search box; anything else is tapped on the page.
 DETOURS = {
-    "Add account": ("Money", "accounts", "Add account"),           # the PC's sidebar +; the phone's Accounts ⋯
-    "Held for others": ("Money", "accounts", "Held for others"),   # an Accounts tab; Transactions opens on this month
-    "Change the plan": ("Edit plan",),
+    "Add account": ("Money", "Add an account"),                     # the PC's sidebar +; Money's own pill (V2)
+    "Held for others": ("Money", "Cash and banks", "Held for others"),   # an Accounts tab; Transactions opens on this month
+    "Change the plan": ("Edit limits",),
     "Edit": ("Change the amount set aside",),                      # Reserves prints the fund's amount once, on its meter (IV-11T)
     "Change ownership": ("Whose money is it?",),                   # the phone asks it as a question (IV-11AN4)
     "Add rule": ("Add a rule",),                                   # the button under the list, not a corner link (IV-11AM2)
-    "Upcoming": ("Calendar",),
-    "Limits": ("Money", "Financial health"),                       # Reserves joined the Plan slot; Financial health stays on Money (IV-11M6)                                     # Plan › Coming up's Before payday card: Calendar (IV-11M6)                             # Budget's track: Categories, Spending, Edit plan (IV-11M5)
-    "Accounts": ("Money", "accounts"),                             # Money's Accounts card: All n accounts (IV-11H, IV-11M7)
+    "Upcoming": ("Coming up", "Calendar"),                         # behind the list of bills (V2)
+    "Limits": ("Plan", "Recurring", "of your income"),           # V2: the fixed costs' share of income opens Financial healthoming up's Before payday card: Calendar (IV-11M6)                             # Budget's track: Categories, Spending, Edit plan (IV-11M5)
+    "Accounts": ("Money", "Cash and banks"),                       # Money's first sheet opens every account (V2)
+    "Loans": ("Recurring", "Loans"),                               # Plan opens on its answer; its tabs are on the pages below (V2)
     "Cash planning": ("Plan",),                                    # the Plan slot is Cash planning (IV-11M1); Money no longer repeats it (IV-11R)
-    "Investments": ("Money", "Investments"),
-    "Financial health": ("Money", "Financial health"),
+    "Investments": ("Money", "Invested"),
+    "Financial health": ("Plan", "Recurring", "of your income"),
     "Add transaction": ("Add",),
     "Settings": ("Money", "Settings"),                             # ⚙ in Money's app bar (C03.2, IV-11H)
-    "Health": ("Money", "Financial health"),                       # the Overview opens on its answer, no tab row
-    "Spending": ("Money", "Spending"),                             # Money's Reports card (IV-11R)
-    "Safety": ("Plan", "Reserves"),                                # the Plan slot's Reserves tab (IV-11M6); from Money it opens without the slot's tabs (IV-11R)
-    "Currencies": ("Money", "Financial health", "Currencies"),                         # the app bar's gear is a tab's own settings only                                  # the tab bar's Add, its word under the disc
+    "Health": ("Plan", "Recurring", "of your income"),                       # the Overview opens on its answer, no tab row
+    "Budget": ("Spending", "All categories"),                      # V2: the budget is inside Spending
+    "Safety": ("Plan", "Set aside"),                               # Plan's third sheet (V2)
+    "Currencies": ("Money", "Invested", "Update prices", "Currencies"),                         # the app bar's gear is a tab's own settings only                                  # the tab bar's Add, its word under the disc
     "NBE 3-year certificate": ("/money/accounts", "NBE 3-year certificate"),  # the PC lists accounts in its sidebar
     "Gold at home": ("/money/accounts", "Gold at home"),
     "Family flat (my share)": ("/money/accounts", "Family flat (my share)"),
     "Import statement": ("Import a statement",),                        # behind the account's ⋯
-    "Loans still to pay": ("Money", "Loans"),  # Money's Plans card: Loans, with the figure the loans page leads with (IV-11R)
+    "Loans still to pay": ("Money", "What you owe"),  # Money's fourth sheet, with its figure (V2)
     "Data checks": ("/settings", "Data checks"),                  # from a settings sheet: Settings, then the tab
     "Categories": ("/settings", "Categories"),
     "Rules": ("/settings", "Rules"),
     "#Eid": ("?q=%23eid",),                                       # a note's tag: typed into the search
-    "Investment planner": ("Planner",),
+    "See them": ("Dividends and interest",),                       # the row of What changed that opens the same list (V2)
+    "COMI": ("What you hold", "COMI"),                             # past the biggest three (V2)
+    "Planner": ("Invest new money",),                              # the page's first button (V2)
+    "Prices": ("Update prices",),
     "Zakat": ("Money", "Zakat"),                                  # Money's places, when Zakat is on
     "Set a plan for September 2026": ("/budget?month=2026-09", "Make my plan"),  # the new Budget's no-plan step leads to the plan form
     "Open gam'eya": (),                                            # Money's gam'eya row opens the circle itself (IV-11Z, r57)
@@ -123,7 +127,7 @@ class PhoneBrowser(screens.Browser):
                     if self.page is not None and self.page.path.split("?")[0] in ("/", "/home", "/money") and text not in MOVED:
                         self.detours[VIA_CASH_YOU_OWN] += 1   # Home names no account: Money's Accounts lists every balance
                         self._framed(super().click("Money"))
-                        self._framed(super().click("accounts"))
+                        self._framed(super().click("Cash and banks"))
                         return self._framed(super().click(text))
                     raise
         self.detours[text] += 1
@@ -197,8 +201,8 @@ class PhoneMohab(Mohab):
         return screen
 
     def pay_from_overview(self, item):
-        """Home's To do shows three rows; every bill is one tap away on Money's Bills page (3AY10)."""
-        self.b.open(self._pay_link(self.b.go("Money", "Bills"), item))
+        """Home's To do shows three rows; every bill is one tap behind Plan's Coming up (V2)."""
+        self.b.open(self._pay_link(self.b.go("Plan", "Coming up"), item))
         return self.b.submit({}, button="Record and mark")
 
     def _pay_link(self, screen, name):
@@ -275,4 +279,5 @@ def test_needs_you_and_get_set_up_say_what_a_tap_does(mohab):
     home = mohab.b.client.get("/").text
     assert 'id="home-hero"' in home
     if 'id="todo-heading"' in home:
-        assert re.search(r'<b class="phone-pill[^"]*">(Pay|Plan|Catch up|Sort|Review|Open) <svg class="chevron"', home)
+        todo = home.split('id="todo-heading"', 1)[1].split("</section>", 1)[0]
+        assert re.search(r'<span class="rv-btn is-small[^"]*">(Pay|Plan|Catch up|Sort|Review|Open|Finish|See it)', todo) or 'class="rv-other' in todo

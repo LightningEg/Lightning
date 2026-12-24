@@ -3,7 +3,7 @@
    (its home), the amounts that changed, what looks recurring and what stopped. #}
 {% extends "base.html" %}
 {% from "phone/partials/sheet.html" import sheet with context %}
-{% block title %}Recurring · Cash planning{% endblock %}
+{% block title %}Recurring · Plan{% endblock %}
 {% block top_actions %}{% endblock %}
 {% block heading %}{% if rows or loans_a_month %}<section class="phone-hero" aria-labelledby="lead-heading"><div id="lead-heading" class="phone-hero-label" role="heading" aria-level="2">{{ 'Every month'|tr(locale) }}</div>
   <div class="phone-lead">{{ every_month|money(False, 0) }} <small>{{ base }}</small></div>
@@ -11,7 +11,7 @@
   {% set t = fixed_tiles[0] if rows and fixed_tiles|length == 1 and fixed_tiles[0].value is not none else none %}
   {% if t %}<p class="phone-hero-line"><a class="phone-hero-link" href="/financial-health">{{ '{pct}% of your income, before you spend a pound.'|tr(locale, pct='%.1f'|format(t.value)) }} {{ chevron() }}</a></p>
   {% else %}<p class="phone-hero-line">{{ 'Fixed bills and loans, before you spend a pound.'|tr(locale) }}</p>{% endif %}
-  <div class="phone-wells"><span class="phone-well"><span>{{ 'Bills'|tr(locale) }}</span><b class="fig">{{ monthly_out|money(False, 0) }}</b></span><a class="phone-well" href="/plan/loans"><span>{{ 'Loans'|tr(locale) }}</span><b class="fig">{{ loans_a_month|money(False, 0) }}</b></a></div>
+  <div class="phone-wells"><span class="phone-well"><span>{{ 'Bills'|tr(locale) }}</span><b class="fig neg">{{ monthly_out|money(False, 0) }}</b></span><a class="phone-well" href="/plan/loans"><span>{{ 'Loans'|tr(locale) }}</span><b class="fig neg">{{ loans_a_month|money(False, 0) }}</b></a></div>
 </section>{% endif %}{% endblock %}
 {% block content %}
 {% macro rec_row(r) %}{% set i = r.item %}

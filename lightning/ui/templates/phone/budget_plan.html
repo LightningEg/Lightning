@@ -3,17 +3,16 @@
    loans are planned in Plan › Recurring. #}
 {% extends "base.html" %}
 {% block title %}{{ 'Your plan'|tr(locale) }}{% endblock %}
-{% block phone_back %}<a class="phone-back" href="/budget?month={{ plan.month }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Budget'|tr(locale) }}</span></a>{% endblock %}
+{% block phone_back %}<a class="phone-back" href="/budget?month={{ plan.month }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'All categories'|tr(locale) }}</span></a>{% endblock %}
 {% block heading %}{% endblock %}
 {% block content %}
 {# IV-11M5 (mockup v2.0): Left to plan leads, with Income and Planned; then the month and the Budget track. #}
 {% if plan.left is not none %}<section class="phone-hero" aria-labelledby="lead-heading"><div id="lead-heading" class="phone-hero-label" role="heading" aria-level="2">{{ 'Left to plan'|tr(locale) }}</div>
   <div class="phone-lead{{ ' is-negative' if plan.left < 0 }}">{{ plan.left|money(False, 0) }} <small>{{ base }}</small></div>
   <p class="phone-hero-line">{% if plan.left == 0 %}<b class="is-good">{{ 'Every pound has a job.'|tr(locale) }}</b> {{ 'Your plan matches your income.'|tr(locale) }}{% elif plan.left > 0 %}{{ '{amt} of your income has no job yet.'|tr(locale, amt=plan.left|money(False, 0)) }}{% else %}<b class="is-bad">{{ 'Over your income.'|tr(locale) }}</b> {{ 'The plan is {amt} more than you earn.'|tr(locale, amt=(-plan.left)|money(False, 0)) }}{% endif %}</p>
-  <div class="phone-wells"><span class="phone-well"><span>{{ 'Income'|tr(locale) }}</span><b class="fig">{{ plan.income|money(False, 0) }}</b></span><span class="phone-well"><span>{{ fig.planned.label }}</span><b class="fig">{{ plan.planned|money(False, 0) }}</b></span></div>
+  <div class="phone-wells"><span class="phone-well"><span>{{ 'Income'|tr(locale) }}</span><b class="fig pos">{{ plan.income|money(False, 0) }}</b></span><span class="phone-well"><span>{{ fig.planned.label }}</span><b class="fig neg">{{ plan.planned|money(False, 0) }}</b></span></div>
 </section>{% endif %}
 <p class="phone-plan-month">{{ plan.month|month(locale) }} · {{ 'Type a limit beside a category: an amount, or a % of income.'|tr(locale) }}</p>
-<nav class="phone-chips phone-track" aria-label="{{ 'Budget'|tr(locale) }}"><a class="phone-chip" href="/budget?month={{ plan.month }}">{{ 'Categories'|tr(locale) }}</a><a class="phone-chip" href="/budget?month={{ plan.month }}&amp;view=spending">{{ 'Spending'|tr(locale) }}</a><a class="phone-chip is-chosen" aria-current="page" href="/budget/plan?month={{ plan.month }}">{{ 'Edit plan'|tr(locale) }}</a></nav>
 {% if plan.first %}<section class="phone-section" aria-labelledby="first-heading">
   <header class="phone-section-head"><h2 id="first-heading">{{ "Set your first spending limits"|tr(locale) }} {% from "phone/partials/tip.html" import tip with context %}{{ tip("Lightning proposes a limit for each category from what you spent; change any before saving."|tr(locale)) }}</h2></header>
   <form method="post" action="/budget/setup?month={{ plan.month }}" class="phone-form"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">

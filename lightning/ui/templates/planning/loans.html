@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Loans · Cash planning{% endblock %}
+{% block title %}Loans · Plan{% endblock %}
 {% block heading %}{% from "partials/macros.html" import page_title %}{{ page_title('Loans'|tr(locale), answer) }}{% endblock %}
 {% block top_actions %}<a class="btn primary" data-popup-open href="/plan/items/new?kind=LOAN">{{ "Add loan"|tr(locale) }}</a>{% endblock %}
 {% block content %}

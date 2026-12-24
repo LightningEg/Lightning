@@ -257,7 +257,7 @@ def test_after_setup_home_asks_for_bills_and_a_first_payment(phone):
     home = _set_up(client)
     assert "Your regular bills" in home.text and "Your first payment" in home.text
     assert "Your salary account" not in home.text and "Your payday" not in home.text  # setup did both
-    assert "0/2" in home.text and "I have no regular bills" in home.text
+    assert re.search(r"0\s*of 2 steps done", said(home)) and "I have no regular bills" in home.text
 
 
 def test_no_regular_bills_passes_the_bills_step(phone):
@@ -265,7 +265,7 @@ def test_no_regular_bills_passes_the_bills_step(phone):
     home = _set_up(client)
     home = post(client, "/start/no-bills", home)
     assert ask(client, app, lambda c: c.settings.get("first_day_bills")) == "none"
-    assert "1/2" in home.text and "I have no regular bills" not in home.text
+    assert re.search(r"1\s*of 2 steps done", said(home)) and "I have no regular bills" not in home.text
 
 
 def test_a_skipped_payday_stays_on_the_first_day(phone):
@@ -276,7 +276,7 @@ def test_a_skipped_payday_stays_on_the_first_day(phone):
     page = post(client, "/start/cash", page, opening_balance="800")
     post(client, "/start/finish", page)
     page = client.get("/")
-    assert "Your payday" in page.text and "Your regular bills" in page.text and "0/3" in page.text
+    assert "Your payday" in page.text and "Your regular bills" in page.text and re.search(r"0\s*of 3 steps done", said(page))
     assert "Your salary account" not in page.text   # the cash wallet is an account
 
 

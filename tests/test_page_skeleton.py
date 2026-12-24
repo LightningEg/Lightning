@@ -1,6 +1,6 @@
 """One page skeleton on the PC (IV-12Y2) and the answer on one screen (IV-12Z1), kept by a test.
 
-Every tab in `sections.SECTIONS` is opened on the sample household at 1366 x 768 and measured:
+Every tab in `sections.PC_SECTIONS` but the five main pages is opened on the sample household at 1366 x 768 and measured:
 
 - one H1, equal to the tab's own name (owner, 2026-11-10: the sidebar already names the section); a section's first
   tab is the section's front page and may carry the section's name (Overview, Cash planning, Investments);
@@ -26,6 +26,7 @@ from tests.browser_support import chromium_executable, require_chromium, fill_ne
 pytest.importorskip("playwright.sync_api")
 CHROMIUM = chromium_executable()
 
+MAIN = ("/", "/birdview/expenses", "/plan", "/money", "/investments")   # V2: an answer on its sky, tests/test_pc_v2.py
 MAX_WORDS = 16
 MAX_SCREENS = 2.5
 REGISTERS = {"transactions", "categories"}  # long lists by nature (IV-12Z1)
@@ -69,9 +70,9 @@ MEASURE = """() => {
 
 def _tabs():
     """(key, accepted titles, href) for every tab."""
-    from lightning.ui.sections import SECTIONS
+    from lightning.ui.sections import PC_SECTIONS as SECTIONS
     return [(tab.key, (tab.label, section.label) if i == 0 else (tab.label,), tab.href)
-            for section in SECTIONS for i, tab in enumerate(section.tabs)]
+            for section in SECTIONS for i, tab in enumerate(section.tabs) if tab.href not in MAIN]
 
 
 @pytest.fixture(scope="module")
@@ -102,18 +103,18 @@ def measured(tmp_path_factory):
               const token = document.querySelector('meta[name=lightning-session]').content;
               await fetch('/demo', {method: 'POST', body: new URLSearchParams({__session: token})});
             }""")
-            from lightning.ui.sections import locate
+            from lightning.ui.sections import PC_SECTIONS, locate
             for key, titles, url in _tabs():
                 response = page.goto(host.origin + url)
                 assert response is not None and response.status < 400, f"{url}: HTTP {response and response.status}"
-                landed = locate(page.evaluate("location.pathname"))[1]
+                landed = locate(page.evaluate("location.pathname"), PC_SECTIONS)[1]
                 if landed is None or landed.key != key:
                     continue  # a tab switched off in the sample (Zakat until it is turned on)
                 page.mouse.move(1, 1)
                 page.evaluate("async () => { await document.fonts.ready; }")
                 out[key] = {"titles": titles, **page.evaluate(MEASURE)}
                 out[key]["both_ways"] = page.locator(".kpi-card:has(.fig-open) .kc-open").count()
-            page.goto(host.origin + "/plan")  # NF-12AB3: the figure opens its working in place; Escape closes it
+            page.goto(host.origin + "/plan/forecast")  # NF-12AB3: the figure opens its working in place; Escape closes it
             figure = page.locator(".lead-card .fig-open").first
             panel = page.locator("#" + figure.get_attribute("aria-controls"))
             opened = [panel.is_visible()]
@@ -126,7 +127,7 @@ def measured(tmp_path_factory):
             opened.append(panel.is_visible())
             out["_working"] = opened
             leads = {}  # NF-12AB3: the rest of the Leads open their working the same way
-            for url, panel_id in (("/", "working-net-worth"), ("/", "working-net-flow"), ("/investments", "working-value"),
+            for url, panel_id in (("/overview", "working-net-worth"), ("/overview", "working-net-flow"), ("/investments/holdings", "working-value"),
                                   ("/plan/reserves", "working-emergency")):
                 page.goto(host.origin + url)
                 button = page.locator(f'.fig-open[aria-controls="{panel_id}"]')

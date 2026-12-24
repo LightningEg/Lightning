@@ -64,15 +64,12 @@ def test_every_page_shows_the_same_due_before_payday(plan):
     assert "Before payday 3 payments" in bills  # bill, loan and gam'eya; a group of only bills still says bills
     assert f'href="/gameya/{circle.id}?return_to=' in phone.get("/money/bills").text
 
-    home = phone.get("/home").text
-    sheet = _fig(home.split('phone-quick-bill', 1)[1].split("All bills", 1)[0])
-    assert f"{label('payments_before_next_income')} {want}" in sheet and "Family gam'eya" in sheet
-
-    plan_page = _fig(phone.get("/plan").text)
-    assert f"{want}" in plan_page and "3 payments" in plan_page and "bills ·" not in plan_page
+    from test_phone_cash_planning import _phone
+    plan_page = _fig(_phone(c).get("/plan").text)   # V2: Plan leads with it; its list is the next month's payments
+    assert f"{label('payments_before_next_income')} {want}" in plan_page and "3 payments. They are covered." in plan_page
+    assert "Family gam'eya" in plan_page
 
     assert f"{label('payments_before_next_income')} {want}" in _fig(pc.get("/payday").text)
-    from test_phone_cash_planning import _phone
     where = _fig(_phone(c).get("/payday").text.split('id="payday-bills"', 1)[1].split("</details>", 1)[0])  # NF-12AW: the Bills row
     assert f"Bills {want}" in where and "Internet" in where and "Gam'eya" in where
 
@@ -98,11 +95,13 @@ def test_a_late_bill_is_in_the_sum_as_it_is_in_the_list(plan):
     mount_phone(app)
     phone = TestClient(app)
     page = _phone(c).get("/plan").text
-    listed = page.split('id="plan-next"', 1)[1].split("</section>", 1)[0]
-    assert "5 payments · 16,450" in _fig(listed)
-    rows = re.findall(r'class="phone-row phone-plan-row.*?</a>', listed, re.S)
-    amounts = [Decimal(re.search(r'class="fig">[^\d]*([\d,]+)', row).group(1).replace(",", "")) for row in rows]
+    assert "16,450" in _fig(page) and "5 payments." in _fig(page) and "12,000 late." in _fig(page)   # due today is not late
+    from lightning.ui.phone.screens import ahead
+    coming = ahead.build(c, DAY)   # V2: the list looks a month ahead; what it holds before payday is the sum
+    amounts = [row.amount for row in coming.rows if row.date < f.next_income_date]
     assert sum(amounts) == f.due_before_payday, amounts
+    bills = _fig(phone.get("/money/bills").text)   # every payment behind "N more" is on the page it opens
+    assert all(row.name in bills for row in coming.rows)
     for text in (phone.get("/money/bills").text, pc.get("/plan").text, pc.get("/payday").text):
         assert "16,450" in _fig(text)
     before = _fig(pc.get("/payday").text.split('id="before-payday-h"', 1)[1].split("</section>", 1)[0])
@@ -117,10 +116,9 @@ def test_late_is_what_the_late_list_adds_up_to_and_each_bill_shows_what_is_still
                              category_id=str(c.categories.find_by_text("System categories › Loan payments").id))
     c.planning.create(kind="BILL", name="Electricity", amount="300", frequency="MONTHLY", start_date=DAY.isoformat())
     c.planning.record_payment(phone_loan, "2026-10-01", "2026-10-02", "2000", setup[0]["cib"].id)
-    app = create_app(c)
-    mount_phone(app)
-    phone = TestClient(app)
-    for path in ("/money/bills", "/home"):
+    from test_phone_cash_planning import _phone
+    phone = _phone(c)
+    for path in ("/money/bills", "/plan"):
         text = _fig(phone.get(path).text)
         assert "10,000 late." in text and "10,300 late." not in text, path
     late = phone.get("/money/bills").text.split('id="late-heading"', 1)[1].split("</section>", 1)[0]

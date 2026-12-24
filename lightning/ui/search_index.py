@@ -31,11 +31,14 @@ from .web import _money
 
 # Where each page is, and other words someone might type for it.
 PAGES = (
-    ("Overview", "/", "home start where do i stand net worth needs you"),
-    ("Budget", "/budget", "plan spending limits left in plan"),
+    ("Home", "/", "start today overview to do needs you everyday money"),
+    ("All categories", "/budget", "budget plan spending limits left in plan"),
     ("Investments", "/investments", "portfolio holdings stocks shares funds gold returns"),
-    ("Expense analysis", "/birdview/expenses", "spending where did my money go"),
-    ("Cash planning", "/plan", "safe to spend forecast free cash payday"),
+    ("Spending", "/birdview/expenses", "expense analysis where did my money go"),
+    ("Plan", "/plan", "cash planning safe to spend coming up payday"),
+    ("Money", "/money", "net worth what i own owe accounts banks"),
+    ("Month report", "/overview", "overview net worth savings rate money in out position month year"),
+    ("Forecast", "/plan/forecast", "cash planning lowest point free cash month ahead"),
     ("Recurring", "/plan/recurring", "bills subscriptions income fixed costs"),
     ("Loans", "/plan/loans", "debt installments owe"),
     ("Reserves", "/plan/reserves", "emergency fund goals savings"),
@@ -129,8 +132,10 @@ def matches(c, query: str, privacy: bool = False, per_group: int = 6, payments: 
         add(1.0, txn.ref, f"/transactions/{txn.id}", "Transaction", f"{txn.date} · {txn.counterparty or txn.description}")
     except LightningError:
         pass
+    # A page's near spelling counts only when no page has the word itself: "loan" is Loans, never Plan.
+    near = fuzzy and not any(_score(needle, f"{label} {words}", False) for label, _, words in pages)
     for label, href, words in pages:
-        add(max(_score(needle, label, fuzzy), _score(needle, words, False) * 0.85), label, href, "Page")  # not money: search scores
+        add(max(_score(needle, label, near), _score(needle, words, False) * 0.85), label, href, "Page")  # not money: search scores
     for label, href, words in ACTIONS:
         add(max(_score(needle, label, fuzzy), _score(needle, words, False) * 0.85), label, href, "Action")  # not money: search scores
     add(max(_score(needle, privacy_action["label"], fuzzy), _score(needle, "privacy hide show amounts blur", False) * 0.85),  # not money: search scores

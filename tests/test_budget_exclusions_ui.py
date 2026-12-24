@@ -80,7 +80,8 @@ def test_month_only_limit_is_labelled_without_changing_next_month(c, setup, phon
     for url in urls:
         page = client.get(url)
         assert page.status_code == 200
-        assert tr("Limit for this month only", locale) in Screen(page).text
+        short = phone and url == urls[0]   # V2: beside the limit itself
+        assert tr("This month only" if short else "Limit for this month only", locale) in Screen(page).text
     next_month = c.budgets.month_view("2026-12", schedule=c.schedules.view())
     line = next(line for section in next_month.sections for line in section.lines if line.category_id == food.id)
     assert line.budget == 6000 and not line.one_off

@@ -108,4 +108,4 @@ async def not_now(request: Request):
         from lightning.workflows.review import ReviewInbox
         with settled_save(request, c):
             ReviewInbox(c).decide(review_identity(salary), "reviewed", today())
-    return redirect(_back(form), "Payday plan skipped this month. Plan it any time from Cash planning.")
+    return redirect(_back(form), "Payday plan skipped this month. Plan it any time from Plan.")

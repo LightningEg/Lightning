@@ -95,6 +95,8 @@ def main(argv: list[str] | None = None) -> None:
     for report in open_profile_tasks(container, wait=True):  # prices, missing closes, month-end checkpoints
         print(report if isinstance(report, str) else report.summary())
     app = create_app(container)
+    from lightning.ui.pc import mount_pc
+    mount_pc(app)
     print(f"Lightning is running at {url}  (data: {container.db.path})  — press Ctrl+C to stop.")
     if not args.no_browser:
         threading.Timer(1.2, lambda: webbrowser.open(url)).start()

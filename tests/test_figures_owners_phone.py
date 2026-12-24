@@ -2,7 +2,7 @@
 from decimal import Decimal as D
 
 from lightning.budgeting.domain import (left_in_plan, left_per_day, over_plan_by, over_plan_total, share_of_plan,
-                                        spent_outside, used_of_plan)
+                                        used_of_plan)
 from lightning.planning.domain import CashForecast, EverydayBudget, ForecastMonth, a_month, a_year, plan_parts
 from lightning.planning.service import PlanningService
 from lightning.reporting.fx_positions import FxPositions
@@ -37,7 +37,6 @@ def test_plan_parts_and_plan_figures():
     assert over_plan_by(D(130), D(100)) == D(30) and share_of_plan(D(25), D(100)) == D(25)
     assert left_per_day(D(90), 3) == D(30)
     assert over_plan_total([D(5), D(7)]) == D(12)
-    assert spent_outside(D(100), [D(40), D(-5), D(30)]) == D(30)
     assert a_year(D(10)) == D(120) and a_month(D(120)) == D(10)
 
 

@@ -3,7 +3,7 @@
 {% extends "base.html" %}{% from "partials/forecast_inputs_rows.html" import input_rows with context %}
 {% from "partials/rows.html" import section_head, empty_page with context %}
 {% block title %}{{ 'Forecast gaps'|tr(locale) }}{% endblock %}
-{% block phone_back %}<a class="phone-back" href="/plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Cash planning'|tr(locale) }}</span></a>{% endblock %}
+{% block phone_back %}<a class="phone-back" href="/plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Plan'|tr(locale) }}</span></a>{% endblock %}
 {% block heading %}<h1 id="app-popup-title">{{ 'Forecast gaps'|tr(locale) }}</h1>{% endblock %}
 {% block content %}
 {% if to_fix %}<section class="phone-section" aria-labelledby="to-fix">{{ section_head('to-fix', 'Fix these first'|tr(locale), ('What has no rate or price is left out until then' if left_out else 'The forecast uses old figures until then')|tr(locale), 'question') }}

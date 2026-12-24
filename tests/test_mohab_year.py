@@ -497,7 +497,7 @@ def _live_the_year(o: Mohab) -> None:
     o.ask("paid_from_overview", "Did paying from the Overview move my money?")
     o.note_todo("paid_todo")
     o.ask("upcoming", "Rent and the car are paid. What is still to pay in October, and on which days?",
-          "Cash planning", "Upcoming")
+          "Cash planning", "Coming up")
     o.notes["what_you_own_before_paying"] = before
 
     o.on("2026-10-31")
@@ -996,7 +996,7 @@ def test_safe_to_spend_until_payday(mohab):
 def test_free_cash_shows_what_was_taken_off(mohab):
     answer = mohab.answers["free_cash"]
     assert answer.shows("Cash you own 72,663 Kept apart −400 THNDR EGP 400 Reserves −20,000 Emergency fund 20,000")
-    assert answer.figure("Free cash Cash planning") == D("52263")  # the rows above say what was taken off
+    assert answer.figure("Free cash Forecast") == D("52263")  # the rows above say what was taken off
 
 
 def test_september_spending_by_category(mohab):

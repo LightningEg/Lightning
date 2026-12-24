@@ -46,6 +46,7 @@ SEEN_COOKIE = "lightning_overview_seen"  # when this browser last opened the Ove
 _SEEN = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00")
 
 
+@router.get("/overview")   # V2: the period report beside the new Home (lightning/ui/pc.py)
 @router.get("/")
 async def dashboard(request: Request):
     c = container(request)
@@ -281,7 +282,7 @@ def _setup_steps(c, accounts) -> list[dict] | None:
         {"label": "Add where you keep your money", "detail": "Your bank, cash, certificates, THNDR and gold",
          "done": bool(accounts), "href": "/accounts/new", "action": "Add an account"},
         history,
-        {"label": "Add your salary and bills", "detail": "So Cash planning knows what comes in and what is due",
+        {"label": "Add your salary and bills", "detail": "So Plan knows what comes in and what is due",
          "done": bool(c.planning.items((PlanKind.INCOME,))),
          "href": "/plan/recurring" if c.planning.items((PlanKind.INCOME,)) else "/setup/salary",
          "action": "Add salary and bills"},
@@ -488,7 +489,7 @@ async def explain_overview_figure(request: Request, kind: str):
         total = position.free_cash
         foot = (f"Position as of {day}." if total is not None else
                 "Free cash is unavailable: reserve history cannot be rebuilt for this date.")
-        action = ("Open Cash planning", "/plan")
+        action = ("Open Forecast", "/plan/forecast")
         notes = c.freshness.for_free_cash(day)
     elif kind == "flow":
         title = label("net_flow")

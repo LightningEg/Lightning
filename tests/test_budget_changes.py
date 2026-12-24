@@ -38,8 +38,9 @@ def test_an_unchanged_month_says_the_plan_continues(c, setup, phone, locale):
     accounts, _ = setup
     _planned(c, accounts, "1000")
     page = client_for(c, phone, locale).get("/budget?month=2026-12").text
-    assert 'id="changes"' in page
-    assert ("Your plan continues" in page) == (locale == "en")
+    # V2 (2026-12-23): the phone shows What changed only when something did; the PC says the plan continues
+    assert ('id="changes"' in page) == (not phone)
+    assert ("Your plan continues" in page) == (locale == "en" and not phone)
     assert "budget-change\"" not in page
 
 

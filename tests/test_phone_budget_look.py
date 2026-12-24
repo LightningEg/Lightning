@@ -35,19 +35,17 @@ def mohab(tmp_path, monkeypatch):
 
 
 def test_budget_s_exits_come_back_to_budget(mohab):
-    """P1: Fixed bills, This month in detail and Change amounts say ‹ Budget, keep Budget chosen, no PC tabs."""
+    """P1, V2: Fixed bills and Change amounts say ‹ All categories, keep Spending chosen, no PC tabs."""
     phone = _phone(mohab)
     page = phone.get("/budget").text
     back = "return_to=/budget%3Fmonth%3D2026-10"
     assert f'href="/plan/recurring?{back}"' in page
-    assert f"/birdview/expenses?period=month&amp;month=2026-10&amp;{back}" in page
     assert 'href="/payday?return_to=/budget"' in page
     plain = phone.get("/payday").text
-    for url in ("/payday?return_to=%2Fbudget", f"/plan/recurring?{back}",
-                f"/birdview/expenses?period=month&month=2026-10&{back}"):
+    for url in ("/payday?return_to=%2Fbudget", f"/plan/recurring?{back}"):
         html = phone.get(url).text
-        assert re.search(r'class="phone-back" href="/budget[^"]*"><svg[^>]*>.*?</svg><span>Budget</span>', html), url
-        assert re.search(r'class="phone-tab is-chosen" href="/budget"', html), url
+        assert re.search(r'class="phone-back" href="/budget[^"]*"><svg[^>]*>.*?</svg><span>All categories</span>', html), url
+        assert re.search(r'class="phone-tab is-chosen" href="/birdview/expenses"', html), url
     # IV-11AJ1 (C03.3): the payday step is a flow, not a tab page, so it shows no tab row from anywhere
     assert "section-tabs" not in plain and "section-tabs" not in phone.get("/payday?return_to=%2Fbudget").text
 
@@ -67,7 +65,7 @@ def test_spending_is_one_colour_and_a_warning_warns(mohab):
     """P3 (A03): a sheet's pace line warns when ahead of pace or over, and stays plain on pace."""
     phone = _phone(mohab)
     page = phone.get("/budget").text
-    sheets = sorted(set(re.findall(r'href="(/budget/category/\d+/sheet\?month=2026-10)"', page)))
+    sheets = sorted(set(re.findall(r'href="(/budget/category/\d+/sheet\?month=2026-10)[^"]*"', page)))
     checked = 0
     for url in sheets:
         html = phone.get(url).text
@@ -86,11 +84,10 @@ def test_budget_s_explanations_sit_behind_help(mohab):
     fold away, and Fixed bills shows its total once."""
     phone = _phone(mohab)
     page = phone.get("/budget").text
-    answers = page[page.index('class="budget-answers'):page.index("budget-afford")]
-    assert "stays in your accounts" not in answers
-    foot = page[page.index('class="phone-row budget-unspent"'):]   # the rule as a row at the foot (owner, 2026-12-23)
-    assert re.search(r"Unused money<small>(Stays in your accounts|Moves to next month|\d+ categories move it)", foot[:900])
-    assert 'href="/settings?section=budget"' in foot[:100]
+    plan = page[page.index('id="plan-heading"'):].split("</section>", 1)[0]   # the rule as a row at the foot (owner, 2026-12-23)
+    unused = plan[plan.index("Unused money"):]
+    assert re.search(r"(Stays in your accounts|Moves to next month|\d+ categories move it)", unused[:300])
+    assert 'href="/settings?section=budget"' in plan and "stays in your accounts; next month" not in page
     assert "Confirming turns on cash funding.</p>" not in page and "Confirming turns on cash funding. " in page
     assert not re.search(r"From Plan · [\d,]+ of ", page)
     payday = phone.get("/payday?return_to=%2Fbudget").text

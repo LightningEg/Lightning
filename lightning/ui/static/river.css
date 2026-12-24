@@ -1,0 +1,402 @@
+/* V2 "the river" (owner's mockup, 2026-12-23): a page is one answer on a sky, then sheets of colour that lie over each
+   other. Colour carries the order: a sheet's title is its colour's deepest tone, its figure the next, its rows are ink.
+   Three kinds of money: rv-g green is yours, rv-b azure is held or still ahead, rv-p rose is out or owed; rv-n is a
+   record. Three strengths: rv-1 (first), rv-2, rv-3 (a record). Logical properties only, so there is no .rtl copy. */
+
+/* 1. Tokens: the page's own colours, then each theme's. */
+:root { --rv-card:#fff; --rv-ink:#0D2233; --rv-ink2:#304A5C; --rv-muted:#4E6475; --rv-line:#0d223317; --rv-track:#DCEDE7; --rv-well:#E4F3EC;
+  --rv-nile:#0A2442; --rv-on:#fff; --rv-bad:#B01A50; --rv-good:#07724C; --rv-ref:#B4C6D0; --rv-floor:#E6F4F1; --rv-river:#BFDDF6;
+  --rv-glass:#ffffffc7; --rv-over:#C93D72; --rv-name:#A9F5D4; --rv-tab:#CBEEDD; --rv-tab-on:#075E41; --rv-rec-a:#C2EBD6; --rv-rec-b:#C9E1FA; --rv-rec-c:#E2F4EE;
+  --rv-kept:#14A874; --rv-t1a:#C93D72; --rv-t1b:#B02E61; --rv-t2:#E68CA8; --rv-t3:#F0B3C6; --rv-t4:#F8D3DF; --rv-tile-ink:#34101F; }
+:is(.rv-g, .rv-inner .phone-section.is-green) { --t:#065A3D; --e:#14A874; --e1:#4CC593; --e2:#A3DFC6; --e3:#E0F5EA; --d:#097852; --tr:#CFEBDD; }
+:is(.rv-p, .rv-inner .phone-section.is-rose) { --t:#7E1742; --e:#D9668C; --e1:#E68CA8; --e2:#F3BFCF; --e3:#FCE9EF; --d:#A62B5B; --tr:#F8DCE5; }
+:is(.rv-b, .rv-inner :is(.phone-section, .phone-profile-card)) { --t:#083F82; --e:#0B6DD6; --e1:#4B97E6; --e2:#A9CFF5; --e3:#E3F0FC; --d:#0A57AB; --tr:#D3E6F9; }
+:is(.rv-n, .rv-inner :is(.phone-daycard, .phone-section.is-record, .phone-section ~ .phone-section:not(.is-green, .is-rose, .is-blue), .phone-section:not(:has(> .phone-section-head, > h2)))) { --t:#0A3F55; --e:#14A874; --e1:#4CC593; --e2:#B9E2DA; --e3:#E3F4EF; --d:#0D2233; --tr:#D5EBE8; }
+/* The sky says where you are. t0 is the app bar, t1 the last tone white words may sit on, then the fall to the horizon. */
+[class*="rv-sky-"] { --s1:#D3F0E2; --s2:#DFF1EE; --s3:#DCEBFB; --t0:var(--s1); --w1:#A9D6EE; --w2:#E4F4FA; --land:#3F7480; --mid:#86B4B6; --far:#A9CFCB; --far2:#C4E2DA;
+  --orb:#FFF3CC; --halo:#FFF3CC; --sa:#EFDDB2; --sa2:#D9BF87; --sa3:#A98A50; --f1:#14A874; --f2:#5CCB9C; --f3:#A6E2C6; --gl:#fff; }
+.rv-sky-home { --s1:#B9E4D8; --s2:#DCF3E8; --s3:#FFFAE4; --t0:#0A54A4; --t1:#176FBC; --h1:#58ABDD; --h2:#A8DCE6; --h3:#D3F2E2; --h4:#FFF3CD; --h5:#FFE6AE; }
+.rv-sky-spend { --s1:#F4CBD8; --s2:#FBE3E7; --s3:#FFF6E6; --t0:#8C2A58; --t1:#B2456F; --h1:#DD8096; --h2:#F5B9B4; --h3:#FFD9BE; --h4:#FFE9BC; --h5:#FFE2A6; --mid:#C98AA0; --far:#E3B4C2; --far2:#F0CFD8; --land:#7E4C68; }
+.rv-sky-plan { --s1:#BEDCF7; --s2:#DDEEFB; --s3:#FFFAE6; --t0:#0A5F74; --t1:#167688; --h1:#5DB7BE; --h2:#A6DEDB; --h3:#D6F2E6; --h4:#FFF4D0; --h5:#FFE8B4; }
+.rv-sky-money { --s1:#BFE9D2; --s2:#DFF5E8; --s3:#F7FBE6; --t0:#0A6246; --t1:#147A56; --h1:#5DBB8C; --h2:#A4DFB6; --h3:#D9F3CF; --h4:#FFF6CC; --h5:#FFEBB4; }
+.rv-sky-inv { --s1:#BBDDF2; --s2:#E0F0F3; --s3:#FFF0CF; --t0:#0C4F93; --t1:#1F70AE; --h1:#6FB4D8; --h2:#B9DEE3; --h3:#F3EBCB; --h4:#FFE0A2; --h5:#FFD68C; --land:#4C7A72; }
+
+/* Night: Nile, and Christmas night on the same dark ground. */
+:root:is([data-theme="nile"], [data-theme="christmas-night"]) { --rv-card:#0C2036; --rv-ink:#EEF7F6; --rv-ink2:#C3D7E0; --rv-muted:#9FB8C5; --rv-line:#ffffff1c; --rv-track:#ffffff1f; --rv-well:#ffffff17;
+  --rv-nile:#8FF0C8; --rv-on:#06231A; --rv-bad:#FFA0BE; --rv-good:#7BE3B8; --rv-ref:#4C6577; --rv-floor:#07172A; --rv-river:#1B4A74; --rv-glass:#ffffff1f; --rv-tab:#0F5B4A; --rv-tab-on:#8FF0C8;
+  --rv-rec-a:#14554C; --rv-rec-b:#1A4C7C; --rv-rec-c:#123949; }
+:root:is([data-theme="nile"], [data-theme="christmas-night"]) :is(.rv-g, .rv-inner .phone-section.is-green) { --e2:#0F5B4A; --e3:#0E3D3D; --d:#7BE3B8; --t:var(--d); --tr:#164A48; }
+:root:is([data-theme="nile"], [data-theme="christmas-night"]) :is(.rv-p, .rv-inner .phone-section.is-rose) { --e2:#6E2C4D; --e3:#392542; --d:#FFB0C9; --t:var(--d); --tr:#4C2C48; }
+:root:is([data-theme="nile"], [data-theme="christmas-night"]) :is(.rv-b, .rv-inner :is(.phone-section, .phone-profile-card)) { --e:#3A93EB; --e2:#1B518F; --e3:#143659; --d:#A3CEFF; --t:var(--d); --tr:#1C4169; }
+:root:is([data-theme="nile"], [data-theme="christmas-night"]) :is(.rv-n, .rv-inner :is(.phone-daycard, .phone-section.is-record, .phone-section ~ .phone-section:not(.is-green, .is-rose, .is-blue), .phone-section:not(:has(> .phone-section-head, > h2)))) { --e2:#1F5560; --e3:#123949; --d:#EEF7F6; --t:#C9F2E6; --tr:#1C4655; }
+:root:is([data-theme="nile"], [data-theme="christmas-night"]) [class*="rv-sky-"] { --s1:#051329; --s2:#0B2C50; --s3:#1A5876; --t0:#051329; --t1:#08203D; --h1:#0A294A; --h2:#0D3355; --h3:#114062; --h4:#164C6D; --h5:#1A5876;
+  --w1:#0D3557; --w2:#0A2744; --land:#04101F; --mid:#0C3350; --far:#124463; --far2:#103D5C; --orb:#FFF3D6; --halo:#8FC6E8; --sa:#8E7B57; --sa2:#5C4F3C; --sa3:#2C2A2A; --f1:#0B6B4E; --f2:#0E5A50; --f3:#114E55; --gl:#BFE6F5; }
+
+/* Dendera: temple pigments on papyrus. */
+:root:is([data-theme="dendera"], [data-theme="dendera-night"]) { --rv-card:#FAF3E2; --rv-ink:#1E1A14; --rv-ink2:#54483A; --rv-muted:#6B5D49; --rv-line:#1E1A1421; --rv-track:#E8DAB9; --rv-well:#ECDFC3; --rv-nile:#1F3F8C; --rv-on:#FFFBF1;
+  --rv-bad:#9C2F4E; --rv-good:#1F6B45; --rv-ref:#D9C9A3; --rv-floor:#F1E6CC; --rv-river:#BFD0DE; --rv-glass:#FFFBF1d1; --rv-over:#B23A5B; --rv-name:#F6D98C; --rv-tab:#D9DFF0; --rv-tab-on:#1F3F8C; --rv-rec-a:#E8D7A2; --rv-rec-b:#DAD9BE; --rv-rec-c:#F0E6C6;
+  --rv-t1a:#B23A5B; --rv-t1b:#8F2A46; --rv-t2:#D98E8E; --rv-t3:#E8B5A6; --rv-t4:#F0CFBB; --rv-tile-ink:#2B1210; }
+:root:is([data-theme="dendera"], [data-theme="dendera-night"]) :is(.rv-g, .rv-inner .phone-section.is-green) { --t:#1F5236; --e:#2E7A4F; --e1:#6FA67F; --e2:#BFD3AC; --e3:#EAEED3; --d:#28663F; --tr:#D9E0BF; }
+:root:is([data-theme="dendera"], [data-theme="dendera-night"]) :is(.rv-p, .rv-inner .phone-section.is-rose) { --t:#7A2238; --e:#B23A5B; --e1:#CC7A86; --e2:#E8BFB2; --e3:#F8E6D6; --d:#9A2F4D; --tr:#EFD6C6; }
+:root:is([data-theme="dendera"], [data-theme="dendera-night"]) :is(.rv-b, .rv-inner :is(.phone-section, .phone-profile-card)) { --t:#1A3470; --e:#1F3F8C; --e1:#6C86BE; --e2:#B9C7DB; --e3:#E8E9E1; --d:#1F3F8C; --tr:#D5DADC; }
+:root:is([data-theme="dendera"], [data-theme="dendera-night"]) :is(.rv-n, .rv-inner :is(.phone-daycard, .phone-section.is-record, .phone-section ~ .phone-section:not(.is-green, .is-rose, .is-blue), .phone-section:not(:has(> .phone-section-head, > h2)))) { --t:#5A430C; --e:#8A6410; --e1:#B9983F; --e2:#E6D5A3; --e3:#F5ECD2; --d:#1E1A14; --tr:#E8DAB9; }
+:root[data-theme="dendera"] [class*="rv-sky-"] { --s1:#EBDCB0; --s2:#F1E5C3; --s3:#F1E6CC; --t0:var(--s1); --w1:#8FB0B8; --w2:#DCE0CB; --land:#3E5147; --mid:#8E9C86; --far:#BDBE9C; --far2:#D6CFA9; --orb:#F2C75C; --halo:#F6DE9B; --f1:#2E7A4F; --f2:#6FA06B; --f3:#B3C48F; }
+:root[data-theme="dendera"] .rv-sky-home { --s1:#D9DDBB; --s2:#EBE4C4; --s3:#F6EBCB; --t0:#1F3F8C; --t1:#3E67A8; --h1:#7FA5B8; --h2:#C6D3BE; --h3:#EADFB6; --h4:#F2DB9C; --h5:#EBCB84; }
+:root[data-theme="dendera"] .rv-sky-spend { --s1:#EDC6B0; --s2:#F3DBC4; --s3:#F8EBD0; --t0:#8A2F2A; --t1:#A84A38; --h1:#CF8460; --h2:#E8B68A; --h3:#F1D2A2; --h4:#F3DFAE; --h5:#EFD293; }
+:root[data-theme="dendera"] .rv-sky-plan { --s1:#C2D8CB; --s2:#DFE3C9; --s3:#F6EBCB; --t0:#0F5A58; --t1:#1F7670; --h1:#64A69B; --h2:#ABCBB6; --h3:#DADFBC; --h4:#F1E1B0; --h5:#EDD394; }
+:root[data-theme="dendera"] .rv-sky-money { --s1:#C9D8AE; --s2:#E1E4C0; --s3:#F6EBCB; --t0:#245A39; --t1:#38764A; --h1:#7CA873; --h2:#B8CB98; --h3:#DEDFB0; --h4:#F1E1AC; --h5:#EDD394; }
+:root[data-theme="dendera"] .rv-sky-inv { --s1:#EBD6A0; --s2:#F2E3B9; --s3:#F8EDCF; --t0:#75500C; --t1:#8C6418; --h1:#C29A45; --h2:#DDBF78; --h3:#EDD79F; --h4:#F2DFAA; --h5:#EBCB84; }
+:root[data-theme="dendera-night"] { --rv-card:#1C1A15; --rv-ink:#F2E9D6; --rv-ink2:#D3C6A8; --rv-muted:#C2B396; --rv-line:#ffffff1f; --rv-track:#38332A; --rv-well:#2F2B22; --rv-nile:#8FA8F2; --rv-on:#12151F; --rv-bad:#F0A0A8; --rv-good:#8FD0A2; --rv-ref:#54503F; --rv-floor:#14130F; --rv-river:#33496F;
+  --rv-glass:#ffffff1f; --rv-tab:#2C3A64; --rv-tab-on:#C9D6FB; --rv-rec-a:#4E4222; --rv-rec-b:#2E3A52; --rv-rec-c:#332D1D; }
+:root[data-theme="dendera-night"] :is(.rv-g, .rv-inner .phone-section.is-green) { --t:#8FD0A2; --e:#4C9A69; --e1:#3E7A54; --e2:#2F5238; --e3:#23331F; --d:#8FD0A2; --tr:#2B3A26; }
+:root[data-theme="dendera-night"] :is(.rv-p, .rv-inner .phone-section.is-rose) { --t:#F2AEB4; --e:#C4607A; --e1:#9A4A5E; --e2:#5E3038; --e3:#38231F; --d:#F2AEB4; --tr:#45292A; }
+:root[data-theme="dendera-night"] :is(.rv-b, .rv-inner :is(.phone-section, .phone-profile-card)) { --t:#A9BCF6; --e:#6C86D8; --e1:#4C62A6; --e2:#2C3A64; --e3:#20263A; --d:#A9BCF6; --tr:#29304A; }
+:root[data-theme="dendera-night"] :is(.rv-n, .rv-inner :is(.phone-daycard, .phone-section.is-record, .phone-section ~ .phone-section:not(.is-green, .is-rose, .is-blue), .phone-section:not(:has(> .phone-section-head, > h2)))) { --t:#E2B755; --e:#B98F35; --e1:#80662B; --e2:#4A3F22; --e3:#2D281B; --d:#F2E9D6; --tr:#38332A; }
+:root[data-theme="dendera-night"] [class*="rv-sky-"] { --s1:#101A3A; --s2:#24305A; --s3:#5A4A2A; --t0:var(--s1); --t1:color-mix(in srgb, var(--s1) 55%, var(--s2)); --h1:var(--s2); --h2:color-mix(in srgb, var(--s2) 80%, var(--s3)); --h3:color-mix(in srgb, var(--s2) 55%, var(--s3)); --h4:color-mix(in srgb, var(--s2) 25%, var(--s3)); --h5:var(--s3);
+  --w1:#25335A; --w2:#1B1F33; --land:#0B0B0A; --mid:#2B2C3E; --far:#373650; --far2:#2F2F48; --orb:#F2D48A; --halo:#E2B755; --sa:#8A713F; --sa2:#5C4B2A; --sa3:#2F271A; --f1:#2E5A3C; --f2:#2A4A3A; --f3:#2B3C3A; --gl:#E2C98A; }
+:root[data-theme="dendera-night"] .rv-sky-spend { --s1:#33130F; --s2:#5A2A20; --s3:#6A4A28; } :root[data-theme="dendera-night"] .rv-sky-plan { --s1:#0A2624; --s2:#1C4440; --s3:#54492A; }
+:root[data-theme="dendera-night"] .rv-sky-money { --s1:#10251A; --s2:#21452F; --s3:#524A2A; } :root[data-theme="dendera-night"] .rv-sky-inv { --s1:#2A1C06; --s2:#5A4115; --s3:#7A5F2A; } :root[data-theme="dendera-night"] .rv-sky-rec { --s1:#1C1A15; --s2:#26231C; --s3:#2F2B22; }
+
+/* Christmas (owner, 2026-12-23: the one other theme that is drawn): a clear cold evening over the Nile, Nile navy to a
+   candlelit horizon, snow, a star where the sun was, lights along the shore and on the felucca. Never mint as its accent. */
+:root[data-theme="christmas"] { --rv-ink:#10291F; --rv-ink2:#384C44; --rv-muted:#4E5D57; --rv-line:#10291F1a; --rv-track:#EAE2D6; --rv-well:#F3EEE6; --rv-floor:#FBF7F1; --rv-ref:#CFC5B6; --rv-river:#C9D9EA; --rv-name:#F6D98C;
+  --rv-glass:#ffffffd6; --rv-tab:#DDE4EE; --rv-tab-on:#0A2442; --rv-rec-a:#F1E3C4; --rv-rec-b:#D5E1EF; --rv-rec-c:#F8F0E0; }
+:root[data-theme="christmas"] :is(.rv-n, .rv-inner :is(.phone-daycard, .phone-section.is-record, .phone-section ~ .phone-section:not(.is-green, .is-rose, .is-blue), .phone-section:not(:has(> .phone-section-head, > h2)))) { --t:#6B4A0C; --e:#C9973A; --e1:#D9B469; --e2:#EFDDB4; --e3:#FAF3E3; --d:#10291F; --tr:#EFE5D2; }
+:root[data-theme="christmas"] [class*="rv-sky-"] { --s1:#DCE6F0; --s2:#EFF0EE; --s3:#FBF3E2; --w1:#9DBBD6; --w2:#E6EEF4; --land:#23483B; --mid:#7E9CB3; --far:#A9BFD0; --far2:#C9D8E2; --orb:#FFFFFF; --halo:#FFE3A6; --f1:#EAF1F5; --f2:#D6E3EC; --f3:#C2D5E2; --sa:#F3EFE6; --sa2:#D8CDB6; --sa3:#A2957A; }
+:root[data-theme="christmas"] .rv-sky-home { --t0:#0A2442; --t1:#1D4470; --h1:#6391BA; --h2:#9CBDD6; --h3:#DCE8EC; --h4:#FBEFD3; --h5:#F7DFAE; }
+:root[data-theme="christmas"] .rv-sky-spend { --t0:#5E1522; --t1:#8C2A36; --h1:#BE6A66; --h2:#E2A896; --h3:#F3D2B8; --h4:#FBE7C6; --h5:#F7DBA8; --mid:#A9707A; --far:#D0A3A4; --far2:#E6C8C2; }
+:root[data-theme="christmas"] .rv-sky-plan { --t0:#0B3044; --t1:#1F566E; --h1:#5C96AB; --h2:#A3C8D2; --h3:#DDEBE8; --h4:#FBEFD3; --h5:#F7DFAE; }
+:root[data-theme="christmas"] .rv-sky-money { --t0:#123527; --t1:#2A5E48; --h1:#6D9C86; --h2:#AECDBB; --h3:#E0ECDC; --h4:#FBEFD3; --h5:#F7DFAE; }
+:root[data-theme="christmas"] .rv-sky-inv { --t0:#0A2442; --t1:#234D7C; --h1:#6A95BB; --h2:#B4CCDB; --h3:#EFE6CE; --h4:#FBDFA4; --h5:#F5CE86; }
+:root[data-theme="christmas-night"] { --rv-nile:#E9C46A; --rv-on:#1B1405; --rv-name:#F3D78F; --rv-tab:#4A3E1E; --rv-tab-on:#F3D78F; --rv-rec-a:#4A3F22; --rv-rec-b:#1C3F68; --rv-rec-c:#2A2F33; }
+:root[data-theme="christmas-night"] :is(.rv-n, .rv-inner :is(.phone-daycard, .phone-section.is-record, .phone-section ~ .phone-section:not(.is-green, .is-rose, .is-blue), .phone-section:not(:has(> .phone-section-head, > h2)))) { --t:#F3D78F; --e:#C9973A; --e1:#9A7630; --e2:#4A3F22; --e3:#26302F; --d:#EEF7F6; --tr:#3A3A2C; }
+:root[data-theme="christmas-night"] [class*="rv-sky-"] { --halo:#E9C46A; --gl:#F3D78F; --s3:#2C4460; --h5:#2C4460; --h4:#234059; }
+
+/* Every other bought theme keeps its own palette: the same page on a plain sky, with no drawing. */
+:root:is([data-theme="papyrus"], [data-theme="cotton"], [data-theme="royal-obsidian-gold"]) { --rv-card:var(--surface); --rv-ink:var(--text); --rv-ink2:color-mix(in srgb, var(--text) 78%, var(--surface)); --rv-muted:var(--muted); --rv-line:color-mix(in srgb, var(--text) 13%, transparent); --rv-track:var(--theme-track); --rv-well:var(--theme-button);
+  --rv-nile:var(--action); --rv-on:var(--on-action); --rv-bad:var(--theme-expense); --rv-good:var(--theme-positive); --rv-ref:color-mix(in srgb, var(--text) 26%, var(--surface)); --rv-floor:var(--bg); --rv-river:color-mix(in srgb, var(--theme-held) 26%, var(--surface));
+  --rv-glass:color-mix(in srgb, var(--surface) 82%, transparent); --rv-over:var(--theme-expense); --rv-name:var(--rv-sky-on); --rv-tab:var(--theme-tab-chosen); --rv-tab-on:var(--theme-tab-chosen-label); --rv-sky-on:var(--rv-ink);
+  --rv-rec-a:color-mix(in srgb, var(--accent) 20%, var(--surface)); --rv-rec-b:color-mix(in srgb, var(--accent) 12%, var(--surface)); --rv-rec-c:color-mix(in srgb, var(--accent) 7%, var(--surface));
+  --rv-t1a:var(--theme-expense); --rv-t1b:color-mix(in srgb, var(--theme-expense) 84%, #000); --rv-t2:color-mix(in srgb, var(--theme-expense) 34%, var(--surface)); --rv-t3:color-mix(in srgb, var(--theme-expense) 24%, var(--surface)); --rv-t4:color-mix(in srgb, var(--theme-expense) 15%, var(--surface)); --rv-tile-ink:var(--text); }
+:root:is([data-theme="papyrus"], [data-theme="cotton"], [data-theme="royal-obsidian-gold"]) :is(.rv-g, .rv-p, .rv-b, .rv-n, .rv-inner :is(.phone-section, .phone-profile-card, .phone-daycard)) { --k:var(--theme-positive); --e:var(--k); --e1:color-mix(in srgb, var(--k) 62%, var(--surface)); --e2:color-mix(in srgb, var(--k) 27%, var(--surface)); --e3:color-mix(in srgb, var(--k) 10%, var(--surface));
+  --d:color-mix(in srgb, var(--k) 84%, var(--text)); --t:color-mix(in srgb, var(--k) 62%, var(--text)); --tr:color-mix(in srgb, var(--k) 15%, var(--surface)); }
+:root:is([data-theme="papyrus"], [data-theme="cotton"], [data-theme="royal-obsidian-gold"]) :is(.rv-p, .rv-inner .phone-section.is-rose) { --k:var(--theme-expense); }
+:root:is([data-theme="papyrus"], [data-theme="cotton"], [data-theme="royal-obsidian-gold"]) :is(.rv-b, .rv-inner :is(.phone-section, .phone-profile-card)) { --k:var(--theme-held); }
+:root:is([data-theme="papyrus"], [data-theme="cotton"], [data-theme="royal-obsidian-gold"]) :is(.rv-n, .rv-inner :is(.phone-daycard, .phone-section.is-record, .phone-section ~ .phone-section:not(.is-green, .is-rose, .is-blue), .phone-section:not(:has(> .phone-section-head, > h2)))) { --k:var(--accent); --d:var(--text); }
+:root:is([data-theme="papyrus"], [data-theme="cotton"], [data-theme="royal-obsidian-gold"]) [class*="rv-sky-"] { --k:var(--theme-positive); --t0:color-mix(in srgb, var(--k) 22%, var(--bg)); --t1:color-mix(in srgb, var(--k) 17%, var(--bg)); --h1:color-mix(in srgb, var(--k) 13%, var(--bg)); --h2:color-mix(in srgb, var(--k) 10%, var(--bg)); --h3:color-mix(in srgb, var(--k) 7%, var(--bg)); --h4:color-mix(in srgb, var(--k) 4%, var(--bg)); --h5:var(--bg); --s1:var(--t0); --s2:var(--h2); --s3:var(--bg); }
+:root:is([data-theme="papyrus"], [data-theme="cotton"], [data-theme="royal-obsidian-gold"]) .rv-sky-spend { --k:var(--theme-expense); }
+:root:is([data-theme="papyrus"], [data-theme="cotton"], [data-theme="royal-obsidian-gold"]) :is(.rv-sky-plan, .rv-sky-inv) { --k:var(--theme-held); }
+:root:is([data-theme="papyrus"], [data-theme="cotton"], [data-theme="royal-obsidian-gold"]) :is(.rv-sky-home, .rv-sky-rec) { --k:var(--accent); }
+:root:is([data-theme="papyrus"], [data-theme="cotton"], [data-theme="royal-obsidian-gold"]) .rv-inner .phone-section.is-green { --k:var(--theme-positive); }
+/* The dark plain-sky themes: their surface is almost the ground: a pill on the sky needs its own step up to be seen as a button. */
+:root:is([data-theme="papyrus"], [data-theme="royal-obsidian-gold"]) { --rv-glass:color-mix(in srgb, var(--text) 15%, var(--surface)); }
+:root:is([data-theme="papyrus"], [data-theme="royal-obsidian-gold"]) { --rv-t1a:color-mix(in srgb, var(--theme-expense) 56%, #1C0810); --rv-t1b:color-mix(in srgb, var(--theme-expense) 44%, #1C0810); }
+
+/* 2. The answer: a page's head. */
+.rv-head { position:relative; display:flow-root; color:var(--rv-ink); }
+.rv-deep { padding:4px 24px 6px; color:var(--rv-sky-on, #fff); background:linear-gradient(var(--t0), var(--t1)); }
+/* The words are one colour all the way down (owner, 2026-12-23: white by day too), so the sky stays deep behind them and
+   turns pale only in its last --rv-dawn, behind the buttons and the drawing. */
+.rv-fall { --rv-dawn:200px; position:relative; padding:0 24px; color:var(--rv-sky-on, #fff); background:linear-gradient(var(--t1), color-mix(in oklab, var(--t1) 90%, var(--h1)) calc(100% - var(--rv-dawn)), var(--h1) calc(100% - var(--rv-dawn)*.78), var(--h2) calc(100% - var(--rv-dawn)*.59), var(--h3) calc(100% - var(--rv-dawn)*.42), var(--h4) calc(100% - var(--rv-dawn)*.25), var(--h5)); }
+.rv-fall:not(:has(.rv-pills)) { --rv-dawn:126px; } .rv-head.is-plain .rv-fall { --rv-dawn:78px; }
+.rv-hello { margin:0; padding:2px 0 14px; }
+.rv-hello b { display:block; font:700 30px/1.15 var(--display); letter-spacing:-.03em; color:inherit; }
+.rv-hello b bdi { font-weight:800; color:var(--rv-name); }
+.rv-hello span { display:block; margin-top:5px; font-size:15px; font-weight:600; }
+.rv-top { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:32px; }
+.rv-top:has(.rv-step) { min-height:50px; }
+.rv-label { display:flex; align-items:center; gap:6px; margin:0; font:700 17px/1.25 var(--body); color:inherit; }
+.rv-hero { display:flex; align-items:baseline; gap:9px; margin:0 0 6px; padding:2px 0 0; container-type:inline-size; white-space:nowrap; }
+.rv-hero > b { flex:none; margin-inline-start:-.035em; font:800 min(var(--rv-hero-max, 124px), calc((100cqw - var(--unit, 0) * 8.4px - 12px) / var(--em, 3)))/1.04 var(--body); letter-spacing:-.055em; color:inherit; }
+.rv-hero > b bdi { display:inline-block; } .rv-say a:not(#_) { display:inline-flex; align-items:center; min-height:40px; padding:0 16px; border-radius:20px; background:var(--rv-glass); color:var(--ink0, var(--rv-ink)); font-weight:700; text-decoration:none; }
+.rv-hero > small { flex:none; font:600 15px/1.2 var(--body); color:inherit; }
+.rv-hero-words:not(#_) { margin:0; padding:6px 0 8px; font:800 34px/1.12 var(--display); letter-spacing:-.03em; color:inherit; text-wrap:balance; }
+.rv-say { margin:0; font-size:16px; font-weight:600; line-height:1.4; color:inherit; text-wrap:balance; }
+.rv-say b { font-weight:800; color:inherit; }
+.rv-pills { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 0; }
+.rv-pill:not(#_) { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 15px; border:0; border-radius:22px; background:var(--rv-glass); color:var(--rv-ink); font:700 14.5px/1.2 var(--body); text-decoration:none; white-space:nowrap; cursor:pointer; }
+.rv-pill.is-main:not(#_):not(.x_) { background:var(--rv-nile); color:var(--rv-on) !important; /* a summary in .main is coloured !important */ padding-inline:16px 11px; } .rv-pill > *:not(#_):not(.x_) { color:inherit; font:inherit; }
+.rv-ic { flex:none; display:block; width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.rv-chev { flex:none; width:17px; height:17px; stroke-width:2.4; }
+[dir="rtl"] .rv-chev { transform:scaleX(-1); }
+.rv-step { display:inline-flex; align-items:center; height:44px; border-radius:22px; background:var(--rv-glass); color:var(--rv-ink); font:700 14px/1.2 var(--body); }
+.rv-step a, .rv-step > span[aria-hidden] { display:grid; place-items:center; width:40px; height:44px; color:inherit; text-decoration:none; }
+.rv-step > span[aria-hidden] { opacity:.35; }
+.rv-step b { min-width:74px; text-align:center; font-weight:700; }
+.rv-ground { margin:-20px -24px 0; } .rv-fall > .rv-ground:first-child { margin-top:0; }
+.rv-fall > :not(.rv-ground) { position:relative; z-index:1; }
+.rv-scene { display:block; width:100%; height:auto; overflow:visible; pointer-events:none; } [dir="rtl"] .rv-scene:not(.is-route) { transform:scaleX(-1); } [dir="rtl"] .rv-scene:not(.is-route) .z-mark { transform:translateX(200px) scaleX(-1); }
+
+/* The drawing: every fill is a token of the sky it stands in. */
+.z-land { fill:var(--land); } .z-land-l { fill:none; stroke:var(--land); stroke-width:7; stroke-linecap:round; } .z-mid path { fill:var(--mid); } .z-far path { fill:var(--far); } .z-far2 { fill:var(--far2); }
+.z-orb { fill:var(--orb); } .z-halo circle { fill:var(--halo); opacity:.34; } .z-gl rect { fill:var(--gl); opacity:.75; } .z-star circle { fill:#fff; opacity:.85; }
+.z-star, .z-moon, .z-season { display:none; }
+:root:is([data-theme="nile"], [data-theme="christmas-night"], [data-theme="dendera-night"]) .z-halo circle { opacity:.13; }
+:root:is([data-theme="nile"], [data-theme="christmas-night"], [data-theme="dendera-night"]) .z-star, :root:is([data-theme="nile"], [data-theme="dendera-night"]) .z-moon { display:inline; }
+:root:is([data-theme="nile"], [data-theme="christmas-night"], [data-theme="dendera-night"]) .z-sun, :root:is([data-theme="christmas"], [data-theme="christmas-night"]) .z-sun { display:none; }
+:root:is([data-theme="christmas"], [data-theme="christmas-night"]) .z-season { display:inline; }
+.z-season path { fill:none; stroke-linecap:round; }
+.z-season .z-snow { stroke:#fff; stroke-width:3; opacity:.85; } .z-season .z-wire { stroke:var(--land); stroke-width:1; opacity:.6; } .z-season .z-red { stroke:#C8363D; stroke-width:5; } .z-season .z-candle { stroke:#E9B44C; stroke-width:5; } .z-season .z-glow { stroke-width:12; opacity:.24; }
+.z-season .z-tree-star { fill:#F6C95C; stroke:#fff; stroke-width:1; stroke-linejoin:round; }
+:root[data-theme="christmas-night"] .z-season .z-candle { stroke:#FFD982; }
+:root:is([data-theme="papyrus"], [data-theme="cotton"], [data-theme="royal-obsidian-gold"]) .rv-scene { visibility:hidden; height:84px; }
+.z-bob { animation:rv-bob 5.5s ease-in-out infinite; } .z-sway { transform-origin:0 0; animation:rv-sway 7s ease-in-out infinite; }
+@keyframes rv-bob { 50% { transform:translateY(3px) rotate(-1.2deg); } } @keyframes rv-sway { 50% { transform:rotate(1.6deg); } }
+
+/* 3. The sheets. Each lies over the one before; its colour is strongest at its edge and fades into the card. */
+.rv-stack { position:relative; z-index:1; margin-top:-36px; }
+.rv-s { position:relative; padding:28px 24px 58px; border-radius:36px 36px 0 0; --bar:var(--e); color:var(--rv-ink); }
+.rv-s + .rv-s { margin-top:-36px; }
+.rv-s:last-child { padding-bottom:30px; }
+.rv-1 { --b0:color-mix(in srgb, var(--e1) 38%, var(--e2)); --b1:var(--e2); --b2:color-mix(in srgb, var(--e2) 40%, var(--e3)); background:linear-gradient(var(--b2) 128px, var(--rv-card) 250px) var(--rv-card); box-shadow:inset 0 2.5px 0 var(--e); }
+.rv-2 { --b0:color-mix(in srgb, var(--e2) 82%, var(--e3)); --b1:color-mix(in srgb, var(--e2) 42%, var(--e3)); --b2:var(--e3); background:linear-gradient(var(--b2) 128px, var(--rv-card) 220px) var(--rv-card); box-shadow:inset 0 2.5px 0 var(--e1); }
+.rv-3 { --b0:color-mix(in srgb, var(--e2) 45%, var(--e3)); --b1:var(--e3); --b2:color-mix(in srgb, var(--e3) 50%, var(--rv-card)); background:linear-gradient(var(--b2) 128px, var(--rv-card) 190px) var(--rv-card); box-shadow:inset 0 2px 0 var(--e2); }
+:root:is([data-theme="nile"], [data-theme="christmas-night"], [data-theme="dendera-night"]) .rv-1 { --b0:color-mix(in srgb, var(--e2) 86%, var(--e)); --b1:color-mix(in srgb, var(--e2) 78%, var(--e3)); }
+.rv-s.rv-n { --b2:var(--e3); }
+.rv-art { position:absolute; inset:0 0 auto; width:100%; height:130px; border-radius:36px 36px 0 0; background:var(--b0); pointer-events:none; }
+.rv-art path:first-child { fill:var(--b1); } .rv-art path:last-child { fill:var(--b2); }
+.rv-s.rv-n > .rv-art { background:linear-gradient(100deg, var(--rv-rec-a), var(--rv-rec-b)); } .rv-s.rv-n > .rv-art path:first-child { fill:var(--rv-rec-c); }
+[dir="rtl"] .rv-art { transform:scaleX(-1); }
+.rv-s > *:not(.rv-art) { position:relative; }
+.rv-h { display:flex; align-items:center; justify-content:space-between; gap:6px 14px; min-height:52px; margin-bottom:8px; }
+.rv-h-text { flex:1 1 auto; min-width:0; color:inherit; text-decoration:none; }
+.rv-h h2 { margin:0; font:800 26px/1.12 var(--display); letter-spacing:-.03em; color:var(--t); text-wrap:balance; }
+.rv-h h2 .rv-chev { display:inline; width:19px; height:19px; margin-inline-start:4px; vertical-align:-2px; }
+.rv-h p, .rv-h small { display:block; margin:3px 0 0; font:600 14px/1.35 var(--body); color:var(--rv-ink2); }
+.rv-fig { flex:none; font:800 34px/1.08 var(--body); letter-spacing:-.05em; color:var(--d); white-space:nowrap; }
+.rv-1 > .rv-h > .rv-fig { font-size:42px; } .rv-3 > .rv-h > .rv-fig { font-size:28px; letter-spacing:-.04em; }
+.rv-fig.is-long { font-size:28px !important; }
+.rv-fig.is-bad { color:var(--rv-bad); } .rv-fig.is-good { color:var(--rv-good); }
+
+/* Rows: an icon in the money's tint, a name, a figure, and a bar only where there is a limit or a share. */
+.rv-row:not(#_) { position:relative; display:flex; align-items:center; gap:12px; box-sizing:border-box; width:100%; min-height:64px; margin:0; padding:9px 0 11px; border:0; background:none; color:var(--rv-ink); text-align:start; text-decoration:none; }
+.rv-row::before { content:""; position:absolute; inset:auto 0 0; height:1px; background:var(--rv-line); }
+.rv-row.is-last::before { display:none; }
+.rv-row.has-bar:not(#_) { padding-bottom:15px; }
+.rv-row.has-bar::before { display:block; height:4px; border-radius:2px; background:var(--rv-track); }
+.rv-row.has-bar::after { content:""; position:absolute; inset-block-end:0; inset-inline-start:0; width:var(--w); height:4px; border-radius:2px; background:var(--bar); }
+.rv-row.is-over { --bar:var(--rv-over); } .rv-row.is-over .rv-v { color:var(--rv-bad); }
+.rv-row > .rv-tick { position:absolute; inset-block-end:-4px; inset-inline-start:var(--at); z-index:1; width:3px; height:12px; margin-inline-start:-1.5px; border-radius:2px; background:var(--rv-ink); box-shadow:0 0 0 1.5px var(--rv-card); }
+.rv-i { flex:none; display:grid; place-items:center; width:42px; height:42px; border-radius:50%; background:var(--e3); color:var(--d); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--e) 16%, transparent); }
+.rv-i svg { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+.rv-i.is-solid { background:var(--c); color:#fff; box-shadow:none; }
+.rv-row .inst-tile:not(#_) { flex:none; width:42px; height:42px; }
+.rv-t { flex:1 1 auto; min-width:0; }
+.rv-t b { display:block; font:700 16px/1.3 var(--body); color:var(--rv-ink); overflow-wrap:anywhere; }
+.rv-t small { display:block; font:500 13.5px/1.35 var(--body); color:var(--rv-muted); }
+.rv-t small.is-bad { color:var(--rv-bad); font-weight:700; }
+.rv-v { flex:none; font:800 19.5px/1.2 var(--body); letter-spacing:-.025em; color:var(--rv-ink); text-align:end; white-space:nowrap; }
+.rv-v small { display:block; font:600 13px/1.4 var(--body); letter-spacing:0; color:var(--rv-muted); }
+.rv-v.is-good, .rv-v small.is-good { color:var(--rv-good); } .rv-v.is-bad, .rv-v small.is-bad { color:var(--rv-bad); }
+.rv-v.is-words { font-size:16px; }
+.rv-other:not(#_) { position:relative; display:flex; align-items:center; gap:12px; box-sizing:border-box; width:100%; min-height:58px; padding:6px 0 0; border:0; background:none; color:var(--rv-ink); text-align:start; text-decoration:none; }
+.rv-other > span:first-child { flex:1; font:700 15.5px/1.3 var(--body); } .rv-other .rv-v { font-size:18px; }
+.rv-go { flex:none; display:grid; place-items:center; width:32px; height:32px; border-radius:50%; background:var(--rv-well); color:var(--rv-ink); }
+
+/* Buttons: one is filled, the rest are quiet. */
+.rv-btn:not(#_) { display:inline-flex; align-items:center; justify-content:center; gap:8px; box-sizing:border-box; height:auto; min-height:50px; margin:0; padding:0 20px; border:0; border-radius:25px; background:var(--rv-well); color:var(--rv-ink); box-shadow:none; font:700 15px/1.2 var(--body); text-align:center; text-decoration:none; cursor:pointer; }
+.rv-btn.is-small:not(#_) { min-height:44px; padding:0 16px; border-radius:22px; font-size:14.5px; white-space:nowrap; }
+.rv-row .rv-btn:not(#_) { flex:none; background:color-mix(in srgb, var(--rv-card) 80%, transparent); box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--e1) 55%, var(--e2)); }
+.rv-btn.is-main:not(#_):not(.x_) { background:var(--rv-nile); color:var(--rv-on); box-shadow:none; }
+.rv-btns { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:16px; } .rv-btns:not(:has(> :nth-child(2))) { grid-template-columns:1fr; } .rv-btns .rv-btn:not(#_) { padding:0 12px; }
+.rv-seg { display:flex; gap:4px; margin:4px 0 14px; padding:4px; border-radius:26px; background:var(--rv-well); }
+.rv-seg > :is(a, button):not(#_) { flex:1 1 auto; display:grid; place-items:center; min-height:44px; padding:0 8px; border:0; border-radius:22px; background:none; color:var(--rv-ink); font:700 14px/1.2 var(--body); text-align:center; text-decoration:none; }
+.rv-seg > :is([aria-current], [aria-pressed="true"]):not(#_) { background:var(--rv-nile); color:var(--rv-on); }
+.rv-rate { display:flex; align-items:center; gap:8px 18px; flex-wrap:wrap; margin:0; padding:12px 0 2px; font:600 14px/1.35 var(--body); color:inherit; } .rv-rate b { font-weight:800; color:inherit; }
+.rv-empty { display:grid; justify-items:center; gap:8px; padding:26px 10px 8px; color:var(--rv-ink2); text-align:center; font-weight:600; }
+.rv-empty .rv-i { width:64px; height:64px; } .rv-empty .rv-i svg { width:28px; height:28px; }
+.rv-boxes { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; margin:4px 0 8px; }
+.rv-box:not(#_) { display:block; padding:16px; border-radius:20px; background:color-mix(in srgb, var(--rv-card) 66%, transparent); box-shadow:inset 0 0 0 1.5px var(--e2); color:var(--rv-ink); text-decoration:none; }
+.rv-box .rv-i { margin-bottom:10px; } .rv-box b { display:block; font:700 15.5px/1.25 var(--body); overflow-wrap:anywhere; } .rv-box .rv-fig { display:block; margin-top:8px; font-size:26px; line-height:1.1; } .rv-box small { display:block; font:500 13px/1.4 var(--body); color:var(--rv-ink2); }
+.rv-level { display:block; height:8px; margin-top:8px; border-radius:4px; background:var(--rv-track); overflow:hidden; } .rv-level i { display:block; height:100%; border-radius:4px; background:var(--bar, var(--e)); }
+
+.rv-fall .rv-seg { margin:14px 0 0; background:var(--rv-glass); }
+
+/* 4. Charts: the drawing stretches with the sheet, its words never do. */
+.rv-c { position:relative; margin:10px 0 14px; direction:ltr; }
+.rv-plot { position:relative; height:var(--ch, 132px); }
+.rv-plot > svg { position:absolute; inset:0; display:block; width:100%; height:100%; overflow:visible; }
+.rv-plot :is(path, line, polyline) { vector-effect:non-scaling-stroke; }
+.rv-line { fill:none; stroke:var(--e); stroke-width:3.5; stroke-linejoin:round; stroke-linecap:round; } .rv-line.is-soft { stroke:var(--e2); stroke-width:3; } .rv-line.is-dots { stroke-dasharray:.5 8; } .rv-line.is-ref { stroke:var(--rv-ref); stroke-width:2.5; } .rv-line.is-in { stroke:#14A874; stroke-width:4.5; }
+.rv-base { stroke:var(--rv-line); stroke-width:1.5; }
+.rv-dot { position:absolute; left:var(--x); top:var(--y); width:13px; height:13px; margin:-6.5px; border-radius:50%; background:var(--e); box-shadow:0 0 0 2.5px var(--rv-card), 0 0 0 7px color-mix(in srgb, var(--e) 28%, transparent); } .rv-dot.is-small { width:9px; height:9px; margin:-4.5px; box-shadow:0 0 0 2px var(--rv-card); }
+.rv-at { position:absolute; left:var(--x); top:var(--y); transform:translate(-50%, -50%); font:700 13px/1.2 var(--body); color:var(--rv-ink); white-space:nowrap; } .rv-at.is-end { transform:translate(-100%, -50%); } .rv-at.is-start { transform:translate(0, -50%); } .rv-at.is-kind { color:var(--d); } .rv-at.is-soft { color:var(--rv-ink2); font-weight:600; }
+.rv-tag { padding:6px 12px; border-radius:14px; background:var(--rv-nile); color:var(--rv-on); }
+.rv-axis { position:relative; height:20px; margin-top:8px; font:600 13px/20px var(--body); color:var(--rv-ink2); } .rv-axis > * { position:absolute; left:var(--x); transform:translateX(-50%); white-space:nowrap; } .rv-axis > .is-start { left:0; transform:none; } .rv-axis > .is-end { left:auto; right:0; transform:none; } .rv-axis b { color:var(--rv-ink); font-weight:800; }
+.rv-bubble:not(#_) { position:absolute; left:var(--x); top:var(--y); display:grid; place-content:center; justify-items:center; gap:3px; width:var(--z); height:var(--z); margin:calc(var(--z) / -2); border-radius:50%; background:var(--e1); color:#2A0A18; box-shadow:0 0 0 2.5px var(--rv-card); font:800 13px/1 var(--body); letter-spacing:-.02em; text-decoration:none; } .rv-bubble.is-first:not(#_) { background:var(--rv-t1a); color:#fff; } .rv-bubble svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.rv-flag { position:absolute; left:var(--x); top:0; bottom:0; width:3px; margin-left:-1.5px; border-radius:2px; background:#14A874; } .rv-flag b { position:absolute; top:0; right:3px; padding:4px 7px 4px 14px; background:#0B7A53; color:#fff; font:700 13px/1.25 var(--body); white-space:nowrap; clip-path:polygon(0 0, 100% 0, 100% 100%, 0 100%, 8px 50%); } .rv-flag.is-near b { right:auto; left:3px; padding:4px 14px 4px 7px; clip-path:polygon(0 0, 100% 0, calc(100% - 8px) 50%, 100% 100%, 0 100%); }
+.rv-tree { position:relative; height:230px; margin:8px 0 12px; }
+.rv-tile:not(#_) { position:absolute; left:calc(var(--x) + 1.5px); top:calc(var(--y) + 1.5px); width:calc(var(--w) - 3px); height:calc(var(--h) - 3px); box-sizing:border-box; display:flex; flex-direction:column; justify-content:space-between; padding:11px 12px; border-radius:16px; overflow:hidden; background:var(--rv-t4); color:var(--rv-tile-ink); text-decoration:none; }
+.rv-tile.is-1:not(#_) { background:linear-gradient(150deg, var(--rv-t1a), var(--rv-t1b)); color:#fff; } .rv-tile.is-2:not(#_) { background:var(--rv-t2); } .rv-tile.is-3:not(#_) { background:var(--rv-t3); }
+.rv-tile svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; } .rv-tile b { display:block; font:700 14px/1.2 var(--body); } .rv-tile span span { font:800 15px/1.2 var(--body); letter-spacing:-.03em; } .rv-tile.is-big b { font-size:16px; } .rv-tile.is-big span span { font-size:30px; line-height:1.1; letter-spacing:-.05em; }
+.rv-ring { position:relative; width:min(236px, 74%); aspect-ratio:1; margin:6px auto 16px; } .rv-ring svg { display:block; width:100%; height:100%; transform:rotate(-90deg); } .rv-ring circle { fill:none; stroke:var(--c); } .rv-ring .is-out { stroke-width:15; } .rv-ring .is-in { stroke-width:6; opacity:.72; } .rv-ring p { position:absolute; inset:0; display:grid; place-content:center; margin:0; text-align:center; font:600 13.5px/1.35 var(--body); color:var(--rv-ink2); } .rv-ring p b { display:block; font:800 30px/1.1 var(--body); letter-spacing:-.045em; color:var(--rv-ink); }
+.rv-ring .is-aim { opacity:.62; }
+.rv-parts { display:flex; gap:3px; height:44px; margin:12px 0 8px; } .rv-parts i { flex:0 1 auto; min-width:5px; width:var(--w); border-radius:4px; background:var(--c); } .rv-parts i:first-child { border-start-start-radius:12px; border-end-start-radius:12px; } .rv-parts i:last-child { border-start-end-radius:12px; border-end-end-radius:12px; }
+.rv-names { display:flex; flex-wrap:wrap; gap:4px 16px; margin:0 0 10px; padding:0; list-style:none; font:600 13.5px/1.4 var(--body); color:var(--rv-ink2); } .rv-names li { display:flex; align-items:center; gap:6px; } .rv-names i { width:10px; height:10px; border-radius:3px; background:var(--c); }
+.rv-key { display:flex; flex-wrap:wrap; justify-content:center; gap:4px 16px; margin:0 0 8px; font:600 13px/1.4 var(--body); color:var(--rv-ink2); }
+
+.rv-tile.is-low:not(#_) { justify-content:center; padding-block:4px; } .rv-tile.is-low svg { display:none; } .rv-tile.is-thin b { font-size:12.5px; overflow-wrap:anywhere; } .rv-tile.is-thin:not(#_) { padding-inline:8px; } .rv-tile.is-thin span span { font-size:13.5px; }
+.rv-flow { position:relative; height:var(--ch); margin:10px 0 14px; } .rv-flow svg { position:absolute; inset:0; width:100%; height:100%; } [dir="rtl"] .rv-flow svg { transform:scaleX(-1); }
+.rv-flow ul { position:absolute; inset:0; inset-inline-start:53%; margin:0; padding:0; list-style:none; } .rv-flow li { position:absolute; inset-inline:0; top:var(--y); transform:translateY(-50%); line-height:1.2; } .rv-flow li span { display:block; font:600 13.5px/1.25 var(--body); color:var(--rv-ink2); } .rv-flow li b { font:800 16px/1.2 var(--body); letter-spacing:-.02em; color:var(--rv-ink); } .rv-flow li b.is-good { color:var(--rv-good); }
+.rv-river svg { overflow:hidden; } .rv-water { fill:none; stroke:var(--rv-river, #B9D9F5); stroke-width:5; stroke-linecap:round; }
+.rv-cash { margin-top:30px; } .rv-h h2 .info-tip { margin-inline-start:8px; }
+.rv-in { position:absolute; left:var(--x); top:0; height:100%; width:3px; margin-left:-1.5px; border-radius:2px; background:var(--rv-kept); opacity:.55; } .rv-at.is-in { color:var(--rv-good); }
+/* The period control, on the sky. */
+.rv-top .phone-period:not(#_) { margin:0; } .rv-top .phone-period-row:not(#_) { display:inline-flex; align-items:center; height:44px; margin:0; padding:0; gap:0; border:0; border-radius:22px; background:var(--rv-glass); box-shadow:none; }
+.rv-top .period-step:not(#_) { display:grid; place-items:center; width:38px; min-width:38px; height:44px; min-height:44px; padding:0; border:0; background:none; box-shadow:none; color:var(--rv-ink); } .rv-top .period-step svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; } .rv-top .period-step:disabled { opacity:.35; }
+.rv-top .phone-period-now:not(#_) { display:grid; place-items:center; min-height:44px; padding:0 2px; border:0; background:none; box-shadow:none; color:var(--rv-ink) !important; font:700 14px/1.2 var(--body); white-space:nowrap; } .rv-top .phone-period-row > .phone-period-sheet:only-child .phone-period-now:not(#_) { padding:0 16px; }
+.rv-head.is-plain .rv-fall { padding-bottom:calc(var(--rv-lap, 34px) + 34px); }
+.rv-more > summary:not(#_) { list-style:none; } .rv-more > summary:not(#_)::after, .rv-pills > details > summary:not(#_)::after { display:none; } .rv-more[open] > summary .rv-chev { transform:rotate(90deg); }
+/* The phone's register rows wear the same row. */
+.rv-s .phone-day-rows { display:block; margin:0; padding:0; background:none; border:0; box-shadow:none; }
+.rv-s .phone-txn:not(#_) { position:relative; display:flex; align-items:center; gap:12px; min-height:64px; margin:0; padding:9px 0 11px; border:0; border-radius:0; background:none; box-shadow:none; color:var(--rv-ink); text-decoration:none; }
+.rv-s .phone-txn::before { content:""; position:absolute; inset:auto 0 0; height:1px; background:var(--rv-line); } .rv-s .phone-txn:last-child::before { display:none; }
+.rv-s .phone-txn-av:not(#_) { flex:none; width:42px; height:42px; border-radius:50%; background:var(--rv-well); color:var(--rv-ink2); }
+.rv-s .phone-txn-av.is-out:not(#_) { background:color-mix(in srgb, #D9668C 18%, var(--rv-card)); color:var(--rv-bad); } .rv-s .phone-txn-av.is-in:not(#_) { background:color-mix(in srgb, #14A874 18%, var(--rv-card)); color:var(--rv-good); } .rv-s .phone-txn-av:is(.is-move, .is-invest):not(#_) { background:color-mix(in srgb, #0B6DD6 16%, var(--rv-card)); color:var(--rv-ink); }
+.rv-s .phone-txn-who { flex:1 1 auto; min-width:0; } .rv-s .phone-txn-who b:not(#_) { font:700 16px/1.3 var(--body); color:var(--rv-ink); white-space:normal; } .rv-s .phone-txn-who small:not(#_) { font:500 13.5px/1.35 var(--body); color:var(--rv-muted); }
+.rv-s .phone-txn-amount b:not(#_) { font:800 18.5px/1.2 var(--body); letter-spacing:-.025em; color:var(--rv-ink); } .rv-s .phone-txn-amount b.pos:not(#_) { color:var(--rv-good); }
+
+/* 5. The phone's frame around them. */
+html.phone .phone-appbar:not(#_) { height:60px; border-bottom-color:transparent; background:var(--t0); }   /* the bar is the top of the sky, one tone with it (owner, 2026-12-23) */
+html.phone .phone-appbar:not(#_) :is(.phone-appbar-title, .phone-icon, .phone-back) { color:var(--rv-sky-on, #fff); }
+html.phone .phone-appbar .phone-icon[aria-pressed="true"]:not(#_) { background:var(--rv-glass); color:var(--rv-ink); }
+html.phone .phone-appbar .phone-mark img { filter:drop-shadow(0 0 5px #ffffff80); }
+html.phone .rv-inner .main.phone-content:not(#_):has(details[open] > :is(.phone-period-panel, .phone-sheet-panel)) { z-index:calc(var(--z-sticky) + 19); }   /* an open sheet lies over the bar too */
+html.phone .phone-tabbar:not(#_) { height:76px; padding-top:8px; background:var(--rv-card); border-top-color:var(--rv-line); box-shadow:0 -14px 30px -18px #0d223359; }
+html.phone .phone-tab-icon:not(#_) { width:56px; height:32px; border-radius:16px; }
+html.phone .phone-tab-name:not(#_) { font-size:12.5px; }
+html.phone .phone-tabbar a.phone-tab:not(#_) { color:var(--rv-muted); } html.phone .phone-tabbar a.phone-tab:is(.is-chosen, .phone-add):not(#_) { color:var(--rv-ink); }
+html.phone .phone-tab.is-chosen .phone-tab-icon:not(#_) { background:var(--rv-tab); color:var(--rv-tab-on); }
+html.phone .phone-add-disc:not(#_) { width:58px; height:58px; margin-top:-34px; background-color:var(--rv-nile); color:var(--rv-on); box-shadow:0 0 0 5px var(--rv-card); }
+.rv-page.phone-body { background:var(--rv-card); }
+html.phone .rv-page .main.phone-content:not(#_) { padding:0 0 calc(84px + env(safe-area-inset-bottom)); background:linear-gradient(var(--rv-floor) 50%, var(--rv-card) 50%); }
+.rv-page .phone-header { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip-path:inset(50%); }
+.rv-page .phone-page-actions:not(#_) { display:none; }
+.rv-page .phone-content > .flash { margin:0; padding:12px 24px; border:0; border-radius:0; background:var(--t0); color:#fff; }
+@media (max-width:374px) { .rv-deep, .rv-fall { padding-inline:20px; } .rv-ground { margin-inline:-20px; } .rv-s { padding-inline:20px; } .rv-h h2 { font-size:23px; } .rv-1 > .rv-h > .rv-fig { font-size:36px; } .rv-fig { font-size:30px; } .rv-t b { font-size:15px; } .rv-v { font-size:18px; } .rv-btn.is-small:not(#_) { padding:0 13px; } .rv-hello b { font-size:27px; } }
+/* Arabic letters join, so nothing is squeezed; its faces sit taller. */
+[dir="rtl"] :is(.rv-hero > b, .rv-fig, .rv-v, .rv-h h2, .rv-hello b, .rv-hero-words, .rv-tile span span, .rv-ring p b, .rv-bubble) { letter-spacing:0; }
+[dir="rtl"] .rv-hero > b { line-height:1.2; } [dir="rtl"] :is(.rv-h h2, .rv-hello b, .rv-hero-words) { line-height:1.35; }
+@media (prefers-reduced-motion:reduce) { .z-bob, .z-sway { animation:none; } }
+
+/* 6. Every page below a main one: the section's sky by day, pale; the answer flat on it; then the page's own sections as
+   the same sheets. They keep their own templates and classes, and only their look is set here. */
+.rv-inner.phone-body:not(#_) { background:linear-gradient(var(--t0), var(--t1) 200px) var(--t1); }
+html.phone .rv-inner .main.phone-content:not(#_) { position:relative; isolation:isolate; align-content:start; overflow:clip; box-sizing:border-box; min-height:calc(100dvh - 60px); padding:0 0 calc(84px + env(safe-area-inset-bottom)); background:none; }
+.rv-inner .phone-content > * { margin-inline:24px; } .rv-inner .phone-content > :is(.card, .overview-block, .adrift):not(#_) { width:auto; max-width:none; } .rv-inner .phone-content > :is(.phone-header, .targets, .section-bar) { margin-inline:0; }
+.rv-inner .phone-header > :not(.phone-hero) { margin-inline:24px; } .rv-inner .targets > .phone-note { margin-inline:24px; }
+/* It wears its section's deep sky, as the main pages do (owner, 2026-12-23), all the way down to the first sheet, so every
+   word on it is one tone and the small figures keep a soft green (in) and rose (out). Whatever has a surface of its own
+   there (a chip, a field, a button, the tabs) keeps the page's ink. */
+.rv-inner { --ink0:var(--rv-ink); --ink02:var(--rv-ink2); --mut0:var(--rv-muted); --good0:var(--rv-good); --bad0:var(--rv-bad); --rv-up:var(--rv-sky-on, #fff); --rv-in-on:#BDF9DF; --rv-out-on:#FFC9D9; }
+:root:is([data-theme="papyrus"], [data-theme="cotton"], [data-theme="royal-obsidian-gold"]) .rv-inner { --rv-in-on:var(--rv-good); --rv-out-on:var(--rv-bad); }
+.rv-inner .phone-content > :not(.btn, .adrift, .card, .phone-rows, .phone-offer, .fact-row, .phone-section, .phone-profile-card, .phone-daycard, .targets, .phone-list, .phone-form:not(.search-pill, .phone-search-field, .phone-search, .on-sky), .form-cards, :is(.app-popup-content, :has(.phone-section, .import-review)):not(.category-page)):not(:is(.phone-section, .phone-profile-card, .phone-daycard, .targets, .phone-list, .phone-form:not(.search-pill, .phone-search-field, .phone-search, .on-sky), .form-cards, :is(.app-popup-content, :has(.phone-section, .import-review)):not(.category-page)) ~ *):not(:has(> .phone-section)) { --c-ink:var(--rv-up); --c-ink-2:var(--rv-up); --c-muted:var(--rv-up); --ink:var(--rv-up); --muted:var(--c-muted); --rv-ink:var(--rv-up); --rv-ink2:var(--rv-up); --rv-muted:var(--c-muted); --v2-good:var(--rv-in-on); --v2-bad:var(--rv-out-on); --positive:var(--rv-in-on); --rose:var(--rv-out-on); --rv-good:var(--rv-in-on); --rv-bad:var(--rv-out-on); color:var(--rv-up); }
+.rv-inner .phone-content :is(.category-page > .phone-section, .phone-wide-soft, .section-tabs, .phone-chip, .phone-chips.phone-track, .phone-segment, .phone-period-now, .phone-period-panel, .phone-sheet-panel, .phone-offer, .fact-row, .phone-pill, .action-menu > div, .btn:not(.primary), .phone-hero-chip, .phone-verdict, .pill-link, .phone-rows, .phone-card, .card, .adrift, .overview-panel, .info-tip, input, select, .search-pill, .phone-search-field):not(.phone-section *, .phone-daycard *) { --c-ink:var(--ink0); --c-ink-2:var(--ink02); --c-muted:var(--mut0); --ink:var(--ink0); --muted:var(--mut0); --rv-ink:var(--ink0); --rv-ink2:var(--ink02); --rv-muted:var(--mut0); --v2-good:var(--good0); --v2-bad:var(--bad0); --positive:var(--good0); --rose:var(--bad0); --rv-good:var(--good0); --rv-bad:var(--bad0); }
+.rv-inner .phone-content > :is(.phone-offer, .fact-row):not(#_) { border:0; border-radius:24px; background:var(--rv-glass); color:var(--rv-ink); } .rv-inner .phone-content > .phone-facts > div:not(#_) { border-color:color-mix(in srgb, var(--rv-up) 26%, transparent); }
+:root[data-theme="nile"] .phone-body { --action:var(--rv-nile); --on-action:var(--rv-on); --focus:var(--rv-nile); --strip-on:var(--rv-nile); --strip-on-ink:var(--rv-on); }
+.rv-inner .phone-content > :not(.phone-section, .phone-daycard, .phone-list, .targets, .phone-form:not(.search-pill, .phone-search-field, .phone-search, .on-sky), .form-cards, :is(.app-popup-content, :has(.phone-section, .import-review)):not(.category-page)):not(:is(.phone-section, .phone-daycard, .phone-list, .phone-form:not(.search-pill, .phone-search-field, .phone-search, .on-sky), .form-cards, :is(.app-popup-content, :has(.phone-section, .import-review)):not(.category-page)) ~ *) :is(.pos, .is-good):not(.phone-chip *, .phone-offer *, .phone-card *, .card *, .phone-rows *):not(#_):not(#_) { color:var(--rv-in-on); }
+.rv-inner .phone-content .phone-stepper .phone-month-chip:not(#_):not(#_) { color:var(--rv-up); --c-ink:var(--rv-up); } .rv-inner .phone-hero .info-tip > i:not(#_), .rv-inner .phone-hero .info-tip:not(#_) { color:var(--ink0); }
+/* The answer. */
+html.phone .rv-inner .phone-content .phone-hero:not(#_) { position:relative; min-height:0; margin:0; padding:8px 24px 18px; border:0; border-radius:0; background:none; box-shadow:none; overflow:visible; color:var(--rv-ink); }
+html.phone .rv-inner .phone-content .phone-hero:not(#_)::before, html.phone .rv-inner .phone-content .phone-hero:not(#_)::after { content:none; display:none; }
+.rv-inner .phone-hero > .phone-landscape:not(#_) { display:none; }
+html.phone .rv-inner .phone-content .phone-hero .phone-hero-label:not(#_) { font:700 17px/1.25 var(--body); color:var(--rv-up); } .rv-inner .phone-hero .phone-hero-label span:not(#_) { color:inherit; }
+html.phone .rv-inner .phone-content .phone-hero .phone-lead:not(#_):not(.phone-lead-verdict) { margin:4px 0 2px; font:800 min(60px, 15.4vw)/1.08 var(--body); letter-spacing:-.05em; color:var(--rv-up); }
+html.phone .rv-inner .phone-content .phone-hero .phone-lead small:not(#_) { font:600 14px/1.2 var(--body); letter-spacing:0; color:var(--rv-up); }
+html.phone .rv-inner .phone-content .phone-hero-line:not(#_) { margin:4px 0 0; font:600 15.5px/1.4 var(--body); color:var(--rv-ink2); }
+.rv-inner .phone-hero .phone-wells:not(#_) { display:flex; flex-wrap:wrap; gap:0 22px; margin:14px 0 0; } .rv-inner .phone-hero .phone-well:not(#_) { flex:0 1 auto; min-height:0; padding:0; border:0; border-radius:0; background:none; box-shadow:none; }
+.rv-inner .phone-hero .phone-well + .phone-well:not(#_) { padding-inline-start:22px; box-shadow:inset 1.5px 0 0 color-mix(in srgb, currentColor 28%, transparent); } [dir="rtl"] .rv-inner .phone-hero .phone-well + .phone-well:not(#_) { box-shadow:inset -1.5px 0 0 color-mix(in srgb, currentColor 28%, transparent); }
+.rv-inner .phone-hero .phone-well b:not(#_) { font:800 25px/1.15 var(--body); letter-spacing:-.04em; color:var(--rv-ink); } .rv-inner .phone-content .phone-well b.pos:not(#_):not(#_) { color:var(--rv-good); } .rv-inner .phone-content .phone-well b.neg:not(#_):not(#_) { color:var(--rv-bad); }
+/* The sheets. */
+html.phone .rv-inner .phone-content :is(.phone-section, .phone-profile-card):not(.phone-section .phone-section):not(#_):not(#_) { position:relative; margin:0; padding:26px 24px 58px; border:0; border-radius:36px 36px 0 0; overflow:visible; color:var(--rv-ink);
+  --bar:var(--e); --b0:color-mix(in srgb, var(--e2) 82%, var(--e3)); --b2:var(--e3); background:linear-gradient(var(--b2) 110px, var(--rv-card) 210px) var(--rv-card); box-shadow:inset 0 2.5px 0 var(--e1); }
+html.phone .rv-inner .phone-content :is(.phone-section, .phone-profile-card) + .phone-section:not(#_):not(#_):not(#_) { margin-top:-36px; }
+/* The first sheet's floor: everything after it stands on the card, whatever the page puts between two sheets. */
+.rv-inner .phone-content > :is(.phone-section, .phone-profile-card, .phone-daycard, .targets, .phone-list, .phone-form:not(.search-pill, .phone-search-field, .phone-search, .on-sky), .form-cards, :is(.app-popup-content, :has(.phone-section, .import-review)):not(.category-page)):not(:is(.phone-section, .phone-profile-card, .phone-daycard, .targets, .phone-list, .phone-form:not(.search-pill, .phone-search-field, .phone-search, .on-sky), .form-cards, :is(.app-popup-content, :has(.phone-section, .import-review)):not(.category-page)) ~ *):not(#_)::after { content:""; position:absolute; z-index:-1; inset:-34px 0 auto; height:20000px; background:linear-gradient(transparent, color-mix(in oklab, var(--t1) 40%, var(--h1)) 34px, var(--h1) 70px, var(--rv-card) 71px); pointer-events:none; }
+.rv-inner .phone-content > :is(.targets, .phone-list) { position:relative; }
+.rv-inner .phone-content > :is(.phone-section, .phone-profile-card, .phone-daycard, .targets, .phone-list, .phone-form:not(.search-pill, .phone-search-field, .phone-search, .on-sky), .form-cards, :is(.app-popup-content, :has(.phone-section, .import-review)):not(.category-page)) ~ :not(.phone-section, .phone-profile-card, .phone-daycard, .phone-list) { position:relative; z-index:1; margin-block:10px; }
+.rv-inner :is(.phone-section, .phone-profile-card):not(.phone-section .phone-section)::before { content:""; position:absolute; z-index:0; inset:2px 0 auto; height:112px; border-radius:34px 34px 0 0; background:var(--b0); -webkit-mask:url("rv-wave.svg") 0 0/100% 100% no-repeat; mask:url("rv-wave.svg") 0 0/100% 100% no-repeat; pointer-events:none; }
+.rv-inner :is(.phone-section, .phone-profile-card):not(.phone-section .phone-section) > * { position:relative; z-index:1; }
+.rv-inner .phone-section > :is(.phone-section-head, h2):not(#_) { margin:0 0 8px; padding:0; min-height:44px; border:0; border-radius:0; background:none; }
+.rv-inner .phone-section > :is(.phone-section-head h2, h2):not(#_), .rv-inner .phone-section > .phone-section-head h2:not(#_) { font:800 24px/1.12 var(--display); letter-spacing:-.025em; color:var(--t); }
+.rv-inner .phone-section > .phone-section-head :is(small, span):not(.phone-head-tile, .btn *, a *):not(#_) { font:600 13.5px/1.35 var(--body); color:var(--rv-ink2); }
+.rv-inner .phone-section > .phone-section-head .phone-head-tile:not(#_) { display:none; }
+/* Days: one list, a day's name over its rows. */
+html.phone .rv-inner .phone-content .phone-daycard:not(#_) { position:relative; overflow:visible; margin:0; padding:0 24px; border:0; border-radius:0; background:var(--rv-card); box-shadow:none; }
+html.phone .rv-inner .phone-content .phone-daycard:not(.phone-daycard ~ .phone-daycard):not(#_) { margin-top:14px; padding-top:18px; border-radius:36px 36px 0 0; background:linear-gradient(100deg, var(--rv-rec-a), var(--rv-rec-b)) 0 0/100% 3px no-repeat var(--rv-card); }
+html.phone .rv-inner .phone-content .phone-daycard > .phone-day:not(#_) { margin:0; padding:16px 0 0; border:0; background:none; font:700 14px/1.3 var(--body); color:var(--rv-ink2); }
+/* Colour in order: the first sheet speaks, a second plain one is a record, and a list with no title of its own has only an edge. */
+.rv-inner .phone-section ~ .phone-section:not(.is-green, .is-rose, .is-blue):not(.phone-section .phone-section):not(#_) { --b0:color-mix(in srgb, var(--e2) 42%, var(--e3)); }
+html.phone .rv-inner .phone-content .phone-section:not(:has(> .phone-section-head, > h2)):not(.phone-section .phone-section):not(#_):not(#_) { padding-top:18px; background:linear-gradient(100deg, var(--rv-rec-a), var(--rv-rec-b)) 0 0/100% 3px no-repeat, linear-gradient(var(--rv-rec-c), var(--rv-card) 120px) var(--rv-card); box-shadow:none; } .rv-inner .phone-section:not(:has(> .phone-section-head, > h2))::before { display:none; }
+/* What stands on the sky: tabs, chips, a search, a form. */
+.rv-inner .phone-content > .section-bar { margin:4px 24px 16px; } .rv-inner .section-bar .section-tabs:not(#_), html.phone .rv-inner .phone-content > .phone-track:not(#_), .rv-inner .phone-content > .phone-segment:not(#_) { flex-wrap:nowrap; padding:4px; border-radius:26px; background:var(--rv-glass); box-shadow:none; }
+.rv-inner .section-bar .plan-tab:not(#_), .rv-inner .phone-content > .phone-track .phone-chip:not(#_) { min-height:44px; padding:0 6px; border-radius:22px; font-size:13.5px; white-space:nowrap; } .rv-inner .phone-content > .phone-track .phone-chip:not(.is-chosen):not(#_) { background:none; }
+.rv-inner :is(.plan-tab[aria-current="page"], .phone-track .phone-chip.is-chosen):not(#_) { background:var(--rv-nile); color:var(--rv-on); }
+.rv-inner .phone-content > :is(.btn, .phone-save, .phone-pill):not(#_) { box-sizing:border-box; width:calc(100% - 48px); } .rv-inner .phone-content > a.phone-chip { width:max-content; }
+html.phone .rv-inner .phone-content > .phone-form:not(.phone-section):not(#_):not(#_):not(#_) { margin:8px 24px 16px; padding:0; border:0; border-radius:0; background:none; box-shadow:none; }
+.rv-inner .phone-content > :is(.phone-section, .phone-profile-card):not(:is(.phone-section, .phone-profile-card, .phone-list) ~ *):not(#_):not(#_):not(#_) { margin-top:14px; }
+.rv-inner .phone-content > :is(.phone-list, :has(> .phone-section)) { margin-inline:0; }
+/* Parts that stand on the sky before the first sheet keep the page's side gaps: the actions, what an account holds, and one loose row. */
+html.phone .rv-inner .phone-content > :is(.phone-page-actions, .account-composition, .phone-cat-chips):not(#_):not(#_) { box-sizing:border-box; width:auto; margin-inline:24px; }
+html.phone .rv-inner .phone-content > .account-composition:not(#_):not(#_) { margin-block:14px; padding:16px 18px; border:0; border-radius:24px; background:var(--rv-glass); color:var(--ink0); }
+/* A form, or a pop-up opened as a page of its own (a link, a save that failed), is a sheet too: never on the bare sky. */
+html.phone .rv-inner .phone-content > :is(.phone-form:not(.search-pill, .phone-search-field, .phone-search, .on-sky), .form-cards, :is(.app-popup-content, :has(.phone-section, .import-review)):not(.category-page)):not(.phone-section, .phone-profile-card, .phone-daycard, .targets, .phone-list):not(:is(.phone-section, .phone-profile-card, .phone-daycard, .targets, .phone-list, .phone-form:not(.search-pill, .phone-search-field, .phone-search, .on-sky), .form-cards, :is(.app-popup-content, :has(.phone-section, .import-review)):not(.category-page)) ~ *):not(#_):not(#_):not(#_):not(#_) { position:relative; box-sizing:border-box; width:auto; max-width:none; margin:14px 0 0; padding:24px 24px 28px; border:0; border-radius:36px 36px 0 0; background:var(--rv-card); box-shadow:none; color:var(--rv-ink); }
+html.phone .rv-inner .phone-content > :is(.phone-form:not(.search-pill, .phone-search-field, .phone-search, .on-sky), .form-cards, :is(.app-popup-content, :has(.phone-section, .import-review)):not(.category-page)):not(.phone-section, .phone-profile-card, .phone-daycard, .targets, .phone-list):not(:is(.phone-section, .phone-profile-card, .phone-daycard, .targets, .phone-list, .phone-form:not(.search-pill, .phone-search-field, .phone-search, .on-sky), .form-cards, :is(.app-popup-content, :has(.phone-section, .import-review)):not(.category-page)) ~ *):not(#_):not(#_):not(#_):not(#_):has(.phone-section) { padding-inline:0; } html.phone .rv-inner .phone-content > :is(.phone-form:not(.search-pill, .phone-search-field, .phone-search, .on-sky), .form-cards, :is(.app-popup-content, :has(.phone-section, .import-review)):not(.category-page)):not(.phone-section, .phone-profile-card, .phone-daycard, .targets, .phone-list):not(:is(.phone-section, .phone-profile-card, .phone-daycard, .targets, .phone-list, .phone-form:not(.search-pill, .phone-search-field, .phone-search, .on-sky), .form-cards, :is(.app-popup-content, :has(.phone-section, .import-review)):not(.category-page)) ~ *):not(#_):not(#_):not(#_):not(#_):is(:has(> .phone-section:first-child, > [type="hidden"]:first-child + .phone-section, > [type="hidden"]:first-child + [type="hidden"] + .phone-section), :has(> form:first-child > .phone-section:first-child)) { padding-top:0; }
+.rv-inner .phone-content > :has(.phone-section) > :not(.phone-section, :has(.phone-section)), .rv-inner .phone-content > :has(.phone-section) :has(> .phone-section) > :not(.phone-section) { margin-inline:24px; }
+html.phone .rv-inner .phone-content > .open-form > summary.btn:not(#_):not(#_), .rv-inner .phone-content > :has(.phone-section) > :is(.btn, .phone-save, summary):not(#_), .rv-inner .phone-content :has(> .phone-section) > :is(.btn, .phone-save):not(#_) { box-sizing:border-box; width:calc(100% - 48px); }
+html.phone .rv-inner .import-review:not(#_):not(#_) { margin:0; padding:0; border:0; border-radius:0; background:none; box-shadow:none; }
+/* A category's own page keeps its number on the sky; its sheet starts at This month. */
+.rv-inner .phone-content > .category-page > .phone-section:not(#_)::after { content:""; position:absolute; z-index:-1; inset:-34px 0 auto; height:20000px; background:linear-gradient(transparent, color-mix(in oklab, var(--t1) 40%, var(--h1)) 34px, var(--h1) 70px, var(--rv-card) 71px); pointer-events:none; }
+.rv-inner .phone-content > .category-page > :not(.phone-section, .phone-hero, .sr-only) { margin-inline:24px; } html.phone .rv-inner .phone-content > .category-page :is(.phone-hero-line, .category-bar-ends):not(#_):not(#_), .rv-inner .phone-content > .chart-meter small:not(#_) { color:var(--rv-up); }
+html.phone .rv-inner .phone-content > .phone-rows:not(:is(.phone-section, .phone-list, .phone-daycard) ~ *):not(#_):not(#_) { box-sizing:border-box; width:auto; margin:4px 24px 14px; padding:0 14px; border:0; border-radius:24px; background:var(--rv-glass); color:var(--ink0); }
+html.phone .rv-inner .phone-content > :is(.phone-search-field, .search-pill):not(#_):not(#_):not(#_) { margin:6px 24px 12px; border-radius:26px; background:var(--rv-glass); overflow:hidden; } .rv-inner .phone-content > :is(.phone-search-field, .search-pill) input:not(#_) { background:none; }
+html.phone .rv-inner .phone-content > .phone-flow-wells:not(#_) { display:flex; gap:0 22px; margin:12px 24px 4px; } html.phone .rv-inner .phone-content > .phone-flow-wells .phone-well:not(#_) { flex:0 1 auto; min-height:0; padding:0; border:0; border-radius:0; background:none; box-shadow:none; } .rv-inner .phone-flow-wells .phone-well b:not(#_) { font:800 25px/1.15 var(--body); letter-spacing:-.04em; color:var(--rv-ink); } .rv-inner .phone-flow-wells .phone-well b.pos:not(#_) { color:var(--rv-good); }
+/* Rows, buttons and fields in the sheets' size and tone. */
+.rv-inner .phone-row { font-size:16px; } .rv-inner .phone-row:has(.health-meter-track) > b:not(#_) { flex:0 0 32%; text-align:end; white-space:normal; } .rv-inner .phone-row > b:not(.phone-row-action):not(#_) { font:800 17.5px/1.2 var(--body); letter-spacing:-.025em; } .rv-inner .phone-row small:not(#_) { font-size:13.5px; }
+.rv-inner .phone-row :is(.btn, .phone-pill, .phone-chip, button):not(#_) { font-size:14px; } .rv-inner .phone-todo .phone-row { font-size:15px; }
+.rv-inner .phone-txn { min-height:64px; } .rv-inner .phone-txn-who b:not(#_) { font:700 16px/1.3 var(--body); } .rv-inner .phone-txn-who small:not(#_) { font-size:13.5px; }
+.rv-inner .phone-txn-amount b:not(#_) { font:800 18px/1.2 var(--body); letter-spacing:-.025em; color:var(--rv-ink); } .rv-inner .phone-txn-amount b.pos:not(#_) { color:var(--rv-good); }
+.phone-body { --field:var(--rv-well); --strip:var(--rv-well); --v2-good:var(--rv-good); --v2-bad:var(--rv-bad); --positive:var(--rv-good); --rose:var(--rv-bad); }
+[dir="rtl"] .rv-inner :is(.phone-lead, .phone-section h2, .phone-row b, .phone-txn-amount b, .phone-well b):not(#_) { letter-spacing:0 !important; }
+.rv-inner .todo-item { display:flex; align-items:center; gap:2px; } .rv-inner .todo-item > .rv-row { flex:1 1 auto; min-width:0; } .rv-inner .todo-item > form:not(#_) { flex:none; margin:0 -12px 0 0; }
+.rv-inner .is-rose :is(.phone-plan-bar, .phone-bar-track, .row-meter) > i:not(#_) { background:var(--bar); }
+
+/* 7. Popups and the sheets a row opens: the same sheet of colour, its title in the colour's own tone. */
+.rv-stack:has(.phone-sheet-row[open]), .rv-head:has(.phone-sheet-row[open]) { z-index:3; } .rv-s:has(.phone-sheet-row[open]) { z-index:1; } .rv-fall > :has(.phone-sheet-row[open]) { z-index:2; }
+html.phone .phone-body :is(.phone-sheet-panel, .phone-period-panel):not(#_), html.phone .phone-body #app-popup:not(:has(.quick-add)) { padding:10px 24px calc(20px + env(safe-area-inset-bottom)); border:0; border-radius:36px 36px 0 0; color:var(--rv-ink); background:linear-gradient(var(--rv-rec-c), var(--rv-card) 130px) var(--rv-card); box-shadow:inset 0 2.5px 0 var(--rv-kept), 0 -20px 60px -20px #04122a66; }
+html.phone .phone-body #app-popup:not(:has(.quick-add)) { padding:0; overflow:hidden; } html.phone .phone-body #app-popup:not(:has(.quick-add)) .app-popup-frame:not(#_) { padding:10px 24px calc(20px + env(safe-area-inset-bottom)); background:none; }
+.phone-body .phone-grabber:not(#_) { background:color-mix(in srgb, var(--rv-ink) 22%, transparent); }
+.phone-body :is(.phone-sheet-panel, .phone-period-panel) > :is(.phone-sheet-title, h2):not(#_), html.phone .phone-body #app-popup .phone-entry-head .phone-sheet-title:not(#_), html.phone .phone-body #app-popup #app-popup-title:not(#_) { margin:6px 44px 10px 0; font:800 25px/1.14 var(--display); letter-spacing:-.03em; color:var(--rv-tab-on); } [dir="rtl"] .phone-body .phone-sheet-panel > .phone-sheet-title:not(#_) { margin:6px 0 10px 44px; letter-spacing:0; line-height:1.4; }
+.phone-body :is(#app-popup, .phone-sheet-panel) :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):not(#_):not(.quick-add *) { min-height:50px; border-radius:18px; background-color:var(--rv-well); }
+.phone-body :is(#app-popup, .phone-sheet-panel) .choice-list:not(#_) { display:grid; gap:0; margin:0; padding:0; list-style:none; } .phone-body :is(#app-popup, .phone-sheet-panel) .choice-list a.btn:not(#_) { display:grid; box-sizing:border-box; justify-content:start; justify-items:start; gap:2px; width:100%; min-height:64px; padding:10px 0; border:0; border-bottom:1px solid var(--rv-line); border-radius:0; background:none; box-shadow:none; white-space:normal; text-align:start; font-size:16px; } .phone-body .choice-list a.btn .muted:not(#_) { font:500 13.5px/1.35 var(--body); color:var(--rv-muted); }
+.rv-fold > summary:not(#_) { list-style:none; cursor:pointer; } .rv-fold > summary:not(#_)::after, .rv-fold > summary::-webkit-details-marker { display:none; } .rv-fold[open] > summary .rv-chev { transform:rotate(90deg); }
+/* Add: its keys are the mockup's, one soft key each. */
+.quick-add .add-digits:not(#_) { gap:6px; overflow:visible; border:0; border-radius:0; background:none; } .quick-add .add-digits button:not(#_) { border-radius:16px; background:linear-gradient(120deg, var(--rv-rec-c), color-mix(in srgb, var(--rv-rec-b) 45%, var(--rv-card))); font:800 25px var(--body); letter-spacing:-.03em; } .quick-add .add-digits button:not(#_):active { filter:brightness(.94); }
+/* The add form's doors and a menu: no card inside the sheet, and a menu never touches the screen's edge. */
+html.phone .phone-body #app-popup .card:has(> .choice-list):not(#_) { margin:0; padding:0; border:0; border-radius:0; background:none; box-shadow:none; }
+html.phone .rv-inner .phone-more-menu > div:not(#_) { max-width:calc(100vw - 48px); border:0; border-radius:22px; background:var(--rv-card); box-shadow:0 18px 40px -14px #04122a59; }
+html.phone .rv-inner .phone-offer .phone-more-menu:not(#_) { position:static; } html.phone .rv-inner .phone-offer { position:relative; } html.phone .rv-inner .phone-offer .phone-more-menu > div:not(#_) { inset-inline:auto 14px; }
+/* One transaction: its amount on the sheet's own colour, then plain lines; no card in a card. */
+html.phone .phone-body .phone-txn-hero:not(#_) { margin:-6px -24px 0; padding:8px 60px 18px 24px; border-radius:32px 32px 0 0; } [dir="rtl"] .phone-body .phone-txn-hero:not(#_) { padding:8px 24px 18px 60px; }
+html.phone .phone-body .phone-txn-rows:not(#_) { margin-top:4px; padding:0; border:0; border-radius:0; background:none; box-shadow:none; }
+html.phone .phone-body .planner-mode-seg:not(#_) { flex-wrap:wrap; height:auto; } html.phone .phone-body .planner-mode-seg label:not(#_) { flex:1 1 auto; min-width:0; }
+/* What an older part brings into a sheet lies flat on it. */
+html.phone .rv-page .rv-s :is(.card, .phone-card, .phone-section):not(#_):not(#_):not(#_) { margin:0; padding:0; border:0; border-radius:0; background:none; box-shadow:none; }
+/* A paid theme paints every card (!important); inside a sheet the sheet is the card, on the phone and the PC. */
+html[data-theme] :is(.rv-s, .rv-inner .phone-section) :is(.card, .phone-card, .overview-panel, .interaction-panel):not(.phone-sheet-panel, .phone-sheet-panel *):not(#_):not(#_):not(#_):not(#_) { background:none !important; box-shadow:none !important; }
+html.phone .rv-page .rv-s .phone-section::before, html.phone .rv-page .rv-s .phone-section::after { content:none; }
+html.phone .rv-page .rv-s .budget-change:not(#_) { flex-wrap:wrap; padding:12px 0; border:0; border-top:1px solid var(--rv-line); border-radius:0; background:none; }
+/* A calendar's day number and its amount read on every shade of the heat. */
+.phone-body .main .cal-day i:not(#_), .rv-pc .main .cal-day i:not(#_) { opacity:1; }
+:is(.phone-body, .rv-pc) .main :is(.cal-day.heat-4, .tm-tile.step-0, .spend-cal td.heat-4) { background:#C23E6C; } .rv-inner .btn.danger:not(#_) { color:var(--rv-bad); }
+:root:is([data-theme="nile"], [data-theme="christmas-night"], [data-theme="dendera-night"], [data-theme="royal-obsidian-gold"], [data-theme="papyrus"]) :is(.phone-body, .rv-pc) .main .cal-day:is(.heat-0, .heat-1, .heat-2, .heat-3):not(#_) { --heat:0%; background:color-mix(in srgb, #D4567F var(--heat), var(--rv-track)); color:var(--rv-ink); }
+:root:is([data-theme="nile"], [data-theme="christmas-night"], [data-theme="dendera-night"], [data-theme="royal-obsidian-gold"], [data-theme="papyrus"]) :is(.phone-body, .rv-pc) .main { & .cal-day.heat-1:not(#_) { --heat:20%; } & .cal-day.heat-2:not(#_) { --heat:38%; } & .cal-day.heat-3:not(#_) { --heat:58%; } }
+/* An account's month: one glass pill, the arrows and the month in the page's ink. */
+.rv-inner .phone-content .phone-reg-period:not(#_):not(#_) { --ink:var(--ink0); --c-ink:var(--ink0); --rv-ink:var(--ink0); height:auto; min-height:48px; padding:0 4px; border:0; border-radius:26px; background:var(--rv-glass); box-shadow:none; color:var(--ink0); }
+.rv-inner .phone-reg-period :is(.phone-reg-step, .phone-period-now):not(#_):not(#_) { border:0; background:none; box-shadow:none; color:var(--ink0); }
+/* What is chosen or asked first is one colour in every theme, the tab bar's. */
+.phone-body .phone-chip:is(.is-chosen, .is-primary, .primary):not(#_):not(#_) { background:var(--rv-nile); color:var(--rv-on); }
+.phone-body .quick-add .phone-save-bar .btn.primary:not(#_):not(#_) { background:var(--rv-nile); color:var(--rv-on); }
+.rv-s .cal-wd:not(#_) { color:var(--rv-ink2); }
+/* A flat card inside a sheet does not clip: its round corner cut the first letter of its title. */
+html.phone .phone-content .budget-payday.phone-card:not(#_):not(#_):not(#_) { overflow:visible; }

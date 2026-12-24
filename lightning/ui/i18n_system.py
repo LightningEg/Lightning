@@ -3094,7 +3094,7 @@ PAGES = {
     "Add where you keep your money": "أضف الأماكن اللي بتحتفظ فيها بفلوسك",
     "Your bank, cash, certificates, THNDR and gold": "بنكك، وكاشك، وشهاداتك، وTHNDR، وذهبك",
     "Add your salary and bills": "أضف مرتبك وفواتيرك",
-    "So Cash planning knows what comes in and what is due": "عشان تخطيط النقدية يعرف إيه اللي داخل وإيه المستحق",
+    "So Plan knows what comes in and what is due": "عشان الخطة يعرف إيه اللي داخل وإيه المستحق",
     "Set an emergency fund": "حدد صندوق طوارئ",
     "Cash set aside for the unexpected": "فلوس محجوزة للظروف الطارئة",
     "Make a budget": "اعمل ميزانية",

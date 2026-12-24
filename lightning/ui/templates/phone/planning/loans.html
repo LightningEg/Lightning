@@ -4,7 +4,7 @@
 {% extends "base.html" %}
 {% from "partials/charts.html" import rate %}
 {% from "phone/partials/sheet.html" import sheet with context %}
-{% block title %}Loans · Cash planning{% endblock %}
+{% block title %}Loans · Plan{% endblock %}
 {% block heading %}{% if lead %}<section class="phone-hero" aria-labelledby="lead-heading"><div id="lead-heading" class="phone-hero-label" role="heading" aria-level="2">{{ lead.label }}</div>
 <div class="phone-lead">{{ lead.value|money }} <small>{{ base }}</small></div><p class="phone-hero-line">{% if lead.compare.figure %}<b>{{ lead.compare.figure }}</b> {% endif %}<span>{{ lead.compare.text }}</span></p>{% if gameya_owed %}
 <p class="phone-hero-line">{{ "Your gam'eya is not in this: {amt} still to pay."|tr(locale, amt=gameya_owed|money(False, 0)) }}</p>{% endif %}</section>{% endif %}{% endblock %}

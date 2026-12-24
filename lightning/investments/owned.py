@@ -216,10 +216,15 @@ def values_by_bucket(rows, bucket_of) -> dict:
     return values
 
 
+def counts_as_invested(class_code: str | None) -> bool:
+    """Whether a class is investing (investment_holdings): not a flat, land or a car."""
+    return (class_code or "").split(".")[0] not in ("OTHER", "REAL_ESTATE")
+
+
 def investment_holdings(rows) -> list:
     """IV-11AJ4 (owner, 2026-12-18: investments only): the owned holdings Planner and Targets both count. Things you
     own outside investing (OTHER and REAL_ESTATE: a flat, land, a car) stay in What you own, not here; cash in a deposit counts."""
-    return [row for row in rows if (row.class_code or "").split(".")[0] not in ("OTHER", "REAL_ESTATE")]
+    return [row for row in rows if counts_as_invested(row.class_code)]
 
 
 def holdings_by_level(rows, preferences: dict) -> dict[str, list[dict]]:
@@ -236,6 +241,22 @@ def holdings_by_level(rows, preferences: dict) -> dict[str, list[dict]]:
         item["value"] += row.value
     return {level: sorted(items.values(), key=lambda m: (-m["value"], m["name"].casefold()))
             for level, items in levels.items()}
+
+
+def gained(reporting, money_from_others, portfolio, day: str, certificates: set) -> Decimal:
+    """What your open holdings had gained by ``day``, on your own units: the same sum as the page's Gained, for a month end.
+    A holding still at its cost has no gain to count yet, unless it is a certificate (its interest is)."""
+    custody = money_from_others.investment_units_by_holding(day)
+    total = ZERO
+    for h in portfolio.open:
+        key = (h.account_id, h.asset_id)
+        held = custody.get(key, ZERO)
+        units = h.quantity - held
+        if units <= ZERO or (h.price_source == "COST" and key not in certificates):
+            continue
+        yours = reporting.value_of(h.asset_id, units, day).value if held else h.value
+        total += h.owned_result(units, yours, h.owned_cost_basis if held else h.cost_basis)["gain"] or ZERO
+    return total
 
 
 def per_share_total(amount: Decimal, units: Decimal) -> Decimal:

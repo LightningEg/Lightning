@@ -36,10 +36,9 @@ def test_a_missing_rate_is_named_beside_the_total_and_only_then(mohab, path):
 
 def test_home_explains_a_balance_that_holds_money_for_others(mohab):
     page = html.unescape(_client(mohab, True).get("/home").text)
-    row = re.search(r'<div class="phone-acct has-tip">.*?</div>', page, re.S).group(0)
-    assert "CIB Payroll" in row and 'href="/accounts/1"' in row and ">150,682<" in row
-    assert "157,582 is in the bank. 6,900 of it is held for others, so 150,682 is yours." in row
-    assert page.count("phone-acct has-tip") == 1  # the wallets hold nothing for others: no icon
+    row = re.search(r'<a class="rv-row" href="/accounts/1">.*?</a>', page, re.S).group(0)   # V2: said on the row itself
+    assert "CIB Payroll" in row and ">150,682<" in row and "6,900 more is held for others" in row
+    assert page.count("more is held for others") == 1  # the wallets hold nothing for others: nothing to say
 
 
 def test_the_held_part_and_your_part_add_up_to_the_account(mohab):
@@ -47,10 +46,11 @@ def test_the_held_part_and_your_part_add_up_to_the_account(mohab):
     assert rows and all(r["value"] + r["held"] == r["in_account"] for r in rows)
 
 
-def test_the_icons_speak_arabic(mohab):
+def test_the_warning_and_the_held_part_speak_arabic(mohab):
     mohab.settings.set("locale", "ar")
     with mohab.db.transaction():
         mohab.db.execute("DELETE FROM fx_rates")
     client = _client(mohab, True)
     assert "سعر الدولار ناقص" in WARN.findall(client.get("/money").text)[0]
-    assert "محفوظة لناس تانيين، يعني" in client.get("/home").text
+    home = client.get("/home").text
+    assert "أمانة لغيرك" in re.search(r'<a class="rv-row" href="/accounts/1">.*?</a>', home, re.S).group(0)

@@ -9,8 +9,8 @@ from urllib.parse import urlencode
 
 from lightning.core.dates import fmt_date, month_of, today
 from lightning.core.money import fmt
-from lightning.reporting.spending import average, change, change_percent, partial_months, rest_of, usual_for
-from lightning.ui import spending_page, visuals
+from lightning.reporting.spending import against, average, change, change_percent, partial_months, rest_of, usual_for
+from lightning.ui import charts, river, spending_page, visuals
 
 
 def _compare(label: str, now: Decimal, then: Decimal | None, first, last) -> dict:
@@ -28,6 +28,41 @@ def _compare(label: str, now: Decimal, then: Decimal | None, first, last) -> dic
 
 
 PHONE_CATEGORIES = 4  # four biggest, then Other (guideline A16)
+
+
+TREE = (342, 230)      # not money: the tile picture's box in px
+
+
+def limits(c, day) -> dict | None:
+    """Left in limits: what is left of this month's plan, with the limits that need a look first: passed, then the
+    fullest. All categories (/budget) has every one."""
+    from lightning.ui.phone.screens import budget
+    plan = budget.build(c, day)
+    if plan.state == "no_plan" or plan.left is None:
+        return None
+    every = [r for r in (*plan.attention, *plan.categories)]
+    looked = [*sorted((r for r in every if r.left < 0), key=lambda r: r.left),
+              *sorted((r for r in every if r.left >= 0 and r.spent > 0), key=lambda r: -r.share)]
+    return {"left": plan.left, "rows": looked[:3], "more": len(every) - len(looked[:3]), "payday": plan.payday,  # not money: a count
+            "pace": day.day / river.days_of(day) * 100}  # not money: today's place in the month
+
+
+def month(request, c) -> dict:
+    """The month (V2): what came in, what was kept of it and where the rest went; the savings and investing rates in one
+    line; day by day; who got it. Any period the page's control offers."""
+    from lightning.investments.report import investing_rate, investment_period
+    f = spending_page.facts(c, request.query_params)
+    selected, first, last, flow = f["selected"], f["first"], f["last"], f["flow"]
+    analysis = visuals.expense_analysis(c, first, last)
+    payees = c.reporting.spending_by_counterparty(first, last)
+    added = investment_period(c.db, c.accounts, c.assets, c.reporting, fmt_date(first), fmt_date(last))["net_money"]
+    parts = [{"name": r["name"], "value": r["value"], "kept": False} for r in analysis["rows"]]
+    if flow.net > 0:
+        parts.insert(0, {"name": "Kept", "value": flow.net, "kept": True})
+    return dict(period=selected.key, month=last.strftime("%Y-%m"), this_month=month_of(today()), date_from=fmt_date(first), date_to=fmt_date(last),
+                flow=flow, saved=None if flow.rate_says_nothing else flow.savings_rate, invested=investing_rate(added, flow.net),
+                ways=river.flow(parts), calendar=visuals.day_calendars(c, first, last), payees=payees[:3], payee_count=len(payees),
+                more_query=urlencode(request.query_params), base=c.reporting.base_currency, error=f["error"], partial=bool(partial_months(first, last)))
 
 
 def build(request, c) -> dict:
@@ -60,11 +95,25 @@ def build(request, c) -> dict:
         if spent > 0:
             earlier = {"month": month_of(start), "value": spent,
                        "href": f"/birdview/expenses?period=month&month={month_of(start)}"}
-    return dict(period=selected.key, month=last.strftime("%Y-%m"),
-                  this_month=month_of(today()), date_from=fmt_date(first), date_to=fmt_date(last),
+    this = month_of(today())
+    one_month = selected.key == "month"
+    usual = request.query_params.get("against") == "usual"
+    versus = against(c.reporting, first, last, usual, category_code) if one_month and total else None
+    tiles = [{"name": r["name"], "value": r["value"], "share": r["share"], "href": r["href"],
+              "category_id": c.categories.get_by_code(r["code"]).id} for r in named[:PHONE_CATEGORIES]]
+    if other:
+        tiles.append(dict(other, category_id=None))
+    for r in versus["changes"] if versus else ():
+        r["category_id"] = c.categories.get_by_code(r["code"]).id
+    rows = named[:PHONE_CATEGORIES]
+    return dict(limits=limits(c, today()) if one_month and last.strftime("%Y-%m") == this and not category_filter else None,
+                  tiles=charts.treemap(tiles, TREE[0], TREE[1]) if tiles else [], tree=TREE, versus=versus, usual=usual,
+                  lines=river.series({"now": versus["now"], "then": versus["then"]}) if versus else None,
+                  period=selected.key, month=last.strftime("%Y-%m"),
+                  this_month=this, date_from=fmt_date(first), date_to=fmt_date(last),
                   custom_from=request.query_params.get("date_from", ""), custom_to=request.query_params.get("date_to", ""),
                   category_filter=category_filter, category_name=f["category_name"], error=f["error"], base=c.reporting.base_currency,
-                  total=total, partial=bool(partial), compare=compare, rows=named[:PHONE_CATEGORIES], other=other, earlier=earlier,
+                  total=total, partial=bool(partial), compare=compare, rows=rows, other=other, earlier=earlier,
                   more_query=urlencode(request.query_params), lead_href=f"/transactions?{query}")
 
 

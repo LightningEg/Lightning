@@ -172,11 +172,14 @@ def test_the_overview_has_no_week_without_a_plan(c):
     assert "Next 7 days" not in TestClient(create_app(c)).get("/").text
 
 
-def test_money_coming_up_carries_the_two_weeks(c):
-    from lightning.ui.phone.screens.money import build
+def test_coming_up_holds_what_is_late_then_the_next_weeks_in_order(c):
+    """V2 (2026-12-23): one list for the phone's Home and Plan: late first, then day by day, each once."""
+    from lightning.ui.phone.screens.ahead import build
     _household(c)
-    strip = build(c, TODAY).strip
-    assert len(strip) == 14 and strip[0]["today"] and strip[9]["date"] == "2026-11-20" and strip[9]["entries"]
+    rows = build(c, TODAY).rows
+    dates = [r.date for r in rows]
+    assert dates == sorted(dates) and dates[0] < TODAY.isoformat() and {"2026-11-05", "2026-11-20"} <= set(dates)
+    assert [r.late > 0 for r in rows] == [r.date < TODAY.isoformat() for r in rows]
 
 
 def test_the_next_three_months_save_as_a_calendar_file(c):

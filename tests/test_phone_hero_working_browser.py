@@ -1,6 +1,6 @@
 """NF-12AB4 (C06.1): on the phone, Money's Net worth and Budget's hero open their working as a sheet: the rows the
 owning service returns (lightning/core/working.py) and one link to the figure's home. With a plan, Home leads with
-Left for everyday (IV-12P): its hero opens the everyday budget and Safe to spend is one row that opens Cash planning."""
+Left in limits (IV-12P): its hero opens the everyday budget and Safe to spend is one row that opens Cash planning."""
 from __future__ import annotations
 
 import pytest
@@ -32,11 +32,10 @@ def test_each_hero_opens_its_working(c, monkeypatch):
             browser = p.chromium.launch(executable_path=executable)
             page = browser.new_context(viewport={"width": 360, "height": 800}, is_mobile=True, has_touch=True).new_page()
             page.goto(host.origin + "/home")
-            assert page.locator('.phone-ladder #home-safe').is_visible()   # owner proposal 2026-11-25: Safe to spend, the ladder's last step
-            heroes = {"/home": "details.phone-sheet-row:has(.phone-rung.is-safe)", "/money": "details.phone-sheet-row:has(.phone-rung.is-safe)"}
-            for path, rows, home in (("/home", "Free cash", "/plan"), ("/money", "Cash you own", "/"), ("/budget", "Bills to pay", "/budget")):
+            assert page.locator('header [data-fig="safe_to_spend"]').first.is_visible()   # V2: the hero says Safe to spend, its pill opens the sum
+            for path, rows, home in (("/home", "Free cash", "/plan"), ("/money", "Also yours", "/money"), ("/budget", "Bills to pay", "/budget")):
                 page.goto(host.origin + path)
-                found = heroes.get(path, "details.phone-sheet-row:has(.phone-lead)")
+                found = "details.phone-sheet-row"
                 hero = page.locator(f"{found} > summary").first
                 panel = page.locator(f"{found} .phone-sheet-panel").first
                 assert not panel.is_visible(), path

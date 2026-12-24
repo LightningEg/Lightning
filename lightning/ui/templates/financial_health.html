@@ -45,7 +45,7 @@
       ('net_worth', fig.net_worth.label, trends|map(attribute='net_worth')|list, worth_spark, 'hold', worth_summary)
     ] %}
     <article class="card health-trend">
-      <div class="health-trend-head"><h3>{{ title }}</h3><a href="/">{{ 'Overview'|tr(locale) }}</a></div>
+      <div class="health-trend-head"><h3>{{ title }}</h3><a href="/overview">{{ 'Month report'|tr(locale) }}</a></div>
       {% if sm %}<p class="health-trend-figure"><b>{% if key == 'savings_rate' %}{{ '%.1f'|format(sm.last) }}%{% else %}{{ sm.last|money }} <small>{{ base }}</small>{% endif %}</b> <span class="muted">{{ 'in {month}'|tr(locale, month=sm.last_month) }}{% if key == 'savings_rate' %} · {{ 'lowest {value}% in {month}'|tr(locale, value='%.1f'|format(sm.low), month=sm.low_month) }}{% endif %}</span></p>{% endif %}
       {{ health_chart(savings_chart if key == 'savings_rate' else worth_chart, title ~ ' ' ~ 'over six completed months'|tr(locale), key == 'savings_rate') }}
       <details class="health-numbers"><summary>{{ 'Show the numbers'|tr(locale) }}</summary>

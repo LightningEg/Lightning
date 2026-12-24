@@ -47,7 +47,7 @@ def _plain(*allowed: str, when=None, any_query: bool = False) -> type[APIRoute]:
 PERIOD_KEYS = ("period", "month", "date_from", "date_to", "as_of")   # what an Overview period link carries
 
 
-def _read_new_sms(request: Request, c) -> None:
+def read_new_sms(request: Request, c) -> None:
     """New bank messages join the review before To do is counted, as the old Overview did on every visit. Never breaks
     the page that asked; a read-only session reads nothing."""
     source = getattr(request.app.state, "sms_source", None)
@@ -82,7 +82,7 @@ def phone_router() -> APIRouter:
         from lightning.ui.phone.start import running
         if running(c):   # IV-11N2: setup was left half way; it resumes where it stopped
             return redirect("/start")
-        _read_new_sms(request, c)
+        read_new_sms(request, c)
         session = getattr(request.app.state, "profile_session", None)
         return render_phone(request, "phone/home.html", screen=screen.build(c, today(), getattr(session, "name", "") or ""))
 
@@ -95,6 +95,8 @@ def phone_router() -> APIRouter:
         asked = request.query_params
         if asked.get("open_group") or asked.get("make"):
             return redirect("/budget/plan?" + urlencode({"month": asked.get("month", "")} if asked.get("month") else {}))
+        if asked.get("view") == "spending":   # V2: Budget's Spending view is the Spending page itself
+            return redirect("/birdview/expenses?" + urlencode({"period": "month", **({"month": asked["month"]} if asked.get("month") else {})}))
         from lightning.core.dates import month_of
         from lightning.ui.budget_rows import neighbours
         c = container(request)
@@ -126,6 +128,13 @@ def phone_router() -> APIRouter:
     async def to_money():
         """More is gone (3AY11): Money holds what it held. The account list is Money's Accounts page too (3AY10)."""
         return RedirectResponse("/money", status_code=307)
+
+    # The PC's pages in tables (ui/pc.py): the phone answers with its own page for the same thing.
+    for path, to in (("/overview", "/money/report"), ("/birdview/expenses/detail", "/birdview/expenses"),
+                     ("/plan/forecast", "/plan"), ("/investments/holdings", "/investments")):
+        async def to_phone_page(request: Request, to: str = to):
+            return RedirectResponse(f"{to}?{request.url.query}" if request.url.query else to, status_code=307)
+        router.add_api_route(path, to_phone_page, methods=["GET"], include_in_schema=False)
 
     @slots.get("/transactions")
     async def to_activity():
@@ -246,6 +255,12 @@ def phone_router() -> APIRouter:
         from lightning.ui.phone.screens import spending as screen
         return render_phone(request, "phone/birdview/expenses.html", **screen.build(request, container(request)))
 
+    @router.get("/birdview/expenses/month")
+    async def spending_month(request: Request):
+        """The month (V2): what came in, what was kept and where the rest went."""
+        from lightning.ui.phone.screens import spending as screen
+        return render_phone(request, "phone/birdview/month.html", **screen.month(request, container(request)))
+
     @router.get("/birdview/expenses/more")
     async def spending_more(request: Request):
         from lightning.ui.phone.screens import spending as screen
@@ -257,7 +272,7 @@ def phone_router() -> APIRouter:
         from lightning.core.dates import today
         from lightning.ui.phone.screens import catch_up as screen
         c = container(request)
-        _read_new_sms(request, c)
+        read_new_sms(request, c)
         return render_phone(request, "phone/catch_up.html", screen=screen.build(
             c, today(), has_sms=getattr(request.app.state, "sms_source", None) is not None))
 

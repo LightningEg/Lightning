@@ -154,7 +154,7 @@ def test_income_receipt_offers_optional_payday(c, setup, monkeypatch, phone, act
 
 
 def test_budget_leads_with_two_figures_one_tip_and_a_popup_working(client):
-    """IV-12AN (owner, 2026-12-03): Left in plan and Left for everyday lead side by side; one "?" explains both; the
+    """IV-12AN (owner, 2026-12-03): Left in plan and Left in limits lead side by side; one "?" explains both; the
     calculation opens in a pop-up from one How it adds up button instead of being printed on the card; a plan above
     income reads Planned above income with a positive figure, never a negative Not yet given a job."""
     c, http = client
@@ -163,7 +163,7 @@ def test_budget_leads_with_two_figures_one_tip_and_a_popup_working(client):
     lead = lead[:lead.index("</section>")]
     e = c.forecaster.everyday("2026-10")
     assert lead.count('data-fig="left_in_plan"') == 1 and lead.count('data-fig="everyday_left"') == 1
-    assert lead.count('class="info-tip"') == 1 and "Left for everyday is what stays" in lead
+    assert lead.count('class="info-tip"') == 1 and "Left in limits is what stays" in lead
     assert 'popovertarget="working-pair"' in lead and 'id="working-pair" popover' in lead
     pop = lead[lead.index('id="working-pair"'):]
     assert "bills still to pay =" in pop and 'class="lead-line"' not in lead   # the equation lives in the pop-up only

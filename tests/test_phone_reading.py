@@ -3,6 +3,7 @@ screen leads with, what opens a sheet, and that Arabic has no English word.
 
 Figures come from the services; these tests read what the pages say, as the phone shows them. Digits become
 Arabic-Indic in the browser (arabic-numbers.js), so the one-digit-system check is tools/phone_check.py's."""
+import html as html_lib
 import re
 
 import pytest
@@ -55,19 +56,20 @@ def _in_arabic(browser, *paths):
 def test_the_category_sheet_is_arabic(phone):
     """3AN7 + 3AN10 + 3AY9: Budget's category sheet (last payments, or an empty month) has no English word."""
     html = phone.get("/budget?period=month").text
-    src = re.search(r'href="(/budget/category/\d+/sheet\?month=[\d-]+)"', html).group(1)
+    src = html_lib.unescape(re.search(r'href="(/budget/category/\d+/sheet\?month=[^"]+)"', html).group(1))
     page, sheet, empty = _in_arabic(phone, "/budget?period=month", src, src.split("?")[0] + "?month=2020-01")
     assert _english(page) == [] and _english(sheet) == [] and _english(empty) == []
     assert "الشهر ده" in sheet or "لسه ماصرفتش" in sheet   # IV-11M5 (mockup v2.0): This month's payments
 
 
-def test_cash_planning_ahead_is_one_card_whose_forecast_opens_as_a_sheet(phone):
-    """IV-11T (r52 P4): one Ahead card: the forecast opens as a sheet (its chart and each month), then Can I afford it?;
-    What you owe lives on Money."""
+def test_plan_s_cash_ahead_is_one_sheet_whose_months_open_as_another(phone):
+    """IV-11T (r52 P4), V2: the next month's cash is drawn; the months after it (their chart and each month) open as a
+    sheet, then What if?; What you owe lives on Money."""
     html = phone.get("/plan").text
     forecast = html[html.index('id="plan-forecast"'):]
-    assert 'class="card phone-card" id="plan-forecast"' not in html and forecast.count('class="phone-sheet-row"') >= 1
-    assert "chart-trend" in forecast and "In " in forecast and "Can I afford it?" in forecast
+    forecast = forecast[:forecast.index("</section>")]
+    assert forecast.index('class="rv-plot"') < forecast.index('class="phone-sheet-row"')
+    assert "chart-marks" in forecast and "In " in forecast and "What if?" in forecast
     assert "What is promised" not in html and "What you owe" not in html
 
 
@@ -82,37 +84,35 @@ def test_recurring_leads_with_the_list_and_links_the_fixed_costs_ratio_to_financ
 
 
 def test_reserves_names_its_tab_or_itself_in_the_app_bar(phone):
-    """IV-11R (r50 F2): in the Plan slot the bar says Plan; opened from Money it says Goals and reserves, never
-    Financial health (another page's name) or Safety."""
-    for path, title in (("/plan/reserves", "Plan"), ("/plan/reserves?return_to=/money", "Goals and reserves")):
+    """IV-11R (r50 F2), V2: a page below Plan says its own name, Goals and reserves, never Financial health (another
+    page's name) or Safety."""
+    for path, title in (("/plan/reserves", "Goals and reserves"), ("/plan/reserves?return_to=/money", "Goals and reserves")):
         bar = re.search(r'(?s)<header class="phone-appbar">.*?</header>', phone.get(path).text).group(0)
         assert f'class="phone-appbar-title" data-section>{title}<' in bar or f'class="phone-appbar-title">{title}<' in bar, path
         assert "Safety" not in bar and "Financial health" not in bar, path
 
 
-def test_investments_draws_no_chart_card_until_it_has_two_months(phone, monkeypatch):
-    """3AN9: a card that only says "Not enough history yet" is a wall of nothing; the holdings follow the hero."""
-    from lightning.ui import charts
-    assert "phone-six" in phone.get("/investments").text  # two months or more: the chart (IV-11M8, mockup v2.0: Six months), then the holdings
-    real = charts.trend
-    monkeypatch.setattr(charts, "trend", lambda *a, **k: {**real(*a, **k), "too_short": True})
-    html = phone.get("/investments").text
-    assert "phone-six" not in html and "phone-invest-seg" not in html
-    assert html.index('id="holdings-heading"') < html.index('id="alloc-heading"')  # the owner's order after the hero
+def test_investments_draws_no_line_until_it_has_two_months(phone, monkeypatch):
+    """3AN9: a chart that only says "Not enough history yet" is a wall of nothing; the figure stands alone."""
+    from lightning.ui.phone.screens import invest
+    drawn = lambda: 'class="rv-plot"' in phone.get("/investments").text.split('id="gained-heading"', 1)[1].split("</section>", 1)[0]  # noqa: E731
+    assert drawn()
+    monkeypatch.setattr(invest, "gain_line", lambda *a, **k: None)
+    assert not drawn() and 'id="holdings-heading"' in phone.get("/investments").text
 
 
-def test_spending_opens_on_this_month_with_the_lead_four_categories_other_and_more_analysis(phone):
-    from lightning.core.dates import month_of, today
+def test_spending_opens_on_this_month_with_the_limits_then_where_it_went(phone):
+    from lightning.core.dates import today
     html = phone.get("/birdview/expenses").text
-    assert 'class="phone-appbar-title">Spending<' in html and "Birdview" not in html and "Expense analysis" not in html
-    assert re.search(r'<summary class="phone-period-now"[^>]*>%s</summary>' % said(month_of(today())), html)  # this month, not last
-    assert "so-far-line" not in html
-    where = html[html.index('id="where-heading"'):]
-    rows = re.findall(r'<a class="phone-row" href="[^"]+"><span>([^<]+)<small>\d+% of what you spent', where)
-    assert 1 <= len(rows) <= 5 and ("Other" in rows or len(rows) <= 4)
-    assert ">More analysis<" in where and 'data-fold-src="/birdview/expenses/more?' in where
-    for heavy in ("treemap", "cal-months", "multiples", "cluster-bars", "chart-sankey", "phone-flow", "phone-months", "<table"):
-        assert heavy not in html, heavy  # the heat map, flows, small multiples and month grid left the first page
+    assert "Birdview" not in html and "Expense analysis" not in html
+    assert re.search(r'<summary class="phone-period-now"[^>]*>(?:(?!</summary>).)*%s' % today().strftime("%b %Y"), html, re.S)  # this month, not last
+    where = html[html.index('id="where-heading"'):].split("</section>", 1)[0]
+    tiles = re.findall(r'<a class="rv-tile[^>]*>', where)
+    assert 1 <= len(tiles) <= 5   # A16: four, then Other
+    assert re.search(r'href="/birdview/expenses/month\?', where)   # the whole month, where the analysis lives
+    assert html.index('id="limits-heading"') < html.index('id="where-heading"')
+    for heavy in ("cal-months", "multiples", "cluster-bars", "chart-sankey", "phone-flow", "phone-months", "<table"):
+        assert heavy not in html, heavy  # the heat map, flows, small multiples and month grid are a page behind
 
 
 def test_spending_more_analysis_loads_apart_with_the_heat_map_and_the_flows(phone):
@@ -153,8 +153,8 @@ def test_a_month_with_nothing_spent_offers_last_month_with_its_figure(c, setup, 
     accounts, cats = setup
     c.transactions.record_in_account(accounts["cib"].id, "2026-09-03", "-1200", cats["EXP.PERSONAL.FOOD"].id, None, "Carrefour", "")
     html = _phone_client(c, monkeypatch, "2026-10-02").get("/birdview/expenses").text
-    assert "No spending in this period" in html and "More analysis" not in html
-    assert re.search(r'<a class="phone-row" href="/birdview/expenses\?period=month&amp;month=2026-09"><span>Last month<small>September 2026</small></span><b>1,200</b>', html)
+    assert "Nothing was spent in this period." in html and 'class="rv-tree"' not in html
+    assert re.search(r'<a class="rv-other[^"]*" href="/birdview/expenses\?period=month&amp;month=2026-09">(?:(?!</a>).)*September 2026(?:(?!</a>).)*1,200', html, re.S)
 
 
 def test_spending_more_analysis_is_arabic(phone):

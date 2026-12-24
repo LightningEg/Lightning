@@ -143,3 +143,17 @@ def lowest_scheduled_balance(projection):
     """Earliest lowest day-end combined balance; unavailable when FX prevents projection."""
     known = [row for row in projection.balances if row.balance is not None]
     return min(known, key=lambda row: row.balance) if known else None
+
+
+def cash_ahead(dated: DatedCashForecast, start: Decimal, until: str) -> tuple[tuple[str, Decimal], ...]:
+    """Cash and banks from today to ``until`` (V2 Plan, 2026-12-23): ``start`` is what is in them once today's and late
+    payments are paid, and each scheduled payment or income after that moves it on its day. Everyday spending is not in it.
+    Empty when a rate is missing or nothing is scheduled."""
+    points = [(b.date, b.balance) for b in dated.balances if b.date <= until]
+    if not points or any(balance is None for _, balance in points):
+        return ()
+    first = points[0][1]
+    rows = [(on, start + balance - first) for on, balance in points]
+    if rows[-1][0] < until:
+        rows.append((until, rows[-1][1]))
+    return tuple(rows) if len(rows) > 1 else ()

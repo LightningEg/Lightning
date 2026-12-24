@@ -5,7 +5,7 @@
 {% block title %}{{ category.name }}{% endblock %}
 {% block heading %}{% endblock %}
 {# IV-11AJ2: opened from Spending (return_to) it says ‹ Spending and keeps Money chosen; otherwise ‹ Budget #}
-{% block phone_back %}{% if back %}{{ super() }}{% else %}<a class="phone-back" href="/budget?month={{ month }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Budget'|tr(locale) }}</span></a><span class="phone-appbar-title">{{ category.name|tr(locale) }}</span>{% endif %}{% endblock %}
+{% block phone_back %}{% if back %}{{ super() }}{% else %}<a class="phone-back" href="/budget?month={{ month }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'All categories'|tr(locale) }}</span></a><span class="phone-appbar-title">{{ category.name|tr(locale) }}</span>{% endif %}{% endblock %}
 {% block content %}
 {% from "phone/partials/txn.html" import arrow with context %}
 <div class="app-popup-content category-sheet category-page">

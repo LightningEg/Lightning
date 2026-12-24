@@ -17,7 +17,7 @@ from lightning.samples import load_mohab_2026
 from lightning.ui.phone.router import mount_phone
 from lightning.ui.web import create_app
 
-LABELS = ("Left in plan", "Left for everyday", "Safe to spend today", "Expected by payday", "Lowest point ahead", "Due before payday",
+LABELS = ("Left in plan", "Left in limits", "Safe to spend today", "Expected by payday", "Lowest point ahead", "Due before payday",
           "Not yet given a job", "Plan leaves to save")
 PC = ("/", "/budget", "/plan", "/plan/scenarios")
 PHONE = ("/home", "/budget/flexible", "/budget", "/plan", "/plan/scenarios")
@@ -87,7 +87,7 @@ def test_each_label_has_one_value_on_both_apps(c, monkeypatch, household, day):
     assert {"Safe to spend today", "Left in plan"} <= set(seen)
 
 
-def test_home_leads_with_safe_to_spend_and_budgets_own_figure_a_day(c, monkeypatch):
+def test_home_leads_with_budgets_own_figure_a_day_and_safe_to_spend_under_it(c, monkeypatch):
     monkeypatch.setenv("LIGHTNING_PRICES_OFFLINE", "1")
     monkeypatch.setenv("LIGHTNING_TODAY", "2026-11-09")
     build_demo(c)
@@ -95,9 +95,9 @@ def test_home_leads_with_safe_to_spend_and_budgets_own_figure_a_day(c, monkeypat
     everyday = c.forecaster.everyday("2026-11", day)
     phone = _client(c, True)
     home = _tokens(phone.get("/home").text)
-    hero = home[home.index("Safe to spend today") + 1:]   # the ladder's answer (owner proposal, 2026-11-25)
-    assert hero[0] == f"{c.forecaster.forecast(day).safe_to_spend:,.0f}"
-    assert any(f"about {everyday.per_day:,.0f} a day" in t for t in home)   # IV-11S: "Everyday budget: about …"   # the line is the hero's own idea
+    hero = home[home.index("Everyday money") + 1:]   # V2 (owner's mockup, 2026-12-23)
+    assert hero[0] == f"{everyday.per_day:,.0f}" and hero[1] == "EGP a day"
+    assert home[home.index("safe to spend") - 1] == f"{c.forecaster.forecast(day).safe_to_spend:,.0f}"
     plan = _tokens(phone.get("/plan").text)
     pc_plan = _tokens(_client(c, False).get("/plan").text)
     first = lambda tokens: next(t for t in tokens if t in LABELS)                     # noqa: E731

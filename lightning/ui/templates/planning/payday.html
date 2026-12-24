@@ -2,7 +2,7 @@
 {% from "partials/macros.html" import page_title, expected_block %}{% from "partials/charts.html" import lead_card %}
 {% block title %}{{ 'Fund your payday plan'|tr(locale) }}{% endblock %}
 {% block heading %}{{ page_title('Fund your payday plan'|tr(locale), status, allocation.month|month(locale), 'cash already posted') }}{% endblock %}
-{% block top_actions %}<a class="btn" href="/plan">{{ 'Cash planning'|tr(locale) }}</a>{% endblock %}
+{% block top_actions %}<a class="btn" href="/plan">{{ 'Plan'|tr(locale) }}</a>{% endblock %}
 {% block content %}
 {# IV-12Q1 (owner, 2026-11-09): one short step. The Lead is the cash to share out, its side the proposal and Confirm. #}
 {% set a = allocation %}
