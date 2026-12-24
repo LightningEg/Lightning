@@ -398,3 +398,5 @@ html.phone .rv-page .rv-s .budget-change:not(#_) { flex-wrap:wrap; padding:12px 
 .phone-body .phone-chip:is(.is-chosen, .is-primary, .primary):not(#_):not(#_) { background:var(--rv-nile); color:var(--rv-on); }
 .phone-body .quick-add .phone-save-bar .btn.primary:not(#_):not(#_) { background:var(--rv-nile); color:var(--rv-on); }
 .rv-s .cal-wd:not(#_) { color:var(--rv-ink2); }
+/* A flat card inside a sheet does not clip: its round corner cut the first letter of its title. */
+html.phone .phone-content .budget-payday.phone-card:not(#_):not(#_):not(#_) { overflow:visible; }

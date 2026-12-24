@@ -64,8 +64,9 @@ def test_a_form_opened_as_a_page_keeps_its_words(c, monkeypatch):
 
 def test_chips_columns_and_colours_found_by_eye(c, monkeypatch):
     """Found by eye on every page before V2 shipped (2026-12-24): Buy's chips keep the page's side gap, a form's first sheet
-    has no white strip above it, and the pages The month opens wear Spending's colour and go back to it."""
-    monkeypatch.setenv("LIGHTNING_TODAY", "2026-12-22")
+    has no white strip above it, and the pages The month opens wear Spending's colour and go back to it. The day after payday,
+    so the salary card shows."""
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-02")
     monkeypatch.setenv("LIGHTNING_PRICES_OFFLINE", "1")
     pytest.importorskip("playwright")
     from playwright.sync_api import sync_playwright
@@ -80,6 +81,13 @@ def test_chips_columns_and_colours_found_by_eye(c, monkeypatch):
             page.goto(host.origin + "/plan/purchases/new")
             form, sheet = page.locator(".form-cards").bounding_box(), page.locator(".form-cards .phone-section").first.bounding_box()
             assert abs(form["y"] - sheet["y"]) < 1
+            page.goto(host.origin + "/budget")   # the salary card's corner cut the S of its own title
+            assert page.locator(".budget-payday").evaluate("e => getComputedStyle(e).overflow") == "visible"
+            page.goto(host.origin + "/accounts/currencies")   # one of Investments' tabs, as on the PC
+            assert page.locator(".phone-back").get_attribute("href") == "/investments"
+            for path in ("/accounts/currencies", "/deposits/5", "/settings?section=targets", "/investments/prices"):
+                page.goto(host.origin + path)
+                assert "rv-sky-inv" in page.locator("body").get_attribute("class"), path
             for path in ("/spending/compare", "/spending/calendar", "/reports"):
                 page.goto(host.origin + path)
                 assert "rv-sky-spend" in page.locator("body").get_attribute("class"), path
