@@ -69,7 +69,7 @@ def beside(now: list[tuple], then: dict | None) -> list[dict]:
     the period before (None with nothing recorded then, so nothing is compared). ``bar`` is its length against the biggest."""
     top = max((value for _, _, value in now), default=ZERO)
     rows = [{"key": key, "name": name, "value": value, "diff": None if then is None else value - then.get(key, ZERO),
-             "bar": float(max(value, ZERO) / top * 100) if top > ZERO else 0.0} for key, name, value in now if value]
+             "bar": max(value, ZERO) / top * 100 if top > ZERO else ZERO} for key, name, value in now if value]
     return sorted(rows, key=lambda r: (-r["value"], r["name"].casefold()))
 
 
@@ -89,7 +89,7 @@ def months_of(reporting, ids: set[int], month: str, count: int = 6) -> dict | No
     shown = list(totals.items())[-count:]
     peak = max(value for _, value in shown)
     return {"usual": average([totals[key] for key in earlier]),
-            "rows": [{"month": key, "value": value, "height": float(max(value, ZERO) / peak * 100) if peak > ZERO else 0.0}
+            "rows": [{"month": key, "value": value, "height": max(value, ZERO) / peak * 100 if peak > ZERO else ZERO}
                      for key, value in shown]}
 
 

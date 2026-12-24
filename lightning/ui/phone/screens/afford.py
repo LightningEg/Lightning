@@ -16,7 +16,7 @@ def _said(afford, forecast, short) -> dict:
     name = on = ""
     if afford.low_on:
         say = "{amt} left at your lowest, on {sa}" if afford.verdict == "yes" else "{amt} short on {sa}"
-        amt, on, rows = abs(afford.left), afford.low_on, [buy, ("Lowest point ahead", afford.left, tone)]
+        amt, on, rows = abs(afford.left), afford.low_on, [buy, (FIGURES["lowest_point_ahead"].label, afford.left, tone)]
     elif afford.verdict == "yes":
         say, amt, rows = "you keep {amt} safe to spend", afford.left, [safe, buy, ("You keep", afford.left, tone)]
     elif afford.verdict == "after_income":
