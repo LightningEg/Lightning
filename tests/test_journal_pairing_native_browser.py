@@ -93,7 +93,7 @@ def native_pairing_server(tmp_path, request):
 def test_native_discovery_two_typed_digits_and_password(native_pairing_server,width,phone):
     url, executable, locale = native_pairing_server
     labels = {'join': 'وصّل بالجهاز ده', 'approve': 'وافق على الجهاز ده', 'continue': 'كمّل',
-              'password': 'كلمة سر الملف', 'waiting': 'مستنيين الجهاز الأساسي'} if locale == 'ar' else {
+              'password': 'كلمة سر البروفايل', 'waiting': 'مستنيين الجهاز الأساسي'} if locale == 'ar' else {
               'join': 'Pair with this device', 'approve': 'Approve this device', 'continue': 'Continue',
               'password': 'Profile password', 'waiting': 'Waiting for the home device'}
     with sync_playwright() as p:

@@ -156,7 +156,8 @@ def range_text(start, end, locale: str = "en", today: date | None = None, months
 _PIECE = re.compile(r"(<script\b.*?</script>|<style\b.*?</style>|<textarea\b.*?</textarea>|<svg\b.*?</svg>|"
                     r"<!--.*?-->|<[^>]+>|[^<]+)", re.S | re.I)
 _TIP = re.compile(r"""(\s(?:title|aria-label|data-tip)=)(["'])(.*?)\2""", re.S | re.I)
-_STAMP = r"(?<![\w./-])(\d{4}-(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01]))?)(?![\w/]|-\d|\.\d)"
+# A small Arabic word may be joined to the date ("بـ2026-09-01", "و2026-09-02"); Latin letters and digits may not.
+_STAMP = r"(?<![A-Za-z0-9_./-])(\d{4}-(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01]))?)(?![\w/]|-\d|\.\d)"
 _RANGE = re.compile(_STAMP + r"( to | لحد | – |–| - )" + _STAMP)  # not money: dates and text
 _ONE = re.compile(_STAMP)
 # A format example stays as typed ("like 2026-01-31", "e.g. 2026-09", "زي 2026-01-31").

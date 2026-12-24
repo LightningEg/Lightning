@@ -265,7 +265,7 @@ def test_browser_phone_bulk_delete_asks_with_count_and_keeps_selection(rows, loc
             page = browser.new_page(viewport={"width": 390, "height": 844})
             page.goto(f"{host.origin}/accounts/{accounts['cib'].id}?select=1")
             page.locator("#phone-select-visible").check()
-            assert page.locator(".phone-select-count").inner_text().strip() == ("٣ محدد" if locale == "ar" else "3 selected")
+            assert page.locator(".phone-select-count").inner_text().strip() == ("اخترت ٣" if locale == "ar" else "3 selected")
             page.locator("#phone-bulk").evaluate('form => { const b = form.querySelector("[data-confirm-delete]"); form.requestSubmit(b); form.requestSubmit(b); }')
             dialog = page.locator("dialog.ask-dialog")
             dialog.wait_for()

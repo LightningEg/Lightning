@@ -154,7 +154,7 @@ def test_empty_money_has_one_first_step_instead_of_zero_figures(c, locale):
     assert not screen.build(c, date(2026, 10, 4)).has_accounts
     assert ('No accounts yet.' if locale == "en" else 'لسه مفيش حسابات.') in page
     assert 'href="/accounts/new" data-popup-open' in page
-    assert ('Add an account' if locale == "en" else 'أضف حساب') in page
+    assert ('Add an account' if locale == "en" else 'ضيف حساب') in page
     assert 'class="rv-hero"' not in page and 'class="rv-plot"' not in page
     assert 'id="cash-heading"' not in page and 'id="trend-heading"' not in page
     assert "this month" not in page.split("<main", 1)[1].split("</main>", 1)[0]
