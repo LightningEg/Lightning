@@ -1175,7 +1175,7 @@ class TransactionService:
                 status=TxnStatus.POSTED, source=source, notes=(notes or "").strip(),
                 created_at="", updated_at="",
             )
-            canonical = self._canonical_counterparty(doc_type, header.counterparty)
+            canonical = self._canonical_counterparty(doc_type, header.counterparty, lines)
             if canonical:
                 header.counterparty = canonical["name"]
             txn_id = self.repo.insert(header, lines, canonical["id"] if canonical else None)
@@ -1260,7 +1260,7 @@ class TransactionService:
                 current, date=fmt_date(day), description=(description or "").strip(),
                 counterparty=(counterparty or "").strip(), notes=(notes or "").strip(),
             )
-            canonical = self._canonical_counterparty(current.type, updated.counterparty)
+            canonical = self._canonical_counterparty(current.type, updated.counterparty, lines)
             if canonical:
                 updated.counterparty = canonical["name"]
             self.repo.update_header(updated, canonical["id"] if canonical else None)
@@ -1296,9 +1296,12 @@ class TransactionService:
     # Investment documents keep the name typed on them; every other one names a saved counterparty.
     _INVESTMENT_NAMED = {DocType.BUY, DocType.SEL, DocType.DIV, DocType.OPN}
 
-    def _canonical_counterparty(self, doc_type: DocType, name: str):
-        """The saved counterparty a new or edited document names, created when the name is new (None if none)."""
+    def _canonical_counterparty(self, doc_type: DocType, name: str, lines: list[PostingLine]):
+        """The saved counterparty a new or edited document names, created when the name is new (None if none).
+        A split or a move between brokers holds only units: its name is the investment's, never a payee's."""
         if doc_type in self._INVESTMENT_NAMED or not name:
+            return None
+        if doc_type in {DocType.TRF, DocType.ADJ} and not any(line.is_cash for line in lines):
             return None
         canonical = self.counterparties.resolve(name)
         if not canonical:
