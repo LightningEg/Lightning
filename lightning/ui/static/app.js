@@ -444,11 +444,27 @@ const placePicker = (input, list) => {
   const width = Math.min(Math.max(230, rect.width), innerWidth - 16);
   const below = Math.max(0, innerHeight - rect.bottom - 12);
   const above = Math.max(0, rect.top - 12);
-  const upward = below < Math.min(280, list.scrollHeight) && above > below;
-  const height = Math.min(280, upward ? above : below);
+  const upward = below < Math.min(320, list.scrollHeight) && above > below;
+  const height = Math.min(320, upward ? above : below);
   list.style.width = `${width}px`;
   list.style.maxHeight = `${Math.max(48, height)}px`;
   pinFixed(list, Math.max(8, Math.min(rect.left, innerWidth - width - 8)), upward ? Math.max(8, rect.top - Math.min(list.scrollHeight, height) - 4) : rect.bottom + 4);
+};
+// Owner, 2026-12-24: a list shows five; "Other" opens the rest below them. The rest wait outside the page, so keys and
+// Enter only meet what is on screen. ``from``: where this list starts when several share one box. Six fit as they are.
+const foldAfterFive = (list, place, from = 0) => {
+  const nodes = [...list.children].slice(from), options = nodes.filter((node) => node.matches('[role="option"]:not(.picker-add)'));
+  if (options.length <= 6) return;
+  let start = nodes.indexOf(options[5]);
+  if (!nodes[start - 1].matches('[role="option"]')) start -= 1;  // its group's heading goes with it
+  const rest = nodes.slice(start).filter((node) => !node.matches(".picker-add"));
+  const other = document.createElement("button");
+  other.type = "button"; other.className = `${options[0].className} is-other`; other.setAttribute("role", "option"); other.dataset.other = "";
+  other.id = `${list.id}-other-${from}`; other.textContent = `${t("Other")} · ${options.length - 5}`;
+  other.addEventListener("mousedown", (event) => event.preventDefault());
+  other.addEventListener("click", (event) => { event.stopPropagation(); other.replaceWith(...rest); place?.(); });
+  rest[0].before(other);
+  rest.forEach((node) => node.remove());
 };
 // The server uses the same Python matcher as Search and History. Only enabled options from
 // this field are sent; ranking cannot add an account, change ownership or choose a value.
@@ -623,7 +639,7 @@ const initOwnDataPickers = (root = document) => {
     const ids = await rankPicker(query, choices, pickerKind(select.name));
     if (version !== searchVersion || document.activeElement !== input) return;
     const byId = new Map(entries().map((option) => [option.value, option]));
-    const matches = ids.map((id) => byId.get(id)).filter(Boolean).slice(0, all ? 5 : 80);
+    const matches = ids.map((id) => byId.get(id)).filter(Boolean);
     list.replaceChildren();
     let lastGroup = "";
     matches.forEach((option, i) => {
@@ -649,6 +665,7 @@ const initOwnDataPickers = (root = document) => {
       list.append(add);
     }
     if (!matches.length && !select.dataset.addHref) { close(); return; }
+    foldAfterFive(list, picker.place);
     list.hidden = false; picker.place(); input.setAttribute("aria-expanded", "true"); active = -1;
   };
   input.value = shown();
@@ -673,7 +690,8 @@ const initOwnDataPickers = (root = document) => {
       input.setAttribute("aria-activedescendant", current[active].id); current[active].scrollIntoView({ block: "nearest" });
     } else if (event.key === "Enter" && !list.hidden) {
       const target = active >= 0 ? options[active] : options[0];
-      if (target) { event.preventDefault(); choose(Array.from(select.options).find((option) => option.value === target.dataset.value)); }
+      if (target?.dataset.other !== undefined) { event.preventDefault(); target.click(); }
+      else if (target) { event.preventDefault(); choose(Array.from(select.options).find((option) => option.value === target.dataset.value)); }
     } else if (event.key === "Escape") close();
   });
   select.addEventListener("change", () => { input.value = shown(); checkChoice(); });
@@ -762,7 +780,7 @@ find("input[data-own-suggestions][list]").forEach((input) => {
     list.hidden = true;
     const ids = await rankPicker(query, candidates.map((row, index) => ({id: String(index), label: row.value, context: row.hay})), pickerKind(input.name));
     if (version !== searchVersion || document.activeElement !== input) return;
-    const matches = ids.map((id) => candidates[Number(id)]).filter(Boolean).slice(0, query ? 50 : (allowAdd ? 8 : 5));
+    const matches = ids.map((id) => candidates[Number(id)]).filter(Boolean);
     list.replaceChildren();
     let lastGroup = "";
     matches.forEach((row, i) => {
@@ -808,6 +826,7 @@ find("input[data-own-suggestions][list]").forEach((input) => {
       });
       list.append(add);
     } else if (!matches.length) { close(); return; }
+    foldAfterFive(list, picker.place);
     list.hidden = false; picker.place(); input.setAttribute("aria-expanded", "true"); active = -1;
   };
   input.addEventListener("input", () => { setPick(""); syncTile(); }); input.addEventListener("change", syncTile); syncTile();
@@ -2194,7 +2213,7 @@ const initCategoryCatalogue = () => {
       activeIndex = -1;
       const byId = new Map(categories.map((item) => [String(item.id), item]));
       const allMatches = ids.map((id) => byId.get(id)).filter(Boolean);
-      const matches = allMatches.slice(0, input.value.trim() ? 30 : 5);
+      const drawGroups = (matches) => {
       const groups = new Map();
       matches.forEach((item) => {
         if (!groups.has(item.parent)) groups.set(item.parent, []);
@@ -2227,13 +2246,11 @@ const initCategoryCatalogue = () => {
           results.append(option);
         });
       });
-      if (allMatches.length > matches.length) {
-        const hint = document.createElement("div");
-        hint.className = "category-group-title";
-        hint.textContent = t("Type to find more categories");
-        results.append(hint);
-      }
-      if (!matches.length) {
+      };
+      drawGroups(allMatches.slice(0, 5));  // the best five first, each under its group; then the rest, grouped again
+      drawGroups(allMatches.slice(5));
+      foldAfterFive(results);
+      if (!allMatches.length) {
         const empty = document.createElement("div");
         empty.className = "category-group-title";
         empty.textContent = t("No matching category");
@@ -2326,6 +2343,7 @@ if (ledger) {
     };
     const addGroup = (title, values, tag) => {
       if (!values.length) return;
+      const start = results.children.length;
       const heading = document.createElement("div"); heading.className = "counterparty-group-title"; heading.textContent = title; results.append(heading);
       values.forEach((name) => {
         const button = document.createElement("button"); button.type = "button"; button.className = "counterparty-option"; button.setAttribute("role", "option");
@@ -2347,19 +2365,19 @@ if (ledger) {
         });
         results.append(button);
       });
+      foldAfterFive(results, null, start);
     };
     const renderResults = async () => {
       const version = ++searchVersion;
       const query = counterparty.value.trim();
       results.hidden = true;
-      const limit = query ? 8 : 5;
       const [internalIds, partyIds] = await Promise.all([
         rankPicker(query, accounts.map((name, i) => ({id: String(i), label: name})), "Account"),
         rankPicker(query, parties.map((name, i) => ({id: String(i), label: name})), "Counterparty")]);
       if (version !== searchVersion || document.activeElement !== counterparty) return;
       results.replaceChildren();
-      const internal = internalIds.map((id) => accounts[Number(id)]).slice(0, limit);
-      const saved = partyIds.map((id) => parties[Number(id)]).slice(0, limit);
+      const internal = internalIds.map((id) => accounts[Number(id)]);
+      const saved = partyIds.map((id) => parties[Number(id)]);
       const close = [];
       addGroup(t("Your accounts · internal transfers"), internal, t("Internal"));
       addGroup(t("People & businesses"), saved, t("External"));

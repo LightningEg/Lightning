@@ -19,10 +19,18 @@
     img.src = item.logo; img.alt = "";
     return img;
   };
+  const otherWord = (count) => `${window.lightningT ? window.lightningT("Other") : "Other"} · ${count}`;
+  /* The sixth tile of a long list: it opens the rest below the five. */
+  const otherTile = (count) => {
+    const button = document.createElement("button"), label = document.createElement("span");
+    button.type = "button"; button.dataset.other = ""; label.textContent = otherWord(count);
+    button.append(face({ mark: DOTS }), label);
+    return button;
+  };
   const face = (item) => { const span = document.createElement("span"); span.className = "add-face"; span.append(picture(item)); return span; };
   const arabic = document.documentElement.lang.startsWith("ar");
   const coin = (code) => arabic && code === "EGP" ? "ج.م" : code;
-  const TAG = "M3 3h8l10 10-8 8L3 11zM7.5 7.5h.01", USER = "M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-6 8-6s8 2 8 6",
+  const DOTS = "M5 12h.01M12 12h.01M19 12h.01", TAG = "M3 3h8l10 10-8 8L3 11zM7.5 7.5h.01", USER = "M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-6 8-6s8 2 8 6",
     MONEY = "M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 9h18M16 14h3", PLUS = "M12 5v14M5 12h14";
 
   /* What both sheets share: the panes under the wave, the keys, the amount's size, the day, and the search. */
@@ -91,8 +99,9 @@
     more.addEventListener("click", () => (sheet.dataset.stage === "more" ? show("pad") : show("more")));
 
     /* A list of choices in the place of the keys. ``list`` = { ask, first, items, add, chosen, pick }. */
-    const draw = (items, typed) => {
-      const nodes = items.map((item) => {
+    const draw = (items, typed, all = false) => {
+      const short = !all && items.length > 6;  // five, then Other opens the rest (owner, 2026-12-24)
+      const nodes = (short ? items.slice(0, 5) : items).map((item) => {
         const button = document.createElement("button"), label = document.createElement("span");
         button.type = "button"; label.textContent = item.label;
         if (item.note) { const note = document.createElement("small"); note.textContent = item.note; label.append(note); }
@@ -101,6 +110,11 @@
         button.addEventListener("click", () => choosing.pick(item));
         return button;
       });
+      if (short) {
+        const other = otherTile(items.length - 5);
+        other.addEventListener("click", () => draw(items, typed, true));
+        nodes.push(other);
+      }
       if (typed && choosing.add && !choosing.items.some((item) => plain(item.label) === plain(typed))) {
         const button = document.createElement("button"), label = document.createElement("span");
         button.type = "button"; button.className = "is-new"; label.textContent = choices.dataset.new.replace("{name}", typed);
@@ -116,17 +130,17 @@
     const filter = () => {
       const typed = search.value.trim(), mine = ++serial;
       clearTimeout(timer);
-      if (!typed) { draw(choosing.first.length ? [...choosing.first, ...choosing.items.filter((item) => !choosing.first.includes(item))].slice(0, 60) : choosing.items.slice(0, 60)); return; }
+      if (!typed) { draw(choosing.first.length ? [...choosing.first, ...choosing.items.filter((item) => !choosing.first.includes(item))] : choosing.items); return; }
       const words = plain(typed);
       const direct = choosing.items.filter((item) => plain(`${item.label} ${item.note || ""}`).includes(words));
-      draw(direct.slice(0, 40), typed);
+      draw(direct, typed);
       if (typeof rankPicker !== "function") return;
       // The app's own search also forgives a misspelling and knows a name in the other alphabet.
       timer = setTimeout(async () => {
         const ids = await rankPicker(typed, choosing.items.map((item) => ({ id: item.id, label: item.label, context: item.note || "" })), choosing.kind);
         if (mine !== serial || !choosing) return;
         const byId = new Map(choosing.items.map((item) => [item.id, item]));
-        draw([...new Set([...ids.map((id) => byId.get(id)).filter(Boolean), ...direct])].slice(0, 40), typed);
+        draw([...new Set([...ids.map((id) => byId.get(id)).filter(Boolean), ...direct])], typed);
       }, 120);
     };
     const choose = (name, list) => {
@@ -471,12 +485,28 @@
       const row = event.target.closest("[data-holding]");
       if (row) { search.blur(); pickHolding(JSON.parse(row.dataset.holding)); }
     });
+    /* Five of what you own, then Other opens the rest; what is typed is looked for in all of it. */
+    let opened = false;
+    const other = otherTile(0);
+    other.addEventListener("click", () => { opened = true; shorten(plain(search.value)); });
+    const shorten = (words) => {
+      const rows = [...list.querySelectorAll("[data-holding]")].filter((row) => {
+        row.hidden = !!words && row.dataset.found === undefined && !plain(row.dataset.words).includes(words);
+        return !row.hidden;
+      });
+      other.remove();
+      if (opened || rows.length <= 6) return;
+      rows.slice(5).forEach((row) => { row.hidden = true; });
+      other.lastElementChild.textContent = otherWord(rows.length - 5);
+      rows[5].before(other);
+    };
     /* The list filters as you type; under it come the stocks and funds you do not own yet. */
     const filter = () => {
       const words = plain(search.value), mine = ++looking;
-      list.querySelectorAll("[data-holding]:not([data-found])").forEach((row) => { row.hidden = !!words && !plain(row.dataset.words).includes(words); });
+      opened = false;
+      shorten(words);
       clearTimeout(timer);
-      if (!words) { list.querySelectorAll("[data-found]").forEach((row) => row.remove()); return; }
+      if (!words) { list.querySelectorAll("[data-found]").forEach((row) => row.remove()); shorten(words); return; }
       timer = setTimeout(async () => {
         let found = [];
         try { found = await (await fetch(`/add/invest/find?${new URLSearchParams({ q: search.value.trim() })}`, { credentials: "same-origin" })).json(); } catch { /* what you own is still there */ }
@@ -490,9 +520,11 @@
           row.append(face({ mark: list.dataset[item.kind] }), label);
           last.before(row);
         });
+        shorten(words);
       }, 140);
     };
     search.addEventListener("input", filter);
+    shorten("");
 
     const lists = {
       cash: () => ({ items: cashChoices(), chosen: field("cash_account_id").value, name: "cash_account_id" }),

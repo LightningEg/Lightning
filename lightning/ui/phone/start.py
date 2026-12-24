@@ -107,7 +107,7 @@ def start_router() -> APIRouter:
         return _page(request, "account", status_code, values=values, kinds=ACCOUNT_KINDS, quick=tuple(QUICK), error=error,
                      error_field=error_field, base=c.base_currency,
                      institutions=[row["value"] for row in c.institutions.options()
-                                   if row["group"] in ("Used before", "Institutions")][:60],
+                                   if row["group"] in ("Used before", "Common", "Institutions")],
                      made=[a for a in c.accounts.list(active_only=True) if not a.cash_at_hand])
 
     @router.get("/start/account")

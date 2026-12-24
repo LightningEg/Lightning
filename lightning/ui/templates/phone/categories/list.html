@@ -30,9 +30,12 @@
 <section class="phone-section" data-group aria-labelledby="cat-{{ l1.id }}">
   <header class="phone-section-head"><h2 id="cat-{{ l1.id }}">{{ l1.name|tr(locale) }}</h2><span>{{ rows|selectattr('level', 'equalto', 2)|list|length }}</span></header>
   <div class="phone-rows">
-    {% for r in rows if r.level == 2 %}{% set kids = rows|selectattr('level', 'equalto', 3)|selectattr('parent.id', 'equalto', r.category.id)|list %}
+    {% macro line(r) %}{% set kids = rows|selectattr('level', 'equalto', 3)|selectattr('parent.id', 'equalto', r.category.id)|list %}
     <div data-category-name="{{ (r.category.name|tr(locale))|lower }} {{ kids|map(attribute='category.name')|join(' ')|lower }}">{{ category(r.category, 2, kids|length) }}
-      {% if kids %}<div class="phone-rows is-inner">{% for d in kids %}{{ category(d.category, 3) }}{% endfor %}</div>{% endif %}</div>{% endfor %}
+      {% if kids %}<div class="phone-rows is-inner">{% for d in kids %}{{ category(d.category, 3) }}{% endfor %}</div>{% endif %}</div>{% endmacro %}
+    {% set names = rows|selectattr('level', 'equalto', 2)|list %}{% set cut = 5 if names|length > 6 else names|length %}
+    {% for r in names[:cut] %}{{ line(r) }}{% endfor %}
+    {% if names[cut:] %}<details class="phone-row-more" data-other><summary class="phone-row">{{ row_icon('dots', 'info') }}<span>{{ 'Other'|tr(locale) }} · {{ names|length - cut }}</span><b>{{ chevron() }}</b></summary>{% for r in names[cut:] %}{{ line(r) }}{% endfor %}</details>{% endif %}
     {% set row %}{{ row_icon('plus', 'good') }}<span>{{ 'Add category'|tr(locale) }}</span><b>{{ chevron() }}</b>{% endset %}
     {% call sheet('Add category'|tr(locale), row) %}
     <form class="phone-form" method="post" action="/categories/add-row"><input type="hidden" name="__session" value="{{ session }}"><input type="hidden" name="parent_id" value="{{ l1.id }}">
@@ -52,6 +55,7 @@
   search.addEventListener('input', () => { const q = search.value.trim().toLocaleLowerCase();
     document.querySelectorAll('[data-group]').forEach((g) => { let n = 0;
       g.querySelectorAll('[data-category-name]').forEach((r) => { const ok = !q || r.dataset.categoryName.includes(q); r.hidden = !ok; if (ok) n++; });
+      g.querySelectorAll('[data-other]').forEach((d) => { d.open = !!q; });  // what is typed is looked for under Other too
       g.hidden = q && n === 0; }); }); })();
 </script>
 {% endblock %}

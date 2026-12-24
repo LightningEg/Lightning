@@ -23,6 +23,8 @@ LOGO_URL = "/static/institutions/"
 READY_FIRST = ("Carrefour", "Talabat", "Uber", "Vodafone", "Amazon Egypt")
 # What picking an institution of each kind says about the account (AccountType values). A kind not listed
 # (a fintech, a post office) leaves the type as it is.
+PLACES = ("bank", "broker", "wallet", "fintech", "card")              # where an account can be
+COMMON = ("cib", "nbe", "banque-misr", "vodafone-cash", "instapay")  # offered first, as the first-run step does
 KIND_TO_ACCOUNT_TYPE = {"bank": "BANK", "broker": "BROKERAGE", "wallet": "CASH"}
 
 
@@ -165,7 +167,8 @@ class InstitutionService:
             "GROUP BY institution ORDER BY n DESC, institution COLLATE NOCASE")]
 
     def options(self) -> list[dict]:
-        """Picker rows: 'Used before' first, then everything else. Each carries its tile."""
+        """Picker rows: 'Used before' first, then the most common, then every other place money is kept. A shop is a
+        payee, not a place for an account. Each carries its tile."""
         used = self.used_before()
         rows, seen = [], set()
         for text in used:
@@ -177,10 +180,11 @@ class InstitutionService:
             seen.add(normalize(value))
             rows.append({"value": text, "label": found.label if found else text, "arabic": found.arabic_name if found else "",
                          "group": "Used before", **shown})
-        for item in self.list():
+        places = [item for item in self.list() if item.custom or item.kind in PLACES]
+        for item in sorted(places, key=lambda item: COMMON.index(item.code) if item.code in COMMON else len(COMMON)):
             if normalize(item.name) in seen:
                 continue
             rows.append({"value": item.name, "label": item.label, "arabic": item.arabic_name,
-                         "group": {"supermarket": "Supermarkets", "brand": "Popular brands"}.get(item.kind, "Institutions"),
+                         "group": "Common" if item.code in COMMON else "Institutions",
                          "logo": item.logo_url, "mono": item.mono})
         return rows
