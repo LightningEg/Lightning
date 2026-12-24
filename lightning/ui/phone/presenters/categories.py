@@ -8,6 +8,6 @@ def present(request, c, context: dict) -> dict:
     table = []
     for group, rows in context["table"]:
         kids = [row for row in rows if row["level"] != 2]
-        table.append((group, sorted((row for row in rows if row["level"] == 2),
+        table.append((group, sorted((row for row in rows if row["level"] == 2),  # not money: a list of rows
                                     key=lambda row: place.get(row["category"].id, len(place))) + kids))
     return {"table": table}

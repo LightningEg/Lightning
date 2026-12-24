@@ -36,7 +36,7 @@ def _capture_context(c, account) -> dict:
     spend = [a for a in _entry_accounts(c) if a.account_type.value in ("CASH", "BANK") or a.id == account.id]
     spend_ids = {a.id for a in spend}
     lately = [{"name": p["name"], "kind": p["kind"]} for days in (30, 180) for p in c.transactions.usual_payees(USUAL_NAMES, days)]
-    lately += [name for kind in ("out", "in") for ready in READY_FIRST if (name := {"name": ready, "kind": kind}) not in lately]
+    lately += [name for kind in ("out", "in") for ready in READY_FIRST if (name := {"name": ready, "kind": kind}) not in lately]  # not money: a list of names
     return {"entry_accounts": [{"id": a.id, "name": a.name, "institution": a.institution, "kind": a.account_type.value} for a in spend],
             # What the Payee tile's list opens on: the names used most lately, each for the direction it was used in,
             # then the common ready-made ones
