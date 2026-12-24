@@ -70,9 +70,9 @@ html.phone .add-sheet .add-chosen:not(#_) { margin-inline:-5px; }
 
 /* The wave, and what it carries. */
 .add-sea { position:relative; flex:1; min-height:0; display:flex; flex-direction:column; margin-top:4px; padding:0 16px calc(14px + env(safe-area-inset-bottom)); }
-.phone-content > .add-sheet .add-sea { margin-inline:-24px; padding-inline:24px; }
+.phone-content > .add-sheet .add-sea { margin-inline:-24px; padding-inline:24px; padding-block-end:96px; }
 /* Opened as a page, the tab bar stays: Save waits above it. */
-.phone-content > .add-sheet .add-foot:not(#_) { position:sticky; bottom:calc(76px + env(safe-area-inset-bottom)); z-index:1; margin:11px -24px 0; padding:8px 24px 28px; background:var(--deep); }
+.phone-content > .add-sheet .add-foot:not(#_) { position:fixed; inset-inline:0; bottom:calc(76px + env(safe-area-inset-bottom)); z-index:1; margin:0; padding:8px 24px 28px; background:var(--deep); }
 .phone-content > .add-sheet:has(.pays-back[open]) .add-foot:not(#_) { visibility:hidden; }
 .add-sea > :not(.add-wave) { position:relative; }
 .add-wave { position:absolute; inset:0; overflow:hidden; pointer-events:none; } .add-wave::after { content:""; position:absolute; inset:92px 0 0; background:linear-gradient(var(--sea), var(--deep)); }
