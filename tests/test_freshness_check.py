@@ -49,3 +49,19 @@ def test_the_play_target_warns_ninety_days_before_the_next_deadline(tmp_path):
     before = fresh.Checks(tmp_path, True, False, today=date(2027, 5, 1)).play_target()
     after = fresh.Checks(tmp_path, True, False, today=date(2027, 7, 1)).play_target()
     assert before[0] == fresh.OK and after[0] == fresh.STALE
+
+
+def test_publishing_is_judged_on_the_newest_run_that_tried(tmp_path):
+    def steps(checkout):
+        return {"jobs": [{"steps": [{"name": "Check out the data repository", "conclusion": checkout},
+                                    {"name": "Publish", "conclusion": "skipped" if checkout == "skipped" else "success"}]}]}
+
+    def status(*checkouts):
+        checks = fresh.Checks(tmp_path, False, False, today=date(2026, 12, 24))
+        runs = [{"id": n, "created_at": "2026-12-23T19:00:00Z"} for n in range(len(checkouts))]
+        checks.gh = lambda path: {"workflow_runs": runs} if "workflows" in path else steps(checkouts[int(path.split("/")[-2])])
+        return checks.price_publishing()[0]
+
+    assert status("skipped", "success") == fresh.OK
+    assert status("skipped", "failure", "success") == fresh.STALE
+    assert status("skipped") == fresh.STALE

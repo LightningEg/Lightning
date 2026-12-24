@@ -34,7 +34,7 @@ With `Lightning` and `Lightning_website` checked out side by side, both on a fre
 | `copyright-year` | The © year in footers | `tools/footer.py` |
 | `external-links` | Discord, Play, GitHub, Substack and other outside links | fix or remove the gone ones |
 | `price-sources` | TradingView, Yahoo, Mubasher and Banque Misr feeds failing in the collector | fix the source in `lightning/market/sources/` |
-| `price-publishing` | Prices and exchange rates not reaching the data repository | owner: data rights, `MARKET_PUBLISH`, the token |
+| `price-publishing` | Shared exchange rates (the only pack published) not reaching the data repository | owner: `MARKET_PUBLISH`, the token |
 | `price-links` | The price, rate and update addresses in the code | fix the address; try the collector with `python -m tools.market collect --root <scratch>` |
 | `price-address` | The app's price address under the repository's old owner | point `lightning/market/update.py` at the current one |
 | `instrument-lists` | Listed stocks, funds and ETFs in the picker (over 90 days) | Price packs workflow, input `catalogue`; EGX list by hand |

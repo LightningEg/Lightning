@@ -183,14 +183,21 @@ class Checks:
                        f"{'; '.join(dict.fromkeys(notes))[:300] or 'see its log'}")
 
     def price_publishing(self):
-        runs = self.gh(f"repos/{APP_REPO}/actions/workflows/market-data.yml/runs?event=schedule&per_page=1")["workflow_runs"]
-        if not runs:
-            raise Unchecked("no scheduled price run")
-        jobs = self.gh(f"repos/{APP_REPO}/actions/runs/{runs[0]['id']}/jobs")["jobs"]
-        published = [s["conclusion"] for j in jobs for s in j.get("steps", []) if s["name"] == "Publish"]
-        if published and published[0] == "success":
-            return OK, "the latest scheduled run published its prices"
-        return STALE, "the latest scheduled price run published nothing (MARKET_PUBLISH off, no token, or it failed)"
+        # Only packs whose sources allow it are published (packs.py), so most runs rightly skip publishing:
+        # judge the newest run that actually tried. "Publish" alone can pass after the checkout has failed.
+        runs = self.gh(f"repos/{APP_REPO}/actions/workflows/market-data.yml/runs?event=schedule&per_page=20")["workflow_runs"]
+        for run_ in runs:
+            jobs = self.gh(f"repos/{APP_REPO}/actions/runs/{run_['id']}/jobs")["jobs"]
+            steps = {s["name"]: s["conclusion"] for j in jobs for s in j.get("steps", [])}
+            if steps.get("Check out the data repository") in (None, "skipped"):
+                continue
+            day = run_["created_at"][:10]
+            if steps["Check out the data repository"] != "success" or steps.get("Publish") != "success":
+                return STALE, f"the newest publishing run ({day}) could not publish: check the data repository token"
+            if (self.today - date.fromisoformat(day)).days > 4:
+                return STALE, f"nothing has been published since {day}"
+            return OK, f"last published {day}"
+        return STALE, f"none of the last {len(runs)} scheduled price runs tried to publish (MARKET_PUBLISH off or no token)"
 
     def price_links(self):
         if self.offline:
