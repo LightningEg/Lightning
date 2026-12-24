@@ -21,7 +21,6 @@ PRESENTERS: dict[str, str] = {
     "budget.html": "budget",
     "register.html": "register",
     "categories/list.html": "categories",
-    "counterparties.html": "payees",
     "dashboard/index.html": "home",
     "sms.html": "sms",
     "search.html": "search",
