@@ -1,7 +1,13 @@
 from datetime import date
 from decimal import Decimal as D
 
+import pytest
+from fastapi.testclient import TestClient
+
 from lightning.planning.loan_actions import record_early_payment
+from lightning.ui.phone.router import mount_phone
+from lightning.ui.web import create_app
+from tests.screens import visible_text
 
 
 def test_reserve_funding_preserves_gross_and_free_cash(c, setup):
@@ -156,3 +162,46 @@ def test_one_cent_reserve_split_preserves_exact_funding_total(c, setup):
     amounts = c.budgets.funding.by_category('2026-12-01', '2026-12-31')
     assert (amounts[food]['reserve'], amounts[other]['reserve']) == (D('0.006'), D('0.004'))
     assert sum(value['reserve'] for value in amounts.values()) == D('0.01')
+
+
+@pytest.mark.parametrize("phone", (False, True))
+def test_category_sheet_says_all_that_was_spent_when_the_plan_paid_part(c, setup, phone):
+    """Click audit, 2026-12-24: Spending said 700 and the sheet under it "You spent 100"."""
+    bank, food = setup[0]['cib'].id, setup[1]['EXP.PERSONAL.FOOD'].id
+    c.budgets.set_budget(food, '2026-12', '1000', schedule=c.schedules.view())
+    reserve = c.reserves.create('Repairs', '600')
+    c.reserves.allocate(reserve['id'], '600')
+    expense = c.transactions.record_outflow('2026-12-20', bank, '700', food)
+    app = create_app(c)
+    if phone:
+        mount_phone(app)
+
+    @app.middleware("http")
+    async def frame(request, call_next):
+        request.state.phone = phone
+        return await call_next(request)
+
+    client = TestClient(app)
+    address = f"/budget/category/{food}/sheet?month=2026-12"
+    assert "Your plan paid" not in visible_text(client.get(address).text)
+    c.reserves.set_expense_link(reserve['id'], expense.id, '600')
+    text = visible_text(client.get(address).text)
+    assert "You spent 700. Your plan paid 100 of its 1,000." in text
+    assert "You spent 100" not in text
+
+
+def test_the_phone_category_counts_every_payment_not_the_three_it_shows(c, setup):
+    """Click audit, 2026-12-24: food's month said "3 payments" whatever there were."""
+    bank, food = setup[0]['cib'].id, setup[1]['EXP.PERSONAL.FOOD'].id
+    for day in range(1, 6):
+        c.transactions.record_outflow(f'2026-12-0{day}', bank, '50', food)
+    app = create_app(c)
+    mount_phone(app)
+
+    @app.middleware("http")
+    async def frame(request, call_next):
+        request.state.phone = True
+        return await call_next(request)
+
+    text = visible_text(TestClient(app).get(f"/budget/category/{food}/sheet?month=2026-12").text)
+    assert "5 payments" in text and "3 payments" not in text

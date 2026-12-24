@@ -2029,6 +2029,7 @@ SERVICES = {
     "Salary first, then {n} payments": "المرتب الأول، وبعده {n} دفعات",
     "Pay": "ادفع",
     "over": "زيادة",
+    "You spent {whole}. Your plan paid {spent} of its {plan}.": "صرفت {whole}، وخطتك دفعت منهم {spent} من الـ {plan} بتوعها.",
     "You spent {spent} of the {plan} you planned.": "صرفت {spent} من الـ {plan} اللي خططتها.",
     "Plan {amt}": "الخطة {amt}",
     "Move money": "انقل فلوس",
