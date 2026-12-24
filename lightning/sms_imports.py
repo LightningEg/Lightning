@@ -106,7 +106,7 @@ def financial_sender(sender: str) -> bool:
 _ADVICE = re.compile(r"(?:^|(?<=[.!,،؛;])) ?(?:please |برجاء )?(?:never|do not|don't|لا ?(?:تشارك|تفصح|تعطي?|ترسل)|عدم ?(?:مشاركة|الإفصاح))"
                      r"\b[^.!؛;\d]*(?:[.!؛;]|$)", re.IGNORECASE)
 _DONE = re.compile(r"\bcard\b.{0,40}?\bwas (?:charged|used for|debited)|تم ?(?:سحب|خصم|شراء|إضافة|اضافة|تنفيذ)", re.IGNORECASE)
-_SHOP_NAME = re.compile(r"(?:\bat|\bin|عند|لدى)\s+(?:(?!https?:)[^.!؛;*%])+?\s+(?=(?:on|يوم|في|بتاريخ)\s*\d)", re.IGNORECASE)
+_SHOP_NAME = re.compile(r"(?:\bat|\bin|عند|لدى) (?:(?!https?:)[^.!؛;*%]){1,60}? (?=(?:on|يوم|في|بتاريخ) ?\d)", re.IGNORECASE)
 _SHOP_SITE = re.compile(r"(?:(?<=\bat )|(?<=\bin )|(?<=عند )|(?<=لدى ))www\.", re.IGNORECASE)
 
 
@@ -139,7 +139,7 @@ def excluded_sms(text: str) -> bool:
         return True
     checked = _payment_part(_normalized(text))
     # A finished payment's shop may be called Duty Free or Big Win: only the bank's own words make a message an offer.
-    return bool(_IGNORE.search(checked) or is_offer(_SHOP_NAME.sub(" ", checked) if _DONE.search(checked) else checked))
+    return bool(_IGNORE.search(checked) or is_offer(_SHOP_NAME.sub(" ", " ".join(checked.split())) if _DONE.search(checked) else checked))
 
 
 @dataclass(frozen=True)
