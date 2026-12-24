@@ -39,7 +39,7 @@ html.phone .add-sheet .phone-amount:not(#_) { display:block; min-height:0; paddi
 html.phone .add-sheet .add-figure:not(#_) { --big:clamp(50px, 8.2vh, 68px); position:relative; display:inline-block; max-width:100%; min-width:.62em; font:800 var(--big)/1.05 var(--display); letter-spacing:-.035em; direction:ltr; }
 html.phone .add-sheet .add-figure[data-size="2"]:not(#_) { font-size:min(var(--big), 50px); } html.phone .add-sheet .add-figure[data-size="3"]:not(#_) { font-size:38px; } html.phone .add-sheet .add-figure[data-size="4"]:not(#_) { font-size:28px; }
 .add-figure::after { content:attr(data-figure); visibility:hidden; white-space:pre; padding-inline-end:5px; }
-html.phone .phone-body .add-sheet .add-figure input:not(#_):not(#_):not(#_) { position:absolute; inset:0; width:100%; min-width:0; height:100%; min-height:0; margin:0; padding:0; border:0; border-radius:0; outline:0 !important; background:none; box-shadow:none !important; color:inherit; caret-color:var(--e); font:inherit !important; letter-spacing:inherit; text-align:start; }
+html.phone .phone-body .add-sheet .add-figure input:not(#_):not(#_):not(#_) { position:absolute; inset:0; width:100%; min-width:0; height:100%; min-height:0; margin:0; padding:0; border:0; border-radius:0; outline:0 !important; background:none !important; box-shadow:none !important; color:inherit; caret-color:var(--e); font:inherit !important; letter-spacing:inherit; text-align:start; }
 .add-figure input::placeholder { color:color-mix(in srgb, var(--t) 50%, var(--rv-card)); opacity:1; }
 .add-sheet.is-off-amount .add-figure:not(#_) { opacity:.62; }
 .add-unit { flex:none; color:var(--rv-muted); font:600 15px/1 var(--body); }
@@ -55,7 +55,7 @@ html.phone .add-sheet .add-tile:not(#_):not(#_) { display:flex; flex-flow:row no
 .add-tile > span:last-child { flex:1; min-width:0; } .add-tile em { display:block; font:600 13px/1.25 var(--body); color:var(--rv-muted); } .add-tile b { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font:700 16px/1.3 var(--body); }
 .add-tile.is-empty b { color:var(--d); }
 html.phone .add-sheet .add-tile:is([aria-expanded="true"], .is-typing):not(#_):not(#_) { box-shadow:inset 0 0 0 2px var(--e); }
-html.phone .phone-body .add-sheet .add-tile input:not(#_):not(#_):not(#_) { display:block; width:100%; min-width:0; height:23px; min-height:0; margin:0; padding:0; border:0; border-radius:0; outline:0 !important; background:none; box-shadow:none !important; color:var(--rv-ink); caret-color:var(--e); font:700 16px/1.3 var(--body) !important; }
+html.phone .phone-body .add-sheet .add-tile input:not(#_):not(#_):not(#_) { display:block; width:100%; min-width:0; height:23px; min-height:0; margin:0; padding:0; border:0; border-radius:0; outline:0 !important; background:none !important; box-shadow:none !important; color:var(--rv-ink); caret-color:var(--e); font:700 16px/1.3 var(--body) !important; }
 .add-tile input::placeholder { color:var(--d); opacity:1; }
 .add-tile .field-error { display:none; }
 .add-face { flex:none; display:grid; place-items:center; overflow:hidden; width:40px; height:40px; border-radius:50%; background:var(--e3); color:var(--d); } .add-face svg.rv-ic { width:21px; height:21px; }
@@ -70,7 +70,10 @@ html.phone .add-sheet .add-chosen:not(#_) { margin-inline:-5px; }
 
 /* The wave, and what it carries. */
 .add-sea { position:relative; flex:1; min-height:0; display:flex; flex-direction:column; margin-top:4px; padding:0 16px calc(14px + env(safe-area-inset-bottom)); }
-.phone-content > .add-sheet .add-sea { margin-inline:-16px; }
+.phone-content > .add-sheet .add-sea { margin-inline:-24px; padding-inline:24px; }
+/* Opened as a page, the tab bar stays: Save waits above it. */
+.phone-content > .add-sheet .add-foot:not(#_) { position:sticky; bottom:calc(76px + env(safe-area-inset-bottom)); z-index:1; margin:11px -24px 0; padding:8px 24px 28px; background:var(--deep); }
+.phone-content > .add-sheet:has(.pays-back[open]) .add-foot:not(#_) { visibility:hidden; }
 .add-sea > :not(.add-wave) { position:relative; }
 .add-wave { position:absolute; inset:0; overflow:hidden; pointer-events:none; } .add-wave::after { content:""; position:absolute; inset:92px 0 0; background:linear-gradient(var(--sea), var(--deep)); }
 .add-wave svg { position:absolute; inset-block-start:0; left:-60%; width:220%; max-width:none; height:78px; animation:add-drift 13s ease-in-out infinite alternate; } .add-wave path { fill:color-mix(in srgb, var(--e2) 55%, var(--e3)); }
@@ -94,7 +97,7 @@ html.phone .add-sheet .add-foot .add-more:not(#_):not(#_) { flex:none; width:72p
 /* Choices: the search on top, then what it finds. */
 .add-pick, .add-own, .add-act, .add-new, .add-extras, .add-tool { flex:1; min-height:0; display:flex; flex-direction:column; }
 html.phone .add-sheet .add-find:not(#_) { flex:none; display:flex; align-items:center; gap:10px; height:52px; min-height:0; margin:0 0 10px; padding:0; padding-inline:16px 4px; border:0; border-radius:26px; background:var(--rv-card); box-shadow:var(--lift); color:var(--d); } html.phone .add-sheet .add-find:focus-within:not(#_) { box-shadow:inset 0 0 0 2px var(--e); }
-html.phone .phone-body .add-sheet .add-find input:not(#_):not(#_):not(#_) { flex:1; width:auto; min-width:0; height:52px; min-height:0; margin:0; padding:0; border:0; outline:0 !important; background:none; box-shadow:none !important; color:var(--rv-ink); font:600 16.5px/1.2 var(--body) !important; } .add-find input::placeholder { color:var(--rv-muted); opacity:1; }
+html.phone .phone-body .add-sheet .add-find input:not(#_):not(#_):not(#_) { flex:1; width:auto; min-width:0; height:52px; min-height:0; margin:0; padding:0; border:0; outline:0 !important; background:none !important; box-shadow:none !important; color:var(--rv-ink); font:600 16.5px/1.2 var(--body) !important; } .add-find input::placeholder { color:var(--rv-muted); opacity:1; }
 html.phone .add-sheet .add-find button:not(#_) { flex:none; display:grid; place-items:center; width:44px; height:44px; min-height:0; margin:0; padding:0; border:0; background:none; color:var(--rv-muted); } .add-find button svg.rv-ic { width:18px; height:18px; stroke-width:2.2; } .add-own .add-find:not(:focus-within):has(input:placeholder-shown) button:not(#_) { display:none; }
 .add-options, .add-list, .add-big, .add-extras { overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; margin:-4px -16px 0; padding:4px 16px 12px; }
 .add-options { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); grid-auto-rows:min-content; gap:9px; } .add-list, .add-doors { display:grid; grid-auto-rows:min-content; gap:8px; align-content:start; }

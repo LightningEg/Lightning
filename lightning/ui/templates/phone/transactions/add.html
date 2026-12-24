@@ -50,7 +50,7 @@
           <span class="phone-grabber" aria-hidden="true"></span>
           <h2 class="phone-sheet-title" data-pays-title></h2>
           <div data-pays-list>{% for id in values.pays_back or [] %}<input type="hidden" name="pays_back" value="{{ id }}">{% endfor %}</div>
-          <button type="button" class="btn primary" data-sheet-close data-pays-done>{{ 'Done'|tr(locale) }}</button>
+          <button type="button" class="btn primary phone-save" data-sheet-close data-pays-done>{{ 'Done'|tr(locale) }}</button>
         </div>
       </details>
     </div>
@@ -74,9 +74,9 @@
         <div class="add-count"><button type="button" data-step="-1" aria-label="{{ 'Remove person'|tr(locale) }}">−</button><span data-count data-one="{{ '{n} people'|tr(locale) }}"></span><button type="button" data-step="1" aria-label="{{ 'Add person'|tr(locale) }}">+</button></div>
         <div class="add-share"><span>{{ 'Your share'|tr(locale) }}</span><bdi data-share-total data-check="{{ 'Check the amount'|tr(locale) }}" aria-live="polite"></bdi></div>
         <button type="button" class="btn primary" data-use-tool>{{ 'Use my share'|tr(locale) }}</button>
-        <button type="button" class="add-plain" data-tool-close>{{ 'Cancel'|tr(locale) }}</button>
+        <button type="button" class="add-plain" data-tool-close>{{ 'Back'|tr(locale) }}</button>
       </div>
-      <div class="add-extras" data-pane="more" data-more-options hidden>
+      <div class="add-extras" data-pane="more" data-more-options{{ ' data-opens' if extra.work or extra.split }} hidden>
         <div class="add-doors">
           <button type="button" class="out-only" data-tool="split"{{ ' hidden' if mode != 'out' }}>{{ glyph('split') }}{{ 'Split the bill'|tr(locale) }}</button>
           <button type="button" data-sms-paste data-sms-url="/sms/read-one" hidden>{{ glyph('sms') }}{{ 'Paste a bank SMS'|tr(locale) }}</button>

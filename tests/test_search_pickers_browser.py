@@ -36,17 +36,20 @@ def test_scoped_account_category_owner_counterparty_and_instrument_fields(c, set
                 ('out', 'select[name=owner_id]', 'احمد', str(person)),
             ]:
                 page.goto(host.origin+path+'?kind='+kind)
+                if phone and 'owner' not in selector:  # the phone's Add has its own picker for these (C09.2)
+                    tile = 'to' if kind == 'transfer' else 'category'
+                    page.locator(f'.add-tile[data-open="{tile}"]').click()
+                    page.locator('[data-pane="pick"] [data-find]').fill(query)
+                    name = page.locator(selector).locator(f'option[value="{expected}"]').text_content().strip()
+                    page.locator('[data-choices] button', has_text=name).first.click()
+                    assert page.locator(selector).input_value() == expected
+                    continue
                 select = page.locator(selector)
                 details = select.locator('xpath=ancestor::details[1]')
                 if details.count() and not details.evaluate('(el)=>el.open'):
-                    tools = page.locator('[data-more-tools]')
-                    if phone and tools.count() and tools.is_visible():
-                        tools.click()  # The new Add keypad hides the closed More options until asked.
-                    else:
-                        details.locator(':scope > summary').click()
-                if phone and selector == 'select[name=category_id]':
-                    page.locator('[data-category-summary]').click()
-                    page.locator('[data-chip-other]').click()
+                    details.locator(':scope > summary').click()
+                if phone:
+                    page.locator('[data-more-tools]').click()
                 input_ = select.locator('..').locator('input[role=combobox]')
                 input_.fill(query)
                 menu = page.locator('#'+input_.get_attribute('aria-controls'))
@@ -57,9 +60,14 @@ def test_scoped_account_category_owner_counterparty_and_instrument_fields(c, set
                 assert select.input_value() == expected
             page.goto(host.origin+path+'?kind=out')
             input_ = page.locator('#popup-counterparty')
-            input_.fill('Talbt')
-            menu = page.locator('#'+input_.get_attribute('aria-controls'))
-            menu.get_by_role('option', name='Talabat', exact=True).click()
+            if phone:
+                page.locator('.add-tile[data-open="payee"]').first.click()
+                page.locator('[data-pane="pick"] [data-find]').fill('Talbt')
+                page.locator('[data-choices] button', has_text='Talabat').first.click()
+            else:
+                input_.fill('Talbt')
+                menu = page.locator('#'+input_.get_attribute('aria-controls'))
+                menu.get_by_role('option', name='Talabat', exact=True).click()
             assert input_.input_value() == 'Talabat'
             page.goto(host.origin+'/investments/new?kind=buy')
             select = page.locator('select[name=asset_id]')

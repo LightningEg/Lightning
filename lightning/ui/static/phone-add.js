@@ -20,6 +20,8 @@
     return img;
   };
   const face = (item) => { const span = document.createElement("span"); span.className = "add-face"; span.append(picture(item)); return span; };
+  const arabic = document.documentElement.lang.startsWith("ar");
+  const coin = (code) => arabic && code === "EGP" ? "ج.م" : code;
   const TAG = "M3 3h8l10 10-8 8L3 11zM7.5 7.5h.01", USER = "M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-6 8-6s8 2 8 6",
     MONEY = "M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 9h18M16 14h3", PLUS = "M12 5v14M5 12h14";
 
@@ -158,10 +160,12 @@
       swap(link.href);
     }));
     const swap = (url) => {
-      document.documentElement.classList.add("add-swap");  // it changes in place: no second rise
-      setTimeout(() => document.documentElement.classList.remove("add-swap"), 700);
-      window.lightningPopupOpen(url);
+      const root = document.documentElement;
+      root.classList.add("add-swap");  // it changes in place: no second rise
+      sheet.inert = true;              // and nothing is saved from the one that is leaving
+      Promise.resolve(window.lightningPopupOpen(url)).catch(() => { sheet.inert = false; }).finally(() => setTimeout(() => root.classList.remove("add-swap"), 700));
     };
+    sheet.addEventListener("lightning:before-save", (event) => { if (sheet.inert) { event.preventDefault(); event.stopImmediatePropagation(); } });
 
     /* The day says Today or Yesterday; the date field lies over it, so a tap opens its calendar. */
     const dated = get("[data-date-chip]"), date = field("date"), label = get("[data-date-label]");
@@ -312,7 +316,7 @@
       try { result = await post({ amount: amount.value, people: people2 }); } catch { /* the amount stays whole */ }
       if (mine !== ticket) return;
       share = result.share || "";
-      total.textContent = share ? `${share} ${sheet.dataset.currency}` : total.dataset.check;
+      total.textContent = share ? `${share} ${coin(sheet.dataset.currency)}` : total.dataset.check;
       use.disabled = !share;
     };
     get('[data-tool="split"]').addEventListener("click", () => {
@@ -325,7 +329,6 @@
     use.addEventListener("click", () => { if (share) { show("pad"); write("amount", share); } });
     get("[data-tool-close]").addEventListener("click", () => show("pad"));
 
-    const arabic = document.documentElement.lang.startsWith("ar");
     let version = 0, timer = 0;
     const say = (text, warning = true) => { hint.textContent = text; hint.classList.toggle("warning", warning); hint.hidden = !text; };
     const preview = () => {
@@ -342,7 +345,7 @@
           const result = await post(fields);
           if (version !== stamp || !form.isConnected) return;
           if (result.duplicate) say(arabic ? "ممكن يكون مكرر · نفس الجهة واليوم والمبلغ" : "Possible duplicate · Same payee, day and amount");
-          else if (result.after) say([result.name, result.after, sheet.dataset.currency, result.over ? (arabic ? "زيادة" : "over") : (arabic ? "متبقي" : "left")].join(" "), !!result.over);
+          else if (result.after) say([result.name, result.after, coin(sheet.dataset.currency), result.over ? (arabic ? "زيادة" : "over") : (arabic ? "متبقي" : "left")].join(" "), !!result.over);
         } catch { /* an unavailable preview never blocks an entry */ }
       }, 250);
     };
@@ -374,7 +377,7 @@
       form.querySelectorAll(".transfer-only").forEach((part) => { part.hidden = mode !== "transfer"; });
       form.querySelectorAll(".money-only").forEach((part) => { part.hidden = mode === "transfer"; });
       form.querySelectorAll(".out-only").forEach((part) => { part.hidden = mode !== "out"; });
-      [...category.options].forEach((o) => { o.hidden = mode === "out" && !!o.value && o.dataset.movement !== "OUTFLOW"; });
+      [...category.options].forEach((o) => { const out = mode === "out" && !!o.value && o.dataset.movement !== "OUTFLOW"; if (o.hidden !== out) o.hidden = out; });
       if (category.selectedOptions[0]?.hidden) category.value = "";
       category.disabled = mode === "transfer";
       const spent = field("estimate_date"), income = mode === "in" && category.selectedOptions[0]?.dataset.movement === "INFLOW";
@@ -387,7 +390,7 @@
     window.lightningPaysBack?.(form);
     initVoice(voice);
     changed();
-    show(more.querySelector("details[open]") || ["owner_id", "notes", "estimate_date"].some((name) => field(name)?.value) || form.querySelector('[name="left_out"]')?.checked || work?.checked ? "more" : "pad");
+    show(more.hasAttribute("data-opens") || more.querySelector("details[open]") || ["owner_id", "notes", "estimate_date"].some((name) => field(name)?.value) || form.querySelector('[name="left_out"]')?.checked || work?.checked ? "more" : "pad");
     setTimeout(update, 0);  // after the popup's own set-up
   };
 
@@ -418,7 +421,7 @@
       if (!held || !action) return;
       get('[data-value="action"]').textContent = action.label;
       sheet.dataset.figure = action.figure;
-      get("[data-unit]").textContent = action.unit || held.currency;
+      get("[data-unit]").textContent = action.unit || coin(held.currency);
       form.querySelectorAll("[data-tile]").forEach((tile) => { tile.hidden = tile.dataset.tile !== action.tile; });
       form.querySelectorAll("[data-for]").forEach((part) => { part.hidden = !part.dataset.for.split(" ").includes(field("happened").value); });
       units.placeholder = held.by_price ? units.dataset.priced : units.dataset.many;

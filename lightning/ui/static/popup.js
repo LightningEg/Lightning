@@ -245,7 +245,9 @@ function initPopup() {
     const replacing = dialog.open;
     const priorOpener = opener;
     if (dialog.open && unsaved() && !(await askDiscard())) return;
-    if (dialog.open) close(false, true, true);
+    // The phone's Add changes tab or account in place: its sheet stays until the next one is here, so nothing blinks.
+    const inPlace = replacing && document.documentElement.classList.contains("add-swap");
+    if (dialog.open && !inPlace) close(false, true, true);
     opener = replacing ? priorOpener : (trigger || document.activeElement);
     if (!replacing) {
       baseUrl = location.href;
@@ -255,6 +257,7 @@ function initPopup() {
     if (!destination.searchParams.has("return_to")) destination.searchParams.set("return_to", baseUrl);
     const response = await fetch(destination.href, { headers: { "X-Lightning-Popup": "1" } });
     const doc = new DOMParser().parseFromString(await response.text(), "text/html");
+    if (dialog.open && inPlace) close(false, true, true);
     show(extract(doc), doc.title);
     content.querySelectorAll("form:not([action])").forEach((form) => { form.action = destination.href; });
     if (push) {

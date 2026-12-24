@@ -1,5 +1,5 @@
-"""J1 on the phone (IV-3AY7): from Home, a payment is saved in three taps (Add, a category chip, Save) with the amount
-typed, and the person is back on Home. A real browser, the real sheet and script."""
+"""J1 on the phone (IV-3AY7): from Home, a payment is saved in three taps (Add, Save, the category it then asks for) with
+the amount typed, and the person is back on Home. A real browser, the real sheet and script (guideline C09.2)."""
 from types import SimpleNamespace
 
 import pytest
@@ -11,6 +11,8 @@ from lightning.samples import load_mohab_2026
 from lightning.ui.phone.router import mount_phone
 from lightning.ui.web import create_app
 from tests.browser_support import require_chromium
+
+SAVE = ".add-sheet .add-foot .phone-save"
 
 
 @pytest.fixture
@@ -49,11 +51,18 @@ def test_a_payment_takes_three_taps_from_home(phone, c):
     page.locator("a.phone-add").tap(); taps += 1
     page.wait_for_selector("#popup-amount")
     page.fill("#popup-amount", "42")
-    page.locator("[data-category-chips] .phone-chip[data-category]:visible").first.tap(); taps += 1
-    page.locator(".phone-save-bar .phone-save").tap(); taps += 1
+    page.locator(SAVE).tap(); taps += 1                                       # no category yet: Save asks for it
+    assert page.locator('.add-tile[data-open="category"]').get_attribute("aria-expanded") == "true"
+    page.locator("[data-choices] button:visible").first.tap(); taps += 1       # and choosing finishes the save
     page.wait_for_url("**/home*")
     page.wait_for_selector(".phone-flash")
     assert taps == 3 and c.db.scalar("SELECT COUNT(*) FROM transactions") == before + 1
+
+
+def _usual(page):
+    """The names of the usual expense categories, in the order the picker offers them."""
+    ids = page.locator("#popup-category").get_attribute("data-usual-out").split(",")
+    return [page.locator(f'#popup-category option[value="{i}"]').text_content().strip() for i in ids]
 
 
 def _enable_dictation_stub(page):
@@ -80,8 +89,7 @@ def test_mohab_dictates_cash_then_confirms_the_amount(phone, c):
     page.wait_for_selector("#popup-amount")
     assert not {"voice-sheet.js", "voice-expense.js"}.intersection(scripts)
     _enable_dictation_stub(page)
-    category_id = page.locator('[data-category-chips] [data-chip-kind="out"] [data-category]').first.get_attribute("data-category")
-    category = page.locator(f'#popup-category option[value="{category_id}"]').text_content().strip()
+    category = _usual(page)[0]
     page.evaluate("label => window.testPhrase = label + ' yesterday'", category)
     page.locator("[data-voice-mic]").tap()
     assert page.locator("[data-voice-status]").inner_text() == "How much did you spend?"
@@ -100,7 +108,7 @@ def test_mohab_dictates_cash_then_confirms_the_amount(phone, c):
     assert page.locator("#popup-date").input_value() == day
     assert c.db.scalar("SELECT COUNT(*) FROM transactions") == before
     page.fill("#popup-amount", "149")
-    page.locator(".phone-save-bar .phone-save").tap()
+    page.locator(SAVE).tap()
     page.wait_for_url("**/home*")
     page.wait_for_selector(".phone-flash")
     assert c.db.scalar("SELECT COUNT(*) FROM transactions") == before + 1
@@ -111,8 +119,7 @@ def test_category_choices_survive_an_amount_follow_up(phone):
     _enable_dictation_stub(page)
     page.locator("a.phone-add").tap()
     page.wait_for_selector("#popup-amount")
-    names = page.locator('[data-category-chips] [data-chip-kind="out"] [data-category]').all_text_contents()
-    first, second = [name.strip() for name in names[:2]]
+    first, second = _usual(page)[:2]
     page.evaluate("text => window.testPhrase = text", f"{first} or {second} yesterday")
     page.locator("[data-voice-mic]").tap()
     assert page.locator("[data-voice-status]").inner_text() == "How much did you spend?"
@@ -153,29 +160,60 @@ def test_typing_an_amount_preserves_category_options_until_kind_changes(phone):
     assert category.is_disabled() and form.locator('[name="to_account_id"]').is_enabled()
 
 
-def test_the_keypad_follows_the_amount_and_save_clears_the_tab_bar(phone):
-    """IV-11U (r53 P1, P2): the keypad opens under the amount, types into it and closes on Done, so the categories come
-    up; tapping the amount opens it again. The pinned Save is on the first screen, and above the tab bar on the page."""
+def test_the_keys_a_tile_s_choices_and_the_rare_options_take_turns(phone):
+    """C09.2: one place under the wave. A tile opens its choices where the keys were, with a search that filters as you
+    type; choosing or closing brings the keys back. Save is on the first screen, and above the tab bar on the page."""
     page, host = phone
     page.goto(host.origin + "/home")
     page.locator("a.phone-add").tap()
     page.wait_for_selector("#popup-amount")
-    pad = page.locator("[data-keypad]")
-    assert pad.is_visible()
+    pad, pick, more = (page.locator(f'[data-pane="{name}"]') for name in ("pad", "pick", "more"))
+    assert pad.is_visible() and pick.is_hidden() and more.is_hidden()
+    assert page.locator('[name="kind"][value="out"]').is_checked()             # Add opens on Expense
     for key in ("4", "2"):
         pad.locator(f'[data-key="{key}"]').tap()
     assert page.input_value("#popup-amount") == "42"
-    pad.locator('[data-key="done"]').tap()
-    assert pad.is_hidden()
-    page.locator("#popup-amount").tap()
+    page.locator('.add-tile[data-open="payee"]:visible').tap()
+    assert pad.is_hidden() and pick.is_visible()
+    shown = page.locator("[data-choices] button:visible")
+    everyone = shown.count()
+    page.locator("[data-pane='pick'] [data-find]").fill("seou")
+    shown.filter(has_text="Seoudi").wait_for()
+    assert shown.count() < everyone
+    shown.filter(has_text="Seoudi").first.tap()
+    assert pad.is_visible() and page.input_value("#popup-counterparty") == "Seoudi"
+    assert page.locator('[data-value="payee"]').inner_text() == "Seoudi"
+    assert page.input_value("#popup-category")                                 # and Lightning filled its category
+    page.locator('.add-tile[data-open="payee"]:visible').tap()
+    page.locator("[data-pane='pick'] [data-find]").fill("Corner shop")
+    page.locator("[data-choices] button", has_text="New: Corner shop").tap()   # not there: add it
+    assert page.input_value("#popup-counterparty") == "Corner shop"
+    page.locator("[data-more-tools]").tap()
+    assert more.is_visible() and pad.is_hidden()
+    page.locator("[data-more-tools]").tap()
     assert pad.is_visible()
-    pad.locator('[data-key="done"]').tap()
-    save = page.locator(".phone-save-bar .phone-save").bounding_box()
+    save = page.locator(SAVE).bounding_box()
     assert save["y"] + save["height"] <= 640  # the sheet: Save on the first screen
     page.goto(host.origin + "/accounts/add-transaction?return_to=/home")  # the same form as a page keeps the tab bar
-    save = page.locator(".phone-save-bar .phone-save").bounding_box()
+    save = page.locator(SAVE).bounding_box()
     bar = page.locator(".phone-tabbar").bounding_box()
     assert save["y"] + save["height"] <= bar["y"]
+
+
+def test_a_new_category_is_made_where_it_is_missed(phone, c):
+    page, host = phone
+    page.goto(host.origin + "/home")
+    page.locator("a.phone-add").tap()
+    page.wait_for_selector("#popup-amount")
+    page.fill("#popup-amount", "75")
+    page.locator('.add-tile[data-open="category"]').tap()
+    page.locator("[data-pane='pick'] [data-find]").fill("Pottery class")
+    page.locator("[data-choices] button", has_text="New: Pottery class").tap()
+    page.locator('[data-value="category"]', has_text="Pottery class").wait_for()
+    page.locator(SAVE).tap()
+    page.wait_for_selector(".phone-flash")
+    saved = c.transactions.get(c.db.scalar("SELECT MAX(id) FROM transactions"))
+    assert c.categories.get(saved.lines[0].category_id).name == "Pottery class"
 
 
 def test_voice_tap_recovery_and_late_result(phone):
@@ -260,12 +298,13 @@ def test_quick_add_share_and_spoken_entry_wait_for_save(phone, c):
     page.goto(host.origin + "/home")
     before = c.db.scalar("SELECT COUNT(*) FROM transactions")
     page.locator("a.phone-add").tap()
-    page.wait_for_selector(".quick-add")
+    page.wait_for_selector(".add-sheet")
     assert page.locator("[data-keypad]").is_visible()
     assert page.locator('[data-tool="smart"], [data-smart-text]').count() == 0
     for key in ("4", "8", "0", ".", "0", "0", "0"):
         page.locator(f'[data-key="{key}"]').tap()
     assert page.input_value("#popup-amount") == "480.00"
+    page.locator("[data-more-tools]").tap()
     page.locator('[data-tool="split"]').tap()
     page.locator('[data-step="1"]').tap()
     page.locator("[data-share-total]").filter(has_text="160.00").wait_for()
@@ -283,10 +322,10 @@ def test_quick_add_share_and_spoken_entry_wait_for_save(phone, c):
     choices.first.tap()
     assert page.input_value("#popup-category")
     assert c.db.scalar("SELECT COUNT(*) FROM transactions") == before
-    assert page.locator(".quick-add").evaluate("el => el.scrollWidth <= el.clientWidth")
-    page.locator('[data-tool="note"]').tap()
+    assert page.locator(".add-sheet").evaluate("el => el.scrollWidth <= el.clientWidth")
+    page.locator("[data-more-tools]").tap()
     page.fill("#popup-notes", "Shared ride")
-    page.locator(".phone-save-bar .phone-save").tap()
+    page.locator(SAVE).tap()
     page.wait_for_selector(".phone-flash")
     assert c.db.scalar("SELECT COUNT(*) FROM transactions") == before + 1
 
@@ -330,26 +369,28 @@ def test_dusk_sheet_keeps_the_selected_category_and_amount_in_view(phone):
     _enable_dictation_stub(page)
     page.locator("a.phone-add").tap()
     page.locator("[data-voice-mic]").wait_for()
-    page.locator("#popup-counterparty").fill("Uber")
-    summary = page.locator("[data-category-summary]")
-    summary.tap()
-    chip = page.locator('[data-category-chips] [data-category]:visible').first
-    category = chip.get_attribute("data-category")
+    page.locator('.add-tile[data-open="payee"]:visible').tap()
+    page.locator("[data-pane='pick'] [data-find]").fill("Uber")
+    page.locator("[data-choices] button:visible", has_text="Uber").first.tap()
+    page.locator('.add-tile[data-open="category"]').tap()
+    chip = page.locator("[data-choices] button:visible").first
+    category = chip.inner_text().strip()
     chip.tap()
-    assert page.input_value("#popup-category") == category
-    assert not page.locator("[data-category-chips]").is_visible()
+    assert page.locator("#popup-category option:checked").text_content().strip() == category
+    assert page.locator('[data-value="category"]').inner_text() == category
+    assert not page.locator("[data-choices]").is_visible()
     page.locator("#popup-amount").tap()
     for digit in "3601":
         page.locator(f'[data-key="{digit}"]').tap()
     page.locator('[data-key="back"]').tap()
     assert page.input_value("#popup-amount") == "360"
-    assert page.locator(".add-digits button").count() == 12
+    assert page.locator("[data-keypad] button").count() == 12
     assert page.locator("[data-voice-language]").is_hidden()
-    assert page.locator(".add-payee .inst-well img").is_visible()
+    assert page.locator('.add-tile[data-open="payee"] img:visible').is_visible()
     for width, height in [(320, 640), (390, 844)]:
         page.set_viewport_size({"width": width, "height": height})
         page.wait_for_function("w => innerWidth === w", arg=width)
-        assert page.locator(".quick-add").evaluate("el => el.scrollWidth <= el.clientWidth")
+        assert page.locator(".add-sheet").evaluate("el => el.scrollWidth <= el.clientWidth")
         amount = page.locator("#popup-amount").bounding_box()
         mic = page.locator("[data-voice-mic]").bounding_box()
         assert amount["x"] + amount["width"] <= mic["x"]
@@ -481,7 +522,7 @@ def test_the_mic_shows_that_it_hears(phone):
     state = lambda: page.locator("[data-voice-entry]").get_attribute("data-voice-state")
     bar = lambda: page.locator(".voice-wave i").nth(2).evaluate(
         "e => new Promise(done => setTimeout(() => done(e.getBoundingClientRect().height), 260))")
-    sheet, disc = page.locator(".quick-add .phone-form").bounding_box(), mic.bounding_box()
+    sheet, disc = page.locator(".add-row").bounding_box(), mic.bounding_box()
     assert abs(sheet["x"] + sheet["width"] - disc["x"] - disc["width"]) < 2 and min(disc["width"], disc["height"]) >= 48
     link = mic.get_attribute("href").split("id=")[1].split("&")[0]
     mic.tap()
@@ -515,8 +556,7 @@ def test_a_missing_language_offers_its_download_and_the_other_one(phone):
     page.wait_for_selector("#popup-amount")
     press, commands = _speech(page)
     page.locator("[data-voice-mic]").wait_for()
-    page.locator("#popup-counterparty").fill("Uber")                         # the keypad steps aside for More options
-    page.locator("[data-more-options] > summary").tap()
+    page.locator("[data-more-tools]").tap()
     page.locator("[data-voice-language]").select_option("ar-EG")
     said = press(["([id]) => lightningVoiceResult(id, '', 'download')"])
     assert "Arabic speech isn’t on this phone yet" in said

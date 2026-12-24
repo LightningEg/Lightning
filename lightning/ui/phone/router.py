@@ -331,9 +331,12 @@ def phone_router() -> APIRouter:
         from fastapi.responses import JSONResponse
         from lightning.core.errors import LightningError
         from lightning.transactions.capture_preview import preview
+        from lightning.ui.i18n import translate
         fields = await request.form()
         try:
             hints = preview(container(request), fields)
+            if "name" in hints:
+                hints["name"] = translate(hints["name"], container(request).settings.get("locale"))
         except (LightningError, ValueError, TypeError, KeyError, OverflowError):
             hints = {}
         return JSONResponse(hints, headers={"Cache-Control": "no-store"})
