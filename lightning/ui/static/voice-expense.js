@@ -2,6 +2,7 @@
 (() => {
   const normalize = text => text.toLowerCase().normalize("NFKC")
     .replace(/[\u064b-\u065f\u0670ـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+    .replace(/ڤ/g, "ف").replace(/پ/g, "ب").replace(/چ/g, "ج")
     .replace(/[٠-٩]/g, ch => String(ch.charCodeAt(0) - 1632)).replace(/[۰-۹]/g, ch => String(ch.charCodeAt(0) - 1776))
     .replace(/٫/g, ".").replace(/٬/g, ",").replace(/[^\p{L}\d.,/-]+/gu, " ").trim();
 
@@ -38,6 +39,9 @@
   for (const [short, n] of [["تلات",3],["تلت",3],["ثلاث",3],["اربع",4],["خمس",5],["ست",6],["سبع",7],["تمن",8],["تمان",8],["ثمان",8],["تسع",9],["عشر",10]]) {
     for (const many of ["تلاف", "الاف", "ت الاف"]) add(short + " " + many, n * 1000);
   }
+  // "خمستلاف", "تلتلاف": said, and often written, as one word.
+  for (const [stem, n] of [["تل",3],["تلا",3],["اربع",4],["خمس",5],["س",6],["سبع",7],["تمن",8],["تمان",8],["تسع",9],["عشر",10]])
+    for (const end of ["تلاف", "تالاف", "ت لاف"]) add(stem + end, n * 1000);
   for (const [word, n] of [["ميه",100],["مئه",100],["مائه",100],["ميتين",200],["مئتين",200],
     ["تلتميه",300],["تلاتميه",300],["ربعمية",400],["خمسمية",500],["ستمية",600],
     ["سبعمية",700],["تمنمية",800],["تسعمية",900],["الف",1000],["الفين",2000]]) add(word,n);
@@ -62,7 +66,8 @@
 
   const thousand = new Set(["thousand", "الف", "الاف", "تلاف"]);
 
-  function amounts(words) {
+  // spans, when given, collects where each amount stands: [first word, the word after it, amount].
+  function amounts(words, spans = []) {
     const parts = words.replace(/([a-z])-(?=[a-z])/g, "$1 ").split(/\s+/);
     const found = [];
     for (let i = 0; i < parts.length;) {
@@ -71,10 +76,12 @@
         const valid = /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(token);
         if (/^\d{1,3}$/.test(token) && thousand.has(parts[i + 1])) {  // "3 thousand", "٣ آلاف"
           found.push(String(Number(token) * 1000));
+          spans.push([i, i + 2, found.at(-1)]);
           i += 2;
           continue;
         }
         found.push(valid ? token.replace(/,/g, "") : "");
+        spans.push([i, i + 1, found.at(-1)]);
         i++;
         continue;
       }
@@ -90,6 +97,7 @@
         continue;
       }
       let value = head.value;
+      const start = i;
       i = head.end;
       const join = scales => {
         for (const scale of scales) {
@@ -108,8 +116,52 @@
       }
       join([1000, 100]);
       found.push(String(value));
+      spans.push([start, i, String(value)]);
     }
     return found;
+  }
+
+  const isPound = word => ["جنيه", "جنيها"].includes(word);
+  // "نص كيلو" is what was bought, not money. A packet of tea is not the "باكو" that means a thousand pounds.
+  const measures = new Set(normalize("كيلو كيلوا كجم جرام لتر ساعه ساعة يوم شهر سنه دسته متر طن فرخه بطه رغيف كيس علبه كرتونه").split(" "));
+  const packets = new Set(normalize("شاي الشاي بسكويت بسكوت لبان مناديل سكر رز مكرونه قهوه بن سجاير شيبسي دقيق ملح لب حلاوه شوكولاته صابون نسكافيه كاكاو ورق").split(" "));
+
+  /* Money as Egyptians say it, written as figures before the price is read: "ألف ونص" is 1,500 and "مية وتمانين ونص" 180.50,
+     "نص باكو" 500, "ربع جنيه" 0.25, "خمسة وسبعين جنيه وتمانين قرش" 75.80. What is not one of these shapes stays as said, and is asked. */
+  function spokenMoney(words) {
+    let parts = words.split(" ");
+    const packs = parts.flatMap((word, i) => ["باكو", "بباكو", "باكوين"].includes(word) ? [i] : []);
+    if (packs.length === 1 && !packets.has(parts[packs[0] + 1])) {
+      const at = packs[0];
+      const before = [];
+      const others = amounts(words, before);
+      const count = before.find(([, end]) => end === at);
+      const half = /^(?:ب)?نص$/.test(parts[at - 1] || "");
+      if (!others.length || (others.length === 1 && count && Number(count[2]) <= 100 && parts[at] === "باكو")) {
+        const from = count ? count[0] : half ? at - 1 : at;
+        parts.splice(from, at - from + 1, String(half ? 500 : (count ? Number(count[2]) : parts[at] === "باكوين" ? 2 : 1) * 1000), "جنيه");
+      }
+    }
+    const spans = [];
+    amounts(parts.join(" "), spans);
+    for (const [start, end, value] of spans.reverse()) {
+      if (!/^\d+$/.test(value)) continue;
+      const pounds = isPound(parts[end]);
+      const next = end + (pounds ? 1 : 0);
+      const half = parts[next] === "ونص" ? 1 : parts[next] === "و" && parts[next + 1] === "نص" ? 2 : 0;
+      if (half && !measures.has(parts[next + half])) {
+        const n = Number(value);
+        // Half of what was counted: in thousands "ونص" is five hundred, otherwise half a pound.
+        parts.splice(start, next + half - start, n >= 1000 && n % 1000 === 0 ? String(n + 500) : value + ".50", "جنيه");
+        continue;
+      }
+      const piastres = pounds && spans.find(([from]) => from === next || (from === next + 1 && parts[next] === "و"));
+      if (piastres && /^\d{1,2}$/.test(piastres[2]) && ["قرش", "قروش"].includes(parts[piastres[1]]))
+        parts.splice(start, piastres[1] + 1 - start, value + "." + piastres[2].padStart(2, "0"), "جنيه");
+    }
+    // "نص جنيه", "ربع جنيه" alone.
+    return parts.join(" ").replace(/(^| )ب?(نص|ربع) جنيه(?= |$)/g, (all, space, part, at, whole) =>
+      amounts(whole).length ? all : space + (part === "نص" ? "0.50" : "0.25") + " جنيه");
   }
 
   const aliases = [["fuel","petrol","بنزين"],["shell","شل"],["carrefour","كارفور"],["groceries","food groceries","بقاله"],["taxi","تاكسي"],
@@ -117,14 +169,14 @@
     ["coffee","قهوه"],["pharmacy","صيدليه"],["transportation","transport","المواصلات","مواصلات"],["eating out","restaurant","المطاعم","مطعم","مطاعم"]];
   // What people say for the categories every profile starts with. Used only when none of the person's own names matched.
   const everyday = [
-    [["transportation","المواصلات"], "fuel petrol gas gasoline diesel taxi cab uber careem indrive didi swvl metro bus microbus tuktuk parking garage train toll بنزين سولار تاكسي اوبر مترو اتوبيس ميكروباص توكتوك مواصلات مشوار توصيله جراج ركنه باركينج قطر كارته"],
+    [["transportation","المواصلات"], "fuel petrol gas gasoline diesel taxi cab uber careem indrive didi swvl metro bus microbus tuktuk parking garage train toll بنزين سولار تاكسي اوبر مترو اتوبيس ميكروباص توكتوك مواصلات مشوار توصيله فولت فولنا تفويل جراج ركنه باركينج قطر كارته"],
     [["eating out","المطاعم"], "restaurant lunch dinner breakfast coffee cafe pizza burger sandwich shawarma koshary koshari falafel tea juice dessert takeaway delivery مطعم غدا الغدا عشا فطار قهوه كافيه بيتزا كشري شاورما برجر ساندوتش سندوتش فول طعميه شاي عصير حلويات دليفري"],
     [["food & groceries","الاكل والبقاله"], "groceries grocery supermarket market food vegetables vegetable fruit bread milk eggs egg cheese meat chicken rice بقاله سوبرماركت ماركت لبن اكل خضار فاكهه لحمه فراخ عيش بيض جبنه رز سمك"],
     [["utilities & bills","المرافق والفواتير"], "electricity water internet wifi phone mobile recharge bill كهربا كهرباء مياه نت انترنت غاز فاتوره موبايل رصيد شحن"],
     [["housing & rent","السكن والايجار"], "rent ايجار"],
     [["health","الصحه"], "pharmacy medicine doctor dentist hospital clinic صيدليه دوا ادويه دكتور مستشفي عياده كشف تحاليل"],
     [["shopping","التسوق"], "clothes shoes shoe shirt jacket trousers dress هدوم لبس جزمه قميص بنطلون فستان"],
-    [["entertainment","الترفيه"], "cinema movie playstation سينما فيلم بلايستيشن"],
+    [["entertainment","الترفيه"], "cinema movie playstation outing فسحه فسحنا خروجه ملاهي سينما فيلم بلايستيشن"],
     [["education","التعليم"], "school tuition course university مدرسه المدرسه جامعه دروس درس كورس"],
     [["gifts & donations","الهدايا والتبرعات"], "gift present donation charity هديه هدايا صدقه تبرع"]
   ].map(([names, words]) => [names.map(normalize), new Set(words.split(" ").map(normalize))]);
@@ -416,6 +468,9 @@
         words = (" " + words + " ").replaceAll(" " + normalize(name) + " ", " ").trim();
       }
     }
+    const heard = spokenMoney(words);
+    const left = heard === words ? tokens : heard.split(" ");  // the words a figure did not replace
+    words = heard;
     // A single explicitly labelled total can distinguish the final price from tip or line items.
     // Limit it to the final clause so a subtotal or later adjustment cannot become the amount paid.
     const totalMarker = /(?:^| )(?:grand total|total paid|total|الاجمالي|اجمالي|المجموع)(?= |$)/g;
@@ -431,12 +486,12 @@
     const unitPrice = /(?:^| )(?:each|per|apiece|للواحد|للواحده|للقطعه|للكيلو)(?= |$)/.test(words);
     const foreign = /[$€]/.test(text) || /(?:^| )british pounds?(?= |$)/.test(normalized) || tokens.some(token =>
       /^(?:usd|eur|gbp|sar|aed|sterling|استرليني|استرلينيه|riyals?|dirhams?|dollars?|euros?|دولار|يورو|ريال|درهم)$/.test(token));
-    const half = !explicitTotal && /(?:جنيه|جنيها|pounds?) (?:ونص|and a half)(?: |$)/.test(words);
+    const half = !explicitTotal && /pounds? (?:ونص|and a half)(?: |$)/.test(words);
     const amount = values.length === 1 && Number(values[0]) > 0 ? values[0] : "";
-    const unsupported = /[$€]/.test(text) || tokens.some(token =>
+    const unsupported = /[$€]/.test(text) || left.some(token =>
       /^(?:million|مليون|قرش|قروش|piastres?|cents?|dollars?|دولار|euros?|يورو|quarter|ربع|وربع|الا|point|فاصله|negative|minus|سالب)$/.test(token)) ||
       /(?:^| )-\d/.test(words);
-    const unknownFraction = !explicitTotal && !half && tokens.some(word => ["ونص", "نص", "نصف", "half"].includes(word));
+    const unknownFraction = !explicitTotal && !half && left.some(word => ["ونص", "نص", "نصف", "half"].includes(word));
     const payee = parties.length === 1 ? parties[0] : null;
     const history = categories.filter(o => payee?.history?.includes(o.value));
     if (!cats.length && !history.length && !payee?.defaultCategory && !payee?.category) cats = usual;

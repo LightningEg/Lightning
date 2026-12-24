@@ -206,3 +206,35 @@ def test_a_misheard_word_is_guessed_and_an_ordinary_one_is_left_alone(c):
     wrong = [(word, got) for word, got in zip(words["ordinary"], left) if got[0] == "150" and (got[2] or got[3])]
     assert not wrong and len(words["ordinary"]) > 400
     assert sum(bool(got[4]) for got in left) <= .05 * len(left)           # a needless question is rare too
+
+
+def test_egyptian_amounts_are_read_and_unclear_ones_are_asked():
+    """r67 F11: thousands and halves as people say them, باكو, one-word thousands, piastres, and three everyday things."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node is required for the phone parser")
+    cases = [
+        ("ألف ونص بنزين", "1500", "move"), ("بنزين ألف جنيه ونص", "1500", "move"), ("تلات تلاف ونص بنزين", "3500", "move"),
+        ("بنزين اتناشر الف ونص", "12500", "move"), ("بنزين بمية وتمانين ونص", "180.50", "move"), ("بنزين ٢٠ جنيه ونص", "20.50", "move"),
+        ("باكو بنزين", "1000", "move"), ("نص باكو بنزين", "500", "move"), ("باكو ونص بنزين", "1500", "move"),
+        ("اتنين باكو بنزين", "2000", "move"), ("خمستلاف بنزين", "5000", "move"), ("بنزين تلتلاف وخمسمية", "3500", "move"),
+        ("ربع جنيه بنزين", "0.25", "move"), ("بنزين خمسة وسبعين جنيه وتمانين قرش", "75.80", "move"), ("بنزين 75 جنيه و 5 قروش", "75.05", "move"),
+        ("فولت العربية بخمسمية", "500", "move"), ("فسحة العيال 600 جنيه", "600", "fun"), ("دليڤري ١٥٠", "150", "dining"),
+        # A packet is not a thousand pounds, half a kilo is not half a pound, and a fraction it cannot place is asked.
+        ("باكو شاي 45 جنيه", "45", "dining"), ("باكو شاي", "", "dining"), ("لحمة 150 جنيه ونص كيلو", "", "food"),
+        ("بنزين خمسين وربع", "", "move"), ("بنزين 1000 جنيه و 200 جنيه", "", "move"), ("بنزين 50 قرش", "", "move"),
+    ]
+    script = """
+    require('./lightning/ui/static/voice-expense.js');
+    const assert = require('node:assert/strict');
+    const categories = [['dining','المطاعم'],['food','الأكل والبقالة'],['move','المواصلات'],['fun','الترفيه']]
+      .map(([value,label])=>({value,label,group:'شخصي'}));
+    const context = lightningVoiceContext({categories,payees:[],shops:[],today:'2026-03-01'});
+    for (const [phrase,amount,category] of JSON.parse(process.argv[1])) {
+      const draft = lightningVoiceParse(phrase,context);
+      assert.deepEqual([draft.amount,draft.category],[amount,category],phrase);
+    }
+    """
+    done = subprocess.run([node, "-e", script, json.dumps(cases)], cwd=Path(__file__).resolve().parents[1],
+                          capture_output=True, text=True, encoding="utf-8")
+    assert done.returncode == 0, done.stderr
