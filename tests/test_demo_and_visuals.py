@@ -277,7 +277,7 @@ def test_the_account_form_lists_only_registered_currencies(c):
     client = TestClient(create_app(c), base_url="http://127.0.0.1")
     page = client.get("/accounts/new").text
     assert '<datalist id="account-currencies">' not in page
-    assert '<option value="USD" ' in page and '<option value="EGP" selected' in page and '<option value="GBP"' not in page
+    assert '<option value="USD" ' in page and '<option value="EGP" data-short="EGP" selected' in page and '<option value="GBP"' not in page
 
 
 def test_the_demo_launcher_never_touches_another_database(tmp_path):

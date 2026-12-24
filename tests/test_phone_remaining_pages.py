@@ -66,7 +66,7 @@ def test_reserves_why_behind_help_and_goals_one_card(demo):
     html = phone.get("/plan/reserves").text
     assert "Your emergency target is more than the cash you own.</p>" not in html
     assert "Nothing yet. Add a reserve below" not in html
-    goals = html.index("What are you saving for?")
+    goals = html.index(">Goals</h2>")
     assert goals < html.index("For when things go wrong")
     assert html.index('id="add-reserve"') > goals and ">Add a goal<" in html
 

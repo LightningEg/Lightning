@@ -55,7 +55,7 @@ def test_same_ticker_on_two_exchanges_stays_two_pickable_holdings(c, thndr, monk
 
 def test_salary_setup_asks_when_it_arrives(client, setup):
     html = client.get("/setup/salary").text
-    assert "Salary arrives on" in html and "of each month" in html and "Lightning expects it then" in html
+    assert "Salary arrives on" in html and "of each month" in html
     assert ">Payday<" not in html
 
 

@@ -370,6 +370,7 @@ def test_browser_place_them_loads_the_rows_and_posts_the_answer(c, setup):
             page.locator(f"#category-{needs}").evaluate(
                 f"e => {{ e.value = '{cats['EXP.PERSONAL.FOOD'].id}'; e.dispatchEvent(new Event('change', {{bubbles: true}})); }}")
             page.locator("button.btn.primary", has_text="Post ready rows").first.click()
+            page.locator(".flash-more", has_text="Import updated").click()   # one line (A10.6); pressing it says the rest
             page.wait_for_selector("text=Some rows still need review")
             assert page.locator(".import-summary").count() == 1
             browser.close()
