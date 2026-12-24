@@ -49,4 +49,21 @@ if(k==='who'){
   const s=[...document.querySelectorAll('.rv-s')].find(x=>x.querySelector('h2')?.innerText.trim()==='Who got it');s.querySelectorAll('.rv-row').forEach(r=>{r.classList.remove('is-last');const c=document.createElement('i');});
   s.insertAdjacentHTML('beforeend',other('22 more names','15,333'));
 }
+if(k.startsWith('home-')){
+  const o=k.split('-')[1],p=Q('.rv-pills'),fall=p.parentElement;
+  const S='font-family:var(--body);color:var(--rv-ink)';
+  if(o==='a') p.outerHTML=`<div class="rv-pills" style="flex-wrap:nowrap;margin-top:18px;margin-bottom:14px"><a class="rv-pill is-main" style="padding-inline:18px 13px;min-height:48px;border-radius:24px"><span>82,455 safe to spend</span>${chev}</a><a class="rv-pill" style="min-height:48px;border-radius:24px;padding-inline:14px"><span>Afford it?</span></a></div>`;
+  if(o==='b') p.outerHTML=`<p class="rv-say" style="margin-top:8px;font-size:17px;display:flex;align-items:center;gap:5px"><b style="font-weight:800">82,455</b> safe to spend ${chev}</p><div class="rv-pills" style="margin-top:16px;margin-bottom:14px"><a class="rv-pill is-main" style="min-height:48px;border-radius:24px;padding-inline:20px 14px"><span>Can I afford it?</span>${chev}</a></div>`;
+  if(o==='c') p.outerHTML=`<div style="display:flex;align-items:center;gap:12px;max-width:420px;box-sizing:border-box;margin:18px 0 14px;padding:12px 12px 12px 20px;border-radius:26px;background:var(--rv-glass);${S}"><a style="flex:1;color:inherit;text-decoration:none"><small style="display:block;font:600 13px/1.3 var(--body);color:var(--rv-ink2)">Safe to spend</small><b style="font:800 24px/1.15 var(--display);display:inline-flex;align-items:center;gap:4px">82,455 ${chev}</b></a><a class="rv-pill is-main" style="min-height:48px;border-radius:24px;padding-inline:18px"><span>Can I afford it?</span></a></div>`;
+}
+if(k.startsWith('sheet-')){
+  const st=k.split('-')[1],A={ask:['','',''],yes:['6,000','Yes','you keep 76,455 safe to spend'],plan:['100,000','Not quite','it takes 17,545 from your plan'],no:['140,000','No','you are 18,799 short']}[st];
+  const C={yes:'var(--rv-good)',plan:'#8A5300',no:'var(--rv-bad)'}[st];
+  document.querySelectorAll('.phone-tabbar').forEach(e=>e.style.display='none');
+  const phone=document.documentElement.classList.contains('phone');
+  const chip=t=>`<a class="rv-btn is-small" style="background:var(--rv-well);min-height:44px;padding:0 18px">${t}</a>`;
+  const d=document.createElement('div');d.innerHTML=`<div style="position:fixed;inset:0;background:#04122a99;z-index:900"></div><div style="position:fixed;z-index:901;${phone?'left:0;right:0;bottom:0;border-radius:36px 36px 0 0':'left:50%;top:50%;transform:translate(-50%,-50%);width:440px;border-radius:32px'};padding:${phone?'12px':'28px'} 28px 32px;box-sizing:border-box;background:linear-gradient(var(--rv-rec-c),var(--rv-card) 130px) var(--rv-card);color:var(--rv-ink)">${phone?'<span style="display:block;width:36px;height:4px;border-radius:2px;background:#0d223330;margin:0 auto 18px"></span>':''}<h2 style="margin:0 0 16px;font:800 22px/1.2 var(--display);color:inherit">Can I afford it?</h2><div style="display:flex;align-items:baseline;gap:8px;padding:16px 22px;border-radius:24px;background:var(--rv-well);font:800 38px/1.1 var(--display)">${A[0]||'<span style="opacity:.35">0</span>'}<small style="font:600 14px/1 var(--body)">EGP</small></div><div style="display:flex;gap:10px;margin:14px 0 ${A[1]?'22px':'6px'}">${chip('Today')}${chip('Any account')}</div>${A[1]?`<p style="margin:0;font:800 40px/1.1 var(--display);color:${C}">${A[1]}</p><p style="margin:6px 0 0;font:600 16px/1.4 var(--body)">${A[2]}</p><div style="margin-top:14px">${other('How it adds up')}${other('Plan this purchase')}</div>`:''}${phone&&!A[1]?`<div style="margin:18px -28px -32px;padding:10px 8px 26px;background:#CFD5DB;display:grid;grid-template-columns:repeat(3,1fr);gap:7px">${['1','2','3','4','5','6','7','8','9','.','0','⌫'].map(x=>`<span style="height:46px;border-radius:8px;background:#fff;display:grid;place-items:center;font:500 22px/1 var(--body)">${x}</span>`).join('')}</div>`:''}</div>`;
+  document.body.append(d);
+}
+if(k==='food'){const b=Q('.phone-two-actions');if(b&&document.documentElement.classList.contains('phone')){b.style.setProperty('margin-top','14px','important');b.style.setProperty('margin-bottom','28px','important')}}
 }
