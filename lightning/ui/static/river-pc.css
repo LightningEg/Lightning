@@ -38,6 +38,7 @@ html .rv-pc:not(#_) { background:var(--rv-page); color:var(--rv-ink); }
 .rv-wide .rv-hello { padding-bottom:20px; } .rv-wide .rv-hello b { font-size:38px; } .rv-wide .rv-hello span { font-size:16px; }
 .rv-wide .rv-label { font-size:19px; } .rv-wide .rv-say { font-size:18px; } .rv-wide .rv-hero { --rv-hero-max:138px; } .rv-wide .rv-hero > small:not(#_) { font-size:18px !important; } .rv-wide .rv-hero-words:not(#_) { font-size:52px; }
 .rv-wide .rv-top { justify-content:flex-start; gap:22px; } .rv-wide .rv-pill:not(#_) { padding-inline:18px; font-size:15px; }
+.rv-wide .rv-pills.has-cash:not(#_) { flex-wrap:nowrap; gap:26px; width:max-content; max-width:100%; padding-block:11px; padding-inline:24px 11px; } .rv-wide .rv-pills.has-cash > *:not(#_):not(.x_):not(.y_) { flex:none; margin:0; }
 .rv-tools { position:absolute; inset-block-start:26px; inset-inline-end:44px; z-index:3; display:flex; gap:8px; } .rv-tools:empty { display:none; } .rv-tools form { margin:0; }
 .rv-tools :is(.btn, summary, button):not(#_):not(.ask-ai-panel *) { min-height:44px; border:0; border-radius:22px; background:var(--rv-glass); color:var(--rv-ink); box-shadow:none; } .rv-tools .icon-btn:not(#_) { width:44px; }
 

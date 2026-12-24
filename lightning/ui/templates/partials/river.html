@@ -27,15 +27,29 @@
 
 {# A sheet: its title and figure in its colour, then what the caller draws. #}
 {% set RV_BANKS = [('M0 62C60 34 128 80 206 54S326 4 390 24V130H0z', 'M0 92C76 66 150 104 236 80S340 42 390 56V130H0z'), ('M0 30C54 12 110 58 190 58S330 26 390 60V130H0z', 'M0 66C70 48 142 92 220 88S342 66 390 92V130H0z'), ('M0 52C80 74 120 22 200 34S330 74 390 40V130H0z', 'M0 86C84 102 146 60 226 70S346 100 390 74V130H0z')] %}
-{% macro sheet_of(title, kind='g', strength=2, figure=none, note='', href='', tone='', key='', id='', popup=False, help='', extra='') -%}
+{% macro bank_art(title) -%}{% set bank = RV_BANKS[title|length % 3] %}<svg class="rv-art" viewBox="0 0 390 130" preserveAspectRatio="none" aria-hidden="true"><path d="{{ bank[0] }}"/><path d="{{ bank[1] }}"/></svg>{%- endmacro %}
+{% macro sheet_of(title, kind='g', strength=2, figure=none, note='', href='', tone='', key='', id='', popup=False, help='', extra='', card=False) -%}
 {%- set hid = id or 'rv-' ~ (title|lower|replace(' ', '-')|replace("'", '')|replace('’', '')) -%}
-<section class="rv-s rv-{{ kind }} rv-{{ strength }}" aria-labelledby="{{ hid }}">
-{% set bank = RV_BANKS[title|length % 3] %}<svg class="rv-art" viewBox="0 0 390 130" preserveAspectRatio="none" aria-hidden="true"><path d="{{ bank[0] }}"/><path d="{{ bank[1] }}"/></svg>
-{% if title %}<header class="rv-h">{% if href %}<a class="rv-h-text" href="{{ href }}"{% if popup %} data-popup-open{% endif %}><h2 id="{{ hid }}">{{ title }}{{ chev() }}</h2>{% if note %}<small>{{ note }}</small>{% endif %}</a>{% else %}<div class="rv-h-text"><h2 id="{{ hid }}">{{ title }}{{ help }}</h2>{% if note %}<small>{{ note }}</small>{% endif %}</div>{% endif %}
+{% if card %}<div class="rv-card rv-{{ kind }}" role="group" data-kind="{{ kind }}" aria-labelledby="{{ hid }}">
+{% else %}<section class="rv-s rv-{{ kind }} rv-{{ strength }}" aria-labelledby="{{ hid }}">
+{{ bank_art(title) }}
+{% endif %}{% if title %}<header class="rv-h">{% if href %}<a class="rv-h-text" href="{{ href }}"{% if popup %} data-popup-open{% endif %}><h2 id="{{ hid }}">{{ title }}{{ chev() }}</h2>{% if note %}<small>{{ note }}</small>{% endif %}</a>{% else %}<div class="rv-h-text"><h2 id="{{ hid }}">{{ title }}{{ help }}</h2>{% if note %}<small>{{ note }}</small>{% endif %}</div>{% endif %}
 {% if figure is not none %}<span class="rv-fig{{ ' is-' ~ tone if tone }}{{ ' is-long' if figure|replace('\u2066', '')|replace('\u2069', '')|length > 9 }}"{% if key %} data-fig="{{ key }}"{% endif %}><bdi class="fig">{{ figure }}</bdi></span>{% endif %}{{ extra }}</header>{% endif %}
 {{ caller() }}
-</section>
+{{ '</div>'|safe if card else '</section>'|safe }}
 {%- endmacro %}
+{# The swipe box (guideline C07.4, owner 2026-12-24): charts that answer one kind of question share one sheet on the phone.
+   A swipe, or a tap on a name, changes the chart (phone-charts.js). `cards` are (heading id, name, kind), most asked first;
+   between swipe_open and swipe_close each one is a sheet_of(..., card=True). The PC draws the same calls as sheets. #}
+{% macro swipe_open(cards, strength=2) -%}
+<section class="rv-s rv-{{ cards[0][2] }} rv-{{ strength }} rv-swipe" aria-label="{{ cards|map(attribute=1)|map('tr', locale)|join('، ' if locale == 'ar' else ', ') }}">
+{{ bank_art(cards[0][1]) }}
+<div class="rv-seg" role="group" aria-label="{{ 'Charts'|tr(locale) }}">{% for hid, name, kind in cards %}<button type="button" data-card="{{ hid }}"{% if loop.first %} aria-current="true"{% endif %}>{{ name|tr(locale) }}</button>{% endfor %}</div>
+<div class="rv-cards">
+{%- endmacro %}
+{% macro swipe_close() -%}</div></section>{%- endmacro %}
+{# What a finger reads off a line (C07.1): a point is x, y, then the words the card's title, note and figure become. #}
+{% macro readable(points) -%}{% if points %} data-read="{{ points|tojson|forceescape }}"{% endif %}{%- endmacro %}
 
 {# A row: icon, name, note; then a figure (value, sub) or one button. `bar` is a share in percent, `tick` a mark on it. #}
 {% macro row(name, note='', value=none, sub='', href='', lead='', bar=none, tick=none, over=False, tone='', sub_tone='', button='', main=False, popup=False, last=False, colour='', words=False, note_bad=False, raw=False) -%}
@@ -68,15 +82,17 @@
 {% macro ahead_row(r, pay=False, last=False, back='') -%}
 {{ row(r.name, (r.date|day(locale)) ~ (', ' ~ due_words(r.days, r.late)|lower if r.late or r.days <= 7), value=none if pay else r.amount|money, href=r.href, popup=r.popup, lead=icon('people' if r.circle else category_mark(r.category_id) or 'bill', 'p'), button=('Pay {amt}'|tr(locale, amt=r.amount|money)) if pay else '', main=pay, note_bad=r.late > 0, last=last) }}
 {%- endmacro %}
-{# The everyday money line (lightning/ui/river.burn). #}
+{# The everyday money line (lightning/ui/river.burn). The words at its end give way to Today's where both cannot fit: near the
+   end, and sooner in Arabic, whose words are longer. #}
 {% macro burn_chart(b, per_day='', payday=False) -%}
-<div class="rv-c" style="--ch:136px" role="img" aria-label="{{ 'What is left of everyday money, day by day'|tr(locale) }}">
+{%- set ns = namespace(points=[]) -%}{%- for p in b.days -%}{%- set ns.points = ns.points + [[p.x, p.y, p.date|day(locale), '{amt} spent by then'|tr(locale, amt=p.spent|money), p.left|money]] -%}{%- endfor -%}
+<div class="rv-c"{% set room = not b.near_end and not (locale == 'ar' and b.x|float > 66) %}{{ readable(ns.points) }} style="--ch:136px" role="img" aria-label="{{ 'What is left of everyday money, day by day'|tr(locale) }}">
 <div class="rv-plot"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="rv-burn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--e1)" stop-opacity=".55"/><stop offset="1" stop-color="var(--e2)" stop-opacity=".12"/></linearGradient></defs>
 <path d="{{ b.area }}" fill="url(#rv-burn)"/><path class="rv-line is-soft" d="{{ b.pace }}"/><path class="rv-base" d="M0 100H100"/><path class="rv-line is-dots" d="{{ b.ahead }}"/><path class="rv-line" d="{{ b.line }}"/></svg>
 <i class="rv-dot" style="--x:{{ b.x }}%;--y:{{ b.y }}%"></i><i class="rv-dot is-small" style="--x:100%;--y:100%"></i>
-{% if not b.near_end and per_day %}<span class="rv-at is-end" style="--x:100%;--y:62%">{{ per_day }}</span>{% endif %}
+{% if room and per_day %}<span class="rv-at is-end" style="--x:100%;--y:62%">{{ per_day }}</span>{% endif %}
 <span class="rv-at is-kind" style="--x:{{ '46' if b.near_end else '58' if b.near_start else '34' }}%;--y:{{ '6' if not b.near_start else '18' }}%">{{ ('Usual pace' if b.usual else 'Even pace')|tr(locale) }}</span></div>
-<div class="rv-axis">{% if not b.near_start %}<span class="is-start">{{ b.start|day(locale) }}</span>{% endif %}<b{% if b.near_start %} class="is-start"{% elif b.near_end %} class="is-end"{% endif %} style="--x:{{ b.x }}%">{{ 'Today'|tr(locale) }}</b>{% if not b.near_end %}<span class="is-end">{{ 'Payday'|tr(locale) if payday else b.end|day(locale) }}</span>{% endif %}</div></div>
+<div class="rv-axis">{% if not b.near_start %}<span class="is-start">{{ b.start|day(locale) }}</span>{% endif %}<b{% if b.near_start %} class="is-start"{% elif b.near_end %} class="is-end"{% endif %} style="--x:{{ b.x }}%">{{ 'Today'|tr(locale) }}</b>{% if room %}<span class="is-end">{{ 'Payday'|tr(locale) if payday else b.end|day(locale) }}</span>{% endif %}</div></div>
 {%- endmacro %}
 {# One category's limit (phone/screens/budget.CategoryRow): what is left, or how far over; the mark is today's place in the month. #}
 {% macro limit_row(r, month, back='', pace=none, last=False) -%}

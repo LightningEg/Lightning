@@ -121,6 +121,9 @@
 .rv-pills.has-safe > details { flex:1 1 auto; min-width:0; } .rv-pills.has-safe .rv-safe:not(#_):not(.x_) { display:flex; align-items:center; min-height:50px; padding:0; border:0; background:none; box-shadow:none; color:var(--rv-ink) !important; list-style:none; cursor:pointer; }
 .rv-safe small:not(#_) { display:block; font:600 13px/1.3 var(--body); color:var(--rv-ink2); } .rv-safe b:not(#_) { display:flex; align-items:center; gap:3px; font:800 clamp(18px, 6vw, 24px)/1.2 var(--body); letter-spacing:-.03em; color:var(--rv-ink); white-space:nowrap; }
 .rv-pills.has-safe > .rv-pill:not(#_):not(.x_) { flex:none; min-height:50px; padding-inline:17px; border-radius:25px; } .rv-pills.has-safe > .rv-pill .rv-chev:not(#_) { display:none; }
+/* With Cash and banks beside it (owner, 2026-12-24): two figures side by side, the button under both. */
+.rv-pills.has-safe.has-cash { flex-wrap:wrap; gap:6px 12px; padding-block:12px 14px; padding-inline:20px 14px; } .rv-pills.has-cash > :is(.rv-safe, details):not(#_):not(.x_) { flex:1 1 38%; text-decoration:none; }
+.rv-pills.has-safe.has-cash > .rv-pill:not(#_):not(.x_) { flex:1 1 100%; justify-content:center; margin-inline-start:-6px; }
 .rv-ic { flex:none; display:block; width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .rv-chev { flex:none; width:17px; height:17px; stroke-width:2.4; }
 [dir="rtl"] .rv-chev { transform:scaleX(-1); }
@@ -246,6 +249,14 @@
 .rv-river svg { overflow:hidden; } .rv-water { fill:none; stroke:var(--rv-river, #B9D9F5); stroke-width:5; stroke-linecap:round; }
 .rv-cash { margin-top:30px; } .rv-h h2 .info-tip { margin-inline-start:8px; }
 .rv-in { position:absolute; left:var(--x); top:0; height:100%; width:3px; margin-left:-1.5px; border-radius:2px; background:var(--rv-kept); opacity:.55; } .rv-at.is-in { color:var(--rv-good); }
+/* The swipe box (C07.4, owner 2026-12-24): one sheet, a chart at a time, all as tall as the tallest so nothing jumps. */
+.rv-swipe:not(:last-child) { padding-bottom:50px; } .rv-swipe > .rv-seg:not(#_) { margin:0 0 12px; }
+.rv-cards { display:flex; margin-inline:-24px; overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x mandatory; scrollbar-width:none; } .rv-cards::-webkit-scrollbar { display:none; }
+.rv-card { flex:0 0 100%; box-sizing:border-box; display:flex; flex-direction:column; min-width:0; padding-inline:24px; scroll-snap-align:start; scroll-snap-stop:always; } .rv-card > .rv-other:not(#_) { margin-top:auto; }
+/* Read a day off a line: a hair and a dot under the finger, its words in the card's own title (phone-charts.js). */
+.rv-c[data-read] { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+.rv-read { position:absolute; inset-block:0; left:var(--x); width:2px; margin-left:-1px; background:var(--rv-ink); pointer-events:none; } .rv-read::after { content:""; position:absolute; left:-6px; top:calc(var(--y) - 7px); width:14px; height:14px; border-radius:50%; background:var(--d); box-shadow:0 0 0 2.5px var(--rv-card); }
+.phone-txn-sms { display:inline-block; width:15px; height:15px; margin:0 6px; vertical-align:-2.5px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 /* The period control, on the sky. */
 .rv-top .phone-period:not(#_) { margin:0; } .rv-top .phone-period-row:not(#_) { display:inline-flex; align-items:center; height:44px; margin:0; padding:0; gap:0; border:0; border-radius:22px; background:var(--rv-glass); box-shadow:none; }
 .rv-top .period-step:not(#_) { display:grid; place-items:center; width:38px; min-width:38px; height:44px; min-height:44px; padding:0; border:0; background:none; box-shadow:none; color:var(--rv-ink); } .rv-top .period-step svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; } .rv-top .period-step:disabled { opacity:.35; }

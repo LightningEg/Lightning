@@ -1,14 +1,15 @@
 {# Home (V2, owner's mockup 2026-12-23): "Am I OK today, and what do I do next?". The answer is Everyday money a day on the
-   river at noon, under a greeting; its pills open Safe to spend's working (Cash and banks, Free cash, Safe to spend, one
-   sum down the sheet) and Can I afford it. Then the sheets: Waiting for you (To do, three and the rest), Until payday (the
-   everyday line against the usual pace), Coming up (the next two; Plan has them all), Latest. The state (C13) changes the
-   answer: the first day's steps, payday, over what is safe. #}
+   river at noon, under a greeting; one glass card holds Cash and banks, Safe to spend
+   (its sheet is the working, one sum down to the figure) and Can I afford it. Then the sheets: Waiting for you (To do, three
+   and the rest), Latest, and one swipe box (C07.4) with Until payday (the everyday line against the usual pace) and Coming
+   up (the next two; Plan has them all). The PC has room, so there they stay sheets side by side, Latest last. The state
+   (C13) changes the answer: the first day's steps, payday, over what is safe. #}
 {% extends "base.html" %}
 {% from "phone/partials/working.html" import working_rows with context %}
 {% from "phone/partials/sheet.html" import sheet with context %}
 {% from "phone/partials/txn.html" import txn_list with context %}
 {% from "phone/partials/tip.html" import tip with context %}
-{% from "partials/river.html" import hero, pill, sheet_of, row, other, todo_row, ahead_row, burn_chart, nothing, ic, chev, icon, btn with context %}
+{% from "partials/river.html" import hero, pill, sheet_of, swipe_open, swipe_close, row, other, todo_row, ahead_row, burn_chart, nothing, ic, chev, icon, btn with context %}
 {% from "partials/river_scenes.html" import river_scene %}
 {% block title %}Home{% endblock %}
 {% block sky %}home{% endblock %}
@@ -30,12 +31,15 @@
   {% for r in s.todo %}{{ todo_row(r, '/home', main=loop.first, last=loop.last and not more) }}{% endfor %}
   {% if more %}{{ other(('1 more can wait' if more == 1 else '{n} more can wait')|tr(locale, n=more), '/todo') }}{% elif s.dismissed_count %}{{ other('Dismissed reminders'|tr(locale), '/todo', s.dismissed_count) }}{% endif %}
 {% endcall %}{% endif %}{% endmacro %}
+{% macro latest() %}{% call sheet_of('Latest'|tr(locale), 'n', 3, (s.spent_today if s.spent_today else s.spent)|money, ('spent today' if s.spent_today else 'spent this month')|tr(locale), '/activity' if phone_mode() else '/transactions', id='latest-heading') %}
+  {% if s.latest %}{{ txn_list(s.latest, True, False, False, '', '/home', '', 3, True, day_in_note=True, sms=s.from_sms) }}{% else %}{{ nothing('No payments yet.'|tr(locale), 'list') }}<div class="rv-btns">{{ btn('Add a transaction'|tr(locale), '/accounts/add-transaction?return_to=%2Fhome', main=True, popup=True) }}</div>{% endif %}
+{% endcall %}{% endmacro %}
 <header class="rv-head">
   <div class="rv-deep">{{ hello() }}<div class="rv-top"><p class="rv-label" id="home-hero" role="heading" aria-level="2">{{ 'You are almost set'|tr(locale) if first else 'Over your safe money'|tr(locale) if over else 'Everyday money'|tr(locale) if daily else fig.safe_to_spend.label }}</p></div></div>
   <div class="rv-fall">
   {% if first %}{{ hero(done|string, 'of {n} steps done'|tr(locale, n=count)) }}{% if not s.name %}<p class="rv-pills">{{ pill('Add your name'|tr(locale), '/settings#your-name') }}</p>{% endif %}
   {% elif over %}{{ hero((-s.safe)|money, base, 'safe_to_spend') }}<p class="rv-say">{{ 'More is promised than your free cash holds.'|tr(locale) }}</p><div class="rv-pills">{{ how('How it adds up'|tr(locale), 'rv-pill is-main') }}</div>
-  {% elif daily %}{{ hero(s.per_day|money, '{currency} a day'|tr(locale, currency=base)) }}{% if not s.per_day_to_payday %}<p class="rv-say">{{ 'for the next {n} days'|tr(locale, n=s.per_day_days) }}</p>{% endif %}<div class="rv-pills has-safe">{{ how('Safe to spend'|tr(locale), 'rv-safe', s.safe|money) }}{{ pill('Can I afford it?'|tr(locale), '/plan/afford', True, popup=True) }}</div>
+  {% elif daily %}{{ hero(s.per_day|money, '{currency} a day'|tr(locale, currency=base)) }}{% if not s.per_day_to_payday %}<p class="rv-say">{{ 'for the next {n} days'|tr(locale, n=s.per_day_days) }}</p>{% endif %}<div class="rv-pills has-safe has-cash"><a class="rv-safe" href="/money/accounts"><span><small>{{ 'Cash and banks'|tr(locale) }}</small><b data-fig="cash_in_accounts"><bdi class="fig">{{ s.accounts_total|money }}</bdi>{{ chev() }}</b></span></a>{{ how('Safe to spend'|tr(locale), 'rv-safe', s.safe|money) }}{{ pill('Can I afford it?'|tr(locale), '/plan/afford', True, popup=True) }}</div>
   {% else %}{{ hero(s.safe|money, base, 'safe_to_spend') }}<p class="rv-say">{% if s.until %}{{ 'until {sa}'|tr(locale, sa=s.until)|keep_dates }}{% else %}{{ 'after what is promised over the next 3 months'|tr(locale) }}{% endif %}</p><div class="rv-pills">{{ how('How it adds up'|tr(locale), 'rv-pill is-main') }}{{ pill('Can I afford it?'|tr(locale), '/plan/afford', popup=True) }}</div>{% endif %}
   <div class="rv-ground">{{ river_scene('nile') }}</div></div>
 </header>
@@ -54,18 +58,21 @@
 {% endcall %}
 {% if s.todo %}{{ waiting() }}{% endif %}
 {% else %}
-{{ waiting() }}{% if s.burn and s.everyday_left is not none %}
-{% set gap = s.pace_gap %}{% call sheet_of('Until payday'|tr(locale) if s.per_day_to_payday else 'Left this month'|tr(locale), 'g', 2, s.everyday_left|money, ('On your usual pace' if gap <= 0 and s.burn.usual else 'On pace' if gap <= 0 else '{amt} more than your usual pace' if s.burn.usual else '{amt} more than an even pace')|tr(locale, amt=gap|money), '/birdview/expenses', id='until-heading', key='everyday_left') %}
+{% set until = s.burn and s.everyday_left is not none %}{% set coming = s.ahead and s.ahead.rows %}{% set until_name = 'Until payday' if s.per_day_to_payday else 'Left this month' %}
+{% set box = phone_mode() and until and coming %}
+{{ waiting() }}{% if phone_mode() %}{{ latest() }}{% endif %}
+{% if box %}{{ swipe_open([('until-heading', until_name, 'g'), ('ahead-heading', 'Coming up', 'p')], 2) }}{% endif %}
+{% if until %}
+{% set gap = s.pace_gap %}{% call sheet_of(until_name|tr(locale), 'g', 2, s.everyday_left|money, ('On your usual pace' if gap <= 0 and s.burn.usual else 'On pace' if gap <= 0 else '{amt} more than your usual pace' if s.burn.usual else '{amt} more than an even pace')|tr(locale, amt=gap|money), '/birdview/expenses', id='until-heading', key='everyday_left', card=box) %}
   {{ burn_chart(s.burn, '{amt} a day'|tr(locale, amt=s.per_day|money) if s.per_day is not none else '', s.per_day_to_payday) }}
 {% endcall %}{% endif %}
-{% if s.ahead and s.ahead.rows %}{% call sheet_of('Coming up'|tr(locale), 'p', 2, s.ahead.total|money, 'until {sa}'|tr(locale, sa=s.ahead.until|day(locale)), '/plan', id='ahead-heading') %}
+{% if coming %}{% call sheet_of('Coming up'|tr(locale), 'p', 2, s.ahead.total|money, 'until {sa}'|tr(locale, sa=s.ahead.until|day(locale)), '/plan', id='ahead-heading', card=box) %}
   {% set more = s.ahead.rows|length - s.ahead_rows|length %}
   {% for r in s.ahead_rows %}{{ ahead_row(r, last=loop.last and not more) }}{% endfor %}
   {% if more %}{{ other('All {n} payments'|tr(locale, n=s.ahead.rows|length) if s.ahead.rows|length > 1 else 'See it in Plan'|tr(locale), '/plan') }}{% endif %}
 {% endcall %}{% endif %}
-{% call sheet_of('Latest'|tr(locale), 'n', 3, (s.spent_today if s.spent_today else s.spent)|money, ('spent today' if s.spent_today else 'spent this month')|tr(locale), '/activity' if phone_mode() else '/transactions', id='latest-heading') %}
-  {% if s.latest %}{{ txn_list(s.latest, True, False, False, '', '/home', '', 3, True, day_in_note=True) }}{% else %}{{ nothing('No payments yet.'|tr(locale), 'list') }}<div class="rv-btns">{{ btn('Add a transaction'|tr(locale), '/accounts/add-transaction?return_to=%2Fhome', main=True, popup=True) }}</div>{% endif %}
-{% endcall %}
+{% if box %}{{ swipe_close() }}{% endif %}
+{% if not phone_mode() %}{{ latest() }}{% endif %}
 {% endif %}
 </div>
 {% endblock %}
