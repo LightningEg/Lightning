@@ -166,3 +166,21 @@ def test_live_fetch_saves_yahoo_rates_as_online_for_each_foreign_currency(c, set
     assert (usd.rate, usd.source, usd.date) == (D("48.4"), "ONLINE", "2026-09-29")
     assert (eur.rate, eur.source) == (D("53.5"), "ONLINE")
     assert rate(c, "EUR", "USD", "2026-09-30").kind == "cross"
+
+
+def test_a_bill_uses_the_last_known_rate_however_old_and_a_balance_does_not(c):
+    """Owner, 2026-12-25: one old rate must not stop Home; a currency that never had a rate still asks for one."""
+    from lightning.core.errors import MissingRateError
+    from lightning.planning.domain import PlanKind
+    c.currencies.register("USD")
+    dollars = c.account_flows.open_account("Dollars", "BANK", "2026-01-02", "0", currency="USD", institution="CIB")
+    food = c.categories.get_by_code("EXP.PERSONAL.FOOD").id
+    c.planning.create(kind="BILL", name="Netflix", amount="10", frequency="MONTHLY", start_date="2026-01-05",
+                      account_id=dollars.id, category_id=food)
+    bill = c.planning.items((PlanKind.BILL,))[0]
+    with pytest.raises(MissingRateError):
+        c.planning.amount_in_base(bill, D("10"), "2026-06-01")
+    save_rate(c.db, "2026-01-10", "USD", "EGP", D("48.5"), "MANUAL")
+    assert c.planning.amount_in_base(bill, D("10"), "2026-06-01") == D("485.00")
+    assert rate_for(c.db, "USD", "EGP", "2026-06-01") is None
+    assert rate_for(c.db, "USD", "EGP", "2026-06-01", any_age=True).as_of == "2026-01-10"

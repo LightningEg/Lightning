@@ -83,7 +83,7 @@ class PlanningService:
         on = fmt_date(min(requested_day, today()))
         if currency == base_currency:
             return to_decimal(amount).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        rate = rate_for(self.db, currency, base_currency, on)
+        rate = rate_for(self.db, currency, base_currency, on, any_age=True)
         if rate is None:
             raise MissingRateError(
                 f"No {currency} exchange rate to {base_currency} is available on {on}. "

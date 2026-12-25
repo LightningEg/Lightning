@@ -79,9 +79,9 @@ class Rate:
 
 @request_cached  # valuation asks for the same rate dozens of times per page; a write clears the memo
 def _stored(db: Database, base: str, quote: str, day: str,
-            exclude: tuple[str, ...] = ()) -> tuple[Decimal, str, str] | None:
+            exclude: tuple[str, ...] = (), any_age: bool = False) -> tuple[Decimal, str, str] | None:
     on = _date.fromisoformat(day)
-    floor = (on - timedelta(days=min(MISSING_DAYS, on.toordinal() - 1))).isoformat()
+    floor = "" if any_age else (on - timedelta(days=min(MISSING_DAYS, on.toordinal() - 1))).isoformat()
     skip = f" AND source NOT IN ({','.join('?' for _ in exclude)})" if exclude else ""
     row = db.one(
         f"SELECT rate_e6,date,source FROM fx_rates WHERE base=? AND quote=? AND date<=? AND date>=?{skip} "
@@ -90,10 +90,10 @@ def _stored(db: Database, base: str, quote: str, day: str,
 
 
 def _pair(db: Database, base: str, quote: str, day: str,
-          exclude: tuple[str, ...] = ()) -> tuple[Decimal, str, str, str] | None:
+          exclude: tuple[str, ...] = (), any_age: bool = False) -> tuple[Decimal, str, str, str] | None:
     """(exact rate, day, source, kind): direct, else inverse; when both exist the newer day wins, a tie
     going to the direct one. Rounded only once, by `rate_for`."""
-    direct, inverse = _stored(db, base, quote, day, exclude), _stored(db, quote, base, day, exclude)
+    direct, inverse = (_stored(db, *pair, day, exclude, any_age) for pair in ((base, quote), (quote, base)))
     if direct and (not inverse or direct[1] >= inverse[1]):
         return direct[0], direct[1], direct[2], "direct"
     if inverse:
@@ -105,15 +105,17 @@ def _age(day: str, on: str) -> int:
     return (_date.fromisoformat(day) - _date.fromisoformat(on)).days
 
 
-def rate_for(db: Database, base: str, quote: str, day: str, exclude: tuple[str, ...] = ()) -> Rate | None:
+def rate_for(db: Database, base: str, quote: str, day: str, exclude: tuple[str, ...] = (),
+             any_age: bool = False) -> Rate | None:
     """`quote` per one `base` on `day`: direct, else inverse, else cross through EGP; None when no rate is
     newer than MISSING_DAYS. The one function valuation, revaluation and posting all use. `exclude` leaves out
-    sources (a conversion's own saved rate when it is compared with the market's)."""
+    sources (a conversion's own saved rate when it is compared with the market's). ``any_age`` takes the last known
+    rate however old: for what is planned only (owner, 2026-12-25), and its date is shown beside it."""
     if base == quote:
         return Rate(ONE_, day, "MANUAL", "direct", 0)
-    found = _pair(db, base, quote, day, exclude)
+    found = _pair(db, base, quote, day, exclude, any_age)
     if not found and PIVOT not in (base, quote):
-        first, second = _pair(db, base, PIVOT, day, exclude), _pair(db, PIVOT, quote, day, exclude)
+        first, second = (_pair(db, *pair, day, exclude, any_age) for pair in ((base, PIVOT), (PIVOT, quote)))
         if first and second:
             found = (first[0] * second[0], min(first[1], second[1]),
                      max(first[2], second[2], key=SOURCE_RANK.index), "cross")
