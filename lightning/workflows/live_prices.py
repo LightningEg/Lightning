@@ -8,7 +8,9 @@ for: open it three days after the month ends and it fetches that month-end's clo
 day by itself, so a source that is down never slows every start. Update prices fetches at any time: every
 held investment's latest close and every month-end it lacks.
 
-Funds: Mubasher names each fund by its own number (EG:FUND:4104). A held fund without one is matched by name
+Funds: the regulator's page and EIMA's weekly files price the funds on the reviewed list (fund_prices.py); a new weekly
+file is only read in the background, because EIMA asks for 30 seconds between requests. Mubasher prices the rest, and
+these too when it answers (it refuses the cloud with HTTP 401 since November 2026). Mubasher names each fund by its own number (EG:FUND:4104). A held fund without one is matched by name
 against the fund list the app downloads anyway (only an exact match, case, punctuation and the word "fund"
 aside, and only when one fund has that name); the number is then kept. A fund whose name differs gets its
 number from its Mubasher page, pasted on Edit investment.
@@ -18,10 +20,11 @@ Gold: an estimate from the world price, per gram of each purity: Yahoo's gold cl
 references your gold items use (18K, 21K, 24K) and gold held by the gram. Egyptian shops price above or below
 the world price; a price you type (your shop's) wins for its day.
 
-How: one request for a whole board's latest closes (EGX from TradingView, every Egyptian fund from Mubasher),
+How: one request for a whole board's latest closes (EGX from TradingView, every Egyptian fund from
+the regulator, EIMA and Mubasher),
 so asking reveals nothing about what you hold; a Gulf or European holding asks its country's whole board, which
 names the country only (owner 2026-11-04: each app fetches its own, nothing is republished); a month-end close comes from the instrument's history (Yahoo
-for stocks, Mubasher for funds). Only closes that are final are kept: during trading hours today's moving
+for stocks, EIMA's weekly files and Mubasher for funds). Only closes that are final are kept: during trading hours today's moving
 price is skipped. Prices are saved with source ONLINE, so a price you type for the same day wins. What the
 sources cannot give is listed for Needs you, never guessed. The shared price files (the daily collector's
 backup) stay one click away on Investment prices, and typing a price always works.
@@ -42,14 +45,15 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time as clock, timedelta, timezone
 from decimal import Decimal
 
-from lightning.assets.catalog import fund_links
+from lightning.assets.catalog import fund_links, fund_sources
 from lightning.core.dates import fmt_date, wall_now
 from lightning.core.plural import counted
 from lightning.fx import rate_for, save_rate
 from lightning.market.http import APP_AGENT, Polite
 from lightning.market.model import Quote, SourceError
 from lightning.market.packs import PACKS
-from lightning.market.sources import banque_misr, mubasher, tradingview, yahoo
+from lightning.market.sources import banque_misr, eima, fra_funds, mubasher, tradingview, yahoo
+from lightning.workflows import fund_prices
 from lightning.workflows.market_prices import MISSING_SETTING, _month_ends
 
 SOURCE = "ONLINE"
@@ -78,6 +82,8 @@ class Want:
     currency: str = ""                                    # Gulf and Europe: the holding's own, checked on the board
     mic: str = ""
     ticker: str = ""                                      # an unlinked fund's own code: FND:BWA -> BWA
+    listed: bool = False                                  # on the reviewed list: priced by the regulator and EIMA
+    known: tuple[str, Decimal] | None = None              # a listed fund's newest price here: (day, price)
 
 
 @dataclass
@@ -96,9 +102,19 @@ class Plan:
     unlinked: list[Want] = field(default_factory=list)        # held funds without a Mubasher number yet
     linked: dict[int, str] = field(default_factory=dict)      # asset id -> the number its name matched
     closest: dict[int, list[str]] = field(default_factory=dict)  # asset id -> the Mubasher names nearest to its own
+    disagree: list[str] = field(default_factory=list)         # funds whose sources' prices do not fit together
+    weekly: dict[str, dict[str, Decimal]] = field(default_factory=dict)  # EIMA's weekly prices already read
+    later: "Later | None" = None                              # funds waiting for a weekly file: fetch them behind the page
 
     def month_ends_missing(self) -> int:
         return sum(len(w.month_ends) for w in self.wants + self.unlinked) + sum(len(r.days) for r in self.rates)
+
+
+@dataclass
+class Later:
+    work: Plan
+    files: list[tuple[str, str]]     # the weekly files to read: (day, address)
+    session: object                  # the one that asked for the list, so its pause before the next request holds
 
 
 @dataclass
@@ -114,6 +130,7 @@ class Report:
     linked: list[str] = field(default_factory=list)          # funds found on Mubasher by their name
     unmatched: list[str] = field(default_factory=list)       # funds Mubasher has no such name for
     closest: dict[str, list[str]] = field(default_factory=dict)  # fund -> the Mubasher names nearest to it
+    disagree: list[str] = field(default_factory=list)        # funds whose sources' prices do not fit together
 
     def summary(self) -> str:
         parts = [f"Fetched {counted(self.saved, 'price', 'prices')} for {len(self.priced)} "
@@ -140,6 +157,9 @@ class Report:
         if self.unknown:
             parts.append(f"No online source for {', '.join(self.unknown[:3])}{' and more' if len(self.unknown) > 3 else ''}"
                          "; type their prices.")
+        if self.disagree:
+            parts.append(f"The sources disagree on {', '.join(self.disagree[:3])}"
+                         f"{' and more' if len(self.disagree) > 3 else ''}; type the price.")
         if self.other_currency:
             parts.append(f"Priced in another currency, left for you: {', '.join(self.other_currency[:3])}.")
         return " ".join(parts)
@@ -165,6 +185,8 @@ class Report:
             row(name, "{date} missing", True, date=day)
         if len(self.missing) > 3:
             row("More prices", "{n} missing", True, n=len(self.missing) - 3)
+        for name in self.disagree[:3]:
+            row(name, "Check its price", True)
         for name in self.unmatched[:3]:
             row(name, "Not on Mubasher", True)
         for name in self.unknown[:3]:
@@ -212,7 +234,7 @@ def link_funds(work: Plan, instruments) -> list[Want]:
     names = {instrument.key: instrument.name for instrument in instruments}
     listed = {instrument.key: instrument for instrument in instruments}
     reviewed = fund_links()
-    for want in work.unlinked:
+    for want in work.unlinked + [w for w in work.wants if w.listed and not w.key]:
         linked = f"EG:FUND:{reviewed[want.ticker.upper()]}" if want.ticker.upper() in reviewed else ""
         keys = [linked] if linked in names else by_name.get(fund_name(want.name), [])
         if len(keys) == 1 and want.asset_id not in work.linked:
@@ -220,9 +242,10 @@ def link_funds(work: Plan, instruments) -> list[Want]:
                 work.other_currency.append(want.name)
                 continue
             want.key, work.linked[want.asset_id] = keys[0], keys[0]
-            work.wants.append(want)
-            matched.append(want)
-        elif not keys:   # no exact name: offer the nearest, for the person to choose (never linked by guess)
+            if not want.listed:
+                work.wants.append(want)
+                matched.append(want)
+        elif not keys and not want.listed:   # no exact name: offer the nearest, for the person to choose (never linked by guess)
             near = difflib.get_close_matches(fund_name(want.name), list(by_name), n=3, cutoff=0.6)
             work.closest[want.asset_id] = [names[by_name[name][0]] for name in near]
     return matched
@@ -253,7 +276,7 @@ def due_month_ends(on: date, first: date, now: datetime) -> list[str]:
 def plan(c, on: date, now: datetime | None = None) -> Plan:
     """What to fetch: every held investment a source can name, with the month-ends it lacks a price for."""
     now = now or wall_now(timezone.utc)
-    result = Plan(fmt_date(on))
+    result = Plan(fmt_date(on), weekly=fund_prices.load_weekly(c.settings.get(fund_prices.WEEKLY_SETTING)))
     first = c.reporting.first_activity_date()
     held: dict[int, list[str]] = {}
     held_on: dict[int, list[str]] = {}  # every due month-end it was held on, priced or not (gold items)
@@ -286,6 +309,12 @@ def plan(c, on: date, now: datetime | None = None) -> Plan:
         if asset.is_cash or asset.code.startswith(("REF:", "GLD:")):
             continue
         found = instrument_key(asset)
+        ticker = fund_prices.linked(asset)
+        if ticker:
+            result.wants.append(Want(asset.id, asset.name, found[0] if found else "", "eg-funds", month_ends,
+                                     currency=asset.currency, ticker=ticker, listed=True,
+                                     known=_known(c, asset.id, result.on)))
+            continue
         if found is None and asset.code.startswith("FND:"):
             result.unlinked.append(Want(asset.id, asset.name, "", "eg-funds", month_ends, ticker=asset.ticker, currency=asset.currency))
             continue
@@ -314,6 +343,12 @@ def plan(c, on: date, now: datetime | None = None) -> Plan:
     return result
 
 
+def _known(c, asset_id: int, day: str) -> tuple[str, Decimal] | None:
+    """The newest price recorded here, typed, traded or fetched; what an opening holding cost is not one."""
+    value = c.reporting.value_of(asset_id, 1, day)
+    return (str(value.price_date), value.price) if value.price and value.source != "COST" else None
+
+
 def per_gram(ounces: list[Quote], dollars: list[Quote]) -> list[Quote]:
     """Pure gold in pounds a gram, each day both series have: dollars an ounce ÷ grams an ounce × the dollar's
     rate on or before that day (rates are not published on every day gold trades)."""
@@ -336,14 +371,32 @@ def _range(oldest: date, on: date) -> str:
     return "max"
 
 
-def gather(work: Plan, session=None, now: datetime | None = None, budget: float = 20.0) -> tuple[dict, list[str]]:
+def gather(work: Plan, session=None, now: datetime | None = None, budget: float = 20.0,
+           wait: bool = True) -> tuple[dict, list[str]]:
     """Fetch, touching no database: the closes found per asset id, and the sources that failed. Latest closes
-    come from whole boards; history only for investments missing a month-end. Stops when `budget` runs out."""
+    come from whole boards; history only for investments missing a month-end. Stops when `budget` runs out, but for a
+    new weekly fund file, 30 seconds each: with `wait` False its funds are left in `work.later` for start_later()."""
     now = now or wall_now(timezone.utc)
+    slow = session or Polite(min_interval=eima.INTERVAL, retries=1, timeout=20.0, user_agent=APP_AGENT)
     session = session or Polite(min_interval=0.3, retries=2, timeout=10.0, user_agent=APP_AGENT)
     deadline = time.monotonic() + budget
     found: dict[int, dict[str, Decimal]] = {}
     failed: list[str] = []
+    files: list[tuple[str, str]] = []
+    funds = [want for want in work.wants if want.listed]
+    if work.later:
+        files, slow, work.later = work.later.files, work.later.session, None
+    elif funds:
+        read = {day for days in work.weekly.values() for day in days}
+        try:
+            files = fund_prices.files_needed(eima.fetch_reports(slow), read, [d for w in funds for d in w.month_ends],
+                                             NEAR_DAYS)[:fund_prices.FILES_PER_RUN]
+        except SourceError:
+            failed.append(eima.NAME)
+        if files and not wait:
+            work.later = Later(Plan(work.on, wants=funds, weekly=work.weekly), files, slow)
+            work.wants = [want for want in work.wants if not want.listed]
+            files, funds = [], []
     on = date.fromisoformat(work.on)
 
     def last_final(want: Want) -> date:  # a fund's NAV is published once, already final, on its own date
@@ -453,7 +506,7 @@ def gather(work: Plan, session=None, now: datetime | None = None, budget: float 
         found.setdefault(f"fx:{rate.currency}", {}).update(chosen)
     for want in work.wants:  # history: month-ends still missing, and a latest close the board did not give
         latest_known = bool(found.get(want.asset_id))
-        if want.pack == "gold" or (not want.month_ends and latest_known) or time.monotonic() > deadline:
+        if want.pack == "gold" or not want.key or (not want.month_ends and latest_known) or time.monotonic() > deadline:
             continue
         if want.name in work.other_currency:  # its board quoted another currency: its history would too
             continue
@@ -469,17 +522,55 @@ def gather(work: Plan, session=None, now: datetime | None = None, budget: float 
                 failed.append(name)
             continue
         pick(want, quotes, latest_known)
+    if funds:
+        _gather_listed(work, funds, files, session, slow, found, failed)
     return found, failed
+
+
+def _gather_listed(work: Plan, funds: list[Want], files, session, slow, found: dict, failed: list[str]) -> None:
+    """The regulator's page and the weekly files, for the funds on the reviewed list (fund_prices.choose)."""
+    regulator: dict[str, tuple[str, Decimal]] = {}
+    try:
+        regulator = fund_prices.regulator_prices(session)
+    except SourceError:
+        failed.append(fra_funds.NAME)
+    weekly = {ticker: dict(days) for ticker, days in work.weekly.items()}
+    for day, url in files:
+        try:
+            for ticker, close in fund_prices.read_file(slow, day, url).items():
+                weekly.setdefault(ticker, {})[day] = close
+                found.setdefault(fund_prices.FOUND + ticker, {})[day] = close
+        except SourceError:
+            failed.append(eima.NAME)
+            break
+    served = not work.unlinked
+    for want in funds:
+        today = regulator.get(want.ticker)
+        if eima.NAME in failed and want.known is None and not weekly.get(want.ticker) and fund_sources()[want.ticker].eima:
+            today = None    # its unit cannot be checked against anything yet: wait for the weekly file
+        picks, held_back = fund_prices.choose(today, weekly.get(want.ticker, {}), want.known,
+                                              want.month_ends, work.on, NEAR_DAYS)
+        if held_back and want.asset_id not in found:
+            work.disagree.append(want.name)
+        closes = found.setdefault(want.asset_id, {}) if picks else found.get(want.asset_id, {})
+        closes.update(picks)
+        served = served and not held_back and bool(closes or want.known) and all(
+            any(0 <= (date.fromisoformat(end) - date.fromisoformat(day)).days <= NEAR_DAYS for day in closes)
+            for end in want.month_ends)
+    if served and "Mubasher" in failed:     # nothing it was needed for
+        failed.remove("Mubasher")
 
 
 def save(c, work: Plan, found: dict, failed: list[str]) -> Report:
     """Write what was fetched (a typed price on the same day still wins), post the month-end revaluations
     it allows, and remember what is still missing for Needs you."""
-    report = Report(failed=list(failed), unknown=list(work.unknown), other_currency=list(work.other_currency))
+    report = Report(failed=list(failed), unknown=list(work.unknown), other_currency=list(work.other_currency),
+                    disagree=list(work.disagree))
     on = date.fromisoformat(work.on)
+    for asset_id, key in work.linked.items():
+        c.assets.link_market(asset_id, key)
     for want in work.unlinked:
         if want.asset_id in work.linked:
-            c.assets.link_market(want.asset_id, work.linked[want.asset_id])
             report.linked.append(want.name)
         elif "Mubasher" not in failed and want.name not in work.other_currency:
             report.unmatched.append(want.name)
@@ -487,10 +578,13 @@ def save(c, work: Plan, found: dict, failed: list[str]) -> Report:
                 report.closest[want.name] = work.closest[want.asset_id]
     for want in work.wants:
         closes = found.get(want.asset_id, {})
+        newest = max(closes, default="")
+        known = _known(c, want.asset_id, work.on) if want.pack == "eg-funds" and closes else None
         for day, close in sorted(closes.items()):
             if (on - date.fromisoformat(day)).days > NEAR_DAYS and not any(
-                    0 <= (date.fromisoformat(m) - date.fromisoformat(day)).days <= NEAR_DAYS for m in want.month_ends):
-                continue  # an old close that stands for no month-end we need
+                    0 <= (date.fromisoformat(m) - date.fromisoformat(day)).days <= NEAR_DAYS for m in want.month_ends) and not (
+                    want.pack == "eg-funds" and day == newest and (known is None or known[0] < day)):
+                continue  # an old close that stands for no month-end we need (a fund's may be the newest there is)
             c.assets.set_price(want.asset_id, day, Decimal(close).quantize(Decimal("0.000001")), source=SOURCE)
             report.saved += 1
         if closes:
@@ -501,6 +595,13 @@ def save(c, work: Plan, found: dict, failed: list[str]) -> Report:
         for day, close in sorted(found.get(f"fx:{rate.currency}", {}).items()):
             save_rate(c.db, day, rate.currency, RATE_PIVOT, Decimal(close), SOURCE)
             report.rates += 1
+    weekly = {key[len(fund_prices.FOUND):]: days for key, days in found.items()
+              if isinstance(key, str) and key.startswith(fund_prices.FOUND)}
+    if weekly:
+        read = fund_prices.load_weekly(c.settings.get(fund_prices.WEEKLY_SETTING))
+        for ticker, days in weekly.items():
+            read.setdefault(ticker, {}).update(days)
+        c.settings.set(fund_prices.WEEKLY_SETTING, fund_prices.dump_weekly(read))
     c.reevaluations.process_due()
     missing_ids = []
     for want in work.wants:
@@ -566,7 +667,6 @@ _job: _Job | None = None  # one open profile per app, so at most one fetch in fl
 def start_if_due(c, on: date, session=None, now: datetime | None = None) -> bool:
     """fetch_if_due without the wait: the sources are asked on another thread while the profile opens;
     apply_finished() saves the answer on the next page. False when nothing was due (no request is made)."""
-    global _job
     # Journal profiles use JournalAutomation: its worker returns only data, and
     # the owning loop publishes every save through the home confirmation path.
     if c.db.has_table("journal_meta"):
@@ -577,6 +677,22 @@ def start_if_due(c, on: date, session=None, now: datetime | None = None) -> bool
     if not work.month_ends_missing():
         return False
     c.settings.set(TRIED_SETTING, fmt_date(on))
+    _start(c, work, session, now)
+    return True
+
+
+def start_later(c, work: Plan) -> bool:
+    """After Update prices: read the weekly fund file its funds wait for on the same background thread. False when none."""
+    if work.later is None or running(c):
+        return False
+    waiting, work.later = work.later, None
+    waiting.work.later = waiting
+    _start(c, waiting.work, None, None)
+    return True
+
+
+def _start(c, work: Plan, session, now) -> None:
+    global _job
     job = _Job(c, work)
 
     def run() -> None:
@@ -589,7 +705,6 @@ def start_if_due(c, on: date, session=None, now: datetime | None = None) -> bool
 
     _job = job
     threading.Thread(target=run, name="online-prices", daemon=True).start()
-    return True
 
 
 def running(c) -> bool:
@@ -637,6 +752,8 @@ def probe(session=None) -> list[tuple[str, bool, str]]:
         ("TradingView", lambda: count(len(tradingview.fetch(session, "egx", day).quotes), "Egyptian stock", "Egyptian stocks")),
         ("Yahoo Finance", lambda: count(len(yahoo.fetch_history(session, "EG:COMI", "1mo")), "day", "days")
          + " of CIB's history"),
+        (fra_funds.NAME, lambda: count(len(fra_funds.fetch(session).quotes), "Egyptian fund", "Egyptian funds")),
+        (eima.NAME, lambda: count(len(eima.fetch_reports(session)), "weekly file", "weekly files")),
         ("Mubasher", lambda: count(len(mubasher.fetch(session).quotes), "Egyptian fund", "Egyptian funds")),
         ("Banque Misr", lambda: count(len(banque_misr.fetch(session, fmt_date(wall_now().date())).quotes),
                                                 "exchange rate", "exchange rates")),

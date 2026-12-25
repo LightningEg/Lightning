@@ -18,7 +18,7 @@
 <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
 {% endif %}
 <details class="card flow-disclosure price-files" style="max-width:1000px;margin-bottom:16px" id="price-files"><summary>{{ 'Price files'|tr(locale) }}</summary>
-  <p class="muted small">{{ 'A price you type wins over the price files and the last trade price for the same day.'|tr(locale) }} {{ 'Sources: TradingView and Yahoo Finance for stocks, Mubasher for funds, and for gold an estimate from the world price and the dollar’s rate (Yahoo Finance). Month-end prices make your monthly returns.'|tr(locale) }}</p>
+  <p class="muted small">{{ 'A price you type wins over the price files and the last trade price for the same day.'|tr(locale) }} {{ 'Sources: TradingView and Yahoo Finance for stocks, the fund regulator (FRA), EIMA and Mubasher for funds, and for gold an estimate from the world price and the dollar’s rate (Yahoo Finance). Month-end prices make your monthly returns.'|tr(locale) }}</p>
 <details class="flow-disclosure" id="price-csv"><summary>{{ 'Upload prices from a spreadsheet'|tr(locale) }}</summary>
   <form method="post" enctype="multipart/form-data" action="/investments/prices/csv" class="inline-upload">
     <input type="file" name="file" accept=".csv,text/csv" required aria-label="{{ 'CSV file'|tr(locale) }}">

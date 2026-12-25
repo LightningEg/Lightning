@@ -1,1 +1,72 @@
-ticker,mubasher_id,mubasher_name,reviewed
+ticker,mubasher_id,mubasher_name,regulator_name,eima_name,eima_manager,reviewed
+MTF,,,صندوق إستثمار شركة مصر للتأمين التكافلى - النقدى.,Misr Takaful,Arab African,2026-12-24
+AZS,,,"صندوق إستثمار أزيموت لأدوات الدخل الثابت ""إدخار""",Edkhar,Azimut,2026-12-24
+AZN,,,صندوق إستثمار بنك ناصر الاجتماعى و أزيموت مصر - النقدى.,AZ Naser,Azimut,2026-12-24
+BSC,,,صندوق إستثمار بلتون للأوراق المالية ذات العائد الثابت ذو العائد التراكمى والتوزيع الدورى - بى سكيور.,B-Secure,Beltone,2026-12-24
+ADM,,,صندوق إستثمار دايموند ذو العائد اليومى التراكمى - النقدى.,Diamond,Arab African,2026-12-24
+PGM,,,صندوق جى اى جى (نقدى),GIG Insurance,PFI,2026-12-24
+PCM,,,,PFI Cashi,PFI,2026-12-24
+ZST,,,"صندوق إستثمار زالدى النقدى ذو العائد اليومى التراكمى والدورى - ""زالدى ستار"".",Zaldi Star,Zaldi,2026-12-24
+CCS,,,"صندوق إستثمار سى إف إتش النقدى ذو العائد التراكمى بالجنيه المصرى ""ستريم"".",Stream,CFH,2026-12-24
+ATD,,,صندوق استثمار شركة الأهلي لإدارة الاستثمارات المالية وصندوق التأمين الخاص بالعاملين بالمقاولون العرب النقدي ذو العائد اليومي التراكمي والتوزيع الدوري (تميز),Tamayoz,Al Ahly,2026-12-24
+AAF,,,شركة صندوق آفاق للأوراق المالية - دخل ثابت,Afaaq,Arab African,2026-12-24
+AEF,,,صندوق إستثمار الفنار - النقدى.,Fanar,Arab African,2026-12-24
+ABR,,,شركة صندوق إستثمار بريق للفرص الإستثمارية - النقدى.,Bareeq,Arab African,2026-12-24
+AIS,,,صندوق إستثمار شركة مصر للتأمين (إستثمار وأمان) - حماية رأس المال.,Misr Insurance (Istithmar and Aman),Arab African,2026-12-24
+GRA,,,صندوق جرانيت,Granite First Fund,Granite,2026-12-24
+AIM,,,صندوق إستثمار شركة إسكان للتأمين (كل يوم) ذو العائد اليومى التراكمى - النقدى.,Iskan Insurance,Arab African,2026-12-24
+AGO,,,,Gosour Equity,Arab African,2026-12-24
+CCM,,,"صندوق إستثمار سى إف إتش التراكمى مع توزيع عائد دورى "" مومنتم "".",Momentum,CFH,2026-12-24
+CMS,,,صندوق مصر ايكوتى شريعه,CIAM Misr Shariah Equity,CI Asset,2026-12-24
+CIP,,,,CIAM 8th Issue (IPOs),CI Asset,2026-12-24
+CEX,,,,CIAM 3rd Issue (Export),CI Asset,2026-12-24
+CTQ,,,,CIAM 6th Issue (The Quant),CI Asset,2026-12-24
+C20,,,,CIAM 7th Issue (HD 20),CI Asset,2026-12-24
+CRE,,,صندوق مصر ايكوتى سيام قطاع عقارى,CIAM 1st Issue (Real Estate),CI Asset,2026-12-24
+CTI,,,صندوق مصر ايكوتى سيام قطاع تكنولوجيا,CIAM 2nd Issue (Technology),CI Asset,2026-12-24
+CCB,,,صندوق مصر ايكوتى سيام قطاع استهلاكى,CIAM 4th Issue (Consumption),CI Asset,2026-12-24
+CFF,,,صندوق مصر ايكوتى سيام قطاع مدفوعات,CIAM 5th Issue (Electronic Payments),CI Asset,2026-12-24
+BWA,,,بلتون اسهم 33 (وفره),Beltone EGX33 Shariah Index Tracker – Wafra,Beltone,2026-12-24
+BMM,,,بلتون اسهم 100/100,Beltone EGX100 Index Tracker – Meya Meya,Beltone,2026-12-24
+BAL,,,,B-Alpha,Beltone,2026-12-24
+B35,,,,Beltone EGX 35 Tracker,Beltone,2026-12-24
+B70,,,,B70- EGX 70 Tracker,Beltone,2026-12-24
+BIN,,,بلتون - قطاع الصناعى,Beltone Industrial Fund,Beltone,2026-12-24
+BRE,,,بلتون - قطاع العقارى,Beltone Real Estate Fund,Beltone,2026-12-24
+BCO,,,بلتون - قطاع الاستهلاكى,Beltone Consumer Fund,Beltone,2026-12-24
+BFI,,,بلتون - قطاع المالى,Beltone Financial Fund,Beltone,2026-12-24
+BFF,,,بنك القاهره الاول,Banque Du Caire Fund I,Hermes,2026-12-24
+NCS,,,صندوق ان اى كابيتال سهمى 70,NI Capital EGX 70,NI Capital,2026-12-24
+NMF,,,شركة صندوق إستثمار نعيم - مصر وفقا لأحكام الشريعة الأسلامية,Naeem Misr Fund,Naeem,2026-12-24
+AZO,,,صندوق إستثمار أزيموت لفرص الأسهم,AZ Foras,Azimut,2026-12-24
+ASO,,,"الإصدار الثاني ""فرص الشريعة - AZ"" من صندوق أزيموت لفرص الأسهم (متعدد الإصدارات)",AZ-Foras Shariah,Azimut,2026-12-24
+ALV,,,,AZ-LV,Azimut,2026-12-24
+NAM,,,بنك الكويت الوطنى - صندوق الميزان,National Bank of Kuwait (Al Mizan),NBK,2026-12-24
+ZEM,,,,Zaldi El Masry,Zaldi,2026-12-24
+AKO,,,"صندوق إستثمار شركة العربى الأفريقى للإستثمارات القابضة للإستثمار فى الأسهم - الإصدار الأول ""كنز فرص"".",Kenz Foras Equity,Arab African,2026-12-24
+AKS,,,"صندوق إستثمار شركة العربى الأفريقى للإستثمارات القابضة للإستثمار فى الأسهم - الإصدار الثانى ""كنز شريعة"".",Kenoz EGX33 Shariah Index Tracker – Shariah,Arab African,2026-12-24
+OTR,,,"صندوق إستثمار أودن للإستثمار فى الأسهم المقيدة بالبورصة المصرية ""ترند"" متعدد الإصدارات - الإصدار الأول.",Odin Trend,Alpha,2026-12-24
+BCU,,,,B-Couponat,Beltone,2026-12-24
+BYA,,,,B-Youmy,Beltone,2026-12-24
+AZG,,,صندوق أزيموت للمعادن الثمينة,AZ Gold,Azimut,2026-12-24
+ADA,,,صندوق شركة الأهلي و ايفولف - دهب,Dahab,Al Ahly,2026-12-24
+BSB,,,صندوق بلتون ايفولف للذهب - سبائك,Sabayek,Beltone,2026-12-24
+CGO,,,صندوق استثمار شركة سي اي استس مانجمنت للاستثمار في معدن الذهب ذو العائد اليومى جولد مصر,CIAM Gold Fund,CI Asset,2026-12-24
+BFA,,,,Beltone Fada,Beltone,2026-12-24
+MSI,,,,Mubasher Silver,Mubasher,2026-12-24
+ARA,,,,Aspire Rawajj,Amwal,2026-12-24
+OFO,,,صندوق إستثمار أودن النقدى ذو العائد اليومى التراكمى - أودن الرابع.,Odin 4,Alpha,2026-12-24
+ASA,,,صندوق استثمار الاول للشركة القابضة المالية للطيران المدنى للسيولة ذو العائد اليومى التراكمى - ثروتى الانمائى,Sarwaty,Arab African,2026-12-24
+TFI,,,صندوق تارجت النقدى,Target First Fund,Target,2026-12-24
+AWE,,,صندوق وثاق النقدى,Wethaq,Al Ahly,2026-12-24
+EMF,,,صندوق استثمار شركه هيرمس لاداره المحافظ الماليه وصناديق الاستثمار لادوات الدخل الثابت متعدد الاصدارات الاصدار الاول شركه هيرمس النقدي,Hermes,Hermes,2026-12-24
+MMF,,,ميد بنك الاول,MID Bank Fund I,Beltone,2026-12-24
+AWP,,,,Aspire Waffrah Plus,Amwal,2026-12-24
+AK35,,,,Kenz 35,Arab African,2026-12-24
+AK70,,,,Kenz 70,Arab African,2026-12-24
+NHS,,,صندوق إستثمار بنك الكويت الوطنى مصر (الحياة) ذو العائد التراكمى والتوزيع الدورى - يعمل وفقا لأحكام الشريعة الإسلامية,National Bank of Kuwait (Hayat),NBK,2026-12-24
+NNA,,,صندوق إستثمار بنك الكويت الوطنى مصر للأوراق المالية ذو النمو الرأسمالى والتوزيع الدورى - نماء,National Bank of Kuwait Fund (Namaa),NBK,2026-12-24
+EEF,,,الاصدار الاول شركه هيرمس للاسهم صندوق استثمار شركه هيرمس لاداره المحافظ الماليه وصناديق الاستثمار للاسهم متعدد الاصدارات,Hermes Equity,Hermes,2026-12-24
+ESE,,,,Hermes Shariah,Hermes,2026-12-24
+ABM,,,صندوق استثمار شركة العربى الإفريقى للاستثمارات القابضة للإستثمار فى الذهب والفضة ذو العائد اليومى التراكمى (Bullion),,,2026-12-24
+EGO,,,صندوق استثمار شركه هيرمس لاداره المحافظ الماليه وصناديق الاستثمار في الذهب ذو العائد اليومي التراكمي,Hermes Gold,Hermes,2026-12-24
