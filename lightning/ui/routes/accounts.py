@@ -22,6 +22,7 @@ from .. import charts, kpis, status as page_status
 from ..entry import entry_accounts
 from ..i18n import translate
 from ..periods import parse_period
+from ..inside import is_inside
 from ..web import settled_save, container, redirect, render, saved_locale
 
 router = APIRouter(prefix="/accounts")
@@ -451,7 +452,7 @@ def _category_id(request) -> str:
 
 def _safe_return(value, fallback):
     value = str(value or "")
-    return value if value.startswith("/") and not value.startswith("//") else fallback
+    return value if is_inside(value) else fallback
 
 
 @router.get("/{account_id:int}/transaction/new")

@@ -8,6 +8,7 @@ from fastapi import Request
 
 from lightning.core.refs import DOC_LABELS
 from lightning.transactions.figures import cash_amount
+from lightning.ui.inside import is_inside
 
 FAR_PAST, FAR_FUTURE = "1900-01-01", "9999-12-31"
 
@@ -40,7 +41,7 @@ def next_in_queue(queue: list[int], current: int) -> int | None:
 def return_to(value) -> str:
     """Where a sheet goes back to: a page of this app, else the Transactions list."""
     value = str(value or "")
-    return value if value.startswith("/") and not value.startswith("//") else "/transactions"
+    return value if is_inside(value) else "/transactions"
 
 
 def category_for_party(party, usual: dict, pickable: set) -> int | None:

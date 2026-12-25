@@ -32,6 +32,7 @@ from lightning import DISPLAY_VERSION
 from lightning.bootstrap import Container
 from lightning.core.dates import WEEK_STARTS, fmt_date, month_of, today
 from lightning.ui.date_text import day_text, human_dates, month_chip, month_name, month_short, month_text, range_text, weekday_text
+from lightning.ui.inside import is_inside
 from lightning.core.errors import LightningError, MissingRateError, NotFoundError, ValidationError
 from lightning.core.figures import FIGURES
 from lightning.core.memo import request_cache
@@ -361,7 +362,7 @@ def _back_url(request) -> str:
     if parts.netloc and parts.netloc != request.url.netloc:
         return ""
     path = parts.path or ""
-    if not path.startswith("/") or path.startswith("//") or path == request.url.path:
+    if not is_inside(path) or path == request.url.path:
         return ""
     query = "&".join(q for q in parts.query.split("&") if q and not q.startswith("popup="))
     return path + (f"?{query}" if query else "")  # not money: a link
@@ -709,8 +710,7 @@ def _template_response(request, name, status_code, c, locale, total, owned_total
 def redirect(url: str, msg: str = "") -> RedirectResponse:
     # Only ever to a page of this app: a path, never another site (a "//host" or "/\\host" is not a path).
     parts = urlparse(url)
-    if (parts.scheme or parts.netloc or not url.startswith("/") or url.startswith("//") or url.startswith("/\\")
-            or "\n" in url or "\r" in url):
+    if parts.scheme or parts.netloc or not is_inside(url):
         url = "/"
     if msg:
         path, fragment_mark, fragment = url.partition("#")
@@ -768,7 +768,7 @@ class RequestCache:
 def _back_path(request: Request) -> str:
     """The page the person came from when it is a page of this app, else Home."""
     parts = urlsplit(request.headers.get("referer", ""))
-    if parts.netloc.lower() != request.headers.get("host", "").lower() or not parts.path.startswith("/") or parts.path.startswith("//"):
+    if parts.netloc.lower() != request.headers.get("host", "").lower() or not is_inside(parts.path):
         return "/"
     return parts.path + (f"?{parts.query}" if parts.query else "")  # not money
 
@@ -958,7 +958,7 @@ def create_app(c: Container | None = None) -> FastAPI:
     async def saved_pending(request: Request, exc: PendingOnHome):
         """On a synchronized profile a saved change waits for the home: back to the page, saying so."""
         back = urlsplit(request.headers.get("referer", "")).path
-        if not back.startswith("/") or back.startswith("//"):
+        if not is_inside(back):
             back = "/"
         if request.url.path.endswith(".json"):
             return JSONResponse({"pending": exc.message}, status_code=202)
@@ -973,7 +973,7 @@ def create_app(c: Container | None = None) -> FastAPI:
         if request.url.path.endswith(".json"):
             return JSONResponse({"error": message}, status_code=409)
         back = urlsplit(request.headers.get("referer", "")).path
-        if not back.startswith("/") or back.startswith("//"):
+        if not is_inside(back):
             back = "/"
         return RedirectResponse(f"{back}?{urlencode({'msg': message})}", status_code=303)
 
