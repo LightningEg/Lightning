@@ -8,8 +8,8 @@ detail. Everything is sorted by the same nine pillars, so a thing is found in th
 | Read | To learn |
 |---|---|
 | [Where Lightning stands](STATUS.md) | Where to see what is open: launch, after launch, someday, and the launch checklist |
-| [Product](product.md) | What Lightning is, for whom, and what it will and will not do |
-| [How it is built](how-it-is-built.md) | The pieces and how they fit, in plain words |
+| [The app](product.md) | A short page to share: what Lightning is, what it does and what it does not |
+| [How it is built](how-it-is-built.md) | A short architecture page to share: the parts, the main ideas and security |
 | [Journeys](journeys.md) | A real month, step by step |
 | [Change the app theme](themes.md) | Choose, try and unlock a theme |
 | [Google Play](google-play.md) | What the owner puts in the Play Console, answer by answer |
