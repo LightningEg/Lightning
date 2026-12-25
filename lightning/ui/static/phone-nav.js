@@ -19,6 +19,8 @@
   ].join(", ");
   // Page scripts from a file that may run again on a swapped page: each binds only to its own content.
   const SAFE_SRC = /^\/static\/(reserve-autosave|ask-ai|import-drop)\.js$/;
+  // Forms with nothing typed to lose: they save as you go, only ask, or hold the ticks of a selection.
+  const SAVES_ITSELF = "[data-autosave-form], [data-autosave-existing], [data-reserve-autosave], [data-live], #phone-bulk";
   const OWN_NONCE = document.currentScript?.nonce || "";
   const REGIONS = ["header.phone-appbar", "main.phone-content", "nav.phone-tabbar"];
   // Downloads and files (as the busy toast's leaves() in app.js), static files and the profile gate.
@@ -37,23 +39,32 @@
   let pending = null;  // the swap under way; a newer tap cancels it
   let early = null;    // a tab's page asked for when the finger lands, before it lifts
 
-  // Each slot keeps its own stack (3AY4, r25 › Cross-cutting 5). History holds Home, then the chosen slot's pages:
-  // switching slots goes back to Home's entry first and drops the other slot's pages, so Back walks the slot, then
-  // Home, then leaves the app (MainActivity.goBack). Each entry's state carries its depth above Home.
-  const slotOf = (path) => (path === "/" || path === "/home" ? "home" : path.split("/")[1] || "home");
-  const chosenSlot = () => slotOf(new URL(document.querySelector(".phone-tabbar .phone-tab.is-chosen")?.href
-                                          || location.href, location.href).pathname);
-  const floor = (slot) => (slot === "home" ? 0 : 1);   // a slot's own top sits one above Home's entry
-  const depth = () => history.state?.lightningDepth ?? 0;
-  let after = null;    // a slot to open once going back to Home's entry has landed
-  try {
-    if (history.state?.lightningDepth === undefined) {
-      const slot = chosenSlot();
-      const top = location.pathname === new URL(document.querySelector(".phone-tabbar .phone-tab.is-chosen")?.href
-                                                 || location.href, location.href).pathname;
-      history.replaceState({ ...(history.state || {}), lightningDepth: floor(slot) + (top ? 0 : 1) }, "");
+  // Each slot keeps its own stack (3AY4, r25 › Cross-cutting 5). History holds Home, then the chosen slot's pages: a tab
+  // goes back to Home's entry first, which drops the pages above it, and opens its own page from there. So Back walks
+  // the slot, then Home, then leaves the app (MainActivity.goBack). Where Home's entry is comes from the browser's own
+  // list (the Navigation API), never from a count kept here: a saved form, a page that loads whole, a shared SMS and a
+  // reminder each add an entry that no count sees, and a tab then landed on an earlier page, as Back does.
+  const isHome = (path) => path === "/" || path === "/home";
+  const homeEntry = () => {   // Home's entry since the profile opened, or the first page when the app opened elsewhere
+    const all = window.navigation.entries();
+    let first = window.navigation.currentEntry;
+    let home = null;
+    for (let at = first.index; at >= 0; at -= 1) {
+      const path = new URL(all[at].url || location.href).pathname;
+      if (ELSEWHERE.test(path)) break;   // the profile gate: never back past it
+      first = all[at];
+      if (isHome(path)) home = first;
     }
-  } catch (error) { /* a full history: plain back still works */ }
+    return home || first;
+  };
+  const TAB = "lightning-tab";   // the tab to open once Home's entry is reached; kept across a full load on the way
+  const tabWaiting = () => {
+    try {
+      const { href, at } = JSON.parse(sessionStorage.getItem(TAB) || "{}");
+      sessionStorage.removeItem(TAB);
+      return href && Date.now() - at < 10000 ? new URL(href, location.href) : null;
+    } catch (error) { return null; }
+  };
 
   const sameDocument = (url) => url.pathname + url.search === here();
   const canSwap = (url) => url.origin === location.origin && !ELSEWHERE.test(url.pathname);
@@ -118,7 +129,7 @@
     try { history.replaceState({ ...(history.state || {}), lightningScroll: scrolled }, ""); } catch (error) { /* full */ }
   };
 
-  const swap = async (url, { push = true, scroll = 0 } = {}) => {
+  const swap = async (url, { push = true, scroll = 0, keep = true } = {}) => {
     pending?.abort();
     const ask = new AbortController();
     pending = ask;
@@ -154,8 +165,8 @@
       return;
     }
     if (push) {
-      keepScroll();
-      history.pushState({ lightningSwap: true, lightningDepth: typeof push === "number" ? push : depth() + 1 }, "", address.href);
+      if (keep) keepScroll();
+      history.pushState({ lightningSwap: true }, "", address.href);
     } else if (address.pathname + address.search !== here()) {
       history.replaceState(history.state, "", address.href);
     }
@@ -175,6 +186,42 @@
     main.focus({ preventScroll: true });
   };
 
+  // On Home's entry: open the tab's page there. `drawn` is false when the address is Home's but the old page still shows.
+  const landTab = (url, drawn) => {
+    if (isHome(url.pathname)) {
+      if (drawn && sameDocument(url)) window.scrollTo({ top: 0, behavior: "instant" });
+      else swap(url.href, { push: false });
+      return;
+    }
+    if (!isHome(location.pathname)) history.replaceState({}, "", "/");   // opened elsewhere: Back still leads Home
+    swap(url.href, { keep: drawn && isHome(shown.split("?")[0]) });
+  };
+  const openTab = (url) => {
+    if (!window.navigation?.entries || !window.navigation.currentEntry) { swap(url.href); return; }   // an old WebView
+    const home = homeEntry();
+    const above = window.navigation.currentEntry.index - home.index;
+    if (above <= 1 && sameDocument(url)) { window.scrollTo({ top: 0, behavior: "instant" }); return; }
+    if (!above) { landTab(url, true); return; }
+    try { sessionStorage.setItem(TAB, JSON.stringify({ href: url.href, at: Date.now() })); } catch (error) { swap(url.href); return; }
+    notePlace();
+    const going = window.navigation.traverseTo(home.key);
+    going.committed.catch(() => {});
+    going.finished.catch(() => {});
+  };
+
+  // What was typed in a form of the page and not saved: a tab asks before it drops it, as a sheet does (popup.js). Each
+  // form's data is noted at the first touch, so what scripts fill in as the page opens is not a change.
+  const asOpened = new WeakMap();
+  const typedForms = () => [...document.querySelectorAll("main.phone-content form")].filter((form) =>
+    (form.getAttribute("method") || "get").toLowerCase() === "post" && !form.matches(SAVES_ITSELF));
+  const dataOf = (form) => new URLSearchParams([...new FormData(form)].filter(([, value]) => typeof value === "string" || value.name)
+    .map(([name, value]) => [name, typeof value === "string" ? value : value.name])).toString();
+  ["pointerdown", "focusin", "beforeinput"].forEach((type) => document.addEventListener(type, (event) => {
+    if (!event.target.closest?.("main.phone-content")) return;
+    typedForms().forEach((form) => { if (!asOpened.has(form)) asOpened.set(form, dataOf(form)); });
+  }, { capture: true, passive: true }));
+  const unsaved = () => typedForms().some((form) => asOpened.has(form) && asOpened.get(form) !== dataOf(form));
+
   // Our own content only: never a link inside a sheet, a dialog or the search bar.
   const inFrame = (node) => node.closest?.(REGIONS.join(", ")) && !node.closest("dialog");
 
@@ -186,13 +233,9 @@
     if (!canSwap(url) || (sameDocument(url) && url.hash)) return;
     event.preventDefault();
     if (link.closest(".phone-tabbar")) {   // a slot: its own top, its stack cleared (3AY4)
-      const target = slotOf(url.pathname);
-      const above = depth() - (target === chosenSlot() ? floor(target) : 0);
-      if (target !== chosenSlot() && target !== "home") after = url.href;
-      if (above > 0) { history.go(-above); return; }
-      if (after) { const next = after; after = null; swap(next, { push: floor(target) }); return; }
-      if (sameDocument(url)) return;
-      swap(url.href, { push: floor(target) });
+      if (!unsaved()) { openTab(url); return; }
+      window.ask({ title: "Discard your changes?", message: "What you typed in this form has not been saved.",
+        ok: "Discard", cancel: "Keep editing", tone: "warn" }).then((yes) => { if (yes) openTab(url); });
       return;
     }
     if (link.matches(".phone-back")) backTo(url);
@@ -228,12 +271,8 @@
   // Back and forward (the phone's back gesture too) return to a swapped page by swapping again. A sheet's own
   // history entries are app.js's: when the address is still the page on screen, there is nothing to do here.
   window.addEventListener("popstate", (event) => {
-    if (after && depth() === 0) {   // back on Home's entry on the way to another slot: open its top above it
-      const next = after;
-      after = null;
-      swap(next, { push: 1 });
-      return;
-    }
+    const tab = tabWaiting();
+    if (tab) { landTab(tab, false); return; }
     if (here() === shown || event.state?.lightningPopup) return;
     swap(location.href, { push: false, scroll: event.state?.lightningScroll || 0 });
   });
@@ -242,4 +281,8 @@
   window.addEventListener("pagehide", keepScroll);
   const back = placeOnBack() ?? history.state?.lightningScroll;
   if (back) requestAnimationFrame(() => { window.scrollTo({ top: back, behavior: "instant" }); scrolled = back; });
+  // Home's entry was another document: the tab opens now that it has loaded.
+  const openWaiting = () => { const tab = tabWaiting(); if (tab) landTab(tab, true); };
+  openWaiting();
+  window.addEventListener("pageshow", (event) => { if (event.persisted) openWaiting(); });
 })();
