@@ -1,10 +1,11 @@
-"""How the pull request check shares the suite between machines (LIGHTNING_TEST_PART=1/4 and so on).
+"""How the pull request check shares the suite between machines (LIGHTNING_TEST_PART=1/6 and so on).
 
 A file weighs the seconds it was measured at when it is in slow_files.txt, and its number of tests times the seconds of
 an ordinary test when it is not, so a new file needs no entry. A wrong or old number only makes one part finish later
-than the others; it can never leave a test out. When the parts drift apart, measure again:
+than the others; it can never leave a test out. Every part prints the seconds its files took on GitHub's machines (step
+"Seconds each slow file took"). When the parts drift apart, write those lines of all the parts of one run into
+slow_files.txt, and the ordinary seconds into ORDINARY_TEST. For a JUnit report of your own:
 
-    python -m pytest -o addopts= -q -n auto --dist loadfile --junitxml=/tmp/suite.xml
     python tests/suite_parts.py /tmp/suite.xml
 """
 from __future__ import annotations
@@ -43,8 +44,8 @@ def suite_part(weights: dict, part: str) -> set:
     return files[number - 1]
 
 
-def measure(junit: str) -> None:
-    """Write slow_files.txt from a run's JUnit report."""
+def print_seconds(junit: str) -> None:
+    """The slow files of a run, as slow_files.txt writes them, and what an ordinary test took."""
     from xml.etree import ElementTree
     seconds, tests = Counter(), Counter()
     for case in ElementTree.parse(junit).iter("testcase"):
@@ -52,12 +53,12 @@ def measure(junit: str) -> None:
         seconds[name] += float(case.get("time"))
         tests[name] += 1
     slow = {name: taken for name, taken in seconds.items() if taken >= SLOW}
-    rest = sum(tests[name] for name in seconds if name not in slow)
-    lines = [f"{taken:.0f} {name}" for name, taken in sorted(slow.items(), key=lambda item: (-item[1], item[0]))]
-    SLOW_FILES.write_text("# Seconds, test file: written by tests/suite_parts.py, which says when to measure again.\n"
-                          + "\n".join(lines) + "\n", encoding="utf-8")
-    print(f"{len(slow)} slow files written; ORDINARY_TEST measured now: {(sum(seconds.values()) - sum(slow.values())) / rest:.2f}")
+    for name, taken in sorted(slow.items(), key=lambda item: (-item[1], item[0])):
+        print(f"{taken:.0f} {name}")
+    count = sum(tests[name] for name in seconds if name not in slow)
+    rest = sum(seconds.values()) - sum(slow.values())
+    print(f"# all files: {sum(seconds.values()):.0f} s; other files: {count} tests, {rest:.0f} s, {rest / max(count, 1):.2f} s each")
 
 
 if __name__ == "__main__":
-    measure(sys.argv[1])
+    print_seconds(sys.argv[1])

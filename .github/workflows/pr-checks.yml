@@ -50,12 +50,12 @@ jobs:
       - run: lint-imports
 
   suite:
-    # The whole suite in four parts side by side: in one job it took 25 minutes, in two halves 15. tests/suite_parts.py
+    # The whole suite in six parts side by side: in one job it took 25 minutes, in two halves 15. tests/suite_parts.py
     # puts each test file in exactly one part, by the seconds it takes (tests/test_suite_parts.py).
     strategy:
       fail-fast: false
       matrix:
-        part: ['1/4', '2/4', '3/4', '4/4']
+        part: ['1/6', '2/6', '3/6', '4/6', '5/6', '6/6']
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -84,7 +84,9 @@ jobs:
           LIGHTNING_REQUIRE_BROWSER: '1'  # a browser test that skips for want of a browser fails (tests/browser_support.py)
           LIGHTNING_TEST_PART: ${{ matrix.part }}
         run: |
-          python -m pytest -o addopts= -o faulthandler_timeout=120 -q -n auto --dist loadfile
+          python -m pytest -o addopts= -o faulthandler_timeout=120 -q -n auto --dist loadfile --junitxml="$RUNNER_TEMP/suite.xml"
+      - name: Seconds each slow file took
+        run: python tests/suite_parts.py "$RUNNER_TEMP/suite.xml"
 
   tests:
     # The check that protects main. It always runs, because GitHub counts a skipped required check as passed, and it

@@ -23,7 +23,7 @@ def test_the_parts_hold_every_test_file_once_and_share_the_work():
     weights = _weights()
     parts = [suite_part(weights, "/".join(part)) for part in _parts()]
     assert set().union(*parts) == set(weights) and sum(map(len, parts)) == len(weights)
-    assert suite_part(dict(reversed(weights.items())), "1/4") == parts[0]  # the order files are collected in changes nothing
+    assert suite_part(dict(reversed(weights.items())), "/".join(_parts()[0])) == parts[0]  # the order files are collected in changes nothing
     loads = [sum(weights[path] for path in part) for part in parts]
     assert max(loads) < 1.1 * min(loads)
 

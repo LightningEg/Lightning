@@ -1,4 +1,4 @@
-# Seconds, test file: written by tests/suite_parts.py, which says when to measure again.
+# Seconds, test file: tests/suite_parts.py says where the numbers come from and when to change them.
 123 test_save_in_place_everywhere.py
 114 test_phone_add_browser.py
 89 test_one_list.py
