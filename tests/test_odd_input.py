@@ -35,3 +35,14 @@ def test_a_refill_amount_that_is_no_number_is_ignored(c, setup):
     assert "refill_amount" in client.get("/reserves").text
     for typed in ("nan", "inf", "-5", "abc", "1e9"):
         assert client.get("/reserves", params={"refill_amount": typed}).status_code == 200, typed
+
+
+def test_no_translated_text_shows_an_html_code():
+    """`tr` output is escaped when drawn, so a text written with "&amp;" shows those letters on the button."""
+    from pathlib import Path
+    import re
+
+    pages = Path(__file__).parents[1] / "lightning/ui/templates"
+    coded = [f"{page.name}: {text}" for page in pages.rglob("*.html")
+             for text in re.findall(r"""\{\{\s*["']([^"'{}]*&(?:amp|lt|gt|quot);[^"'{}]*)["']\s*\|\s*tr\(""", page.read_text("utf-8"))]
+    assert coded == []

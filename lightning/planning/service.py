@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from decimal import Decimal, ROUND_HALF_UP, ROUND_CEILING
 
 from lightning.core.dates import entry_date, fmt_date, parse_date, parse_month, today
-from lightning.core.errors import NotFoundError, ValidationError
+from lightning.core.errors import MissingRateError, NotFoundError, ValidationError
 from lightning.core.memo import request_cached
 from lightning.core.money import ZERO, check_places, from_e6, to_decimal
 from lightning.core.refs import parse_row_id
@@ -85,7 +85,7 @@ class PlanningService:
             return to_decimal(amount).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         rate = rate_for(self.db, currency, base_currency, on)
         if rate is None:
-            raise ValidationError(
+            raise MissingRateError(
                 f"No {currency} exchange rate to {base_currency} is available on {on}. "
                 f"Add a rate to value {amount:f} {currency} for {item.name}."
             )

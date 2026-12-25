@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "partials/adrift_card.html" import adrift_card with context %}
 {% set hide_page_header = true %}
-{% block title %}{{ 'That did not save'|tr(locale) }}{% endblock %}
+{% block title %}{{ ('An exchange rate is missing' if missing_rate else 'That did not save')|tr(locale) }}{% endblock %}
 {% block content %}
-{{ adrift_card('That did not save', message, back_path or '/', back_label='Back') }}
+{{ adrift_card('An exchange rate is missing' if missing_rate else 'That did not save', message, back_path or '/', back_label='Add the rate' if missing_rate else 'Back') }}
 {% endblock %}

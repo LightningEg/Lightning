@@ -17,6 +17,10 @@ class ValidationError(LightningError):
     """Input breaks a business rule (bad amount, wrong category, ...)."""
 
 
+class MissingRateError(ValidationError):
+    """An amount in another currency has no exchange rate, so nothing that counts it can be shown until one is typed."""
+
+
 class NotFoundError(LightningError):
     """A referenced record does not exist."""
 
