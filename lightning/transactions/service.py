@@ -28,7 +28,7 @@ from lightning.database.connection import Database
 from lightning.database.seed import ready_payees
 from lightning.fx import MISSING_DAYS, rate_for
 
-from . import conversion, known_balance, search, submissions
+from . import conversion, known_balance, search, share_splits, submissions
 from .balances import BalanceChecks
 from .domain import Transaction, TxnFilter, TxnSource, TxnStatus, TxnSummary
 from .repository import TransactionRepository
@@ -857,6 +857,7 @@ class TransactionService:
         if t.is_void:
             return t
         with self.db.transaction():
+            share_splits.follow(self, removed=[(t.date, t.id, t.lines)])
             self.repo.set_status(t.id, TxnStatus.VOID)
             self._keep_known_balances(t)
             custody_keys = self._affected_owner_keys(t.lines, force_brokerage_cash=t.type == DocType.BUY,
@@ -882,6 +883,7 @@ class TransactionService:
             return 0
         lines = [line for txn in pending for line in txn.lines]
         with self.db.transaction():
+            share_splits.follow(self, removed=[(txn.date, txn.id, txn.lines) for txn in pending])
             for txn in pending:
                 if txn.type == DocType.VAL and txn.source == TxnSource.SYSTEM:
                     post = self.db.one("SELECT period_id,account_id FROM reevaluation_account_posts WHERE transaction_id=?",
@@ -933,6 +935,7 @@ class TransactionService:
             for line in t.lines:
                 self.accounts.require_usable(line.account_id)
             self._check_date(t.date)
+            share_splits.follow(self, added=[(t.date, t.id, t.lines)])
             if self._is_ownership_transaction(t):
                 self._validate_owner_balances(t.lines, t.date, exclude_txn_id=t.id, validate_all_cash=True,
                                               ignore_before_day=True)
@@ -1163,6 +1166,7 @@ class TransactionService:
                 notes: str, source: TxnSource, validate_all_cash: bool = False) -> Transaction:
         with self.db.transaction():
             self._check_line_identity(lines)
+            share_splits.follow(self, added=[(fmt_date(day), share_splits.NEWEST, lines)])
             self._validate_owner_balances(lines, day, force_brokerage_cash=doc_type == DocType.BUY,
                                           validate_all_cash=validate_all_cash,
                                           ignore_before_day=validate_all_cash)
@@ -1246,6 +1250,8 @@ class TransactionService:
         with self.db.transaction():
             self._check_line_identity(lines)
             self._refuse_linked_loan_edit(current, day, lines)
+            share_splits.follow(self, removed=[(current.date, current.id, current.lines)],
+                                added=[(fmt_date(day), current.id, lines)])
             self._validate_owner_balances(lines, day, exclude_txn_id=current.id,
                                          force_brokerage_cash=current.type == DocType.BUY,
                                          validate_all_cash=validate_all_cash,
