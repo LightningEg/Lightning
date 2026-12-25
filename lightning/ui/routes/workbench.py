@@ -13,6 +13,7 @@ from lightning.core.errors import LightningError
 from lightning.core.plural import counted
 from lightning.transactions.domain import TxnFilter
 
+from ..inside import is_inside
 from ..web import container, redirect, render, settled_save
 
 router = APIRouter()
@@ -92,7 +93,7 @@ async def find_replace(request: Request):
     field = str(form.get("field", "counterparty"))
     find, new = str(form.get("find", "")).strip(), str(form.get("replace", "")).strip()
     back = str(form.get("back", ""))
-    destination = back if back.startswith("/") and not back.startswith("//") else "/transactions"
+    destination = back if is_inside(back) else "/transactions"
     if field not in FIELDS or not find:
         return redirect(destination, "Type the text to find.")
     changed = skipped = 0

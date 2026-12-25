@@ -19,6 +19,7 @@ from lightning.core.plural import counted
 
 from . import register
 from ..row_sheet import next_in_queue, return_to, sheet_context, sort_args, sort_queue
+from ..inside import is_inside
 from ..web import settled_save, container, redirect, render
 from ..i18n import translate
 
@@ -313,7 +314,7 @@ async def save_ownership_change(request: Request, txn_id: int):
 
 def _back(request: Request, default: str) -> str:
     back = request.query_params.get("back", "")
-    return back if back.startswith("/") and not back.startswith("//") else default
+    return back if is_inside(back) else default
 
 
 @router.get("/transactions")
@@ -643,7 +644,7 @@ async def delete_transactions(request: Request):
     form = await request.form()
     ids = [int(value) for value in form.getlist("txn_ids") if str(value).isdigit()]
     back = str(form.get("back", ""))
-    destination = back if back.startswith("/") and not back.startswith("//") else "/transactions"
+    destination = back if is_inside(back) else "/transactions"
     if not ids:
         return redirect(destination, "Choose at least one transaction.")
     try:
@@ -664,7 +665,7 @@ async def categorize_transactions(request: Request):
     form = await request.form()
     ids = [int(value) for value in form.getlist("txn_ids") if str(value).isdigit()]
     back = str(form.get("back", ""))
-    destination = back if back.startswith("/") and not back.startswith("//") else "/transactions"
+    destination = back if is_inside(back) else "/transactions"
     if not ids:
         return redirect(destination, "Choose at least one transaction.")
     if not str(form.get("category_id", "")).isdigit():
@@ -692,7 +693,7 @@ async def bulk_edit_transactions(request: Request):
     form = await request.form()
     ids = [int(value) for value in form.getlist("txn_ids") if str(value).isdigit()]
     back = str(form.get("back", ""))
-    destination = back if back.startswith("/") and not back.startswith("//") else "/transactions"
+    destination = back if is_inside(back) else "/transactions"
     def respond(message, *, error=False):
         response = redirect(destination, message)
         if request.headers.get("X-Requested-With") == "fetch":

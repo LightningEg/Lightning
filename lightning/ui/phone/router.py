@@ -8,6 +8,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.routing import APIRoute
 from starlette.routing import Match
 
+from lightning.ui.inside import is_inside
 from lightning.ui.web import container, redirect, render
 
 PHONE_TEMPLATES = "phone/"
@@ -132,9 +133,7 @@ def phone_router() -> APIRouter:
     # The PC's pages in tables (ui/pc.py): the phone answers with its own page for the same thing.
     for path, to in (("/overview", "/money/report"), ("/birdview/expenses/detail", "/birdview/expenses"),
                      ("/plan/forecast", "/plan"), ("/investments/holdings", "/investments")):
-        async def to_phone_page(request: Request, to: str = to):
-            return RedirectResponse(f"{to}?{request.url.query}" if request.url.query else to, status_code=307)
-        router.add_api_route(path, to_phone_page, methods=["GET"], include_in_schema=False)
+        router.add_api_route(path, _to_phone_page(to), methods=["GET"], include_in_schema=False)
 
     @slots.get("/transactions")
     async def to_activity():
@@ -424,7 +423,7 @@ def phone_router() -> APIRouter:
 def inside(url, otherwise: str = "/home") -> str:
     """``url`` when it is a path of this app, else ``otherwise``."""
     url = str(url or "")
-    return url if url.startswith("/") and not url.startswith(("//", "/\\")) else otherwise
+    return url if is_inside(url) else otherwise
 
 
 def _picks_account(request: Request) -> bool:
@@ -432,8 +431,14 @@ def _picks_account(request: Request) -> bool:
     return bool(request.query_params.get("pick")) or not entry_accounts(container(request))
 
 
+def _to_phone_page(to: str):
+    async def go(request: Request):  # `to` is no parameter of this one: a report's own ?to=2026-12-31 is not where to go
+        return RedirectResponse(f"{to}?{request.url.query}" if request.url.query else to, status_code=307)
+    return go
+
+
 def _safe_back(value: str) -> str:
-    return value if value.startswith("/") and not value.startswith("//") else "/money"
+    return value if is_inside(value) else "/money"
 
 
 def _on_pc_label(path: str) -> tuple[str, str, str] | None:

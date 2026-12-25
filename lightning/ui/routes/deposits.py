@@ -12,6 +12,7 @@ from lightning.core.money import fmt, quantize
 from lightning.core.plural import counted
 from lightning.transactions.duplicates import record_answered
 
+from ..inside import is_inside
 from ..web import container, redirect, render, settled_save
 
 router = APIRouter(prefix="/deposits")
@@ -190,7 +191,7 @@ async def match_all_suggested_receipts(request: Request, account_id: int, certif
     c = container(request)
     form = await request.form()
     back = str(form.get("back", ""))
-    back = back if back.startswith("/") and not back.startswith("//") else "/todo"
+    back = back if is_inside(back) else "/todo"
     try:
         if certificate_id is not None and c.deposits.certificate(certificate_id).terms.account_id != account_id:
             raise NotFoundError("Certificate not found in this portfolio.")
