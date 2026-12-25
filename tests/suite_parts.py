@@ -16,7 +16,7 @@ from pathlib import Path
 
 SLOW_FILES = Path(__file__).with_name("slow_files.txt")
 SLOW = 20  # seconds from which a file gets a line of its own
-ORDINARY_TEST = 0.34  # seconds: what a test in every other file took on average
+ORDINARY_TEST = 0.40  # seconds: what a test in every other file took on average
 
 
 def measured_seconds() -> dict[str, int]:
