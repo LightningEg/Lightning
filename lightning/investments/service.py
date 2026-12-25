@@ -390,7 +390,9 @@ class InvestmentService:
         cash_asset = self.assets.cash_asset(account.currency)
         line = PostingLine.cash(account.id, cash_asset.id, -value, Effect.OUTFLOW, category.id, memo="Broker fee",
                                 fx_rate=self._rate(account, date))
-        return self.transactions.post(DocType.OUT, date, [line], "Broker fee", account.label, notes)
+        with self.db.transaction():
+            return self.transactions.post(DocType.OUT, date, [line], "Broker fee",
+                                          self.transactions.own_name(account.label), notes)
 
     def broker_interest(self, date: str, account_id: int, amount, notes: str = "") -> Transaction:
         """Interest a broker paid on its uninvested cash (Investment › Interest)."""
@@ -402,7 +404,9 @@ class InvestmentService:
         cash_asset = self.assets.cash_asset(account.currency)
         line = PostingLine.cash(account.id, cash_asset.id, value, Effect.INFLOW, category.id,
                                 memo="Interest on cash", fx_rate=self._rate(account, date))
-        return self.transactions.post(DocType.IN, date, [line], "Interest on cash", account.label, notes)
+        with self.db.transaction():
+            return self.transactions.post(DocType.IN, date, [line], "Interest on cash",
+                                          self.transactions.own_name(account.label), notes)
 
     def move_units(self, date: str, from_account_id: int, to_account_id: int, asset_id: int, quantity,
                    notes: str = "") -> Transaction:

@@ -620,10 +620,12 @@ class PlanningService:
             raise ValidationError("Pay no more than this instalment's remaining amount. Record the rest as an early payment.",
                                   "amount")
         implicit_plan = self.is_installment_purchase(item.id) or item.month_day is not None
-        party = self.counterparties.get(item.counterparty_id)["name"] if item.counterparty_id else ("" if implicit_plan else item.name)
+        party = self.counterparties.get(item.counterparty_id)["name"] if item.counterparty_id else ""
         with self.db.transaction():
             if self.repo.is_settled(item.id, due):  # a second press or tab must not pay it twice
                 raise ValidationError(f"{item.name} · {due} is already settled. Open it again first to change it.")
+            if not party and not implicit_plan:
+                party = self.transactions.own_name(item.name)
             record = self.transactions.record_inflow if item.is_income else self.transactions.record_outflow
             txn = record(fmt_date(parse_date(date_paid)), selected_account_id, value, item.category_id,
                          counterparty=party, description=item.name if implicit_plan else "",
