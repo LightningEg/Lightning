@@ -35,6 +35,27 @@
     document.body.append(sweep);
     setTimeout(() => sweep.remove(), 2000);
   }
+  // What the picker has to say. The phone says it in its pop-up (phone-gestures.js): beside the picker the words ran off
+  // the screen (owner, 2026-12-25). The PC, which has the room, says it beside the field.
+  function say(text, action, onAction) {
+    if (window.lightningToast) { window.lightningToast(text, action, onAction); return; }
+    const status = document.querySelector('[data-theme-status]');
+    if (status) status.textContent = tr(text);
+  }
+  // "Trying Christmas for this session." with Buy, which is the theme's own Buy button in the list below.
+  function sayTrying(id) {
+    const offered = document.querySelector('[data-play-offer]');
+    if (!window.lightningToast) {
+      say(offered ? 'Trying it for this session. Buy it below to keep it.' : 'Trying it for this session. Unlock it below to keep it.');
+      return;
+    }
+    const meta = themes.find(theme => theme.id === id) || {};
+    const item = themes.find(theme => theme.id === (meta.item || meta.id)) || meta;  // a night version is its day theme's purchase
+    const form = document.querySelector('[data-play-offer="' + item.id + '"] form');
+    const words = window.lightningT ? window.lightningT('Trying {name} for this session.', { name: tr(item.name) })
+      : 'Trying ' + item.name + ' for this session.';
+    say(words, form ? 'Buy' : '', () => form.requestSubmit());
+  }
   // A theme being tried opens the unlock panel and points "See prices" at that theme (an id from the registry only).
   // In the Play build its Buy row is shown instead, and the code field stays closed (Play's payments policy, r64).
   function showUnlock(id) {
@@ -42,7 +63,7 @@
     const offer = meta && document.querySelector('[data-play-offer="' + (meta.item || meta.id) + '"]');  // a night version is sold as its day theme
     if (offer && offer.scrollIntoView) { offer.scrollIntoView({ block: 'center', behavior: still() ? 'auto' : 'smooth' }); return; }
     const details = document.querySelector('details.theme-unlock');
-    if (!meta || !details) return;
+    if (!meta || !details || document.querySelector('[data-play-box]')) return;  // Play still answering: never the code field
     details.open = true;
     const link = details.querySelector('[data-theme-prices]');
     // The page's own marketplace address, in its language, comes from the server (entitlements.marketplace_url).
@@ -67,7 +88,7 @@
       const token = document.querySelector('meta[name=lightning-session]')?.content
         || document.querySelector('input[name=__session]')?.value || '';
       const status = document.querySelector('[data-theme-status]');
-      if (status) status.textContent = tr('Saving…');
+      if (status && !window.lightningToast) status.textContent = tr('Saving…');
       // Coalesce: scrolling through the list with the arrow keys sends one save, for the last theme.
       writes = writes.then(() => new Promise(resolve => setTimeout(resolve, 250))).then(async () => {
         if (version !== writeVersion) return;
@@ -76,19 +97,11 @@
         if (response.status === 402) throw Object.assign(new Error('try'), { trying: true });
         if (!response.ok) throw new Error('Could not save theme');
         try { localStorage.setItem(key, next); } catch (_) { /* other tabs follow on their next load */ }
-        if (version === writeVersion) {
-          const status = document.querySelector('[data-theme-status]');
-          if (status) status.textContent = tr('Theme saved.');
-        }
+        if (version === writeVersion) say('Theme saved.');
       }).catch(error => {
         if (version !== writeVersion) return;
-        const status = document.querySelector('[data-theme-status]');
-        const message = error && error.trying
-          ? (document.querySelector('[data-play-offer]') ? 'Trying it for this session. Buy it below to keep it.'
-            : 'Trying it for this session. Unlock it below to keep it.')
-          : 'Theme applied for this session; could not save on this device.';
-        if (status) status.textContent = tr(message);
-        if (error && error.trying) showUnlock(next);
+        if (error && error.trying) { sayTrying(next); showUnlock(next); }
+        else say('Theme applied for this session; could not save on this device.');
         window.dispatchEvent(new CustomEvent('lightning:themechange', { detail: { id: next, saved: false } }));
       });
     }
