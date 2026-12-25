@@ -1,0 +1,54 @@
+{# The budget that sets itself (owner, 2026-12-26, mockup "One number"): one amount after the bills, chosen once as My usual,
+   % of income or Fixed; what it leaves; how it splits, five and Other. Nothing is saved before Keep it. Without script every
+   choice is a link; with it only the page's middle is replaced, so Back still leaves the page. #}
+{% extends "base.html" %}
+{% from "partials/river.html" import hero, sheet_of, row, nothing, icon, btn, ic, chev with context %}
+{% set s = screen %}
+{% block title %}{{ 'Budget'|tr(locale) }}{% endblock %}
+{% block sky %}spend{% endblock %}
+{% block section_tabs %}{% endblock %}
+{% block heading %}<h1>{{ 'Budget'|tr(locale) }}</h1>{% endblock %}
+{% block content %}
+{% set names = {'USUAL': 'My usual', 'PERCENT': '% of income', 'FIXED': 'Fixed amount'} %}
+{% macro session() %}<input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">{% endmacro %}
+{% macro part(p, last=False) %}{{ row(p.name|tr(locale), 'Your own amount'|tr(locale) if p.own else '', value=p.amount|money, lead=icon(category_mark(p.category_id), 'b' if p.own else 'g'), href=('/budget/everyday/category/' ~ p.category_id) if s.saved else '', popup=True, last=last) }}{% endmacro %}
+<div data-everyday>
+<header class="rv-head is-plain">
+  <div class="rv-deep"><div class="rv-top"><p class="rv-label" role="heading" aria-level="2">{{ 'Your everyday budget'|tr(locale) }}</p></div></div>
+  <div class="rv-fall">{% if s.budget and s.budget.total %}{{ hero(s.budget.total|money, base) }}
+  <p class="rv-say">{% if s.mode == 'PERCENT' %}{{ '{pct}% of {amt}, moves with your salary'|tr(locale, pct=s.value, amt=s.income|money) }}{% else %}{{ 'a month, after your bills'|tr(locale) }}{% endif %}</p>
+  {% elif s.mode == 'USUAL' %}<p class="rv-hero-words">{{ 'Ready on {day}'|tr(locale, day=(s.ready_on or s.month ~ '-01')|day(locale)) }}</p><p class="rv-say">{{ 'Lightning learns from your first full month.'|tr(locale) }}</p>
+  {% elif s.mode == 'PERCENT' %}<p class="rv-hero-words">{{ 'Add your salary first'|tr(locale) }}</p><p class="rv-say">{{ 'Then the budget can follow it.'|tr(locale) }}</p>
+  {% else %}<p class="rv-hero-words">{{ 'Type your amount'|tr(locale) }}</p><p class="rv-say">{{ 'a month, after your bills'|tr(locale) }}</p>{% endif %}
+  <nav class="rv-seg rv-ways" aria-label="{{ 'How the budget is set'|tr(locale) }}">{% for w in s.ways %}<a data-swap href="/budget/everyday?mode={{ w.mode }}{{ '&value=' ~ w.value if w.value else '' }}"{% if w.mode == s.mode %} aria-current="true"{% endif %}><span>{{ names[w.mode]|tr(locale) }}</span><b class="fig">{% if w.total %}{{ w.total|money }}{% elif w.mode == 'USUAL' and s.ready_on %}{{ s.ready_on|day(locale) }}{% else %}—{% endif %}</b></a>{% endfor %}</nav></div>
+</header>
+<div class="rv-stack">
+{% call sheet_of('', 'g', 1, id='set-heading') %}
+  <h2 id="set-heading" class="sr-only">{{ 'Your month'|tr(locale) }}</h2>
+  {% if s.error %}<div class="flash error">{{ s.error|tr(locale) }}</div>{% endif %}
+  {% if s.mode == 'PERCENT' and s.budget %}<div class="rv-dial"><a class="rv-btn" data-swap{% if s.less %} href="/budget/everyday?mode=PERCENT&amp;value={{ s.less }}"{% else %} aria-disabled="true"{% endif %} aria-label="{{ 'One percent less'|tr(locale) }}">−</a><p><b class="fig">{{ s.value }}%</b><small>{{ 'of your income'|tr(locale) }}</small></p><a class="rv-btn" data-swap{% if s.more %} href="/budget/everyday?mode=PERCENT&amp;value={{ s.more }}"{% else %} aria-disabled="true"{% endif %} aria-label="{{ 'One percent more'|tr(locale) }}">+</a></div>
+  {% elif s.mode == 'FIXED' %}<form method="get" action="/budget/everyday" class="rv-ask rv-typed" data-typed><input type="hidden" name="mode" value="FIXED"><label class="rv-ask-amount"><span class="sr-only">{{ 'Amount a month'|tr(locale) }}</span><input name="value" value="{{ s.value }}" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="0"><small>{{ base }}</small></label></form>{% endif %}
+  {% if s.income is not none and s.budget %}{% set whole = [s.income, s.bills + s.budget.total]|max %}{% set kept = [s.left, 0]|max %}
+  <div class="rv-parts is-slim" aria-hidden="true">{% for v, colour in [(s.bills, 'var(--rv-t2)'), (s.budget.total, 'var(--rv-nile)'), (kept, 'var(--rv-kept)')] if v %}<i style="--w:{{ '%.1f'|format(v / whole * 100) }}%;--c:{{ colour }}"></i>{% endfor %}</div>
+  <dl class="rv-three"><div><dt>{{ 'Bills'|tr(locale) }}</dt><dd class="fig">{{ s.bills|money }}</dd></div><div><dt>{{ 'Everyday money'|tr(locale) }}</dt><dd class="fig">{{ s.budget.total|money }}</dd></div><div>{% if s.left >= 0 %}<dt>{{ 'Left to save'|tr(locale) }}</dt><dd class="fig">{{ s.left|money }}</dd>{% else %}<dt>{{ 'Over your income'|tr(locale) }}</dt><dd class="fig is-bad">{{ s.left|abs|money }}</dd>{% endif %}</div></dl>
+  {% elif s.mode == 'USUAL' and s.ready_on %}{{ row('Everyday so far'|tr(locale), value=s.spent|money, lead=icon('list', 'g')) }}{{ row('Bills'|tr(locale), 'Set in Plan'|tr(locale), value=s.bills|money, lead=icon('bill', 'p'), href='/plan/recurring?return_to=/budget/everyday', last=True) }}{% endif %}
+  <form method="post" action="/budget/everyday">{{ session() }}<input type="hidden" name="mode" value="{{ s.mode }}"><input type="hidden" name="value" value="{{ s.value if s.mode != 'USUAL' }}"><div class="rv-btns">
+  {% if s.mode == 'PERCENT' and not s.budget %}<a class="rv-btn is-main" href="/plan/items/new?kind=INCOME&amp;return_to=/budget/everyday">{{ 'Add your salary'|tr(locale) }}</a>
+  {% else %}{% if s.fits is not none %}<a class="rv-btn" data-swap href="/budget/everyday?mode=FIXED&amp;value={{ '%.0f'|format(s.fits) }}">{{ 'Make it {amt}'|tr(locale, amt=s.fits|money) }}</a>{% endif %}<button class="rv-btn is-main"{% if s.mode == 'FIXED' and not s.budget %} disabled{% endif %}>{{ ('Start it on {day}'|tr(locale, day=s.ready_on|day(locale))) if s.mode == 'USUAL' and s.ready_on else 'Keep this budget'|tr(locale) }}</button>{% endif %}</div></form>
+{% endcall %}
+{% if s.parts %}{% call sheet_of('How it splits'|tr(locale), 'n', 2, id='splits-heading') %}
+  {% for p in s.parts %}{{ part(p, loop.last and not s.rest) }}{% endfor %}
+  {% if s.rest %}<details class="rv-more"><summary class="rv-other"><span>{{ 'Other'|tr(locale) }}</span><span class="rv-v"><bdi class="fig">{{ s.rest_total|money }}</bdi></span><i class="rv-go" aria-hidden="true">{{ chev() }}</i></summary>{% for p in s.rest %}{{ part(p, loop.last) }}{% endfor %}</details>{% endif %}
+{% endcall %}{% endif %}
+{% if s.one_time %}{% call sheet_of('One-time purchases'|tr(locale), 'b', 3, id='once-heading') %}{% for r in s.one_time %}
+  <form method="post" action="/budget/everyday/purchase" class="rv-row{{ ' is-last' if loop.last }}">{{ session() }}<input type="hidden" name="transaction_id" value="{{ r.transaction_id }}"><input type="hidden" name="counted" value="{{ '0' if r.counted else '1' }}">{{ icon(category_mark(r.category_id), 'b') }}<span class="rv-t"><b><bdi class="fig">{{ r.amount|money }}</bdi></b><small>{{ r.name|tr(locale) }}{{ '، ' if locale == 'ar' else ', ' }}{{ ('counted' if r.counted else 'left out')|tr(locale) }}</small></span><button class="rv-btn is-small">{{ ('Leave it out' if r.counted else 'Count it')|tr(locale) }}</button></form>{% endfor %}
+{% endcall %}{% endif %}
+{% if s.exclusions %}{% call sheet_of('Outside the plan'|tr(locale), 'n', 3, id='outside-heading') %}{% include 'phone/partials/budget_exclusions.html' %}{% endcall %}{% endif %}
+</div></div>
+<script nonce="{{ request.state.csp_nonce|default('') }}">(()=>{const box=()=>document.querySelector('[data-everyday]');let turn=0;
+const show=async url=>{const mine=++turn;try{const r=await fetch(url,{headers:{'X-Requested-With':'fetch'}});if(!r.ok||r.redirected)throw 0;const next=new DOMParser().parseFromString(await r.text(),'text/html').querySelector('[data-everyday]');if(mine!==turn)return;if(!next)throw 0;box().replaceWith(document.adoptNode(next));history.replaceState(history.state,'',url)}catch{location.replace(url)}};
+const typed=f=>show(f.getAttribute('action')+'?'+new URLSearchParams(new FormData(f)));
+document.addEventListener('click',e=>{const a=e.target.closest('[data-everyday] a[data-swap]');if(!a||!a.getAttribute('href'))return;e.preventDefault();e.stopImmediatePropagation();const label=a.getAttribute('aria-label');show(a.getAttribute('href')).then(()=>{if(label)[...document.querySelectorAll('[data-everyday] a[aria-label]')].find(x=>x.getAttribute('aria-label')===label)?.focus()})},true);
+document.addEventListener('submit',e=>{if(e.target.matches('[data-typed]')){e.preventDefault();e.stopImmediatePropagation();typed(e.target)}},true);
+document.addEventListener('change',e=>{const f=e.target.closest('[data-typed]');if(f)typed(f)})})();</script>
+{% endblock %}

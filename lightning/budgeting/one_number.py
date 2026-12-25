@@ -139,23 +139,51 @@ class OneNumber:
         """The three ways, each with its amount: USUAL once a month is recorded, PERCENT once an income is known. The
         percentage and the fixed amount start near the usual, or near half of what the bills leave."""
         current = self.rule(month)
-        kept = {} if current is None else self._own(month, schedule)
-        usual = {cid: self._rounded(v) for cid, v in self.usual(month, schedule=schedule).items()} if self.ready(month) else {}
         income = self.b.budgeting_income(month, schedule=schedule)
-        near = sum(usual.values(), ZERO)
+        near = sum(self._weights(month, schedule).values(), ZERO)
         if not near and income:
             bills = sum(self.b.scheduled_payments(month, schedule=schedule).values(), ZERO)
             near = max(income - bills, ZERO) / 2
-        out = {}
-        if usual:
-            out[USUAL] = self._split(USUAL, None, sum(usual.values(), ZERO), usual, kept)
+        values = {}
+        if self.ready(month) or (current and current.mode == USUAL):
+            values[USUAL] = None
         if income:
-            percent = (current.value if current and current.mode == PERCENT
-                       else max((near / income * 20).quantize(Decimal(1), ROUND_HALF_UP) * 5, Decimal(5)))
-            out[PERCENT] = self._split(PERCENT, percent, self._of_income(income, percent), usual, kept)
-        amount = current.value if current and current.mode == FIXED else self._round_up(near)
-        out[FIXED] = self._split(FIXED, amount, amount, usual, kept)
-        return out
+            values[PERCENT] = max((near / income * 20).quantize(Decimal(1), ROUND_HALF_UP) * 5, Decimal(5))
+        if near:
+            values[FIXED] = self._round_up(near)
+        if current:
+            values[current.mode] = current.value
+        return {mode: self.preview(month, mode, value, schedule=schedule) for mode, value in values.items()}
+
+    def preview(self, month: str, mode: str, value: object = None, *, schedule: ScheduleView) -> Budget:
+        """What a choice would come to in a month, before it is saved. The choice in force reads as it stands."""
+        amount, current = self._value(mode, value), self.rule(month)
+        if current and (current.mode, current.value) == (mode, amount):
+            return self.budget(month, schedule=schedule)
+        usual = self._weights(month, schedule)
+        total = amount if mode == FIXED else sum(usual.values(), ZERO)
+        if mode == PERCENT:
+            income = self.b.budgeting_income(month, schedule=schedule)
+            if income is None:
+                raise ValidationError("Add your salary first, then the budget can follow it.", "value")
+            total = self._of_income(income, amount)
+        return self._split(mode, amount, total, usual, self.own(month, schedule=schedule) if current else {})
+
+    def _weights(self, month: str, schedule: ScheduleView) -> dict[int, Decimal]:
+        """The usual by category, rounded as limits are, categories outside the budget apart."""
+        outside = self.b.one_off_ids()
+        return {cid: self._rounded(v) for cid, v in self.usual(month, schedule=schedule).items() if cid not in outside}
+
+    def with_bills(self, month: str, category_id: int, everyday: object, *, schedule: ScheduleView) -> Decimal:
+        """A category's own everyday amount as the limit it is saved as: the bills it has every month are inside it."""
+        amount = check_places(to_decimal(everyday, "amount"), 2, "amount")
+        if amount < ZERO:
+            raise ValidationError("Enter zero or more.", "amount")
+        return amount + self._tree_sum(int(category_id), self._monthly_bills(month, schedule))
+
+    def everyday_of(self, month: str, category_id: int, *, schedule: ScheduleView) -> Decimal | None:
+        """A category's own everyday amount in a month; None while it shares the rest."""
+        return self.own(month, schedule=schedule).get(int(category_id))
 
     @request_cached
     def budget(self, month: str, *, schedule: ScheduleView) -> Budget | None:
@@ -163,7 +191,7 @@ class OneNumber:
         rule = self.rule(month)
         if rule is None:
             return None
-        return self._apply(rule, month, self._own(month, schedule), schedule)
+        return self._apply(rule, month, self.own(month, schedule=schedule), schedule)
 
     def limits(self, month: str, own: dict[int, Decimal | None], *, schedule: ScheduleView) -> dict[int, Decimal]:
         """The limits the choice adds to the ones set by hand (``own``: category to amount), bills included, as
@@ -250,7 +278,7 @@ class OneNumber:
 
     def asking(self, month: str, *, schedule: ScheduleView) -> dict[int, Share]:
         """The categories that usually take more than their limit, still to answer; one with its own limit never asks."""
-        own = self._own(month, schedule)
+        own = self.own(month, schedule=schedule)
         return {cid: s for cid, s in self.shares(month, schedule=schedule).items() if s.asks and cid not in own}
 
     # ------------------------------------------------------------------ helpers
@@ -303,7 +331,8 @@ class OneNumber:
         ordered = dict(sorted(split.items(), key=lambda pair: (-pair[1], pair[0])))
         return Budget(mode, value, spoken + rest, ordered, ZERO)
 
-    def _own(self, month: str, schedule: ScheduleView) -> dict[int, Decimal]:
+    def own(self, month: str, *, schedule: ScheduleView) -> dict[int, Decimal]:
+        """The everyday amounts the person gave single categories."""
         return self._everyday(self.b.own_limits(month, schedule=schedule), self.b.scheduled_payments(month, schedule=schedule))
 
     def _everyday(self, own: dict[int, Decimal | None], scheduled: dict[int, Decimal]) -> dict[int, Decimal]:

@@ -614,6 +614,8 @@ class ReviewInbox:
                           "href": f"/budget/fill?month={month}", "popup": True, "action": "Update", "priority": 2,
                           "source_version": f"fill:{month}:{differ}",
                           "glance": glance("Fill", "Fill", None, "1 limit" if differ == 1 else "{n} limits", differ)})
+        if c.budgets.one.rule(month):  # it keeps itself up to date: only this month's big purchase is still a question
+            found = [item for item in found if item["href"].startswith("/budget/one-off")]
         for item in found:
             item["change"] = True
         return found

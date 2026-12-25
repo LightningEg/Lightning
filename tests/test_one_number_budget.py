@@ -8,7 +8,7 @@ from decimal import Decimal as D
 
 import pytest
 from test_journal_area_plans import same, status, uid
-from test_journal_finance import devices, groups  # noqa: F401
+from test_journal_finance import devices, groups  # noqa: F401, F811
 
 from lightning.bootstrap import build
 from lightning.core.errors import ValidationError
@@ -295,7 +295,7 @@ def test_a_later_choice_replaces_the_one_before(steady):
 
 
 # -------------------------------------------------------------- other devices and older profiles
-def test_the_choice_travels_between_devices(devices):
+def test_the_choice_travels_between_devices(devices):  # noqa: F811
     hd, pc = devices
     food = uid(pc, "categories", pc.c.categories.get_by_code("EXP.PERSONAL.FOOD").id)
     choice = pc.command("budgets.choose_amount", month="2026-09", mode="FIXED", value="4000")

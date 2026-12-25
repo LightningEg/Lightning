@@ -39,13 +39,15 @@ def limits(c, day) -> dict | None:
     """Left in limits: what is left of this month's plan, with the limits that need a look first: passed, then the
     fullest. All categories (/budget) has every one."""
     from lightning.ui.phone.screens import budget
+    from lightning.workflows import everyday_budget as everyday
     plan = budget.build(c, day)
     if plan.state == "no_plan" or plan.left is None:
         return None
     every = [r for r in (*plan.attention, *plan.categories)]
     looked = [*sorted((r for r in every if r.left < 0), key=lambda r: r.left),
               *sorted((r for r in every if r.left >= 0 and r.spent > 0), key=lambda r: -r.share)]
-    return {"left": plan.left, "rows": looked[:3], "more": len(every) - len(looked[:3]), "payday": plan.payday,  # not money: a count
+    news = everyday.moved(c, day)
+    return {"asks": [(name, share) for _, name, share in news.rises[:1]] if news else [], "left": plan.left, "rows": looked[:3], "more": len(every) - len(looked[:3]), "payday": plan.payday,  # not money: a count
             "pace": day.day / river.days_of(day) * 100}  # not money: today's place in the month
 
 
@@ -159,7 +161,10 @@ def build(request, c, boxed: bool = False) -> dict:
     for r in versus["changes"] if versus else ():
         r["category_id"] = c.categories.get_by_code(r["code"]).id
     rows = named[:PHONE_CATEGORIES]
-    return dict(limits=limits(c, today()) if one_month and last.strftime("%Y-%m") == this and not category_filter else None,
+    current = one_month and last.strftime("%Y-%m") == this and not category_filter
+    left = limits(c, today()) if current else None
+    from lightning.workflows.everyday_budget import ready_card
+    return dict(limits=left, ready=ready_card(c, today()) if current and left is None else None,
                   tiles=charts.treemap(tiles, TREE[0], TREE[1]) if tiles else [], tree=TREE, versus=versus, usual=usual,
                   lines=lines, reads=reads,
                   box=swipe_box(c, first, last, category_code, bool(versus and lines)) if boxed and one_month and tiles else None,

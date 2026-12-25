@@ -156,6 +156,15 @@ class CashForecaster:
         room = summary["left"] if current else summary["planned"]
         return max(room, ZERO), frozenset(covered)
 
+    def _everyday_room(self, month: str, day: date) -> Decimal | None:
+        """What is left of a budget that sets itself (owner, 2026-12-26): its amount less the everyday spending so far.
+        Bills are apart from it, so one left unpaid from last month never eats this month's. None without one."""
+        budget = self.budgets.one.budget(month, schedule=self.schedules.view())
+        if budget is None:
+            return None
+        spent = self._everyday_by_day(parse_month(month)[0], day)
+        return max(budget.total - (spent[-1] if spent else ZERO), ZERO)
+
     @request_cached
     def _goal_need(self, month: str, as_of: date) -> Decimal:
         """What dated reserve goals still need set aside, spread over the months left."""
@@ -203,6 +212,8 @@ class CashForecaster:
                         - coverage.get((p.item.id, p.due_date), ZERO))
         bills_to_pay = sum(unpaid.values(), ZERO)
         everyday_left = max(summary["left"] - bills_to_pay, ZERO) if current else summary["left"]
+        room_left = self._everyday_room(month, day) if current else None
+        everyday_left = everyday_left if room_left is None else room_left
         scheduled = sum((amount for cid, amount in self.budgets.scheduled_payments(month, schedule=self.schedules.view()).items() if cid in covered), ZERO)
         by_day = self._everyday_by_day(first, counted) if counted else []
         before_last = first - timedelta(days=1)
@@ -355,6 +366,8 @@ class CashForecaster:
                                - bill_coverage.get((p.item.id, p.due_date), ZERO) for p in due_now if not p.item.is_income
                                and p.item.category_id in covered), ZERO)
             budget_spending = max(budget_room - covered_bills - due_covered, ZERO)
+            room_left = self._everyday_room(key, day) if current else None
+            budget_spending = budget_spending if room_left is None else room_left
             reserved_bills = sum((bill_coverage.get((p.item.id, p.due_date), ZERO) for p in outgoing), ZERO)
             # A bill its own kept-apart account pays leaves Free cash alone, though it still uses its budget (above).
             paid_apart = sum((apart.get((p.item.id, p.due_date), ZERO) for p in outgoing), ZERO)
