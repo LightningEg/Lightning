@@ -90,3 +90,4 @@ def fill_new_profile(page, name: str, password: str, answer: str = "Dummy") -> N
         page.fill("input[name=question]", "Dummy question?")
     page.fill("input[name=answer]", answer)
     page.click("form[action='/profiles/new'] button[type=submit]")
+    page.wait_for_selector("#recovery-text")  # making the keys takes a moment, longer on a busy machine
