@@ -1,0 +1,102 @@
+/* The login screens (owner's pick, 2026-12-25): Home's own sky and greeting over the river, and one sheet with the password,
+   Open and the fingerprint. The phone's sheet rises from the bottom; on the PC it is a glass card at the end side. Tokens and
+   drawings are river.css; what a profile's menus and dialogs look like is profiles.css. Logical properties only, so there is
+   no .rtl copy. The Android app's loading screen (StartScene.java) draws the same river in the same place. */
+:root { --display:"Bricolage Grotesque", "Readex Pro", system-ui, sans-serif; --body:"Manrope", "Noto Sans Arabic", system-ui, sans-serif; }
+html:has(> .gate-body):not(#_) { background:#fff; }
+.gate-body:not(#_) { background:#fff; color:var(--rv-ink); }
+.gate { position:relative; display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; overflow:hidden; isolation:isolate; }
+.gate::before { content:""; position:absolute; z-index:-1; inset:0 0 auto; height:180px; background:linear-gradient(var(--t0), transparent); }
+
+.gate-bar { display:flex; align-items:center; gap:10px; min-height:60px; padding-inline:20px 12px; padding-top:env(safe-area-inset-top); color:#fff; }
+.gate-brand { display:flex; flex:1 1 0; flex-wrap:wrap; min-width:0; height:44px; overflow:hidden; align-items:center; gap:10px; color:#fff; font:700 17px/1.2 var(--display); letter-spacing:-.02em; text-decoration:none; }
+.gate-brand:hover { text-decoration:none; } .gate-brand :is(img, b, span) { line-height:44px; } .gate-brand img { width:20px; height:28px; margin-block:8px; }
+.gate .gate-language { order:0; margin:0; flex:none; }
+.gate :is(.gate-language button, .gate-chip):not(#_) { display:grid; place-items:center; min-width:44px; min-height:44px; height:44px; border:0; border-radius:22px; background:#ffffff24; color:#fff; font:700 15px/1.2 var(--body); cursor:pointer; }
+.gate .gate-language button:not(#_) { padding:0 14px; } .gate :is(.gate-language button, .gate-chip):not(#_):hover { background:#ffffff38; }
+.gate-hello { padding:6px 20px 0; color:#fff; }
+.gate-hello h1 { margin:0; color:inherit; font:700 30px/1.15 var(--display); letter-spacing:-.03em; text-wrap:balance; overflow-wrap:anywhere; } [dir="rtl"] .gate-hello h1 { line-height:1.35; }
+.gate-hello h1 bdi { font-weight:800; color:var(--rv-name); }
+.gate-hello p:not(#_) { display:flex; align-items:center; gap:7px; margin:6px 0 0; color:inherit; font:600 15px/1.45 var(--body); } .gate-hello p .start-ic { width:17px; height:17px; }
+.gate-hello .intro { margin:0; }
+
+/* The river stands on the sheet's round edge and the sky falls to its horizon (--shore above its foot), so both move together
+   when a sheet is taller. The loading screen (StartScene.java) puts them where the usual sheet does. */
+.gate-art { --shore:21.9vw; position:relative; z-index:-2; flex:1 0 24px; display:flex; align-items:flex-end; justify-content:center; pointer-events:none; }
+.gate-art::before { content:""; position:absolute; inset:auto 0 0; height:100vh; --sky:var(--t0), var(--t1) calc(100% - var(--shore) - 219px), color-mix(in oklab, var(--t1), var(--h1)) calc(100% - var(--shore) - 145px), var(--h1) calc(100% - var(--shore) - 94px), var(--h2) calc(100% - var(--shore) - 49px), var(--h3) calc(100% - var(--shore) - 20px), var(--h4) calc(100% - var(--shore) + 10px), var(--h5); background:linear-gradient(var(--sky)); background:linear-gradient(in oklab, var(--sky)); }
+.gate-art .rv-scene { position:relative; flex:none; width:138%; }
+.gate-art::after { content:""; position:absolute; inset-inline:0; top:calc(100% - 1px); height:100vh; background:var(--w2); }
+.gate-sheet { position:relative; box-sizing:border-box; }
+.phone .gate-sheet { min-height:284px; margin-top:-34px; padding:26px 20px calc(18px + env(safe-area-inset-bottom)); }
+.gate-sheet h2:not(.start-sr) { margin:0 0 12px; color:var(--t); font:800 24px/1.2 var(--display); letter-spacing:-.03em; }
+.gate-sheet > .alert { margin:0 0 12px; border:0; border-radius:18px; background:var(--rv-card); }
+.gate-sheet > .alert-error { color:var(--rv-bad); font-weight:700; }
+
+/* The form: the password, then Open with the fingerprint beside it under the thumb. */
+.start-open { display:flex; flex-wrap:wrap; gap:12px 10px; }
+.start-field { flex:1 0 100%; min-width:0; }
+.gate :is(.start-field, .field) input:not(#_) { width:100%; height:56px; padding:0 18px; border:0; border-radius:18px; background:var(--rv-card); box-shadow:0 0 0 1px var(--rv-line); color:var(--rv-ink); font:600 17px/1.2 var(--body); }
+.gate :is(.start-field, .field) input::placeholder { color:var(--rv-muted); opacity:1; }
+.gate :is(.start-field, .field) input[aria-invalid="true"]:not(#_) { box-shadow:0 0 0 2px var(--rv-bad); }
+.gate :is(.start-field, .field) input:not(#_):focus { box-shadow:0 0 0 3px var(--e) !important; }
+.gate .button:not(#_) { min-height:56px; border:0; border-radius:28px; padding:8px 20px; background:var(--rv-card); box-shadow:0 0 0 1px var(--rv-line); color:var(--rv-ink); font:700 16px/1.25 var(--body); }
+.gate .button-primary:not(#_) { background:var(--rv-nile); box-shadow:none; color:var(--rv-on); }
+.start-open .button { flex:1 1 40%; }
+.start-finger { flex:none; display:grid; place-items:center; width:56px; height:56px; padding:0; border:0; border-radius:50%; background:var(--rv-card); box-shadow:0 0 0 1px var(--rv-line); color:var(--rv-tab-on); cursor:pointer; } .start-finger .start-ic { width:30px; height:30px; stroke-width:1.6; }
+.start-open .check-row { flex:1 0 100%; align-items:center; min-height:44px; margin:-4px 0; font-size:14.5px; } .gate .check-row input { width:22px; height:22px; margin:0; }
+.start-error { display:block; margin:0 0 12px; color:var(--rv-bad); font:700 15px/1.4 var(--body); }
+.start-body > .start-note { margin-bottom:12px; }
+.start-under { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin-top:12px; }
+.start-links { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin-top:10px; }
+.gate-soft:not(#_) { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:4px 16px; border:0; border-radius:22px; background:var(--rv-well); color:var(--rv-tab-on); font:700 14px/1.3 var(--body); text-decoration:none; cursor:pointer; } .gate-soft .start-ic { width:17px; height:17px; stroke-width:2; }
+.gate-soft:not(#_):hover { background:var(--rv-tab); }
+.start-none { margin:0 0 12px; color:var(--rv-ink2); font-size:16px; }
+
+/* Several profiles: one card each, the open one with its form. */
+.start-card:not(.is-only) { margin-bottom:10px; border-radius:24px; background:var(--rv-card); box-shadow:0 0 0 1px var(--rv-line); }
+.start-card:not(.is-only).is-open { box-shadow:0 0 0 2px var(--e); }
+.start-card:not(.is-only) .start-body { padding:0 14px 14px; } .start-card:not(.is-only) .start-field input:not(#_) { background:var(--rv-well); box-shadow:none; }
+.start-add:not(#_) { justify-content:center; width:100%; min-height:48px; border-radius:24px; font-size:15px; }
+
+/* The password screen's own page and the forgotten password: the same sheet, with their fields one under the other. */
+.is-inner .panel { margin:0; padding:0; border:0; border-radius:0; background:none; box-shadow:none; } .is-inner .panel + .panel { margin-top:18px; }
+.is-inner .form-actions { gap:10px; } .is-inner .form-actions .button { flex:1 0 100%; }
+.is-inner .field label { font-size:14px; } .is-inner .field small { color:var(--rv-ink2); font-size:13px; }
+.is-inner .text-link:not(#_) { display:inline-flex; align-items:center; min-height:44px; padding:4px 16px; border-radius:22px; background:var(--rv-well); color:var(--rv-tab-on); font:700 14px/1.3 var(--body); text-decoration:none; }
+.is-inner .gate-sheet > p { margin:0 0 12px; } .is-inner .gate-sheet > .panel ~ p { margin:12px 0 0; }
+.phone .is-inner .gate-art { flex:0 0 150px; } .phone .is-inner .gate-sheet { flex:1; }
+
+@media all {
+  html:not(.phone) .gate-bar { min-height:84px; padding-inline:clamp(20px, 4vw, 48px); } html:not(.phone) .gate-brand { font-size:22px; } html:not(.phone) .gate-brand img { width:24px; height:34px; }
+  html:not(.phone) .gate { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 420px); grid-template-rows:auto auto 1fr; column-gap:40px; }
+  html:not(.phone) .gate-bar { grid-column:1 / -1; }
+  html:not(.phone) .gate-hello { grid-area:2 / 1; padding:34px 0 0; padding-inline-start:clamp(20px, 4vw, 48px); } html:not(.phone) .gate-hello h1 { font-size:clamp(34px, 4.6vw, 54px); } html:not(.phone) .gate-hello p:not(#_) { margin-top:12px; font-size:18px; }
+  html:not(.phone) .gate::before { content:none; } html:not(.phone) .gate-art { --shore:5.1vw; position:fixed; inset:auto 0 0; } html:not(.phone) .gate-art .rv-scene { width:100%; min-width:1000px; }
+  html:not(.phone) .gate-sheet { grid-area:2 / 2 / 4 / 3; align-self:start; margin-block:clamp(16px, 9vh, 92px) 48px; margin-inline-end:clamp(20px, 4vw, 72px); padding:26px; border-radius:32px; background:color-mix(in srgb, var(--rv-card) 82%, transparent); --t:#065A3D; --e:#14A874; }
+}
+@media (max-width:760px) {
+  html:not(.phone) .gate { grid-template-columns:minmax(0, 1fr); grid-template-rows:none; align-content:start; } html:not(.phone) .gate-hello { grid-area:auto; padding-top:8px; }
+  html:not(.phone) .gate-sheet { grid-area:auto; margin:24px clamp(20px, 4vw, 72px) 48px; }
+}
+
+/* A short phone keeps the form whole before it says anything more. */
+@media (max-height:600px) { .phone .gate:not(.is-inner) .gate-hello:not(#_) p { display:none; } .phone .gate-hello h1 { font-size:26px; } }
+
+/* With the keyboard open there is room for the form alone: the river and the greeting give way, never the buttons. */
+@media (max-height:480px) {
+  .phone .gate :is(.gate-hello, .gate-bar):not(#_) { display:none; }
+  .phone .gate-art { flex:0 0 34px; min-height:0; } .phone .gate-sheet { min-height:100vh; min-height:100dvh; padding-top:18px; }
+}
+
+/* The app opening: the loading screen's logo lets go and the sheet rises over the river. The form works from the first frame. */
+.gate-logo { position:absolute; inset-inline:0; top:150px; display:grid; justify-items:center; color:#fff; opacity:0; pointer-events:none; }
+.gate-logo img { width:54px; height:76px; } .gate-logo b { margin-top:14px; font:800 34px/1.2 var(--display); letter-spacing:-.03em; } html:not(.phone) .gate-logo { display:none; }
+@media (prefers-reduced-motion:no-preference) {
+  .phone .is-arriving .gate-logo { animation:gate-let-go .35s ease-out backwards; }
+  .phone .is-arriving :is(.gate-bar, .gate-hello) { animation:gate-show .45s .15s ease-out backwards; }
+  .phone .is-arriving .gate-sheet { animation:gate-rise .5s cubic-bezier(.2, .8, .2, 1) backwards; }
+  html:not(.phone) .is-arriving .gate-sheet { animation:gate-show .45s ease-out backwards; }
+}
+@keyframes gate-let-go { from { opacity:1; } }
+@keyframes gate-show { from { opacity:0; } }
+@keyframes gate-rise { from { transform:translateY(70%); } }

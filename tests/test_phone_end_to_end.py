@@ -41,7 +41,7 @@ def phone(tmp_path, monkeypatch):
 def test_home_greets_by_the_hour_over_the_river(phone, monkeypatch, greeting):
     """P0, V2: the hour's greeting, on the Nile at noon."""
     import lightning.ui.phone.screens.home as home
-    monkeypatch.setattr(home, "_greeting", lambda hour: greeting)
+    monkeypatch.setattr(home, "greeting_at", lambda hour: greeting)
     html = phone.get("/").text
     head = html[html.index('<header class="rv-head'):].split("</header>", 1)[0]
     assert greeting in head.split('class="rv-hello"', 1)[1].split("</p>", 1)[0] and 'class="rv-ground"' in head and "<svg" in head

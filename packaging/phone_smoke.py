@@ -89,7 +89,8 @@ class Run:
         deadline = time.monotonic() + seconds
         while time.monotonic() < deadline:
             text = self.screen(name) if self.pid() else ""
-            if f"ACTIVITY {self.package}/{ACTIVITY}" in text and "android.webkit.WebView{" in text:
+            if f"ACTIVITY {self.package}/{ACTIVITY}" in text and "android.webkit.WebView{" in text \
+                    and ".StartScene{" not in text:  # the loading screen lies over the first page until it is drawn
                 return
             time.sleep(5)
         raise AssertionError(f"{name}: no page after {seconds:.0f} s (still starting, the could-not-start screen, "
@@ -120,6 +121,7 @@ def run(apk: Path, package: str, out: Path) -> int:
 
     r.note("First start: Python unpacks and the server starts (slow under ARM translation)")
     r.open()
+    r.screen("loading")
     r.ready("first-start", 420)
 
     r.note("Home and back, five times")

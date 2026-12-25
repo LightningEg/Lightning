@@ -251,6 +251,7 @@ class ProfileSession:
         self.retry_at = 0.0
         self.last_activity = time.monotonic()
         self.idle_seconds = 15 * 60
+        self.ask_fingerprint = True  # the next login screen asks for it by itself, once: as the app opens, or after an idle lock
         self.sync_key: bytes | None = None   # for the sync thread while unlocked (multiple devices); wiped on close
         self.data_key: bytes | None = None   # the open profile's data key, for staying signed in on the phone; wiped on close
         self.label = ""                       # a borrowed profile's name (its working file has none)
