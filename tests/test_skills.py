@@ -5,7 +5,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SKILLS = ROOT / "skills"
 # These skills work in the website repository, whose tools are not in this one.
-WEBSITE_SKILLS = {"owner-console-view", "supabase-migration", "website-sync", "site-recapture", "usage-question"}
+WEBSITE_SKILLS = {"owner-console-view", "supabase-migration", "website-sync", "site-recapture", "usage-question",
+                  "freshness-check"}  # spans both; its app tools are checked in test_freshness_check.py
 
 
 def _folders():
