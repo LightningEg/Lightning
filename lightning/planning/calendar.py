@@ -15,7 +15,7 @@ from lightning.core.money import ZERO
 from lightning.fx import rate_for
 
 from .bill_state import next_income_date
-from .domain import Payment, PaymentStatus, PlanKind
+from .domain import OldRate, Payment, PaymentStatus, PlanKind
 
 GROUPS = ("bills", "instalments", "gameya", "income")  # the page's filter chips, in this order
 GROUP_OF = {PlanKind.BILL: "bills", PlanKind.SUBSCRIPTION: "bills", PlanKind.LOAN: "instalments",
@@ -36,6 +36,7 @@ class CalendarEntry:
     item_id: int | None = None     # a planned item: its pay sheet
     circle_id: int | None = None   # a gam'eya circle: its page
     paid_on: str | None = None     # a paid payment: the date of its transaction, else its due date (guideline A11, owner 2026-12-03)
+    old_rate: OldRate | None = None  # the old exchange rate its figure is worked out at
 
 
 @dataclass(frozen=True)
@@ -88,7 +89,8 @@ def _payment_entry(planning, p: Payment, day: date, paid_dates: dict[int, str] |
     return CalendarEntry(p.due_date, GROUP_OF[p.item.kind], p.item.name, amount, left,
                          _state(p.status, p.outstanding, p.due_date, text), p.item.is_income,
                          p.number if of else None, of, item_id=p.item.id,
-                         paid_on=((paid_dates or {}).get(p.transaction_id) or p.due_date) if p.status == PaymentStatus.PAID else None)
+                         paid_on=((paid_dates or {}).get(p.transaction_id) or p.due_date) if p.status == PaymentStatus.PAID else None,
+                         old_rate=planning.old_rate(p.item, day) if p.outstanding or p.status == PaymentStatus.SKIPPED else None)
 
 
 def _circle_entries(gameya, db, base: str, first: date, last: date, day: date) -> list[CalendarEntry]:

@@ -1,3 +1,4 @@
+{% from "partials/old_rate.html" import old_rate with context %}
 {# V2's parts (river.css, owner's mockup 2026-12-23): the answer on a sky, then sheets of colour with rows. A page gives the
    words and the services' figures; nothing here works one out. Import with context (tr, locale, money).
    Kinds: g yours, b held or ahead, p out or owed, n a record. Strength: 1 first, 2, 3 a record. #}
@@ -52,11 +53,11 @@
 {% macro readable(points) -%}{% if points %} data-read="{{ points|tojson|forceescape }}"{% endif %}{%- endmacro %}
 
 {# A row: icon, name, note; then a figure (value, sub) or one button. `bar` is a share in percent, `tick` a mark on it. #}
-{% macro row(name, note='', value=none, sub='', href='', lead='', bar=none, tick=none, over=False, tone='', sub_tone='', button='', main=False, popup=False, last=False, colour='', words=False, note_bad=False, raw=False) -%}
+{% macro row(name, note='', value=none, sub='', href='', lead='', bar=none, tick=none, over=False, tone='', sub_tone='', button='', main=False, popup=False, last=False, colour='', words=False, note_bad=False, raw=False, old=none) -%}
 {%- set tag = 'a' if href else 'div' -%}
 <{{ tag }} class="rv-row{{ ' has-bar' if bar is not none }}{{ ' is-over' if over }}{{ ' is-last' if last }}"{% if href %} href="{{ href }}"{% if popup %} data-popup-open{% endif %}{% endif %}{% if bar is not none %} style="--w:{{ '%.1f'|format([[bar|float, 0]|max, 100]|min) }}%{% if colour %};--bar:{{ colour }}{% endif %}{% if tick is not none %};--at:{{ '%.1f'|format([[tick|float, 0]|max, 100]|min) }}%{% endif %}"{% endif %}>
 {%- if tick is not none %}<i class="rv-tick" aria-hidden="true"></i>{% endif %}{{ lead }}<span class="rv-t"><b>{% if raw %}{{ name }}{% else %}<bdi>{{ name }}</bdi>{% endif %}</b>{% if note %}<small{% if note_bad %} class="is-bad"{% endif %}>{{ note }}</small>{% endif %}</span>
-{%- if button %}<span class="rv-btn is-small{{ ' is-main' if main }}">{{ button }}</span>{% elif value is not none %}<span class="rv-v{{ ' is-' ~ tone if tone }}{{ ' is-words' if words }}">{% if words %}{{ value }}{% else %}<bdi class="fig">{{ value }}</bdi>{% endif %}{% if sub %}<small{% if sub_tone %} class="is-{{ sub_tone }}"{% endif %}>{{ sub }}</small>{% endif %}</span>{% endif -%}
+{%- if button %}{{ old_rate(old) }}<span class="rv-btn is-small{{ ' is-main' if main }}">{{ button }}</span>{% elif value is not none %}<span class="rv-v{{ ' is-' ~ tone if tone }}{{ ' is-words' if words }}">{{ old_rate(old) }}{% if words %}{{ value }}{% else %}<bdi class="fig">{{ value }}</bdi>{% endif %}{% if sub %}<small{% if sub_tone %} class="is-{{ sub_tone }}"{% endif %}>{{ sub }}</small>{% endif %}</span>{% endif -%}
 </{{ tag }}>
 {%- endmacro %}
 {# What did not fit in three, or the page behind the sheet. #}
@@ -74,13 +75,13 @@
 {%- set link, mark, frag = r.href.partition('#') -%}
 {%- set href = link ~ ('&' if '?' in link else '?') ~ 'return_to=' ~ back|urlencode ~ mark ~ frag if back and 'return_to=' not in link and 'back=' not in link and not r.popup else r.href -%}
 {%- set look = {'bill': ('bill', 'p'), 'payday': ('in', 'g'), 'catch_up': ('save', 'b'), 'sort': ('sort', 'b'), 'duplicate': ('swap', 'p'), 'prices': ('up', 'b'), 'check': ('warn', 'p')}.get(r.kind, ('list', 'g')) -%}
-{%- if r.kind == 'bill' -%}{{ row(r.subject, due_words(r.days, r.late), href=href, popup=r.popup, lead=icon(*look), button=(r.action|tr(locale)) ~ ' ' ~ (r.amount|money), main=main, note_bad=r.late > 0, last=last) }}
+{%- if r.kind == 'bill' -%}{{ row(r.subject, due_words(r.days, r.late), href=href, popup=r.popup, lead=icon(*look), button=(r.action|tr(locale)) ~ ' ' ~ (r.amount|money), main=main, note_bad=r.late > 0, last=last, old=r.old_rate) }}
 {%- elif r.kind == 'catch_up' -%}{{ row(('{n} days not recorded'|tr(locale, n=r.days)) if r.days is not none and r.days >= 3 else ('1 bill long overdue' if r.count == 1 else '{n} bills long overdue')|tr(locale, n=r.count), href=href, lead=icon(*look), button=r.action|tr(locale), main=main, last=last) }}
 {%- else -%}{{ row(r.subject|tr(locale, currency=r.currency), ((r.amount|money) ~ (', ' if r.when else '') if r.amount is not none else '') ~ (r.when|tr(locale, n=r.count, sa=r.since) if r.when else ''), href=href, popup=r.popup, lead=icon(*look), button=r.action|tr(locale), main=main, last=last) }}{%- endif -%}
 {%- endmacro %}
 {# One payment to come (phone/screens/ahead.AheadRow). `pay` puts its button on the row. #}
 {% macro ahead_row(r, pay=False, last=False, back='') -%}
-{{ row(r.name, (r.date|day(locale)) ~ (', ' ~ due_words(r.days, r.late)|lower if r.late or r.days <= 7), value=none if pay else r.amount|money, href=r.href, popup=r.popup, lead=icon('people' if r.circle else category_mark(r.category_id) or 'bill', 'p'), button=('Pay {amt}'|tr(locale, amt=r.amount|money)) if pay else '', main=pay, note_bad=r.late > 0, last=last) }}
+{{ row(r.name, (r.date|day(locale)) ~ (', ' ~ due_words(r.days, r.late)|lower if r.late or r.days <= 7), value=none if pay else r.amount|money, href=r.href, popup=r.popup, lead=icon('people' if r.circle else category_mark(r.category_id) or 'bill', 'p'), button=('Pay {amt}'|tr(locale, amt=r.amount|money)) if pay else '', main=pay, note_bad=r.late > 0, last=last, old=r.old_rate) }}
 {%- endmacro %}
 {# The everyday money line (lightning/ui/river.burn). The words at its end give way to Today's where both cannot fit: near the
    end, and sooner in Arabic, whose words are longer. #}

@@ -9,6 +9,7 @@ from decimal import Decimal
 from lightning.core.dates import fmt_date, parse_date
 from lightning.planning import bill_state
 from lightning.planning.calendar import gameya_due
+from lightning.planning.domain import OldRate
 
 DAYS = 30
 
@@ -24,6 +25,7 @@ class AheadRow:
     circle: bool             # a gam'eya instalment: paid on its circle's page
     href: str
     popup: bool
+    old_rate: OldRate | None = None  # the old exchange rate its amount is worked out at
 
 
 @dataclass(frozen=True)
@@ -37,7 +39,8 @@ def build(c, day: date, back: str = "%2Fplan", days: int = DAYS) -> Ahead:
     until = day + timedelta(days=days)  # not money
     rows = [AheadRow(b.payment.item.name, b.due_date, b.days_until, b.late_days,
                      c.planning.still_owed_in_base([b.payment], day), b.payment.item.category_id, False,
-                     f"/plan/items/{b.payment.item.id}/pay?due={b.due_date}&back={back}", True)
+                     f"/plan/items/{b.payment.item.id}/pay?due={b.due_date}&back={back}", True,
+                     c.planning.old_rate(b.payment.item, day))
             for b in bill_state.unpaid_bills(c.planning, day, days)]
     if getattr(c, "gameya", None) is not None:
         for e in gameya_due(c.planning, c.gameya, day, until + timedelta(days=1)):  # not money: it stops the day before

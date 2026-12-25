@@ -1,0 +1,3 @@
+{# A "!" beside a bill's figure worked out at an old exchange rate; the rate and its date are behind it (owner, 2026-12-25).
+   A span, not a button: it sits inside a row that is itself a link. `r` is planning/domain.OldRate, or none. #}
+{% macro old_rate(r) %}{% if r %}{% set text = 'Worked out at the rate of {date}: 1 {currency} = {rate} {base}.'|tr(locale, date=r.date|day(locale), currency=r.currency, rate=r.rate|rate, base=r.base) %}<span class="info-tip is-warn" tabindex="0" role="note" data-tip="{{ text }}" aria-label="{{ text }}">!</span> {% endif %}{% endmacro %}
