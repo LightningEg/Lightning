@@ -11,7 +11,7 @@ from decimal import Decimal as D
 import pytest
 from fastapi.testclient import TestClient
 
-from lightning.market.model import SourceError
+from lightning.market.model import NotFound, SourceError
 from lightning.ui.web import create_app
 from lightning.workflows import fund_prices, live_prices, market_prices
 from lightning.workflows.live_prices import (apply_finished, due_month_ends, failures, fetch_if_due, fetch_now,
@@ -23,30 +23,56 @@ def _stamp(day: str, hour: int = 12) -> int:
 
 
 class Sources:
-    """Stands in for the network: TradingView's EGX board, Mubasher's funds and Yahoo's history."""
+    """Stands in for the network: TradingView's boards (Egypt's unless told otherwise), Mubasher's funds and Yahoo's
+    lists of series. `month_ends` holds the boards' close of the month before; `bar` is the day their price is of."""
 
-    def __init__(self, board=None, history=None, funds=None, fund_history="", fail=()):
-        self.board, self.history, self.funds, self.fund_history = board or {}, history or {}, funds or [], fund_history
-        self.fail, self.asked = set(fail), []
+    def __init__(self, board=None, history=None, funds=None, fail=(), month_ends=None, bar="2026-01-01",
+                 before=None):
+        self.board, self.history, self.funds = board or {}, history or {}, funds or []
+        self.month_ends, self.bar, self.before = month_ends or {}, bar, before or {}
+        self.fail, self.asked, self.sent = set(fail), [], []
 
     def _check(self, what):
         self.asked.append(what)
         if what in self.fail:
             raise SourceError(f"{what} is down")
 
+    def rows(self, screener, kind):
+        return [("EGX", ticker, close, "EGP") for ticker, close in self.board.items()] if screener == "egypt" else []
+
     def post_json(self, url, payload):
-        self._check("tradingview")
-        return {"data": [{"s": f"EGX:{t}", "d": [t, t, close, "EGP", "stock", "common", "EGX"]}
-                         for t, close in self.board.items()]}
+        screener = url.split("/")[-2]
+        self.sent.append((url, json.dumps(payload, sort_keys=True)))
+        self._check("tradingview:" + screener)
+        kind = "etf" if any(rule["right"] == "etf" for rule in payload.get("filter", [])) else "stock"
+        month = _stamp(date.fromisoformat(self.bar).replace(day=1).isoformat())
+        rows = []
+        for exchange, ticker, close, currency in (self.rows(screener, kind) if kind == "stock" else []):
+            values = {"name": ticker, "description": ticker, "close": close, "currency": currency, "type": "stock",
+                      "subtype": "common", "exchange": exchange, "time": _stamp(self.bar), "time|1M": month,
+                      "close[1]": self.before.get(ticker), "close[1]|1M": self.month_ends.get(ticker)}
+            rows.append({"s": f"{exchange}:{ticker}", "d": [values[column] for column in payload["columns"]]})
+        return {"data": rows}
+
+    def series(self, symbol, interval):
+        days = self.history[symbol]
+        if interval == "1mo":   # a month's row is dated its first day and holds its last close
+            days = {day[:7] + "-01": days[day] for day in sorted(days)}
+        return {"symbol": symbol, "response": [{"meta": {}, "timestamp": [_stamp(d) for d in days],
+                                                "indicators": {"quote": [{"close": list(days.values())}]}}]}
 
     def get_json(self, url, params=None):
+        self.sent.append((url, json.dumps(params, sort_keys=True)))
         if "mubasher" in url:
             self._check("mubasher")
             return {"rows": self.funds, "numberOfPages": 1}
-        self._check("yahoo:" + url.rsplit("/", 1)[-1])
-        series = self.history.get(url.rsplit("/", 1)[-1], {})
-        return {"chart": {"result": [{"timestamp": [_stamp(d) for d in series],
-                                      "indicators": {"quote": [{"close": list(series.values())}]}}]}}
+        symbols = params["symbols"].split(",")
+        assert "spark" in url and len(symbols) <= 20
+        self._check("yahoo:" + params["interval"])
+        known = [self.series(symbol, params["interval"]) for symbol in symbols if symbol in self.history]
+        if not known:
+            raise NotFound("HTTP 404")
+        return {"spark": {"result": known}}
 
     def get_text(self, url, params=None):
         if "banquemisr.com" in url:
@@ -55,8 +81,9 @@ class Sources:
         if "cbe.org.eg" in url:
             self._check("cbe")
             return (Path(__file__).parent / "fixtures" / "market" / "cbe_rates.html").read_text(encoding="utf-8")
-        self._check("mubasher-history")
-        return self.fund_history
+        self.sent.append((url, ""))
+        self._check("funds-page")
+        raise SourceError("no such page here")
 
 
 @pytest.fixture(autouse=True)
@@ -95,22 +122,24 @@ def test_a_close_counts_only_once_it_is_final():
 
 def test_three_days_after_a_month_end_the_app_fetches_that_close(c, held):
     sources = Sources(history={"COMI.CA": {"2026-09-29": 70, "2026-10-29": 75, "2026-11-01": 76, "2026-11-02": 77,
-                                           "2026-11-03": 79}},  # Nov 3 is still trading at 09:00 UTC
-                      fund_history="2026-09-30,30.5\n2026-10-30,31\n2026-11-02,31.2\n")
+                                           "2026-11-03": 79}},
+                      board={"COMI": 79}, before={"COMI": 77}, month_ends={"COMI": 75}, bar="2026-11-03",
+                      funds=[{"fundId": 4104, "name": "AZ Savings", "price": 31, "date": "30 October 2026"}])
     morning = datetime(2026, 11, 3, 9, tzinfo=timezone.utc)
     report = fetch_if_due(c, date(2026, 11, 3), sources, morning)
-    assert "tradingview" not in sources.asked  # during trading hours the board's price is still moving
     october = c.reporting.value_of(held["cib"].id, D(1), "2026-10-31")
     assert (october.price, october.price_date, october.source) == (D("75"), "2026-10-29", "ONLINE")
+    assert c.reporting.value_of(held["cib"].id, D(1), "2026-09-30").price == D("70")  # Yahoo's month closes
     latest = c.reporting.value_of(held["cib"].id, D(1), "2026-11-03")
     assert (latest.price, latest.price_date) == (D("77"), "2026-11-02")  # never today's moving price
     assert c.reporting.value_of(held["azs"].id, D(1), "2026-10-31").price == D("31")
     assert report.priced == ["CIB", "AZ Savings"] and report.other_currency == ["Apple"]
-    assert report.unmatched == ["Nope fund"] and not report.missing
-    assert not c.reevaluations.pending_prices() or all(
-        p["asset_id"] in (held["nope"].id, held["apple"].id) for p in c.reevaluations.pending_prices())
+    assert report.unmatched == ["Nope fund"]
+    assert report.missing == [("AZ Savings", "2026-09-30")]  # no list has a fund's old price: it is typed, not asked for by name
+    assert all(
+        p["asset_id"] in (held["nope"].id, held["apple"].id) or (p["asset_id"], p["date"]) == (held["azs"].id, "2026-09-30") for p in c.reevaluations.pending_prices())
     # tried once today: opening again does not ask again, even though Nope fund still has no price
-    assert fetch_if_due(c, date(2026, 11, 3), Sources(fail={"tradingview"}), morning) is None
+    assert fetch_if_due(c, date(2026, 11, 3), Sources(fail={"yahoo:1mo"}), morning) is None
 
 
 def test_nothing_due_means_no_request(c, held):
@@ -134,9 +163,8 @@ def test_update_prices_takes_the_whole_board_and_a_typed_price_wins(c, held):
     sources = Sources(board={"COMI": 101.5, "ETEL": 40},
                       history={"COMI.CA": {"2026-09-30": 70, "2026-10-29": 75, "2026-11-30": 80}},
                       funds=[{"fundId": 4104, "name": "AZ Savings", "price": 32.1, "date": "31 December 2026"}],
-                      fund_history="2026-09-30,30.5\n2026-10-30,31\n2026-11-30,31.5\n")
+                      bar="2026-12-31")
     report = fetch_now(c, date(2026, 12, 31), sources, datetime(2026, 12, 31, 15, tzinfo=timezone.utc))
-    assert sources.asked[:2] == ["tradingview", "mubasher"]  # whole boards: they learn nothing of what you hold
     today = c.reporting.value_of(held["cib"].id, D(1), "2026-12-31")
     assert (today.price, today.source) == (D("99"), "MANUAL")
     assert c.reporting.value_of(held["cib"].id, D(1), "2026-11-30").price == D("80")
@@ -145,7 +173,7 @@ def test_update_prices_takes_the_whole_board_and_a_typed_price_wins(c, held):
 
 
 def test_a_failing_source_is_named_and_the_month_end_waits_for_you(c, held):
-    sources = Sources(fail={"tradingview", "yahoo:COMI.CA", "mubasher", "mubasher-history"})
+    sources = Sources(fail={"tradingview:egypt", "yahoo:1mo", "mubasher"})
     report = fetch_now(c, date(2026, 12, 31), sources, datetime(2026, 12, 31, 15, tzinfo=timezone.utc))
     assert report.failed == ["TradingView", "Mubasher", "Yahoo Finance"] and report.saved == 0
     assert ("CIB", "2026-10-31") in report.missing
@@ -180,10 +208,13 @@ def _wait():
 
 def test_opening_a_profile_fetches_in_the_background_and_the_next_page_saves_it(c, held):
     sources = Sources(history={"COMI.CA": {"2026-09-29": 70, "2026-10-29": 75, "2026-11-02": 77}},
-                      fund_history="2026-09-30,30.5\n2026-10-30,31\n")
+                      board={"COMI": 77}, bar="2026-11-02", month_ends={"COMI": 75})
     assert start_if_due(c, date(2026, 11, 3), sources, datetime(2026, 11, 3, 9, tzinfo=timezone.utc))
     _wait()
     assert not c.reevaluations.has_price(held["cib"].id, "2026-10-31")  # nothing written off the database's thread
+    assert apply_finished(c) is None                                    # the last month-end is in; the older ones follow
+    assert c.reevaluations.has_price(held["cib"].id, "2026-10-31") and not c.reevaluations.has_price(held["cib"].id, "2026-09-30")
+    _wait()
     page = TestClient(create_app(c)).get("/investments/prices").text
     assert "data-quiet-note" in page and "Month-end prices: Fetched" not in page  # said once, in one line, on the next page
     assert 'data-sheet-open="price-note-sheet"' in page and "Open Prices" in page
@@ -199,7 +230,7 @@ def test_a_background_fetch_for_a_closed_profile_is_dropped(c, held):
 
 
 def test_after_two_failed_tries_the_shared_prices_are_offered(c, held):
-    down = Sources(fail={"tradingview", "yahoo:COMI.CA", "mubasher", "mubasher-history"})
+    down = Sources(fail={"tradingview:egypt", "yahoo:1mo", "mubasher"})
     client = TestClient(create_app(c))
     fetch_now(c, date(2026, 12, 31), down, datetime(2026, 12, 31, 15, tzinfo=timezone.utc))
     page = client.get("/investments/prices").text
@@ -215,7 +246,7 @@ def test_after_two_failed_tries_the_shared_prices_are_offered(c, held):
 
 
 def test_testing_the_price_sources_names_the_one_that_fails(c, monkeypatch):
-    results = probe(Sources(board={"COMI": 80}, history={"COMI.CA": {"2026-10-01": 80}}, fail={"mubasher"}))
+    results = probe(Sources(board={"COMI": 80}, history={live_prices.catalogue_symbols()[0][0]: {"2026-10-01": 80}}, fail={"mubasher"}))
     assert [(name, works) for name, works, _ in results] == [
         ("TradingView", True), ("Yahoo Finance", True), ("Fund regulator (FRA)", False),
         ("Fund managers (EIMA)", False), ("Mubasher", False), ("Banque Misr", True)]
@@ -236,7 +267,7 @@ def test_pages_show_the_background_fetch_and_then_what_it_did(c, held):
             gate.wait(5)
             return super().get_json(url, params)
 
-    sources = Slow(history={"COMI.CA": {"2026-10-29": 75}}, fund_history="2026-10-30,31\n")
+    sources = Slow(month_ends={"COMI": 75}, board={"COMI": 76}, bar="2026-11-02", history={"COMI.CA": {"2026-09-30": 70}})
     client = TestClient(create_app(c))
     assert 'data-watch=' not in client.get("/investments").text  # nothing running: no corner note
     assert start_if_due(c, date(2026, 11, 3), sources, datetime(2026, 11, 3, 9, tzinfo=timezone.utc))
@@ -244,6 +275,8 @@ def test_pages_show_the_background_fetch_and_then_what_it_did(c, held):
     assert 'data-watch="/investments/prices/online/status"' in page and "Fetching month-end prices…" in page
     assert client.get("/investments/prices/online/status").json() == {"running": True, "note": ""}
     gate.set()
+    _wait()
+    assert client.get("/investments/prices/online/status").json()["note"] == ""  # told once, when the older ones are in
     _wait()
     state = client.get("/investments/prices/online/status").json()
     assert state["running"] is False and "data-quiet-note" in state["note"] and "<html" not in state["note"]
@@ -264,12 +297,11 @@ def test_a_fund_without_its_number_is_found_on_mubasher_by_its_name(c, held):
             {"fundId": 5150, "name": "NOPE  Fund", "price": 12.5, "date": "31 December 2026"},  # case, spaces, "fund"
             {"fundId": 7001, "name": "Twin Fund", "price": 1, "date": "31 December 2026"},
             {"fundId": 7002, "name": "The Twin", "price": 2, "date": "31 December 2026"}]  # two such names: none
-    sources = Sources(funds=rows, fund_history="2026-09-30,10\n2026-10-29,11\n2026-11-30,12\n")
+    sources = Sources(funds=rows)
     report = fetch_now(c, date(2026, 12, 31), sources, datetime(2026, 12, 31, 15, tzinfo=timezone.utc))
     assert sources.asked.count("mubasher") == 1  # the one list both prices and names the funds
     assert c.assets.get_asset(held["nope"].id).market_key == "EG:FUND:5150"
     assert c.reporting.value_of(held["nope"].id, D(1), "2026-12-31").price == D("12.5")
-    assert c.reporting.value_of(held["nope"].id, D(1), "2026-11-30").price == D("12")  # its month-ends too
     assert c.assets.get_asset(twin.id).market_key is None
     text = report.summary()
     assert "Found on Mubasher by name: Nope fund." in text
@@ -300,8 +332,8 @@ def test_gold_is_priced_from_the_world_price_for_each_purity(c, setup):
     c.investments.add_holding(home.id, ring, "1", "18,000", "2026-09-01", "Gift")
     c.transactions.record_transfer("2026-09-01", accounts["cib"].id, accounts["wallet"].id, "100")
     # an ounce of gold at 3,110.34768 dollars is 100 dollars a gram; the dollar is 50 pounds, then 48
-    sources = Sources(history={"GC%3DF": {"2026-09-30": 3110.34768, "2026-10-01": 3110.34768},
-                               "EGP%3DX": {"2026-09-29": 50, "2026-10-01": 48}})
+    sources = Sources(history={"GC=F": {"2026-09-30": 3110.34768, "2026-10-01": 3110.34768},
+                               "EGP=X": {"2026-09-29": 50, "2026-10-01": 48}})
     report = fetch_now(c, date(2026, 10, 2), sources, datetime(2026, 10, 2, 9, tzinfo=timezone.utc))
     month_end = c.reporting.value_of(ref.id, D(1), "2026-09-30")
     assert (month_end.price, month_end.source) == (D("4375"), "ONLINE")  # 100 × 50 × 21/24, a pound rate a day older
@@ -388,22 +420,19 @@ class Abroad(Sources):
         super().__init__(history=history)
         self.boards = boards   # screener -> [(exchange, ticker, close, currency)]
 
-    def post_json(self, url, payload):
-        screener = url.split("/")[-2]
-        self._check("tradingview:" + screener)
-        return {"data": [{"s": f"{ex}:{t}", "d": [t, t, close, cur, "stock", "common", ex]}
-                         for ex, t, close, cur in self.boards.get(screener, [])]}
+    def rows(self, screener, kind):
+        return self.boards.get(screener, [])
 
-    def get_json(self, url, params=None):
-        data = super().get_json(url, params)
-        if url.endswith(".L"):
-            data["chart"]["result"][0]["meta"] = {"currency": "GBp"}
-        return data
+    def series(self, symbol, interval):
+        found = super().series(symbol, interval)
+        if symbol.endswith(".L"):
+            found["response"][0]["meta"] = {"currency": "GBp"}
+        return found
 
 
 def test_a_gulf_and_a_london_holding_are_priced_from_their_own_boards(c, setup):
-    """Owner 2026-11-04: each app fetches its own Gulf and European prices. Only the boards of the countries held
-    are asked, each whole; a London close in pence becomes pounds; a listing in another currency is left for you."""
+    """Owner 2026-11-04: each app fetches its own Gulf and European prices. Every country's board is
+    asked, each whole (owner 2026-12-25); a London close in pence becomes pounds; a listing in another currency is left for you."""
     from lightning.database.currencies import CurrencyRegistry
     accounts, _ = setup
     for code in ("SAR", "GBP"):
@@ -421,8 +450,7 @@ def test_a_gulf_and_a_london_holding_are_priced_from_their_own_boards(c, setup):
                      history={"2222.SR": {"2026-09-30": 27, "2026-10-29": 26, "2026-11-30": 25},
                               "VOD.L": {"2026-09-30": 70, "2026-10-29": 71, "2026-11-30": 69}})
     report = fetch_now(c, date(2026, 12, 31), sources, datetime(2026, 12, 31, 20, tzinfo=timezone.utc))
-    boards = [a for a in sources.asked if a.startswith("tradingview")]
-    assert sorted(set(boards)) == ["tradingview:ksa", "tradingview:uk"]   # not Germany, not Kuwait
+    assert {"tradingview:germany", "tradingview:kuwait", "tradingview:america"} <= set(sources.asked)
     assert c.reporting.value_of(aramco.id, D(1), "2026-12-31").price == D("26.5")
     assert c.reporting.value_of(aramco.id, D(1), "2026-11-30").price == D("25")
     assert c.reporting.value_of(vod.id, D(1), "2026-12-31").price == D("0.72")      # 72 pence
@@ -437,3 +465,73 @@ def test_matching_a_fund_name_requires_the_held_currency():
     listed = SimpleNamespace(key="EG:FUND:11", name="Example", currency="USD")
     assert link_funds(work, [listed]) == []
     assert not work.linked and work.other_currency == ["Example"]
+
+
+def test_what_is_asked_never_depends_on_what_is_held():
+    """Owner, 2026-12-25: "send out fetching prices for everything, so no one knows who has what". Every request, byte
+    for byte and in order, is the same for an Egyptian share, for one in New York, and for a fund and gold."""
+    night = datetime(2026, 12, 31, 20, tzinfo=timezone.utc)
+
+    def sent(*wants):
+        sources = Sources(board={"COMI": 80, "ETEL": 40}, month_ends={"COMI": 79}, bar="2026-12-31")
+        work = live_prices.Plan("2026-12-31", wants=[live_prices.Want(n, key, key, pack, ["2026-10-31"], currency=currency)
+                                                    for n, (key, pack, currency) in enumerate(wants, 1)])
+        live_prices.gather(work, sources, night)
+        return sources.sent
+
+    egypt = sent(("EG:COMI", "egx", "EGP"))
+    assert len(egypt) > 100 and egypt == sent(("US:AAPL", "us", "USD"), ("GB:VOD", "europe", "GBP"))
+    # a share in no list is typed: it is not asked for, by name or at all
+    assert egypt == sent(("US:NOSUCHSHARE", "us", "USD")) and "NOSUCHSHARE" not in str(egypt)
+    fund = sent(("EG:FUND:4104", "eg-funds", "EGP"), ("XAU/USD", "gold", "EGP"))
+    assert [r[0] for r in fund] == [r[0] for r in egypt if "spark" not in r[0] or "1mo" not in json.loads(r[1])["interval"]]
+    assert "4104" not in str(fund)
+
+
+def test_a_month_end_the_list_does_not_have_is_asked_once(c, held):
+    night = datetime(2026, 12, 31, 20, tzinfo=timezone.utc)
+    sources = Sources(history={"COMI.CA": {"2026-09-30": 70, "2026-10-29": 75, "2026-11-30": 80, "2026-12-31": 85}})
+    fetch_now(c, date(2026, 12, 31), sources, night)
+    assert sources.asked.count("yahoo:1mo") > 100
+    extra = c.assets.create_investment("Unlisted", "STOCK", "ZZZZ")
+    accounts = {a.name: a for a in c.accounts.list()}
+    c.investments.buy("2026-11-02", accounts["THNDR"].id, extra.id, "1", "50")
+    fetch_now(c, date(2026, 12, 31), sources, night)
+    sources.asked.clear()
+    report = fetch_now(c, date(2026, 12, 31), sources, night)
+    assert "yahoo:1mo" not in sources.asked and ("Unlisted", "2026-11-30") in report.missing    # still asked of you
+
+
+def test_a_split_after_a_month_end_is_undone_and_an_unexplained_half_price_is_asked_for(c, held):
+    night, thndr = datetime(2026, 12, 31, 20, tzinfo=timezone.utc), {a.name: a for a in c.accounts.list()}["THNDR"]
+    lowered = Sources(history={"COMI.CA": {"2026-09-30": 25, "2026-10-29": 25.5, "2026-11-30": 26}})   # for a 2 for 1
+    report = fetch_now(c, date(2026, 12, 31), lowered, night)
+    assert ("CIB", "2026-09-30") in report.missing      # bought at 50 in September, and no split is recorded
+    c.settings.set(live_prices.HISTORY_SETTING, "[]")
+    c.investments.bonus_or_split("2026-12-10", thndr.id, held["cib"].id, "20")
+    fetch_now(c, date(2026, 12, 31), lowered, night)
+    assert [c.reporting.value_of(held["cib"].id, D(1), day).price for day in ("2026-09-30", "2026-11-30")] == [D(50), D(52)]
+
+
+def test_update_prices_answers_at_once_and_older_month_ends_come_behind_the_page(c, held, monkeypatch):
+    sources = Sources(board={"COMI": 85}, month_ends={"COMI": 80}, bar="2026-12-31",
+                      history={"COMI.CA": {"2026-09-30": 70, "2026-10-29": 75, "2026-11-30": 80}})
+    monkeypatch.setattr(live_prices, "Polite", lambda **kw: sources)
+    monkeypatch.setattr("lightning.ui.routes.investments.today", lambda: date(2026, 12, 31))
+    monkeypatch.setattr(live_prices, "wall_now", lambda zone=None: datetime(2026, 12, 31, 20, tzinfo=timezone.utc))
+    TestClient(create_app(c)).post("/investments/prices/online", follow_redirects=False)
+    price = lambda day: c.reporting.value_of(held["cib"].id, D(1), day).price  # noqa: E731
+    assert price("2026-12-31") == D(85) and price("2026-11-30") == D(80) and price("2026-10-31") == D(50)
+    _wait()
+    apply_finished(c)
+    assert price("2026-10-31") == D(75) and price("2026-09-30") == D(70)
+    assert live_prices._job is None
+
+
+def test_a_packed_answer_is_unpacked_and_a_broken_one_is_refused():
+    import gzip
+
+    from lightning.market.http import _unpacked
+    assert _unpacked(gzip.compress(b'{"a": 1}'), "gzip", "site") == b'{"a": 1}' and _unpacked(b"plain", None, "site") == b"plain"
+    with pytest.raises(SourceError, match="could not be unpacked"):
+        _unpacked(b"not packed", "gzip", "site")

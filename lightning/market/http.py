@@ -4,18 +4,20 @@ from __future__ import annotations
 
 import json
 import time
+import zlib
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-from .model import SourceError
+from .model import NotFound, SourceError
 
 # The usual crawler form (as search engines use), still naming Lightning: some sites' firewalls reject a
 # request without it or without the headers every browser sends (CBE answered "Request Rejected").
 USER_AGENT = "Mozilla/5.0 (compatible; Lightning-market-collector/1; +https://github.com/elfekimuhammed/Lightning)"
 APP_AGENT = "Mozilla/5.0 (compatible; Lightning/1; personal finance; +https://lightningeg.com)"
 HEADERS = {"Accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
-           "Accept-Language": "en-US,en;q=0.9,ar;q=0.8"}
+           "Accept-Language": "en-US,en;q=0.9,ar;q=0.8", "Accept-Encoding": "gzip"}
+LIMIT = 50_000_000  # bytes, unpacked
 
 
 class Polite:
@@ -34,8 +36,10 @@ class Polite:
             try:
                 with urlopen(Request(url, data=data, headers={"User-Agent": self.user_agent, **HEADERS, **headers}),
                              timeout=self.timeout) as response:
-                    return response.read(50_000_000)
+                    return _unpacked(response.read(LIMIT), response.headers.get("Content-Encoding"), url)
             except HTTPError as exc:
+                if exc.code == 404:
+                    raise NotFound(f"{url} answered HTTP 404") from None
                 if exc.code < 500 or attempt == self.retries:
                     raise SourceError(f"{url} answered HTTP {exc.code}") from None
             except (URLError, TimeoutError) as exc:
@@ -56,6 +60,16 @@ class Polite:
     def post_json(self, url: str, payload: dict):
         body = json.dumps(payload).encode("utf-8")
         return _json(self._send(url, body, {"Content-Type": "application/json"}), url)
+
+
+def _unpacked(data: bytes, encoding: str | None, url: str) -> bytes:
+    """Whole markets are asked for, so answers travel packed: about a sixth of the bytes on a phone's data."""
+    if (encoding or "").strip().lower() != "gzip":
+        return data
+    try:
+        return zlib.decompressobj(wbits=31).decompress(data, LIMIT)
+    except zlib.error:
+        raise SourceError(f"{url} returned an answer that could not be unpacked") from None
 
 
 def _json(data: bytes, url: str):

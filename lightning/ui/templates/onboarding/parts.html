@@ -18,7 +18,7 @@
   <p><b>{{ 'No account, no tracking.'|tr(locale) }}</b> {{ 'Lightning has no sign-up and no analytics. Your name stays on this device.'|tr(locale) }}</p>
   <p><b>{{ 'One locked file, on your device.'|tr(locale) }}</b> {{ 'It is encrypted, and opens only with your password. We hold no copy.'|tr(locale) }}</p>
   <p><b>{{ 'It can’t touch your money.'|tr(locale) }}</b> {{ 'It never asks for a bank password, card number or PIN.'|tr(locale) }}</p>
-  <p><b>{{ 'What goes out:'|tr(locale) }}</b> {{ 'updating prices sends the names of what you hold, never amounts. Buying a theme keeps an order number. Devices you pair talk end-to-end encrypted.'|tr(locale) }}</p>
+  <p><b>{{ 'What goes out:'|tr(locale) }}</b> {{ 'updating prices asks for every market’s prices, so the sites never learn what you hold. Buying a theme keeps an order number. Devices you pair talk end-to-end encrypted.'|tr(locale) }}</p>
   <p><b>{{ 'Check it yourself:'|tr(locale) }}</b> <bdi dir="ltr" translate="no">github.com/LightningEg/Lightning</bdi></p>
   {{ got_it('sheet-safe') }}</div>{% endmacro %}
 {% macro language() %}<form method="post" action="/profiles/locale"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="return_to" value="{{ request.url.path }}{% if request.url.query %}?{{ request.url.query }}{% endif %}"><button type="submit" name="locale" value="{{ 'en' if locale == 'ar' else 'ar' }}" aria-label="{{ 'Language'|tr(locale) }}: {{ 'English' if locale == 'ar' else 'العربية' }}">{{ 'English' if locale == 'ar' else 'العربية' }}</button></form>{% endmacro %}
