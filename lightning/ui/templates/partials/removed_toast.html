@@ -1,3 +1,3 @@
 {# After a removal: what happened and one way to undo it (NF-4O). Needs `just_removed` (lightning.runtime.removed.Removed). #}
 <div class="start-toast" role="status" data-toast><span>{{ '{name} is off this list'|tr(locale, name='\u2068' ~ just_removed.name ~ '\u2069' if locale == 'ar' else just_removed.name) }}</span>
-  <form method="post" action="/profiles/put-back"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="key" value="{{ just_removed.key }}"><button type="submit">{{ 'Undo'|tr(locale) }}</button></form></div>
+  <form method="post" action="/profiles/put-back"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="key" value="{{ just_removed.key }}"><button type="submit">{{ 'Undo'|tr(locale) }}</button></form><button type="button" class="start-toast-close" data-toast-close aria-label="{{ 'Close'|tr(locale) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>

@@ -91,6 +91,14 @@ window.lightningNumber = (value, {min = 0, max = 2, signed = false} = {}) => {
 // accessible behavior. Success/status messages leave after 5 seconds, Undo
 // ones too (owner, 2026-11-14), paused while pointed at or focused so Undo
 // can still be pressed; errors stay. Every message has an X to close it now.
+// The messages' one drawing (guideline A10.6): a felucca on a line of water while the app works; the same water bends into a
+// tick when it is done (river.css, .say-mark). `state` is "working", "done" or "wrong".
+const sayMark = (state) => {
+  const mark = document.createElement("span");
+  mark.className = `say-mark is-${state}`; mark.setAttribute("aria-hidden", "true");
+  mark.innerHTML = state === "wrong" ? "!" : '<svg viewBox="0 0 44 36"><g class="say-boat"><g><path d="M13 16h18l-3 4.500H16z"/><path class="is-sail" d="M21 14V1l9 13z"/><path class="is-sail" d="M19.500 14V5L15 14z"/></g></g><path class="say-water" d="M2 21C8 25 16 25 22 21C28 17 36 17 42 21"/></svg>';
+  return mark;
+};
 const flashTimers = new WeakMap();
 const FLASH_SECONDS = 5000;
 const dismissFlash = (flash) => {
@@ -159,9 +167,14 @@ const initFlashMessages = (root = document, refresh = false) => {
     flash.setAttribute("role", isError ? "alert" : "status");
     flash.setAttribute("aria-live", isError ? "assertive" : "polite");
     flash.setAttribute("aria-atomic", "true");
-    if (flash.classList.contains("device-line")) return;
     addFlashClose(flash);
+    if (flash.classList.contains("device-line")) return;  // a state, not news: its X closes it on this page only
     if (!isError) shortenFlash(flash);
+    // Drawn once: a pop-up is watched for changes, so drawing it again on every look would never end.
+    const state = !isError ? "done" : flash.classList.contains("is-page") ? "wrong" : "";
+    const mark = flash.querySelector(":scope > .say-mark");
+    if (mark && !mark.classList.contains(`is-${state}`)) mark.remove();
+    if (state && !flash.querySelector(":scope > .say-mark")) flash.prepend(sayMark(state));
     const prior = flashTimers.get(flash);
     if (prior) clearTimeout(prior);
     flashTimers.delete(flash);
@@ -3049,20 +3062,31 @@ document.addEventListener("lightning:page", initQuiet);
 initQuiet();
 
 // Show that the app is working, never stuck (brand guideline A10.6). A pressed button becomes unavailable and,
-// if the next page takes more than a moment, shows a small turning square (and its data-busy words). A slow
-// page, and work running in the background (month-end prices after opening a profile), show the same square
-// in a note at the bottom right. Downloads never leave the page, so they are left alone.
+// if the next page takes more than a moment, shows a small boat sailing (and its data-busy words). A slow
+// page, and work running in the background (month-end prices after opening a profile), show the same boat
+// in a note above the phone's tab bar, at the PC's bottom right. Downloads never leave the page, so they are left alone.
 (() => {
   // The profile pages have no toast; their buttons still go unavailable, so Enter and a click unlock once (2AC).
   const toast = document.getElementById("busy-toast");
   const text = toast?.querySelector(".busy-text");
+  const BUSY_AFTER = 600;  // what ends sooner says nothing
   let slow = 0, safety = 0;
+  let since = 0, leaving = 0;
+  toast?.prepend(sayMark("working"));
+  toast?.querySelector("[data-busy-close]")?.addEventListener("click", () => { toast.hidden = true; });  // the work goes on
   const show = (words) => {
     if (!toast) return;
+    window.clearTimeout(leaving);
     text.textContent = t(words);
+    if (toast.hidden) since = Date.now();
     toast.hidden = false;
   };
-  const hide = () => { if (toast) toast.hidden = true; };
+  // Once seen it stays long enough to be read: work that ends just after it appears never makes it flash.
+  const hide = () => {
+    if (!toast || toast.hidden) return;
+    window.clearTimeout(leaving);
+    leaving = window.setTimeout(() => { toast.hidden = true; }, Math.max(0, 700 - (Date.now() - since)));
+  };
   const reset = () => {
     window.clearTimeout(slow);
     window.clearTimeout(safety);
@@ -3072,7 +3096,6 @@ initQuiet();
       button.removeAttribute("data-busy-on");
       button.removeAttribute("aria-busy");
       if (button.dataset.busyWas !== undefined) button.textContent = button.dataset.busyWas;
-      button.querySelector(".busy-square")?.remove();
     });
   };
   const leaves = (url) => url.origin === location.origin && !/^\/(exports|samples)\//.test(url.pathname);
@@ -3086,7 +3109,7 @@ initQuiet();
       button.setAttribute("aria-busy", "true");
       button.disabled = true;
       if (button.dataset.busy) { button.dataset.busyWas = button.textContent; button.textContent = t(button.dataset.busy); }
-      slow = window.setTimeout(() => show(button.dataset.busy || "Loading…"), 300);
+      slow = window.setTimeout(() => show(button.dataset.busy || "Loading…"), BUSY_AFTER);
       safety = window.setTimeout(reset, 20000);  // a page that never comes: give the button back
     }, 0);
   });
@@ -3098,14 +3121,14 @@ initQuiet();
     if (!leaves(url) || (url.pathname === location.pathname && url.search === location.search)) return;
     window.setTimeout(() => {
       if (event.defaultPrevented) return;
-      slow = window.setTimeout(() => show("Opening…"), 300);
+      slow = window.setTimeout(() => show("Opening…"), BUSY_AFTER);
       safety = window.setTimeout(reset, 20000);
     }, 0);
   });
   window.addEventListener("pageshow", (event) => { if (event.persisted) reset(); });
   // A screen that is working must say so, whichever way it was asked: a script that changes the address, a form sent
   // by code, a phone page fetched in place, a pop-up still loading. Any move off this page, and any request that takes
-  // more than a moment, shows the same turning square (guideline A10.6); downloads and quiet background asks do not.
+  // more than a moment, shows the same boat (guideline A10.6); downloads and quiet background asks do not.
   let downloading = 0, inflight = 0, fetchShown = false, fetchSlow = 0;
   document.addEventListener("click", (event) => {
     const a = event.target.closest?.("a[href]");
@@ -3114,14 +3137,14 @@ initQuiet();
   window.addEventListener("beforeunload", () => {
     if (Date.now() - downloading < 2000 || Date.now() - (window.lightningVoiceCommand || 0) < 1000) return;
     window.clearTimeout(slow);
-    slow = window.setTimeout(() => show("Opening…"), 300);
+    slow = window.setTimeout(() => show("Opening…"), BUSY_AFTER);
     safety = window.setTimeout(reset, 20000);
   });
   if (toast && window.fetch) {
     const nativeFetch = window.fetch.bind(window);
     window.fetch = (input, init) => {
       if (init?.headers && new Headers(init.headers).has("X-Lightning-Quiet")) return nativeFetch(input, init);
-      if (++inflight === 1) fetchSlow = window.setTimeout(() => { fetchShown = true; show("Working…"); }, 400);
+      if (++inflight === 1) fetchSlow = window.setTimeout(() => { fetchShown = true; show("Working…"); }, BUSY_AFTER);
       return nativeFetch(input, init).finally(() => {
         if (--inflight > 0) return;
         window.clearTimeout(fetchSlow);

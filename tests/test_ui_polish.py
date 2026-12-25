@@ -20,12 +20,12 @@ def test_page_jump_stays_bottom_right_and_wakes_near_the_corner():
     assert ".page-jump { opacity:0;" in CSS and ".page-jump.is-visible" in CSS
 
 
-def test_loading_note_is_muted_and_bottom_right():
-    square = re.search(r"\.busy-square\s*\{[^}]*\}", CSS).group(0)
-    toast = re.search(r"\.busy-toast\s*\{[^}]*\}", CSS).group(0)
-    assert "background:var(--muted)" in square and "azure" not in square
-    assert "bottom:" in toast and "top:" not in toast and "right:" in toast
-    assert 'show("Opening…"), 300' in JS
+def test_messages_are_one_family_and_quick_work_says_nothing():
+    """A10.6 (owner, 2026-12-26): working, done, undo and problem share one pill; nothing shows under 0.6 seconds."""
+    river = open("lightning/ui/static/river.css", encoding="utf-8").read()
+    assert ":is(.phone-flash, .quiet-note, .busy-toast, .phone-toast, .flash.is-page):not(#_)" in river
+    assert "busy-square" not in CSS + JS + river
+    assert 'show("Opening…"), BUSY_AFTER' in JS and "BUSY_AFTER = 600" in JS
 
 
 @pytest.mark.parametrize(("value", "band"), [(D("75"), "alert"), (D("50"), "watch"), (D("30"), "good"), (D("70"), "watch")])

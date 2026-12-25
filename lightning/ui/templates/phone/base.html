@@ -58,7 +58,7 @@
   {% block section_tabs %}{% if not (back and back.startswith('/budget')) %}{% include "partials/section_tabs.html" %}{% endif %}{% endblock %}
   {# Undo and Redo ride on the message an action leaves (phone overhaul: no lone icon button at the top). #}
   {% if msg or (action_history and (action_history.undo or action_history.redo)) %}<div{% if not msg %} hidden{% endif %} class="flash phone-flash" role="status" aria-live="polite" aria-atomic="true"><span>{{ (msg or '')|tr(locale) }}</span>{% include "partials/history.html" %}</div>{% endif %}
-  {% if error and not hide_global_error|default(false) %}<div class="flash error" role="alert" aria-live="assertive" aria-atomic="true">{{ error|tr(locale) }}</div>{% endif %}
+  {% if error and not hide_global_error|default(false) %}<div class="flash error is-page" role="alert" aria-live="assertive" aria-atomic="true">{{ error|tr(locale) }}</div>{% endif %}
   {% include "partials/checked_history.html" %}
   {# IV-11AJ5: Spending and Investments open on a hero that carries their landscape (C04.1), once per page #}{% if scene %}{{ self.content()|with_landscape(landscape(scene, 'landscape phone-landscape')) }}{% else %}{% block content %}{% endblock %}{% endif %}
 </main>
@@ -87,7 +87,7 @@
   </div>
 </dialog>
 {% if price_note %}{% include "partials/price_note.html" %}{% endif %}
-<div id="busy-toast" class="busy-toast" role="status" aria-live="polite" hidden{% if prices_running %} data-watch="/investments/prices/online/status" data-watch-label="Fetching month-end prices…"{% endif %}><span class="busy-square" aria-hidden="true"></span><span class="busy-text"></span></div>
+<div id="busy-toast" class="busy-toast" role="status" aria-live="polite" hidden{% if prices_running %} data-watch="/investments/prices/online/status" data-watch-label="Fetching month-end prices…"{% endif %}><span class="busy-text"></span><button type="button" class="flash-close" data-busy-close aria-label="{{ 'Close'|tr(locale) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('arabic-numbers.js') }}"></script>
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('info-tips.js') }}"></script>
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('pays-back.js') }}"></script>

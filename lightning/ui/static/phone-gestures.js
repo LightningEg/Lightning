@@ -26,7 +26,7 @@
     return fetch(url, { method: "POST", body: data, credentials: "same-origin", headers: { "X-Requested-With": "fetch" } });
   };
 
-  /* Toast with one action (Undo, or Buy for a theme being tried), shown for 6 seconds. */
+  /* Toast with one action (Undo, or Buy for a theme being tried) and an X, shown for 6 seconds. */
   let toastTimer = 0;
   const toast = (text, action, onAction) => {
     let box = document.getElementById("phone-toast");
@@ -39,6 +39,7 @@
       document.body.appendChild(box);
     }
     box.textContent = "";
+    box.appendChild(sayMark("done"));
     const span = document.createElement("span");
     span.textContent = t(text);
     box.appendChild(span);
@@ -49,6 +50,13 @@
       button.addEventListener("click", () => { box.hidden = true; onAction(); });
       box.appendChild(button);
     }
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "flash-close";
+    close.setAttribute("aria-label", t("Close"));
+    close.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+    close.addEventListener("click", () => { box.hidden = true; });
+    box.appendChild(close);
     box.hidden = false;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { box.hidden = true; }, 6000);
