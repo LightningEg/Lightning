@@ -576,6 +576,27 @@ def moves_to_targets(values: dict[str, Decimal], targets: dict[str, Decimal]) ->
     return moves
 
 
+def moved(moves: dict[str, Decimal]) -> Decimal:
+    """How much changes place in all: what goes in, which is also what comes out."""
+    return sum((m for m in moves.values() if m > ZERO), ZERO)
+
+
+def are_whole_targets(targets: dict[str, Decimal]) -> bool:
+    return all(ZERO <= t <= 100 for t in targets.values()) and sum(targets.values(), ZERO) == 100
+
+
+def whole_targets(names: list[str], current: dict[str, Decimal], targets: dict[str, Decimal]) -> dict[str, Decimal]:
+    """Targets that total 100%, to start changing from: the saved ones, or with none today's shares in whole percents
+    (even ones when nothing is held). What is missing goes to the largest level without a target, else the largest."""
+    if sum(targets.values(), ZERO):
+        shares = {n: targets.get(n, ZERO) for n in names}
+    else:
+        shares = {n: (current[n] if current else Decimal(100) / len(names)).to_integral_value(rounding=ROUND_DOWN) for n in names}
+    fill = max(names, key=lambda n: (n not in targets, current.get(n, ZERO)))
+    shares[fill] += 100 - sum(shares.values(), ZERO)
+    return shares
+
+
 def new_money_to_targets(values: dict[str, Decimal], targets: dict[str, Decimal]) -> Decimal | None:
     """The least new money that puts every class on its target with nothing sold, in whole units rounded up: the class
     furthest above its target sets the total. None when no amount can (a class held with a target of 0%, or without

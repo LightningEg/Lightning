@@ -8,7 +8,8 @@ from decimal import ROUND_DOWN, Decimal
 from lightning.assets.risk import RISK_LEVELS
 from lightning.core.errors import LightningError
 from lightning.core.money import ZERO, to_decimal
-from lightning.investments.report import PLANNER_MODES, new_money_to_targets, split_new_money
+from lightning.investments.report import (PLANNER_MODES, are_whole_targets, moved, new_money_to_targets, split_new_money,
+                                          whole_targets)
 from lightning.ui.phone.screens.invest import LEVELS
 from lightning.ui.targets import target_plan
 
@@ -60,7 +61,7 @@ def build(c, typed: str = "") -> dict:
         state = "unset"
     elif sell:
         moves = {r["name"]: r["adjust"] or ZERO for r in plan["rows"]}
-        hero = sum((m for m in moves.values() if m > ZERO), ZERO)
+        hero = moved(moves)
         state = "sell" if hero else "done"
     else:
         need = new_money_to_targets(values, targets)
@@ -91,26 +92,10 @@ def level(c, name: str) -> dict | None:
     return None if found is None else _level(found, ZERO, None) | {"holdings": found["holdings"], "rest": 0}
 
 
-def _start(plan: dict) -> dict[str, Decimal]:
-    """Where the editor opens: the saved targets; with none, the mix of today in whole percents; what is missing from
-    100% goes to the level with no target yet."""
-    rows = {r["name"]: r for r in plan["rows"] if r["name"] in FIELDS}
-    if not plan["required"]:
-        if not plan["total"]:
-            return dict(zip(FIELDS, (Decimal(34), Decimal(33), Decimal(33)), strict=True))
-        shares = {n: r["current"].to_integral_value(rounding=ROUND_DOWN) for n, r in rows.items()}
-        fill = max(shares, key=lambda n: rows[n]["current"])
-    else:
-        shares = {n: r["target"] or ZERO for n, r in rows.items()}
-        fill = max(shares, key=lambda n: (rows[n]["target"] is None, rows[n]["current"]))
-    shares[fill] += 100 - sum(shares.values(), ZERO)
-    return shares
-
-
 def editor(c) -> dict:
     plan = target_plan(c)
-    shares = _start(plan)
     now = {r["name"]: r["current"] for r in plan["rows"]}
+    shares = whole_targets(list(FIELDS), now if plan["total"] else {}, c.investments.target_weights())
     return {"saved": bool(plan["required"]), "held": bool(plan["total"]),
             "rows": [{"name": n, "field": f, "colour": LEVELS[n][0], "icon": LEVELS[n][1], "share": f"{shares[n].normalize():f}",
                       "now": round(now[n])} for n, f in FIELDS.items()]}
@@ -123,7 +108,7 @@ def save(c, form) -> None:
             c.investments.clear_target_weight(name)
         return
     shares = {name: to_decimal(str(form.get(field, "")), "target") for name, field in FIELDS.items()}
-    if any(not ZERO <= s <= 100 for s in shares.values()) or sum(shares.values(), ZERO) != 100:
+    if not are_whole_targets(shares):
         raise LightningError("The three targets must add up to 100%.")
     for name, share in shares.items():
         c.investments.set_target_weight(name, share)

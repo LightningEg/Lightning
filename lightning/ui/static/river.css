@@ -320,10 +320,10 @@ html.phone .rv-page .main.phone-content:not(#_) { padding:0 0 calc(84px + env(sa
 .phone-body .rv-lv:not(#_) { display:block; padding:9px 0 8px; color:var(--rv-ink); list-style:none; cursor:pointer; }
 .rv-lv-top { display:flex; align-items:center; gap:12px; }
 .rv-act > span { display:inline-flex; align-items:center; gap:5px; } .rv-act .rv-ic { width:17px; height:17px; }
-.rv-lv-bar { position:relative; display:block; height:18px; margin:9px 0 24px; border-radius:9px; background:var(--rv-track); }
-.rv-lv-bar > i { position:absolute; inset-block:0; inset-inline-start:0; width:var(--w); border-radius:9px; background:var(--c); } .rv-lv-bar > i.is-then { width:var(--g); opacity:.45; }
-.rv-lv-bar > u { position:absolute; inset-block:-4px; inset-inline-start:var(--t); width:3px; margin-inline-start:-1.5px; border-radius:2px; background:var(--rv-ink); box-shadow:0 0 0 2px var(--rv-card); }
-.rv-lv-bar > small { position:absolute; top:26px; inset-inline-start:calc(var(--t) - 60px); width:120px; font:700 13px/1 var(--body); color:var(--rv-ink2); text-align:center; white-space:nowrap; }
+.rv-lv-bar { position:relative; display:block; height:42px; margin:9px 0 0; } .rv-lv-bar::before { content:""; position:absolute; inset:0 0 auto; height:18px; border-radius:9px; background:var(--rv-track); }
+.rv-lv-bar > i { position:absolute; top:0; height:18px; inset-inline-start:0; width:var(--w); border-radius:9px; background:var(--c); } .rv-lv-bar > i.is-then { width:var(--g); opacity:.45; }
+.rv-lv-bar > u { position:absolute; top:-4px; height:26px; inset-inline-start:var(--t); width:3px; margin-inline-start:-1.5px; border-radius:2px; background:var(--rv-ink); box-shadow:0 0 0 2px var(--rv-card); }
+.rv-lv-bar > small { position:absolute; top:25px; inset-inline-start:calc(var(--t) - 60px); width:120px; font:700 13px/17px var(--body); color:var(--rv-ink2); text-align:center; white-space:nowrap; }
 .rv-lv-bar.is-start > small { inset-inline-start:0; text-align:start; } .rv-lv-bar.is-end > small { inset-inline:auto 0; text-align:end; }
 .rv-split { position:relative; display:flex; height:92px; margin:20px 0 22px; }
 .rv-split > i { box-sizing:border-box; width:var(--w); min-width:0; container-type:inline-size; background:var(--c); color:#fff; font-style:normal; } .rv-split > i:first-child { border-start-start-radius:20px; border-end-start-radius:20px; } .rv-split > i:nth-child(3) { border-start-end-radius:20px; border-end-end-radius:20px; }
