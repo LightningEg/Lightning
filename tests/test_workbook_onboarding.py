@@ -469,3 +469,18 @@ def test_the_template_downloads_from_a_profile_with_records_and_holds_none_of_th
     names = [row['name'] for row in c.db.all('SELECT name FROM accounts WHERE is_system=0')]
     cells = {str(v) for s in sheets for row in s.iter_rows(values_only=True) for v in row if v is not None}
     assert names and not cells & set(names)
+
+
+def test_entries_older_than_their_account_move_with_everything_else(c, tmp_path):
+    """The app takes a payment dated before the account's first day (an old statement): its own workbook must too."""
+    account = c.account_flows.open_account('CIB', 'BANK', '2026-06-01', '1000')
+    csv = b'Date,Description,Amount\n2026-05-20,Old payment,-75.50\n'
+    batch, _ = c.bank_imports.stage(account.id, 'may.csv', csv)
+    row = c.bank_imports.preview(batch)[1][0]['_import_row_id']
+    food = c.categories.get_by_code('EXP.PERSONAL.FOOD').id
+    assert c.bank_imports.confirm(batch, {row: {'category_id': str(food)}})['posted'] == 1
+    data, _, _ = export_all(c, 'xlsx')
+    moved = build(tmp_path / 'moved.db')
+    confirm_import(moved, data)
+    assert moved.reporting.net_worth(date(2026, 6, 30)).total == c.reporting.net_worth(date(2026, 6, 30)).total
+    moved.db.close()
