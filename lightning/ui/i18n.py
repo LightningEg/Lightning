@@ -3385,7 +3385,7 @@ ARABIC_UI = {
     'Set your income categories to compare the plan with your income.': 'حدد فئات دخلك عشان تقارن الخطة بدخلك.',
     'No spending groups in this period yet. Record an expense or fill this month’s plan.': 'لسه مفيش مجموعات مصروفات في الفترة دي. سجّل مصروف أو املأ خطة الشهر ده.',
     'No investment classes yet.': 'لسه مفيش فئات استثمار.',
-    'Value to adjust is how much to buy (or sell) of that level alone to reach its share, with every other level left as it is.': 'قيمة التعديل هي المبلغ اللي تشتريه أو تبيعه من المستوى ده وحده عشان يوصل لنسبته، مع ترك باقي المستويات زي ما هي.',
+    'Value to adjust is how much to move into a level, or out of it, so that all of them reach their share. What goes out equals what comes in.': 'قيمة التعديل هي المبلغ اللي تحطه في المستوى أو تطلّعه منه عشان كل المستويات توصل لنسبتها. اللي يطلع قد اللي يدخل.',
     'Risk level': 'مستوى المخاطرة',
     'Low risk': 'مخاطرة منخفضة',
     'Medium risk': 'مخاطرة متوسطة',

@@ -1,6 +1,6 @@
 """Traceable, owner-scoped investment report derived from posted ledger entries."""
 from collections import defaultdict
-from decimal import Decimal
+from decimal import ROUND_DOWN, Decimal
 
 from lightning.accounts.domain import INVESTMENT_ACCOUNT_TYPES, AccountType
 from lightning.core.memo import request_cached
@@ -558,21 +558,29 @@ def suggest_contributions(values: dict[str, Decimal], targets: dict[str, Decimal
     return {b: x for b, x in split.items() if x > ZERO}
 
 
-def _adjust_alone(value: Decimal, total: Decimal, target: Decimal | None) -> Decimal | None:
-    """Buy (+) or sell (−) of one class alone so it becomes ``target`` % of the new total."""
-    if target is None:
-        return None
-    share = target / 100
-    if share >= 1:  # 100%: only possible by selling everything else, which this class cannot do alone
-        return None if total - value else ZERO
-    return ((share * total - value) / (1 - share)).quantize(Decimal("0.01"))
+def moves_to_targets(values: dict[str, Decimal], targets: dict[str, Decimal]) -> dict[str, Decimal]:
+    """Money to move between classes so every one sits on its target, the total unchanged: in (+) and out (−).
+
+    The moves are followed together, so they add up to exactly zero. Whole units: what goes out rounds down, never
+    more than is held, and the largest move in takes the rounding. A class held without a target counts as 0%.
+    {} unless the targets total 100%, as any other total leaves part of the money with no place to go."""
+    total = sum(values.values(), ZERO)
+    if total <= ZERO or sum(targets.values(), ZERO) != 100:
+        return {}
+    exact = {b: targets.get(b, ZERO) * total / 100 - values.get(b, ZERO) for b in {**targets, **values}}
+    moves = {b: x.quantize(Decimal(1), rounding=ROUND_DOWN) for b, x in exact.items()}
+    into = [b for b, x in moves.items() if x > ZERO]
+    if not into:  # nothing is a whole unit away from its target
+        return {b: ZERO for b in moves}
+    moves[max(into, key=lambda b: (moves[b], b))] -= sum(moves.values(), ZERO)
+    return moves
 
 
 def allocation_plan(values: dict[str, Decimal], targets: dict[str, Decimal], classes: list[str]) -> dict:
-    """Target allocation: for each risk level (``classes``, in their own order) its current share, the required share, the difference, and
-    the value to adjust: how much to buy (or sell, when negative) of that one class alone to reach its
-    required share, with every other class left as it is. Buying grows the total too, so for a value v,
-    total T and target t the amount is (t × T − v) ÷ (1 − t). ``values`` are owned holdings by class."""
+    """Target allocation: for each risk level (``classes``, in their own order) its current share, the required share, the
+    difference, and the value to adjust: how much to move into it, or out of it when negative, so that every level reaches
+    its target together (``moves_to_targets``; None until the targets total 100%). ``values`` are owned holdings by class."""
+    moves = moves_to_targets(values, targets)
     total = sum(values.values(), ZERO)
     # Every level is listed, in its own order, so a target can be set on one you hold nothing in yet.
     names = list(classes) + sorted(set(values) - set(classes))
@@ -583,7 +591,7 @@ def allocation_plan(values: dict[str, Decimal], targets: dict[str, Decimal], cla
         target = targets.get(name)
         rows.append({"name": name, "value": value, "current": current, "target": target,
                      "difference": None if target is None else target - current,
-                     "adjust": _adjust_alone(value, total, target)})
+                     "adjust": moves.get(name)})
     required = sum(targets.values(), ZERO)
     # On target (V2, 2026-12-23): the part of what you hold that sits where the targets want it, in percent.
     on = sum((min(r["current"], r["target"] or ZERO) for r in rows), ZERO) if required and total else None
