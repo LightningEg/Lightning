@@ -100,7 +100,7 @@
     {% set header_heading %}{% block heading %}{% endblock %}{% endset %}{% set header_section_tabs %}{% block pc_section_tabs %}{% include "partials/section_tabs.html" %}{% endblock %}{% endset %}{% set header_period %}{% block period %}{% endblock %}{% endset %}{% set header_actions %}{% block top_actions %}{% endblock %}{% endset %}{% if sky %}{% include "partials/sky_tools.html" %}{% elif not hide_page_header|default(false) %}{% include "partials/page_header.html" %}{% endif %}{# r62: an error page is its own card #}
     {% if request.state.device_line|default('') %}<div class="flash device-line" role="status"><span>{{ request.state.device_line|tr(locale, request.state.device_line_values) }}</span>{% if request.state.device_action == 'hand-back' %}<form method="post" action="/sync/hand-back"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><button class="btn primary" type="submit">{{ 'Hand back'|tr(locale) }}</button></form>{% elif request.state.device_action == 'take-back' %}<a class="btn" href="/profiles/devices">{{ 'Devices'|tr(locale) }}</a>{% endif %}</div>{% endif %}
     {% if msg %}<div class="flash" role="status" aria-live="polite" aria-atomic="true">{{ msg|tr(locale) }}{% include "partials/flash_undo.html" %}</div>{% endif %}
-    {% if error and not hide_global_error|default(false) %}<div class="flash error" role="alert" aria-live="assertive" aria-atomic="true">{{ error|tr(locale) }}</div>{% endif %}
+    {% if error and not hide_global_error|default(false) %}<div class="flash error is-page" role="alert" aria-live="assertive" aria-atomic="true">{{ error|tr(locale) }}</div>{% endif %}
     {% include "partials/checked_history.html" %}
     {# BV-12AG: every page's content is one part a save refreshes in place (app.js lightningRefreshInPlace) #}
     <div class="refresh-part{{ '' if sky else ' rv-' ~ {'spend': 'p', 'plan': 'b', 'inv': 'b', 'money': 'g'}.get(section_sky, 'n') }}" data-refresh="page" data-stay>{% block content %}{% endblock %}</div>
@@ -121,7 +121,7 @@
   </div>
 </dialog>
 {% if price_note %}{% include "partials/price_note.html" %}{% endif %}
-<div id="busy-toast" class="busy-toast" role="status" aria-live="polite" hidden{% if prices_running %} data-watch="/investments/prices/online/status" data-watch-label="Fetching month-end prices…"{% endif %}><span class="busy-square" aria-hidden="true"></span><span class="busy-text"></span></div>
+<div id="busy-toast" class="busy-toast" role="status" aria-live="polite" hidden{% if prices_running %} data-watch="/investments/prices/online/status" data-watch-label="Fetching month-end prices…"{% endif %}><span class="busy-text"></span><button type="button" class="flash-close" data-busy-close aria-label="{{ 'Close'|tr(locale) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
 <button id="page-jump" class="page-jump" type="button" hidden aria-label="Go to end of page" title="Go to end of page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6M6 4l6 6 6-6M5 20h14"/></svg></button>
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('arabic-numbers.js') }}"></script>
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('info-tips.js') }}"></script>

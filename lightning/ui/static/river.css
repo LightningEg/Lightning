@@ -436,10 +436,42 @@ html.phone .rv-page .rv-s .budget-change:not(#_) { flex-wrap:wrap; padding:12px 
 /* A flat card inside a sheet does not clip: its round corner cut the first letter of its title. */
 html.phone .phone-content .budget-payday.phone-card:not(#_):not(#_):not(#_) { overflow:visible; }
 
-/* Quiet messages (A10.6): what just happened is one round line over the page, and what it opens is a sheet like any other. */
-:is(.phone-flash, .quiet-note):not(#_), .main .flash:not(.error, .device-line):not(#_) { min-height:52px; box-sizing:border-box; border:0; border-radius:26px; background:var(--rv-card) !important; color:var(--rv-ink) !important; box-shadow:0 0 0 1px var(--rv-line), 0 14px 34px -14px #04122a80; font:600 15px/1.35 var(--body); }
-.quiet-note .quiet-open svg, .quiet-note .flash-close:not(#_), .phone-flash .flash-close:not(#_) { color:var(--rv-ink2); }
-.quiet-note .quiet-mark { background:var(--rv-tab); color:var(--rv-tab-on); }
+/* Messages (A10.6; owner, 2026-12-26): working, done, undo and problem are one deep pill with an X, above the phone's Add
+   button and tabs, never over them. What it opens is a sheet like any other. --say is its ground, --say-on its words,
+   --say-up what it draws and its one action. */
+:root { --say:var(--rv-nile); --say-on:var(--rv-on); --say-up:var(--rv-name); }
+:root[data-theme="nile"] { --say:#1B4A74; --say-on:#fff; }
+:root[data-theme="christmas-night"] { --say:#1C3F68; --say-on:#fff; }
+:root[data-theme="dendera-night"] { --say:#2C3A64; --say-on:#F2E9D6; --say-up:#E9CB86; }
+:root:is([data-theme="papyrus"], [data-theme="cotton"], [data-theme="royal-obsidian-gold"]) { --say-up:var(--say-on); }
+:is(.phone-flash, .quiet-note, .busy-toast, .phone-toast, .flash.is-page):not(#_), .main .flash:not(.error, .device-line):not(#_) { display:flex; align-items:center; justify-content:flex-start; gap:10px; min-height:52px; box-sizing:border-box; padding-block:4px; padding-inline:14px 4px; border:0; border-radius:26px;
+  background:var(--say) !important; color:var(--say-on) !important; box-shadow:0 14px 34px -12px #04122a99; font:600 15px/1.35 var(--body); animation:say-in .28s cubic-bezier(.2,.9,.3,1) both; }
+:is(.phone-flash, .quiet-note, .busy-toast, .phone-toast, .main .flash)[hidden]:not(#_):not(.x_) { display:none; }
+:is(.phone-flash, .quiet-note, .busy-toast, .phone-toast, .flash.is-page) > span:not(.say-mark, .quiet-mark) { min-width:0; overflow-wrap:anywhere; }
+.phone :is(.phone-flash, .quiet-note, .busy-toast, .phone-toast, .flash.is-page):not(#_):not(.x_) { position:fixed; z-index:calc(var(--z-popover) - 20); top:auto; bottom:calc(var(--c-tabbar, 64px) + 54px + env(safe-area-inset-bottom)); inset-inline:16px; width:max-content; max-width:calc(100vw - 32px); margin:0 auto; }
+html.phone:is(.keyboard-open, .sheet-open) :is(.phone-flash, .quiet-note, .busy-toast, .phone-toast, .flash.is-page):not(#_):not(.x_) { bottom:calc(16px + env(safe-area-inset-bottom)); }
+html:not(.phone) :is(.busy-toast, .flash.is-page):not(#_):not(.x_) { position:fixed; z-index:calc(var(--z-popover) - 20); inset:auto; inset-block-end:24px; inset-inline-end:24px; width:max-content; max-width:min(480px, calc(100vw - 48px)); margin:0; }
+:is(.phone-flash, .quiet-note, .busy-toast, .phone-toast, .main .flash):not(.error:not(.is-page), .device-line) .flash-close:not(#_) { flex:none; display:grid; place-items:center; width:44px; height:44px; min-height:44px; margin:0; margin-inline-start:auto; padding:0; border:0; border-radius:50%; background:none; color:inherit; }
+.flash-close svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; }
+.quiet-note .quiet-open svg:not(#_), .main .flash:not(.error, .device-line) .flash-more { color:inherit; } .flash:not(.error, .device-line) .flash-more::after { border-color:currentColor; }
+:is(.phone-flash, .main .flash:not(.error, .device-line)) .history-btn.is-words:not(#_):not(.x_), .phone-toast > button:not(.flash-close) { flex:none; width:auto; height:auto; min-width:0; min-height:44px; padding:0 18px; border:0; border-radius:22px; background:var(--say-up); box-shadow:none; color:var(--say); font:700 15px/1.2 var(--body); text-decoration:none; cursor:pointer; }
+.quiet-note .quiet-mark:not(#_) { width:32px; height:32px; background:none; color:var(--say-up); } .quiet-note .quiet-mark svg { width:26px; height:26px; stroke-width:2.6; }
+.quiet-note.needs-look .quiet-mark:not(#_), .say-mark.is-wrong { flex:none; display:grid; place-items:center; width:32px; height:32px; border-radius:50%; background:#FFC2D4; color:#7E1742; font:800 18px/1 var(--body); }
+/* A page that says the problem beside its own fields says it once. */
+.main:has(.refresh-part .flash.error) > .flash.is-page:not(#_):not(.x_):not(.y_), .phone-content:has(> .flash.error:not(.is-page)) > .flash.is-page:not(#_):not(.x_):not(.y_) { display:none; }
+/* The felucca on its water; when the work is done it sails off and the same water bends into the tick. */
+.say-mark { flex:none; } .say-mark svg { display:block; width:44px; height:36px; overflow:hidden; fill:var(--say-up); } .say-mark .is-sail { fill:var(--say-on); }
+.say-water { fill:none; stroke:var(--say-up); stroke-width:3.4; stroke-linecap:round; stroke-linejoin:round; animation:say-water 1.5s ease-in-out infinite alternate; }
+.say-boat { animation:say-sail 4.2s ease-in-out infinite alternate; } .say-boat > g { transform-box:fill-box; transform-origin:50% 100%; animation:say-bob 1.5s ease-in-out infinite alternate; }
+.say-mark.is-done .say-water { d:path("M10 18C12.5 20.5 15 23 18 26C23 20 28 14.5 34 9"); animation:say-tick .6s .12s cubic-bezier(.5,0,.2,1) backwards; }
+.say-mark.is-done .say-boat { opacity:0; animation:say-away .5s ease-in both; } [dir="rtl"] .say-mark:not(.is-done, .is-wrong) svg { transform:scaleX(-1); }
+@keyframes say-in { from { opacity:0; transform:translateY(12px); } }
+@keyframes say-water { from { d:path("M2 21C8 25 16 25 22 21C28 17 36 17 42 21"); } to { d:path("M2 21C8 17 16 17 22 21C28 25 36 25 42 21"); } }
+@keyframes say-sail { from { transform:translateX(-7px); } to { transform:translateX(7px); } }
+@keyframes say-bob { from { transform:translateY(-1px) rotate(-5deg); } to { transform:translateY(1px) rotate(5deg); } }
+@keyframes say-tick { from { d:path("M2 21C8 25 16 25 22 21C28 17 36 17 42 21"); } }
+@keyframes say-away { from { opacity:1; transform:none; } to { opacity:0; transform:translateX(30px); } }
+@media (prefers-reduced-motion:reduce) { :is(.phone-flash, .quiet-note, .busy-toast, .phone-toast, .main .flash):not(#_), .say-mark :is(svg, path, g):not(#_) { animation:none; } }
 .quiet-sheet:not(#_) { border:0; border-radius:36px; color:var(--rv-ink); background:linear-gradient(var(--rv-rec-c), var(--rv-card) 130px) var(--rv-card); box-shadow:inset 0 2.5px 0 var(--rv-kept), 0 30px 90px -30px #04122a99; }
 html.phone .quiet-sheet:not(#_):not(#_):not(#_) { margin:0; padding:18px 24px calc(20px + env(safe-area-inset-bottom)); border-radius:36px 36px 0 0; }
 .quiet-sheet::backdrop { background:#04122a80; }

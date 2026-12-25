@@ -100,3 +100,36 @@ def test_the_phone_message_leaves_too_and_its_x_is_a_full_size_target(phone_page
     expect(page.locator(".phone-flash")).to_be_visible()
     page.locator(".phone-flash .flash-close").tap()
     expect(page.locator(".phone-flash")).to_be_hidden(timeout=1000)
+
+
+def test_the_working_message_never_covers_the_tabs_and_has_an_x(phone_page):
+    """Owner, 2026-12-26: "Working…" lay over the Money tab; every message has an X."""
+    from playwright.sync_api import expect
+    page, host = phone_page
+    page.route("**/slow-answer", lambda route: None)  # never answered: the work goes on
+    page.goto(host.origin + "/home")
+    page.evaluate("() => { fetch('/slow-answer').catch(() => {}); }")
+    note = page.locator("#busy-toast")
+    expect(note).to_be_hidden()
+    expect(note).to_be_visible(timeout=3000)
+    page.wait_for_timeout(400)  # its short way up
+    assert page.evaluate("""() => { const foot = document.querySelector('#busy-toast').getBoundingClientRect().bottom;
+      return [...document.querySelectorAll('.phone-tab, .phone-add-disc')].every(e => foot <= e.getBoundingClientRect().top); }""")
+    assert note.locator(".say-mark.is-working").count() == 1
+    close = note.locator(".flash-close").bounding_box()
+    assert close["width"] >= 44 and close["height"] >= 44
+    note.locator(".flash-close").tap()
+    expect(note).to_be_hidden(timeout=1000)
+
+
+def test_a_problem_stays_until_its_x(phone_page):
+    from playwright.sync_api import expect
+    page, host = phone_page
+    page.goto(host.origin + "/accounts/new")
+    page.evaluate("() => HTMLFormElement.prototype.submit.call([...document.querySelectorAll('main form[method=post]')].pop())")
+    problem = page.locator(".flash.error.is-page")
+    page.wait_for_timeout(6000)  # longer than a success stays
+    expect(problem).to_be_visible()
+    assert problem.locator(".say-mark.is-wrong").count() == 1
+    problem.locator(".flash-close").tap()
+    expect(problem).to_have_count(0)

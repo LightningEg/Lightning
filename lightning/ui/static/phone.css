@@ -244,7 +244,6 @@ html.phone .main :is(input, select, textarea):not([type=hidden], [type=checkbox]
 .phone-search-results .phone-section { margin-top: 16px; }
 .phone-sms-paste-form { margin-bottom: 8px; }
 /* A message and its Undo is a toast above the tab bar (3AN3): the generic flash is already fixed and themed; it moves to the foot, where the thumb is. */
-.phone-flash:not(#_) { top: auto; bottom: calc(var(--c-tabbar, 64px) + 48px + env(safe-area-inset-bottom)); max-width: calc(100vw - 32px); padding: 2px 6px 2px 16px; font-size: 15px; line-height: 1.35; }
 
 /* The same message for what happened by itself, clear of the raised Add button, and its details as a sheet from the bottom. */
 .phone .quiet-note { inset-inline: 16px; bottom: calc(var(--c-tabbar, 64px) + 48px + env(safe-area-inset-bottom)); width: auto; font-size: 15px; }
@@ -1089,10 +1088,6 @@ html[dir="rtl"] .phone-reg-step svg { transform: scaleX(-1); }
 .phone-swipe-delete { background: var(--rose); }  /* strong rose: a delete needs you */
 .phone-txn.is-swipe-open { box-shadow: inset 4px 0 0 var(--action); }
 .phone-txn.is-gone { opacity: 0; height: 0; padding-top: 0; padding-bottom: 0; overflow: hidden; }
-/* Clear of the Add button's disc, which stands above the bar (owner, 2026-12-25). */
-.phone-toast { position: fixed; inset-inline: 16px; bottom: calc(116px + env(safe-area-inset-bottom)); z-index: calc(var(--z-popover) - 40); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-radius: 12px; background: var(--ink); color: var(--surface); font-size: 15px; box-shadow: 0 6px 24px rgba(0,0,0,.25); }
-.phone-toast[hidden] { display: none; }
-.phone-toast button { min-height: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--surface); font: inherit; font-weight: 700; text-decoration: underline; }
 
 /* Phone roadmap M7: Hub bills */
 .phone-hub-bill.is-late small { color: var(--rose); font-weight: 600; }
@@ -2333,3 +2328,6 @@ html.phone .phone-content > section.card.phone-card:not(#_) > .phone-card-title:
 html.phone .phone-content > .phone-page-actions:not(#_) { margin-bottom: 16px; }
 /* An empty box shows its example in the page's direction; what is pasted keeps its own (dir="auto", r67 F13). */
 html[dir="rtl"] textarea[dir="auto"]:placeholder-shown, html[dir="rtl"] textarea[dir="auto"]::placeholder { direction: rtl; unicode-bidi: normal; }
+/* The state of a borrowed copy closes for this page (every message has an X; owner, 2026-12-26). */
+.phone .flash.device-line:has(> .flash-close) { position: relative; padding-inline-end: 56px; }
+.phone .flash.device-line > .flash-close { position: absolute; inset-block-start: 2px; inset-inline-end: 4px; width: 48px; height: 48px; color: inherit; }

@@ -59,6 +59,7 @@
     if (button) { button.setAttribute('aria-busy', 'true'); setTimeout(() => { button.disabled = true; }); }
   }));
   const toast = document.querySelector('[data-toast]');
+  toast?.querySelector('[data-toast-close]')?.addEventListener('click', () => toast.remove());
   if (toast) setTimeout(() => { if (!toast.matches(':focus-within, :hover')) toast.remove(); }, 12000);
 
   // The search goes on while a find screen is open. What is being typed is never replaced.

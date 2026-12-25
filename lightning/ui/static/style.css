@@ -2442,15 +2442,10 @@ html:not(.phone) .main .multiples .multiple { padding:0; border:0; background:tr
   .main .range-note em, .main .range-note small { white-space:nowrap; }
 }
 
-/* Working, not stuck (guideline A10.6): a small Muted square that turns, shown after a moment so quick
-   actions never flicker; in a pressed button, or in a note at the bottom right for slow pages and
-   background work. Still for anyone who asks for less motion. */
-.busy-square { display:inline-block; width:11px; height:11px; margin-left:8px; border-radius:3px; background:var(--muted); vertical-align:middle; opacity:0; animation:busy-appear 1ms 300ms forwards, busy-turn .9s 300ms linear infinite; }
-@keyframes busy-appear { to { opacity:1; } }
-@keyframes busy-turn { 0% { transform:rotate(0) scale(1); } 45% { transform:rotate(180deg) scale(.72); } 100% { transform:rotate(360deg) scale(1); } }
+/* Working, not stuck (guideline A10.6): a note for slow pages and background work, shown after a moment so quick
+   actions never flicker. Its look, with the rest of the messages, is in river.css. */
 .busy-toast { position:fixed; bottom:20px; right:20px; z-index:calc(var(--z-popover) - 20); display:flex; align-items:center; gap:10px; min-height:48px; max-width:min(420px, calc(100vw - 32px)); padding:10px 16px; border-radius:14px; background:var(--paper); border:1px solid var(--edge); box-shadow:var(--shadow-card); color:var(--ink); font-size:14px; font-weight:600; }
 .busy-toast[hidden] { display:none; }
-.busy-toast .busy-square { margin-left:0; flex:none; }
 /* Quiet messages (owner, 2026-12-23): one line that says done or not; why it is so opens from it. */
 .quiet-note { position:fixed; bottom:20px; inset-inline-end:20px; z-index:calc(var(--z-popover) - 20); display:flex; align-items:center; gap:10px; width:max-content; max-width:min(420px, calc(100vw - 32px)); min-height:48px; box-sizing:border-box; padding:0 6px 0 14px; padding-inline:14px 6px; border-radius:16px; background:var(--surface); border:1px solid var(--edge); box-shadow:var(--shadow-card); color:var(--ink); font-size:14px; font-weight:600; }
 .quiet-mark { flex:none; display:grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--ok-bg); color:var(--pos); font-weight:800; }
@@ -2481,7 +2476,6 @@ html:not(.phone) .main .multiples .multiple { padding:0; border:0; background:tr
 .flash-more { padding:0; border:0; background:none; color:inherit; font:inherit; text-align:start; cursor:pointer; }
 .flash-more::after { content:""; display:inline-block; width:6px; height:6px; margin-inline-start:9px; border:solid var(--muted); border-width:0 2px 2px 0; transform:translateY(-3px) rotate(45deg); }
 .flash-more[aria-expanded="true"]::after { transform:translateY(1px) rotate(225deg); }
-@media (prefers-reduced-motion: reduce) { .busy-square { animation:busy-appear 1ms 300ms forwards; } }
 
 /* ===================================================================================
    Guideline 3.6 (docs/BRAND_GUIDELINE.html, Part A). Last in the file so it wins.
