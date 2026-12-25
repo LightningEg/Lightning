@@ -7,6 +7,7 @@ ERRORS_AR = {
     "Choose how much to count in Free cash.": "اختار قد إيه منها يتحسب في الكاش المتاح.",
     "Choose an open investment holding.": "اختار استثمار لسه معاك.",
     "That did not save": "ما اتحفظش",
+    "An exchange rate is missing": "فيه سعر صرف ناقص",
     "This form came from outside Lightning, so it was not sent.": "الفورم ده جه من بره لايتنينج، فمتبعتش.",
     "That request was not complete.": "الطلب ده مكانش كامل.",
     "That page cannot do this.": "الصفحة دي مبتعملش ده.",
