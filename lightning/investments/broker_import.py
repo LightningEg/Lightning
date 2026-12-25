@@ -120,7 +120,11 @@ def read_ibkr(data: bytes) -> Statement:
     taxes: dict[tuple[str, str, str], Decimal] = {}
     seen = False
     lots = set()
-    for line in csv.reader(io.StringIO(text)):
+    try:
+        lines = list(csv.reader(io.StringIO(text, newline="")))
+    except csv.Error:
+        raise ValidationError("The statement is not a UTF-8 CSV file. Download it again as CSV.", "file") from None
+    for line in lines:
         if len(line) < 3:
             continue
         section, kind, values = line[0].strip(), line[1].strip(), line[2:]

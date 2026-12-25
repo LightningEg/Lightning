@@ -12,9 +12,10 @@ from decimal import Decimal
 from io import BytesIO, StringIO
 from pathlib import PurePath
 import re
-from zipfile import BadZipFile, ZipFile
+from zipfile import ZipFile
 
 from lightning.bank_import_rows import _date, _decimal_amount
+from lightning.core.archives import UNREADABLE_ZIP
 from lightning.core.errors import ValidationError
 from lightning.core.limits import MAX_CSV_IMPORT_BYTES, MAX_STATEMENT_DOCUMENT_BYTES
 
@@ -83,7 +84,7 @@ def _excel_workbook(data: bytes):
             workbook.close()
     except ValidationError:
         raise
-    except (BadZipFile, ValueError, KeyError, OSError, TypeError, ArithmeticError, ParseError, DefusedXmlException) as exc:
+    except (*UNREADABLE_ZIP, ValueError, KeyError, OSError, TypeError, ArithmeticError, ParseError, DefusedXmlException) as exc:
         raise ValidationError("This Excel workbook could not be read. Export it as CSV.", "file") from exc
 
 
