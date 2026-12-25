@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 
 from lightning.market.model import SourceError
 from lightning.ui.web import create_app
-from lightning.workflows import live_prices, market_prices
+from lightning.workflows import fund_prices, live_prices, market_prices
 from lightning.workflows.live_prices import (apply_finished, due_month_ends, failures, fetch_if_due, fetch_now,
                                              final_day, probe, probe_summary, start_if_due)
 
@@ -63,6 +63,7 @@ class Sources:
 def online(monkeypatch, tmp_path):
     monkeypatch.delenv(live_prices.OFFLINE_ENV, raising=False)
     monkeypatch.setattr(live_prices, "_job", None)
+    monkeypatch.setattr(fund_prices, "fund_sources", dict)  # Mubasher's funds; the listed ones: test_fund_prices.py
     monkeypatch.setattr(market_prices, "BUNDLED", tmp_path / "absent" / "market.zip")
 
 
@@ -163,7 +164,7 @@ def test_the_note_says_done_or_not_and_keeps_the_rest_for_its_details():
 
 def test_the_update_prices_button(c, held, monkeypatch):
     called = []
-    monkeypatch.setattr(live_prices, "gather", lambda work: (called.append(work.on), ({}, ["TradingView"]))[1])
+    monkeypatch.setattr(live_prices, "gather", lambda work, wait: (called.append(work.on), ({}, ["TradingView"]))[1])
     client = TestClient(create_app(c))
     page = client.get("/investments/prices")
     assert "Update prices" in page.text and "Download shared prices" in page.text
@@ -216,7 +217,8 @@ def test_after_two_failed_tries_the_shared_prices_are_offered(c, held):
 def test_testing_the_price_sources_names_the_one_that_fails(c, monkeypatch):
     results = probe(Sources(board={"COMI": 80}, history={"COMI.CA": {"2026-10-01": 80}}, fail={"mubasher"}))
     assert [(name, works) for name, works, _ in results] == [
-        ("TradingView", True), ("Yahoo Finance", True), ("Mubasher", False), ("Banque Misr", True)]
+        ("TradingView", True), ("Yahoo Finance", True), ("Fund regulator (FRA)", False),
+        ("Fund managers (EIMA)", False), ("Mubasher", False), ("Banque Misr", True)]
     text = probe_summary(results)
     assert "TradingView: works, 1 Egyptian stock" in text and "Mubasher: not working (mubasher is down)" in text
     monkeypatch.setattr(live_prices, "probe", lambda: results)

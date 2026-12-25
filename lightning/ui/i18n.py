@@ -3085,7 +3085,7 @@ ARABIC_UI = {
     'Save and download shared prices': 'احفظ ونزّل الأسعار المشتركة',
     'Back to prices': 'ارجع للأسعار',
     'Price sources': 'مصادر الأسعار',
-    'Lightning asks TradingView, Yahoo Finance, Mubasher and Banque Misr for prices itself. If prices stop coming, test each source once to see which one is not answering.': "لايتنينج بيطلب الأسعار بنفسه من TradingView وYahoo Finance ومباشر وبنك مصر. لو الأسعار وقفت، اختبر كل مصدر مرة عشان تعرف مين مش بيرد.",
+    'Lightning asks TradingView, Yahoo Finance, the fund regulator (FRA), EIMA, Mubasher and Banque Misr for prices itself. If prices stop coming, test each source once to see which one is not answering.': "لايتنينج بيطلب الأسعار بنفسه من TradingView وYahoo Finance وهيئة الرقابة المالية وEIMA ومباشر وبنك مصر. لو الأسعار وقفت، اختبر كل مصدر مرة عشان تعرف مين مش بيرد.",
     'Test price sources': 'اختبر مصادر الأسعار',
     'Value updates': 'تحديثات القيمة',
     'Monthly investment returns and sale-day adjustments. Each account checkpoint links to one combined entry in your transactions.': "عوائد الاستثمار الشهرية وتسويات يوم البيع. كل نقطة مراجعة للحساب بترتبط بحركة واحدة مجمّعة في السجل الرئيسي.",
