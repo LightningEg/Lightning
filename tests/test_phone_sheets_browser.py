@@ -145,7 +145,8 @@ def test_second_submit_while_saving_posts_only_one_transaction(phone_page):
     page.on("request", count)
     try:
         form.evaluate("f => { f.requestSubmit(); f.requestSubmit(); }")
-        page.get_by_text("Double tap check", exact=True).first.wait_for()
+        page.wait_for_selector("dialog[open]", state="detached")  # the form says the name too, before anything is saved
+        page.get_by_text("Double tap check").first.wait_for()     # the saved row is on the page
         assert len(posts) == 1
     finally:
         page.remove_listener("request", count)
