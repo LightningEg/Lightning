@@ -165,3 +165,126 @@ def test_each_slot_keeps_its_own_stack_and_back_walks_the_slot_then_home(phone):
     page.go_back(); at("/money")                                         # Back walks the slot ...
     page.go_back(); at("/")                                              # ... then Home
     assert phone.same() and not phone.errors
+
+
+TABS = ("/", "/birdview/expenses", "/plan", "/money")
+
+
+def _at(page, path):
+    page.wait_for_function("(p) => location.pathname === p && document.readyState === 'complete'"
+                           " && !document.querySelector('main[aria-busy]') && !sessionStorage.getItem('lightning-tab')"
+                           " && !document.querySelector('#app-popup[open]')", arg=path, timeout=8000)
+
+
+def _tab(page, href, home="/"):
+    """One press of a tab: its own page is on screen, at the top, and Back leads to Home, never to an old subpage."""
+    page.click(f".phone-tabbar a[href='{href}']")
+    _at(page, href)
+    assert page.locator(".phone-tab.is-chosen").get_attribute("href") == href
+    assert page.locator("main.phone-content").inner_text().strip()
+    assert page.evaluate("window.scrollY") == 0
+    if href != "/":
+        page.go_back()
+        _at(page, home)
+        assert page.locator(".phone-tab.is-chosen").get_attribute("href") == "/"
+
+
+def _whole(page, href):
+    """A page that loads whole: a saved form's answer, a page with its own set-up, a reminder."""
+    page.evaluate("(href) => { location.href = href; }", href)
+    _at(page, href.split("?")[0])
+
+
+@pytest.mark.parametrize("arabic", [False, True], ids=["english", "arabic"])
+def test_a_tab_opens_its_page_in_one_press_however_deep_you_are(phone, arabic):
+    """Mohamed, 2026-12-25: Home pressed on a subpage went back one step. Every page that loaded whole, and every
+    save, added an entry the tab's count did not see."""
+    page = phone.page
+    if arabic:
+        page.evaluate("""async () => { const t = document.querySelector('meta[name="lightning-session"]').content;
+          await fetch('/settings/locale', {method: 'POST', body: new URLSearchParams({__session: t, locale: 'ar'})}); }""")
+        page.goto(phone.origin + "/")
+        assert page.evaluate("document.documentElement.dir") == "rtl"
+    for href in TABS:
+        for whole in (False, True):   # swapped in, or loaded whole
+            step = _whole if whole else _go
+            page.click(".phone-tabbar a[href='/money']")
+            _at(page, "/money")
+            step(page, "/investments")
+            step(page, "/investments/targets")
+            page.evaluate("window.scrollTo(0, 400)")
+            _tab(page, href)
+            page.click(".phone-tabbar a[href='/']")
+            _at(page, "/")
+    assert phone.errors == []
+
+
+def test_a_tab_opens_its_page_after_a_save_in_a_sheet(phone):
+    """A sheet's save reloads the page under it; its entry then said nothing of where Home was."""
+    page = phone.page
+    for href in ("/", "/plan", "/money"):
+        page.click(".phone-tabbar a[href='/money']")
+        _at(page, "/money")
+        _go(page, "/investments")
+        _go(page, "/investments/targets")
+        page.evaluate("() => { history.replaceState(null, '', location.href); location.reload(); }")   # as popup.js does
+        page.wait_for_load_state("load")
+        _at(page, "/investments/targets")
+        _tab(page, href)
+    # with a sheet open: closing it leaves the page, and a tab then opens in one press
+    page.click(".phone-tabbar a[href='/money']")
+    _at(page, "/money")
+    _go(page, "/activity?month=2026-09")
+    page.locator(".phone-txn[data-popup-open]").first.click()
+    page.wait_for_selector("#app-popup[open] #app-popup-content .phone-txn-sheet")
+    page.evaluate("document.querySelector('[data-popup-close]').click()")
+    _tab(page, "/")
+    assert phone.errors == []
+
+
+@pytest.mark.parametrize("start", ["/sms", "/home", "/money/bills"])
+def test_a_tab_works_when_the_app_opened_on_another_page(phone, start):
+    """A shared SMS or a reminder opens the app on its own page, with no Home under it."""
+    href = phone.origin + start
+    context = phone.page.context.browser.new_context(storage_state=phone.page.context.storage_state(),
+                                                     viewport={"width": 360, "height": 800}, is_mobile=True, has_touch=True)
+    page = context.new_page()
+    for tab in TABS:
+        page.goto("about:blank")
+        page.goto(href)
+        _go(page, "/investments")
+        _tab(page, tab, home="/home" if start == "/home" else "/")
+    context.close()
+    page = phone.page   # and over the page that was open: loadUrl adds the entry
+    _go(page, "/investments")
+    page.goto(href)
+    _tab(page, "/")
+
+
+def test_a_tab_never_goes_back_past_the_profile_gate(phone):
+    page = phone.page
+    page.route("**/profiles", lambda route: route.fulfill(content_type="text/html", body="<p>Unlock</p>"))
+    page.goto(phone.origin + "/profiles")
+    page.goto(phone.origin + "/plan")
+    _go(page, "/investments")
+    _tab(page, "/money")
+
+
+def test_a_tab_asks_before_it_drops_what_was_typed(phone):
+    page = phone.page
+    page.click(".phone-tabbar a[href='/money']")
+    _at(page, "/money")
+    _go(page, "/plan/purchases/new")
+    field = page.locator("#pp-name")
+    field.click()
+    _tab(page, "/")   # touched, nothing typed: no question
+    _go(page, "/plan/purchases/new")
+    field.fill("Fridge")
+    page.click(".phone-tabbar a[href='/']")
+    page.wait_for_selector("dialog.ask-dialog[open]")
+    page.click("dialog.ask-dialog [data-ask='no']")
+    assert page.evaluate("location.pathname") == "/plan/purchases/new" and field.input_value() == "Fridge"
+    page.click(".phone-tabbar a[href='/']")
+    page.click("dialog.ask-dialog [data-ask='yes']")
+    _at(page, "/")
+    assert phone.errors == []
