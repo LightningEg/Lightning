@@ -39,7 +39,7 @@
   // In the Play build its Buy row is shown instead, and the code field stays closed (Play's payments policy, r64).
   function showUnlock(id) {
     const meta = themes.find(theme => theme.id === id);
-    const offer = meta && document.querySelector('[data-play-offer="' + meta.id + '"]');  // a registry id: letters and dashes
+    const offer = meta && document.querySelector('[data-play-offer="' + (meta.item || meta.id) + '"]');  // a night version is sold as its day theme
     if (offer && offer.scrollIntoView) { offer.scrollIntoView({ block: 'center', behavior: still() ? 'auto' : 'smooth' }); return; }
     const details = document.querySelector('details.theme-unlock');
     if (!meta || !details) return;
