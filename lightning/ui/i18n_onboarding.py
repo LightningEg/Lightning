@@ -81,8 +81,8 @@ ONBOARDING = {
     'It can’t touch your money.': 'ميقدرش يلمس فلوسك.',
     'It never asks for a bank password, card number or PIN.': 'عمره ما يطلب كلمة سر البنك ولا رقم الكارت ولا الرقم السري.',
     'What goes out:': 'اللي بيطلع بره:',
-    'updating prices sends the names of what you hold, never amounts. Buying a theme keeps an order number. Devices you pair talk end-to-end encrypted.':
-        "تحديث الأسعار بيبعت أسامي اللي عندك، مش المبالغ. لو اشتريت شكل، بيتحفظ رقم الطلب بس. والأجهزة اللي بتربطها بتكلّم بعض بتشفير كامل من الطرف للطرف.",
+    'updating prices asks for every market’s prices, so the sites never learn what you hold. Buying a theme keeps an order number. Devices you pair talk end-to-end encrypted.':
+        "تحديث الأسعار بيطلب أسعار كل الأسواق، فالمواقع مبتعرفش إنت عندك إيه. لو اشتريت شكل، بيتحفظ رقم الطلب بس. والأجهزة اللي بتربطها بتكلّم بعض بتشفير كامل من الطرف للطرف.",
     'Check it yourself:': 'اتأكد بنفسك:',
     'Email': 'الإيميل',
     'Phone number': 'رقم الموبايل',

@@ -95,7 +95,7 @@ def apply_live_prices(container, job_key: str):
     for identity, closes in payload["found"].items():
         if type(identity) is not str or type(closes) is not dict or len(closes) > 120:
             raise JournalError("Fetched price set exceeds its limit")
-        key = identity if identity.startswith(("fx:", "fund:")) else int(identity)
+        key = identity if identity.startswith(("fx:", "fund:")) or identity == "history" else int(identity)
         found[key] = {}
         for day, raw in closes.items():
             value = Decimal(raw)

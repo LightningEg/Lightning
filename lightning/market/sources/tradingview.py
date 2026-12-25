@@ -3,7 +3,8 @@ stocks and ETFs, with their latest close, in one request per board and kind. The
 open-source trackers use daily; Gulf and European boards are unverified until the first live run."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 
 from lightning.market.bundle import Instrument, MarketFileError
@@ -12,7 +13,10 @@ from ..model import Quote, SourceError, SourceResult
 
 SCAN = "https://scanner.tradingview.com/{screener}/scan"
 COLUMNS = ["name", "description", "close", "currency", "type", "subtype", "exchange"]
+# The app's own update asks for whole boards, with what fills a month-end and a day still trading: the bar before.
+APP_COLUMNS = ["name", "close", "currency", "type", "subtype", "exchange", "time", "close[1]", "time|1M", "close[1]|1M"]
 ALL = 2000  # a whole board, every listing
+WHOLE = 10000  # more than any board lists (5,533 US shares on 2026-12-25)
 
 
 @dataclass(frozen=True)
@@ -71,18 +75,37 @@ def _decimal(value) -> Decimal | None:
     return number if number.is_finite() and number > 0 else None
 
 
-def parse(data: dict, board: Board, day: str, source: str) -> SourceResult:
-    """One screener answer as instruments and closes dated `day` (the trading day the run is for)."""
+def _bar_day(value) -> date | None:
+    """The day a bar opened. Every market here opens after midnight UTC on its own day."""
+    try:
+        return datetime.fromtimestamp(int(value), timezone.utc).date()
+    except (TypeError, ValueError, OverflowError, OSError):
+        return None
+
+
+def last_trading_day(before: date, days) -> date:
+    """The last trading day of the month before `before`'s, by weekday (holidays are not known here)."""
+    day = before.replace(day=1) - timedelta(days=1)
+    while day.weekday() not in days:
+        day -= timedelta(days=1)
+    return day
+
+
+def parse(data: dict, board: Board, day: str, source: str, columns=COLUMNS, trading_days=range(7)) -> SourceResult:
+    """One screener answer as instruments and closes dated `day` (the trading day the run is for). With
+    APP_COLUMNS a price still moving after `day` gives way to the close before it, and the month-end's closes come too."""
     if not isinstance(data, dict) or not isinstance(data.get("data"), list):
         raise SourceError("TradingView's screener answered without its data list")
     result = SourceResult(source)
     for row in data["data"]:
         try:
-            symbol, values = row["s"], dict(zip(COLUMNS, row["d"]))
+            symbol, values = row["s"], dict(zip(columns, row["d"]))
         except (KeyError, TypeError):
             continue
         exchange, _, ticker = str(symbol).partition(":")
-        close = _decimal(values.get("close"))
+        bar, month = _bar_day(values.get("time")), _bar_day(values.get("time|1M"))
+        close = _decimal(values.get("close[1]" if bar and bar.isoformat() > day else "close"))
+        month_end = _decimal(values.get("close[1]|1M")) if month else None
         if not ticker or close is None or exchange not in board.venues or values.get("type") not in ("stock", "fund", "dr"):
             continue
         is_fund = values.get("type") == "fund"
@@ -91,6 +114,7 @@ def parse(data: dict, board: Board, day: str, source: str) -> SourceResult:
         if currency in MINOR:
             currency, per_unit = MINOR[currency]
             close = (close / per_unit).normalize()
+            month_end = (month_end / per_unit).normalize() if month_end else None
         instrument = Instrument(
             key=f"{board.country}:{ticker.upper()}", name=" ".join(str(values.get("description") or ticker).split()),
             ticker=ticker.upper(), mic=mic, country=board.country, currency=currency,
@@ -102,17 +126,32 @@ def parse(data: dict, board: Board, day: str, source: str) -> SourceResult:
             continue  # a ticker the published key form cannot hold is left out, never mangled
         result.instruments.append(instrument)
         result.quotes.append(Quote(instrument.key, day, close, source))
+        if month_end:
+            result.month_ends.append(Quote(f"{instrument.key}@{mic}", last_trading_day(month, trading_days).isoformat(),
+                                           month_end, source))
     return result
 
 
-def fetch(session, pack: str, day: str, countries=None) -> SourceResult:
-    """Every board of a pack, merged; a board that fails fails the pack's source (its last prices stay). The app
-    asks only the boards of the countries it holds (`countries`), each still whole, so a request never names a
-    holding."""
+def fetch_whole(session, board: Board, day: str, trading_days) -> SourceResult:
+    """One board with every share and ETF on it, for the app's own update: the request is the same whoever asks."""
+    kinds = ("all",) if board.stocks == ALL else ("stocks", "etfs")
+    board = replace(board, stocks=WHOLE, etfs=WHOLE)
+    result = SourceResult(f"tradingview-{board.screener}")
+    for kind in kinds:
+        payload = {**query(board, kind), "columns": APP_COLUMNS}
+        part = parse(session.post_json(SCAN.format(screener=board.screener), payload), board, day, result.source,
+                     APP_COLUMNS, trading_days)
+        result.instruments += part.instruments
+        result.quotes += part.quotes
+        result.month_ends += part.month_ends
+    return result
+
+
+def fetch(session, pack: str, day: str) -> SourceResult:
+    """Every board of a pack, merged, for the collector; a board that fails fails the pack's source (its last
+    prices stay)."""
     result = SourceResult(f"tradingview-{pack}")
     for board in BOARDS[pack]:
-        if countries is not None and board.country not in countries:
-            continue
         url = SCAN.format(screener=board.screener)
         kinds = ["all"] if board.stocks == ALL else ["stocks"] + (["etfs"] if board.etfs else [])
         for kind in kinds:
