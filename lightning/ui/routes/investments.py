@@ -974,10 +974,11 @@ async def online_update(request: Request):
         with settled_save(request, c):
             report = live_prices.save(c, work, {}, [])
         return redirect("/investments/prices", report.summary())
-    found, failed = await run_in_threadpool(live_prices.gather, work)
+    found, failed = await run_in_threadpool(live_prices.gather, work, wait=False)
     with settled_save(request, c):
         report = live_prices.save(c, work, found, failed)
-    return redirect("/investments/prices", report.summary())
+    behind = live_prices.start_later(c, work)  # funds waiting for a weekly file: the corner note says when they are in
+    return redirect("/investments/prices", "" if behind and not work.wants else report.summary())
 
 
 @router.post("/prices/market/fill")

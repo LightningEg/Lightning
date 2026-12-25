@@ -36,14 +36,14 @@ def _plan_record(work) -> dict:
         rates=[dict(currency=item.currency, days=item.days) for item in work.rates],
         unknown=work.unknown, other_currency=work.other_currency,
         unlinked=[want_record(item) for item in work.unlinked],
-        linked={str(key): value for key, value in work.linked.items()},
+        linked={str(key): value for key, value in work.linked.items()}, disagree=work.disagree,
     )
 
 
 def _plan_from_record(value):
     from lightning.workflows.live_prices import Plan, RateWant, Want
     expected = {"on", "wants", "rates", "unknown", "other_currency", "unlinked", "linked"}
-    if type(value) is not dict or set(value) != expected:
+    if type(value) is not dict or set(value) - {"disagree"} != expected:  # "disagree": since 2026-12-25
         raise JournalError("Stored live-price plan is malformed")
 
     def wants(name):
@@ -69,7 +69,8 @@ def _plan_from_record(value):
         raise JournalError("Stored exchange-rate request exceeds its limit")
     rates = [RateWant(item["currency"], item["days"]) for item in value["rates"]]
     return Plan(value["on"], wants("wants"), rates, value["unknown"], value["other_currency"],
-                wants("unlinked"), {int(key): item for key, item in value["linked"].items()})
+                wants("unlinked"), {int(key): item for key, item in value["linked"].items()},
+                disagree=list(value.get("disagree", [])))
 
 
 def apply_live_prices(container, job_key: str):
@@ -94,7 +95,7 @@ def apply_live_prices(container, job_key: str):
     for identity, closes in payload["found"].items():
         if type(identity) is not str or type(closes) is not dict or len(closes) > 120:
             raise JournalError("Fetched price set exceeds its limit")
-        key = identity if identity.startswith("fx:") else int(identity)
+        key = identity if identity.startswith(("fx:", "fund:")) or identity == "history" else int(identity)
         found[key] = {}
         for day, raw in closes.items():
             value = Decimal(raw)

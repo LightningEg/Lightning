@@ -1,4 +1,5 @@
-"""Yahoo's chart feed, for history only: a whole series of daily closes per instrument in one request.
+"""Yahoo's chart feed, for history only. The app asks in lists of twenty (fetch_many), always whole ones, so a request
+never names a holding; the collector asks one instrument at a time.
 
 Yahoo's closes are adjusted for later splits (and EGX bonus shares), but a past holding must be valued
 at the price it actually traded at, so each close is multiplied back by the splits that came after it."""
@@ -9,9 +10,11 @@ from decimal import Decimal, InvalidOperation
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
-from ..model import Quote, SourceError
+from ..model import NotFound, Quote, SourceError
 
 CHART = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
+SPARK = "https://query1.finance.yahoo.com/v7/finance/spark"
+BATCH = 20  # symbols a request: Yahoo refuses 21
 # Yahoo's exchange suffixes for the Gulf and European boards the app fetches itself (owner 2026-11-04). The UAE and
 # Bahrain are keyed AE: and BH:, and one country cannot tell Dubai from Abu Dhabi, so their suffix comes from the venue
 # (VENUE_SUFFIX). A venue is listed only once Yahoo's answer names it (IT-6F2, 2026-11-10: EMAAR.AE is DFM in AED;
@@ -90,3 +93,26 @@ def fetch_history(session, key: str, since: str = "max", mic: str = "") -> list[
                             {"range": since, "interval": "1d", "events": "split"})
     zone = ZONES.get(key.partition(":")[0], "Africa/Cairo")
     return parse(data, key, zone)
+
+
+def fetch_many(session, keys: dict[str, str], since: str, interval: str) -> dict[str, list[Quote]]:
+    """The series of up to BATCH instruments in one request: {our key: Yahoo's symbol} in, {our key: closes} out.
+    Yahoo leaves out what it does not know, and answers 404 when it knows none. These closes are adjusted for later
+    splits, and the splits are not named: who saves them undoes the ones it knows."""
+    try:
+        data = session.get_json(SPARK, {"symbols": ",".join(keys.values()), "range": since, "interval": interval})
+    except NotFound:
+        return {}
+    try:
+        answers = {row["symbol"]: row["response"][0] for row in data["spark"]["result"]}
+    except (KeyError, IndexError, TypeError):
+        raise SourceError("Yahoo's answer has no list of price series") from None
+    found = {}
+    for key, symbol in keys.items():
+        if symbol in answers:
+            try:
+                found[key] = parse({"chart": {"result": [answers[symbol]]}}, key,
+                                   ZONES.get(key.partition(":")[0], "Africa/Cairo"))
+            except SourceError:
+                continue    # listed without a series: like one it does not know
+    return found

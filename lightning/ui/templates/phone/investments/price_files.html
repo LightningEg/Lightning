@@ -13,7 +13,7 @@
 <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
 <form method="post" class="phone-form phone-section" action="/investments/prices/markets/test">
   <header class="phone-section-head"><h2>{{ "Price sources"|tr(locale) }}</h2></header>
-  <p class="phone-note">{{ "Lightning asks TradingView, Yahoo Finance, Mubasher and Banque Misr for prices itself. If prices stop coming, test each source once to see which one is not answering."|tr(locale) }}</p>
+  <p class="phone-note">{{ "Lightning asks TradingView, Yahoo Finance, the fund regulator (FRA), EIMA, Mubasher and Banque Misr for prices itself. If prices stop coming, test each source once to see which one is not answering."|tr(locale) }}</p>
   <button class="btn phone-save" data-busy="Testing sources…">{{ "Test price sources"|tr(locale) }}</button>
 <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
 {% endblock %}

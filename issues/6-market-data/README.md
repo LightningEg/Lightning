@@ -1,6 +1,6 @@
 ---
 title: Market data
-done: 6E, 6C
+done: 6E, 6C, 6G
 ---
 
 **Goal.** Prices arrive by themselves, from sources Lightning may redistribute.

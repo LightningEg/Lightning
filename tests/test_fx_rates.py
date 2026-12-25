@@ -158,13 +158,13 @@ def test_live_fetch_saves_yahoo_rates_as_online_for_each_foreign_currency(c, set
                                  opening_balance_date="2026-09-01")
     c.account_flows.open_account("Euros", "BANK", "2026-09-01", "10", currency="EUR",
                                  opening_balance_date="2026-09-01")
-    sources = Sources(history={"EGP%3DX": {"2026-09-28": 48.2, "2026-09-29": 48.4},
-                               "EUREGP%3DX": {"2026-09-28": 53.0, "2026-09-29": 53.5}})
+    sources = Sources(history={"EGP=X": {"2026-09-28": 48.2, "2026-09-29": 48.4},
+                               "EUR=X": {"2026-09-28": 0.9, "2026-09-29": 0.88}})
     report = live_prices.fetch_now(c, date(2026, 9, 30), sources, datetime(2026, 9, 30, 9, tzinfo=timezone.utc))
     assert report.rates >= 2
     usd, eur = rate(c, "USD", "EGP", "2026-09-30"), rate(c, "EUR", "EGP", "2026-09-30")
     assert (usd.rate, usd.source, usd.date) == (D("48.4"), "ONLINE", "2026-09-29")
-    assert (eur.rate, eur.source) == (D("53.5"), "ONLINE")
+    assert (eur.rate, eur.source) == (D("55"), "ONLINE")
     assert rate(c, "EUR", "USD", "2026-09-30").kind == "cross"
 
 
