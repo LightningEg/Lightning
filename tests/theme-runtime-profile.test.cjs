@@ -54,6 +54,32 @@ test('trying a night version points at the Buy row of its day theme, and leaves 
   }
 });
 
+test('on the phone the pop-up says a theme is being tried, and its Buy is the theme\'s own Buy', async () => {
+  for (const id of ['christmas', 'christmas-night']) {
+    const said = [];
+    let bought = 0;
+    const app = boot({ status: 402, parts: { '[data-play-offer]': {}, '[data-play-offer="christmas"]': { scrollIntoView() {} },
+      '[data-play-offer="christmas"] form': { requestSubmit() { bought += 1; } } } });
+    app.window.lightningToast = (text, action, act) => said.push([text, action, act]);
+    app.window.LightningTheme.set(id);
+    await settle(); await settle();
+    assert.deepEqual(said.map(x => x.slice(0, 2)), [['Trying Christmas for this session.', 'Buy']]);
+    said[0][2]();
+    assert.equal(bought, 1);
+    assert.equal(app.statusEl.textContent, '');
+  }
+});
+
+test('while Google Play has not answered, trying a theme offers no Buy and leaves the code field closed', async () => {
+  const said = [], codes = { open: false, querySelector: () => null };
+  const app = boot({ status: 402, parts: { '[data-play-box]': {}, 'details.theme-unlock': codes } });
+  app.window.lightningToast = (text, action) => said.push([text, action]);
+  app.window.LightningTheme.set('christmas');
+  await settle(); await settle();
+  assert.deepEqual(said, [['Trying Christmas for this session.', '']]);
+  assert.equal(codes.open, false);
+});
+
 test('a kept theme is written to the browser store only after the profile saved it', async () => {
   const app = boot();
   app.window.LightningTheme.set('royal-obsidian-gold');

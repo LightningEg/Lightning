@@ -26,7 +26,7 @@
     return fetch(url, { method: "POST", body: data, credentials: "same-origin", headers: { "X-Requested-With": "fetch" } });
   };
 
-  /* Toast with one action (Undo), shown for 6 seconds. */
+  /* Toast with one action (Undo, or Buy for a theme being tried), shown for 6 seconds. */
   let toastTimer = 0;
   const toast = (text, action, onAction) => {
     let box = document.getElementById("phone-toast");
@@ -53,6 +53,8 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { box.hidden = true; }, 6000);
   };
+
+  window.lightningToast = toast;  // the theme picker speaks through it too (theme-runtime.js)
 
   /* M6 and 3AD3: swipe a transaction row. */
   const SWIPE = 72;

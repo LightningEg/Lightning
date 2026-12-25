@@ -245,6 +245,7 @@ ARABIC_UI = {
     '(try it)': '(جرّبها)',
     'Trying it for this session. Unlock it below to keep it.': 'بتجرّبها للجلسة دي. افتحها من تحت عشان تفضل معاك.',
     'Trying it for this session. Buy it below to keep it.': 'بتجرّبها للجلسة دي. اشتريها من تحت عشان تفضل معاك.',
+    'Trying {name} for this session.': 'بتجرّب {name} للجلسة دي.',
     'Buy it on lightningeg.com.': 'اشتريها من lightningeg.com.',
     'See prices': 'شوف الأسعار',
     'On your account page, press Get app code.': 'من صفحة حسابك، دوس على «خد كود التطبيق».',

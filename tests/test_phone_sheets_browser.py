@@ -304,3 +304,17 @@ def test_a_what_if_error_can_be_read(phone_page):
         return .2126 * parts[0] + .7152 * parts[1] + .0722 * parts[2]
     low, high = sorted((light(words), light(ground)))
     assert (high + .05) / (low + .05) >= 4.5, (words, ground)
+
+
+def test_what_trying_a_theme_says_is_a_pop_up_on_the_screen(phone_page):
+    """Owner, 2026-12-25: beside the picker the words ran off the phone; now a pop-up says them, clear of the Add button."""
+    page, origin = phone_page
+    page.goto(origin + "/settings")
+    page.select_option("#app-theme", "christmas")
+    page.wait_for_selector("#phone-toast:not([hidden])")
+    said, words, box, disc = page.evaluate("""() => { const r = s => { const b = document.querySelector(s).getBoundingClientRect();
+      return {left: b.left, right: b.right, top: b.top, bottom: b.bottom}; };
+      return [document.querySelector('#phone-toast').textContent, document.querySelector('#theme-status').textContent,
+        r('#phone-toast'), r('.phone-add-disc')]; }""")
+    assert said == "Trying Christmas for this session." and words == ""
+    assert 0 <= box["left"] and box["right"] <= 390 and box["bottom"] <= disc["top"], (box, disc)
