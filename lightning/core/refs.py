@@ -27,6 +27,8 @@ class DocType(StrEnum):
     ADJ = "ADJ"  # Reconciliation adjustment                       [M2]
 
 
+SPLIT_MARK = "Bonus or split"  # the description of the ADJ document that records one (investments/events.py)
+
 DOC_LABELS = {
     DocType.OPN: "Opening balance",
     DocType.IN: "Money in",

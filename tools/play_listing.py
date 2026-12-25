@@ -36,11 +36,11 @@ SLIDES = {
         ("/money/accounts", "Private", "No account. <span>Your data stays yours.</span>", "Encrypted on your phone. No ads, no trackers."),
     ],
     "ar": [
-        ("/sms", "رسائل البنك", "رسائل البنك تبقى <span>حركات تراجعها.</span>", "بتتقري على موبايلك. رسائل الناس عمرها ما بتتقري."),
+        ("/sms", "رسايل البنك", "رسايل البنك تبقى <span>معاملات تراجعها.</span>", "بتتقري على موبايلك. رسايل الناس عمرها ما بتتقري."),
         ("/home", "المتاح للصرف", "اعرف تقدر تصرف <span>كام النهارده.</span>", "حوالي ١٩٥ في اليوم لحد القبض، بعد الفواتير."),
         ("/money", "صافي ثروتك", "فلوسك كلها. <span>في صورة واحدة.</span>", "البنوك والكاش والشهادات والدهب والأسهم، بالجنيه."),
         ("/budget/flexible", "الميزانية", "ميزانية <span>ماشية مع الشهر.</span>", "كل يوم تعرف الشهر ماشي على الخطة ولا لأ."),
-        ("/plan", "تخطيط النقدية", "كل فاتورة، <span>قبل القبض.</span>", "القروض والاشتراكات والفواتير، بالتاريخ والمبلغ."),
+        ("/plan", "الخطة", "كل فاتورة، <span>قبل القبض.</span>", "القروض والاشتراكات والفواتير، بالتاريخ والمبلغ."),
         ("/activity", "النشاط", "كل جنيه، <span>داخل وخارج.</span>", "يوم بيوم، بالحساب والفئة."),
         ("/investments", "الاستثمارات", "كل استثماراتك <span>في محفظة واحدة.</span>", "إيه اللي اتغير الشهر ده، وليه."),
         ("/money/accounts", "خصوصية", "من غير حساب. <span>بياناتك ليك.</span>", "متشفّرة على موبايلك. من غير إعلانات ولا تتبّع."),
@@ -48,10 +48,14 @@ SLIDES = {
 }
 FEATURE = {
     "en": ("All Your Money.", "One Clear Picture.", "Your bank SMS, read into a budget for Egypt. On your phone, not a server."),
-    "ar": ("فلوسك كلها.", "في صورة واحدة.", "رسائل البنك بتتقري وتبقى ميزانيتك، على موبايلك ومش على أي سيرفر."),
+    "ar": ("فلوسك كلها.", "في صورة واحدة.", "رسايل البنك بتتقري وتبقى ميزانيتك، على موبايلك ومش على أي سيرفر."),
 }
-SMS = ("تم خصم 147.87 EGP من بطاقة الخصم المباشر رقم 2093 عند Uber يوم 03/10/26 الساعه 11:13 "
-       "المتاح 3512.40EGP للمزيد إتصل ب ١٩٦٢٣")  # one waiting message, so From SMS shows its question
+SMS = "\n\n".join(  # waiting messages, so From SMS shows a real list to check
+    f"تم خصم {amount} EGP من بطاقة الخصم المباشر رقم 2093 عند {shop} يوم {day}/10/26 الساعه {at} "
+    f"المتاح {left}EGP للمزيد إتصل ب ١٩٦٢٣"
+    for amount, shop, day, at, left in (
+        ("147.87", "Uber", "03", "11:13", "3512.40"), ("412.50", "Carrefour", "03", "18:40", "3099.90"),
+        ("88.00", "Zooba", "03", "21:05", "3011.90"), ("265.00", "Talabat", "02", "20:31", "3660.27")))
 FONTS = ROOT / "lightning" / "ui" / "static" / "fonts"
 STYLE = f"""<style>
 @font-face{{font-family:"Bricolage Grotesque";src:url({(FONTS / 'BricolageGrotesque-600-800-latin.woff2').as_uri()});font-weight:600 800}}
@@ -67,6 +71,7 @@ STYLE = f"""<style>
 .label::before{{content:"";width:46px;height:9px;border-radius:99px;background:var(--punch)}}
 h1{{font:800 92px/1.04 var(--display);letter-spacing:-.035em}}[dir=rtl] h1{{letter-spacing:0;line-height:1.3;font-weight:700}}
 h1 span{{display:block;width:fit-content;background:var(--punch);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:.06em}}
+[dir=rtl] h1 span{{padding-bottom:.2em}}
 p.line{{color:var(--ink2);font:600 38px/1.45 var(--body)}}
 .phone{{border:1px solid var(--line);background:#fff;padding:16px;border-radius:78px;box-shadow:0 60px 110px -60px rgba(10,36,66,.55)}}
 .phone img{{display:block;width:100%;border-radius:62px}}
