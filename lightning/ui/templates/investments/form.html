@@ -119,7 +119,7 @@
   <div class="actions">
     {% if txn %}<span class="inline-save-status" role="status" aria-live="polite"></span>{% else %}<button class="btn primary">{% if kind == 'return_of_capital' %}{{ 'Record return of capital'|tr(locale) }}{% else %}{{ 'Record {what}'|tr(locale, what=({'buy': 'Buy', 'sell': 'Sell', 'dividend': 'Dividend', 'bonus_or_split': 'Bonus or split', 'holding': 'Holding I already own'}.get(kind, kind)|tr(locale))|lower) }}{% endif %}</button>{% endif %}
     <a class="btn" href="/investments">{{ 'Cancel'|tr(locale) }}</a>
-    {% if txn %}<a class="btn" href="/transactions/{{ txn.id }}">{{ "Details &amp; history"|tr(locale) }}</a>{% endif %}
+    {% if txn %}<a class="btn" href="/transactions/{{ txn.id }}">{{ "Details & history"|tr(locale) }}</a>{% endif %}
   </div>
 <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
 {% endblock %}

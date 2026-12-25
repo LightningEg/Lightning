@@ -32,7 +32,7 @@ from lightning import DISPLAY_VERSION
 from lightning.bootstrap import Container
 from lightning.core.dates import WEEK_STARTS, fmt_date, month_of, today
 from lightning.ui.date_text import day_text, human_dates, month_chip, month_name, month_short, month_text, range_text, weekday_text
-from lightning.core.errors import LightningError, NotFoundError, ValidationError
+from lightning.core.errors import LightningError, MissingRateError, NotFoundError, ValidationError
 from lightning.core.figures import FIGURES
 from lightning.core.memo import request_cache
 from lightning.core.money import ZERO, fmt, quantize, signed_pct as _signed_pct, to_decimal
@@ -915,7 +915,10 @@ def create_app(c: Container | None = None) -> FastAPI:
     async def invalid_request(request: Request, exc: LightningError):
         if request.url.path.endswith(".json"):
             return JSONResponse({"error": exc.message}, status_code=422)
-        return render(request, "validation_error.html", status_code=422, message=exc.message, back_path=_back_path(request))
+        # A missing rate stops Home too, so Back would only lead to this page again: the way out is the rate's own form.
+        missing_rate = isinstance(exc, MissingRateError)
+        return render(request, "validation_error.html", status_code=422, message=exc.message, missing_rate=missing_rate,
+                      back_path="/settings?section=currencies&tab=rates" if missing_rate else _back_path(request))
 
     @app.exception_handler(NotFoundError)
     async def not_found(request: Request, exc: NotFoundError):
