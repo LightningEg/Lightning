@@ -589,9 +589,14 @@ def new_money_to_targets(values: dict[str, Decimal], targets: dict[str, Decimal]
 
 def split_new_money(values: dict[str, Decimal], targets: dict[str, Decimal], amount: Decimal, mode: str) -> dict:
     """New money over the classes with nothing sold (``suggest_contributions``), and how close it brings the whole to its
-    targets: the split, each share after it, on target before and after, and ``behind``, the classes below their target
-    once the money is in. The two modes can differ only when more than one is behind."""
-    split = suggest_contributions(values, targets, amount, mode)
+    targets: the split in whole units (the largest takes the rounding), each share after it, on target before and after,
+    and ``behind``, the classes below their target once the money is in. The two modes can differ only when more than one
+    is behind."""
+    exact = suggest_contributions(values, targets, amount, mode)
+    split = {b: x.to_integral_value(rounding=ROUND_DOWN) for b, x in exact.items()}
+    if split:
+        split[max(exact, key=lambda b: (exact[b], b))] += amount - sum(split.values(), ZERO)
+        split = {b: x for b, x in split.items() if x > ZERO}
     after = {b: values.get(b, ZERO) + split.get(b, ZERO) for b in {**targets, **values}}
     whole = sum(after.values(), ZERO)
     return {"split": split, "after": {b: v / whole * 100 if whole else ZERO for b, v in after.items()},

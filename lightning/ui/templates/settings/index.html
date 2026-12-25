@@ -61,7 +61,7 @@
 {% elif section=='budget' %}{% include 'settings/budget_section.html' %}
 {% elif section=='financial-health' %}{% include 'settings/financial_health_section.html' %}
 {% elif section=='zakat' %}{% include 'settings/zakat_section.html' %}
-{% elif section=='targets' %}<section class="card"><div class="section-head"><div><h2>{{ 'Target allocation'|tr(locale) }}</h2></div></div>{% include "investments/_targets.html" %}</section>
+{% elif section=='targets' %}<section class="card"><div class="section-head"><div><h2>{{ 'Target allocation'|tr(locale) }}</h2></div></div>{% include "partials/target_table.html" %}</section>
 {% elif section=='currencies' %}{% include 'settings/currencies.html' %}
 {% elif section=='general' %}{# r39 (owner: better grouping): two columns, the everyday settings left, the rest right #}<div class="settings-columns"><div class="settings-col">
 {{ appearance }}

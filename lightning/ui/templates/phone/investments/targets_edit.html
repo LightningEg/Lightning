@@ -1,0 +1,11 @@
+{# Changing the targets: a step of its own, always 100% in all (owner, 2026-12-25). #}
+{% extends "base.html" %}
+{% from "partials/river.html" import sheet_of with context %}
+{% block title %}Target allocation{% endblock %}
+{% block sky %}inv{% endblock %}
+{% block phone_back %}<a class="phone-back" href="/investments/targets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Target allocation'|tr(locale) }}</span></a><span class="phone-appbar-title">{{ 'Target allocation'|tr(locale) }}</span>{% endblock %}
+{% block heading %}<h1>{{ 'Your targets'|tr(locale) }}</h1>{% endblock %}
+{% block content %}
+<header class="rv-head is-plain"><div class="rv-deep rv-slim"></div></header>
+<div class="rv-stack">{% call sheet_of('Your targets'|tr(locale), 'b', 1, note='slide the handles, it always adds up to 100%'|tr(locale), id='targets-heading') %}{% include "phone/investments/_target_editor.html" %}{% endcall %}</div>
+{% endblock %}

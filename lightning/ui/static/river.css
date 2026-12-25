@@ -309,6 +309,30 @@ html.phone .rv-page .main.phone-content:not(#_) { padding:0 0 calc(84px + env(sa
 .rv-page .phone-page-actions:not(#_) { display:none; }
 .rv-page .phone-content > .flash:is(.error, .device-line) { margin:0; padding:12px 24px; border:0; border-radius:0; background:var(--t0); color:#fff; }
 @media (max-width:374px) { .rv-deep, .rv-fall { padding-inline:20px; } .rv-ground { margin-inline:-20px; } .rv-s { padding-inline:20px; } .rv-h h2 { font-size:23px; } .rv-1 > .rv-h > .rv-fig { font-size:36px; } .rv-fig { font-size:30px; } .rv-t b { font-size:15px; } .rv-v { font-size:18px; } .rv-btn.is-small:not(#_) { padding:0 13px; } .rv-hello b { font-size:27px; } }
+/* Target allocation (owner, 2026-12-25): a bar per risk level, its target a mark on it; the light part is what new money
+   adds. The editor's bar is the whole 100%, cut by two handles. */
+.rv-lead { display:flex; align-items:center; gap:10px; } .rv-lead > .rv-hero, .rv-lead > .rv-say { flex:1 1 auto; min-width:0; } .rv-lead > .rv-hero > b { --rv-hero-max:72px; }
+.rv-round:not(#_) { flex:none; display:grid; place-items:center; box-sizing:border-box; width:48px; height:48px; min-height:48px; margin:0; padding:0; border:0; border-radius:50%; background:var(--rv-well); color:var(--rv-ink); box-shadow:none; cursor:pointer; list-style:none; touch-action:manipulation; -webkit-touch-callout:none; user-select:none; }
+.rv-round .rv-ic { width:20px; height:20px; } .rv-round:active { opacity:.7; } .rv-fall .rv-round:not(#_) { background:var(--rv-glass); color:var(--ink0, var(--rv-ink)); }
+.rv-fall > .rv-seg:first-child { margin:0 0 12px; } .rv-deep:empty { padding:4px 0 0; } .rv-deep.rv-slim { min-height:42px; padding:0; }
+.rv-fall .rv-seg > button:not(#_):not([aria-current]) { color:var(--ink0, var(--rv-ink)); }
+.rv-lvs > details + details { border-top:1px solid var(--rv-line); }
+.phone-body .rv-lv:not(#_) { display:block; padding:9px 0 8px; color:var(--rv-ink); list-style:none; cursor:pointer; }
+.rv-lv-top { display:flex; align-items:center; gap:12px; }
+.rv-act > span { display:inline-flex; align-items:center; gap:5px; } .rv-act .rv-ic { width:17px; height:17px; }
+.rv-lv-bar { position:relative; display:block; height:18px; margin:9px 0 24px; border-radius:9px; background:var(--rv-track); }
+.rv-lv-bar > i { position:absolute; inset-block:0; inset-inline-start:0; width:var(--w); border-radius:9px; background:var(--c); } .rv-lv-bar > i.is-then { width:var(--g); opacity:.45; }
+.rv-lv-bar > u { position:absolute; inset-block:-4px; inset-inline-start:var(--t); width:3px; margin-inline-start:-1.5px; border-radius:2px; background:var(--rv-ink); box-shadow:0 0 0 2px var(--rv-card); }
+.rv-lv-bar > small { position:absolute; top:26px; inset-inline-start:calc(var(--t) - 60px); width:120px; font:700 13px/1 var(--body); color:var(--rv-ink2); text-align:center; white-space:nowrap; }
+.rv-lv-bar.is-start > small { inset-inline-start:0; text-align:start; } .rv-lv-bar.is-end > small { inset-inline:auto 0; text-align:end; }
+.rv-split { position:relative; display:flex; height:92px; margin:20px 0 22px; }
+.rv-split > i { box-sizing:border-box; width:var(--w); min-width:0; container-type:inline-size; background:var(--c); color:#fff; font-style:normal; } .rv-split > i:first-child { border-start-start-radius:20px; border-end-start-radius:20px; } .rv-split > i:nth-child(3) { border-start-end-radius:20px; border-end-end-radius:20px; }
+.rv-split > i > span { display:grid; place-content:center; justify-items:center; height:100%; overflow:hidden; text-align:center; } .rv-split > i b { font:800 25px/1.1 var(--body); letter-spacing:-.03em; } .rv-split > i small { font:600 12.5px/1.3 var(--body); color:#fff; }
+@container (max-width:84px) { .rv-split > i b { font-size:19px; } .rv-split > i small { font-size:11.5px; } } @container (max-width:62px) { .rv-split > i > span { display:none; } }
+.rv-split > b { position:absolute; inset-block:-8px; inset-inline-start:var(--x); display:grid; place-items:center; width:28px; margin-inline-start:-14px; border-radius:14px; background:var(--rv-card); box-shadow:0 2px 10px #0d22334d; touch-action:none; cursor:ew-resize; } .rv-split > b::before { content:""; position:absolute; inset:0 -10px; } .rv-split > b::after { content:""; width:8px; height:22px; border-inline:2.5px solid var(--rv-ref); }
+@media (max-width:374px) { .rv-step3 > .rv-i { display:none; } }
+.rv-steps { flex:none; display:flex; align-items:center; gap:2px; } .rv-steps output { min-width:60px; font:800 21px/1 var(--body); letter-spacing:-.03em; color:var(--rv-ink); text-align:center; }
+
 /* Arabic letters join, so nothing is squeezed; its faces sit taller. */
 [dir="rtl"] :is(.rv-hero > b, .rv-fig, .rv-v, .rv-h h2, .rv-hello b, .rv-hero-words, .rv-tile span span, .rv-ring p b, .rv-bubble) { letter-spacing:0; }
 [dir="rtl"] .rv-hero > b { line-height:1.2; } [dir="rtl"] :is(.rv-h h2, .rv-hello b, .rv-hero-words) { line-height:1.35; }

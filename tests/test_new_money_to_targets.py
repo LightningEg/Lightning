@@ -19,7 +19,7 @@ def test_the_least_new_money_lands_on_every_target_and_one_less_does_not(mode):
     needed = new_money_to_targets(OWNER, TARGETS)
     assert needed == 117519
     done = split_new_money(OWNER, TARGETS, needed, mode)
-    assert done["split"] == {MEDIUM: D("81.00"), HIGH: D("117438.00")} and round(done["on_after"], 4) == 100
+    assert done["split"] == {MEDIUM: D(81), HIGH: D(117438)} and round(done["on_after"], 4) == 100
     assert split_new_money(OWNER, TARGETS, needed - 100, mode)["on_after"] < 100
 
 
@@ -29,7 +29,7 @@ def test_too_little_money_goes_only_to_what_is_behind_and_says_how_close_it_gets
         assert some["split"] == {HIGH: D(10000)} and some["behind"] == [HIGH]
         assert (round(some["on_before"]), round(some["on_after"])) == (72, 75)
     spread, biggest = (split_new_money(TWO_BEHIND, TARGETS, D(10000), mode) for mode in PLANNER_MODES)
-    assert spread["split"] == {MEDIUM: D("1871.23"), HIGH: D("8128.77")} and biggest["split"] == {HIGH: D(10000)}
+    assert spread["split"] == {MEDIUM: D(1871), HIGH: D(8129)} and biggest["split"] == {HIGH: D(10000)}
     assert spread["behind"] == biggest["behind"] == [MEDIUM, HIGH]
     assert all(sum(x["after"].values()) == pytest.approx(D(100)) for x in (spread, biggest))
 
@@ -53,3 +53,5 @@ def test_every_split_adds_up_and_takes_nothing_out(mode, amount):
     for held in (OWNER, TWO_BEHIND, {HIGH: D("0.01")}):
         split = suggest_contributions(held, TARGETS, D(amount), mode)
         assert sum(split.values()) == D(amount) and all(x > 0 for x in split.values())
+        whole = split_new_money(held, TARGETS, D(amount), mode)["split"]
+        assert sum(whole.values()) == D(amount) and all(x > 0 for x in whole.values())

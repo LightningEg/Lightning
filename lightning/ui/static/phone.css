@@ -1866,13 +1866,6 @@ html.phone .phone-more > summary::after { display: none !important; }
 html.phone :is(input[type="radio"], input[type="checkbox"]) { accent-color: var(--c-nile); }
 html.phone .phone-form .phone-row > input[type="radio"]:not(#_) { flex: none; width: 20px; min-height: 20px; height: 20px; margin: 0; padding: 0; }
 html.phone .search-answer-hero .phone-lead:not(#_) { text-align: start; }
-/* Target allocation (3AY16): each level's current share as a bar, its target a tick; holdings named quietly, not as underlined links. */
-html.phone .phone-targets .phone-row > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
-html.phone .phone-targets .phone-target-name { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
-html.phone .phone-targets .phone-row small a:not(#_) { color: var(--c-ink-2); text-decoration: none; }
-html.phone .phone-target-track { position: relative; display: block; margin: 6px 0 2px; overflow: visible; }
-html.phone .phone-target-track em { position: absolute; top: -3px; width: 2px; height: 14px; border-radius: 1px; background: var(--c-ink); }
-html.phone .phone-targets .row-field-unit { flex: none; width: 92px; }
 /* Licences: the parts list opens from one row; a long licence name wraps instead of being cut. */
 html.phone .licence-parts > summary.phone-row { min-height: 52px; border-top: 0; cursor: pointer; list-style: none; font-weight: 700; }
 html.phone .licence-parts > summary::-webkit-details-marker { display: none; }
