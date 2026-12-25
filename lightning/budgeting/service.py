@@ -22,6 +22,7 @@ from lightning.reporting.service import ReportingService
 
 from .domain import (EMERGENCY_BASES, INCOME_BASIS_FROM, INCOME_FROM_RECURRING, dated_basis, BudgetFillProposal, BudgetFillRow, BudgetLine, BudgetMonth,
                      BudgetSection, EmergencyFund, IncomeAverage, ScheduleView, SpendingAverage)
+from .one_number import Budget, OneNumber
 from .repository import BudgetRepository
 
 SECTION_NAMES = {Scope.PERSONAL: "Personal", Scope.WORK: "Work"}
@@ -56,6 +57,7 @@ class BudgetService:
         if not callable(getattr(funding, "by_category", None)) or not callable(getattr(funding, "adjustments", None)):
             raise TypeError("Budget funding must provide by_category and adjustments")
         self.funding = funding
+        self.one = OneNumber(self)  # the budget that sets itself (owner, 2026-12-26)
         # What the plan has scheduled (loans, bills, recurring income, reserve goals) comes in as ``schedule``
         # on every call that needs it. A category with no budget rule is planned at exactly what is scheduled
         # (owner decision 2026-10-05: bills as loans).
@@ -134,7 +136,10 @@ class BudgetService:
     def over_twice(self, month: str, *, schedule: ScheduleView) -> list[dict]:
         """Categories over their own plan (by OVER_PLAN_MARGIN or more) in both of the two completed months
         before `month`, with how much more a month they needed (the larger overspend, rounded up to 50) and, when one exists, a category
-        whose plan was left with at least that much in both months to move it from."""
+        whose plan was left with at least that much in both months to move it from. A one-number budget asks about a
+        rise in its own way (OneNumber.asking)."""
+        if self.one.rule(month) is not None:
+            return []
         start = parse_month(month)[0]
         earlier = month_of(start - timedelta(days=1))
         months = (month_of(parse_month(earlier)[0] - timedelta(days=1)), earlier)
@@ -354,7 +359,8 @@ class BudgetService:
 
     def usual_amounts(self, month: str, *, schedule: ScheduleView) -> dict[int, tuple]:
         """``amounts_for`` without the limits set for `month` alone: the plan its later months follow."""
-        return self._amounts(month, [e for e in self.repo.entries_up_to(month) if not e.one_off], schedule)
+        own = self._amounts(month, [e for e in self.repo.entries_up_to(month) if not e.one_off], schedule)
+        return self._with_choice(month, own, schedule)
 
     @request_cached  # has_plan, loan_lines, bill_lines and month_view all ask for it
     def amounts_for(self, month: str, loans: bool = True, *, schedule: ScheduleView) -> dict[int, tuple[Decimal | None, bool, int | None, Decimal | None]]:
@@ -363,12 +369,58 @@ class BudgetService:
         With ``loans``, a category that has scheduled loan payments, bills or subscriptions and no rule
         of its own is planned at what is due that month (Planned = scheduled payments)."""
         parse_month(month)
-        result = self._amounts(month, self.repo.entries_up_to(month), schedule)
+        result = self._with_choice(month, self._amounts(month, self.repo.entries_up_to(month), schedule), schedule)
         if loans:
             for cid, amount in self.scheduled_payments(month, schedule=schedule).items():
                 if amount and cid not in result:
                     result[cid] = (amount, False, None, None)
         return result
+
+    # ------------------------------------------------- the one-number budget's writes (owner, 2026-12-26), which sync by name
+    def choose_amount(self, month: str, mode: str, value: object = None, *, schedule: ScheduleView) -> Budget:
+        """Set the everyday budget from a month on: what is usual, a share of income, or a fixed amount."""
+        return self.one.choose(month, mode, value, schedule=schedule)
+
+    def stop_amount(self, month: str) -> None:
+        self.one.stop(month)
+
+    def take_rise(self, month: str, category_id: int, raise_it: bool, *, schedule: ScheduleView) -> Decimal:
+        """Raise a limit to what is usual now, or keep it; returns the limit from this month on."""
+        return self.one.answer_rise(month, category_id, raise_it, schedule=schedule)
+
+    def set_purchase_counted(self, transaction_id: int, counted: bool) -> bool:
+        return self.one.count_purchase(transaction_id, counted)
+
+    def _with_choice(self, month: str, own: dict[int, tuple], schedule: ScheduleView) -> dict[int, tuple]:
+        """The limits set by hand, and the ones the one-number budget works out for the other categories."""
+        worked_out = self.one.limits(month, {cid: row[0] for cid, row in own.items()}, schedule=schedule)
+        return own | {cid: (amount, False, None, None) for cid, amount in worked_out.items()}
+
+    def own_limits(self, month: str, *, schedule: ScheduleView) -> dict[int, Decimal | None]:
+        """The limits the person set by hand, this month's own included: what the one-number budget leaves alone."""
+        return {cid: row[0] for cid, row in self._amounts(month, self.repo.entries_up_to(month), schedule).items()}
+
+    def everyday_lines(self, start: date, end: date, *, schedule: ScheduleView):
+        """Everyday spending from ``start`` to ``end``, each line with its transaction, date, category and amount: the
+        budget's spending (one-off and investment categories left out) less bill and loan payments. A payment is a
+        bill's when it is marked paid against one, or when it pays a bill's payee in that bill's category (a bill paid
+        before it was scheduled, or never marked paid)."""
+        linked, payees = schedule.bill_payments()
+        left_out = self.one_off_ids() | self._investment_ids()
+        adjustments = self.funding.adjustments(start, end)
+        deducted = set()
+        for line in self.reporting.spending_lines(start, end):
+            if (line["transaction_id"] in linked or line["category_id"] in left_out
+                    or (line.get("counterparty_id"), line["category_id"]) in payees):
+                continue
+            paid_back = line.get("payment_id") not in (None, line["transaction_id"])
+            key = ((line["payment_id"], line["transaction_id"]) if paid_back else line["transaction_id"], line["category_id"])
+            adjustment = adjustments.get(key) if line["value"] and key not in deducted else None  # a refund's is negative (NF-12AK4)
+            amount = line["value"] - (funded_outside(adjustment) if adjustment else ZERO)
+            if adjustment:
+                deducted.add(key)
+            yield {"transaction_id": line["transaction_id"], "date": line["date"], "category_id": line["category_id"],
+                   "amount": amount}
 
     def _amounts(self, month: str, entries, schedule: ScheduleView) -> dict[int, tuple[Decimal | None, bool, int | None, Decimal | None]]:
         """The rules in ``entries`` (ordered by category, month) as amounts for `month`."""
@@ -919,6 +971,8 @@ class BudgetService:
         """NF-12AI (#635): Fill's default view, only what would change this month. Bills scheduled above a limit you
         set, and an average for a category with history: new where there is no limit (ticked), beside your limit where
         it differs (unticked, so a limit you chose is kept). Each row keeps its source; the rest are counted unchanged."""
+        if self.one.rule(month) is not None:  # a one-number budget keeps itself up to date
+            return BudgetFillProposal(month, "changes", ())
         bills = {row.category_id: row for row in self.fill_proposal(month, "schedule", schedule=schedule).rows}
         averages = {row.category_id: row for row in self.fill_proposal(month, "average", schedule=schedule).rows}
         rows, unchanged = [], 0
@@ -995,7 +1049,9 @@ class BudgetService:
         so one large buy stands out against normal spending (a 9,000 laptop beside 1,000 a month of food); below
         UNUSUAL_PURCHASE_FLOOR a purchase is never worth a question. A purchase
         already left out of estimates, paid by a scheduled bill or funded from a reserve or a loan is never offered.
-        Largest first, one per category."""
+        Largest first, one per category. A one-number budget leaves them out by itself (OneNumber.one_time)."""
+        if self.one.rule(month) is not None:
+            return []
         cursor, windows = parse_month(month)[0], []
         for _ in range(3):
             start, end = parse_month(month_of(cursor - timedelta(days=1)))
@@ -1367,7 +1423,7 @@ class BudgetService:
         """Untracked categories whose six-month average is at least `percent` of the month's budgeting
         income, unless one-off or dismissed (for good or for this month)."""
         income = self.budgeting_income(month, schedule=schedule)
-        if not income:
+        if not income or self.one.rule(month) is not None:
             return []
         view = self._month_view(month, schedule=schedule)
         tracked, exclusions = self.tracked_ids(month, schedule=schedule), self.one_off_ids()
@@ -1411,6 +1467,8 @@ class BudgetService:
                    estimate_month: str | None = None) -> list[dict]:
         """Every untracked category background_estimates considers, with `estimate` None when it had no
         spending in the three completed months. `tracked` replaces the month's own tracked categories."""
+        if self.one.rule(month) is not None:  # its amount already covers everything but the bills
+            return []
         view = self._month_view(month, schedule=schedule)
         tracked = self.tracked_ids(month, schedule=schedule) if tracked is None else tracked
         exclusions = self.one_off_ids()

@@ -82,6 +82,8 @@ core/                 dates, money, identifiers, posting rules; no app dependenc
 
 **Budget reads the plan's schedule as an argument, never through a wired callback** (IT-9K, owner 2026-11-02). `budgeting` sits below `planning` and cannot import it, so `planning/schedule_view.py` builds one read-only `PlanSchedule` (loan payments, bills, recurring income, reserve-goal needs) per request (`c.schedules.view()`), and every budget call that depends on it takes it as `schedule=`. The `ScheduleView` protocol that describes it lives in `budgeting/domain.py`. The Savings-rate limit reaches the forecast the same way: `CashForecaster` is given `HealthService`.
 
+**The everyday budget is worked out, never written ahead** (owner, 2026-12-26). `budgeting/one_number.py` holds one choice per profile (`budget_rules`: usual, percent, fixed, off, each from a month on) and adds its split to the limits set by hand inside `BudgetService.amounts_for`, so every screen, Safe to spend and the forecast read one budget. A month beginning writes nothing: limits step forward from what was accepted (`budget_rule_limits`), down by themselves at a tenth or more, up only through `take_rise`. While a choice is active the older questions stay quiet (Fill changes, background estimates, over twice, unusual purchases, tracking suggestions). Everyday spending itself has one home, `BudgetService.everyday_lines`.
+
 ## Modules
 
 | Package/module | Responsibility |
