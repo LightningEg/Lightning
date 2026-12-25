@@ -111,3 +111,54 @@ def test_the_form_records_it_and_the_journal_carries_it(share):
     client.post("/investments/new?kind=bonus_or_split", data={
         "date": "2026-03-01", "account_id": str(broker), "asset_id": str(comi.id), "quantity": "125", "notes": ""})
     assert position(c, broker, comi).quantity == D("125")
+
+
+@pytest.mark.parametrize("method", ["average", "fifo"])
+def test_a_purchase_dated_before_the_split_is_split_too(share, method):
+    c, broker, comi = share
+    c.accounts.set_cost_method(broker, method)
+    split = c.investments.bonus_or_split("2026-03-01", broker, comi.id, "200")  # 2 for 1
+    late = c.investments.buy("2026-02-20", broker, comi.id, "50", "20")
+    p = position(c, broker, comi)
+    assert (p.quantity, p.cost_basis) == (D("300"), D("2000"))
+    assert c.transactions.get(split.id).lines[0].quantity == D("150")
+    c.investments.update(late.id, date="2026-02-20", account_id=broker, asset_id=comi.id, quantity="25", price="20",
+                         cash_account_id=broker)
+    assert position(c, broker, comi).quantity == D("250")
+    c.transactions.void(late.id)
+    assert (position(c, broker, comi).quantity, position(c, broker, comi).cost_basis) == (D("200"), D("1000"))
+    c.transactions.restore(late.id)
+    assert position(c, broker, comi).quantity == D("250")
+    c.transactions.delete_many([late.id])
+    assert position(c, broker, comi).quantity == D("200")
+
+
+def test_a_sale_dated_before_a_reverse_split_leaves_the_right_units(share):
+    c, broker, comi = share
+    c.investments.bonus_or_split("2026-03-01", broker, comi.id, "10")  # 1 for 10
+    c.investments.sell("2026-02-20", broker, comi.id, "50", "12")
+    p = position(c, broker, comi)
+    assert (p.quantity, p.cost_basis, p.realized) == (D("5"), D("500"), D("100"))
+
+
+def test_every_later_split_follows_and_the_day_of_the_split_keeps_its_order(share):
+    c, broker, comi = share
+    first = c.investments.bonus_or_split("2026-03-01", broker, comi.id, "200")
+    c.investments.bonus_or_split("2026-04-01", broker, comi.id, "300")  # 3 for 2
+    c.investments.buy("2026-02-20", broker, comi.id, "10", "20")
+    assert position(c, broker, comi).quantity == D("330")
+    c.investments.buy("2026-04-01", broker, comi.id, "7", "20")  # saved after the split of that day: not split
+    assert position(c, broker, comi).quantity == D("337")
+    c.transactions.void(first.id)  # 110 held, then 3 for 2, then 7
+    assert position(c, broker, comi).quantity == D("172")
+
+
+def test_the_only_units_under_a_split_cannot_go_without_it(share):
+    c, broker, comi = share
+    split = c.investments.bonus_or_split("2026-03-01", broker, comi.id, "200")
+    bought = c.transactions.db.scalar("SELECT id FROM transactions WHERE type='BUY'")
+    with pytest.raises(ValidationError):
+        c.transactions.void(bought)
+    assert position(c, broker, comi).quantity == D("200")
+    c.transactions.delete_many([bought, split.id])
+    assert c.investments.holding(broker, comi.id) == D(0)

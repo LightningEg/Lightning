@@ -1983,6 +1983,7 @@ SERVICES = {
     "Enter the dividend you received.": "لازم تكتب التوزيعات اللي استلمتها.",
     "Enter the amount paid back.": "لازم تكتب المبلغ اللي اترد.",
     "A return of capital can only be recorded in a brokerage account.": "استرداد رأس المال بيتسجّل في حساب سمسرة بس.",
+    "A bonus or split recorded later needs these units. Delete it first.": "فيه أسهم مجانية أو تجزئة متسجّلة بعد كده ومعتمدة على الوحدات دي. امسحها الأول.",
     "A return of capital requires units held by the selected owner on that date.": "عشان تسجّل استرداد رأس مال، لازم صاحب الاستثمار يكون عنده وحدات منه في التاريخ ده.",
     "Move": "نقل",
     "Pay a bill": "ادفع فاتورة",
