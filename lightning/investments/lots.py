@@ -17,9 +17,9 @@ from itertools import groupby
 from typing import Iterable, NamedTuple
 
 from lightning.core.money import ZERO, from_e6, to_e6
+from lightning.core.refs import SPLIT_MARK
 
 METHODS = ("average", "fifo")
-SPLIT_MARK = "Bonus or split"  # the description of the document that records one (an ADJ document, like Ownership entries)
 
 
 def lot_type(doc_type: str, description: str = "") -> str:
