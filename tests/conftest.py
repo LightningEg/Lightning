@@ -9,7 +9,13 @@ os.environ["LIGHTNING_TODAY"] = "2026-12-31"
 # Never ask the real price sources from a test (lightning/workflows/live_prices.py).
 os.environ["LIGHTNING_PRICES_OFFLINE"] = "1"
 
+import ready_ledger
+from lightning import bootstrap
 from lightning.bootstrap import Container, build
+from suite_parts import file_weights, suite_part
+
+# A new, empty ledger is copied from one migrated copy; tests/ready_ledger.py says when the real migrations still run.
+bootstrap.migrate = ready_ledger.migrate
 
 
 _BROWSER_SKIP = ("playwright", "chromium")
@@ -46,39 +52,19 @@ def pytest_configure(config):
         config.option.loadscopereorder = False  # the order below, not the number of tests, decides which file starts first
 
 
-SLOW_TEST = 8  # what a browser test or a month of Mohab's year weighs beside an ordinary test, for the two parts
-
-
-def _starts_early(path) -> bool:
-    """Files that live a whole year or drive a real browser: minutes for a handful of tests."""
-    return "mohab" in path.name or "browser" in path.name
-
-
-def suite_part(sizes: dict, part: str) -> set:
-    """The files of one part of the suite, "1/2" or "2/2": each file, heaviest first, goes to the lightest part so far.
-    Every part works out the same split, so a file is in exactly one of them."""
-    number, parts = (int(value) for value in part.split("/"))
-    if not 1 <= number <= parts:
-        raise pytest.UsageError(f"LIGHTNING_TEST_PART={part}: use 1/2 or 2/2.")
-    load, files = [0] * parts, [set() for _ in range(parts)]
-    for path in sorted(sizes, key=lambda path: (-sizes[path], str(path))):
-        lightest = load.index(min(load))
-        load[lightest] += sizes[path]
-        files[lightest].add(path)
-    return files[number - 1]
-
-
 def pytest_collection_modifyitems(config, items):
-    """With -n and --dist loadfile a file runs on one worker, in this order: slow files first, then the ones with the most
-    tests. Mohab's phone year has 7 tests, so it used to start last and the whole run waited for it (2026-12-22)."""
+    """With -n and --dist loadfile a file runs on one worker, in this order: the slowest files first, so that none of them
+    starts last while the whole run waits for it. LIGHTNING_TEST_PART keeps one part of the suite (suite_parts.py)."""
     from collections import Counter
-    count = Counter(item.path for item in items)
+    weights = file_weights(Counter(item.path for item in items))
     if part := os.environ.get("LIGHTNING_TEST_PART"):
-        kept = suite_part({path: tests * (SLOW_TEST if _starts_early(path) else 1) for path, tests in count.items()}, part)
+        try:
+            kept = suite_part(weights, part)
+        except ValueError as error:
+            raise pytest.UsageError(str(error)) from None
         config.hook.pytest_deselected(items=[item for item in items if item.path not in kept])
         items[:] = [item for item in items if item.path in kept]
-    year = lambda path: "mohab" not in path.name  # noqa: E731
-    items.sort(key=lambda item: (not _starts_early(item.path), year(item.path), -count[item.path], str(item.path)))
+    items.sort(key=lambda item: (-weights[item.path], str(item.path)))
 
 
 @pytest.fixture(autouse=True)

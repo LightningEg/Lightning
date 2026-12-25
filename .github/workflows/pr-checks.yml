@@ -32,13 +32,30 @@ jobs:
       - name: Pure financial contracts without third-party dependencies
         run: python -m unittest discover -s tests/runtime_contracts -v
 
+  lint:
+    # On its own and not after the suite, so a stray import or a hidden character fails in a minute, not at the end.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: |
+          python -m pip install --require-hashes --only-binary=:all: -r requirements/desktop-probe-linux.lock
+          python -m pip install --require-hashes --only-binary=:all: --no-deps -r requirements/lint.lock
+      - name: Unused imports and variables (ruff, IT-1J)
+        run: ruff check lightning tools
+      - run: lint-imports
+
   suite:
-    # The whole suite in two halves side by side: in one job it took 25 minutes and a slow runner passed the 30-minute
-    # limit. tests/conftest.py puts each test file in exactly one half (tests/test_suite_parts.py).
+    # The whole suite in four parts side by side: in one job it took 25 minutes, in two halves 15. tests/suite_parts.py
+    # puts each test file in exactly one part, by the seconds it takes (tests/test_suite_parts.py).
     strategy:
       fail-fast: false
       matrix:
-        part: ['1/2', '2/2']
+        part: ['1/4', '2/4', '3/4', '4/4']
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -68,25 +85,21 @@ jobs:
           LIGHTNING_TEST_PART: ${{ matrix.part }}
         run: |
           python -m pytest -o addopts= -o faulthandler_timeout=120 -q -n auto --dist loadfile
-      - run: lint-imports
-      - name: Unused imports and variables (ruff, IT-1J)
-        run: |
-          python -m pip install --require-hashes --only-binary=:all: --no-deps -r requirements/lint.lock
-          ruff check lightning tools
 
   tests:
     # The check that protects main. It always runs, because GitHub counts a skipped required check as passed, and it
-    # passes only when both halves did.
-    needs: suite
+    # passes only when the lint and every part of the suite did.
+    needs: [lint, suite]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - env:
-          RESULT: ${{ needs.suite.result }}
+          LINT: ${{ needs.lint.result }}
+          SUITE: ${{ needs.suite.result }}
         run: |
-          echo "Both halves of the suite: $RESULT"
-          test "$RESULT" = success
+          echo "Lint: $LINT. Every part of the suite: $SUITE"
+          test "$SUITE" = success && test "$LINT" = success
 
   release-notes:
     # A pull request from this repository ends with Release-note and Detail trailers (AGENTS.md section 3). The squash

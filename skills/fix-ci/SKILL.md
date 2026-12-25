@@ -15,7 +15,7 @@ Skip, delete, `xfail` or loosen a test to go green; add `continue-on-error`; re-
 
 1. **Which job, which head.** Read the failing job's log for the current head only (an older head's failure is history). Note the first error, not the last.
 2. **Reproduce locally** with the job's own command:
-   - `tests` needs both halves of `suite`, so read the red half's log. `LIGHTNING_TEST_PART=1/2` picks the same half (`tests/conftest.py`). `python -m pytest -o addopts= -q -n auto --dist loadfile`, then the one failing test alone with `-x -q`; `lint-imports`; `ruff check lightning tools`.
+   - `tests` needs `lint` and all four parts of `suite`, so read the red one's log. `LIGHTNING_TEST_PART=1/4` picks the same part (`tests/suite_parts.py`). New test ledgers are copied from one migrated copy (`tests/ready_ledger.py`). `python -m pytest -o addopts= -q -n auto --dist loadfile`, then the one failing test alone with `-x -q`; `lint-imports`; `ruff check lightning tools`.
    - `minimum-python`: `python3.11 -m compileall -q lightning tools tests/runtime_contracts` (no syntax newer than 3.11 there).
    - `release-notes`: `python tools/release_notes.py check-pr origin/main` (skill `write-release-notes`).
    - `protected-paths`: a warning, not a failure; explain the files in the pull request.
