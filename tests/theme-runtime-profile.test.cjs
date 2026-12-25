@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const staticDir = path.join(__dirname, '../lightning/ui/static');
 
-function boot({ theme = 'lightning-default', owned = '', status = 204, night = null, dark = false } = {}) {
+function boot({ theme = 'lightning-default', owned = '', status = 204, night = null, dark = false, parts = {} } = {}) {
   const windowEvents = {}, events = {}, memory = new Map(), posts = [];
   const attrs = new Map();
   const root = { dataset: {}, setAttribute(k, v) { attrs.set(k, String(v)); }, getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
@@ -17,7 +17,7 @@ function boot({ theme = 'lightning-default', owned = '', status = 204, night = n
   const box = { value: '', addEventListener(type, fn) { this[type] = fn; } };
   const row = { hidden: true, querySelector: s => s === 'select' ? box : null };
   const document = { documentElement: root, querySelectorAll: s => s === '[data-theme-night]' ? [row] : [],
-    querySelector: s => metas[s] || (s === '[data-theme-status]' ? statusEl : null),
+    querySelector: s => metas[s] || parts[s] || (s === '[data-theme-status]' ? statusEl : null),
     createElement: () => ({}), addEventListener(type, fn) { events[type] = fn; } };
   const window = { addEventListener(type, fn) { windowEvents[type] = fn; }, dispatchEvent(e) { windowEvents[e.type]?.(e); } };
   const localStorage = { getItem: k => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, v) };
@@ -39,6 +39,19 @@ test('a paid theme being tried is never written to the browser store', async () 
   await settle(); await settle();
   assert.equal(app.root.dataset.theme, 'nile');
   assert.equal(app.memory.get('lightning_theme'), undefined);
+});
+
+test('trying a night version points at the Buy row of its day theme, and leaves the code field closed', async () => {
+  for (const id of ['christmas', 'christmas-night']) {
+    let shown = 0;
+    const codes = { open: false, querySelector: () => null };
+    const app = boot({ status: 402, parts: { '[data-play-offer="christmas"]': { scrollIntoView() { shown += 1; } },
+      'details.theme-unlock': codes } });
+    app.window.LightningTheme.set(id);
+    await settle(); await settle();
+    assert.equal(shown, 1, id);
+    assert.equal(codes.open, false, id);
+  }
 });
 
 test('a kept theme is written to the browser store only after the profile saved it', async () => {
