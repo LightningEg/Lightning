@@ -34,8 +34,11 @@ def _pick(headers: list[str], keys: tuple[str, ...]) -> str | None:
 def read_prices(data: bytes, assets, default_day: str) -> PriceRows:
     """assets: objects with id, name, ticker/symbol and isin. Dates must be YYYY-MM-DD and no later than default_day."""
     text = data.decode("utf-8-sig", errors="replace")
-    reader = csv.DictReader(io.StringIO(text))
-    headers = reader.fieldnames or []
+    try:
+        reader = csv.DictReader(io.StringIO(text, newline=""))
+        headers, lines = reader.fieldnames or [], list(reader)
+    except csv.Error:  # an Excel workbook or a picture chosen by mistake
+        headers, lines = [], []
     name_col, price_col, date_col = _pick(headers, NAME_KEYS), _pick(headers, PRICE_KEYS), _pick(headers, DATE_KEYS)
     if not name_col or not price_col:
         raise ValueError("The file needs a column naming the investment (Symbol, ISIN or Name) and a Price column.")
@@ -46,7 +49,7 @@ def read_prices(data: bytes, assets, default_day: str) -> PriceRows:
             if key:
                 index.setdefault(str(key).strip().casefold(), asset.id)
     out = PriceRows()
-    for row in reader:
+    for row in lines:
         name = (row.get(name_col) or "").strip()
         if not name:
             continue

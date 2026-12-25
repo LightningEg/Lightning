@@ -24,6 +24,7 @@ from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+from lightning.core.archives import UNREADABLE_ZIP
 from lightning.core.errors import ValidationError
 
 from .iso import is_country, is_currency, is_isin, is_mic
@@ -257,7 +258,7 @@ class MarketFile:
                 if sum(info.file_size for info in archive.infolist()) > MAX_UNPACKED:
                     raise MarketFileError("This file is far larger than a Lightning market file.")
                 raw = {name: archive.read(name) for name in archive.namelist() if not name.endswith("/")}
-        except (OSError, ValueError, zipfile.BadZipFile) as exc:
+        except (OSError, ValueError, *UNREADABLE_ZIP) as exc:
             raise MarketFileError(f"This is not a Lightning market file ({exc.__class__.__name__}).") from None
         return cls.from_files(raw)
 

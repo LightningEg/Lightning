@@ -6,13 +6,14 @@ from decimal import Context, Decimal, InvalidOperation
 from io import BytesIO
 import posixpath
 import re
-from zipfile import ZipFile, BadZipFile
+from zipfile import ZipFile
 from xml.etree import ElementTree as ET
 
 from defusedxml import ElementTree as SafeET
 from defusedxml.common import DefusedXmlException
 
 from .data_export import TABLES, readable_relations
+from lightning.core.archives import UNREADABLE_ZIP
 from lightning.core.dates import today
 from lightning.core.errors import ValidationError
 from lightning.core.ledger import Effect, PostingLine, validate_posting
@@ -123,7 +124,7 @@ def read_workbook(data):
                         rows.append(values)
                 sheets[name] = rows
             return sheets
-    except (BadZipFile, KeyError, ET.ParseError, IndexError, TypeError, AttributeError, OverflowError) as exc:
+    except (*UNREADABLE_ZIP, KeyError, ET.ParseError, IndexError, TypeError, AttributeError, OverflowError) as exc:
         raise ValueError('Choose a valid Excel .xlsx workbook with plain values.') from exc
 
 
