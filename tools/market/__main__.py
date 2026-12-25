@@ -12,7 +12,7 @@ from lightning.market.bundle import MarketFileError
 from lightning.market.packs import PACKS, pack_release, publishable, read_zip
 from lightning.market.update import DEFAULT_URL, update_packs
 
-from .alarm import alarms
+from .alarm import FAILURES_FOR_AN_ISSUE, alarms
 from .collect import backfill, collect
 from lightning.market.http import Polite
 
@@ -62,11 +62,12 @@ def main(argv=None) -> int:
                          help="fail when the price files cannot be had (a tagged release); otherwise warn")
     alarm = sub.add_parser("alarm", help="sources failing twice in a row, and those that recovered (JSON)")
     alarm.add_argument("--root", default="market")
+    alarm.add_argument("--after", type=int, default=FAILURES_FOR_AN_ISSUE, help="failed runs in a row that count")
     args = parser.parse_args(argv)
     if args.command == "release":
         return release_bundle(Path(args.out), args.url, args.required)
     if args.command == "alarm":
-        print(json.dumps(alarms(Path(args.root)), indent=2))
+        print(json.dumps(alarms(Path(args.root), args.after), indent=2))
         return 0
     now = datetime.now(timezone.utc)
     today, created_at = now.date().isoformat(), now.strftime("%Y-%m-%dT%H:%M:%SZ")

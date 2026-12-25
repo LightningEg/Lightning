@@ -3,7 +3,7 @@
 {% block title %}{{ 'Add gold'|tr(locale) }}{% endblock %}
 {% block heading %}{{ page_header('Add gold', 'One form: the piece and what you paid for it. The price comes from the karat.') }}{% endblock %}
 {% block content %}
-<form method="post" class="card" style="max-width:760px">
+<form method="post" class="card" data-same-payment="paid_from total date" data-same-way="buy" style="max-width:760px">
   {% if error %}<p class="error">{{ error|tr(locale) }}</p>{% endif %}
   <div class="row">
     <div class="field {{ 'has-error' if error_field == 'kind' }}"><label for="kind">{{ 'What is it'|tr(locale) }}</label><select id="kind" name="kind">{% for k in kinds %}<option value="{{ k }}" {{ 'selected' if values.kind == k }}>{{ {'Bar': 'Bar', 'Coin': 'Coin', 'Jewelry': 'Jewellery'}[k]|tr(locale) }}</option>{% endfor %}</select></div>

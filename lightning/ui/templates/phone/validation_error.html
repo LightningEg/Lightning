@@ -1,8 +1,8 @@
 {# A form that did not save, on the phone (r62: the felucca card, Back to the form). #}
 {% extends "base.html" %}
 {% from "partials/adrift_card.html" import adrift_card with context %}
-{% block title %}{{ 'That did not save'|tr(locale) }}{% endblock %}
+{% block title %}{{ ('An exchange rate is missing' if missing_rate else 'That did not save')|tr(locale) }}{% endblock %}
 {% block section_tabs %}{% endblock %}
 {% block content %}
-{{ adrift_card('That did not save', message, back_path or '/', back_label='Back') }}
+{{ adrift_card('An exchange rate is missing' if missing_rate else 'That did not save', message, back_path or '/', back_label='Add the rate' if missing_rate else 'Back') }}
 {% endblock %}

@@ -270,3 +270,23 @@ def test_usd_move_keeps_original_fx_and_leaves_custody_alone(c):
     assert position(c, src, s).owned_quantity == 0
     assert (position(c, src, s).quantity, position(c, src, s).cost_basis) == (1, 10000)
     assert (position(c, dst, s).quantity, position(c, dst, s).cost_basis) == (10, 50000)
+
+
+def test_moving_part_of_a_holding_whose_cost_does_not_divide_evenly(inv):
+    c, source, target, _ = inv
+    asset = c.assets.create_investment("Third Share", "STOCK", "THRD")
+    c.investments.buy_total("2026-09-05", source.id, asset.id, 3, 100)
+    for day in ("2026-09-06", "2026-09-07", "2026-09-08"):  # 33.33 a share, and one piastre left over
+        c.investments.move_units(day, source.id, target.id, asset.id, 1)
+    assert position(c, target, asset).quantity == 3
+    assert abs(position(c, target, asset).cost_basis - 100) < D("0.01")
+
+
+def test_a_split_or_a_move_names_the_investment_never_a_payee(inv):
+    c, source, target, asset = inv
+    c.counterparties.create("Commercial International Bank Egypt")  # resembles the stock's own name
+    before = c.db.scalar("SELECT COUNT(*) FROM counterparties")
+    split = c.investments.bonus_or_split("2026-09-10", source.id, asset.id, 200)
+    c.investments.move_units("2026-09-11", source.id, target.id, asset.id, 50)
+    assert c.db.scalar("SELECT COUNT(*) FROM counterparties") == before
+    assert c.transactions.get(split.id).counterparty == asset.name

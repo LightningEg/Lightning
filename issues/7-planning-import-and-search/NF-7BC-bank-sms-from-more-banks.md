@@ -10,7 +10,7 @@ by: Claude
 ---
 
 ## Report
-[r41](r41-the-next-big-thing/report.md) phase 2 (owner adopted, 2026-11-27; reading app notifications not adopted for
+[r41](../../ai/archive/reports/r41-the-next-big-thing/report.md) phase 2 (owner adopted, 2026-11-27; reading app notifications not adopted for
 now). `lightning/sms_imports.py` reads CIB and NBE messages in Arabic only; every Egyptian competitor reads more banks.
 
 ## Fix

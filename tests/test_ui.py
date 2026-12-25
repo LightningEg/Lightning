@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from lightning.ui.web import create_app
 from tests.screens import said
+from tests.payees import own_payee
 
 
 @pytest.fixture
@@ -305,17 +306,17 @@ def test_categories_page_is_plain(client):
 def test_counterparties_tab_lists_and_creates_canonical_names(client, c):
     page = client.get("/counterparties")
     assert page.status_code == 200 and ">Payees<" in page.text
-    response = client.post("/counterparties", data={"name": "Talabat"})
+    response = client.post("/counterparties", data={"name": "Corner Kiosk"})
     assert response.status_code == 200 and "Review this payee" in response.text
-    response = client.post("/counterparties", data={"name": "Talabat", "counterparty_action": "create"})
-    assert response.status_code == 200 and "Saved Talabat" in response.text
-    assert "Talabat" in client.get("/counterparties").text
+    response = client.post("/counterparties", data={"name": "Corner Kiosk", "counterparty_action": "create"})
+    assert response.status_code == 200 and "Saved Corner Kiosk" in response.text
+    assert "Corner Kiosk" in client.get("/counterparties").text
 
 
 def test_counterparty_review_offers_canonical_match_or_explicit_new_name(client, c, setup):
     accounts, _ = setup
     cib = accounts["cib"]
-    canonical_id = c.counterparties.create("Talabat")
+    canonical_id = own_payee(c, "Talabat")
     values = {"date": "2026-09-25", "counterparty": "Talabaat",
               "category": "Food & groceries", "amount": "-20"}
     response = client.post(f"/accounts/{cib.id}/register", data=values)
@@ -356,7 +357,7 @@ def test_register_selection_controls_and_bulk_delete_work(client, c, setup):
 def test_register_manual_counterparty_alias_uses_canonical_record(client, c, setup):
     accounts, cats = setup
     account = accounts["cib"]
-    counterparty_id = c.counterparties.create("Talabat", alias="Talabaat")
+    counterparty_id = own_payee(c, "Talabat", alias="Talabaat")
     response = client.post(f"/accounts/{account.id}/register", data={
         "date": "2026-09-20", "counterparty": "Talabaat", "category": "Food & groceries", "amount": "-25"
     })
@@ -368,7 +369,7 @@ def test_register_manual_counterparty_alias_uses_canonical_record(client, c, set
 def test_register_near_match_requires_explicit_reuse_or_create(client, c, setup):
     accounts, cats = setup
     account = accounts["cib"]
-    c.counterparties.create("Talabat")
+    own_payee(c, "Talabat")
     values = {"date": "2026-09-20", "counterparty": "Talabaat",
               "category": "Food & groceries", "amount": "-25"}
     response = client.post(f"/accounts/{account.id}/register", data=values)
@@ -385,8 +386,8 @@ def test_register_learns_alias_and_fills_the_usual_category(client, c, setup):
     accounts, cats = setup
     account = accounts["cib"]
     food = cats["EXP.PERSONAL.FOOD"].id
-    talabat = c.counterparties.create("Talabat")
-    c.counterparties.create("Careem")
+    talabat = own_payee(c, "Talabat")
+    own_payee(c, "Careem")
     for day in ("2026-09-01", "2026-09-02"):
         c.transactions.record_outflow(day, account.id, "10", food, counterparty="Talabat")
     # Typed "Talabaat", then picked Talabat from the list: the spelling becomes an alias, and with no
@@ -400,8 +401,8 @@ def test_register_learns_alias_and_fills_the_usual_category(client, c, setup):
     assert row["category_id"] == food
     # A different name picked instead of what was typed is not a spelling: no alias.
     client.post(f"/accounts/{account.id}/register", data={
-        "date": "2026-09-21", "counterparty": "Careem", "counterparty_typed": "Uber", "category": "Food & groceries", "amount": "-25"})
-    assert c.counterparties.resolve("Uber") is None
+        "date": "2026-09-21", "counterparty": "Careem", "counterparty_typed": "Swvl", "category": "Food & groceries", "amount": "-25"})
+    assert c.counterparties.resolve("Swvl") is None
     # The register picker offers the usual category for autofill.
     page = client.get(f"/accounts/{account.id}")
     assert '"Talabat": {"id": %d' % food in page.text.replace("&#34;", '"')

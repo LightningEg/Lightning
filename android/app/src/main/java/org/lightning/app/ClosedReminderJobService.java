@@ -104,7 +104,14 @@ public final class ClosedReminderJobService extends JobService {
         }
         if (ids.isEmpty()) return;
         String text = ids.size() == 1 ? single
-                : (arabic ? ids.size() + " حاجات مستحقة بكرة." : ids.size() + " things are due tomorrow.");
+                : (arabic ? arabicDue(ids.size()) : ids.size() + " things are due tomorrow.");
         ReminderNotifications.announce(context, ids, text);
+    }
+
+    /** The noun follows the number: two has its own form, 3 to 10 take the plural, 11 and up the singular. */
+    private static String arabicDue(int count) {
+        if (count == 2) return "حاجتين مستحقين بكرة.";
+        int rest = count % 100;
+        return count + (rest >= 3 && rest <= 10 ? " حاجات مستحقة بكرة." : " حاجة مستحقة بكرة.");
     }
 }

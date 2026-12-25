@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from decimal import Decimal, ROUND_HALF_UP, ROUND_CEILING
 
 from lightning.core.dates import entry_date, fmt_date, parse_date, parse_month, today
-from lightning.core.errors import NotFoundError, ValidationError
+from lightning.core.errors import MissingRateError, NotFoundError, ValidationError
 from lightning.core.memo import request_cached
 from lightning.core.money import ZERO, check_places, from_e6, to_decimal
 from lightning.core.refs import parse_row_id
@@ -85,7 +85,7 @@ class PlanningService:
             return to_decimal(amount).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
         rate = rate_for(self.db, currency, base_currency, on)
         if rate is None:
-            raise ValidationError(
+            raise MissingRateError(
                 f"No {currency} exchange rate to {base_currency} is available on {on}. "
                 f"Add a rate to value {amount:f} {currency} for {item.name}."
             )
@@ -620,10 +620,12 @@ class PlanningService:
             raise ValidationError("Pay no more than this instalment's remaining amount. Record the rest as an early payment.",
                                   "amount")
         implicit_plan = self.is_installment_purchase(item.id) or item.month_day is not None
-        party = self.counterparties.get(item.counterparty_id)["name"] if item.counterparty_id else ("" if implicit_plan else item.name)
+        party = self.counterparties.get(item.counterparty_id)["name"] if item.counterparty_id else ""
         with self.db.transaction():
             if self.repo.is_settled(item.id, due):  # a second press or tab must not pay it twice
                 raise ValidationError(f"{item.name} · {due} is already settled. Open it again first to change it.")
+            if not party and not implicit_plan:
+                party = self.transactions.own_name(item.name)
             record = self.transactions.record_inflow if item.is_income else self.transactions.record_outflow
             txn = record(fmt_date(parse_date(date_paid)), selected_account_id, value, item.category_id,
                          counterparty=party, description=item.name if implicit_plan else "",

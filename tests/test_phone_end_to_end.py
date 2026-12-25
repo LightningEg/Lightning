@@ -59,8 +59,9 @@ def test_budget_s_salary_is_one_bar_in_plain_words(phone):
 
 
 def test_add_s_empty_amount_is_not_money_out(phone):
-    """P3 (A03): nothing typed is Ink 2; the kind's colour comes with the first digit."""
-    assert ".phone-entry.is-new .phone-amount-box:has(input:placeholder-shown):not(#_) { color: var(--c-ink-2); }" in CSS
+    """P3 (A03): the empty 0 is paler than what is typed; the tab's full colour comes with the first digit."""
+    add = open("lightning/ui/static/phone-add.css", encoding="utf-8").read()
+    assert re.search(r"\.add-figure input::placeholder \{ color:color-mix\(in srgb, var\(--t\) 50%", add)
 
 
 def test_plan_rows_wear_their_kind_and_ahead_speaks_plainly(phone):

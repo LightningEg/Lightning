@@ -72,6 +72,32 @@ def test_missing_scheduled_fx_gives_a_recoverable_setup_page(c, monkeypatch):
     assert client.get('/settings?section=currencies&tab=rates').status_code == 200
 
 
+def test_home_without_a_rate_leads_to_the_rate_form_on_both_surfaces(c, monkeypatch):
+    """Home stops with the rest of the app, so its first button is the rate's form, never Home again."""
+    from lightning.ui.phone.router import mount_phone
+
+    monkeypatch.setenv('LIGHTNING_TODAY', '2026-09-30')
+    _foreign_plan(c)
+    c.db.execute("DELETE FROM fx_rates WHERE base='USD'")
+    phone = create_app(c)
+    mount_phone(phone)
+
+    @phone.middleware('http')
+    async def on_phone(request, call_next):
+        request.state.phone = True
+        return await call_next(request)
+
+    for app in (create_app(c), phone):
+        client = TestClient(app)
+        home = client.get('/')
+        assert home.status_code == 422
+        assert '<a class="btn primary" href="/settings?section=currencies&amp;tab=rates">Add the rate</a>' in home.text
+        assert 'That did not save' not in home.text
+        assert 'action="/settings/fx-rate"' in client.get('/settings?section=currencies&tab=rates').text
+    client.post('/settings/fx-rate', data={'currency': 'USD', 'date': '2026-09-30', 'rate': '50'})
+    assert client.get('/').status_code == 200
+
+
 def test_promotion_preserves_month_end_after_posting_the_form(c, setup, monkeypatch):
     monkeypatch.setenv('LIGHTNING_TODAY', '2027-02-01')
     accounts, cats = setup

@@ -12,6 +12,7 @@ from lightning.core.errors import ValidationError
 from lightning.ui.web import create_app
 
 import pytest
+from tests.payees import own_payee
 
 MIGRATION = Path(__file__).parent.parent / "lightning" / "database" / "migrations" / "0064_counterparty_kind.sql"
 
@@ -24,7 +25,7 @@ def _client(c):
 def test_backfill_marks_every_counterparty_already_used_as_an_owner_as_a_person(c):
     account = c.account_flows.open_account("Main", "BANK", "2026-09-01", "10,000")
     mom = c.counterparties.create("Mom")
-    shop = c.counterparties.create("Amazon")
+    shop = own_payee(c, "Amazon")
     c.transactions.change_cash_ownership("2026-09-02", account.id, "500", None, mom)
     c.db.execute("UPDATE counterparties SET kind=NULL")
     sql = MIGRATION.read_text(encoding="utf-8").split("ALTER TABLE counterparties ADD COLUMN kind TEXT CHECK (kind IN ('PERSON','BUSINESS'));")[1]
@@ -35,7 +36,7 @@ def test_backfill_marks_every_counterparty_already_used_as_an_owner_as_a_person(
 
 def test_owner_pickers_list_people_only(c):
     mom = c.counterparties.create("Mom", kind="PERSON")
-    c.counterparties.create("Amazon", kind="BUSINESS")
+    own_payee(c, "Amazon", kind="BUSINESS")
     c.counterparties.create("Barber")
     assert [p["name"] for p in c.counterparties.list_people()] == ["Mom"]
     assert mom in [p["id"] for p in c.counterparties.list_owners()]

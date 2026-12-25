@@ -1,5 +1,5 @@
 {
- "fingerprint": "a82b0a30e63a4c08",
+ "fingerprint": "6a4693076ea819f7",
  "lines": [
   "schema: 100",
   "before net worth: 246031.960000",
@@ -52,8 +52,8 @@
   "rows cd_rate_changes: 0",
   "rows cd_redemptions: 0",
   "rows cd_terms: 0",
-  "rows counterparties: 17",
-  "rows counterparty_aliases: 0",
+  "rows counterparties: 57",
+  "rows counterparty_aliases: 62",
   "rows currency_suggestions: 181",
   "rows financial_assets: 15",
   "rows foreign_amounts: 0",
@@ -100,7 +100,7 @@
   "rows rules: 0",
   "rows saved_views: 0",
   "rows schema_migrations: 100",
-  "rows settings: 2",
+  "rows settings: 3",
   "rows transactions: 75",
   "rows zakat_settings: 1"
  ]

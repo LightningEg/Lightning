@@ -12,11 +12,12 @@ from datetime import timedelta
 from decimal import Decimal
 
 from lightning.accounts.domain import Account, AccountType
+from lightning.accounts.institutions import READY_FIRST
 from lightning.accounts.service import AccountService
 from lightning.assets.service import AssetService
 from lightning.categories.domain import Direction, Movement
 from lightning.categories.service import CategoryService
-from lightning.counterparties import CounterpartyService
+from lightning.counterparties import CounterpartyService, normalize
 from lightning.core.dates import entry_date, fmt_date, parse_date, today
 from lightning.core.errors import LightningError, NotFoundError, ValidationError
 from lightning.core.ledger import Effect, PostingLine, split_line_e6, validate_posting
@@ -24,6 +25,7 @@ from lightning.core.money import ONE, ZERO, check_places, fmt, from_e6, to_decim
 from lightning.core.refs import DOC_LABELS, DocType, format_ref, ref_prefix
 from lightning.database.audit import AuditLog
 from lightning.database.connection import Database
+from lightning.database.seed import ready_payees
 from lightning.fx import MISSING_DAYS, rate_for
 
 from . import conversion, known_balance, search, submissions
@@ -64,6 +66,11 @@ class TransactionService:
         """Merge a selected duplicate pair after a fresh preview was confirmed."""
         from .merge import MergeService
         return MergeService(self).merge(keep_id, drop_id, fingerprint)
+
+    def record_instead(self, payment_id: int, post):
+        """Record an investment in place of a payment already in the ledger; ``post`` records it (BT-12BE)."""
+        from .merge import MergeService
+        return MergeService(self).record_instead(payment_id, post)
 
     # ======================================================================
     # Recording
@@ -482,6 +489,14 @@ class TransactionService:
         return search.usual_categories(
             self.repo, window=self.USUAL_WINDOW, minimum=self.USUAL_MIN, days=self.USUAL_DAYS)
 
+    def offered_categories(self) -> dict[str, dict]:
+        """usual_categories, and for a ready-made payee never filed yet the category the app ships it with (total 0).
+        Only for a name the person picks and sees filled; reading a statement or an SMS never files by it."""
+        filed, by_code = self.recent_payee_categories(), {item.code: item.id for item in self.categories.pickable()}
+        ready = {row["name"]: by_code.get(row["payee_category"]) for row in ready_payees().values()}
+        return {name: {"category_id": category_id, "count": 0, "total": 0} for name, category_id in ready.items()
+                if category_id and name not in filed} | self.usual_categories()
+
     def recent_payee_categories(self) -> dict[str, list[int]]:
         """Distinct category choices in each payee's last few transactions, newest first."""
         choices = {}
@@ -505,6 +520,10 @@ class TransactionService:
         return [{"name": name, "kind": "in" if newest[name]["effect"] == "INFLOW" else "out",
                  "account_id": int(newest[name]["account_id"]), "category_id": int(newest[name]["category_id"])}
                 for name in order[:limit]]
+
+    def payees_first(self) -> list[str]:
+        """Payee names in the order a short list shows them: used most in the last 180 days, then the common ready ones."""
+        return list(dict.fromkeys([*(row["name"] for row in self.usual_payees(limit=1000, days=180)), *READY_FIRST]))
 
     def recent_expenses(self, limit: int = 3) -> list[dict]:
         """The payees paid most often among the last 60 expenses (money out), ties newest first, each with what its
@@ -1156,7 +1175,7 @@ class TransactionService:
                 status=TxnStatus.POSTED, source=source, notes=(notes or "").strip(),
                 created_at="", updated_at="",
             )
-            canonical = self._canonical_counterparty(doc_type, header.counterparty)
+            canonical = self._canonical_counterparty(doc_type, header.counterparty, lines)
             if canonical:
                 header.counterparty = canonical["name"]
             txn_id = self.repo.insert(header, lines, canonical["id"] if canonical else None)
@@ -1241,7 +1260,7 @@ class TransactionService:
                 current, date=fmt_date(day), description=(description or "").strip(),
                 counterparty=(counterparty or "").strip(), notes=(notes or "").strip(),
             )
-            canonical = self._canonical_counterparty(current.type, updated.counterparty)
+            canonical = self._canonical_counterparty(current.type, updated.counterparty, lines)
             if canonical:
                 updated.counterparty = canonical["name"]
             self.repo.update_header(updated, canonical["id"] if canonical else None)
@@ -1274,12 +1293,23 @@ class TransactionService:
                               before=self._snapshot(current), after=self._snapshot(after))
         return after
 
+    def own_name(self, name: str) -> str:
+        """The payee for a name Lightning already holds (a bill, a broker, a bank), as opposed to one just typed: a
+        saved one that only looks alike is another payee, and there is nobody to ask, so a new name is saved as it is."""
+        if not normalize(name or ""):
+            return ""
+        party = self.counterparties.resolve(name)
+        return party["name"] if party else self.counterparties.get(self.counterparties.create(name))["name"]
+
     # Investment documents keep the name typed on them; every other one names a saved counterparty.
     _INVESTMENT_NAMED = {DocType.BUY, DocType.SEL, DocType.DIV, DocType.OPN}
 
-    def _canonical_counterparty(self, doc_type: DocType, name: str):
-        """The saved counterparty a new or edited document names, created when the name is new (None if none)."""
+    def _canonical_counterparty(self, doc_type: DocType, name: str, lines: list[PostingLine]):
+        """The saved counterparty a new or edited document names, created when the name is new (None if none).
+        A split or a move between brokers holds only units: its name is the investment's, never a payee's."""
         if doc_type in self._INVESTMENT_NAMED or not name:
+            return None
+        if doc_type in {DocType.TRF, DocType.ADJ} and not any(line.is_cash for line in lines):
             return None
         canonical = self.counterparties.resolve(name)
         if not canonical:

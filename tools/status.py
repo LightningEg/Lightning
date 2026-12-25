@@ -80,7 +80,6 @@ AI_MAP = (
     ("ai/GLOSSARY.md", "One name and meaning per term and figure."),
     ("ai/PROJECT_OVERVIEW.md", "Product, owner decisions, screen questions, Mohab, gaps, what has shipped."),
     ("ai/COMPETITION.md", "Competitors, what users love and hate, where Lightning wins and loses."),
-    ("ai/handbook/README.md", "Requirements, data model, API list, traceability, gap analysis and decisions with stable IDs."),
     ("ai/changelog/", "Every change, in detail, one file per release (written from commit trailers; see AGENTS.md)."),
     ("ai/archive/", "Finished history: the old changelog and what no longer describes the product."),
     ("issues/REPORTS.md", "Dated audits and reviews, with evidence."),

@@ -53,6 +53,14 @@ def fold_search_text(text: str) -> str:
     return " ".join(s.translate(_COMPARE_FOLDS).split())
 
 
+_ARTICLE = re.compile(r"(?<!\S)(و?)ال(?=\S{2})")
+
+
+def without_article(folded: str) -> str:
+    """Folded Arabic without "ال" before its words, so «مواصلات» finds «المواصلات» and the other way round."""
+    return _ARTICLE.sub(r"\1", folded)
+
+
 def match_score(needle: str, text: str, fuzzy: bool = True, kind: str = "Text") -> float:
     """Exact, prefix, word prefix, substring, then bounded typo similarity; no transliteration."""
     return folded_match_score(fold_search_text(needle), fold_search_text(text), fuzzy, kind)

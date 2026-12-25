@@ -103,7 +103,7 @@ def _context(request: Request, error: str = ""):
                 amount = Decimal(raw)
             except ArithmeticError:
                 amount = ZERO
-            if ZERO < amount <= position.free_cash:
+            if amount.is_finite() and ZERO < amount <= position.free_cash:
                 refill["manual"] = {"amount": amount, "to": fill.to(amount),
                                     "after": c.forecaster.forecast(today(), refill=amount).expected_by_payday}
             refill["manual_raw"] = raw

@@ -9,6 +9,7 @@ from lightning.core.errors import LightningError, ValidationError
 from lightning.core.plural import counted
 from lightning.rules.service import MAX_PARTS
 
+from ..inside import is_inside
 from ..web import container, redirect, render, settled_save
 
 router = APIRouter(prefix="/rules")
@@ -91,7 +92,7 @@ async def delete_rule(request: Request, rule_id: int):
 
 def _safe_back(value) -> str:
     value = str(value or "")
-    return value if value.startswith("/") and not value.startswith("//") else "/transactions"
+    return value if is_inside(value) else "/transactions"
 
 
 @router.get("/offer")

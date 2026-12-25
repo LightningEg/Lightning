@@ -13,6 +13,7 @@ from lightning.ui.web import create_app
 
 
 def _house(c):
+    c.counterparties.delete_or_archive(c.counterparties.resolve("Carrefour")["id"])   # this house has its own
     cib = c.account_flows.open_account("CIB Current", "BANK", "2026-09-01", "50,000", institution="CIB")
     food = c.categories.get_by_code("EXP.PERSONAL.FOOD")
     txn = c.transactions.record_outflow("2026-09-10", cib.id, "1,500", food.id, counterparty="Carrefour & Co",

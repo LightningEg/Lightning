@@ -12,9 +12,10 @@ from decimal import Decimal
 from io import BytesIO, StringIO
 from pathlib import PurePath
 import re
-from zipfile import BadZipFile, ZipFile
+from zipfile import ZipFile
 
 from lightning.bank_import_rows import _date, _decimal_amount
+from lightning.core.archives import UNREADABLE_ZIP
 from lightning.core.errors import ValidationError
 from lightning.core.limits import MAX_CSV_IMPORT_BYTES, MAX_STATEMENT_DOCUMENT_BYTES
 
@@ -83,7 +84,7 @@ def _excel_workbook(data: bytes):
             workbook.close()
     except ValidationError:
         raise
-    except (BadZipFile, ValueError, KeyError, OSError, TypeError, ArithmeticError, ParseError, DefusedXmlException) as exc:
+    except (*UNREADABLE_ZIP, ValueError, KeyError, OSError, TypeError, ArithmeticError, ParseError, DefusedXmlException) as exc:
         raise ValidationError("This Excel workbook could not be read. Export it as CSV.", "file") from exc
 
 
@@ -120,6 +121,9 @@ def read_excel(data: bytes, currency: str | None = None, *, sheet_name: str | No
                     value = value.strftime('%Y-%m-%d')
                 elif value is None:
                     value = ''
+                elif isinstance(value, float):
+                    # Excel keeps and shows 15 digits: a stored 1234.5600000000001 is 1,234.56, not a bad amount.
+                    value = format(Decimal(f"{value:.15g}"), "f")
                 else:
                     value = str(value)
                 if len(value) > 10000:

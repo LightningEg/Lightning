@@ -20,6 +20,7 @@ PHONE_TEMPLATES = "phone/"
 PRESENTERS: dict[str, str] = {
     "budget.html": "budget",
     "register.html": "register",
+    "categories/list.html": "categories",
     "dashboard/index.html": "home",
     "sms.html": "sms",
     "search.html": "search",

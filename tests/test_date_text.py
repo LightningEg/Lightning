@@ -74,3 +74,12 @@ def test_examples_from_ranges_and_month_days_read_right():
 def test_a_chart_end_label_names_the_month_short():
     from lightning.ui.date_text import month_short
     assert month_short("2026-10") == "Oct" and month_short("2026-10", "ar") == "أكتوبر" and month_short("Last year") == "Last year"
+
+
+def test_a_date_joined_to_an_arabic_word_reads_as_a_date():
+    from lightning.ui.date_text import human_text
+    """r67 F12: Compare spending said «مقارنة بـ2026-09-01 لحد ٢ سبتمبر»: a joined preposition hid the date."""
+    today = date(2026, 10, 5)
+    assert human_text("مقارنة بـ2026-09-01 لحد 2026-09-02", "ar", today) == "مقارنة بـ١–٢ سبتمبر"
+    assert "2026" not in human_text("أقل بـ 500 من 2026-09-01 لحد 2026-09-30.", "ar", today)
+    assert human_text("OUT-2026-09-01-001 x2026-09-01", "en", today) == "OUT-2026-09-01-001 x2026-09-01"

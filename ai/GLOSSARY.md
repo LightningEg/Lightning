@@ -405,7 +405,7 @@ Asset class and exposure are separate. **Risk level** (Low, Medium or High risk)
 
 ## العربية — المسرد العربي
 
-الأسماء العربية المصرية المعتمدة في التطبيق. الاسم الإنجليزي هو اسم الجدول أعلاه؛ المعنى والصيغة هناك.
+الأسماء العربية المصرية المعتمدة في التطبيق (صوت طبيعي وكلام الناس، اختاره صاحب المشروع يوم 2026-12-24، وكلمة واحدة لكل حاجة). الاسم الإنجليزي هو اسم الجدول أعلاه؛ المعنى والصيغة هناك.
 
 | Term | Arabic |
 |---|---|
@@ -413,10 +413,10 @@ Asset class and exposure are separate. **Risk level** (Low, Medium or High risk)
 | Plan | الخطة |
 | Report | التقرير |
 | Account | الحساب |
-| Financial asset | أصل مالي |
-| Asset class | فئة الأصل |
-| Exposure | التعرّض |
-| Holding / position | حيازة / مركز |
+| Financial asset | استثمار |
+| Asset class | نوع الاستثمار |
+| Exposure | مرتبط بإيه |
+| Holding / position | استثمار |
 | Balance | الرصيد |
 | Transaction | معاملة |
 | Main ledger | السجل الرئيسي |
@@ -424,26 +424,26 @@ Asset class and exposure are separate. **Risk level** (Low, Medium or High risk)
 | Investment trade | صفقة استثمار |
 | Budget | ميزانيتك |
 | Category | الفئة |
-| Payee | الجهة |
+| Payee | لمين / من مين |
 | Who (column heading) | مين |
-| Held for | مملوك لـ |
+| Held for | أمانة لـ |
 | Name | الاسم |
 | Code | الرمز |
 | ID | المعرّف |
 | Date | التاريخ |
-| As of | كما في |
+| As of | لحد |
 | Amount | المبلغ |
 | Units | الوحدات |
 | Notes | ملاحظات |
 | Due date | تاريخ الاستحقاق |
-| Sale factor | معامل البيع |
+| Sale factor | نسبة البيع |
 | Financial health | صحتك المالية |
 | Home node / Home | الجهاز الرئيسي |
 | Borrower | الجهاز المستعير |
 | Checkout | إعارة الصلاحية |
-| Checkpoint | نقطة تحقق |
-| Lend | إعارة |
-| Hand back | إعادة |
+| Checkpoint | نقطة المراجعة |
+| Lend | سلّف |
+| Hand back | رجّع |
 | Received | مستلَم |
 | Accepted | مقبول |
 | L1 — Activity family | المستوى الأول — عائلة النشاط |
@@ -453,44 +453,44 @@ Asset class and exposure are separate. **Risk level** (Low, Medium or High risk)
 | Work | عمل |
 | Investment | استثمار |
 | Opening | رصيد افتتاحي |
-| Inflow | إيداع / وارد |
-| Outflow | سحب / صادر |
-| Investment buy / sell | شراء / بيع استثماري |
-| Dividend | توزيعات |
+| Inflow | فلوس داخلة |
+| Outflow | فلوس خارجة |
+| Investment buy / sell | شراء / بيع استثمار |
+| Dividend | توزيع أرباح |
 | Valuation | تقييم |
-| Reconciliation adjustment | تسوية مطابقة |
+| Reconciliation adjustment | تسوية رصيد |
 | Conversion | تحويل عملة |
-| Physical item | مقتنى مادي |
-| Net gold weight | الوزن الصافي للذهب |
-| Fine-gold exposure | التعرّض للذهب الخالص |
-| Acquisition cost | تكلفة الاقتناء |
-| Manual item valuation | تقييم يدوي للمقتنى |
+| Physical item | القطعة |
+| Net gold weight | وزن الدهب الصافي |
+| Fine-gold exposure | الدهب الصافي اللي عندك |
+| Acquisition cost | تكلفة الشراء |
+| Manual item valuation | سعر كتبته بنفسك للقطعة |
 | Confirmed alias | اسم بديل مؤكد |
 | Search suggestion | اقتراح بحث |
 | Privacy mode | وضع الخصوصية |
 | Amount input | إدخال المبلغ |
 | Amount set aside | المبلغ المحجوز |
 | CD terms | شروط شهادة الإيداع |
-| Cash account | حساب النقد |
-| Cash forecast | توقع النقد |
-| Cash planning | تخطيط النقد |
-| Change ownership | تغيير الملكية |
+| Cash account | حساب كاش |
+| Cash forecast | توقع الكاش |
+| Cash planning | تخطيط الكاش |
+| Change ownership | الفلوس دي بتاعة مين؟ |
 | Cost basis / average cost | أساس التكلفة / متوسط التكلفة |
 | Date input | إدخال التاريخ |
 | Earliest withdrawal date | أقرب تاريخ للسحب |
 | Exchange | البورصة |
-| Expense paid for you | مصروف دُفع نيابةً عنك |
+| Expense paid for you | مصروف حد دفعه عنك |
 | Fees | الرسوم |
 | Financial health limit | حد الصحة المالية |
 | ISIN | رقم ISIN |
 |Karat-specific gold price | سعر الذهب حسب العيار |
 | Last due date | آخر تاريخ استحقاق |
-| Ledger-line reference | مرجع القيد |
+| Ledger-line reference | رقم الحركة |
 | Linked (import row) | مرتبط (صف مستورد) |
 | Market key | مفتاح السوق |
-| Observed-month average | متوسط الأشهر المسجلة |
+| Observed-month average | متوسط الشهور المتسجلة |
 | Opening adjustment | تسوية افتتاحية |
-| Owner ID | معرّف المالك |
+| Owner ID | رقم صاحب الفلوس |
 | Payment status | حالة الدفع |
 | Payments left / Number of payments | الدفعات المتبقية / عدد الدفعات |
 | Price file | ملف الأسعار |
@@ -500,7 +500,7 @@ Asset class and exposure are separate. **Risk level** (Low, Medium or High risk)
 | Revaluation | إعادة تقييم |
 | Rule | قاعدة |
 | Saving needed | المطلوب ادخاره |
-| System-generated posting | قيد ينشئه النظام |
+| System-generated posting | حركة سجّلها لايتنينج |
 | Tag | وسم |
 | Target amount | المبلغ المستهدف |
 | Ticker / symbol | رمز التداول |
@@ -509,20 +509,20 @@ Asset class and exposure are separate. **Risk level** (Low, Medium or High risk)
 | Update prices | تحديث الأسعار |
 | Value | القيمة |
 | Void / delete | إلغاء / حذف |
-| XIRR | العائد السنوي الداخلي |
+| XIRR | العائد السنوي |
 | عائد الشراء | ما حققته عملية شراء واحدة حتى الآن مقسومًا على تكلفتها |
 | في السنة | المعدل السنوي الذي يحوّل تكلفة عملية شراء إلى قيمتها خلال مدة الاحتفاظ |
 | In your accounts | في حساباتك |
-| Held for others | أموال لغيرك |
+| Held for others | أمانة لغيرك |
 | What you own | اللي تملكه |
-| Bank and wallet cash | نقدية البنك والمحفظة |
-| Brokerage cash | نقدية الاستثمار |
-| Cash you own | النقدية اللي تملكها |
-| Deposits | الودائع والشهادات |
+| Bank and wallet cash | كاش البنك والمحفظة |
+| Brokerage cash | الكاش اللي عند السمسار |
+| Cash you own | الكاش اللي تملكه |
+| Deposits | الودايع والشهادات |
 | Gam'eya paid in | جمعية مدفوعة |
 | Gam'eya still to pay | جمعية لسه عليك |
 | Holdings value | قيمة الاستثمارات |
-| Other you own | أصول تانية تملكها |
+| Other you own | حاجات تانية تملكها |
 | Reserves | المبالغ المحجوزة |
 | Bills due | فواتير مستحقة |
 | Loans still to pay | قروض لسه عليك |
@@ -531,10 +531,10 @@ Asset class and exposure are separate. **Risk level** (Low, Medium or High risk)
 | Bills and subscriptions a month | الفواتير والاشتراكات شهريًا |
 | Loan payments a month | أقساط القروض شهريًا |
 | Debt to net worth | الديون مقارنة بصافي ثروتك |
-| Debt to cash | الديون مقارنة بالنقدية |
+| Debt to cash | الديون مقارنة بالكاش |
 | Loan payments to income | أقساط القروض من دخلك |
 | Fixed costs to income | المصاريف الثابتة من دخلك |
-| Free cash | النقدية المتاحة |
+| Free cash | الكاش المتاح |
 | Portfolio value | قيمة المحفظة |
 | Holdings after sale (estimate) | قيمة الاستثمارات بعد البيع (تقديري) |
 | Remaining holdings after sale (estimate) | قيمة الاستثمارات الباقية بعد البيع (تقديري) |
@@ -547,12 +547,12 @@ Asset class and exposure are separate. **Risk level** (Low, Medium or High risk)
 | Zakat due | الزكاة المستحقة |
 | Paid this zakat year | اللي دفعته السنة دي |
 | Shares and funds | الأسهم والصناديق |
-| Gold held as savings | الذهب المحتفظ بيه كمدخرات |
-| Gold you wear | الذهب اللي بتلبسه |
+| Gold held as savings | دهب محوّشه |
+| Gold you wear | الدهب اللي بتلبسه |
 | Debts due now | ديون مستحقة دلوقتي |
 | Money in | فلوس داخلة |
 | Money out | فلوس خارجة |
-| Net flow | صافي التدفق |
+| Net flow | الداخل ناقص الخارج |
 | Savings rate | نسبة الادخار |
 | Opening balances in the period | الأرصدة الافتتاحية خلال الفترة |
 | Change in what you own | التغير في اللي تملكه |
@@ -567,7 +567,7 @@ Asset class and exposure are separate. **Risk level** (Low, Medium or High risk)
 | Base budget | الميزانية الأساسية |
 | Carryover / Budget carryover | المبلغ المرحّل |
 | Planned | المخطط |
-| Spent | المنفق |
+| Spent | المصروف |
 | Left in plan | المتبقي في الخطة |
 | Plan leaves to save | المتبقي للادخار من الخطة |
 | Planned savings rate | نسبة الادخار المخططة |
@@ -576,9 +576,9 @@ Asset class and exposure are separate. **Risk level** (Low, Medium or High risk)
 | Most you can plan | أقصى مبلغ تقدر تخطط له |
 | Cost | التكلفة |
 | Unrealized gain | ربح غير محقق |
-| Price change on what you hold | تغير قيمة المقتنيات |
+| Price change on what you hold | التغيّر في قيمة استثماراتك |
 | Gain from sales | أرباح البيع |
-| Dividends and interest | توزيعات وفوائد |
+| Dividends and interest | توزيعات وفوايد |
 | Net gain or loss | صافي الربح أو الخسارة |
 | Money added | فلوس مضافة |
 | Typical move | الحركة المعتادة |
@@ -596,7 +596,7 @@ Asset class and exposure are separate. **Risk level** (Low, Medium or High risk)
 | Day’s net | صافي اليوم |
 | Investments moved | حركة الاستثمارات |
 | Bills inside the plan | الفواتير ضمن الخطة |
-| Budget until payday | الميزانية لحد الراتب |
+| Budget until payday | الميزانية لحد المرتب |
 | Everyday spending | المصاريف اليومية |
 | Due before payday | المستحق قبل القبض |
 | Saving for goals | الادخار للأهداف |

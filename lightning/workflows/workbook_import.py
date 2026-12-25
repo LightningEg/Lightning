@@ -6,13 +6,14 @@ from decimal import Context, Decimal, InvalidOperation
 from io import BytesIO
 import posixpath
 import re
-from zipfile import ZipFile, BadZipFile
+from zipfile import ZipFile
 from xml.etree import ElementTree as ET
 
 from defusedxml import ElementTree as SafeET
 from defusedxml.common import DefusedXmlException
 
 from .data_export import TABLES, readable_relations
+from lightning.core.archives import UNREADABLE_ZIP
 from lightning.core.dates import today
 from lightning.core.errors import ValidationError
 from lightning.core.ledger import Effect, PostingLine, validate_posting
@@ -123,7 +124,7 @@ def read_workbook(data):
                         rows.append(values)
                 sheets[name] = rows
             return sheets
-    except (BadZipFile, KeyError, ET.ParseError, IndexError, TypeError, AttributeError, OverflowError) as exc:
+    except (*UNREADABLE_ZIP, KeyError, ET.ParseError, IndexError, TypeError, AttributeError, OverflowError) as exc:
         raise ValueError('Choose a valid Excel .xlsx workbook with plain values.') from exc
 
 
@@ -164,7 +165,7 @@ def _unused(c):
         raise ValueError('Import into a new, empty profile. Your existing setup would otherwise be overwritten.')
     if c.db.one('SELECT id FROM accounts WHERE is_system=0 LIMIT 1') or c.db.one('SELECT id FROM transactions LIMIT 1'):
         raise ValueError('Import into a new, empty profile. Your existing records will not be overwritten.')
-    for name in ('planned_items', 'cash_reserves', 'counterparties', 'rules', 'physical_items', 'budgets', 'price_history', 'fx_rates', 'bank_import_batches'):
+    for name in ('planned_items', 'cash_reserves', 'rules', 'physical_items', 'budgets', 'price_history', 'fx_rates', 'bank_import_batches'):
         if c.db.one(f'SELECT 1 FROM "{name}" LIMIT 1'):
             raise ValueError('Import into a new, empty profile. Your existing records will not be overwritten.')
 
@@ -329,7 +330,7 @@ def _load(conn, tables, schema):
                     raise ValueError(f'{table}: parent references form a cycle.')
                 seen.add(node)
                 node = links.get(node)
-    if conn.execute('SELECT 1 FROM ledger_entries l JOIN transactions t ON t.id=l.transaction_id JOIN accounts a ON a.id=l.account_id WHERE l.date<>t.date OR l.date<a.opening_date OR l.line_no<1 OR l.fx_rate_e6<=0 OR l.unit_price_e6<0 LIMIT 1').fetchone():
+    if conn.execute('SELECT 1 FROM ledger_entries l JOIN transactions t ON t.id=l.transaction_id WHERE l.date<>t.date OR l.line_no<1 OR l.fx_rate_e6<=0 OR l.unit_price_e6<0 LIMIT 1').fetchone():
         raise ValueError('Ledger dates, line numbers, prices or FX rates are inconsistent.')
     if conn.execute('SELECT 1 FROM ledger_entries l JOIN accounts a ON a.id=l.account_id '
                     'JOIN financial_assets f ON f.id=l.asset_id WHERE f.is_cash=1 AND f.currency<>a.currency LIMIT 1').fetchone():

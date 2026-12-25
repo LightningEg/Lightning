@@ -1,6 +1,7 @@
 """IV-11AP: jobs that broke on the way (section 3, 2026-12-22). A real browser for what a tap does, the app for the rest."""
 import html
 import re
+import time
 from datetime import date
 
 from fastapi.testclient import TestClient
@@ -22,35 +23,34 @@ def _phone(c):
     return TestClient(on_phone, follow_redirects=False)
 
 
-def test_the_first_tap_on_save_saves_to_the_account_on_screen(phone, c):  # noqa: F811
-    """Koshary is usually paid from the cash wallet: the sheet reopened for it under the finger and the tap was lost."""
+def _choose_payee(page, name):
+    page.locator('.add-tile[data-open="payee"]:visible').tap()
+    page.locator('[data-pane="pick"] [data-find]').fill(name)
+    page.locator("[data-choices] button:visible", has_text=name).first.tap()
+
+
+def test_the_payees_usual_account_opens_and_save_saves_to_the_account_on_screen(phone, c):  # noqa: F811
+    """Koshary is usually paid from the cash wallet: choosing it moves the sheet there with the amount kept, a tap on
+    Save meanwhile never saves to the account that is leaving the screen, and one tap saves to the one that is shown."""
     page, host = phone
     before = c.db.scalar("SELECT COUNT(*) FROM transactions")
     page.goto(host.origin + "/home")
     page.locator("a.phone-add").tap()
     page.wait_for_selector("#popup-amount")
     page.fill("#popup-amount", "25")
-    shown = page.locator("[data-account-chip]").evaluate("e => e.value")
-    page.locator('#app-popup-content input[placeholder="Payee"]').tap()
-    page.keyboard.type("Koshary El Tahrir")
-    page.locator(".phone-save-bar .phone-save").tap()
+    wallet = c.db.scalar("SELECT id FROM accounts WHERE name='Cash wallet'")
+    page.route(f"**/accounts/{wallet}/transaction/new*", lambda route: (time.sleep(.4), route.continue_())[1])
+    _choose_payee(page, "Koshary El Tahrir")
+    page.locator(".add-foot .phone-save").evaluate("button => button.click()")
+    page.wait_for_url(f"**/accounts/{wallet}/transaction/new*")
+    page.locator('[data-value="account"]:visible', has_text="Cash wallet").wait_for()
+    assert c.db.scalar("SELECT COUNT(*) FROM transactions") == before and page.input_value("#popup-amount") == "25"
+    page.locator(".add-foot .phone-save").tap()
     page.wait_for_selector(".phone-flash")
     assert c.db.scalar("SELECT COUNT(*) FROM transactions") == before + 1
     saved = c.transactions.get(c.db.scalar("SELECT MAX(id) FROM transactions"))
     assert saved.counterparty == "Koshary El Tahrir"
-    assert str(c.db.scalar("SELECT account_id FROM ledger_entries WHERE transaction_id=? LIMIT 1", (saved.id,))) == shown
-
-
-def test_the_payees_usual_account_still_opens_when_he_goes_on_typing(phone, c):  # noqa: F811
-    page, host = phone
-    page.goto(host.origin + "/home")
-    page.locator("a.phone-add").tap()
-    page.wait_for_selector("#popup-amount")
-    page.locator('#app-popup-content input[placeholder="Payee"]').tap()
-    page.keyboard.type("Koshary El Tahrir")
-    page.locator("#popup-amount").tap()
-    wallet = c.db.scalar("SELECT id FROM accounts WHERE name='Cash wallet'")
-    page.wait_for_url(f"**/accounts/{wallet}/transaction/new*")
+    assert c.db.scalar("SELECT account_id FROM ledger_entries WHERE transaction_id=? LIMIT 1", (saved.id,)) == wallet
 
 
 def test_an_empty_expense_says_each_thing_once_and_it_can_be_read(phone, c):  # noqa: F811
@@ -58,10 +58,14 @@ def test_an_empty_expense_says_each_thing_once_and_it_can_be_read(phone, c):  # 
     page.goto(host.origin + "/home")
     page.locator("a.phone-add").tap()
     page.wait_for_selector("#popup-amount")
-    page.locator(".phone-save-bar .phone-save").tap()
+    page.locator(".add-foot .phone-save").tap()
     page.wait_for_selector(".phone-amount .field-error")
-    assert page.locator("#app-popup-content .field-error").all_inner_texts() == ["Enter an amount.", "Choose a category."]
-    assert page.locator(".phone-amount .field-error").evaluate("e => getComputedStyle(e).color") == "rgb(255, 255, 255)"
+    shown = page.locator("#app-popup-content .field-error:visible")
+    assert shown.all_inner_texts() == ["Enter an amount."]
+    assert shown.evaluate("e => getComputedStyle(e).color") == "rgb(176, 26, 80)"      # rose on the white top
+    page.fill("#popup-amount", "25")
+    page.locator(".add-foot .phone-save").tap()                                         # now it asks for the category, by showing them
+    assert page.locator('.add-tile[data-open="category"]').get_attribute("aria-expanded") == "true"
 
 
 def test_top_up_opens_the_page_that_tops_up(c, monkeypatch):

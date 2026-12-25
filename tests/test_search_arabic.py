@@ -156,7 +156,7 @@ def test_matches_ranks_arabic_variants_and_keeps_original_text(c):
     party = next(row for row in rows if row["kind"] == "Counterparty")
     assert party["label"] == "أحمد عادل" and "q=" in party["href"]  # the stored spelling, for display
     assert next(row for row in rows if row["kind"] == "Search")["label"] == "Find transactions with “احمد”"
-    assert c.counterparties.list_active()[0]["name"] == "أحمد عادل"  # stored data is untouched
+    assert "أحمد عادل" in {party["name"] for party in c.counterparties.list_active()}  # stored data is untouched
 
 
 def test_ctrl_k_folds_digits_and_arabic_through_the_json_route(c):

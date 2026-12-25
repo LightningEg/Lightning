@@ -11,7 +11,7 @@
   {% endfor %}
 </div>
 {% endif %}
-<form method="post" class="phone-form phone-fields investment-ownership-form" data-trade-kind="{{ kind }}" data-trade-currency='{{ trade_currency | tojson }}' {% if txn %}data-autosave-existing{% endif %} autocomplete="off">
+<form method="post" class="phone-form phone-fields investment-ownership-form" data-trade-kind="{{ kind }}" data-trade-currency='{{ trade_currency | tojson }}' {% if txn %}data-autosave-existing{% elif kind in ('buy', 'sell') %}data-same-payment="cash_account_id total date" data-same-way="{{ kind }}"{% endif %} autocomplete="off">
   <p class="help" data-trade-exchange aria-live="polite"{% if not trade_currency.exchange %} hidden{% endif %}>{{ trade_currency.exchange }}</p>
   {% if txn %}<input type="hidden" name="revision" value="{{ values.revision }}">{% else %}<input type="hidden" name="submission" value="{{ new_submission() }}">{% endif %}
   <div class="phone-fields">
@@ -122,6 +122,6 @@
   </details>
       {% if txn %}<span class="inline-save-status" role="status" aria-live="polite"></span>{% else %}<button class="btn primary phone-save">{% if kind == 'return_of_capital' %}{{ 'Record return of capital'|tr(locale) }}{% else %}{{ 'Record {what}'|tr(locale, what=({'buy': 'Buy', 'sell': 'Sell', 'dividend': 'Dividend', 'bonus_or_split': 'Bonus or split', 'holding': 'Holding I already own'}.get(kind, kind)|tr(locale))|lower) }}{% endif %}</button>{% endif %}
     <a class="btn phone-save" href="/investments">{{ 'Cancel'|tr(locale) }}</a>
-    {% if txn %}<a class="btn phone-save" href="/transactions/{{ txn.id }}">{{ "Details &amp; history"|tr(locale) }}</a>{% endif %}
+    {% if txn %}<a class="btn phone-save" href="/transactions/{{ txn.id }}">{{ "Details & history"|tr(locale) }}</a>{% endif %}
 <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
 {% endblock %}

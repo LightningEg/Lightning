@@ -19,8 +19,12 @@ from lightning.database.connection import Database
 
 CSV_FILE = Path(__file__).with_name("institutions.csv")
 LOGO_URL = "/static/institutions/"
+# What a list of payees opens on until this person has their own habits.
+READY_FIRST = ("Carrefour", "Talabat", "Uber", "Vodafone", "Amazon Egypt")
 # What picking an institution of each kind says about the account (AccountType values). A kind not listed
 # (a fintech, a post office) leaves the type as it is.
+PLACES = ("bank", "broker", "wallet", "fintech", "card")              # where an account can be
+COMMON = ("cib", "nbe", "banque-misr", "vodafone-cash", "instapay")  # offered first, as the first-run step does
 KIND_TO_ACCOUNT_TYPE = {"bank": "BANK", "broker": "BROKERAGE", "wallet": "CASH"}
 
 
@@ -36,6 +40,7 @@ class Institution:
     custom: bool = False
     markets: tuple[str, ...] = ()   # brokers only: the price packs they trade (lightning/market/packs.py ids)
     home_currency: str = ""         # brokers only: the currency the account is usually held in
+    aliases: tuple[str, ...] = ()   # other names the brand went by (aiBANK is Bank NXT, 2024), `|`-separated in the CSV
 
     @property
     def label(self) -> str:
@@ -70,7 +75,8 @@ def builtin() -> tuple[Institution, ...]:
         return tuple(Institution(code=row["code"], name=row["name"], short_name=row["short_name"],
                                  arabic_name=row["arabic_name"], kind=row["kind"], website=row["website"],
                                  logo=row["logo"], markets=tuple((row.get("markets") or "").split()),
-                                 home_currency=(row.get("home_currency") or "").strip().upper())
+                                 home_currency=(row.get("home_currency") or "").strip().upper(),
+                                 aliases=tuple(a for a in (row.get("aliases") or "").split("|") if a.strip()))
                      for row in csv.DictReader(handle))
 
 
@@ -78,7 +84,7 @@ def builtin() -> tuple[Institution, ...]:
 def _builtin_index() -> dict[str, Institution]:
     index: dict[str, Institution] = {}
     for item in builtin():
-        for text in (item.name, item.short_name, item.arabic_name, item.code):
+        for text in (item.name, item.short_name, item.arabic_name, item.code, *item.aliases):
             key = normalize(text)
             if key:
                 index.setdefault(key, item)
@@ -161,7 +167,8 @@ class InstitutionService:
             "GROUP BY institution ORDER BY n DESC, institution COLLATE NOCASE")]
 
     def options(self) -> list[dict]:
-        """Picker rows: 'Used before' first, then everything else. Each carries its tile."""
+        """Picker rows: 'Used before' first, then the most common, then every other place money is kept. A shop is a
+        payee, not a place for an account. Each carries its tile."""
         used = self.used_before()
         rows, seen = [], set()
         for text in used:
@@ -173,10 +180,11 @@ class InstitutionService:
             seen.add(normalize(value))
             rows.append({"value": text, "label": found.label if found else text, "arabic": found.arabic_name if found else "",
                          "group": "Used before", **shown})
-        for item in self.list():
+        places = [item for item in self.list() if item.custom or item.kind in PLACES]
+        for item in sorted(places, key=lambda item: COMMON.index(item.code) if item.code in COMMON else len(COMMON)):
             if normalize(item.name) in seen:
                 continue
             rows.append({"value": item.name, "label": item.label, "arabic": item.arabic_name,
-                         "group": {"supermarket": "Supermarkets", "brand": "Popular brands"}.get(item.kind, "Institutions"),
+                         "group": "Common" if item.code in COMMON else "Institutions",
                          "logo": item.logo_url, "mono": item.mono})
         return rows

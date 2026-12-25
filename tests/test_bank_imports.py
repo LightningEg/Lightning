@@ -50,19 +50,19 @@ def test_suggested_mapping_uses_canonical_headers_and_bank_aliases(c, setup):
 def test_import_stages_posts_and_same_file_can_be_reviewed_again(c, setup):
     accounts, cats = setup
     data = ("\ufeffDate,Counterparty,Amount,Category,Notes,Reference\n"
-            "2026-09-20,Talabaat,-125,Food & groceries,late meal,R-100\n").encode()
+            "2026-09-20,Corner Kiosque,-125,Food & groceries,late meal,R-100\n").encode()
     batch_id, repeated = c.bank_imports.stage(accounts["cib"].id, "september.csv", data)
     assert not repeated
     batch, rows = c.bank_imports.preview(batch_id)
     row = rows[0]
     posted = c.bank_imports.confirm(batch_id, {row["_import_row_id"]: {
-        "new_counterparty": "Talabat", "category_id": cats["EXP.PERSONAL.FOOD"].id
+        "new_counterparty": "Corner Kiosk", "category_id": cats["EXP.PERSONAL.FOOD"].id
     }})
     assert posted["posted"] == 1 and posted["skipped"] == posted["duplicates"] == 0
     transaction = c.db.one("SELECT t.source,t.counterparty_id FROM transactions t JOIN bank_import_rows r "
                            "ON r.transaction_id=t.id WHERE r.batch_id=?", (batch_id,))
     assert transaction["source"] == TxnSource.IMPORT.value
-    assert transaction["counterparty_id"] == c.counterparties.resolve("Talabaat")["id"]
+    assert transaction["counterparty_id"] == c.counterparties.resolve("Corner Kiosque")["id"]
     duplicate_batch, repeated = c.bank_imports.stage(accounts["cib"].id, "september.csv", data)
     assert duplicate_batch != batch_id and not repeated
     _, duplicate_rows = c.bank_imports.preview(duplicate_batch)

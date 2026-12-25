@@ -28,10 +28,10 @@
     <label>{{ 'Suggested category'|tr(locale) }}<select name="default_category_id" data-own-picker><option value="">{{ "No default"|tr(locale) }}</option>{{ directory.options(entered_category_id) }}</select></label>
     <button class="btn primary phone-save">{{ "Add payee"|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endcall %}
 </div>
-{% if parties %}
+{% if first or parties %}
 {% if merge_choices|default([]) %}<datalist id="merge-parties">{% for other in merge_choices %}<option value="{{ other.name }}" data-pick="counterparty:{{ other.id }}">{% endfor %}</datalist>{% endif %}
-<section class="phone-section" aria-labelledby="cp-list">{{ section_head('cp-list', "Your payees"|tr(locale), 'Tap one to rename it or change its category'|tr(locale), 'people') }}{% if parties|length < total_parties %}<p class="phone-note list-count">{{ 'Showing {n} of {total}'|tr(locale, n=parties|length, total=total_parties) }}</p>{% endif %}
-<div class="phone-rows">{% for party in parties %}{% set aliases = aliases_by_id.get(party.id, []) %}
+<section class="phone-section" aria-labelledby="cp-list">{{ section_head('cp-list', "Your payees"|tr(locale), 'Tap one to rename it or change its category'|tr(locale), 'people') }}{% if query %}<p class="phone-note list-count">{{ 'Showing {n} of {total}'|tr(locale, n=first|length + parties|length, total=total_parties) }}</p>{% endif %}
+<div class="phone-rows">{% macro line(party) %}{% set aliases = aliases_by_id.get(party.id, []) %}
   {% set learned = (usual or {}).get(party.name) %}{% set learned_label = category_labels.get(learned.category_id) if learned else none %}{% set own_label = category_labels.get(party.default_category_id) if party.default_category_id else none %}
   {% set row %}{{ name_icon(party.default_category_id or (learned.category_id if learned else none), party.name) }}<span>{{ party.name }}<small>{% if party.kind == 'PERSON' %}{{ 'Person'|tr(locale) }} · {% elif party.kind == 'BUSINESS' %}{{ 'Business'|tr(locale) }} · {% endif %}{% if own_label %}{{ own_label.split(' › ')[-1]|tr(locale) }}{% elif learned_label %}{{ learned_label.split(' › ')[-1]|tr(locale) }}{% else %}{{ 'No category yet'|tr(locale) }}{% endif %}{% if aliases %} · {{ aliases|length }} {{ 'Alias'|tr(locale) }}{% endif %}{% if not party.active %} · {{ 'Archived'|tr(locale) }}{% endif %}</small></span><b>{{ chevron() }}</b>{% endset %}
   {% call sheet(party.name, row, 'is-muted' if not party.active else '') %}
@@ -39,7 +39,7 @@
   <form method="post" action="/counterparties" class="phone-form"><input type="hidden" name="counterparty_action" value="rename"><input type="hidden" name="counterparty_id" value="{{ party.id }}">
     <label>{{ 'Name'|tr(locale) }}<input type="text" name="name" value="{{ party.name }}" spellcheck="false" autocomplete="off"></label>
     <label>{{ 'Suggested category'|tr(locale) }}<select name="default_category_id" data-own-picker><option value="">{{ (('Learned' |tr(locale)) ~ ': ' ~ learned_label.split(' › ')[-1]|tr(locale)) if learned_label else 'No default'|tr(locale) }}</option>{{ directory.options(party.default_category_id or '') }}</select></label>
-    {% if learned_label and not party.default_category_id %}<p class="phone-note">{{ learned.count }} of the last {{ learned.total }}</p>{% endif %}
+    {% if learned_label and learned.total and not party.default_category_id %}<p class="phone-note">{{ learned.count }} of the last {{ learned.total }}</p>{% endif %}
     <button class="btn phone-save">{{ 'Save'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
   <form method="post" action="/counterparties" class="phone-segment" data-two aria-label="{{ 'Person or business'|tr(locale) }}"><input type="hidden" name="counterparty_id" value="{{ party.id }}"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
     <button class="btn{{ ' primary' if party.kind == 'PERSON' }}" name="counterparty_action" value="kind:PERSON" aria-pressed="{{ 'true' if party.kind == 'PERSON' else 'false' }}">{{ 'Person'|tr(locale) }}</button>
@@ -51,8 +51,11 @@
     <button class="btn phone-save">{{ 'Merge'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endif %}
   {% if not party.active %}<form method="post" action="/counterparties" class="phone-form"><input type="hidden" name="counterparty_id" value="{{ party.id }}"><button class="btn phone-save" name="counterparty_action" value="activate">{{ "Activate"|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endif %}
   <form method="post" action="/counterparties" class="phone-form" data-confirm-delete="{{ 'Delete this payee? If it has transaction history, it is archived instead.'|tr(locale) }}"><input type="hidden" name="counterparty_id" value="{{ party.id }}"><button class="btn danger phone-save" name="counterparty_action" value="delete">{{ 'Delete'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
-  {% endcall %}{% endfor %}</div>
+  {% endcall %}{% endmacro %}
+  {% for party in first %}{{ line(party) }}{% endfor %}
+  {% if first and parties %}<details class="phone-row-more" data-other><summary class="phone-row">{{ row_icon('dots', 'info') }}<span>{{ 'Other'|tr(locale) }} · {{ other }}</span><b>{{ chevron() }}</b></summary>{% endif %}
+  {% for party in parties %}{{ line(party) }}{% endfor %}{{ directory.navigation() }}
+  {% if first and parties %}</details>{% endif %}</div>
 </section>
-{{ directory.navigation() }}
 {% else %}{% from "partials/facts.html" import empty_card with context %}{{ empty_card('people', "No saved payees yet."|tr(locale), "Use one saved name across transactions. You can set a suggested category; each transaction can still use a different one."|tr(locale)) }}{% endif %}
 {% endblock %}

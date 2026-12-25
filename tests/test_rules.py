@@ -14,6 +14,7 @@ from lightning.core.errors import ValidationError
 from lightning.rules import engine
 from lightning.rules.engine import Condition, Part, Rule
 from lightning.ui.web import create_app
+from tests.payees import own_payee
 
 
 def _txn(name="VODAFONE EG", amount="-350", notes="", account_id=1):
@@ -125,8 +126,8 @@ def test_the_register_fills_by_name_and_decides_by_amount_on_save(c, setup):
     cats = _categories(c)
     cib = accounts["cib"].id
     client = TestClient(create_app(c), base_url="http://127.0.0.1")
-    c.counterparties.create("Vodafone", default_category_id=cats["EXP.PERSONAL.FOOD"])
-    c.counterparties.create("WE")
+    own_payee(c, "Vodafone", default_category_id=cats["EXP.PERSONAL.FOOD"])
+    own_payee(c, "WE")
     c.rules.save({"counterparty_op": "is", "counterparty": "WE", "category_id": str(cats["EXP.PERSONAL.SHOPPING"])})
     c.rules.save({"counterparty": "Vodafone", "amount_op": "more", "amount": "300",
                   "category_id": str(cats["EXP.PERSONAL.UTILITIES"])})

@@ -2,8 +2,13 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Request
+from fastapi.responses import JSONResponse
 
 from lightning.core.errors import LightningError
+from lightning.transactions.duplicates import payment_like
+from ..date_text import day_text
+from ..i18n import currency_label
+from ..search_index import fmt_amount
 from ..web import container, redirect, render, settled_save
 
 router = APIRouter()
@@ -15,6 +20,26 @@ async def selected_merge(request: Request):
     if len(ids) != 2 or any(not value.isdigit() or len(value) > 19 or not 1 <= int(value) <= 2**63 - 1 for value in ids):  # not money: an id range
         return redirect("/transactions?select=1", "Select two transactions in the register, then choose Merge selected.")
     return redirect(f"/transactions/merge?keep={ids[0]}&drop={ids[1]}")
+
+
+@router.get("/transactions/same-payment")
+async def same_payment(request: Request):
+    """The payment an investment form is about to record again, for its question on Save; {} when there is none."""
+    c, asked = container(request), request.query_params
+    account_id = asked.get("account", "")
+    if not account_id.isdigit() or len(account_id) > 18 or asked.get("owner", "").strip():  # not money: an id
+        return JSONResponse({})
+    try:
+        payment = payment_like(c, asked.get("way", ""), int(account_id), asked.get("amount", ""), asked.get("date", ""))
+    except (LightningError, ArithmeticError, ValueError):
+        return JSONResponse({})  # the form's own save says what is wrong with it
+    if payment is None:
+        return JSONResponse({})
+    account, locale = c.accounts.get(int(account_id)), c.settings.get("locale")
+    summary = c.transactions.summarize(payment)
+    return JSONResponse({"id": payment.id, "name": payment.counterparty or payment.description,
+                         "amount": f"{fmt_amount(abs(summary.amount))} {currency_label(account.currency, locale)}",
+                         "day": day_text(payment.date, locale), "account": account.name})
 
 
 @router.get("/transactions/merge")

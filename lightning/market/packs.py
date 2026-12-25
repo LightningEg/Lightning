@@ -16,6 +16,8 @@ import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 
+from lightning.core.archives import UNREADABLE_ZIP
+
 from .bundle import MAX_UNPACKED, SCHEMA, Close, Instrument, MarketFile, MarketFileError
 
 INDEX = "index.json"
@@ -122,7 +124,7 @@ def read_zip(data: bytes) -> dict[str, MarketFile]:
             if sum(info.file_size for info in archive.infolist()) > MAX_UNPACKED:
                 raise MarketFileError("This file is far larger than a Lightning market file.")
             raw = {name: archive.read(name) for name in archive.namelist() if not name.endswith("/")}
-    except (OSError, ValueError, zipfile.BadZipFile) as exc:
+    except (OSError, ValueError, *UNREADABLE_ZIP) as exc:
         raise MarketFileError(f"This is not a Lightning market file ({exc.__class__.__name__}).") from None
     if "manifest.json" in raw:
         market = MarketFile.from_files(raw)

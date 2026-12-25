@@ -35,5 +35,5 @@ Plan: `python tools/board.py` (GitHub issues; skill `dispatch`).
 
 1. **1H:** locks merged (#286); native checks held by owner; #302 merged (2.0.3). **Read:** `issues/1-easy-to-contribute/IT-1H-coordinate-packaged-dependency-refresh.md`.
 2. **4A:** steps 4A2 to 4A4 remain; device and power-loss acceptance is waived (owner, 2026-11-22). **Read:** `issues/4-edit-journal-and-devices/NF-4A-edit-journal.md`.
-3. **Website recapture:** last full one 2026-11-20 (2.3.2); the app is now 3.1.0 with a new look on every screen (V2) and a new first run. **Read:** `skills/site-recapture/SKILL.md`.
+3. **Website recapture:** screens were last taken 2026-12-23 (website #266); the app's screens have changed since. **Read:** `skills/site-recapture/SKILL.md`.
 4. **6D, 3AI (parked):** gold prices and institution logos. 6F2 and 6B were closed as not planned (2026-11-28). **Read:** IT-6D in `issues/6-market-data/`, OW-3AI in `issues/3-polish-and-arabic/`.

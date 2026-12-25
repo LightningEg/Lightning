@@ -1,4 +1,5 @@
-"""Recording a buy, sell, dividend, fee, interest or move typed into an investment account's register row.
+"""Recording a buy, sell, dividend, fee, interest, move, split, capital paid back or starting holding typed into
+an investment account's register row, and a certificate's interest received.
 
 The route parses the form; this records it, each entry in one database transaction, and raises
 LightningError (with the field) when the entry cannot be recorded.
@@ -14,9 +15,12 @@ from lightning.core.codes import slug
 from lightning.core.dates import fmt_date, parse_date, today
 from lightning.core.errors import ValidationError
 from lightning.core.money import ZERO, to_decimal
+from lightning.investments.service import INTEREST_CATEGORY
 
 FIELDS = ("date", "instrument_key", "trade_action", "units", "total", "dividend_basis", "unit_price", "price_basis",
           "fees", "fees_included", "cash_account_id", "notes", "whom", "paid_from", "tax_withheld", "to_account_id")
+
+HOLDING_ACTIONS = ("bonus_or_split", "return_of_capital", "holding")
 
 
 def cash_account_id(value: str) -> int | None:
@@ -39,13 +43,50 @@ def catalog_asset(assets, item):
     return None
 
 
+def _record_on_holding(c, action, account, asset, values, cash_id, owner_id):
+    """The events that change a holding without buying or selling: the units after a split, capital paid back, and
+    units owned before tracking. A foreign listing sits in its broker's pocket."""
+    if action == "holding":
+        return c.investments.add_holding(account.id, asset.id, values["units"], values["total"], values["date"] or None,
+                                         values["notes"], owner_id)
+    held_in, cash_id = c.investments.route(account.id, asset.id, cash_id)
+    if action == "bonus_or_split":
+        return c.investments.bonus_or_split(values["date"], held_in, asset.id, values["units"], values["notes"], owner_id)
+    return c.investments.return_of_capital(values["date"], held_in, asset.id, values["total"], cash_id,
+                                           values["notes"], owner_id)
+
+
+def record_certificate_interest(c, certificate_id: int, account_id: int, day: str, amount, notes: str = ""):
+    """Interest a certificate paid into ``account_id``: ordinary money in, matched to the payout it answers when that
+    is clear (DepositReceiptService's own rule), so To do does not ask for it again. No other payout is matched."""
+    terms = c.deposits.certificate(certificate_id).terms
+    bank = c.accounts.get(terms.account_id).institution or ""
+    with c.db.transaction():
+        txn = c.transactions.record_inflow(day, account_id, amount, c.categories.get_by_code(INTEREST_CATEGORY).id,
+                                           counterparty=c.transactions.own_name(bank), notes=notes)
+        for payout in c.deposit_receipts.match_plan(terms.account_id):
+            if payout["certificate_id"] == terms.id and payout["suggested"] == txn.id:
+                c.deposit_receipts.confirm(terms.id, payout["event_date"], [txn.id])
+    return txn
+
+
+def record_item_sale(c, account_id: int, asset_id: int, day: str, pieces, total, cash_id: int | None, fees="", notes: str = ""):
+    """Gold or another item sold by the piece: the sale, and its line in the item's own history."""
+    if not cash_id:
+        raise ValidationError("Choose the cash account that paid or received the money.", "cash_account_id")
+    with c.db.transaction():
+        txn = c.investments.sell_total(day, account_id, asset_id, pieces, total, cash_id, notes, fees or "0", True, None)
+        c.physical_items.record_trade_details(txn.id, asset_id, "SEL", "0", notes)
+    return txn
+
+
 def record(c, account, values: dict):
     """Record the entry in `values` (FIELDS, plus is_others) on `account`; returns the posted transaction.
     `values` may be updated (price_basis) so a refused entry shows what was worked out."""
     if account.account_type not in INVESTMENT_ACCOUNT_TYPES:
         raise ValidationError("Investment entries can only be added to an investment account.")
     action = values["trade_action"] or "buy"
-    if action not in {"buy", "sell", "dividend", "fee", "interest", "move"}:
+    if action not in {"buy", "sell", "dividend", "fee", "interest", "move", *HOLDING_ACTIONS}:
         raise ValidationError("Choose Buy, Sell, Dividend, Fee, Interest or Move.", "trade_action")
     if action in {"fee", "interest"}:  # the broker's own cash: no instrument
         day = fmt_date(parse_date(values["date"], "date"))
@@ -61,7 +102,12 @@ def record(c, account, values: dict):
             raise ValidationError("Choose the broker to move the shares to.", "to_account")
         if not values["units"]:
             raise ValidationError("Enter how many units to move.", "units")
-    units = to_decimal(values["units"], "units") if values["units"] and action != "dividend" else None
+    if action in {"bonus_or_split", "holding"} and not values["units"]:
+        raise ValidationError("Enter how many units you hold.", "units")
+    if action in {"return_of_capital", "holding"} and not values["total"]:
+        raise ValidationError("Enter the amount.", "total")
+    units = (to_decimal(values["units"], "units")
+             if values["units"] and action not in {"dividend", "return_of_capital"} else None)
     if units is not None and units < ZERO:
         raise ValidationError("Enter units as a positive quantity; choose Sell for a sale.", "units")
     if units is not None and action == "sell":
@@ -113,6 +159,8 @@ def record(c, account, values: dict):
             if not party or not party["active"]:
                 raise ValidationError("Choose an active saved payee in Held for.", "whom")
             owner, owner_id = party["name"], party["id"]
+        if action in HOLDING_ACTIONS:
+            return _record_on_holding(c, action, account, asset, values, cash_id, owner_id)
         if units is None and action != "dividend":
             # Bought or sold by amount (typical for a money market fund): units = amount ÷ price,
             # using the price typed here or the fund's latest price.

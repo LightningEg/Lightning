@@ -24,15 +24,15 @@
   <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
  </details>
 <section class="card data-panel">
-  <div class="section-head"><div><h2>{{ "Find and correct names"|tr(locale) }}</h2><p class="muted small">{{ parties|length }} shown · {{ total_parties }} saved. Rename, add aliases, or change the suggested category.</p></div></div>
+  <div class="section-head"><div><h2>{{ "Find and correct names"|tr(locale) }}</h2><p class="muted small">{{ first|length + parties|length }} shown · {{ total_parties }} saved. Rename, add aliases, or change the suggested category.</p></div></div>
   <form method="get" action="/counterparties" class="toolbar-filters" data-counterparty-search><input type="search" name="q" value="{{ query }}" placeholder="Search names and aliases" autocomplete="off">{% if query %}<a class="btn small" href="/counterparties">{{ 'Clear'|tr(locale) }}</a>{% endif %}</form>
   {% if cleanup_prompt %}<details class="ai-line ai-more"><summary>{{ "Get another analysis"|tr(locale) }}</summary><p class="muted small">{{ 'Seen the same shop under two spellings? This prompt gives your AI tool your saved names and aliases, which it cannot guess. It answers with a list to paste into Add alias.'|tr(locale) }}</p>
   {% set ai_text = cleanup_prompt %}<div class="actions">{% include "partials/ai_prompt.html" %}</div></details>{% endif %}
   {% if search_suggestions %}<p class="muted small">Did you mean {% for name, score in search_suggestions %}<a href="/counterparties?q={{ name|urlencode }}">{{ name }}</a>{% if not loop.last %} · {% endif %}{% endfor %}?</p>{% endif %}
-  {% if parties %}
+  {% if first or parties %}
   {% if merge_choices|default([]) %}<datalist id="merge-parties">{% for other in merge_choices %}<option value="{{ other.name }}" data-pick="counterparty:{{ other.id }}">{% endfor %}</datalist>{% endif %}
   <div class="cp-list cp-table">
-    {% for party in parties %}{% set aliases = aliases_by_id.get(party.id, []) %}{% set edit_form = 'counterparty-edit-' ~ party.id %}
+    {% macro line(party) %}{% set aliases = aliases_by_id.get(party.id, []) %}{% set edit_form = 'counterparty-edit-' ~ party.id %}
     {% set learned = (usual or {}).get(party.name) %}{% set learned_label = category_labels.get(learned.category_id) if learned else none %}{% set own_label = category_labels.get(party.default_category_id) if party.default_category_id else none %}
     <details class="cp-row{{ ' muted' if not party.active }}"><summary><b>{{ party.name }}</b><span class="muted small">{% if party.kind == 'PERSON' %}{{ 'Person'|tr(locale) }}{% elif party.kind == 'BUSINESS' %}{{ 'Business'|tr(locale) }}{% endif %}{% if not party.active %} · {{ "Archived"|tr(locale) }}{% endif %}</span><span class="cp-cat">{{ own_label.split(' › ')[-1] if own_label else (('Learned: ' ~ learned_label.split(' › ')[-1]) if learned_label else '') }}</span></summary>
     <div class="cp-edit"><div class="counterparty-one-line">
@@ -55,7 +55,7 @@
           <input type="hidden" name="counterparty_action" value="remove_alias">
           <input type="hidden" name="counterparty_id" value="{{ party.id }}">
           <input type="hidden" name="alias_id" value="{{ item.id }}">
-          <button class="btn small danger" aria-label="Remove alias {{ item.alias }}">{{ icon_close() }}</button>
+          <button class="btn small danger" aria-label="{{ 'Remove alias'|tr(locale) }} {{ item.alias }}">{{ icon_close() }}</button>
         <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
       {% endfor %}</div>{% endif %}
       {% if aliases|length < alias_limit %}<div class="alias-entry">
@@ -71,7 +71,7 @@
       </div>
     <div class="cp-field"><span class="muted small">{{ 'Suggested category'|tr(locale) }}</span><select form="{{ edit_form }}" name="default_category_id" aria-label="Suggested category" data-submit-on-change data-own-picker>
       <option value="">{{ ('Learned: ' ~ learned_label.split(' › ')[-1]) if learned_label else 'No default' }}</option>{{ directory.options(party.default_category_id or '') }}
-    </select>{% if learned_label and not party.default_category_id %}<small class="muted learned-note">{{ learned.count }} of the last {{ learned.total }}</small>{% endif %}</div>
+    </select>{% if learned_label and learned.total and not party.default_category_id %}<small class="muted learned-note">{{ learned.count }} of the last {{ learned.total }}</small>{% endif %}</div>
     <div class="counterparty-actions">
       {% if party.active and (merge_choices|default([]))|length > 1 %}<form method="post" action="/counterparties" class="counterparty-merge" data-confirm-delete="{{ 'Merge {name} into the name you picked? Everything that uses {name} (transactions, rules, plans) moves to it, and {name} becomes one of its aliases. This cannot be split again.'|tr(locale, name=party.name) }}">
         <input type="hidden" name="counterparty_action" value="merge"><input type="hidden" name="counterparty_id" value="{{ party.id }}">
@@ -84,9 +84,12 @@
       <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
       {% if not party.active %}<form method="post" action="/counterparties"><input type="hidden" name="counterparty_id" value="{{ party.id }}"><button class="btn small" name="counterparty_action" value="activate">{{ "Activate"|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endif %}
       <form method="post" action="/counterparties" data-counterparty-delete data-confirm-delete><input type="hidden" name="counterparty_id" value="{{ party.id }}"><button class="cat-icon is-danger" name="counterparty_action" value="delete" title="Delete" aria-label="Delete {{ party.name }}"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
-    </div></div></details>{% endfor %}
+    </div></div></details>{% endmacro %}
+    {% for party in first %}{{ line(party) }}{% endfor %}
+    {% if first and parties %}<details class="cp-row" data-other><summary><b>{{ 'Other'|tr(locale) }} · {{ other }}</b><span class="cp-cat">{{ chevron() }}</span></summary>{% endif %}
+    {% for party in parties %}{{ line(party) }}{% endfor %}{{ directory.navigation() }}
+    {% if first and parties %}</details>{% endif %}
   </div>
-  {{ directory.navigation() }}
 {% else %}<p class="muted">{{ "No saved payees yet."|tr(locale) }}</p>{% endif %}
 </section>
 {% if review_required %}

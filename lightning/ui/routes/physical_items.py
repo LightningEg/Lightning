@@ -10,6 +10,7 @@ from lightning.core.dates import fmt_date, today
 from lightning.core.errors import LightningError
 from lightning.core.money import ZERO, from_e6, to_decimal
 from lightning.core.refs import DocType
+from lightning.transactions.duplicates import record_answered
 
 from ..web import container, redirect, render, settled_save
 
@@ -206,15 +207,21 @@ async def trade_item(request: Request, account_id: int, asset_id: int):
             if earlier is not None:
                 pass
             elif action == "buy":
-                txn = c.investments.buy_total(date, account_id, asset_id, quantity, total, cash_id, notes,
-                                              fees, True, owner)
-                if to_decimal(workmanship or "0") > to_decimal(total or "0"):
-                    raise LightningError("Workmanship cannot exceed the total purchase cost.", "workmanship")
-                c.physical_items.record_trade_details(txn.id, asset_id, "BUY", workmanship, notes)
+                def bought():
+                    txn = c.investments.buy_total(date, account_id, asset_id, quantity, total, cash_id, notes,
+                                                  fees, True, owner)
+                    if to_decimal(workmanship or "0") > to_decimal(total or "0"):
+                        raise LightningError("Workmanship cannot exceed the total purchase cost.", "workmanship")
+                    c.physical_items.record_trade_details(txn.id, asset_id, "BUY", workmanship, notes)
+                    return txn
+                txn = record_answered(c, form.get("same_payment"), bought)
             elif action == "sell":
-                txn = c.investments.sell_total(date, account_id, asset_id, quantity, total, cash_id, notes,
-                                               fees, True, owner)
-                c.physical_items.record_trade_details(txn.id, asset_id, "SEL", "0", notes)
+                def sold():
+                    txn = c.investments.sell_total(date, account_id, asset_id, quantity, total, cash_id, notes,
+                                                   fees, True, owner)
+                    c.physical_items.record_trade_details(txn.id, asset_id, "SEL", "0", notes)
+                    return txn
+                txn = record_answered(c, form.get("same_payment"), sold)
             else:
                 txn = c.investments.add_holding(account_id, asset_id, quantity, total, date, notes, owner)
                 c.physical_items.record_trade_details(txn.id, asset_id, "OPN", "0", notes)
@@ -309,9 +316,12 @@ async def create_gold(request: Request):
                     txn = c.investments.add_holding(account.id, item_id, pieces, total, values["date"], values["notes"], None)
                     c.physical_items.record_trade_details(txn.id, item_id, "OPN", "0", values["notes"])
                 else:
-                    txn = c.investments.buy_total(values["date"], account.id, item_id, pieces, total, cash_id,
-                                                  values["notes"], "0", True, None)
-                    c.physical_items.record_trade_details(txn.id, item_id, "BUY", workmanship, values["notes"])
+                    def bought():
+                        txn = c.investments.buy_total(values["date"], account.id, item_id, pieces, total, cash_id,
+                                                      values["notes"], "0", True, None)
+                        c.physical_items.record_trade_details(txn.id, item_id, "BUY", workmanship, values["notes"])
+                        return txn
+                    txn = record_answered(c, form.get("same_payment"), bought)
                 c.transactions.remember_submission(submission, payload, txn.id)
     except (ValueError, InvalidOperation, LightningError) as exc:
         error = exc if isinstance(exc, LightningError) else LightningError("Check the weight, amount and date.")

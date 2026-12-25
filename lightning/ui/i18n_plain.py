@@ -5,13 +5,13 @@ PLAIN_AR = {
     # Check an account against the bank
     '{name} matches your bank on {date}.': '{name} مطابق للبنك يوم {date}.',
     'Lightning is {amt} below your bank, within the {amt2} that counts as small (1% of the balance, at least 100).':
-        'Lightning أقل من البنك بـ {amt}، وده جوه {amt2} اللي بيتحسب فرق صغير (1% من الرصيد، ومش أقل من 100).',
+        "لايتنينج أقل من البنك بـ {amt}، وده جوه {amt2} اللي بيتحسب فرق صغير (1% من الرصيد، ومش أقل من 100).",
     'Lightning is {amt} above your bank, within the {amt2} that counts as small (1% of the balance, at least 100).':
-        'Lightning أكتر من البنك بـ {amt}، وده جوه {amt2} اللي بيتحسب فرق صغير (1% من الرصيد، ومش أقل من 100).',
+        "لايتنينج أكتر من البنك بـ {amt}، وده جوه {amt2} اللي بيتحسب فرق صغير (1% من الرصيد، ومش أقل من 100).",
     'Lightning is {amt} below your bank, more than the {amt2} that counts as small. A row is probably missing, doubled or mistyped.':
-        'Lightning أقل من البنك بـ {amt}، أكتر من {amt2} اللي بيتحسب فرق صغير. غالبًا فيه صف ناقص أو مكرر أو مكتوب غلط.',
+        "لايتنينج أقل من البنك بـ {amt}، أكتر من {amt2} اللي بيتحسب فرق صغير. غالبًا فيه صف ناقص أو مكرر أو مكتوب غلط.",
     'Lightning is {amt} above your bank, more than the {amt2} that counts as small. A row is probably missing, doubled or mistyped.':
-        'Lightning أكتر من البنك بـ {amt}، أكتر من {amt2} اللي بيتحسب فرق صغير. غالبًا فيه صف ناقص أو مكرر أو مكتوب غلط.',
+        "لايتنينج أكتر من البنك بـ {amt}، أكتر من {amt2} اللي بيتحسب فرق صغير. غالبًا فيه صف ناقص أو مكرر أو مكتوب غلط.",
     'One balance adjustment on {date} makes them match. It is filed under {category}, and you can edit or delete it later like any row.':
         'تسوية رصيد واحدة يوم {date} هتخليهم متطابقين. بتتسجل تحت {category}، وتقدر تعدّلها أو تحذفها بعدين زي أي صف.',
     'One balance adjustment on {date} makes them match. It is filed under {category}, outside your budget, so it does not read as a purchase, and you can edit or delete it later like any row.':
@@ -31,7 +31,7 @@ PLAIN_AR = {
     'best {month}': 'أحسن شهر {month}',
     'Money out by category: {list}': 'المصروفات حسب الفئة: {list}',
     'Bills due, loans apart': 'الفواتير المستحقة، من غير القروض',
-    'Missing from this total: {n} asset valuations.': 'ناقص من الإجمالي ده: تقييم {n} أصل.',
+    'Missing from this total: {n} asset valuations.': "ناقص من الإجمالي ده: قيمة {n} استثمارات.",
     'locked until {date}': 'مقفول لحد {date}',
     '{amt} on {date}': '{amt} يوم {date}',
     'of the {amt} planned.': 'من {amt} مخططين.',
@@ -40,7 +40,7 @@ PLAIN_AR = {
     'The biggest day was {amt} on {date}.': 'أكبر يوم كان {amt} يوم {date}.',
     'in {n} days': 'بعد {n} يوم',
     'EGP left': 'جنيه متبقي',
-    'Held for others {amt}': 'مملوك لغيرك {amt}',
+    'Held for others {amt}': "أمانة لغيرك {amt}",
     'last {amt} on {date}': 'آخرها {amt} يوم {date}',
     'Select {name} on {date}': 'اختار {name} يوم {date}',
     # Budget
@@ -59,12 +59,12 @@ PLAIN_AR = {
     'Esc to cancel': 'Esc للإلغاء',
     'right-click for more': 'كليك يمين للمزيد',
     'Open Transactions': 'افتح المعاملات',
-    'Saved views': 'طرق العرض المحفوظة',
+    'Saved views': "العروض المحفوظة",
     'Select two rows in Transactions, then choose Merge selected.': 'اختار صفين من المعاملات، وبعدها ادمج المحدد.',
-    'The duplicate will be voided and point to {ref}.': 'المعاملة المكررة هتتلغي وتشاور على {ref}.',
+    'The duplicate will be voided and point to {ref}.': "المعاملة المكررة هتتلغي وتتربط بـ {ref}.",
     'Its imported source records and safe unique plan or reserve links move to the kept entry.':
         'سجلات استيرادها وروابطها بالخطة والمبالغ المحجوزة بتتنقل للمعاملة اللي هتفضل.',
-    'The duplicate’s cash effect is removed once; no new payment is posted.': 'أثرها على النقدية بيتشال مرة واحدة، ومفيش دفعة جديدة بتتسجل.',
+    'The duplicate’s cash effect is removed once; no new payment is posted.': "أثرها على الكاش بيتشال مرة واحدة، ومفيش دفعة جديدة بتتسجل.",
     'Split the total across categories.': 'قسّم الإجمالي على الفئات.',
     'The amounts must add up to {amt}.': 'المبالغ لازم يكون مجموعها {amt}.',
     'Refunds should be entered as money in under the original expense category.': 'الاسترداد بيتسجل كفلوس داخلة تحت فئة المصروف الأصلي.',
@@ -91,19 +91,19 @@ PLAIN_AR = {
     'Adding this plan does not post or edit a transaction.': 'إضافة الخطة دي مش بتسجّل ولا بتعدّل أي معاملة.',
     # Accounts, deposits and investments
     'Add a bank or cash account in {currency} to fund the purchase and receive its payouts.':
-        'أضف حساب بنك أو كاش بعملة {currency} تدفع منه وتستلم عليه العوايد.',
+        "ضيف حساب بنك أو كاش بعملة {currency} تدفع منه وتستلم عليه العوايد.",
     'Certificate interest': 'فايدة شهادة',
     'The expected receipt for {name} on {date} still needs confirmation. It is not assumed received.':
         'لسه محتاج تأكيد إن {name} وصل يوم {date}. مش محسوب إنه وصل.',
     'at cost': 'بالتكلفة',
     'worst {n}': 'أسوأ شهر {n}',
-    'Exposure {name}': 'التعرّض {name}',
+    'Exposure {name}': "مرتبط بـ: {name}",
     '{label} in the period {amt}': '{label} في الفترة {amt}',
-    '{amt} of brokerage cash is ready in your investment accounts.': '{amt} نقدية جاهزة في حسابات استثمارك.',
-    '{amt} of brokerage cash is ready.': '{amt} نقدية جاهزة عند شركة السمسرة.',
+    '{amt} of brokerage cash is ready in your investment accounts.': "{amt} كاش جاهز في حسابات استثمارك.",
+    '{amt} of brokerage cash is ready.': "{amt} كاش جاهز عند السمسار.",
     'Record a holding to see its value, result and allocation.': 'سجّل استثمار عشان تشوف قيمته ونتيجته وتوزيعه.',
     'Price quality': 'جودة الأسعار',
-    'Still in cash, not linked to a holding: {n} dividends.': 'لسه في النقدية ومش مربوطة باستثمار: {n} توزيعات.',
+    'Still in cash, not linked to a holding: {n} dividends.': "لسه في الكاش ومش مربوطة باستثمار: {n} توزيعات.",
     'Source': 'المصدر',
     '{n} prices to {date}': '{n} سعر لحد {date}',
     'These month-end checkpoints are waiting for a price.': 'نهايات الشهور دي مستنية سعر.',
@@ -129,16 +129,16 @@ PLAIN_AR = {
     'Your data, on this computer': 'بياناتك، على الكمبيوتر ده',
     'Your data, on this phone': 'بياناتك، على الموبايل ده',
     # Confirmations and errors
-    'This expense already has a reimbursement claim.': 'المصروف ده عليه مطالبة استرداد بالفعل.',
+    'This expense already has a reimbursement claim.': "المصروف ده متسجل قبل كده إن ليك فلوس راجعة منه.",
     'Saved. It waits here until you are paid back.': 'اتحفظت. هتفضل هنا لحد ما فلوسك ترجع.',
-    'Linked the receipt; no income or cash entry was added.': 'اتربطت الفلوس اللي وصلت؛ من غير ما يتضاف دخل أو نقدية.',
+    'Linked the receipt; no income or cash entry was added.': "اتربطت الفلوس اللي وصلت؛ من غير ما يتضاف دخل أو كاش.",
     'Removed the receipt link.': 'اتشال الربط.',
     'Deleted the reimbursement claim and its links.': 'اتحذفت مطالبة الاسترداد وروابطها.',
     'A saved view with that name already exists here.': 'فيه طريقة عرض محفوظة بنفس الاسم هنا.',
     'Saved view.': 'اتحفظت طريقة العرض.',
     'Deleted saved view.': 'اتحذفت طريقة العرض.',
     'No {currency} exchange rate to {base} is available on {date}. Add a rate to value {amt} {cur} for {name}.':
-        'مفيش سعر صرف من {currency} لـ {base} يوم {date}. أضف سعر عشان نحسب {amt} {cur} لـ {name}.',
+        "مفيش سعر صرف من {currency} لـ {base} يوم {date}. ضيف سعر عشان نحسب {amt} {cur} لـ {name}.",
     '{name} is still where {who} pays or is paid from. Choose another account there first, then deactivate it.':
         '{who} لسه بيدفع أو بيقبض من {name}. اختار له حساب تاني الأول، وبعدين وقّف الحساب.',
     'This is not an Interactive Brokers activity statement: it has no Header and Data lines.':
@@ -146,19 +146,19 @@ PLAIN_AR = {
     'The statement is not a UTF-8 CSV file. Download it again as CSV.': 'الكشف مش ملف CSV بترميز UTF-8. نزّله تاني CSV.',
     'Checked history is now protected. Unlock it before making corrections.': 'السجل اللي اتراجع بقى محمي. افتحه قبل ما تصحّح حاجة فيه.',
     'Checked history unlocked.': 'السجل اللي اتراجع اتفتح للتعديل.',
-    'Undid the import: deleted {n} entries. You can restore them from history.': 'الاستيراد اترجع: اتحذفت {n} معاملة. تقدر ترجّعهم من السجل.',
+    'Undid the import: deleted {n} entries. You can restore them from history.': "الاستيراد اتلغى: اتمسح {n} معاملات. تقدر ترجّعهم من السجل.",
     'Undid the import: deleted {n} entry. You can restore them from history.': 'الاستيراد اترجع: اتحذفت {n} معاملة. تقدر ترجّعهم من السجل.',
     'Choose Activate, Archive, or Delete.': 'اختار تفعيل أو أرشفة أو حذف.',
     'Choose Add holding, Purchase, or Sale.': 'اختار إضافة استثمار أو شراء أو بيع.',
     'Choose bar, coin or jewellery.': 'اختار سبيكة أو جنيه أو مشغولات.',
-    'No gold price is set up yet: add one under Prices first.': 'لسه مفيش سعر دهب: أضف واحد من الأسعار الأول.',
+    'No gold price is set up yet: add one under Prices first.': "لسه مفيش سعر دهب: ضيف واحد من الأسعار الأول.",
     'Choose where the money came from, or I already own it.': 'اختار الفلوس جت منين، أو إنه عندك من الأول.',
     'Workmanship cannot exceed what you paid.': 'المصنعية ما ينفعش تزيد عن اللي دفعته.',
     'Workmanship cannot exceed the total purchase cost.': 'المصنعية ما ينفعش تزيد عن إجمالي الشراء.',
     'Check the weight, amount and date.': 'راجع الوزن والمبلغ والتاريخ.',
-    'Opened {bank} CD. Add the certificate here.': 'اتفتح حساب شهادات {bank}. أضف الشهادة هنا.',
+    'Opened {bank} CD. Add the certificate here.': "اتفتح حساب شهادات {bank}. ضيف الشهادة هنا.",
     'Saved. Download shared prices on Investment prices brings the markets you added.':
-        'اتحفظ. «نزّل الأسعار المشتركة» في صفحة أسعار الاستثمار بيجيب البورصات اللي أضفتها.',
+        "اتحفظ. «نزّل الأسعار المشتركة» في صفحة أسعار الاستثمار بيجيب البورصات اللي ضفتها.",
     'Saved {n} prices. Your holdings are valued with them.': 'اتحفظ {n} سعر، واستثماراتك اتقيّمت بيهم.',
     'Choose Short, Medium, Long, or Unassigned.': 'اختار قصير أو متوسط أو طويل أو غير محدد.',
     'Online price fetch started on the journal home. Results will be applied through the journal.':
@@ -178,12 +178,12 @@ PLAIN_AR = {
     'Updated carryover for {n} budget lines.': 'اتحدث المترحّل في {n} بند.',
     'Select at least one category.': 'اختار فئة واحدة على الأقل.',
     'Matched {n} interest payments to bank receipts.': 'اتطابقت {n} دفعة فوايد مع اللي وصل البنك.',
-    'Matched {n} bank receipts; {amt} remains expected.': 'اتطابقت {n} دفعة وصلت البنك؛ ولسه متوقع {amt}.',
-    'Matched {n} bank receipts.': 'اتطابقت {n} دفعة وصلت البنك.',
+    'Matched {n} bank receipts; {amt} remains expected.': "طابقنا {n} مبالغ وصلت البنك؛ ولسه متوقع {amt}.",
+    'Matched {n} bank receipts.': "طابقنا {n} مبالغ وصلت البنك.",
     'Removed the receipt confirmation.': 'اتشال تأكيد الاستلام.',
     'Import discarded: {n} rows from {file} were not posted.': 'الاستيراد اتلغى: {n} صف من {file} ما اتسجلوش.',
     '{name} is now marked as a person.': '{name} بقى متسجل كشخص.',
-    '{name} is now marked as a business.': '{name} بقى متسجل كجهة.',
+    '{name} is now marked as a business.': "{name} اتحدد كنشاط تجاري.",
     'Merged {name} into {who}.': 'اتدمج {name} في {who}.',
     'Merged {name} into {who}. {name} is archived because something still uses it.': 'اتدمج {name} في {who}. {name} اتأرشف لأن فيه حاجة لسه بتستخدمه.',
 }
