@@ -120,6 +120,9 @@ def read_excel(data: bytes, currency: str | None = None, *, sheet_name: str | No
                     value = value.strftime('%Y-%m-%d')
                 elif value is None:
                     value = ''
+                elif isinstance(value, float):
+                    # Excel keeps and shows 15 digits: a stored 1234.5600000000001 is 1,234.56, not a bad amount.
+                    value = format(Decimal(f"{value:.15g}"), "f")
                 else:
                     value = str(value)
                 if len(value) > 10000:

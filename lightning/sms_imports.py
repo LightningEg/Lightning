@@ -58,13 +58,19 @@ _NUM = r"([\d,]+(?:\.\d{1,2})?)"
 _CUR = r"(?:EGP|جم|ج\.م\.?|جنيه)"
 _AMOUNT = _CUR + r"?\s*" + _NUM + r"\s*" + _CUR + r"?"
 # Another currency a message may name (a card used abroad): kept for the person, never read as pounds.
-_FOREIGN = r"(?:USD|EUR|GBP|SAR|AED|KWD|QAR|CHF|CAD)"
+# The second group is read in capitals only: "try 4821" is words and a code, never lira.
+_FOREIGN = (r"(?:USD|EUR|GBP|SAR|AED|KWD|QAR|CHF|CAD|(?-i:AUD|BHD|CNY|CZK|DKK|GEL|HKD|HUF|INR|JOD|JPY|KRW|LBP|MAD|MYR|NOK|NZD|"
+            r"OMR|PLN|RUB|SEK|SGD|THB|TND|TRY|ZAR))")
 # An amount in pounds or in another currency: (currency before, number, currency after); NF-7AK3 card purchases.
 _MONEY = r"(?:(" + _CUR + "|" + _FOREIGN + r")\s*)?" + _NUM + r"\s*(" + _CUR + "|" + _FOREIGN + r")?"
 _ANY_MONEY = (r"(?:(?P<c1>" + _CUR + "|" + _FOREIGN + r")\s*(?P<n1>[\d,]+(?:\.\d{1,2})?)|(?P<n2>[\d,]+(?:\.\d{1,2})?)\s*(?P<c2>"
               + _CUR + "|" + _FOREIGN + "))")
+# What is left after a payment ("Available balance EGP 3,792.36", "رصيدك الحالي 1500 جنيه"): never the payment itself.
+_LEFT = re.compile(r"(?:\w*رصيد\S*|المتاح|\bbalance|\bavl\.?\s*bal\.?|\bavailable(?:\s+limit)?)(?:\s+(?:المتاح|الحالي|المتبقي|هو|is|now))*"
+                   r"\s*:?\s*(?:" + _CUR + r"\s*-?[\d,]+(?:\.\d+)?|-?[\d,]+(?:\.\d+)?\s*" + _CUR + ")", re.IGNORECASE)
 _ENDING = r"(?:(?:المنتهية|المنتهي)\s*ب[ـ]?|رقم)\s*[*•xX]*\s*(\d{4})"
-_CLOCK = r"(?:\s*(?:الساع[هة])?\s*(\d{1,2}:\d{2}))?"
+_TIME = r"(\d{1,2}:\d{2}(?:\s*[AaPp][Mm]\b)?)"
+_CLOCK = r"(?:\s*(?:الساع[هة])?\s*" + _TIME + r")?"
 # A code or password: such a message is never kept, shown or sent, whatever else it says.
 _CODE_WORDS = (r"\b(?:o[. -]?t[. -]?p|pin|passcode|password|verification|authentication|cvv|cvc)\b|"
                      r"one[ -]?time|(?:security|confirm(?:ation)?|activation|authori[sz]ation|login|access|validation|verify)[ -]code|"
@@ -100,6 +106,7 @@ def financial_sender(sender: str) -> bool:
 _ADVICE = re.compile(r"(?:^|(?<=[.!,،؛;])) ?(?:please |برجاء )?(?:never|do not|don't|لا ?(?:تشارك|تفصح|تعطي?|ترسل)|عدم ?(?:مشاركة|الإفصاح))"
                      r"\b[^.!؛;\d]*(?:[.!؛;]|$)", re.IGNORECASE)
 _DONE = re.compile(r"\bcard\b.{0,40}?\bwas (?:charged|used for|debited)|تم ?(?:سحب|خصم|شراء|إضافة|اضافة|تنفيذ)", re.IGNORECASE)
+_SHOP_NAME = re.compile(r"(?:\bat|\bin|عند|لدى) (?:(?!https?:)[^.!؛;*%]){1,60}? (?=(?:on|يوم|في|بتاريخ) ?\d)", re.IGNORECASE)
 _SHOP_SITE = re.compile(r"(?:(?<=\bat )|(?<=\bin )|(?<=عند )|(?<=لدى ))www\.", re.IGNORECASE)
 
 
@@ -131,7 +138,8 @@ def excluded_sms(text: str) -> bool:
     if not text or len(text) > MAX_TEXT:
         return True
     checked = _payment_part(_normalized(text))
-    return bool(_IGNORE.search(checked) or is_offer(checked))
+    # A finished payment's shop may be called Duty Free or Big Win: only the bank's own words make a message an offer.
+    return bool(_IGNORE.search(checked) or is_offer(_SHOP_NAME.sub(" ", " ".join(checked.split())) if _DONE.search(checked) else checked))
 
 
 @dataclass(frozen=True)
@@ -174,7 +182,9 @@ def _when(day: str | None, clock: str | None, received: datetime, *, month_first
     message has none. A date without a year is the latest one not after the message arrived."""
     hour, minute = received.hour, received.minute
     if clock:
-        typed = tuple(int(p) for p in clock.split(":"))
+        typed = tuple(int(p) for p in re.findall(r"\d+", clock))
+        if typed[0] <= 12 and (half := clock.rstrip()[-2:].lower()) in ("am", "pm"):  # 9:15 PM is 21:15, 12:05 AM is 00:05
+            typed = (typed[0] % 12 + (12 if half == "pm" else 0), typed[1])
         if 0 <= typed[0] <= 23 and 0 <= typed[1] <= 59:  # 24:05 is no time: the arrival time instead
             hour, minute = typed
     if day:
@@ -182,7 +192,9 @@ def _when(day: str | None, clock: str | None, received: datetime, *, month_first
         try:
             if len(parts) == 3:
                 d, m, y = parts
-                return datetime(y + 2000 if y < 100 else y, m, d, hour, minute).isoformat(timespec="minutes")
+                moment = datetime(y + 2000 if y < 100 else y, m, d, hour, minute)
+                if moment.date() <= received.date() + timedelta(days=1):  # a payment is never dated after its message
+                    return moment.isoformat(timespec="minutes")
             if len(parts) == 2:
                 m, d = parts if month_first else parts[::-1]
                 moment = datetime(received.year, m, d, hour, minute)
@@ -276,7 +288,7 @@ def parse_sms(text: str, *, sender: str = "", received: datetime | None = None) 
     # wordings, not yet checked against a real message: read, but marked to check (sure=False) until a sample is.
     english = re.search(r"(debit|credit)?\s*card\s*(?:ending|no\.?)\s*(?:with|in)?\s*[*xX•]*\s*(\d{4})\s*was\s*"
                         r"(?:charged|used\s*for|debited(?:\s*with)?)\s*(?:with\s*)?(EGP|" + _FOREIGN + r")\s*" + _NUM +
-                        r"\s*(?:at|in)\s+(.+?)\s+on\s+(\d{1,2}/\d{1,2}(?:/\d{2,4})?)(?:\s*(?:at)?\s*(\d{1,2}:\d{2}))?",
+                        r"\s*(?:at|in)\s+(.+?)\s+on\s+(\d{1,2}/\d{1,2}(?:/\d{2,4})?)(?:\s*(?:at)?\s*" + _TIME + ")?",
                         flat, re.IGNORECASE)
     if english:
         _card, ending, cur, raw, place, day, clock = english.groups()
@@ -302,6 +314,9 @@ _OUT_WORDS = (r"(خصم|سحب|شراء|سداد|دفع|مدفوعات|تحوي�
 _IN_WORDS = r"(إضافة|اضافة|إيداع|ايداع|استلام|استرداد|لحسابكم|إلى\s*حسابك|الى\s*حسابك|credited|received|deposit\w*|refund\w*)"
 
 
+# A payment taken back ("تم إلغاء عملية خصم", "purchase was reversed"): its words name the payment, so which way the
+# money went is the person's to say. Kept on From SMS, never read as spending.
+_REVERSED = re.compile(r"عكس|(?:تم|جرى)\s*(?:إلغاء|الغاء)|\breversed\b|\breversal\b|\bcancell?ed\b", re.IGNORECASE)
 # An offer, not a payment (owner, 2026-11-01: Nawy and Vodafone offers were kept as bank messages): a link, a dial
 # code, or the words offers use. A bank's own payment message carries none of these; a known pattern still reads it.
 _AR_START = r"(?<![\u0600-\u06FF])(?:و|ب|ل|ف)?(?:ال)?"  # an Arabic word's start, with its usual prefixes: not inside معرض
@@ -341,7 +356,7 @@ def prefill(text: str) -> dict:
     which way the money went when the words say, the message's own date and the shop after "at / عند / لدى". The
     currency is "" for pounds and its code for another known one. The person checks the rest; nothing is saved."""
     flat = _clean(text or "")
-    money = re.search(_ANY_MONEY, flat)
+    money = re.search(_ANY_MONEY, _LEFT.sub(" ", flat)) or re.search(_ANY_MONEY, flat)
     amount = currency = ""
     if money:
         try:
@@ -416,13 +431,18 @@ def _general(flat: str, received: datetime, balance: Decimal | None, bank: str,
              sender: str = "") -> SmsTransaction | None:
     """The general rule, for a wording no bank pattern knows yet: an amount with its currency, an account or
     card ending, and words that say which way the money went. All three, or nothing."""
-    money = re.search(_CUR + r"\s*" + _NUM + r"|" + _NUM + r"\s*" + _CUR, flat)
+    pounds_in = re.compile(_CUR + r"\s*" + _NUM + r"|" + _NUM + r"\s*" + _CUR)
+    paid = _LEFT.sub(" ", flat)
+    money = pounds_in.search(paid)
+    if money is None:  # the only pounds are the balance: in another currency the person enters what was paid
+        found = re.search(_ANY_MONEY, paid)
+        money = None if found and _currency(found.group("c1"), found.group("c2")) else pounds_in.search(flat)
     ending = re.search(r"(?:رقم|المنتهي\S*\s*ب[ـ]?|ending(?:\s*(?:with|in))?|[*xX•]{2,})\s*[*xX•]*\s*(\d{4})\b", flat,
                        re.IGNORECASE)
     out_word = re.search(_OUT_WORDS, flat, re.IGNORECASE)
     in_word = re.search(_IN_WORDS, flat, re.IGNORECASE)
     key = ending.group(1) if ending else wallet_key(flat, sender)
-    if not money or not key or bool(out_word) == bool(in_word) or _PROMO.search(flat):
+    if not money or not key or bool(out_word) == bool(in_word) or _PROMO.search(flat) or _REVERSED.search(flat):
         return None
     amount = _amount(money.group(1) or money.group(2))
     if amount is None:

@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 
+from lightning import sms_imports
 from lightning.sms_imports import SALARY_ENDING, parse_sms
 
 SAMPLES = json.loads((Path(__file__).parent / "fixtures" / "bank_sms.json").read_text(encoding="utf-8"))
@@ -738,3 +739,35 @@ def test_bad_inbox_dates_do_not_block_the_review(c):
     inbox = FakeSource([("CIB", NBE_BUY, 2**63 - 1), ("NBE", NBE_BUY, stamp)])
     assert c.sms_imports.read_source(inbox, datetime(2026, 10, 7))["waiting"] == 1
     assert c.settings.get(LAST_READ_KEY) == str(stamp)
+
+
+NOW = datetime(2026, 12, 24, 22, 0)
+
+
+@pytest.mark.parametrize("text, currency", [
+    ("Purchase of TRY 1,500.00 with card ending 4821 at MIGROS. Available balance EGP 3,792.36", "TRY"),
+    ("Purchase of JPY 9,800 with card ending 4821 at LAWSON. Available balance EGP 3,792.36", "JPY"),
+])
+def test_the_balance_is_never_read_as_a_payment_made_abroad(text, currency):
+    assert parse_sms(text, sender="CIB", received=NOW) is None  # the person enters it on From SMS
+    assert sms_imports.prefill(text)["currency"] == currency
+
+
+@pytest.mark.parametrize("text", [
+    "Purchase of EGP 250.00 with card ending 4821 at CARREFOUR was reversed",
+    "تم إلغاء عملية شراء بمبلغ 250 جنيه من البطاقة المنتهية بـ 4821",
+])
+def test_a_payment_taken_back_is_not_read_as_spending(text):
+    assert parse_sms(text, sender="CIB", received=NOW) is None
+
+
+def test_an_evening_clock_and_a_date_after_the_message():
+    text = "Your credit card ending with 4821 was charged with EGP 250.00 at CARREFOUR on {} at 9:15 PM"
+    assert parse_sms(text.format("23/12/26"), sender="CIB", received=NOW).when == "2026-12-23T21:15"
+    assert parse_sms(text.format("23/12/28"), sender="CIB", received=NOW).when.startswith("2026-12-24")
+
+
+def test_a_shop_named_like_an_offer_is_still_a_payment():
+    paid = "Your credit card ending with 4821 was charged with EGP 250.00 at CAIRO DUTY FREE on 23/12/26 at 21:15"
+    assert not sms_imports.excluded_sms(paid)
+    assert sms_imports.excluded_sms("Your card was charged EGP 5. Win a free trip, offer ends 23/12: https://bank.example/win")
