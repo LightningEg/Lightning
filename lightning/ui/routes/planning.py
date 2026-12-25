@@ -273,6 +273,7 @@ async def recurring_page(request: Request):
         r["share"], r["a_month"] = shares[r["item"].id], a_month(r["per_year"])
         # The phone leads with what is really paid; a bill that is not monthly adds its month beside it (owner, 2026-12-22).
         r["amount_base"] = c.planning.amount_in_base(r["item"], r["item"].amount, day)
+        r["old_rate"] = c.planning.old_rate(r["item"], day)
     bill_bars = charts.bars([{"label": r["item"].name, "value": a_month(r["per_year"]),
                               "note": r["item"].kind_label + (" · " + r["category"] if r["category"] else "")}  # not money
                              for r in rows if not r["item"].is_income])

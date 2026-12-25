@@ -12,6 +12,7 @@ from decimal import Decimal
 from lightning.core.dates import parse_date
 from lightning.planning import bill_state
 from lightning.planning.bill_state import BillRow, BillState, CatchUp
+from lightning.planning.domain import OldRate
 from lightning.planning.salary_day import review_identity
 from lightning.transactions.duplicates import possible_duplicates
 from lightning.workflows.review import ReviewInbox, consequence_of, group_of
@@ -40,6 +41,7 @@ class TodoRow:
     review_id: str = ""
     why: str = ""              # the reason, behind the row's "?", only when the item works one out
     currency: str = ""         # the {currency} in ``subject``: one exchange rate settles every account waiting for it
+    old_rate: OldRate | None = None  # bills: the old exchange rate ``amount`` is worked out at
 
     @property
     def key(self):
@@ -118,7 +120,8 @@ def todo_rows(c, day: date, bills: list[BillRow], inbox_items: list[dict], away:
             p = r.payment
             rows.append(TodoRow("bill", p.item.name, "Pay",
                                 f"/plan/items/{p.item.id}/pay?due={p.due_date}&back=%2F", popup=True,
-                                amount=c.planning.amount_in_base(p, p.still_owed, day), days=r.days_until, late=r.late_days))
+                                amount=c.planning.amount_in_base(p, p.still_owed, day), days=r.days_until, late=r.late_days,
+                                old_rate=c.planning.old_rate(p.item, day)))
     others = [i for i in inbox_items if not _is_bill(i)]
     payday = [i for i in others if i["href"] == "/payday"]
     others = [i for i in others if i["href"] != "/payday"]

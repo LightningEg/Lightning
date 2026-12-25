@@ -1,12 +1,13 @@
 {% extends "base.html" %}
 {# To do on the PC (IV-11AR): the phone's own list, its rows, its order and its count; X hides a row, Restore brings it back. #}
 {% from "partials/todo_words.html" import todo_name, todo_when, todo_why with context %}
+{% from "partials/old_rate.html" import old_rate with context %}
 {% block title %}{{ 'To do'|tr(locale) }}{% endblock %}
 {% block heading %}<h1>{{ 'To do'|tr(locale) }}</h1>{% endblock %}
 {% macro listed(rows, restore=False) %}<div class="compact-list todo-list">{% for r in rows %}
   {% set link, mark, frag = r.href.partition('#') %}{% set link = '/plan/catch-up' if link == '/catch-up' else link %}
   {% set href = link ~ ('&' if '?' in link else '?') ~ 'return_to=%2Ftodo' ~ mark ~ frag if not r.popup and 'return_to=' not in link and 'back=' not in link else r.href %}
-  <div class="compact-row"><span class="todo-what"><b>{{ todo_name(r) }}</b>{{ todo_why(r) }}{% set when = todo_when(r) %}{% if r.amount is not none or when %}<small class="muted">{% if r.amount is not none %}{{ r.amount|money(places=0) }}{% if when %} · {% endif %}{% endif %}{{ when }}</small>{% endif %}</span>
+  <div class="compact-row"><span class="todo-what"><b>{{ todo_name(r) }}</b>{{ todo_why(r) }}{% set when = todo_when(r) %}{% if r.amount is not none or when %}<small class="muted">{% if r.amount is not none %}{{ old_rate(r.old_rate) }}{{ r.amount|money(places=0) }}{% if when %} · {% endif %}{% endif %}{{ when }}</small>{% endif %}</span>
     <a class="btn small{{ ' primary' if r.kind == 'bill' }}" href="{{ href }}"{% if r.popup %} data-popup-open{% endif %}>{{ r.action|tr(locale) }}</a>
     <form method="post" action="/todo/visibility"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><input type="hidden" name="key" value="{{ r.key }}"><button class="{{ 'btn small' if restore else 'todo-x' }}" name="action" value="{{ 'restore' if restore else 'dismiss' }}" aria-label="{{ ('Restore' if restore else 'Hide')|tr(locale) }} · {{ todo_name(r)|striptags }}"{% if not restore %} title="{{ 'Hide'|tr(locale) }}"{% endif %}>{% if restore %}{{ 'Restore'|tr(locale) }}{% else %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>{% endif %}</button></form></div>{% endfor %}</div>{% endmacro %}
 {% block content %}

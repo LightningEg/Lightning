@@ -4,6 +4,7 @@
    month stepper and no chips (C04.2). Same figures as the PC, from lightning/planning/calendar.py. #}
 {% extends "base.html" %}
 {% from "partials/bill_state.html" import bill_state with context %}
+{% from "partials/old_rate.html" import old_rate with context %}
 {% block title %}Calendar{% endblock %}
 {% block heading %}<h1>{{ 'Calendar'|tr(locale) }}</h1>{% endblock %}
 {% block section_tabs %}{% endblock %}
@@ -23,7 +24,7 @@
   {% if shown %}<div class="phone-rows">{% for e in shown %}
     {% if e.item_id %}<a class="phone-row{{ ' is-paid' if e.state == 'paid' }}" data-popup-open href="/plan/items/{{ e.item_id }}/pay?due={{ e.date }}&amp;back={{ day_back|urlencode }}">{% else %}<a class="phone-row{{ ' is-paid' if e.state == 'paid' }}" href="/gameya/{{ e.circle_id }}?return_to={{ day_back|urlencode }}">{% endif %}
       <span>{{ e.name }}<small>{{ groups[e.group]|tr(locale) }}{% if e.number %} · {{ '{n} of {m}'|tr(locale, n=e.number, m=e.of) }}{% endif %} · {{ bill_state(e, dated=false) }}</small></span>
-      <b class="{{ 'pos' if e.incoming else ('is-late' if e.state == 'late' else '') }}">{{ '+' if e.incoming else '−' }}{{ e.amount|money(False, 0) }}</b>
+      <b class="{{ 'pos' if e.incoming else ('is-late' if e.state == 'late' else '') }}">{{ old_rate(e.old_rate) }}{{ '+' if e.incoming else '−' }}{{ e.amount|money(False, 0) }}</b>
     </a>{% endfor %}</div>
   {% else %}<p class="phone-note">{{ 'Nothing due on this day. Pick a day with a mark to see what it takes.'|tr(locale) }}</p>{% endif %}
 </section>

@@ -52,6 +52,15 @@ class PaymentStatus(StrEnum):
 
 
 @dataclass(frozen=True)
+class OldRate:
+    """The last known exchange rate behind a planned figure, when it is an old one."""
+    currency: str
+    base: str
+    rate: Decimal
+    date: str
+
+
+@dataclass(frozen=True)
 class PlannedItem:
     id: int
     kind: PlanKind

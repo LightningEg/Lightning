@@ -170,7 +170,7 @@ async def dashboard(request: Request):
         money_out_rows=visuals.money_out_groups(c, first, as_of),
         wealth_donut=visuals.holdings_donut(position, include_cash=True),
         networth_trend=networth_trend,
-        due_rows=[(p, c.planning.amount_in_base(p, p.still_owed, position_day)) for p in owe.bills_due_items[:6]],
+        due_rows=[(p, c.planning.amount_in_base(p, p.still_owed, position_day), c.planning.old_rate(p.item, position_day)) for p in owe.bills_due_items[:6]],
         month=month, this_month=month_of(today()), period=period, period_error=period_error,
         date_from=fmt_date(first), date_to=fmt_date(as_of), as_of=fmt_date(as_of), position_as_of=fmt_date(position_day), position_is_today=position_is_today, status=status, kpi_cards=kpi_cards,
         waffle=saved_and_invested(cash_flow, closing_report["net_money"]), dates_note=dates_note, lead_change=lead_change,

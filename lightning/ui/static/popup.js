@@ -291,6 +291,7 @@ function initPopup() {
       });
       return;
     }
+    if (event.target.closest(".info-tip")) return;  // the "!" on a row explains; the row itself opens the sheet
     const link = event.target.closest("a[data-popup-open]");
     if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();

@@ -14,9 +14,9 @@ from lightning.core.refs import parse_row_id
 from lightning.database.connection import Database
 from lightning.database.currencies import minor_units
 from lightning.database.settings import SettingsStore
-from lightning.fx import rate_for
+from lightning.fx import MISSING_DAYS, rate_for
 
-from .domain import (Frequency, Payment, PaymentStatus, PlanKind, PlannedItem, WeekendMove, WhatYouOwe, per_year)
+from .domain import (Frequency, OldRate, Payment, PaymentStatus, PlanKind, PlannedItem, WeekendMove, WhatYouOwe, per_year)
 from .loan_cost import FLAT, REDUCING, LoanCost, loan_cost
 from .repository import PlanningRepository
 from .schedule import moved_due_dates, payment_dates, previous_due, scheduled_dates
@@ -90,6 +90,17 @@ class PlanningService:
                 f"Add a rate to value {amount:f} {currency} for {item.name}."
             )
         return (to_decimal(amount) * rate.rate).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+    def old_rate(self, item: PlannedItem, day: date | str) -> OldRate | None:
+        """The rate behind this item's figure when it is too old to value a balance (owner, 2026-12-25): the figure
+        still counts, and a "!" beside it says the rate and its date. None when the rate is recent enough."""
+        base = self.transactions.base_currency
+        currency = self.accounts.get(item.account_id).currency if item.account_id is not None else base
+        if currency == base:
+            return None
+        requested = day if isinstance(day, date) else parse_date(day)
+        rate = rate_for(self.db, currency, base, fmt_date(min(requested, today())), any_age=True)
+        return OldRate(currency, base, rate.rate, rate.date) if rate and rate.age_days > MISSING_DAYS else None
 
     def payment_value(self, payment: Payment, day: date | str) -> Decimal:
         """Posted cost of the settled portion plus the as-of estimate for the outstanding balance."""
