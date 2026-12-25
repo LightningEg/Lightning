@@ -73,10 +73,12 @@ pasting it in the Console. No narration needed; a caption per step helps.
 | Financial info › Other financial info | **Collected and shared**, optional, *App functionality*. When the person updates prices, the tickers and fund names they hold go to Yahoo Finance, TradingView and Mubasher. No amounts or names. Declaring it is the safer answer (r29). | `lightning/market/sources/` |
 | Financial info › Purchase history | **Collected, not shared**, optional (only when the person buys a theme), *App functionality*. The store keeps which theme a Google Play order unlocked (order id and the purchase token's hash only). | website `redeem-play`, `play_purchases` table |
 | Device or other IDs | **Collected, not shared**, optional (only when the person unlocks a theme), *App functionality*. The profile's random id (a UUID made by the app, not a device id) names the profile a purchase unlocks. | `entitlements.profile_id` |
-| SMS and call log › SMS | Processed on the phone. Optional encrypted paired-PC sync can include financial message text. Verify the applicable Data safety exemption for this transfer before submission. | `SmsBridge`, `sms_imports.py` |
+| Messages › SMS or MMS | **Not declared.** Read and processed on the phone. If the person pairs a PC, message text syncs to it encrypted between those two devices only (Google's end-to-end encryption exemption). | `SmsBridge`, `sms_imports.py` |
 | Messages between your devices | **Not declared**: end-to-end encrypted mail through the Cloudflare relay, which cannot read it (Google's end-to-end encryption exemption). | `sync/journal/cloud.py` |
 | App info and performance › Crash logs | **Collected, not shared**, optional, *App functionality*. Only if, after a crash, the person taps *Send details*: their own email app sends where the app stopped (error kinds and code lines, never messages, amounts or names), the version and the phone model. Nothing is sent by itself; there is no crash SDK. | `CrashLog.java` |
-| Everything else (location, contacts, photos, audio, health, browsing, analytics, personal info) | **Not collected.** No analytics or crash SDK. | `build.gradle.kts` |
+| Audio › Voice or sound recordings | **Not collected, not shared.** Android's on-device recognizer turns speech into text; Lightning gets the words only and keeps no recording. This answer changes if online Arabic voice (NF-7BI) ships. | `ExpenseSpeech.java` |
+| Photos and videos › Photos, Videos | **Not collected, not shared.** The app has no camera, photo or video access. | `packaging/android-permissions.txt` |
+| Everything else (location, contacts, health, browsing, analytics, personal info) | **Not collected.** No analytics or crash SDK. | `build.gradle.kts` |
 
 ## Foreground service (dataSync)
 
@@ -99,10 +101,38 @@ pasting it in the Console. No narration needed; a caption per step helps.
 | Permission | Why |
 |---|---|
 | `POST_NOTIFICATIONS` | Reminders the person turned on, and the foreground service's notification. Asked once, the first time a reminder is turned on, a pairing is open or the ledger is lent; never at first start. |
-| `RECORD_AUDIO` | Requested when the person taps Speak expense. On supported phones Android recognizes speech on the device. Lightning receives the text to fill an editable draft. |
+| `RECORD_AUDIO` | Voice entry; see *Microphone* below. |
 | `USE_BIOMETRIC` | Optional fingerprint unlock (Settings › This phone). |
 | `com.android.vending.BILLING` | Theme purchases (Play build only). |
 | `INTERNET`, `ACCESS_NETWORK_STATE`, `VIBRATE`, `FOREGROUND_SERVICE*` | Normal permissions; no declaration. |
+
+## Microphone (RECORD_AUDIO)
+
+Google's [declaration page](https://support.google.com/googleplay/android-developer/answer/9214102) names no form for the
+microphone (read 2026-12-25): the answer is the Data safety row above, plus a line in the privacy notice. If the Console or a
+reviewer asks, paste this:
+
+```text
+Lightning uses the microphone for one optional feature: speaking an expense instead of typing it. The user opens Add, taps "Speak expense" and says, for example, "150 pounds, fuel, yesterday". Android asks for the microphone permission at that tap, never at first start.
+
+Recording happens only while the app is open and only after that tap. It ends when the user stops speaking, presses stop or cancels. There is no background recording.
+
+Speech is turned into text by Android's on-device speech recognizer (SpeechRecognizer.createOnDeviceSpeechRecognizer). Lightning receives the words only, uses them to fill a draft the user reviews before saving, and does not store, upload or share the audio. On phones without on-device recognition the button is not shown.
+
+If the user refuses the permission, everything else in the app works and expenses can be typed.
+
+To test: open Lightning, create a profile (any name and password), tap Add, tap "Speak expense", allow the microphone and say "150 pounds, fuel, yesterday". Needs Android 12 or later with on-device speech recognition.
+```
+
+## Photos and videos
+
+No declaration is due: the build asks for no `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO`, `CAMERA` or storage permission, and
+`packaging/phone_build.py` fails a build that does. Files (statements, workbooks, backups) come only through Android's file picker, one
+the person chooses. If a reviewer asks, paste this:
+
+```text
+Lightning does not access the user's photos, videos or camera, and requests no photo, video, camera or storage permission. To import a bank statement (CSV, Excel or PDF), a workbook or a backup, the user picks that file in Android's own file picker, and the app can read only the file chosen. The file is read on the device and is not uploaded.
+```
 
 ## Store listing
 
@@ -116,7 +146,7 @@ short description or graphics; "free" is said once, in the full description.
 | Field | English | Arabic |
 |---|---|---|
 | App name (30; owner, 2026-12-22) | Lightning: Budget & Expenses | لايتنينج: مصاريف وميزانية |
-| Short description (80) | Track expenses and budget from bank SMS. Made for Egypt, private, no account. | مصاريفك وميزانيتك من رسائل البنك، على موبايلك ومن غير حساب. |
+| Short description (80) | Track expenses and budget from bank SMS. Made for Egypt, private, no account. | مصاريفك وميزانيتك من رسايل البنك، على موبايلك ومن غير حساب. |
 | Category | Finance | |
 | Contact email | hello@lightningeg.com | |
 | Website | https://lightningeg.com | https://lightningeg.com/ar/ |
@@ -124,34 +154,43 @@ short description or graphics; "free" is said once, in the full description.
 ### Full description (English)
 
 ```text
-Lightning is a personal finance app for salaried people in Egypt. Every account, dollar, certificate and gram of gold, in one place, on your phone. Allow it to read the SMS your banks send, and every card payment, transfer and salary becomes a transaction: no typing. No account to create, no ads and no server holding your money data.
+Lightning is a personal finance app for salaried people in Egypt. Every account, dollar, certificate and gram of gold, in one place, on your phone. Allow it to read the SMS your banks send, and card payments, transfers and salaries become transactions without typing. No account to create, no ads and no server holding your money data.
 
 YOUR BANK SMS, READ FOR YOU
-• Bank SMS: allow it and Lightning reads the messages your banks send (CIB, NBE and others) and turns each payment, transfer and salary into a transaction. The ones it is sure about save by themselves and can be undone; you check the rest. It reads only senders with a name or short code, never people's numbers, and the messages stay on your own devices (this phone, and a PC you pair with it), never sent to us or anyone else.
-• Import bank statement files, or add a transaction in a few taps.
+• Lightning reads the messages your banks send (CIB, NBE and others) and turns each payment, transfer and salary into a transaction.
+• The ones it is sure about save by themselves and can be undone. You check the rest.
+• It reads only senders with a name or a short code, never people's numbers. The messages stay on your own devices: this phone, and a PC you pair with it.
+
+RECORD THE REST IN SECONDS
+• Say it: tap the microphone and say "150 pounds, fuel, yesterday", in English or Arabic. Your phone turns it into an entry you check before saving. Lightning keeps no recording. For phones that recognise speech offline.
+• Type it: add an expense, income or transfer in a few taps.
+• Import it: bank statements in CSV, Excel or PDF.
 • Categories and payees are learned once, then suggested.
 
 KNOW WHAT YOU CAN SPEND
 • Safe to spend: what is left after the bills due before payday, and about how much a day until the next salary.
+• Can I afford it? Type a price and see what it does to your month.
 • Budget by category, with a pace line that shows each day whether the month is on plan.
 • Every bill, loan payment and subscription ahead, with its date and amount, before payday.
 
 SEE ALL YOU OWN
 • Net worth from every account: banks, cash, wallets such as Vodafone Cash, certificates, gold at home and shares.
 • Investments: EGX and US shares, funds and more, with what changed this month and why.
-• Dollars and other currencies, money you hold for others, gam'eya circles, loans and zakat.
+• Dollars and other currencies, money you hold for others, gam'eya savings circles, loans and zakat.
 • A report for any month: money in, money out, what you kept and your savings rate.
 
 PRIVATE BY DESIGN
-• Your data stays in an encrypted profile on your phone. Lightning never receives it.
+• Your records stay in an encrypted profile on your phone. Lightning never receives them.
 • Optional fingerprint unlock. Amounts can be hidden in the recent-apps view.
-• Pair the Lightning app on your Windows PC over your own Wi-Fi and use the same ledger on both.
+• Pair the Lightning app on your Windows PC over your own Wi-Fi and use the same records on both.
 • Backups you keep, and a recovery key if you forget your password.
 
 FREE TO USE
 Every feature is free: no trial, no subscription, no paid feature. Optional themes change how the app looks and support its development.
 
-In English and Egyptian Arabic. Try it on a full sample year before entering your own money.
+In English and Egyptian Arabic. Explore a full sample year before entering your own money.
+
+Lightning records your money. It does not move it, lend it or give investment advice.
 
 Questions or ideas: hello@lightningeg.com
 ```
@@ -159,34 +198,43 @@ Questions or ideas: hello@lightningeg.com
 ### Full description (Arabic)
 
 ```text
-لايتنينج تطبيق لإدارة فلوسك، معمول للموظفين في مصر. كل حساب ودولار وشهادة وجرام دهب في مكان واحد، على موبايلك. اسمحله يقرا رسائل البنك، وكل دفعة بالكارت وتحويل ومرتب يبقى حركة، من غير ما تكتب حاجة. من غير حساب تعمله، ومن غير إعلانات، ومفيش سيرفر شايل بيانات فلوسك.
+لايتنينج تطبيق لإدارة فلوسك، معمول للموظفين في مصر. كل حساب ودولار وشهادة وجرام دهب في مكان واحد، على موبايلك. اسمح له يقرا رسايل البنك، ودفعات الكارت والتحويلات والمرتب تبقى معاملات من غير ما تكتب. من غير حساب تعمله، ومن غير إعلانات، ومفيش سيرفر شايل بيانات فلوسك.
 
-رسائل البنك، بتتقري لوحدها
-• رسائل البنك: لو سمحت، لايتنينج بيقرا الرسائل اللي بنوكك بتبعتها (CIB وNBE وغيرهم) ويحوّل كل دفعة وتحويل ومرتب لحركة: اللي متأكد منه بيتحفظ لوحده وتقدر ترجع فيه، والباقي تراجعه إنت. بيقرا بس الرسائل اللي جاية من اسم أو رقم مختصر، عمره ما بيقرا رسائل الناس، والرسائل بتفضل على أجهزتك إنت (الموبايل ده، وكمبيوتر تربطه بيه)، وعمرها ما بتتبعت لينا ولا لأي حد.
-• استورد ملفات كشف الحساب من البنك، أو ضيف حركة في كام لمسة.
-• الفئات والأسماء بيتعلمها مرة واحدة، وبعد كده بيقترحها.
+رسايل البنك بتتقري لوحدها
+• لايتنينج بيقرا الرسايل اللي بنوكك بتبعتها (CIB وNBE وغيرهم)، ويحوّل كل دفعة وتحويل ومرتب لمعاملة.
+• اللي متأكد منه بيتحفظ لوحده وتقدر ترجع فيه، والباقي بتراجعه إنت.
+• بيقرا بس الرسايل اللي جاية من اسم أو رقم مختصر، وعمره ما بيقرا رسايل الناس. والرسايل بتفضل على أجهزتك إنت: الموبايل ده، والكمبيوتر اللي تربطه بيه.
+
+سجّل الباقي في ثواني
+• قولها: دوس على الميكروفون وقول «١٥٠ جنيه بنزين امبارح»، بالعربي أو بالإنجليزي. موبايلك بيحوّل كلامك لمصروف تراجعه قبل ما تحفظه، ولايتنينج مش بيحتفظ بأي تسجيل. للموبايلات اللي بتتعرف على الكلام من غير نت.
+• اكتبها: ضيف مصروف أو دخل أو تحويل في كام لمسة.
+• استوردها: كشف حساب البنك، CSV أو Excel أو PDF.
+• الفئات والأسماء بيتعلمها مرة، وبعد كده بيقترحها.
 
 اعرف تقدر تصرف كام
 • المتاح للصرف: اللي فاضل بعد الفواتير المستحقة قبل القبض، وحوالي كام في اليوم لحد المرتب الجاي.
+• أقدر أشتريه؟ اكتب السعر وشوف هيعمل إيه في شهرك.
 • ميزانية لكل فئة، بخط بيقولك كل يوم الشهر ماشي على الخطة ولا لأ.
 • كل فاتورة وقسط واشتراك جاي، بالتاريخ والمبلغ، قبل القبض.
 
 شوف كل اللي تملكه
 • صافي ثروتك من كل حساباتك: البنوك والكاش والمحافظ زي فودافون كاش والشهادات والدهب اللي في البيت والأسهم.
 • الاستثمارات: أسهم البورصة المصرية والأمريكية والصناديق وغيرها، وإيه اللي اتغير الشهر ده وليه.
-• الدولار والعملات التانية، والفلوس اللي معاك لناس تانية، والجمعيات، والقروض، والزكاة.
+• الدولار والعملات التانية، والفلوس اللي معاك أمانة لناس تانية، والجمعيات، والقروض، والزكاة.
 • تقرير لأي شهر: الفلوس اللي دخلت، واللي خرجت، واللي فضل معاك، ونسبة الادخار.
 
 خصوصيتك الأول
 • بياناتك بتفضل في بروفايل متشفّر على موبايلك، ولايتنينج عمره ما بيستلمها.
-• فتح بالبصمة لو حبيت، وتقدر تخبّي المبالغ في شاشة التطبيقات الأخيرة.
+• افتح بالبصمة لو حبيت، وتقدر تخبّي المبالغ في شاشة التطبيقات الأخيرة.
 • اربط موبايلك بتطبيق لايتنينج على الكمبيوتر (ويندوز) على الواي فاي بتاعك، واستخدم نفس السجل على الاتنين.
 • نسخ احتياطية معاك إنت، ومفتاح استرجاع لو نسيت كلمة السر.
 
 ببلاش
-كل المميزات ببلاش: من غير فترة تجربة ولا اشتراك ولا ميزة بفلوس. فيه ثيمات اختيارية بتغيّر شكل التطبيق وبتدعم تطويره.
+كل المميزات ببلاش: من غير فترة تجربة ولا اشتراك ولا ميزة بفلوس. فيه أشكال اختيارية بفلوس بتغيّر شكل التطبيق وبتدعم تطويره.
 
-بالعربي المصري والإنجليزي. جرّبه على سنة كاملة من بيانات تجريبية قبل ما تدخّل فلوسك.
+بالعربي المصري والإنجليزي. اتفرج على سنة كاملة من بيانات تجريبية قبل ما تدخّل فلوسك.
+
+لايتنينج بيسجّل فلوسك بس: مش بيحوّلها، ولا بيسلّف، ولا بيقدّم نصايح استثمار.
 
 أسئلة أو أفكار: hello@lightningeg.com
 ```
