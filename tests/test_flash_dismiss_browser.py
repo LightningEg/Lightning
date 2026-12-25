@@ -133,3 +133,17 @@ def test_a_problem_stays_until_its_x(phone_page):
     assert problem.locator(".say-mark.is-wrong").count() == 1
     problem.locator(".flash-close").tap()
     expect(problem).to_have_count(0)
+
+
+def test_a_message_inside_a_popup_never_freezes_the_page(phone_page):
+    """The pop-up is watched for changes, so a mark drawn again on every look went round for ever."""
+    page, host = phone_page
+    page.goto(host.origin + "/home")
+    marks = page.evaluate("""async () => {
+      const box = document.getElementById('app-popup-content'), real = Element.prototype.prepend;
+      let drawn = 0;
+      Element.prototype.prepend = function (...nodes) { if (++drawn < 20) real.apply(this, nodes); };
+      box.innerHTML = '<div class="flash">Saved.</div>';
+      await new Promise(done => setTimeout(done, 300));
+      return [drawn, box.querySelectorAll('.say-mark').length]; }""")
+    assert marks == [1, 1]

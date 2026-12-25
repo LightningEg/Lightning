@@ -170,9 +170,11 @@ const initFlashMessages = (root = document, refresh = false) => {
     addFlashClose(flash);
     if (flash.classList.contains("device-line")) return;  // a state, not news: its X closes it on this page only
     if (!isError) shortenFlash(flash);
-    flash.querySelector(":scope > .say-mark")?.remove();  // drawn again, so a message used twice moves twice
-    if (!isError) flash.prepend(sayMark("done"));
-    else if (flash.classList.contains("is-page")) flash.prepend(sayMark("wrong"));
+    // Drawn once: a pop-up is watched for changes, so drawing it again on every look would never end.
+    const state = !isError ? "done" : flash.classList.contains("is-page") ? "wrong" : "";
+    const mark = flash.querySelector(":scope > .say-mark");
+    if (mark && !mark.classList.contains(`is-${state}`)) mark.remove();
+    if (state && !flash.querySelector(":scope > .say-mark")) flash.prepend(sayMark(state));
     const prior = flashTimers.get(flash);
     if (prior) clearTimeout(prior);
     flashTimers.delete(flash);
