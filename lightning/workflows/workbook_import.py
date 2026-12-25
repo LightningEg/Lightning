@@ -329,7 +329,7 @@ def _load(conn, tables, schema):
                     raise ValueError(f'{table}: parent references form a cycle.')
                 seen.add(node)
                 node = links.get(node)
-    if conn.execute('SELECT 1 FROM ledger_entries l JOIN transactions t ON t.id=l.transaction_id JOIN accounts a ON a.id=l.account_id WHERE l.date<>t.date OR l.date<a.opening_date OR l.line_no<1 OR l.fx_rate_e6<=0 OR l.unit_price_e6<0 LIMIT 1').fetchone():
+    if conn.execute('SELECT 1 FROM ledger_entries l JOIN transactions t ON t.id=l.transaction_id WHERE l.date<>t.date OR l.line_no<1 OR l.fx_rate_e6<=0 OR l.unit_price_e6<0 LIMIT 1').fetchone():
         raise ValueError('Ledger dates, line numbers, prices or FX rates are inconsistent.')
     if conn.execute('SELECT 1 FROM ledger_entries l JOIN accounts a ON a.id=l.account_id '
                     'JOIN financial_assets f ON f.id=l.asset_id WHERE f.is_cash=1 AND f.currency<>a.currency LIMIT 1').fetchone():
