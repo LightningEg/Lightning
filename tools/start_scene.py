@@ -226,9 +226,9 @@ def files() -> dict[Path, str]:
 
     values = [f'<?xml version="1.0" encoding="utf-8"?>\n<!-- {SAID.format("river.css")} -->\n<resources>']
     for name, tokens in sky.items():
-        values.append(f'    <integer-array name="start_sky_{name}">')
+        values.append(f'    <array name="start_sky_{name}">')
         values += [f"        <item>{colour}</item>" for colour in sky_colours(tokens)]
-        values.append(f'    </integer-array>\n    <color name="start_water_{name}">#FF{tokens["w2"][1:].upper()}</color>')
+        values.append(f'    </array>\n    <color name="start_water_{name}">#FF{tokens["w2"][1:].upper()}</color>')
     out[RES / "values" / "start_scene.xml"] = "\n".join(values) + "\n</resources>\n"
     return out
 
