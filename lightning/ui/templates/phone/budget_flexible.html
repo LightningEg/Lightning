@@ -14,8 +14,7 @@
 {% block section_tabs %}{% endblock %}
 {% block heading %}<h1>{{ 'All categories'|tr(locale) }}</h1>{% endblock %}
 {% block content %}
-{% set one = everyday.rule %}{% set news = everyday.moved %}{% macro session() %}<input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">{% endmacro %}
-{% set here_url = '/budget?month=' ~ s.month %}
+{% set one = everyday.rule %}{% set news = everyday.moved %}{% set here_url = '/budget?month=' ~ s.month %}
 {% set listed = s.attention|list + (s.categories|sort(attribute='limit', reverse=true) if everyday.rule else s.categories)|list %}
 {% macro stepper() %}<span class="rv-step"><a href="/budget?month={{ s.prev_month }}" aria-label="{{ 'Earlier month'|tr(locale) }}">{{ ic('back', 'rv-chev') }}</a><b>{{ s.month|month_chip(locale) }}</b>{% if s.next_month %}<a href="/budget?month={{ s.next_month }}" aria-label="{{ 'Later month'|tr(locale) }}">{{ chev() }}</a>{% else %}<span aria-hidden="true">{{ chev() }}</span>{% endif %}</span>{% endmacro %}
 <header class="rv-head is-plain">
@@ -29,7 +28,7 @@
 {% if s.payday and not one %}{% call sheet_of('Your salary'|tr(locale), 'g', 1, id='payday-heading') %}{{ budget_payday(s.payday, base, phone=true) }}{% endcall %}{% endif %}
 {% if s.state != 'no_plan' %}
 {% if news %}{% call sheet_of('What moved'|tr(locale), 'p' if news.rises else 'g', 1, id='moved-heading') %}
-  {% for cid, name, share in news.rises %}<form method="post" action="/budget/everyday/rise" class="rv-rise">{{ session() }}<input type="hidden" name="category_id" value="{{ cid }}">{{ row('{name} wants {amt} more'|tr(locale, name=name|tr(locale), amt=(share.usual - share.amount)|money), 'You usually spend {amt} now'|tr(locale, amt=share.usual|money), lead=icon('in', 'p'), last=True) }}<div class="rv-btns"><button class="rv-btn" name="answer" value="raise">{{ 'Raise to {amt}'|tr(locale, amt=share.usual|money) }}</button><button class="rv-btn is-main" name="answer" value="keep">{{ 'Keep {amt}'|tr(locale, amt=share.amount|money) }}</button></div></form>{% endfor %}
+  {% for cid, name, share in news.rises %}<form method="post" action="/budget/everyday/rise" class="rv-rise"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><input type="hidden" name="category_id" value="{{ cid }}">{{ row('{name} wants {amt} more'|tr(locale, name=name|tr(locale), amt=(share.usual - share.amount)|money), 'You usually spend {amt} now'|tr(locale, amt=share.usual|money), lead=icon('in', 'p'), last=True) }}<div class="rv-btns"><button class="rv-btn" name="answer" value="raise">{{ 'Raise to {amt}'|tr(locale, amt=share.usual|money) }}</button><button class="rv-btn is-main" name="answer" value="keep">{{ 'Keep {amt}'|tr(locale, amt=share.amount|money) }}</button></div></form>{% endfor %}
   {% for cid, name, share in news.falls %}{{ row('{name} goes down to {amt}'|tr(locale, name=name|tr(locale), amt=share.amount|money), 'You usually spend that now'|tr(locale), lead=icon('out', 'g'), last=loop.last) }}{% endfor %}
 {% endcall %}{% endif %}
 {% if s.changes or (not one and (s.raise_offer or s.plan_gap)) %}{% call sheet_of('What changed'|tr(locale), 'p', 1, id='changed-heading') %}{% set income_offer = s.raise_offer if not one else none %}{% set plan_gap = s.plan_gap if not one else none %}{% set changes = s.changes %}{% set month = s.month %}{% include 'partials/budget_changes.html' %}{% endcall %}{% endif %}

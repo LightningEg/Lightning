@@ -10,7 +10,6 @@
 {% block heading %}<h1>{{ 'Budget'|tr(locale) }}</h1>{% endblock %}
 {% block content %}
 {% set names = {'USUAL': 'My usual', 'PERCENT': '% of income', 'FIXED': 'Fixed amount'} %}
-{% macro session() %}<input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">{% endmacro %}
 {% macro part(p, last=False) %}{{ row(p.name|tr(locale), 'Your own amount'|tr(locale) if p.own else '', value=p.amount|money, lead=icon(category_mark(p.category_id), 'b' if p.own else 'g'), href=('/budget/everyday/category/' ~ p.category_id) if s.saved else '', popup=True, last=last) }}{% endmacro %}
 <div data-everyday>
 <header class="rv-head is-plain">
@@ -32,7 +31,7 @@
   <div class="rv-parts is-slim" aria-hidden="true">{% for v, colour in [(s.bills, 'var(--rv-t2)'), (s.budget.total, 'var(--rv-nile)'), (kept, 'var(--rv-kept)')] if v %}<i style="--w:{{ '%.1f'|format(v / whole * 100) }}%;--c:{{ colour }}"></i>{% endfor %}</div>
   <dl class="rv-three"><div><dt>{{ 'Bills'|tr(locale) }}</dt><dd class="fig">{{ s.bills|money }}</dd></div><div><dt>{{ 'Everyday money'|tr(locale) }}</dt><dd class="fig">{{ s.budget.total|money }}</dd></div><div>{% if s.left >= 0 %}<dt>{{ 'Left to save'|tr(locale) }}</dt><dd class="fig">{{ s.left|money }}</dd>{% else %}<dt>{{ 'Over your income'|tr(locale) }}</dt><dd class="fig is-bad">{{ s.left|abs|money }}</dd>{% endif %}</div></dl>
   {% elif s.mode == 'USUAL' and s.ready_on %}{{ row('Everyday so far'|tr(locale), value=s.spent|money, lead=icon('list', 'g')) }}{{ row('Bills'|tr(locale), 'Set in Plan'|tr(locale), value=s.bills|money, lead=icon('bill', 'p'), href='/plan/recurring?return_to=/budget/everyday', last=True) }}{% endif %}
-  <form method="post" action="/budget/everyday">{{ session() }}<input type="hidden" name="mode" value="{{ s.mode }}"><input type="hidden" name="value" value="{{ s.value if s.mode != 'USUAL' }}"><div class="rv-btns">
+  <form method="post" action="/budget/everyday"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><input type="hidden" name="mode" value="{{ s.mode }}"><input type="hidden" name="value" value="{{ s.value if s.mode != 'USUAL' }}"><div class="rv-btns">
   {% if s.mode == 'PERCENT' and not s.budget %}<a class="rv-btn is-main" href="/plan/items/new?kind=INCOME&amp;return_to=/budget/everyday">{{ 'Add your salary'|tr(locale) }}</a>
   {% else %}{% if s.fits is not none %}<a class="rv-btn" data-swap href="/budget/everyday?mode=FIXED&amp;value={{ '%.0f'|format(s.fits) }}">{{ 'Make it {amt}'|tr(locale, amt=s.fits|money) }}</a>{% endif %}<button class="rv-btn is-main"{% if s.mode == 'FIXED' and not s.budget %} disabled{% endif %}>{{ ('Start it on {day}'|tr(locale, day=s.ready_on|day(locale))) if s.mode == 'USUAL' and s.ready_on else 'Keep this budget'|tr(locale) }}</button>{% endif %}</div></form>
 {% endcall %}
@@ -41,7 +40,7 @@
   {% if s.rest %}<details class="rv-more"><summary class="rv-other"><span>{{ 'Other'|tr(locale) }}</span><span class="rv-v"><bdi class="fig">{{ s.rest_total|money }}</bdi></span><i class="rv-go" aria-hidden="true">{{ chev() }}</i></summary>{% for p in s.rest %}{{ part(p, loop.last) }}{% endfor %}</details>{% endif %}
 {% endcall %}{% endif %}
 {% if s.one_time %}{% call sheet_of('One-time purchases'|tr(locale), 'b', 3, id='once-heading') %}{% for r in s.one_time %}
-  <form method="post" action="/budget/everyday/purchase" class="rv-row{{ ' is-last' if loop.last }}">{{ session() }}<input type="hidden" name="transaction_id" value="{{ r.transaction_id }}"><input type="hidden" name="counted" value="{{ '0' if r.counted else '1' }}">{{ icon(category_mark(r.category_id), 'b') }}<span class="rv-t"><b><bdi class="fig">{{ r.amount|money }}</bdi></b><small>{{ r.name|tr(locale) }}{{ '، ' if locale == 'ar' else ', ' }}{{ ('counted' if r.counted else 'left out')|tr(locale) }}</small></span><button class="rv-btn is-small">{{ ('Leave it out' if r.counted else 'Count it')|tr(locale) }}</button></form>{% endfor %}
+  <form method="post" action="/budget/everyday/purchase" class="rv-row{{ ' is-last' if loop.last }}"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><input type="hidden" name="transaction_id" value="{{ r.transaction_id }}"><input type="hidden" name="counted" value="{{ '0' if r.counted else '1' }}">{{ icon(category_mark(r.category_id), 'b') }}<span class="rv-t"><b><bdi class="fig">{{ r.amount|money }}</bdi></b><small>{{ r.name|tr(locale) }}{{ '، ' if locale == 'ar' else ', ' }}{{ ('counted' if r.counted else 'left out')|tr(locale) }}</small></span><button class="rv-btn is-small">{{ ('Leave it out' if r.counted else 'Count it')|tr(locale) }}</button></form>{% endfor %}
 {% endcall %}{% endif %}
 {% if s.exclusions %}{% call sheet_of('Outside the plan'|tr(locale), 'n', 3, id='outside-heading') %}{% include 'phone/partials/budget_exclusions.html' %}{% endcall %}{% endif %}
 </div></div>
