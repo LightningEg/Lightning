@@ -337,9 +337,9 @@ def test_target_allocation_says_how_much_to_invest(demo):
     plan = allocation_plan({"Medium risk": D(600), "High risk": D(400)}, {"Medium risk": D(50), "High risk": D(40)},
                            ["Low risk", "Medium risk", "High risk"])
     low, medium, high = plan["rows"]  # every level, lowest risk first
-    # Sell 200 of medium risk alone: 400 of 800 left is 50%, with high risk untouched.
-    assert medium["current"] == 60 and medium["difference"] == -10 and medium["adjust"] == -200
-    assert high["adjust"] == 0 and plan["required"] == 90 and not plan["complete"]
+    # The targets leave 10% with no place to go, so no amount can be said yet.
+    assert medium["current"] == 60 and medium["difference"] == -10 and medium["adjust"] is None
+    assert high["adjust"] is None and plan["required"] == 90 and not plan["complete"]
     assert low["name"] == "Low risk" and low["target"] is None
     c, _ = demo
     client = TestClient(create_app(c), base_url="http://127.0.0.1")
