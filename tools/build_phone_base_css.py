@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 UI = ROOT / "lightning" / "ui"
 STATIC, TEMPLATES = UI / "static", UI / "templates"
-SHARED = ("deposits/detail.html", "deposits/receipt_events.html", "investments/_targets.html", "investments/add.html",
+SHARED = ("deposits/detail.html", "deposits/receipt_events.html", "investments/add.html",
           "investments/add_gold.html", "settings/_emergency_basis.html", "settings/_update.html",
           "settings/budget_section.html", "settings/currencies.html", "settings/financial_health_section.html",
           "settings/index.html", "settings/zakat_section.html")

@@ -21,9 +21,8 @@ def test_ambiguous_input_survives_validation(ui, setup, phone):
     expect(amount).to_have_value("1,234,567")
 
 
-@pytest.mark.parametrize("phone", [False, True])
-def test_latest_target_survives_delayed_response(ui, setup, phone):
-    page, origin = ui(phone=phone)
+def test_latest_target_survives_delayed_response(ui, setup):
+    page, origin = ui()
     page.goto(origin + "/investments/targets")
     field = page.locator('[data-target-save] [name="target_weight"]').first
     field.fill("20")

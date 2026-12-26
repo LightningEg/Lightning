@@ -345,8 +345,8 @@ def test_target_allocation_says_how_much_to_invest(demo):
     client = TestClient(create_app(c), base_url="http://127.0.0.1")
     saved = client.post("/investments/targets", data={"bucket": "Medium risk", "target_weight": "40"}, headers={"X-Requested-With": "fetch"})
     assert saved.status_code == 204  # saved in place, no page load
-    fragment = client.get("/investments/targets?fragment=1").text
-    assert "Value to adjust" in fragment and "<html" not in fragment
+    fragment = client.get("/investments/targets").text.split('<div class="targets"', 1)[1].split("save-state", 1)[0]
+    assert "Value to adjust" in fragment
     assert "Add a class" not in fragment and "pts" not in fragment and 'class="info-tip"' in fragment
     assert fragment.index("Low risk") < fragment.index("Medium risk") < fragment.index("High risk")
     assert 'href="/investments/holding/' in fragment  # each level names its holdings, a click away from moving one

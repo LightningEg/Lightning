@@ -1,0 +1,11 @@
+{# Everything held in one risk level: the Other row of its sheet on Target allocation. #}
+{% extends "base.html" %}
+{% from "partials/river.html" import hero, sheet_of, row with context %}
+{% block title %}Target allocation{% endblock %}
+{% block sky %}inv{% endblock %}
+{% block phone_back %}<a class="phone-back" href="/investments/targets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Target allocation'|tr(locale) }}</span></a><span class="phone-appbar-title">{{ level.name|tr(locale) }}</span>{% endblock %}
+{% block heading %}<h1>{{ level.name|tr(locale) }}</h1>{% endblock %}
+{% block content %}
+<header class="rv-head is-plain"><div class="rv-deep"><p class="rv-label" role="heading" aria-level="2">{{ 'Worth today'|tr(locale) }}</p></div><div class="rv-fall">{{ hero(level.value|money, base) }}<p class="rv-say">{{ '{n}% of what you invest'|tr(locale, n=level.now) }}</p></div></header>
+<div class="rv-stack">{% call sheet_of('What is in it'|tr(locale), 'b', 1, id='level-heading') %}{% for m in level.holdings %}{{ row(m.name, value=m.value|money, href='/investments/holding/' ~ m.asset_id if m.asset_id else '', last=loop.last) }}{% endfor %}{% endcall %}</div>
+{% endblock %}
