@@ -1,11 +1,10 @@
 {# Investments (V2, owner 2026-12-23: "look at investment again"). Worth today on Giza, with this period's result and one
    small line for the savings and investing rates; then the four questions in order: Your mix (against its targets, and the
-   level furthest off first), What you gained (since you bought; what changed in the period one tap away), What you hold
+   level furthest off first), What you gained (since you bought; what changed in the period is its own page, one tap away), What you hold
    (by kind, the biggest three) and your brokers. ?holdings=all is everything you hold, by kind or by place; ?kind=stock is that kind alone.
    Investing only: a flat or a car is Money's Also yours. Figures: phone/screens/invest.py. #}
 {% extends "base.html" %}
 {% from "partials/macros.html" import period_control, inst_tile with context %}
-{% from "phone/partials/sheet.html" import sheet with context %}
 {% from "phone/partials/tip.html" import tip with context %}
 {% from "partials/river.html" import hero, pill, sheet_of, row, other, nothing, icon, solid, btn, chev, ic, rings, share_bar, line_chart with context %}
 {% from "partials/river_scenes.html" import river_scene %}
@@ -56,10 +55,9 @@
 {% endcall %}{% else %}{% call sheet_of('Your mix'|tr(locale), 'b', 1, id='mix-heading') %}
   {{ share_bar(ph.kinds, 'By kind'|tr(locale)) }}<div class="rv-btns">{{ btn('Set targets'|tr(locale), '/investments/targets', icon_name='pen') }}</div>
 {% endcall %}{% endif %}
-{% call sheet_of('What you gained'|tr(locale), 'g' if ph.gained >= 0 else 'p', 2, ph.gained|money(True), 'since you bought'|tr(locale), id='gained-heading') %}
+{% call sheet_of('What you gained'|tr(locale), 'g' if ph.gained >= 0 else 'p', 2, ph.gained|money(True), 'since you bought'|tr(locale) ~ (' · ' ~ '{rate}% a year'|tr(locale, rate=since_return.percent|signed_pct) if since_return and since_return.annualized and since_return.percent is not none else ''), id='gained-heading') %}
   {% if ph.line %}{{ line_chart(ph.line, ph.line.start|month_name(locale), period.end_text|day(locale) if past else 'Today'|tr(locale), 'What you had gained, end of each month'|tr(locale)) }}{% endif %}
-  {% if not result_gap %}{% set face %}<span>{{ ('What changed this month?' if period.key == 'month' and not past else 'What changed?')|tr(locale) }}</span>{% if explain.total %}<span class="rv-v"><bdi class="fig">{{ explain.total|money(True) }}</bdi></span>{% endif %}<i class="rv-go" aria-hidden="true">{{ chev() }}</i>{% endset %}
-  {% call sheet('What changed'|tr(locale), face, 'rv-other') %}{% include "phone/investments/_explain.html" %}{% endcall %}{% endif %}
+  {% if not result_gap %}{{ other(('What changed this month?' if period.key == 'month' and not past else 'What changed?')|tr(locale), ph.changed_link, explain.total|money(True) if explain.total else none) }}{% endif %}
 {% endcall %}
 {% call sheet_of('What you hold'|tr(locale), 'b', 2, note=('1 holding' if ph.count == 1 else '{n} holdings')|tr(locale, n=ph.count), href=ph.all_link, id='holdings-heading') %}
   {% if ph.mix %}{{ share_bar(ph.kinds, 'By kind'|tr(locale)) }}{% endif %}

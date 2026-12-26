@@ -435,6 +435,20 @@ def phone_router() -> APIRouter:
             return redirect("/add/invest?" + urlencode({"date": values["date"], "return_to": back}), "Saved. Add the next one.")
         return redirect(back, "Saved.")
 
+    @router.get("/investments/changed")
+    async def investments_changed(request: Request):
+        """What changed in the period (owner, 2026-12-26: "its own page with charts"): why, which ones, start to end."""
+        from lightning.ui.phone.screens import changed as screen
+        return render_phone(request, "phone/investments/changed.html", screen=screen.build(container(request), request.query_params))
+
+    @router.get("/investments/changed/list")
+    async def investments_changed_list(request: Request):
+        """Every investment behind one bar of What changed, or behind its Other."""
+        from lightning.ui.phone.screens import changed as screen
+        found = screen.listed(container(request), request.query_params)
+        return (redirect("/investments/changed") if found is None
+                else render_phone(request, "phone/investments/changed_list.html", screen=found))
+
     @router.get("/investments/targets")
     async def targets(request: Request):
         """Target allocation (owner, 2026-12-25): each risk level against its target, and what to move with or without

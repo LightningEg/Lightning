@@ -97,10 +97,10 @@ def test_what_you_hold_lists_the_biggest_then_the_rest_as_one_figure(phone):
 
 def test_its_other_pages_are_one_tap_away(phone):
     html = html_lib.unescape(phone.get("/investments", params={"period": "month", "month": _months_ago(0)[0]}).text)
-    for path in ("/investments/planner", "/investments/prices", "/investments/targets", "/investments/add"):
+    for path in ("/investments/planner", "/investments/prices", "/investments/targets", "/investments/add", "/investments/changed"):
         assert f'href="{path}' in html, path
         assert phone.get(path).status_code == 200, path
-    assert "What changed this month?" in html   # the period's result in its parts, in a sheet
+    assert "What changed this month?" in html   # the period's result in its parts, on its own page
 
 
 def test_a_month_before_any_holding_keeps_its_stepper(phone):

@@ -1,0 +1,4 @@
+{# One amount that moved the result, as a bar from the zero mark or from where the bar above ended. #}
+{% macro moved(name, amount, bar=none, zero=none, note='', href='', popup=False, kind='') -%}
+{% set tag = 'a' if href else 'div' %}<{{ tag }} class="rv-mv{{ ' is-' ~ kind if kind else ' is-down' if amount < 0 }}"{% if href %} href="{{ href }}"{% if popup %} data-popup-open{% endif %}{% endif %}><span><span><bdi>{{ name }}</bdi>{% if note %}<small>{{ note }}</small>{% endif %}</span><b><bdi class="fig">{{ amount|money(kind != 'worth') }}</bdi></b></span>{% if bar %}<em style="--x:{{ bar.x }}%;--w:{{ bar.w }}%{% if zero is not none %};--z:{{ zero }}%{% endif %}" aria-hidden="true"><i></i>{% if zero is not none %}<u></u>{% endif %}</em>{% endif %}</{{ tag }}>
+{%- endmacro %}

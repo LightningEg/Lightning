@@ -336,8 +336,18 @@ html.phone .rv-page .main.phone-content:not(#_) { padding:0 0 calc(84px + env(sa
 @media (max-width:374px) { .rv-step3 > .rv-i { display:none; } }
 .rv-steps { flex:none; display:flex; align-items:center; gap:2px; } .rv-steps output { min-width:60px; font:800 21px/1 var(--body); letter-spacing:-.03em; color:var(--rv-ink); text-align:center; }
 
+/* What changed (owner, 2026-12-26: a swipe box of bars): each amount from the zero mark, or from where the bar above ended.
+   Gains keep green and losses rose, whichever colour the sheet is; money moved in or out is gray, because it is neither. */
+.rv-mv:not(#_) { display:block; padding:11px 0 13px; color:var(--rv-ink); text-decoration:none; } .rv-mv + .rv-mv { border-top:1px solid var(--rv-line); }
+.rv-mv > span { display:flex; align-items:baseline; justify-content:space-between; gap:12px; font:700 15.5px/1.3 var(--body); } .rv-mv > span > span { min-width:0; overflow-wrap:anywhere; }
+.rv-mv > span > b { flex:none; font:800 18px/1.2 var(--body); letter-spacing:-.025em; color:var(--rv-good); white-space:nowrap; } .rv-mv.is-down > span > b { color:var(--rv-bad); } .rv-mv:is(.is-total, .is-aside, .is-worth) > span > b { color:var(--rv-ink); }
+.rv-mv small { display:block; font:500 13px/1.35 var(--body); color:var(--rv-muted); }
+.rv-mv > em { position:relative; display:block; height:12px; margin-top:9px; border-radius:6px; background:var(--rv-track); }
+.rv-mv > em > i { position:absolute; inset-block:0; inset-inline-start:min(var(--x), calc(100% - 5px)); width:max(var(--w), 5px); border-radius:6px; background:#14A874; } .rv-mv.is-down > em > i { background:var(--rv-over); } .rv-mv.is-total > em > i { background:var(--d); } .rv-mv.is-aside > em > i { background:var(--rv-ref); }
+.rv-mv > em > u { position:absolute; inset-block:-3px; inset-inline-start:var(--z); width:2px; background:var(--rv-muted); }
+
 /* Arabic letters join, so nothing is squeezed; its faces sit taller. */
-[dir="rtl"] :is(.rv-hero > b, .rv-fig, .rv-v, .rv-h h2, .rv-hello b, .rv-hero-words, .rv-tile span span, .rv-ring p b, .rv-bubble) { letter-spacing:0; }
+[dir="rtl"] :is(.rv-hero > b, .rv-fig, .rv-v, .rv-h h2, .rv-hello b, .rv-hero-words, .rv-tile span span, .rv-ring p b, .rv-bubble, .rv-mv > span > b) { letter-spacing:0; }
 [dir="rtl"] .rv-hero > b { line-height:1.2; } [dir="rtl"] :is(.rv-h h2, .rv-hello b, .rv-hero-words) { line-height:1.35; }
 @media (prefers-reduced-motion:reduce) { .z-bob, .z-sway { animation:none; } }
 

@@ -60,7 +60,7 @@ def _minus(text: str) -> str:
 # keep their decimals. A template that asks for places explicitly (an input's value) gets them.
 _ROUND_MONEY: contextvars.ContextVar[bool] = contextvars.ContextVar("round_money", default=False)
 REPORTING_TEMPLATES = ("dashboard/", "todo.html", "phone/todo.html", "phone/home.html", "phone/investments/targets", "phone/money.html", "phone/money_accounts.html", "phone/money_bills.html", "phone/money_report.html", "phone/add_bills.html", "phone/catch_up.html", "phone/budget_flexible.html", "phone/budget_next.html", "phone/budget_plan.html", "phone/budget_everyday", "phone/budget/", "phone/birdview/", "budget.html", "budget_flexible.html", "budget_everyday", "birdview/", "investments/index.html", "investments/holding.html", "investments/certificate.html", "financial_health.html",
-                       "investments/targets.html", "investments/report_detail.html",
+                       "phone/investments/changed", "investments/targets.html", "investments/report_detail.html",
                        "planning/plan.html", "reserves.html", "settings/index.html", "accounts/currencies.html", "zakat.html",
                        "accounts/list.html", "counterparty.html", "tag.html", "analysis/", "planning/loans.html", "planning/upcoming.html", "phone/planning/upcoming.html",
                        "investments/planner.html", "money_from_others.html", "planning/payday.html", "phone/planning/payday.html", "planning/scenarios.html", "phone/planning/scenarios.html", "planning/recurring.html")
@@ -728,7 +728,7 @@ def redirect(url: str, msg: str = "") -> RedirectResponse:
 
 
 # Pages whose header has the period control, and what they remember of it.
-PERIOD_PAGES = {"/", "/overview", "/budget", "/birdview/expenses", "/birdview/expenses/detail", "/investments", "/investments/holdings"}
+PERIOD_PAGES = {"/", "/overview", "/budget", "/birdview/expenses", "/birdview/expenses/detail", "/investments", "/investments/holdings", "/investments/changed"}
 PERIOD_KEYS = ("period", "month", "date_from", "date_to")
 PERIOD_COOKIE = "lightning_period"
 

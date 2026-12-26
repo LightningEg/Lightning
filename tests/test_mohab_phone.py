@@ -54,7 +54,7 @@ DETOURS = {
     "Categories": ("/settings", "Categories"),
     "Rules": ("/settings", "Rules"),
     "#Eid": ("?q=%23eid",),                                       # a note's tag: typed into the search
-    "See them": ("Dividends and interest",),                       # the row of What changed that opens the same list (V2)
+    "See them": ("What changed this month?", "Interest and dividends"),   # the bar of What changed that opens the same list
     "COMI": ("What you hold", "COMI"),                             # past the biggest three (V2)
     "Planner": ("Invest new money",),                              # the page's first button (V2)
     "Prices": ("Update prices",),

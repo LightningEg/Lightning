@@ -110,6 +110,7 @@ def reconcile_portfolio(investments, accounts, reporting, report: dict, start: s
     out["recon_result"] = report["result"]
     # A certificate's interest is its return (inside Result) but lands on the bank, outside the portfolio.
     paid_out = sum((paid["amount"] for paid in reporting.certificate_interest(end) if paid["date"] >= start), ZERO)
+    out["recon_paid_out"] = paid_out
     out["recon_cash_revaluation"] = (
         report["investment_cash"] - opening["investment_cash"] - report["cash_flow_base"]
         if opening["investment_cash"] is not None and report["investment_cash"] is not None else None)
@@ -119,6 +120,34 @@ def reconcile_portfolio(investments, accounts, reporting, report: dict, start: s
         if None not in (out["recon_opening"], out["recon_closing"], out["recon_result"],
                         out["recon_cash_revaluation"]) else None)
     return out
+
+
+def start_to_end(report: dict) -> list[dict]:
+    """The reconciliation as the lines a person reads, start to end: the first and the last are what the investments were
+    worth, and the lines between add up from one to the other. [] while a price or a rate is missing. ``report`` holds
+    ``reconcile_portfolio``'s figures. Certificate interest that landed on a bank left with the money taken out."""
+    if report["recon_difference"] is None:
+        return []
+    between = [("owned", report["opening_adjustments"]), ("added", report["new_money"]),
+               ("out", -(report["withdrawn"] + report["recon_paid_out"])), ("result", report["recon_result"]),
+               ("cash_rate", report["recon_cash_revaluation"] + report["recon_difference"])]
+    return [{"key": "start", "amount": report["recon_opening"]}, *({"key": k, "amount": v} for k, v in between if v),
+            {"key": "end", "amount": report["recon_closing"]}]
+
+
+def gain_on_invested(report: dict) -> Decimal | None:
+    """The period's result as a percentage of everything that was invested in it: the value at the start, what was already
+    owned and entered since, and the new money. Money taken out is not taken off, so selling most of it cannot inflate it."""
+    if report["recon_opening"] is None:
+        return None
+    return period_growth(report["result"], report["recon_opening"] + report["opening_adjustments"], report["new_money"])
+
+
+def ranked_with_other(rows: list[dict], shown: int = 5) -> tuple[list[dict], Decimal | None]:
+    """The rows that moved most, and what the rest come to together (None when nothing is left out)."""
+    ranked = sorted(rows, key=lambda r: -abs(r["amount"]))
+    rest = ranked[shown:]
+    return ranked[:shown], sum((r["amount"] for r in rest), ZERO) if rest else None
 
 
 def period_growth(result: Decimal | None, opening_value: Decimal | None, money_added: Decimal) -> Decimal | None:
@@ -434,7 +463,7 @@ def results_by_asset(investments, money_from_others, reporting, opening_day: str
 
     Each holding's Result = Change in unrealized gain + Realized gain + Dividends and interest; a
     holding sold out during the period keeps its realized gain and distributions.
-    Returns ({class name: result}, {asset id: {"label", "result"}}).
+    Returns ({class name: result}, {asset id: {"label", "asset_id", "result"}}).
     """
     current_portfolio = investments.portfolio(current_day)
     opening_portfolio = investments.portfolio(opening_day)
@@ -470,7 +499,7 @@ def results_by_asset(investments, money_from_others, reporting, opening_day: str
             result = realized + dividends - ((old_value - old_cost) if previous else ZERO)
             class_results[holding.asset_class.split(" › ")[-1]] += result
             asset_result = asset_results[holding.asset_id]
-            asset_result["label"] = holding.asset_name
+            asset_result["label"], asset_result["asset_id"] = holding.asset_name, holding.asset_id
             asset_result["result"] += result
             continue
         if holding.value is None:
@@ -487,7 +516,7 @@ def results_by_asset(investments, money_from_others, reporting, opening_day: str
         result = unrealized_change + realized_change + distribution_change
         class_results[holding.asset_class.split(" › ")[-1]] += result
         asset_result = asset_results[holding.asset_id]
-        asset_result["label"] = holding.asset_name
+        asset_result["label"], asset_result["asset_id"] = holding.asset_name, holding.asset_id
         asset_result["result"] += result
     return class_results, asset_results
 

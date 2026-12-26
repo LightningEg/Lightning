@@ -51,6 +51,14 @@ def test_every_link_on_a_main_page_opens(pc, path):
     assert not broken
 
 
+def test_what_changed_shows_its_charts_side_by_side(pc):
+    """The phone swipes between them; the PC has the room, so the three are sheets of their own (owner, 2026-12-26)."""
+    page = pc.get("/investments/changed?period=month&month=2026-09").text
+    assert re.findall(r'<h2 id="(\w+)-heading"', page)[:3] == ["why", "which", "lines"] and "rv-swipe" not in page
+    links = {html.unescape(x) for x in re.findall(r'href="(/investments[^"#]*)', page)}
+    assert any("/changed/list" in x for x in links) and not [x for x in links if pc.get(x).status_code >= 400]
+
+
 def test_the_side_menu_reaches_every_older_page():
     """Nothing is hidden by the move: each tab of the older menu is in the new one, plus the four pages in tables."""
     old = {t.href for s in SECTIONS for t in s.tabs}
