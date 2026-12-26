@@ -1,0 +1,59 @@
+{# What changed (owner, 2026-12-26: "Should be its own page with charts not a block of text"; the swipe box, picked from two
+   mockups). The answer for the period, then one box: Why, Which ones, Start to end. The money moved in or out sits under it,
+   because it is not a gain. Figures: phone/screens/changed.py. #}
+{% extends "base.html" %}
+{% from "partials/macros.html" import period_control with context %}
+{% from "phone/partials/tip.html" import tip with context %}
+{% from "partials/river.html" import hero, pill, sheet_of, row, other, nothing, icon, btn, swipe_open, swipe_close with context %}
+{% from "phone/investments/_moved.html" import moved with context %}
+{% block title %}What changed{% endblock %}
+{% block sky %}inv{% endblock %}
+{% block phone_back %}<a class="phone-back" href="/investments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Investments'|tr(locale) }}</span></a><span class="phone-appbar-title">{{ 'What changed'|tr(locale) }}</span>{% endblock %}
+{% block heading %}<h1>{{ 'What changed'|tr(locale) }}</h1>{% endblock %}
+{% set s = screen %}
+{% set period = s.period %}
+{% set comma = '، ' if locale == 'ar' else ', ' %}
+{% macro worth_on(date_text) -%}{{ date_text|day(locale) }}{% if period.start.year != period.end.year %} {{ date_text[:4] }}{% endif %}{%- endmacro %}
+{% block content %}
+{% set verdict = ('You lost' if s.loss else 'You gained')|tr(locale) %}
+{% set why_off = [] %}
+{% if s.stale %}{% set _ = why_off.append('These prices are old, so their change may be out of date:'|tr(locale) ~ ' ' ~ s.stale|join(comma) ~ '.') %}{% endif %}
+{% if s.at_cost %}{% set _ = why_off.append('Counted at what you paid, with no gain yet:'|tr(locale) ~ ' ' ~ s.at_cost|join(comma) ~ '.') %}{% endif %}
+{% set _ = why_off.append('This explains what happened. It is not advice on what to buy or sell.'|tr(locale)) %}
+{% if s.error %}<p class="flash error">{{ s.error|tr(locale) }}</p>{% endif %}
+<header class="rv-head is-plain">
+  <div class="rv-deep"><div class="rv-top"><p class="rv-label" role="heading" aria-level="2">{% if s.state == 'moved' %}{{ verdict }} {% if s.stale or s.at_cost %}<button type="button" class="info-tip is-warn" data-tip="{{ why_off|join(' ') }}" aria-label="{{ 'More about this'|tr(locale) }}">!</button>{% else %}{{ tip(why_off[0]) }}{% endif %}{% else %}{{ 'What changed'|tr(locale) }}{% endif %}</p>{{ period_control('/investments/changed', period.key, period.start_text[:7], this_month, period.start_text, period.end_text) }}</div></div>
+  <div class="rv-fall">
+  {% if s.state == 'moved' %}{{ hero(s.result|money(True), base, 'result') }}
+    {% if s.share %}<p class="rv-say">{{ ('{n}% less on what you had invested.' if s.loss else '{n}% more on what you had invested.')|tr(locale, n='%.1f'|format(s.share)) }}</p>{% endif %}
+    {% if s.bench %}<p class="rv-say">{{ ('{amt} more than a certificate would have paid.' if s.bench > 0 else '{amt} less than a certificate would have paid.')|tr(locale, amt=s.bench|abs|money) }}</p>{% endif %}
+  {% elif s.state == 'waiting' %}<p class="rv-hero-words">{{ 'A price is missing, so your gain cannot be worked out yet.'|tr(locale) }}</p>{% if s.gap %}<div class="rv-pills">{{ pill(s.gap.action|tr(locale, **s.gap['values']), s.gap.href, True) }}</div>{% endif %}
+  {% elif s.state == 'still' %}<p class="rv-hero-words">{{ 'No change this month yet'|tr(locale) if period.key == 'month' and s.current else 'No change'|tr(locale) }}</p>
+  {% else %}<p class="rv-hero-words">{{ 'See what your savings are worth, and what they gain.'|tr(locale) }}</p>{% endif %}
+  </div>
+</header>
+<div class="rv-stack">
+{% macro why() %}{% for r in s.why.rows %}{{ moved(r.name|tr(locale), r.amount, r, s.why.zero if s.why.two_way else none, r.note|tr(locale) if r.note else '', r.href, r.popup) }}{% endfor %}
+  {{ moved(verdict, s.result, s.total_bar, s.why.zero if s.why.two_way else none, kind='total') }}{% endmacro %}
+{% macro which() %}{% for r in s.which.rows %}{{ moved(r.name or 'Costs not tied to one'|tr(locale), r.amount, r, s.which.zero if s.which.two_way else none, href=r.href) }}{% endfor %}
+  {% if s.rest is not none %}{{ other('Other · {n}'|tr(locale, n=s.rest_count), s.all_link, s.rest|money(True)) }}{% endif %}{% endmacro %}
+{% macro lines() %}{{ moved(worth_on(period.start_text), s.lines.start, kind='worth') }}
+  {% for r in s.lines.rows %}{{ moved(verdict if r.key == 'result' else r.name|tr(locale), r.amount, r, s.lines.zero, r.note|tr(locale, amt=s.paid_out|money) if r.note else '', kind='' if r.key == 'result' else 'aside') }}{% endfor %}
+  {{ moved(worth_on(period.end_text), s.lines.end, kind='worth') }}{% endmacro %}
+{% set kind = 'p' if s.loss else 'g' %}
+{% set cards = [] %}
+{% if s.why %}{% set _ = cards.append(('why-heading', 'Why', kind)) %}{% endif %}
+{% if s.which %}{% set _ = cards.append(('which-heading', 'Which ones', kind)) %}{% endif %}
+{% if s.lines %}{% set _ = cards.append(('lines-heading', 'Start to end', kind)) %}{% endif %}
+{% if s.state == 'moved' and cards|length > 1 %}
+  {{ swipe_open(cards, 1) }}{% for hid, name, tone in cards %}<div class="rv-card rv-{{ tone }}" role="group" data-kind="{{ tone }}" aria-labelledby="{{ hid }}"><h2 class="sr-only" id="{{ hid }}">{{ name|tr(locale) }}</h2>
+  {% if hid == 'why-heading' %}{{ why() }}{% elif hid == 'which-heading' %}{{ which() }}{% else %}{{ lines() }}{% endif %}</div>{% endfor %}{{ swipe_close() }}
+{% elif s.lines %}{% call sheet_of('Start to end'|tr(locale), 'b', 1, id='lines-heading') %}{{ lines() }}{% endcall %}
+{% elif s.state == 'empty' %}{% call sheet_of('Start here'|tr(locale), 'b', 1, id='start-heading') %}{{ nothing('Gold, a certificate, shares or a fund: add the first one.'|tr(locale), 'up') }}
+  <div class="rv-btns">{{ btn('Add investment'|tr(locale), '/investments/add', main=True, icon_name='plus', popup=True) }}</div>{% endcall %}
+{% endif %}
+{% if s.added or s.withdrawn %}{% call sheet_of('Money you moved'|tr(locale), 'n', 3, note='not part of the gain'|tr(locale), id='moved-heading') %}
+  {% set said = [] %}{% if s.added %}{% set _ = said.append('{amt} added'|tr(locale, amt=s.added|money)) %}{% endif %}{% if s.withdrawn %}{% set _ = said.append('{amt} taken out'|tr(locale, amt=s.withdrawn|money)) %}{% endif %}
+  {{ other(said|join(' · '), s.money_href, popup=True) }}{% endcall %}{% endif %}
+</div>
+{% endblock %}

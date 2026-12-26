@@ -57,6 +57,16 @@ RIVER_AR = {
     '{amt} in cash': '{amt} كاش', 'No cash in it': 'مفيش كاش فيها', 'No price': 'من غير سعر', 'No change this month yet': 'مفيش تغيير الشهر ده لسه', 'Invested of that': 'اتستثمر منهم',
     'Invest {amt}': 'استثمر {amt}', 'Invest new money': 'استثمر فلوس جديدة', 'Worth on {sa}': 'قيمتها يوم {sa}',
     'Gold, a certificate, shares or a fund: add the first one.': 'دهب، شهادة، أسهم أو صندوق: ضيف أول واحد.', 'See what your savings are worth, and what they gain.': 'اعرف مدخراتك تساوي كام وبتكسب كام.',
+    # What changed
+    'Why': 'ليه', 'Which ones': 'أنهي فيهم', 'Start to end': 'من الأول للآخر', 'You gained': 'كسبت', 'You lost': 'خسرت',
+    'Prices moved': 'الأسعار اتحركت', 'Sold at a gain': 'بعت بمكسب', 'Sold at a loss': 'بعت بخسارة', 'Interest and dividends': 'فوايد وتوزيعات', 'after tax and fees': 'بعد الضريبة والمصاريف',
+    'You added': 'ضفت', 'You took out': 'سحبت', 'You already had, added now': 'كان عندك وسجلته دلوقتي', 'Exchange rate on your cash': 'سعر الصرف على الكاش بتاعك',
+    'with {amt} interest paid to your bank': 'منهم {amt} فايدة نزلت في البنك', 'Costs not tied to one': 'مصاريف مش تبع استثمار معيّن', 'Other · {n}': 'الباقي · {n}',
+    '{n}% more on what you had invested.': 'زيادة {n}٪ على اللي كنت مستثمره.', '{n}% less on what you had invested.': 'أقل {n}٪ من اللي كنت مستثمره.',
+    '{amt} more than a certificate would have paid.': 'أكتر بـ{amt} من اللي كانت الشهادة هتجيبه.', '{amt} less than a certificate would have paid.': 'أقل بـ{amt} من اللي كانت الشهادة هتجيبه.',
+    'A price is missing, so your gain cannot be worked out yet.': 'فيه سعر ناقص، فمش هنعرف نحسب كسبت كام لسه.',
+    'Money you moved': 'فلوس حركتها', 'not part of the gain': 'مش محسوبة في المكسب', '{amt} added': 'ضفت {amt}', '{amt} taken out': 'سحبت {amt}',
+    'how much each price moved it': 'كل سعر غيّر قد إيه', 'how much the exchange rate moved it': 'سعر الصرف غيّر قد إيه', 'gain or loss of each one': 'مكسب أو خسارة كل واحد',
     # Target allocation
     'Add an investment to see how close you are to your targets.': 'ضيف استثمار وشوف إنت قريب من أهدافك قد إيه.',
     'Can sell': 'ممكن أبيع', 'No selling': 'من غير بيع', 'Sell or not': 'تبيع ولا لأ', 'Move into {level}': 'انقل لـ {level}', 'Move out of {level}': 'انقل من {level}',

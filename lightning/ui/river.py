@@ -43,6 +43,19 @@ def area(line: str, points) -> str:
     return f"{line}L{_pct(points[-1][0])} 100L{_pct(points[0][0])} 100Z" if points else ""
 
 
+def spans(amounts, running: bool = False) -> dict:
+    """Bars for amounts that may be gains or losses, beside one zero mark: each {"x", "w"} is its start and length in percent
+    of the widest reach. ``running``: a waterfall, each bar starting where the one before it ended."""
+    ends, at = [], 0.0
+    for amount in map(float, amounts):
+        ends.append((at, at + amount))
+        at = at + amount if running else 0.0
+    low, high = min((0.0, *(min(e) for e in ends))), max((0.0, *(max(e) for e in ends)))
+    share = 100 / (high - low) if high > low else 0.0
+    return {"zero": _pct(-low * share), "two_way": low < 0 < high,
+            "bars": [{"x": _pct((min(a, b) - low) * share), "w": _pct(abs(b - a) * share)} for a, b in ends]}
+
+
 def burn(everyday) -> dict | None:
     """What is left of the month's everyday money, day by day, against the pace that would use it up on the last day.
     The line starts at the money there was (left now and spent so far) and stops at today's Left in limits. ``days`` is

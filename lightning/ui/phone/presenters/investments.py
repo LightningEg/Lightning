@@ -41,8 +41,9 @@ def present(request, c, context: dict) -> dict:
     expanded = request.query_params.get("holdings") == "all"
     kind = request.query_params.get("kind", "")   # one kind alone: Stocks opens only stocks (owner, 2026-12-24)
     query = {k: v for k, v in request.query_params.items() if v and k not in ("holdings", "view", "kind")}
+    asked = {k: query[k] for k in ("period", "month", "date_from", "date_to") if k in query}   # the same period on What changed
     link = lambda **more: "/investments?" + urlencode({**query, **more})  # noqa: E731
     verdict = _phone_verdict(context["hero_result"], context["growth"], period, period.end >= today(),
                              "ar" if c.settings.get("locale") == "ar" else "en")
-    return {"invest_phone": {**invest.build(c, period, context, expanded, kind), "verdict": verdict, "all_link": link(holdings="all"),
+    return {"invest_phone": {**invest.build(c, period, context, expanded, kind), "verdict": verdict, "all_link": link(holdings="all"), "changed_link": "/investments/changed" + ("?" + urlencode(asked) if asked else ""),
                              "view_links": {v: link(holdings="all", view=v) for v in ("class", "account")}}}
