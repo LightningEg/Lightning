@@ -131,7 +131,7 @@
 {% elif section == 'budget' %}{% include 'phone/settings/budget_section.html' %}
 {% elif section == 'financial-health' %}{% include 'phone/settings/financial_health_section.html' %}
 {% elif section == 'zakat' %}{% include 'phone/settings/zakat_section.html' %}
-{% elif section == 'targets' %}{% include 'phone/investments/_targets.html' %}
+{% elif section == 'targets' %}<section class="phone-section"><header class="phone-section-head"><h2>{{ 'Your targets'|tr(locale) }}</h2></header>{% include 'phone/investments/_target_editor.html' %}</section>
 {% elif section == 'currencies' %}{% include 'phone/settings/currencies.html' %}
 {% else %}{{ super() }}{% endif %}
 {% endblock %}

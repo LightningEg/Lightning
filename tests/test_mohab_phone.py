@@ -173,6 +173,14 @@ class PhoneMohab(Mohab):
         """Home leads with Safe to spend and To do; what he owns lives on Money (3AY6, 3AY10)."""
         return super().ask(key, question, *clicks, start="/money" if key == "needs_you" and not clicks else start)
 
+    def set_targets(self):
+        """Target allocation › Targets: the three together, always 100% (owner, 2026-12-25); then where 10,000 goes with
+        nothing sold."""
+        self.b.open("/investments/targets/edit")
+        self.notes["targets"] = self.b.submit({"low": "20", "medium": "30", "high": "50"}, action="/investments/targets/all")
+        self.b.submit({}, button="No selling")
+        self.notes["targets_new_money"] = self.b.open("/investments/targets?amount=10000")
+
     def enter(self, account, when, party, category, amount, refund=False, **more):
         """The add button opens the entry sheet (C05.2, C09): Out, In or Transfer, then the fields."""
         self.b.go("Accounts", account, "Add transaction")  # the Overview leads with transactions now (C11.1)
@@ -281,3 +289,9 @@ def test_needs_you_and_get_set_up_say_what_a_tap_does(mohab):
     if 'id="todo-heading"' in home:
         todo = home.split('id="todo-heading"', 1)[1].split("</section>", 1)[0]
         assert re.search(r'<span class="rv-btn is-small[^"]*">(Pay|Plan|Catch up|Sort|Review|Open|Finish|See it)', todo) or 'class="rv-other' in todo
+
+
+def test_the_targets_are_set_together_and_new_money_is_placed_without_selling(mohab):
+    saved, placed = mohab.notes["targets"], mohab.notes["targets_new_money"]
+    assert saved.shows("Targets saved.") and saved.shows("Target 50%")
+    assert placed.shows("Your new money") and placed.shows("put in") and not placed.shows("move out")

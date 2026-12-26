@@ -410,6 +410,52 @@ def phone_router() -> APIRouter:
             return redirect("/add/invest?" + urlencode({"date": values["date"], "return_to": back}), "Saved. Add the next one.")
         return redirect(back, "Saved.")
 
+    @router.get("/investments/targets")
+    async def targets(request: Request):
+        """Target allocation (owner, 2026-12-25): each risk level against its target, and what to move with or without
+        selling. ``amount`` is the new money to place."""
+        from lightning.ui.phone.screens import targets as screen
+        return render_phone(request, "phone/investments/targets.html",
+                            screen=screen.build(container(request), request.query_params.get("amount", "")))
+
+    @router.post("/investments/targets/view")
+    async def targets_view(request: Request):
+        """Sell or no selling, and how new money is split: both are remembered."""
+        from lightning.ui.phone.screens import targets as screen
+        from lightning.ui.web import settled_save
+        c, form = container(request), await request.form()
+        with settled_save(request, c):
+            screen.remember(c, str(form.get("sell", "")), str(form.get("mode", "")))
+        amount = str(form.get("amount", "")).strip()
+        return redirect("/investments/targets" + ("?" + urlencode({"amount": amount}) if amount else ""))
+
+    @router.get("/investments/targets/level")
+    async def targets_level(request: Request):
+        """Everything held in one risk level: what its sheet's Other opens."""
+        from lightning.ui.phone.screens import targets as screen
+        level = screen.level(container(request), request.query_params.get("name", ""))
+        return (redirect("/investments/targets") if level is None
+                else render_phone(request, "phone/investments/targets_level.html", level=level))
+
+    @router.get("/investments/targets/edit")
+    async def targets_edit(request: Request):
+        from lightning.ui.phone.screens import targets as screen
+        return render_phone(request, "phone/investments/targets_edit.html", editor=screen.editor(container(request)))
+
+    @router.post("/investments/targets/all")
+    async def save_targets(request: Request):
+        """The three targets together, so they always total 100%; or all of them removed."""
+        from lightning.core.errors import LightningError
+        from lightning.ui.phone.screens import targets as screen
+        from lightning.ui.web import settled_save
+        c, form = container(request), await request.form()
+        try:
+            with settled_save(request, c):
+                screen.save(c, form)
+        except LightningError as exc:
+            return redirect("/investments/targets/edit", exc.message)
+        return redirect("/investments/targets", "Targets removed." if form.get("clear") else "Targets saved.")
+
     from lightning.ui.phone.start import start_router
     router.include_router(start_router())   # setup's steps 3 to 6 (IV-11N2)
     router.include_router(started)

@@ -23,6 +23,9 @@ def present(request, c, context: dict) -> dict:
                 held.setdefault(account.currency, []).append(account.name)
             base |= {"currency_accounts": {code: names for code, names in held.items() if len(names) <= 2},
                      "today_iso": today().isoformat()}
+        if context.get("section") == "targets":
+            from lightning.ui.phone.screens.targets import editor
+            base |= {"editor": editor(c)}
         return base  # a section (Currencies, Budget settings) shows none of the rows below
     checks = c.integrity.checks(fmt_date(today()))
     setup = {"categories": len(c.categories.pickable()), "payees": len(c.counterparties.list_all()),  # not money: counts

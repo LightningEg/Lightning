@@ -517,8 +517,7 @@ def _certificate_page(request: Request, c, h, certificate, day: date):
 @router.get("/targets")
 async def targets_page(request: Request):
     c = container(request)
-    template = "investments/_targets.html" if request.query_params.get("fragment") else "investments/targets.html"
-    return render(request, template, plan=target_plan(c), allocation_classes=_allocation_classes(c))
+    return render(request, "investments/targets.html", plan=target_plan(c), allocation_classes=_allocation_classes(c))
 
 
 @router.post("/targets")

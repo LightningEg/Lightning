@@ -1,6 +1,6 @@
 """Traceable, owner-scoped investment report derived from posted ledger entries."""
 from collections import defaultdict
-from decimal import ROUND_DOWN, Decimal
+from decimal import ROUND_CEILING, ROUND_DOWN, Decimal
 
 from lightning.accounts.domain import INVESTMENT_ACCOUNT_TYPES, AccountType
 from lightning.core.memo import request_cached
@@ -576,6 +576,63 @@ def moves_to_targets(values: dict[str, Decimal], targets: dict[str, Decimal]) ->
     return moves
 
 
+def moved(moves: dict[str, Decimal]) -> Decimal:
+    """How much changes place in all: what goes in, which is also what comes out."""
+    return sum((m for m in moves.values() if m > ZERO), ZERO)
+
+
+def are_whole_targets(targets: dict[str, Decimal]) -> bool:
+    return all(ZERO <= t <= 100 for t in targets.values()) and sum(targets.values(), ZERO) == 100
+
+
+def whole_targets(names: list[str], current: dict[str, Decimal], targets: dict[str, Decimal]) -> dict[str, Decimal]:
+    """Targets that total 100%, to start changing from: the saved ones, or with none today's shares in whole percents
+    (even ones when nothing is held). What is missing goes to the largest level without a target, else the largest."""
+    if sum(targets.values(), ZERO):
+        shares = {n: targets.get(n, ZERO) for n in names}
+    else:
+        shares = {n: (current[n] if current else Decimal(100) / len(names)).to_integral_value(rounding=ROUND_DOWN) for n in names}
+    fill = max(names, key=lambda n: (n not in targets, current.get(n, ZERO)))
+    shares[fill] += 100 - sum(shares.values(), ZERO)
+    return shares
+
+
+def new_money_to_targets(values: dict[str, Decimal], targets: dict[str, Decimal]) -> Decimal | None:
+    """The least new money that puts every class on its target with nothing sold, in whole units rounded up: the class
+    furthest above its target sets the total. None when no amount can (a class held with a target of 0%, or without
+    one), or the targets do not total 100%."""
+    total = sum(values.values(), ZERO)
+    if sum(targets.values(), ZERO) != 100 or any(v > ZERO and not targets.get(b) for b, v in values.items()):
+        return None
+    needed = max((v * 100 / targets[b] for b, v in values.items() if v > ZERO), default=total) - total
+    return max(needed, ZERO).to_integral_value(rounding=ROUND_CEILING)
+
+
+def split_new_money(values: dict[str, Decimal], targets: dict[str, Decimal], amount: Decimal, mode: str) -> dict:
+    """New money over the classes with nothing sold (``suggest_contributions``), and how close it brings the whole to its
+    targets: the split in whole units (the largest takes the rounding), each share after it, on target before and after,
+    and ``behind``, the classes below their target once the money is in. The two modes can differ only when more than one
+    is behind."""
+    exact = suggest_contributions(values, targets, amount, mode)
+    split = {b: x.to_integral_value(rounding=ROUND_DOWN) for b, x in exact.items()}
+    if split:
+        split[max(exact, key=lambda b: (exact[b], b))] += amount - sum(split.values(), ZERO)
+        split = {b: x for b, x in split.items() if x > ZERO}
+    after = {b: values.get(b, ZERO) + split.get(b, ZERO) for b in {**targets, **values}}
+    whole = sum(after.values(), ZERO)
+    return {"split": split, "after": {b: v / whole * 100 if whole else ZERO for b, v in after.items()},
+            "on_before": on_target(values, targets), "on_after": on_target(after, targets),
+            "behind": [b for b, t in targets.items() if t * whole / 100 > values.get(b, ZERO)]}
+
+
+def on_target(values: dict[str, Decimal], targets: dict[str, Decimal]) -> Decimal | None:
+    """The part of what is held that sits where the targets want it, in percent (V2, 2026-12-23)."""
+    total = sum(values.values(), ZERO)
+    if not total or not sum(targets.values(), ZERO):
+        return None
+    return sum((min(v / total * 100, targets.get(b, ZERO)) for b, v in values.items()), ZERO)
+
+
 def allocation_plan(values: dict[str, Decimal], targets: dict[str, Decimal], classes: list[str]) -> dict:
     """Target allocation: for each risk level (``classes``, in their own order) its current share, the required share, the
     difference, and the value to adjust: how much to move into it, or out of it when negative, so that every level reaches
@@ -593,7 +650,6 @@ def allocation_plan(values: dict[str, Decimal], targets: dict[str, Decimal], cla
                      "difference": None if target is None else target - current,
                      "adjust": moves.get(name)})
     required = sum(targets.values(), ZERO)
-    # On target (V2, 2026-12-23): the part of what you hold that sits where the targets want it, in percent.
-    on = sum((min(r["current"], r["target"] or ZERO) for r in rows), ZERO) if required and total else None
+    on = on_target(values, targets)
     return {"rows": rows, "total": total, "required": required, "complete": required == 100, "on_target": on,
             "unset": [n for n in classes if n not in targets and not values.get(n)]}
