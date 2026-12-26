@@ -1,14 +1,15 @@
 {# Every investment behind one bar of What changed, or behind its Other. Figures: phone/screens/changed.py. #}
 {% extends "base.html" %}
-{% from "partials/river.html" import hero, sheet_of with context %}
+{% from "partials/river.html" import hero, pill, sheet_of with context %}
 {% from "phone/investments/_moved.html" import moved with context %}
 {% block title %}What changed{% endblock %}
 {% block sky %}inv{% endblock %}
 {% set s = screen %}
 {% block phone_back %}<a class="phone-back" href="{{ screen.back }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'What changed'|tr(locale) }}</span></a><span class="phone-appbar-title">{{ screen.title|tr(locale) }}</span>{% endblock %}
+{% block section_tabs %}{% endblock %}
 {% block heading %}<h1>{{ screen.title|tr(locale) }}</h1>{% endblock %}
 {% block content %}
-<header class="rv-head is-plain"><div class="rv-deep"><p class="rv-label" role="heading" aria-level="2">{{ s.period.start_text|day_range(s.period.end_text, locale) }}</p></div><div class="rv-fall">{{ hero(s.total|money(True), base) }}</div></header>
+<header class="rv-head is-plain"><div class="rv-deep"><p class="rv-label" role="heading" aria-level="2">{{ s.period.start_text|day_range(s.period.end_text, locale) }}</p></div><div class="rv-fall">{{ hero(s.total|money(True), base) }}{% if not phone_mode() %}<div class="rv-pills">{{ pill('What changed'|tr(locale), s.back) }}</div>{% endif %}</div></header>
 <div class="rv-stack">{% call sheet_of(s.title|tr(locale), 'p' if s.total < 0 else 'g', 1, note=s.note|tr(locale) if s.note else '', id='list-heading') %}
 {% for r in s.bars.rows %}{{ moved((r.name|tr(locale) if s.translate else r.name) or 'Costs not tied to one'|tr(locale), r.amount, r, s.bars.zero if s.bars.two_way else none, href=r.href, popup=r.popup) }}{% endfor %}{% endcall %}</div>
 {% endblock %}

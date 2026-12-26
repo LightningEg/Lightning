@@ -9,6 +9,7 @@
 {% block title %}What changed{% endblock %}
 {% block sky %}inv{% endblock %}
 {% block phone_back %}<a class="phone-back" href="/investments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Investments'|tr(locale) }}</span></a><span class="phone-appbar-title">{{ 'What changed'|tr(locale) }}</span>{% endblock %}
+{% block section_tabs %}{% endblock %}
 {% block heading %}<h1>{{ 'What changed'|tr(locale) }}</h1>{% endblock %}
 {% set s = screen %}
 {% set period = s.period %}
@@ -45,7 +46,9 @@
 {% if s.why %}{% set _ = cards.append(('why-heading', 'Why', kind)) %}{% endif %}
 {% if s.which %}{% set _ = cards.append(('which-heading', 'Which ones', kind)) %}{% endif %}
 {% if s.lines %}{% set _ = cards.append(('lines-heading', 'Start to end', kind)) %}{% endif %}
-{% if s.state == 'moved' and cards|length > 1 %}
+{% if s.state == 'moved' and not phone_mode() %}{# the PC has room: the same charts, side by side #}
+  {% for hid, name, tone in cards %}{% call sheet_of(name|tr(locale), tone, 1 if loop.first else 2, id=hid) %}{% if hid == 'why-heading' %}{{ why() }}{% elif hid == 'which-heading' %}{{ which() }}{% else %}{{ lines() }}{% endif %}{% endcall %}{% endfor %}
+{% elif s.state == 'moved' and cards|length > 1 %}
   {{ swipe_open(cards, 1) }}{% for hid, name, tone in cards %}<div class="rv-card rv-{{ tone }}" role="group" data-kind="{{ tone }}" aria-labelledby="{{ hid }}"><h2 class="sr-only" id="{{ hid }}">{{ name|tr(locale) }}</h2>
   {% if hid == 'why-heading' %}{{ why() }}{% elif hid == 'which-heading' %}{{ which() }}{% else %}{{ lines() }}{% endif %}</div>{% endfor %}{{ swipe_close() }}
 {% elif s.lines %}{% call sheet_of('Start to end'|tr(locale), 'b', 1, id='lines-heading') %}{{ lines() }}{% endcall %}

@@ -86,6 +86,17 @@ def pc_router() -> APIRouter:
         request.state.v2 = True
         return await portfolio(request)
 
+    @router.get("/investments/changed")
+    async def investments_changed(request: Request):
+        from lightning.ui.phone.screens import changed as screen
+        return render_v2(request, "phone/investments/changed.html", screen=screen.build(container(request), request.query_params))
+
+    @router.get("/investments/changed/list")
+    async def investments_changed_list(request: Request):
+        from lightning.ui.phone.screens import changed as screen
+        found = screen.listed(container(request), request.query_params)
+        return redirect("/investments/changed") if found is None else render_v2(request, "phone/investments/changed_list.html", screen=found)
+
     # The shared pages link to these; the PC answers with its own page for the same thing.
     def goes(path: str, to: str) -> None:
         async def go(request: Request):
