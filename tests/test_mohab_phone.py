@@ -163,6 +163,9 @@ class PhoneMohab(Mohab):
     """Mohab with the phone in his hand."""
     LET_GOAL_GO = "/delete"
 
+    def first_plan(self, month: str) -> None:
+        self.b.submit({}, button="Create plan")
+
     def __init__(self, c):
         super().__init__(c)
         from lightning.ui.web import create_app

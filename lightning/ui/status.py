@@ -74,6 +74,27 @@ def budget(e, has_plan: bool, period_key: str, spent: Decimal, planned: Decimal)
     return sentence("You spent {amt} of the {x} planned.", amt=fmt(e.spent, 0), x=fmt(e.planned, 0))
 
 
+def everyday_budget(screen) -> dict:
+    """Is my budget set? ``screen`` is the page of the budget that sets itself (workflows.everyday_budget)."""
+    if screen.saved:
+        return sentence("Your budget renews every month.")
+    if screen.mode == "USUAL" and screen.ready_on:
+        return sentence("Your budget is getting ready.")
+    return sentence("Your budget is ready to keep." if screen.budget else "Set your budget once.")
+
+
+def everyday_left(e) -> dict:
+    """How much everyday money is left? Bills are apart in a budget that sets itself."""
+    if e.everyday_balance < ZERO:
+        return sentence("You are {amt} over the plan this month." if e.current else "You went {amt} over the plan that month.",
+                        amt=fmt(-e.everyday_balance, 0))
+    if e.current and e.day:
+        gap = e.pace_gap
+        return (sentence("You are {amt} under your plan’s pace.", amt=fmt(-gap, 0)) if gap <= ZERO
+                else sentence("You are {amt} over your plan’s pace.", amt=fmt(gap, 0)))
+    return sentence("You spent {amt} of the {x} planned.", amt=fmt(e.everyday_spent, 0), x=fmt(e.everyday_plan, 0))
+
+
 def cash_plan(safe: Decimal, until: str | None, has_income: bool) -> dict:
     """How much is safe to spend before payday?"""
     if safe < ZERO:

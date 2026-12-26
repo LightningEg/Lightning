@@ -67,5 +67,6 @@ def test_budget_names_the_window(c, setup):
     accounts, _ = setup
     food, _ = _ids(c)
     c.transactions.record_outflow("2026-09-02", accounts["cib"].id, "6000", food)
+    c.budgets.set_budget(c.categories.get_by_code("EXP.PERSONAL.HEALTH").id, "2026-12", "300", schedule=c.schedules.view())  # limits set by hand
     text = visible_text(_ScreenClient(create_app(c), "http://testserver").get("/budget?month=2026-12&open_group=all").text)
     assert "Food & groceries 0 spent Track Leave outside the budget 2,000 1 of 3 months had spending" in text

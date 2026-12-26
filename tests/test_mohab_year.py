@@ -241,6 +241,13 @@ class Mohab:
             self.b.submit({}, button=button)
         raise AssertionError(f"{name} kept showing payments due")
 
+    def first_plan(self, month: str) -> None:
+        """His PC profile keeps limits set one by one, as profiles from before 2026-12-26 do: the year watches that page.
+        The budget that sets itself is lived on the phone (test_mohab_phone) and checked in test_one_number_budget_pc."""
+        assert self.b.page.shows("Keep this budget")
+        view = self.c.schedules.view()
+        self.c.budgets.save_month(month, self.c.budgets.first_plan_suggestions(month), schedule=view)
+
     def sets_itself(self) -> bool:
         """His budget follows the one amount he chose, as the phone sets it up (owner, 2026-12-26)."""
         return self.c.budgets.one.rule(dates.today().isoformat()[:7]) is not None
@@ -452,7 +459,7 @@ def _first_evening(o: Mohab) -> None:
 
     # The plan: a budget from his own spending, an emergency fund, his bills and the car loan.
     b.go("Set a plan for September 2026")
-    b.submit({}, button="Create plan")
+    o.first_plan("2026-09")
     b.go("Safety", "Reserves", "Edit")  # Reserves reads; Edit opens the emergency fund's amount
     b.submit({"allocated": "20,000"}, action="/reserves/emergency")
     o.ask("emergency_target", "Six months of income is far more than the cash I have. Does Lightning say so?",

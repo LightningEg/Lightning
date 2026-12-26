@@ -80,7 +80,8 @@ def test_the_system_group_says_what_it_holds(c, setup, monkeypatch):
     monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-10")
     loans = c.categories.get_by_code("EXP.SYSTEM.LOANS")
     c.transactions.record_outflow("2026-10-05", accounts["cib"].id, "2500", loans.id, allow_system_category=True)
-    page = TestClient(create_app(c)).get("/budget?period=month&month=2026-10").text
+    c.budgets.set_budget(c.categories.get_by_code("EXP.PERSONAL.FOOD").id, "2026-10", "900", schedule=c.schedules.view())
+    page = TestClient(create_app(c)).get("/budget?period=month&month=2026-10&open_group=all").text
     # Audit 12 (B4): the PC row is named by what it holds, so the internal group name never shows there.
     assert "<b>Loan payments</b></span>" in page
     assert not re.search(r"<b>System categories</b>", page)
