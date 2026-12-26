@@ -100,11 +100,9 @@ class Device:
 
     # -------------------------------------------------------------- what he does
     def unlock(self, password: str = PASSWORD) -> screens.Screen:
-        """Profiles › the profile › password › Open."""
-        chooser = self.b.open("/profiles")
-        link = next(l for l in chooser.links if "/profiles/unlock" in l.href)
-        self.b.click(link.text)
-        return self.b.submit({"password": password}, button="Unlock profile")
+        """Profiles › password › Open."""
+        self.b.open("/profiles")
+        return self.b.submit({"password": password}, button="Open")
 
     def lock(self) -> screens.Screen:
         """Profiles & lock (the phone: its profile page) › Lock profile."""
@@ -155,10 +153,8 @@ def pair_phone(phone: Device, pc: Device, pc_name: str) -> screens.Screen:
 
 
 def borrow(pc: Device, password: str = PASSWORD, expect: int = 200) -> screens.Screen:
-    """PC: Profiles › Mohab, which lives on the phone › password › Open."""
-    listing = pc.b.open("/profiles")
-    link = next(l for l in listing.links if "/profiles/borrowed?id=" in l.href)
-    pc.b.click(link.text)
+    """PC: Profiles › Mohab, which lives on the phone, waits there for the password › Open."""
+    pc.b.open("/profiles")
     return pc.b.submit({"password": password}, expect=expect)
 
 
@@ -205,7 +201,7 @@ def test_1_a_pc_profile_moves_to_the_phone_with_every_row_and_figure(mohab):
     done = move_to_phone(phone, pc)
     assert done.shows("Mohab now lives on My phone", "Lives on My phone")
     # The PC's old copy is never offered to open: only the phone's, to borrow.
-    assert not [l for l in done.links if "/profiles/unlock" in l.href]
+    assert not [l for l in done.links if "/profiles/recover" in l.href]
     arrived = phone.b.open("/profiles/receive")
     assert arrived.shows("Mohab is here", "Office PC")
 
@@ -371,9 +367,7 @@ def test_5_the_phone_takes_the_ledger_back_from_a_pc_out_of_reach(mohab):
     # ...closes it and borrows the phone's ledger again, then types the lunch there.
     pc.b.go("Profiles & lock")
     assert pc.b.submit({}, button="Close this copy").shows("Taken back by My phone")
-    listing = pc.b.open("/profiles")
-    again = pc.b.click(next(l.text for l in listing.links if "/profiles/borrowed?id=" in l.href))
-    assert again.shows("Edits made here since then did not go to the phone")
+    assert pc.b.open("/profiles").shows("Edits made here since then did not go to My phone")
     assert pc.b.submit({"password": PASSWORD}, button="Borrow again").shows("You now edit the phone's records")
     pc.b.click("Open finance")
     rows = pc.register("Wallet")

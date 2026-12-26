@@ -536,6 +536,14 @@ def phone_mode() -> bool:
     return _PHONE.get()
 
 
+def evening_sky() -> bool:
+    """Whether Home and the login screens stand at sunset: while they say "Good evening" (owner's pick, 2026-12-25)."""
+    from lightning.core.dates import now
+    from lightning.ui.phone.screens.home import greeting_at
+    return greeting_at(now().hour) == "Good evening"
+
+
+templates.env.globals["evening_sky"] = evening_sky
 templates.env.globals["phone_mode"] = phone_mode
 templates.env.globals["store_themes"] = store_themes
 templates.env.globals["trend_end_labels"] = charts.end_labels

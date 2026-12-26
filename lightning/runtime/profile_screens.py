@@ -68,6 +68,8 @@ class ProfileScreens:
 def register(app, screens: ProfileScreens) -> ProfileScreens:
     session, devices, fingerprint, kept = screens.session, screens.devices, screens.fingerprint, screens.kept
     open_kept, keep_signed_in = screens.open_kept, screens.keep_signed_in
+    opening = {"sail": True}
+
     def locale_of(request: Request) -> str:
         locale = request.cookies.get("lightning_ui_locale", "en")
         return locale if locale in ("en", "ar") else "en"
@@ -114,10 +116,10 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
                       arabic_translations=BROWSER_UI if locale == "ar" else {})
         if mode == "choose":
             values.update(choices(context))
-        if mode == "choose":  # NF-4O: the start page's Nile follows the hour, as phone Home's does
+        if mode == "choose":  # NF-4O: the greeting follows the hour, as Home's does
             from lightning.core.dates import now
-            from lightning.ui.phone.screens.home import _greeting
-            values["part"] = {"Good morning": "morning", "Good afternoon": "afternoon"}.get(_greeting(now().hour), "evening")
+            from lightning.ui.phone.screens.home import greeting_at
+            values["part"] = {"Good morning": "morning", "Good afternoon": "afternoon"}.get(greeting_at(now().hour), "evening")
         if mode == "setup" and not context.get("suggestion"):
             values["suggestion"] = suggest_password()
         if mode == "manage":
@@ -134,6 +136,12 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
             values["rows"] = start_rows(session, devices, values, phone=bool(getattr(request.state, "phone", False)),
                                         fingerprint_offered=fingerprint_offered)
             values["stay_offered"] = kept is not None and kept.available()
+            # Once: the sheet rises over the loading screen's river as the app opens, and the fingerprint is asked for
+            # without a tap, then and after the profile locked by itself. Never after Lock, a refusal or a cancelled prompt.
+            asking = request.method == "GET" and bool(values["rows"])
+            values["arriving"], values["ask_fingerprint"] = asking and opening["sail"], asking and session.ask_fingerprint
+            if asking:
+                opening["sail"] = session.ask_fingerprint = False
         if mode == "restore" and values["selected"] and not values["backup"]:
             with suppress(OSError, ValueError):
                 paths = listed_profile(session.root, values["selected"])
@@ -407,11 +415,13 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
                 if session.journal is None:
                     devices.after_unlock(session.paths)
             return await action(request, "unlock", operation, selected=selected)
+        # The login screen it was asked from, or the password screen's own page.
+        mode, at = ("choose", dict(selected_db=selected)) if form.get("from") == "start" else ("unlock", dict(selected=selected))
         if result.outcome is Outcome.CANCELLED:
-            return page(request, "unlock", selected=selected)
+            return page(request, mode, **at)
         if result.outcome in (Outcome.INVALIDATED, Outcome.MISMATCH):
-            return page(request, "unlock", selected=selected, notice=result.message)
-        return page(request, "unlock", selected=selected, status=400, error=result.message)
+            return page(request, mode, notice=result.message, **at)
+        return page(request, mode, status=400, error=result.message, **at)
 
     def fingerprint_page(request: Request, *, status=200, error="", notice=""):
         from lightning.ui import web
