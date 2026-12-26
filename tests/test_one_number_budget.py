@@ -3,12 +3,13 @@ amount; it renews by itself, comes down by itself, and never goes up without a y
 from __future__ import annotations
 
 import shutil
+import sqlite3
 from datetime import date
 from decimal import Decimal as D
 
 import pytest
 from test_journal_area_plans import same, status, uid
-from test_journal_finance import devices, groups  # noqa: F401
+from test_journal_finance import devices, groups  # noqa: F401, F811
 
 from lightning.bootstrap import build
 from lightning.core.errors import ValidationError
@@ -295,7 +296,7 @@ def test_a_later_choice_replaces_the_one_before(steady):
 
 
 # -------------------------------------------------------------- other devices and older profiles
-def test_the_choice_travels_between_devices(devices):
+def test_the_choice_travels_between_devices(devices):  # noqa: F811
     hd, pc = devices
     food = uid(pc, "categories", pc.c.categories.get_by_code("EXP.PERSONAL.FOOD").id)
     choice = pc.command("budgets.choose_amount", month="2026-09", mode="FIXED", value="4000")
@@ -335,3 +336,20 @@ def test_an_older_profile_upgrades_to_0101_and_keeps_its_limits(monkeypatch, tmp
         assert migrator.migrate(db) == []
     finally:
         db.close()
+
+
+def test_a_page_after_any_write_reads_the_new_split(steady):
+    """The split is kept between pages only while nothing changed, on this connection or another one."""
+    c = steady.c
+    c.budgets.choose_amount("2026-12", "USUAL", schedule=c.schedules.view())
+    before = c.budgets.one.shares("2026-12", schedule=c.schedules.view())
+    before.clear()                                              # a caller that edits its copy changes nobody else's
+    kept = c.budgets.one.shares("2026-12", schedule=c.schedules.view())
+    assert sum(s.amount for s in kept.values()) == D(5000)
+    other = sqlite3.connect(c.db.path)
+    other.execute("UPDATE budget_rule_limits SET amount_e6=amount_e6+1000000000")
+    other.commit()
+    other.close()
+    assert sum(s.amount for s in c.budgets.one.shares("2026-12", schedule=c.schedules.view()).values()) == D(7000)
+    c.db.execute("UPDATE budget_rule_limits SET amount_e6=amount_e6-1000000000")
+    assert sum(s.amount for s in c.budgets.one.shares("2026-12", schedule=c.schedules.view()).values()) == D(5000)

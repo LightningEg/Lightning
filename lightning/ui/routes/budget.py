@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 from decimal import Decimal
+from urllib.parse import urlencode
 import json
 import uuid
 
@@ -329,6 +330,80 @@ async def mark_budget_one_off(request: Request):
     return redirect(f"/budget?period=month&month={month}#budget-exclusions", message)
 
 
+def _set_outside(c, category_id: int, outside: bool) -> None:
+    """Keep a category outside the budget, or put it back."""
+    excluded = _category_setting_ids(c, "budget_one_off_exclusions")
+    if (category_id in excluded) == outside:
+        return
+    (excluded.add if outside else excluded.discard)(category_id)
+    if getattr(c, "is_journal", False):
+        c.settings.set("budget_one_off_exclusions", json.dumps(sorted({c.categories.get(item).code for item in excluded})))
+    else:
+        _save_category_setting(c, "budget_one_off_exclusions", excluded)
+
+
+# ---------------------------------------------------- the budget that sets itself (owner, 2026-12-26)
+@router.post("/everyday")
+async def choose_everyday(request: Request):
+    """Keep it: the everyday budget from this month on, as My usual, a % of income or a fixed amount."""
+    c, form = container(request), await request.form()
+    month, mode = month_of(today()), str(form.get("mode", ""))
+    value = str(form.get("value", "")).strip().replace(",", "").replace("٬", "").rstrip("%٪") or None
+    try:
+        with settled_save(request, c):
+            c.budgets.choose_amount(month, mode, value, schedule=c.schedules.view())
+    except LightningError as exc:
+        return redirect("/budget/everyday?" + urlencode({"mode": mode}), exc.message)
+    return redirect("/budget", "Your budget is set. It renews every month.")
+
+
+@router.post("/everyday/rise")
+async def answer_rise(request: Request):
+    c, form = container(request), await request.form()
+    try:
+        with settled_save(request, c):
+            c.budgets.take_rise(month_of(today()), int(str(form.get("category_id", ""))), form.get("answer") == "raise",
+                                schedule=c.schedules.view())
+    except (ValueError, LightningError) as exc:
+        return redirect("/budget", exc.message if isinstance(exc, LightningError) else "Choose a valid category.")
+    return redirect("/budget", "Limit raised." if form.get("answer") == "raise" else "Limit kept.")
+
+
+@router.post("/everyday/purchase")
+async def count_purchase(request: Request):
+    c, form = container(request), await request.form()
+    try:
+        with settled_save(request, c):
+            c.budgets.set_purchase_counted(int(str(form.get("transaction_id", ""))), form.get("counted") == "1")
+    except (ValueError, LightningError) as exc:
+        return redirect("/budget/everyday", exc.message if isinstance(exc, LightningError) else "Choose a valid transaction.")
+    return redirect("/budget/everyday")
+
+
+@router.post("/everyday/category/{category_id:int}")
+async def everyday_category(request: Request, category_id: int):
+    """One category: with the rest, its own amount, or no limit (outside the budget)."""
+    c, form = container(request), await request.form()
+    month, how = month_of(today()), str(form.get("how", ""))
+    try:
+        if how not in {"rest", "own", "none"}:
+            raise ValidationError("Choose how this category is limited.")
+        c.budgets._budgetable(category_id)
+        schedule = c.schedules.view()
+        amount = str(c.budgets.one.with_bills(month, category_id, str(form.get("amount", "")), schedule=schedule)) if how == "own" else ""
+        with settled_save(request, c):
+            _set_outside(c, category_id, how == "none")
+            if how == "own" or (how == "rest" and category_id in c.budgets.one.own(month, schedule=schedule)):
+                if getattr(c, "is_journal", False):
+                    c.journal_workflows.save_category_rule(category_id=category_id, month=month, mode="fixed", value=amount,
+                        fingerprint=c.journal_workflows.bulk_budget_fingerprint([category_id]))
+                else:
+                    c.budgets.set_budget(category_id, month, amount, schedule=schedule)
+    except (ValueError, LightningError) as exc:
+        return redirect("/budget", exc.message if isinstance(exc, LightningError) else "Enter a valid monthly limit.")
+    return redirect("/budget", "Budget saved.")
+
+
 def _budget_return_to(raw: str | None) -> str:
     value = str(raw or "")
     if not (value.startswith("/budget") or value.startswith("/settings")) or value.startswith("//") or "\\" in value:
@@ -482,7 +557,8 @@ async def category_sheet(request: Request, category_id: int):
     tree = c.budgets.tree_ids(category_id)  # NF-12AK5: paid, returned, expected back and yours
     rec = c.budgets.recoveries(tree, first, last, expected_back=c.reimbursements.expected_back(tree, first, last))
     return render(request, "budget/category_sheet.html", category=category, group=group, r=r, rec=rec,
-                  spent=spent, whole=whole, planned=planned, editable=editable, sheet_back=f"/budget?month={month}",
+                  spent=spent, whole=whole, planned=planned, editable=editable, sets_itself=month == month_of(today()) and c.budgets.one.rule(month) is not None,
+                  sheet_back=f"/budget?month={month}",
                   months=months_of(c.reporting, set(tree), month),
                   **last_payments(c, category_id, month))
 

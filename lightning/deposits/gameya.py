@@ -177,6 +177,11 @@ class GameyaService:
                     found.append((account, terms))
         return found
 
+    def installments_between(self, first: date, last: date, currency: str) -> Decimal:
+        """What every circle in ``currency`` asks for from ``first`` to ``last``, paid already or not."""
+        return sum((terms.installment for account, terms in self.circles() if account.currency == currency
+                    for index in range(1, terms.members + 1) if first <= installment_date(terms, index) <= last), ZERO)
+
     # -------------------------------------------------------------- recording
     def record_instalment(self, account_id: int, date_value=None, amount=None, funding_account_id=None):
         """Move one instalment from your funding account into the circle (a transfer, never spending)."""

@@ -241,6 +241,19 @@ class Mohab:
             self.b.submit({}, button=button)
         raise AssertionError(f"{name} kept showing payments due")
 
+    def sets_itself(self) -> bool:
+        """His budget follows the one amount he chose, as the phone sets it up (owner, 2026-12-26)."""
+        return self.c.budgets.one.rule(dates.today().isoformat()[:7]) is not None
+
+    def replan(self, key: str, question: str, note: str, name: str, amount: str) -> None:
+        """A limit below its bills, corrected on Budget; a budget that sets itself takes bills off first and asks nothing."""
+        if self.sets_itself():
+            self.ask_needs(key, question)
+            return
+        self.ask_needs(key, question, "Budget")
+        self.b.click("Change the plan")
+        self.notes[note] = self.plan_category(name, amount)
+
     def plan_category(self, name: str, amount: str) -> Screen:
         """On the Budget page he is on, type a new amount into the category's one field and save it."""
         found = re.search(rf'(?s)<form\b[^>]*action="(/budget/rule/\d+)"(?:(?!</form>).)*aria-label="Budget for {re.escape(html.escape(name))}:',
@@ -467,6 +480,10 @@ def _first_evening(o: Mohab) -> None:
 def _confirm_payday_proposal(o: Mohab) -> None:
     """IV-12AQ (r43 F1; NF-3AZ1): the posted salary offers one payday step on Budget; only Confirm assigns cash, and
     that one Confirm turns cash funding on (he never chose a setting first)."""
+    if o.sets_itself():   # the phone's budget sets itself: the salary is shared from Home (owner, 2026-12-26)
+        assert o.b.open("/payday").shows("Share it out")
+        assert not o.b.go("Budget").shows("Salary arrived")
+        return
     screen = o.ask("payday_proposal", "My salary just landed. Does Lightning offer one plan for it?", "Budget")
     for line in ("Salary arrived", "Bills protected", "To your plan", "Emergency and goals", "This month’s plan",
                  "Confirming turns on cash funding", "Confirm this month’s plan"):
@@ -567,8 +584,11 @@ def _live_the_year(o: Mohab) -> None:
     o.ask("raise_after", "Is the plan at 50,000 now?", "Cash planning", "Recurring")
     # Needs you notices the raise is not in his average yet; he keeps his plan and saves the 5,000.
     # NF-12AL3: Needs you counts what changed in the plan; the changes themselves are on Budget's card.
-    o.ask_needs("income_up", "My pay went up. What should my plan do with it?", "Budget", "Choose")
-    o.notes["raise_saved"] = b.submit({}, button="Save it")
+    if o.sets_itself():
+        o.ask_needs("income_up", "My pay went up. What should my plan do with it?")
+    else:
+        o.ask_needs("income_up", "My pay went up. What should my plan do with it?", "Budget", "Choose")
+        o.notes["raise_saved"] = b.submit({}, button="Save it")
     o.ask("raise_target", "Did my savings target go up?", "Safety", "Limits")
 
     # ============================================================== March: Eid, and a phone on installments
@@ -595,9 +615,7 @@ def _live_the_year(o: Mohab) -> None:
     o.enter("THNDR", "2027-04-21", "CIB Payroll", "", "-7,100")
     o.ask("sale", "What did I make on the COMI I sold?", "Investments", "COMI")
     # The phone installments started this month, on top of the car: the plan still says 2,500 for loans.
-    o.ask_needs("loans_planned", "Does my plan cover both loans?", "Budget")
-    b.click("Change the plan")
-    o.notes["loans_replanned"] = o.plan_category("Loan payments", "4,500")
+    o.replan("loans_planned", "Does my plan cover both loans?", "loans_replanned", "Loan payments", "4,500")
     o.ask("loans_planned_after", "And now?")
     o.ask("safe_keeps_saving", "Does Safe to spend leave what I mean to save?", "Cash planning")
     o.notes["safe_raw_forecast"] = o.c.forecaster.forecast()
@@ -621,9 +639,7 @@ def _live_the_year(o: Mohab) -> None:
     if b.page.shows("Use 13,200 from now on"):
         b.submit({}, button="Use 13,200 from now on")
     o.ask("rent_after", "And now?", "Cash planning", "Recurring")
-    o.ask_needs("rent_planned", "Does my budget know the rent went up?", "Budget")
-    b.click("Change the plan")
-    o.notes["rent_replanned"] = o.plan_category("Housing & rent", "13,200")
+    o.replan("rent_planned", "Does my budget know the rent went up?", "rent_replanned", "Housing & rent", "13,200")
     o.ask("rent_planned_after", "And now?")
 
     # ============================================================== July and August: Sahel, and a new job
@@ -838,9 +854,12 @@ def _the_feedback_round(o: Mohab) -> None:
     o.notes["bulk_done"] = b.submit({"txn_ids": talabat, "category_id": Choose("Food & groceries"),
                                      "back": found.path}, action="/transactions/bulk-category")
     # Talabat is food now, so Food runs over its plan every month; Needs you offers room from Shopping.
-    o.ask_needs("food_over", "Food is over its plan every month now. What can I do?", "Budget")
-    o.notes["move_popup"] = b.click("Move it")
-    o.notes["moved"] = b.submit({}, button="Move it")
+    if o.sets_itself():
+        o.ask_needs("food_over", "Food is over its plan every month now. What can I do?")
+    else:
+        o.ask_needs("food_over", "Food is over its plan every month now. What can I do?", "Budget")
+        o.notes["move_popup"] = b.click("Move it")
+        o.notes["moved"] = b.submit({}, button="Move it")
     o.ask("food_over_after", "And now?")
     o.ask("fund_value", "THNDR shows the fund's value, not its unit price. Can I type that?",
           "Investments", "Prices")

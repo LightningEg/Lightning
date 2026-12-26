@@ -18,10 +18,14 @@
 {% set span = 'period=' ~ period ~ '&month=' ~ month ~ ('&date_from=' ~ custom_from ~ '&date_to=' ~ custom_to if period == 'custom') %}
 {% macro limits_sheet(strength) %}{% if limits %}{% call sheet_of(fig.everyday_left.label, 'g' if limits.left >= 0 else 'p', strength, limits.left|abs|money, '' if limits.left >= 0 else 'over your limits'|tr(locale), '/budget?month=' ~ month, 'bad' if limits.left < 0, id='limits-heading') %}
   {% for r in limits.rows %}{{ limit_row(r, month, here_url, limits.pace, last=loop.last and not limits.more) }}{% else %}{{ nothing('Nothing spent from a limit yet.'|tr(locale)) }}{% endfor %}
+  {% for name, share in limits.asks %}{{ row('{name} wants {amt} more'|tr(locale, name=name|tr(locale), amt=(share.usual - share.amount)|money), href='/budget#moved-heading', lead=icon('in', 'p'), value='', last=False) }}{% endfor %}
   {% if limits.more %}{{ more_row('All categories'|tr(locale), '/budget?month=' ~ month) }}{% endif %}
-{% endcall %}{% elif period == 'month' and month == this_month and not category_filter %}{% call sheet_of('Limits'|tr(locale), 'g', strength, id='limits-heading') %}
-  {{ nothing('Say how much a month may take, and see what is left.'|tr(locale), 'bars') }}<div class="rv-btns">{{ btn('Make my plan'|tr(locale), '/budget/plan?month=' ~ month, main=True) }}</div>
-{% endcall %}{% endif %}{% endmacro %}
+{% endcall %}{% elif period == 'month' and month == this_month and not category_filter %}{% if ready %}{% call sheet_of('Your budget is ready'|tr(locale), 'g', strength, id='limits-heading') %}
+  {{ row('{amt} a month'|tr(locale, amt=ready.total|money), 'What you usually spend, bills apart'|tr(locale), lead=icon('money', 'g'), last=True) }}
+  <form method="post" action="/budget/everyday"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><input type="hidden" name="mode" value="USUAL"><div class="rv-btns">{{ btn('See it'|tr(locale), '/budget/everyday') }}<button class="rv-btn is-main">{{ 'Keep this budget'|tr(locale) }}</button></div></form>
+{% endcall %}{% else %}{% call sheet_of('Your everyday budget'|tr(locale), 'g', strength, id='limits-heading') %}
+  {{ nothing('Set it once. It renews every month.'|tr(locale), 'bars') }}<div class="rv-btns">{{ btn('Set my budget'|tr(locale), '/budget/everyday', main=True) }}</div>
+{% endcall %}{% endif %}{% endif %}{% endmacro %}
 {% macro where(card=False) %}{% call sheet_of('Where it went'|tr(locale), 'p', 2 if limits and not card else 1, id='where-heading', card=card) %}
   <div class="rv-tree">{% for t in tiles %}{% set wide_ = t.w / tree[0] * 100 %}{% set tall_ = t.h / tree[1] * 100 %}<a class="rv-tile is-{{ 5 if t.name == 'Other' and not t.category_id else loop.index }}{{ ' is-big' if wide_ > 44 and tall_ > 44 }}{{ ' is-low' if t.h < 82 }}{{ ' is-thin' if t.w < 86 }}" style="--x:{{ '%.2f'|format(t.x / tree[0] * 100) }}%;--y:{{ '%.2f'|format(t.y / tree[1] * 100) }}%;--w:{{ '%.2f'|format(wide_) }}%;--h:{{ '%.2f'|format(tall_) }}%" href="{{ t.href ~ ('&return_to=' ~ here_url|urlencode if '/sheet' in t.href else '') }}"{% if '/sheet' in t.href %} data-popup-open{% endif %}>{% if t.category_id %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ category_mark(t.category_id) }}"/></svg>{% endif %}<span><b>{{ 'Other'|tr(locale) if t.name == 'Other' else t.name }}</b><span class="fig">{{ t.value|money }}</span></span></a>{% endfor %}</div>
   {{ more_row('The whole month'|tr(locale) if period == 'month' else 'The whole period'|tr(locale), '/birdview/expenses/month?' ~ span) }}
