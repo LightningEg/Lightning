@@ -111,7 +111,7 @@ def test_a_name_with_spaces_is_shown_as_typed(tmp_path):
         assert "Mona Ali" in browser.get("/").text
         browser.post("/profiles/lock", data={"csrf": token(page)})
         chooser = browser.get("/profiles").text
-        assert '<strong><bdi translate="no">Mona Ali</bdi></strong>' in chooser
+        assert '<bdi translate="no">Mona Ali</bdi></h1>' in chooser
 
 
 def test_creating_a_profile_twice_opens_it_not_an_error(tmp_path):

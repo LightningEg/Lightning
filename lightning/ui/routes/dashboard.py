@@ -357,9 +357,9 @@ def _period_stats(c, period, first, as_of, cash_flow, money_added, period_query)
 def _welcome(request, c) -> dict:
     """r60 P1: the greeting for this hour and the name you chose (else the profile's), as phone Home has them."""
     from lightning.core.dates import now
-    from lightning.ui.phone.screens.home import _greeting, welcome_name
+    from lightning.ui.phone.screens.home import greeting_at, welcome_name
     session = getattr(request.app.state, "profile_session", None)
-    greeting = _greeting(now().hour)
+    greeting = greeting_at(now().hour)
     part = "morning" if greeting == "Good morning" else "afternoon" if greeting == "Good afternoon" else "evening"
     return {"greeting": greeting, "name": welcome_name(c, getattr(session, "name", "") or ""), "part": part}
 

@@ -37,7 +37,7 @@ def test_move_a_pc_profile_to_the_phone_then_borrow_it_back(tmp_path, monkeypatc
 
         # The phone unlocks it with the same password, writable: it is home now.
         chooser = phone.get("/profiles").text
-        db = re.search(r'/profiles/unlock\?db=([^"]+)"', chooser).group(1)
+        db = re.search(r'/profiles/recover\?db=([^"]+)"', chooser).group(1)
         import urllib.parse
         selected = urllib.parse.unquote(db)
         page = phone.get("/profiles/unlock", params={"db": selected})
@@ -48,7 +48,7 @@ def test_move_a_pc_profile_to_the_phone_then_borrow_it_back(tmp_path, monkeypatc
         # The PC borrows it back with the same password.
         listing = pc.get("/profiles").text
         assert "Lives on My phone" in listing and "Mohab" in listing
-        profile_id = re.search(r'/profiles/borrowed\?id=([0-9a-f-]{36})', listing).group(1)
+        profile_id = re.search(r'name="id" value="([0-9a-f-]{36})"', listing).group(1)
         page = pc.get("/profiles/borrowed", params={"id": profile_id})
         opened = pc.post("/profiles/borrowed", data={"csrf": token(page.text), "id": profile_id, "password": PASSWORD})
         assert opened.url.path == "/", opened.text[-1500:]

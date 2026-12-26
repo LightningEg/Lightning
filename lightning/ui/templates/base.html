@@ -44,7 +44,7 @@
 {# V2 (owner, 2026-12-23): a main page names its sky and draws its own answer and sheets; every other page wears its section's. #}
 {% set sky %}{% block sky %}{% endblock %}{% endset %}{% set sky = sky|trim if request.state.v2|default(false) else '' %}{% set here = sections_for(request) %}
 {% set section_sky = {'overview': 'home', 'spending': 'spend', 'budget': 'spend', 'plan': 'plan', 'safety': 'plan', 'money': 'money', 'accounts': 'home', 'investments': 'inv'}.get(here.section.key, 'home') if here.section else 'home' %}
-<body data-base-currency="{{ base }}" class="rv-pc rv-sky-{{ sky or section_sky }}{{ ' rv-wide' if sky else ' rv-below' }}{{ ' has-menu' if pc_pages }}">
+<body data-base-currency="{{ base }}" class="rv-pc rv-sky-{{ sky or section_sky }}{{ ' is-evening' if evening_sky() }}{{ ' rv-wide' if sky else ' rv-below' }}{{ ' has-menu' if pc_pages }}">
 <div class="shell">
   <aside class="side">
     <a class="brand" href="/">

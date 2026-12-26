@@ -220,7 +220,7 @@ def test_the_bars_are_coloured_only_once_the_window_has_its_view():
     `setContentView` dereferenced a decor view that did not exist, so the app closed at every start (the emulator
     run's log: NullPointerException ... DecorView.getWindowInsetsController()). Android 14 tolerated it."""
     create = MAIN[MAIN.index('public void onCreate(Bundle state)'):MAIN.index('private void show(FrameLayout frame')]
-    assert create.index('setContentView(frame);') < create.index('systemBars.apply(SystemBars.START, SystemBars.START);')
+    assert create.index('setContentView(frame);') < create.index('systemBars.apply(opening.topColour(), opening.bottomColour());')
     bars = (JAVA / 'SystemBars.java').read_text()
     paint = bars[bars.index('private void paintBars'):bars.index('/** "rgb(1, 2, 3)"')]
     assert paint.index('window.getDecorView();') < paint.index('window.getInsetsController()')

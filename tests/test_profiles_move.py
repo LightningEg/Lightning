@@ -35,10 +35,10 @@ class Device:
 
     def here(self):
         """The profiles kept on this device, by folder name."""
-        return [urllib.parse.unquote(x) for x in re.findall(r'class="start-pick" href="/profiles/unlock\?db=([^"]+)"', self.list())]
+        return [urllib.parse.unquote(x) for x in re.findall(r'href="/profiles/recover\?db=([^"]+)"', self.list())]
 
     def away(self):
-        return re.findall(r'class="start-pick" href="/profiles/borrowed\?id=([0-9a-f-]{36})"', self.list())
+        return list(dict.fromkeys(re.findall(r'name="id" value="([0-9a-f-]{36})"', self.list())))
 
     def unlock(self, name="Mohab"):
         db = next(x for x in self.here() if f"/{name}_" in x)
