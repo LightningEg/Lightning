@@ -1,6 +1,61 @@
-{# Target allocation as a page on the phone (3AY16). #}
+{# Target allocation (owner, 2026-12-25: level by level). Sell or no selling, the one amount, then a bar per risk level with
+   its target marked; a tap shows what is in it. Changing the targets is its own step (targets_edit.html).
+   Figures: phone/screens/targets.py. #}
 {% extends "base.html" %}
+{% from "phone/partials/tip.html" import tip with context %}
+{% from "partials/river.html" import hero, sheet_of, row, other, nothing, solid, btn, ic with context %}
+{% from "partials/quiet_sheet.html" import quiet_sheet with context %}
 {% block title %}Target allocation{% endblock %}
-{% block phone_back %}<a class="phone-back" href="/investments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Investments'|tr(locale) }}</span></a>{% endblock %}
+{% block sky %}inv{% endblock %}
+{% block phone_back %}<a class="phone-back" href="/investments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Investments'|tr(locale) }}</span></a><span class="phone-appbar-title">{{ 'Target allocation'|tr(locale) }}</span>{% endblock %}
 {% block heading %}<h1>{{ 'Target allocation'|tr(locale) }}</h1>{% endblock %}
-{% block content %}{% include "phone/investments/_targets.html" %}{% endblock %}
+{% set s = screen %}
+{% macro short(name) -%}{{ name|tr(locale) if locale == 'ar' else name|replace(' risk', '') }}{%- endmacro %}
+{% macro choice(field, options, on, label) -%}
+<form method="post" action="/investments/targets/view" class="rv-seg" role="group" aria-label="{{ label }}"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">{% if s.amount and field == 'mode' %}<input type="hidden" name="amount" value="{{ s.amount }}">{% endif %}{% for value, text in options %}<button type="submit" name="{{ field }}" value="{{ value }}"{% if value == on %} aria-current="true"{% endif %}>{{ text|tr(locale) }}</button>{% endfor %}</form>
+{%- endmacro %}
+{% macro pen() -%}<button type="button" class="rv-round" data-sheet-open="amount-sheet" aria-label="{{ 'Type how much you have'|tr(locale) }}">{{ ic('pen') }}</button>{%- endmacro %}
+{% block content %}
+{% if s.state in ('empty', 'unset') %}
+<header class="rv-head is-plain"><div class="rv-deep"></div><div class="rv-fall"><p class="rv-hero-words">{{ ('Decide how much goes in each risk level.' if not s.required else 'Add an investment to see how close you are to your targets.' if s.state == 'empty' else 'Your targets add up to {n}%, not 100%.')|tr(locale, n=s.required|units) }}</p></div></header>
+{% else %}
+<header class="rv-head is-plain"><div class="rv-deep"></div><div class="rv-fall">
+  {{ choice('sell', [('1', 'Can sell'), ('0', 'No selling')], '1' if s.sell else '0', 'Sell or not'|tr(locale)) }}
+  {% if s.error %}<p class="rv-say" role="alert"><b>{{ s.error|tr(locale) }}</b></p>{% endif %}
+  {% if s.state == 'done' %}<p class="rv-hero-words">{{ 'You are on target.'|tr(locale) }}</p>
+  {% elif s.state == 'stuck' %}<p class="rv-hero-words">{{ 'New money alone cannot get you there.'|tr(locale) }}</p><div class="rv-lead"><p class="rv-say">{{ 'You hold something in a level whose target is 0%. Type an amount to see how close it gets.'|tr(locale) }}</p>{{ pen() }}</div>
+  {% else %}
+  <p class="rv-label" role="heading" aria-level="2">{% if s.state == 'sell' %}{{ ('Move into {level}' if s.into|length == 1 else 'Move out of {level}')|tr(locale, level=(s.into if s.into|length == 1 else s.out)[0]|tr(locale)) }}{% else %}{{ ('Your new money' if s.state == 'place' else 'New money to reach your targets')|tr(locale) }}{% endif %}</p>
+  <div class="rv-lead">{{ hero(s.hero|money, base, 'targets_amount') }}{% if s.state != 'sell' %}{{ pen() }}{% endif %}</div>
+  <p class="rv-say">{% if s.state == 'sell' %}{% set side = s.out if s.into|length == 1 else s.into %}{{ (('From' if s.into|length == 1 else 'Into') ~ (' {a}. Then you are on target.' if side|length == 1 else ' {a} and {b}. Then you are on target.'))|tr(locale, a=short(side[0]), b=short(side[-1])) }}
+  {%- elif s.state == 'need' %}{{ 'Nothing is sold. Have less? Type what you have.'|tr(locale) }}
+  {%- elif s.on[0] == s.on[1] %}{{ 'You stay at {n}% on target.'|tr(locale, n=s.on[1]) }}
+  {%- elif s.on[1] == 100 %}{{ 'Then you are on target.'|tr(locale) }}
+  {%- else %}{{ 'You go from {n}% to {t}% on target.'|tr(locale, n=s.on[0], t=s.on[1]) }}{% endif %}</p>
+  {% if s.modes %}{{ choice('mode', [('prorata', 'Spread across gaps'), ('fill_gaps', 'Biggest gap first')], s.mode, 'How to split it'|tr(locale)) }}{% endif %}
+  {% endif %}
+</div></header>
+{% endif %}
+<div class="rv-stack">
+{% set edit %}{% if s.state != 'unset' %}{{ btn('Targets'|tr(locale), '/investments/targets/edit', icon_name='pen', small=True) }}{% endif %}{% endset %}
+{% set counted = "Counted: the {amt} you own across {n} investments. Units you hold for others and property are not counted."|tr(locale, amt=s.total|money(places=0), n=s.counted) %}
+{% call sheet_of('Your levels'|tr(locale), 'b', 1, note='' if s.state == 'empty' else 'tap one to see what is in it'|tr(locale), id='levels-heading', help=tip(counted), extra=edit) %}
+{% if s.state == 'empty' %}{{ nothing('No investments yet.'|tr(locale), 'up') }}<div class="rv-btns">{{ btn('Add investment'|tr(locale), '/investments/add', main=True, icon_name='plus', popup=True) }}</div>{% endif %}
+{% if s.state != 'empty' %}<div class="rv-lvs">
+{% for r in s.levels %}
+<details class="phone-sheet-row"><summary class="rv-lv" style="--c:{{ r.colour }};--w:{{ '%.1f'|format(r.bar) }}%;--g:{{ '%.1f'|format(r.grown) }}%{% if r.target is not none %};--t:{{ '%.1f'|format(r.target|float) }}%{% endif %}">
+  <span class="rv-lv-top">{{ solid(r.icon, r.colour) }}<span class="rv-t"><b>{{ r.name|tr(locale) }}</b><small>{{ ('{n}% now' if r.then is none else '{n}% now, then {t}%')|tr(locale, n=r.now, t=r.then) }}</small></span>
+  {% if s.state == 'unset' %}<span class="rv-v"><bdi class="fig">{{ r.value|money }}</bdi></span>{% elif r.move %}<span class="rv-v rv-act{{ ' is-good' if r.move > 0 }}"><span>{{ ic('in' if r.move > 0 else 'out') }}<bdi class="fig">{{ r.move|abs|money }}</bdi></span><small>{{ ('put in' if r.move > 0 else 'move out')|tr(locale) }}</small></span>{% elif s.state != 'stuck' %}<span class="rv-v is-words"><small>{{ ('on target' if s.state in ('done', 'sell') else 'nothing')|tr(locale) }}</small></span>{% endif %}</span>
+  <span class="rv-lv-bar{{ ' is-start' if r.target is not none and r.target < 14 else ' is-end' if r.target is not none and r.target > 86 }}">{% if r.grown > r.bar %}<i class="is-then"></i>{% endif %}<i></i>{% if r.target is not none %}<u></u><small>{{ 'Target {t}%'|tr(locale, t=r.target|units) }}</small>{% endif %}</span></summary>
+  <div class="phone-sheet-panel" role="dialog" aria-label="{{ r.name|tr(locale) }}"><span class="phone-grabber" aria-hidden="true"></span>
+    <h2 class="phone-sheet-title">{{ r.name|tr(locale) }}{% if r.help %} {{ tip(r.help|tr(locale) ~ ' ' ~ "Each holding starts in its class's level. To move one, open it and change its risk level."|tr(locale)) }}{% endif %}</h2>
+    {% if r.holdings %}{% for m in r.holdings %}{{ row(m.name, value=m.value|money, href='/investments/holding/' ~ m.asset_id if m.asset_id else '', last=loop.last and not r.rest) }}{% endfor %}
+    {% if r.rest %}{{ other('Other'|tr(locale) ~ ' · ' ~ r.rest, '/investments/targets/level?name=' ~ r.name|urlencode) }}{% endif %}{% else %}{{ nothing('Nothing in this level yet.'|tr(locale), r.icon) }}{% endif %}
+    <button type="button" class="btn phone-save" data-sheet-close>{{ 'Done'|tr(locale) }}</button></div></details>
+{% endfor %}</div>{% endif %}
+{% if s.state == 'unset' %}<div class="rv-btns">{{ btn('Set targets'|tr(locale), '/investments/targets/edit', main=True, icon_name='pen') }}</div>{% endif %}
+{% endcall %}</div>
+{% if s.state in ('need', 'place', 'stuck') %}{% call quiet_sheet('amount-sheet', 'How much can you invest?'|tr(locale)) %}<form method="get" action="/investments/targets" class="phone-form"><label>{{ 'Amount in EGP'|tr(locale) }}<input name="amount" type="text" inputmode="decimal" class="money-input" autocomplete="off" value="{{ s.amount or s.goal }}" required></label>
+  <button class="btn primary quiet-sheet-act">{{ 'Show me where it goes'|tr(locale) }}</button></form>
+  {% if s.state == 'place' and s.need %}<div class="rv-btns">{{ btn('How much reaches my targets?'|tr(locale), '/investments/targets') }}</div>{% endif %}{% endcall %}{% endif %}
+{% endblock %}
