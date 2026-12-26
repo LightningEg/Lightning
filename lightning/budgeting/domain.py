@@ -312,6 +312,10 @@ class ScheduleView(Protocol):
         """Bills and subscriptions due in the month, by category: {"amount", "paid", "items"}; ``paid`` is the part
         a recorded transaction already paid (read a missing "paid" as zero)."""
 
+    def bill_payments(self) -> tuple[frozenset[int], frozenset[tuple[int, int]]]:
+        """What tells a bill from everyday spending: the transactions marked as paying one, and each bill's (payee,
+        category)."""
+
     def income(self) -> Decimal | None:
         """Income a month that Cash planning › Recurring expects; None without any."""
 

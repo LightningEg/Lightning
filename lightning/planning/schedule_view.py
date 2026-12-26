@@ -54,6 +54,11 @@ class PlanSchedule:
     def bills(self, month: str) -> dict[int, dict]:
         return self._planning.budget_fill_schedule(month)
 
+    def bill_payments(self) -> tuple[frozenset[int], frozenset[tuple[int, int]]]:
+        return (frozenset(self._planning.linked_transaction_ids()),
+                frozenset((item.counterparty_id, item.category_id) for item in self._planning.items()
+                          if not item.is_income and item.counterparty_id and item.category_id))
+
     def income(self) -> Decimal | None:
         return self._planning.income_a_month()
 

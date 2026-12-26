@@ -8,7 +8,6 @@ from datetime import date, timedelta
 from decimal import ROUND_DOWN, ROUND_UP, Decimal
 from typing import Protocol
 
-from lightning.budgeting.domain import funded_outside
 from lightning.core.dates import add_months, fmt_date, month_of, parse_date, parse_month, today
 from lightning.core.errors import ValidationError
 from lightning.core.figures import label
@@ -286,27 +285,9 @@ class CashForecaster:
         return out
 
     def _everyday_lines(self, start: date, end: date):
-        """Everyday spending from ``start`` to ``end`` as (date, category, amount): the budget's spending (one-off and
-        investment categories left out) less bill and loan payments. A payment is a bill's when it is marked paid
-        against one, or when it pays a bill's payee in that bill's category (a bill paid before it was scheduled,
-        or never marked paid)."""
-        linked = self.planning.linked_transaction_ids()
-        payees = {(item.counterparty_id, item.category_id) for item in self.planning.items()
-                  if not item.is_income and item.counterparty_id and item.category_id}
-        left_out = self.budgets.one_off_ids() | self.budgets._investment_ids()
-        adjustments = self.budgets.funding.adjustments(start, end)
-        deducted = set()
-        for line in self.reporting.spending_lines(start, end):
-            if (line["transaction_id"] in linked or line["category_id"] in left_out
-                    or (line.get("counterparty_id"), line["category_id"]) in payees):
-                continue
-            paid_back = line.get("payment_id") not in (None, line["transaction_id"])
-            key = ((line["payment_id"], line["transaction_id"]) if paid_back else line["transaction_id"], line["category_id"])
-            adjustment = adjustments.get(key) if line["value"] and key not in deducted else None  # a refund's is negative (NF-12AK4)
-            amount = line["value"] - (funded_outside(adjustment) if adjustment else ZERO)
-            if adjustment:
-                deducted.add(key)
-            yield line["date"], line["category_id"], amount
+        """Everyday spending as (date, category, amount): BudgetService.everyday_lines."""
+        for line in self.budgets.everyday_lines(start, end, schedule=self.schedules.view()):
+            yield line["date"], line["category_id"], line["amount"]
 
     # -------------------------------------------------------------- forecast
     def forecast(self, as_of: date | None = None, months: int = HORIZON_MONTHS, *,
