@@ -59,7 +59,7 @@ DETOURS = {
     "Planner": ("Invest new money",),                              # the page's first button (V2)
     "Prices": ("Update prices",),
     "Zakat": ("Money", "Zakat"),                                  # Money's places, when Zakat is on
-    "Set a plan for September 2026": ("/budget?month=2026-09", "Make my plan"),  # the new Budget's no-plan step leads to the plan form
+    "Set a plan for September 2026": ("/budget?month=2026-09",),  # the budget that sets itself is ready to keep (owner, 2026-12-26)
     "Open gam'eya": (),                                            # Money's gam'eya row opens the circle itself (IV-11Z, r57)
 }
 # Home names no account (3AY6): the accounts the PC lists in its sidebar are reached through Money, then its Accounts
@@ -72,7 +72,8 @@ TODO_SEE_ALL = "To do: See all"
 # Sections without a tab-bar slot (phone overhaul 2026-10-22): their taps go through More.
 MOVED = {"Accounts", "Cash planning", "Investments", "Financial health", "Health", "Spending", "Currencies", "Settings"}
 # The phone's Choose period sheet (phone overhaul 2026-10-22) names the PC's period buttons in words.
-BUTTONS = {"Post ready rows": "Save the ready rows",   # the import review in plain words (IV-11AN1)
+BUTTONS = {"Create plan": "Keep this budget",
+           "Post ready rows": "Save the ready rows",   # the import review in plain words (IV-11AN1)
            "Lock profile": "Lock Lightning", "Preview": "See the plan first",   # IV-11AN4
            "Adjust balance": "Compare",   # IV-11AL4: nothing is adjusted by the first press
            "Add reserve": "Add a goal",   # NF-12AW: the phone's own word for it
@@ -250,18 +251,23 @@ def mohab(tmp_path_factory):
 def test_the_whole_year_is_lived_on_the_phone_with_only_the_known_detours(mohab):
     expected = set(DETOURS) | {f"button {b}" for b in BUTTONS} | {"Select", VIA_CASH_YOU_OWN, OVERVIEW_REPORT, TODO_SEE_ALL}
     assert set(mohab.b.detours) <= expected, set(mohab.b.detours) - expected
-    offer = mohab.answers["income_up"].screen
-    assert offer.path.partition("?")[0] == "/budget" and offer.form("Save it").action == "/budget/raise"
+
+
+def test_a_budget_that_sets_itself_asks_nothing_when_bills_or_pay_change(mohab):
+    for key in ("income_up", "loans_planned", "rent_planned", "food_over"):
+        screen = mohab.answers[key].screen
+        assert screen.path.startswith("/todo")
+        for question in ("Your income went up", "planned below its bills", "over plan two months running", "limits look out of date"):
+            assert not screen.shows(question), (key, question)
 
 
 def test_every_screen_he_meets_is_in_the_phone_frame(mohab):
     assert not mohab.b.unframed, mohab.b.unframed
 
 
-def test_a_refund_and_a_typed_budget_limit_work_on_the_phone(mohab):
+def test_a_refund_and_a_later_budget_work_on_the_phone(mohab):
     # Amazon's refund went in as money in to Shopping (no "matches this transaction type" refusal).
     assert mohab.answers["refund"].screen.path.startswith("/birdview/expenses")
-    # He typed the loans limit beside the category on the phone's Budget (Mohab.plan_category).
     assert mohab.b.client.get("/budget?month=2027-04").status_code == 200
 
 

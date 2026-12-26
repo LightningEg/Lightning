@@ -255,6 +255,11 @@ class EverydayBudget:
         return Working("everyday_left", self.everyday_left, tuple(rows), home="/budget")
 
     @property
+    def everyday_balance(self) -> Decimal:
+        """The everyday plan less what was spent from it, below zero when it is over: what a budget that sets itself shows."""
+        return self.everyday_plan - self.everyday_spent
+
+    @property
     def per_day(self) -> Decimal | None:
         """Everyday money left for each day still to come, today included."""
         return (self.everyday_left / self.days_left).quantize(Decimal("0.01")) if self.days_left > 0 else None

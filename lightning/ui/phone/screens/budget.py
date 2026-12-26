@@ -83,7 +83,8 @@ def build(c, day: date, month: str = "") -> BudgetScreen:
                             exclusions=exclusion_context(c)["estimate_exclusions"], work_period=work_period)
     e = c.forecaster.everyday(shown, day)
     state = "current" if e.current else ("past" if last < day else "future")
-    left = e.everyday_left
+    ruled = c.budgets.one.rule(shown) is not None
+    left = e.everyday_balance if ruled else e.everyday_left  # bills are apart, and over says by how much
     used = int(e.everyday_used_percent) if e.everyday_used_percent is not None else None
     pace_pct = Decimal(e.day) / e.days_in_month * 100 if state == "current" and e.days_in_month else None  # not money
     rows = []

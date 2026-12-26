@@ -14,11 +14,12 @@ This module is the only one that touches budget_rules, budget_rule_limits and bu
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import timedelta
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 
-from lightning.core.dates import month_of, now_iso, parse_month
+from lightning.core.dates import month_of, now_iso, parse_month, today
 from lightning.core.errors import NotFoundError, ValidationError
 from lightning.core.memo import request_cached
 from lightning.core.money import ZERO, check_places, from_e6, to_decimal, to_e6
@@ -64,10 +65,35 @@ class Budget:
     unsplit: Decimal               # the part no category holds yet
 
 
+@dataclass(frozen=True)
+class Recorded:
+    """A completed month at the level limits are set."""
+    lines: tuple[tuple[int, int, Decimal], ...]     # everyday spending: transaction, category, amount
+    bills_paid: dict[int, Decimal]                  # spending already known to be a bill's, by category
+    scheduled: dict[int, Decimal]                   # what was due that month, by category
+
+
 class OneNumber:
     def __init__(self, budgets):
         self.b = budgets
         self.db = budgets.db
+        self._read: tuple[tuple | None, dict] = (None, {})
+
+    def _unchanged(self, key: tuple, work: Callable[[], dict]) -> dict:
+        """``work()``, kept between pages while nothing was written and the day is the same: the split is carried month
+        by month from the first one, which would cost more on every page each year. As in ``BankImportService``,
+        total_changes sees this connection's writes and data_version everyone else's."""
+        conn = self.db.conn
+        if conn.in_transaction:
+            return work()
+        stamp = (id(conn), conn.total_changes, self.db.scalar("PRAGMA data_version"), today())
+        seen, kept = self._read
+        if seen != stamp:
+            kept = {}
+            self._read = (stamp, kept)
+        if key not in kept:
+            kept[key] = work()
+        return dict(kept[key])
 
     # ------------------------------------------------------------------ the choice
     @request_cached
@@ -139,23 +165,51 @@ class OneNumber:
         """The three ways, each with its amount: USUAL once a month is recorded, PERCENT once an income is known. The
         percentage and the fixed amount start near the usual, or near half of what the bills leave."""
         current = self.rule(month)
-        kept = {} if current is None else self._own(month, schedule)
-        usual = {cid: self._rounded(v) for cid, v in self.usual(month, schedule=schedule).items()} if self.ready(month) else {}
         income = self.b.budgeting_income(month, schedule=schedule)
-        near = sum(usual.values(), ZERO)
+        near = sum(self._weights(month, schedule).values(), ZERO)
         if not near and income:
             bills = sum(self.b.scheduled_payments(month, schedule=schedule).values(), ZERO)
             near = max(income - bills, ZERO) / 2
-        out = {}
-        if usual:
-            out[USUAL] = self._split(USUAL, None, sum(usual.values(), ZERO), usual, kept)
+        values = {}
+        if self.ready(month) or (current and current.mode == USUAL):
+            values[USUAL] = None
         if income:
-            percent = (current.value if current and current.mode == PERCENT
-                       else max((near / income * 20).quantize(Decimal(1), ROUND_HALF_UP) * 5, Decimal(5)))
-            out[PERCENT] = self._split(PERCENT, percent, self._of_income(income, percent), usual, kept)
-        amount = current.value if current and current.mode == FIXED else self._round_up(near)
-        out[FIXED] = self._split(FIXED, amount, amount, usual, kept)
-        return out
+            values[PERCENT] = max((near / income * 20).quantize(Decimal(1), ROUND_HALF_UP) * 5, Decimal(5))
+        if near:
+            values[FIXED] = self._round_up(near)
+        if current:
+            values[current.mode] = current.value
+        return {mode: self.preview(month, mode, value, schedule=schedule) for mode, value in values.items()}
+
+    def preview(self, month: str, mode: str, value: object = None, *, schedule: ScheduleView) -> Budget:
+        """What a choice would come to in a month, before it is saved. The choice in force reads as it stands."""
+        amount, current = self._value(mode, value), self.rule(month)
+        if current and (current.mode, current.value) == (mode, amount):
+            return self.budget(month, schedule=schedule)
+        usual = self._weights(month, schedule)
+        total = amount if mode == FIXED else sum(usual.values(), ZERO)
+        if mode == PERCENT:
+            income = self.b.budgeting_income(month, schedule=schedule)
+            if income is None:
+                raise ValidationError("Add your salary first, then the budget can follow it.", "value")
+            total = self._of_income(income, amount)
+        return self._split(mode, amount, total, usual, self.own(month, schedule=schedule) if current else {})
+
+    def _weights(self, month: str, schedule: ScheduleView) -> dict[int, Decimal]:
+        """The usual by category, rounded as limits are, categories outside the budget apart."""
+        outside = self.b.one_off_ids()
+        return {cid: self._rounded(v) for cid, v in self.usual(month, schedule=schedule).items() if cid not in outside}
+
+    def with_bills(self, month: str, category_id: int, everyday: object, *, schedule: ScheduleView) -> Decimal:
+        """A category's own everyday amount as the limit it is saved as: the bills it has every month are inside it."""
+        amount = check_places(to_decimal(everyday, "amount"), 2, "amount")
+        if amount < ZERO:
+            raise ValidationError("Enter zero or more.", "amount")
+        return amount + self._tree_sum(int(category_id), self._monthly_bills(month, schedule))
+
+    def everyday_of(self, month: str, category_id: int, *, schedule: ScheduleView) -> Decimal | None:
+        """A category's own everyday amount in a month; None while it shares the rest."""
+        return self.own(month, schedule=schedule).get(int(category_id))
 
     @request_cached
     def budget(self, month: str, *, schedule: ScheduleView) -> Budget | None:
@@ -163,7 +217,7 @@ class OneNumber:
         rule = self.rule(month)
         if rule is None:
             return None
-        return self._apply(rule, month, self._own(month, schedule), schedule)
+        return self._apply(rule, month, self.own(month, schedule=schedule), schedule)
 
     def limits(self, month: str, own: dict[int, Decimal | None], *, schedule: ScheduleView) -> dict[int, Decimal]:
         """The limits the choice adds to the ones set by hand (``own``: category to amount), bills included, as
@@ -184,6 +238,9 @@ class OneNumber:
     @request_cached
     def shares(self, month: str, *, schedule: ScheduleView) -> dict[int, Share]:
         """Each category's part of the usual in a month, carried forward from what was accepted."""
+        return self._unchanged(("shares", month, type(schedule)), lambda: self._shares(month, schedule))
+
+    def _shares(self, month: str, schedule: ScheduleView) -> dict[int, Share]:
         rule = self.rule(month)
         if rule is None:
             return {}
@@ -207,7 +264,7 @@ class OneNumber:
         (owner, 2026-11-13), a full window counts its quiet months; a newer profile counts the months with spending."""
         window = self._window(month)
         skip = {row["transaction_id"] for row in self.one_time(month, schedule=schedule) if not row["counted"]}
-        monthly = self._monthly_bills(month, schedule) if window else {}
+        monthly = self._add_up(self._monthly_bills(month, schedule), self._levels()) if window else {}
         months = [self._by_category(key, skip, monthly, schedule) for key in window]
         out = {}
         for cid in {cid for spent in months for cid in spent}:
@@ -223,7 +280,7 @@ class OneNumber:
         category took in it, and, where the category has no other month, more than a usual month of everything else."""
         window, lines = self._window(month), []
         for key in window:
-            lines += [(key, *line) for line in self._lines(key, schedule)]
+            lines += [(key, *line) for line in self._month(key, schedule).lines]
         if not lines:
             return []
         totals: dict[int, Decimal] = {}
@@ -250,7 +307,7 @@ class OneNumber:
 
     def asking(self, month: str, *, schedule: ScheduleView) -> dict[int, Share]:
         """The categories that usually take more than their limit, still to answer; one with its own limit never asks."""
-        own = self._own(month, schedule)
+        own = self.own(month, schedule=schedule)
         return {cid: s for cid, s in self.shares(month, schedule=schedule).items() if s.asks and cid not in own}
 
     # ------------------------------------------------------------------ helpers
@@ -303,7 +360,8 @@ class OneNumber:
         ordered = dict(sorted(split.items(), key=lambda pair: (-pair[1], pair[0])))
         return Budget(mode, value, spoken + rest, ordered, ZERO)
 
-    def _own(self, month: str, schedule: ScheduleView) -> dict[int, Decimal]:
+    def own(self, month: str, *, schedule: ScheduleView) -> dict[int, Decimal]:
+        """The everyday amounts the person gave single categories."""
         return self._everyday(self.b.own_limits(month, schedule=schedule), self.b.scheduled_payments(month, schedule=schedule))
 
     def _everyday(self, own: dict[int, Decimal | None], scheduled: dict[int, Decimal]) -> dict[int, Decimal]:
@@ -346,35 +404,49 @@ class OneNumber:
         return tuple(out)
 
     @request_cached
-    def _lines(self, month: str, schedule: ScheduleView) -> list[tuple[int, int, Decimal]]:
-        """The month's everyday spending as (transaction, category, amount), at the level limits are set."""
-        first, last = parse_month(month)
-        left_out, categories = self.b.left_out_ids(), self._categories()
-        out = []
-        for line in self.b.everyday_lines(first, last, schedule=schedule):
-            node = categories.get(line["category_id"])
+    def _levels(self) -> dict[int, int]:
+        """Each spending category's place at the level limits are set, itself or the one it is inside."""
+        categories, out = self._categories(), {}
+        for cid, node in categories.items():
             while node is not None and node.depth > 2:
                 node = categories.get(node.parent_id)
-            if node is not None and node.depth == 2 and line["transaction_id"] not in left_out:
-                out.append((line["transaction_id"], node.id, line["amount"]))
+            if node is not None and node.depth == 2:
+                out[cid] = node.id
         return out
+
+    @staticmethod
+    def _add_up(amounts: dict[int, Decimal], levels: dict[int, int]) -> dict[int, Decimal]:
+        out: dict[int, Decimal] = {}
+        for cid, amount in amounts.items():
+            if cid in levels:
+                out[levels[cid]] = out.get(levels[cid], ZERO) + amount
+        return out
+
+    @request_cached
+    def _month(self, month: str, schedule: ScheduleView) -> Recorded:
+        """What a completed month recorded, read once for the three windows that use it."""
+        first, last = parse_month(month)
+        left_out, levels = self.b.left_out_ids(), self._levels()
+        lines, bills_paid = [], self._add_up(self.b.plan_funded_spending(first, last), levels)
+        for line in self.b.everyday_lines(first, last, schedule=schedule):
+            cid = levels.get(line["category_id"])
+            if cid is None:
+                continue
+            bills_paid[cid] = bills_paid.get(cid, ZERO) - line["amount"]
+            if line["transaction_id"] not in left_out:
+                lines.append((line["transaction_id"], cid, line["amount"]))
+        return Recorded(tuple(lines), bills_paid, self._add_up(self.b.scheduled_payments(month, schedule=schedule), levels))
 
     def _by_category(self, month: str, skip: set[int], monthly: dict[int, Decimal], schedule: ScheduleView) -> dict[int, Decimal]:
         """A completed month's everyday spending by category. A bill nobody marked as paid is still in it, so what its
         category had scheduled that month (or has every month now, ``monthly``) comes out unless it already did."""
-        out: dict[int, Decimal] = {}
-        for txn, cid, amount in self._lines(month, schedule):
+        recorded, out = self._month(month, schedule), {}
+        for txn, cid, amount in recorded.lines:
             if txn not in skip:
                 out[cid] = out.get(cid, ZERO) + amount
-        first, last = parse_month(month)
-        spent, everyday = self.b.plan_funded_spending(first, last), {}
-        for line in self.b.everyday_lines(first, last, schedule=schedule):
-            everyday[line["category_id"]] = everyday.get(line["category_id"], ZERO) + line["amount"]
-        scheduled = self.b.scheduled_payments(month, schedule=schedule)
         for cid in out:
-            bills = self._tree_sum(cid, scheduled) or self._tree_sum(cid, monthly)
-            already = self._tree_sum(cid, spent) - self._tree_sum(cid, everyday)
-            out[cid] -= max(bills - already, ZERO)
+            bills = recorded.scheduled.get(cid) or monthly.get(cid, ZERO)
+            out[cid] -= max(bills - recorded.bills_paid.get(cid, ZERO), ZERO)
         return {cid: amount for cid, amount in out.items() if amount > ZERO}
 
     def _monthly_bills(self, month: str, schedule: ScheduleView) -> dict[int, Decimal]:

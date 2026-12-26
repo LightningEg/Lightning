@@ -1,0 +1,13 @@
+{# One category of a budget that sets itself (owner, 2026-12-26): with the rest, its own amount, or no limit. #}
+{% extends "base.html" %}
+{% block title %}{{ category.name|tr(locale) }}{% endblock %}
+{% block heading %}{% endblock %}
+{% block content %}
+<h2 data-popup-title id="app-popup-title" class="rv-choice-title">{{ category.name|tr(locale) }}</h2>{% if usual %}<p class="phone-note">{{ '{amt} in a usual month'|tr(locale, amt=usual|money) }}</p>{% endif %}
+<form method="post" action="/budget/everyday/category/{{ category.id }}" class="phone-form rv-choices"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
+<label class="rv-choice"><input type="radio" name="how" value="rest"{% if how == 'rest' %} checked{% endif %}><span><b>{{ 'With the rest'|tr(locale) }}</b><small>{{ 'Moves when your budget moves'|tr(locale) }}</small></span>{% if share %}<strong class="fig">{{ share|money }}</strong>{% endif %}</label>
+<label class="rv-choice"><input type="radio" name="how" value="own"{% if how == 'own' %} checked{% endif %}><span><b>{{ 'My own amount'|tr(locale) }}</b><small>{{ 'Stays until you change it'|tr(locale) }}</small></span></label>
+<div class="rv-choice-amount"><input name="amount" value="{{ '%.0f'|format(own if own is not none else share or usual or 0) if own or share or usual }}" inputmode="decimal" autocomplete="off" aria-label="{{ 'Amount a month'|tr(locale) }}"></div>
+<label class="rv-choice"><input type="radio" name="how" value="none"{% if how == 'none' %} checked{% endif %}><span><b>{{ 'No limit'|tr(locale) }}</b><small>{{ 'Kept outside your budget'|tr(locale) }}</small></span></label>
+<button class="btn primary phone-save">{{ 'Save'|tr(locale) }}</button></form>
+{% endblock %}
