@@ -18,6 +18,16 @@
     if (open && !phone) card.querySelector('input[type=password]')?.focus();
   }));
 
+  // The fingerprint is asked for without a tap, once, as soon as the login screen is in front of someone (gate.css).
+  const ask = document.querySelector('form[data-ask]');
+  const prompt = () => {
+    if (!ask || document.visibilityState !== 'visible') return;
+    document.removeEventListener('visibilitychange', prompt);
+    ask.submit();
+  };
+  document.addEventListener('visibilitychange', prompt);
+  prompt();
+
   const place = (menu, button) => {  // the PC's menu hangs from its button; the phone's rises from the bottom (CSS)
     if (phone) return;
     const at = button.getBoundingClientRect(), box = menu.getBoundingClientRect();

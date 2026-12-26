@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android shows this before the app can draw: the day sky of the loading screen (StartScene.java), never a white flash. -->
+    <style name="Start" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/start_first</item>
+    </style>
+    <color name="start_first">#FF0A54A4</color>
+</resources>

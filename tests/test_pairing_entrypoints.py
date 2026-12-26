@@ -144,7 +144,7 @@ def test_lent_profile_keeps_recovery_without_offering_conversion(device, tmp_pat
                                                     'code': code, 'pc_name': 'Other PC'})
         assert paired.status_code == 200
         listing = pc.get('/profiles').text
-        profile = re.search(r'/profiles/borrowed\?id=([0-9a-f-]{36})', listing).group(1)
+        profile = re.search(r'name="id" value="([0-9a-f-]{36})"', listing).group(1)
         opening = pc.get('/profiles/borrowed', params={'id': profile})
         opened = pc.post('/profiles/borrowed', data={'csrf': token(opening.text), 'id': profile, 'password': PASSWORD})
         assert opened.status_code == 200

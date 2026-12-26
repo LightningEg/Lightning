@@ -108,8 +108,8 @@ def welcome_name(c, profile_name: str = "") -> str:
     return (c.settings.get("display_name") or "").strip()[:NAME_LONGEST] or (profile_name or "").strip()[:NAME_LONGEST]
 
 
-def _greeting(hour: int) -> str:
-    return "Good morning" if 4 <= hour < 12 else "Good afternoon" if hour < 17 else "Good evening"
+def greeting_at(hour: int) -> str:
+    return "Good morning" if 4 <= hour < 12 else "Good afternoon" if 12 <= hour < 17 else "Good evening"
 
 
 def _cash_accounts(c, position) -> tuple[tuple, Decimal, int]:
@@ -215,7 +215,7 @@ def build(c, day: date, profile_name: str = "") -> HomeScreen:
                       accounts=accounts, accounts_total=accounts_total, accounts_count=accounts_count,
                       bills_before_payday=forecast.due_before_payday,
                       spent_today=c.reporting.cash_flow(day, day).spent,
-                      greeting=_greeting(now().hour), name=welcome_name(c, profile_name), steps=steps,
+                      greeting=greeting_at(now().hour), name=welcome_name(c, profile_name), steps=steps,
                       today=day.isoformat(), days_to_payday=(parse_date(until) - day).days if until else None,  # not money: days
                       expected=None if first_run else expected_by_payday(forecast),
                       no_job=None if first_run else no_job_yet(safe, c.budgets.spending_average(month).amount, bool(until)))
