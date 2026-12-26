@@ -117,34 +117,22 @@ def phone_router() -> APIRouter:
         current = built.state == "current"   # NF-12AR2/3: the two answers under the hero, this month only
         unspent = unspent_goes(c.budgets.month_view(built.month, schedule=c.schedules.view())) if current else None
         return render_phone(request, "phone/budget_flexible.html", pair_tip=PAIR_TIP, screen=built, unspent=unspent,
-                            everyday={"rule": rule, "moved": everyday.moved(c, today()) if current else None},
+                            everyday={"rule": rule, "moved": everyday.moved(c, today()) if current else None,
+                                      "back_to": everyday.for_this_month(c, this) if current else None},
                             **(afford_on_budget(c, request) if current else {}))
 
     @router.get("/budget/everyday")
     async def budget_everyday(request: Request):
         """The budget that sets itself (owner, 2026-12-26): choose its amount, and see how it splits."""
-        from lightning.core.dates import today
-        from lightning.workflows import everyday_budget as everyday
-        from lightning.ui.budget_exclusions import exclusion_context
-        asked, c = request.query_params, container(request)
-        return render_phone(request, "phone/budget_everyday.html", screen=everyday.build(
-            c, today(), asked.get("mode", ""), asked.get("value", ""), exclusion_context(c)["estimate_exclusions"]))
+        from lightning.ui.everyday_budget import chosen
+        return render_phone(request, "phone/budget_everyday.html", screen=chosen(request))
 
     @router.get("/budget/everyday/category/{category_id:int}")
     async def budget_category_edit(request: Request, category_id: int):
         """One category of a budget that sets itself: with the rest, its own amount, or no limit."""
-        from lightning.core.dates import month_of, today
-        c, month = container(request), month_of(today())
-        if c.budgets.one.rule(month) is None:
-            return redirect("/budget/everyday")
-        category = c.categories.get(category_id)
-        c.budgets._budgetable(category_id)
-        schedule, one = c.schedules.view(), c.budgets.one
-        own = one.everyday_of(month, category_id, schedule=schedule)
-        how = "none" if category_id in c.budgets.one_off_ids() else "rest" if own is None else "own"
-        return render_phone(request, "phone/budget_everyday_category.html", category=category, how=how, own=own,
-                            share=one.budget(month, schedule=schedule).shares.get(category_id),
-                            usual=one.usual(month, schedule=schedule).get(category_id))
+        from lightning.ui.everyday_budget import one_category
+        shown = one_category(request, category_id)
+        return redirect("/budget/everyday") if shown is None else render_phone(request, "phone/budget_everyday_category.html", **shown)
 
     @router.get("/budget/plan")
     async def budget_plan(request: Request):

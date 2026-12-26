@@ -29,6 +29,7 @@ class Part:
     name: str
     amount: Decimal
     own: bool = False          # the person's own amount
+    typed: str = ""            # what its field holds while the split is edited
 
 
 @dataclass(frozen=True)
@@ -51,8 +52,18 @@ class EverydayScreen:
     ready_on: str                      # the day a usual exists, when there is none yet
     spent: Decimal                     # everyday spending so far, shown while there is no usual
     one_time: tuple[dict, ...]
+    editing: bool = False              # the split is open to type over
+    only: bool = False                 # the change is for this month only
+    back_to: Decimal | None = None     # what the next month goes back to, when only
+    typed: tuple[tuple[int, str], ...] = ()   # amounts typed and not saved yet
     exclusions: tuple = ()             # categories outside the budget, to put back
     error: str = ""
+
+
+    @property
+    def shown(self) -> str:
+        """The value as its field shows it."""
+        return f"{Decimal(self.value):,f}" if self.value else ""
 
 
 @dataclass(frozen=True)
@@ -69,6 +80,33 @@ def _plain(value: Decimal | None) -> str:
     return "" if value is None else f"{value.normalize():f}"
 
 
+def typed_amounts(values) -> dict[int, str]:
+    """The categories typed over in the page's fields: ``a_<category>`` holds the amount, "" to go back with the rest.
+    ``s_<category>`` is what a field showed before it was touched, so one left alone keeps following the budget."""
+    plain = {key: str(value).strip().replace(",", "").replace("٬", "") for key, value in values.items()}
+    return {int(key[2:]): value for key, value in plain.items()
+            if key.startswith("a_") and key[2:].isdigit() and plain.get("s_" + key[2:]) != value}
+
+
+def to_save(c, month: str, typed: dict[int, str], only: bool) -> dict[int, str | None]:
+    """The typed amounts that change something: one the person already gave is left as it was saved, unless an amount
+    for this month only is now meant for every month."""
+    entries = {entry.category_id for entry in c.budgets.repo.entries_up_to(month) if entry.one_off}
+    one = c.budgets.one
+    own = one.own(month, schedule=c.schedules.view()) if one.rule(month) else {}
+    return {cid: value or None for cid, value in typed.items()
+            if not (cid in own and value == _plain(own[cid]) and (only or cid not in entries))}
+
+
+def for_this_month(c, month: str) -> Decimal | None:
+    """What the budget goes back to next month, when it was changed for this month only."""
+    one = c.budgets.one
+    rule = one.choice(month)
+    if rule is None or not (rule.only or any(entry.one_off for entry in c.budgets.repo.entries_up_to(month))):
+        return None
+    return one.every_month(month, schedule=c.schedules.view()).total
+
+
 def ready_day(c, day: date) -> str:
     """The first day with a whole recorded month behind it: next month's first, or the one after when this month was
     not recorded from its first week (nor could be: nothing is recorded yet and that week is over)."""
@@ -78,16 +116,21 @@ def ready_day(c, day: date) -> str:
     return fmt_date(first)
 
 
-def build(c, day: date, mode: str = "", value: str = "", exclusions: tuple = ()) -> EverydayScreen:
+def build(c, day: date, mode: str = "", value: str = "", exclusions: tuple = (), typed: dict[int, str] | None = None,
+          editing: bool = False, only: bool | None = None) -> EverydayScreen:
     one, month, schedule = c.budgets.one, month_of(day), c.schedules.view()
-    rule, offers = one.rule(month), one.offers(month, schedule=schedule)
+    typed = typed or {}
+    rule, offers = one.choice(month), one.offers(month, schedule=schedule)
     error = ""
     asked = mode if mode in (USUAL, PERCENT, FIXED) else ""
     shown = asked or (rule.mode if rule else USUAL)
     budget = offers.get(shown)
-    if value and shown != USUAL:
+    before = dict(budget.shares) if budget else {}
+    if typed or (value and shown != USUAL):
+        amount = value.replace(",", "").replace("٬", "") if value else budget.value if budget else None
         try:
-            budget = one.preview(month, shown, value.replace(",", "").replace("٬", ""), schedule=schedule)
+            if shown == USUAL or amount is not None:
+                budget = one.preview(month, shown, amount, {cid: v or None for cid, v in typed.items()}, schedule=schedule)
         except ValidationError as exc:
             error = exc.message
     ways = tuple(Way(m, (budget if m == shown and budget else offers[m]).total, _plain(offers[m].value)) if m in offers
@@ -97,9 +140,16 @@ def build(c, day: date, mode: str = "", value: str = "", exclusions: tuple = ())
     bills += c.gameya.installments_between(*parse_month(month), c.reporting.base_currency)
     left = income - bills - budget.total if income is not None and budget else None
     own = {} if rule is None else one.own(month, schedule=schedule)
-    parts = [Part(cid, c.categories.get(cid).name, amount, cid in own)
+    before |= own
+    if not error:
+        own = one.typed(own, {cid: v or None for cid, v in typed.items()})
+    parts = [Part(cid, c.categories.get(cid).name, amount, cid in own, f"{amount.normalize():,f}")
              for cid, amount in {**(budget.shares if budget else {}), **own}.items()]
     parts.sort(key=lambda p: (-p.amount, p.name.casefold()))
+    if editing:  # typing over an amount does not move its row
+        parts.sort(key=lambda p: -before.get(p.category_id, ZERO))
+    back_to = for_this_month(c, month)
+    only = rule is not None and (back_to is not None if only is None else only)
     cut = LISTED if len(parts) > LISTED + 1 else LISTED + 1  # "Other" never stands for one category
     percent = budget.value if budget and shown == PERCENT else None
     ready = one.ready(month)
@@ -114,7 +164,46 @@ def build(c, day: date, mode: str = "", value: str = "", exclusions: tuple = ())
         spent=sum((line["amount"] for line in c.budgets.everyday_lines(first, day, schedule=schedule)), ZERO) if not ready else ZERO,
         one_time=tuple(row | {"name": c.categories.get(row["category_id"]).name}
                        for row in one.one_time(month, schedule=schedule)[:2]) if shown == USUAL and ready else (),
-        exclusions=exclusions, error=error)
+        editing=editing and bool(parts), only=only, typed=tuple(typed.items()),
+        back_to=one.every_month(month, schedule=schedule).total if only else None, exclusions=exclusions, error=error)
+
+
+@dataclass(frozen=True)
+class Limit:
+    category_id: int
+    name: str
+    limit: Decimal
+    spent: Decimal
+    left: Decimal              # below zero when over
+    share: Decimal             # of the limit spent, in percent, up to 100
+    month_only: bool
+
+
+def limits(c, month: str, day: date) -> tuple[tuple[Limit, ...], tuple[Limit, ...]]:
+    """A month's limits, those over first, then the largest: five, and the rest behind Other."""
+    hundred = Decimal(100)
+    rows = [Limit(line.category_id, line.name, part.plan, part.spent, part.left,
+                  min(max(part.spent / part.plan * 100, ZERO), hundred) if part.plan > 0 else hundred, line.one_off)
+            for line, part in limit_lines(c, month, day, schedule=c.schedules.view())]
+    rows.sort(key=lambda r: (r.left >= 0, -r.limit, r.name.casefold()))
+    cut = LISTED if len(rows) > LISTED + 1 else LISTED + 1
+    return tuple(rows[:cut]), tuple(rows[cut:])
+
+
+def limit_lines(c, month: str, day: date, *, schedule) -> list[tuple]:
+    """Each category's limit in a month as (its line, its everyday part): bills and loan payments are left apart."""
+    everyday_part, seen, lines = c.forecaster.everyday_by_category(month, day), set(), []
+    for section in c.budgets.month_view(month, schedule=schedule).sections:
+        for line in section.lines:
+            if (line.depth <= 1 or line.direct is None or line.from_loans or line.from_bills
+                    or line.category_id in seen or line.available is None):
+                continue
+            seen.add(line.category_id)
+            part = everyday_part.get(line.category_id)
+            if part is None or (part.plan <= 0 and not part.spent):
+                continue                                    # all bills: they are listed apart
+            lines.append((line, part))
+    return lines
 
 
 def moved(c, day: date) -> Moved | None:

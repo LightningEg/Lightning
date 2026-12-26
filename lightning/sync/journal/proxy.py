@@ -104,6 +104,9 @@ class JournalServices:
             arguments["lines"] = [dict(category=category_id, amount=amount,
                                         average_months=averages.get(category_id))
                                   for category_id, amount in amounts.items()]
+        if call == "budgets.choose_amount":
+            arguments["lines"] = [dict(category=category_id, amount=amount)
+                                  for category_id, amount in (arguments.pop("amounts") or {}).items()]
         if call == "budgets.set_carryover" and "settings" in arguments:
             arguments["lines"] = [dict(category=category_id, enabled=enabled)
                                   for category_id, enabled in arguments.pop("settings").items()]

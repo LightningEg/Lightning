@@ -17,6 +17,7 @@ def test_outside_the_budget_names_its_scope_and_where_spending_stays(c, setup):
     food = c.categories.get_by_code("EXP.PERSONAL.FOOD")
     eating_out = c.categories.get_by_code("EXP.PERSONAL.DINING")
     c.transactions.record_outflow("2026-11-03", accounts["cib"].id, "900", eating_out.id)
+    c.budgets.set_budget(food.id, "2026-12", "900", schedule=c.schedules.view())  # limits set by hand keep the page of groups
     client = _client(c)
     text = visible_text(client.get("/budget?month=2026-12&open_group=all").text)
     assert "Leave outside the budget" in text and "One-off" not in text
@@ -163,7 +164,7 @@ def test_a_first_plan_never_offers_a_group_that_is_outside(c, setup):
     personal = c.categories.get_by_code("EXP.PERSONAL").id
     c.budgets.set_budget(personal, "2026-12", "8000", schedule=c.schedules.view())
     c.budgets.set_one_off(personal, True)
-    page = _client(c).get("/budget?month=2026-12").text
+    page = _client(c).get("/budget?month=2026-11").text  # a past month with no plan
     form = page[page.index('action="/budget/setup'):]
     assert f'<option value="{personal}"' not in form[:form.index("</form>")]
 
