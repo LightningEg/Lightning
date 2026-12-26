@@ -80,6 +80,12 @@ class Mohab:
         self.answers: dict[str, Answer] = {}
         self.notes: dict[str, object] = {}
 
+    def set_targets(self):
+        """The investing mix he aims for, by risk level, not class (NF-12AM)."""
+        self.b.open("/investments/targets")
+        for bucket, weight in (("High risk", "50"), ("Medium risk", "30")):
+            self.notes[f"target_{bucket}"] = self.b.submit({"bucket": bucket, "target_weight": weight}, action="/investments/targets")
+
     # -------------------------------------------------------------- time and questions
     def on(self, day: str) -> None:
         """A new day: he opens Lightning again, so the period he last picked is forgotten."""
@@ -701,9 +707,7 @@ def _the_rest_of_lightning(o: Mohab) -> None:
     o.notes["view_saved"] = b.submit({"name": "Eid"}, button="Save view")
     o.notes["view_report"] = b.click("Summary and export")
 
-    b.open("/investments/targets")
-    for bucket, weight in (("High risk", "50"), ("Medium risk", "30")):  # by risk level, not class (NF-12AM)
-        o.notes[f"target_{bucket}"] = b.submit({"bucket": bucket, "target_weight": weight}, action="/investments/targets")
+    o.set_targets()
 
     loans = b.go("Cash planning", "Loans")
     b.open(re.search(r'(?s)Phone installments.*?href="(/plan/items/\d+/early-payment)"', loans.html).group(1))

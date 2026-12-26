@@ -29,8 +29,11 @@ def ui(c):
     chromium = require_chromium()
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=chromium, args=['--no-sandbox'])
-        def open_page(phone=False):
+        def open_page(phone=False, screens=False):   # screens: the phone's own pages too
             app = create_app(c)
+            if screens:
+                from lightning.ui.phone.router import mount_phone
+                mount_phone(app)
             async def view(scope, receive, send):
                 if scope['type'] == 'http':
                     scope.setdefault('state', {})['phone'] = phone
