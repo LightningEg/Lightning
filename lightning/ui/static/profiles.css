@@ -202,43 +202,11 @@ html.phone .v2-fold[open] { padding-bottom: 16px; } html.phone .v2-fold[open] > 
 html.phone .v2-sub { margin: 20px 4px 10px; } html.phone .v2-sub h2 { margin: 0; font-size: 18px; } html.phone .v2-sub p { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; }
 html.phone .v2-lock { width: 100%; min-height: 48px; margin-top: 16px; }
 
-/* The start page (NF-4O, approved mockup 2026-12-23): the Nile at this hour beside your profiles; on the phone, above them. */
-.profile-page.is-start { width: min(100% - 48px, 1168px); }
-.is-start .masthead { border-bottom: 0; }
-.start-wrap { flex: 1; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px; padding: 4px 0 32px; }
-.start-night { position: relative; min-height: 340px; overflow: hidden; border-radius: 32px; color: #fff; --land: #061627; --orb: #F4EBD0;
-  background: linear-gradient(180deg, #0A2442 0%, #113C62 42%, #2A7488 66%, #8CCDBB 82%); }
-.start-night.is-morning { --orb: #FFF1C9; background: linear-gradient(180deg, #0C4A5C 0%, #14697A 40%, #4FA9A0 66%, #CDEBD6 84%); }
-.start-night.is-afternoon { --orb: #FFF6DC; background: linear-gradient(180deg, #0B4F8A 0%, #1B6BA8 42%, #5FAFCB 68%, #C6E8E2 84%); }
-.start-scene { position: absolute; inset-inline: 0; bottom: 0; width: 100%; height: 60%; }
-.start-scene > rect { fill: none; }
-html[dir="rtl"] .start-scene { transform: scaleX(-1); }
-.start-scene .halo { fill: var(--orb); opacity: .11; }
-.start-scene .orb { fill: var(--orb); }
-.start-scene .stars { fill: var(--orb); stroke: var(--orb); stroke-width: .8; stroke-linecap: round; opacity: .85; }
-.start-scene .far { fill: color-mix(in srgb, #17495F 86%, #fff); }
-.start-scene .far-edge { fill: none; stroke: #123B50; stroke-width: 1.2; }
-.start-scene .water { fill: #0E3A57; }
-.start-scene .shine { fill: none; stroke: #A9DDCB; stroke-width: 1.3; stroke-linecap: round; opacity: .55; }
-.start-scene .near { fill: var(--land); }
-.start-scene .near .sail { fill: #F8FCFA; }
-.start-scene .palm .trunk { fill: none; stroke: var(--land); stroke-width: 3; stroke-linecap: round; }
-.start-scene .palm.is-small .trunk { stroke-width: 2.2; }
-.start-hello { position: relative; padding: 36px 36px 0; }
-.start-hello h1 { margin: 0 0 12px; font: 800 46px/1.05 "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: -.035em; text-wrap: balance; }
-.start-hello p { display: flex; align-items: center; gap: 8px; margin: 0; color: #DCEBEA; font-size: 15px; }
+/* The login screen's own parts (NF-4O): its cards, menus and dialogs. Its sky, sheet and fields are gate.css. */
 .start-ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.start-list { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-.start-list > .alert { margin: 0; }
-.start-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.start-title h2 { margin: 8px 0 4px; font: 800 28px/1.2 "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: -.025em; }
-.start-sub { margin: 16px 0 0; color: var(--ink-2); font: 700 15px/1.4 "Manrope", "Noto Sans Arabic", system-ui, sans-serif; }
-.start-card { border: 1px solid var(--line); border-radius: 20px; background: #FBFDFC; }
-.start-card.is-open { border-color: var(--meadow); outline: 1px solid var(--meadow); outline-offset: -2px; background: #fff; box-shadow: 0 18px 38px -26px rgba(10,36,66,.55); }
 .start-head { display: flex; align-items: center; gap: 4px; padding-inline-end: 10px; }
 .start-pick { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 14px; padding: 15px 17px; border-radius: 20px; text-decoration: none; }
 .start-pick:hover { text-decoration: none; }
-.start-card:not(.is-open):hover { background: #fff; }
 .start-initial { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 15px; font: 800 21px/1 "Bricolage Grotesque", "Readex Pro", system-ui, sans-serif; }
 .start-initial.is-meadow { background: #D6F0E4; color: #0A5E47; }
 .start-initial.is-azure { background: #D8E8FA; color: #0A3D8F; }
@@ -252,30 +220,16 @@ html[dir="rtl"] .start-scene { transform: scaleX(-1); }
 .start-more { width: 44px; height: 44px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink-2); cursor: pointer; }
 .start-more:hover { background: #DDF3E6; }
 .start-more svg { width: 22px; height: 22px; fill: currentColor; }
-.start-body { padding: 0 17px 10px; }
-.start-open { display: flex; flex-wrap: wrap; gap: 10px; }
-.start-field { flex: 1 1 200px; min-width: 0; }
-.start-open .button { min-width: 104px; min-height: 48px; font-size: 16px; }
-.start-open input[type="password"], .start-dialog input[type="password"] { border: 1px solid var(--control); background: #fff; }
-.start-open input[aria-invalid="true"] { border-color: var(--rose); }
-.start-open .check-row { flex-basis: 100%; }
-.start-under { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; min-height: 44px; }
-.start-under form { margin: 0; }
-.start-link { min-height: 44px; display: inline-flex; align-items: center; padding: 0 4px; border: 0; background: transparent; color: var(--ink-2); font: 600 14px/1.4 "Manrope", "Noto Sans Arabic", system-ui, sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.start-link:hover { color: var(--ink); }
+.start-dialog input[type="password"] { border: 1px solid var(--control); background: #fff; }
 .start-note { margin: 0; color: #465E6E; font-size: 14px; }
-.start-body > .start-note { margin-bottom: 12px; }
-.start-error { margin: 0 0 10px; color: #A3264F; font-size: 14px; font-weight: 700; }
 .start-warn { padding: 12px 14px; border-radius: 14px; background: #FCEEF3; color: #7E1C3E; font-weight: 600; }
-.start-none { margin: 0; padding: 20px 0; color: var(--ink-2); font-size: 16px; }
 .start-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.start-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.start-tile { display: grid; align-content: start; gap: 3px; padding: 16px; border: 1px solid #CFE0DC; border-radius: 20px; background: rgba(255,255,255,.55); text-decoration: none; }
-.start-tile:hover { background: #fff; text-decoration: none; }
-.start-tile .start-ic { width: 24px; height: 24px; margin-bottom: 6px; color: #0A6B4B; }
+.start-tiles { display: grid; gap: 8px; }
+.start-tile { display: grid; grid-template-columns: auto 1fr; gap: 0 14px; align-items: center; min-height: 64px; padding: 8px 14px; border: 1px solid #CFE0DC; border-radius: 18px; background: #fff; text-decoration: none; }
+.start-tile:hover { background: #EAF7F1; text-decoration: none; }
+.start-tile .start-ic { grid-row: span 2; width: 42px; height: 42px; margin: 0; padding: 10px; border-radius: 13px; background: #DDF2E8; color: #0A6B4B; }
 .start-tile strong { font-size: 16px; font-weight: 700; line-height: 1.3; }
 .start-tile span { color: #465E6E; font-size: 14px; line-height: 1.4; }
-.start-links { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: auto; }
 
 /* Its menu and dialogs. On the PC a menu hangs from its button and a dialog sits in the middle; on the phone both rise from the bottom. */
 .start-menu, .start-dialog { max-width: calc(100% - 32px); border: 0; color: var(--ink); background: var(--paper); box-shadow: 0 30px 80px -20px rgba(6,22,39,.6); }
@@ -335,36 +289,9 @@ input.find-digits { width: 112px; height: 64px; font: 800 30px/1 "Bricolage Grot
 .receive-steps { margin: 0 0 14px; padding-inline-start: 20px; color: var(--ink-2); }
 .receive-other { margin: 18px 0 0 !important; }
 @media (prefers-reduced-motion: no-preference) {
-  .start-scene .boat { animation: start-sail 36s ease-in-out infinite alternate; }
   .find-pulse { animation: find-pulse 1.4s ease-in-out infinite; }
 }
-@keyframes start-sail { from { transform: translateX(-12px); } to { transform: translateX(40px); } }
 @keyframes find-pulse { 50% { transform: scale(.6); opacity: .45; } }
-@media (max-width: 860px) {
-  .start-wrap { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-  .start-night { min-height: 240px; }
-  .start-hello h1 { font-size: 36px; }
-  .start-tiles { grid-template-columns: 1fr; }
-}
-html.phone .profile-page.is-start { width: 100%; padding-top: 0; }
-html.phone .is-start .masthead { display: none; }
-html.phone .start-wrap { display: flex; flex-direction: column; gap: 0; padding: 0; }
-html.phone .start-night { flex: none; height: calc(248px + env(safe-area-inset-top)); min-height: 0; border-radius: 0; }
-html.phone .start-scene { height: 262px; }
-html.phone .start-hello { padding: calc(30px + env(safe-area-inset-top)) 20px 0; }
-html.phone .start-hello h1 { margin: 10px 0 0; font-size: 32px; }
-html.phone .start-list { position: relative; flex: 1; gap: 10px; margin-top: -26px; padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 28px 28px 0 0; background: linear-gradient(180deg, #F3FAF7 0%, #E5F1F6 100%); }
-html.phone .start-title { padding: 0 4px; }
-html.phone .start-title h2 { margin: 0; font-size: 23px; }
-html.phone .start-title .gate-language button { background: transparent; }
-html.phone .start-pick { padding: 13px; }
-html.phone .start-body { padding: 0 13px 8px; }
-html.phone .start-open .button { flex: 1 0 100%; }
-html.phone .start-add { width: 100%; min-height: 48px; gap: 8px; margin-top: 6px; font-size: 16px; }
-html.phone .start-links { justify-content: center; }
-html.phone .start-tiles { grid-template-columns: 1fr; gap: 8px; }
-html.phone .start-tile { grid-template-columns: auto 1fr; gap: 0 14px; align-items: center; min-height: 64px; padding: 8px 14px; border-radius: 18px; background: #fff; }
-html.phone .start-tile .start-ic { grid-row: span 2; width: 42px; height: 42px; margin: 0; padding: 10px; border-radius: 13px; background: #DDF2E8; }
 html.phone :is(.start-menu, .start-dialog) { position: fixed; inset: auto 0 0; width: 100%; max-width: none; max-height: 92%; margin: 0; padding: 26px 20px calc(24px + env(safe-area-inset-bottom)); overflow: auto; border: 0; border-radius: 28px 28px 0 0; background: var(--paper); }
 html.phone :is(.start-menu, .start-dialog)::before { content: ""; position: absolute; top: 12px; left: calc(50% - 20px); width: 40px; height: 4px; border-radius: 2px; background: #C4D3D1; }
 html.phone .start-menu::backdrop { background: rgba(6,22,39,.5); }

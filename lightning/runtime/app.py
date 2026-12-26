@@ -382,6 +382,7 @@ def profile_app(credentials: Credentials, root: Path | str | None = None, device
                         and not kept_on()):
                     borrowed, return_key = session.borrowed, session.sync_key
                     session.close()
+                    session.ask_fingerprint = True
                     app.state.container = None
                     if borrowed is not None:  # idle lock: hand back if the phone answers, else seal (review L13)
                         # The transfer holds the borrower file lock across the snapshot.
