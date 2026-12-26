@@ -48,6 +48,7 @@ public final class MainActivity extends Activity {
     private final ExpenseSpeech speech = new ExpenseSpeech(this);
     private FrameLayout root;
     private SystemBars systemBars;
+    private StartScene opening;  // the loading screen, until the first page is drawn
     private View trouble;  // our own "starting again" screen, in place of Android's "Web page not available"
     private boolean failedNow;  // the page about to finish is the one that failed
     private Uri origin;
@@ -191,36 +192,21 @@ public final class MainActivity extends Activity {
         systemBars = new SystemBars(this);
         fitSystemBars(frame, systemBars);
         frame.setBackground(systemBars.background());  // the app's own background, so the start looks like the app
-        // The start screen: the lockup (guideline A02, one drawing) over a slim bar that moves while Python starts.
-        float dp = getResources().getDisplayMetrics().density;
-        LinearLayout splash = new LinearLayout(this);
-        splash.setOrientation(LinearLayout.VERTICAL);
-        splash.setGravity(android.view.Gravity.CENTER);
-        ImageView lockup = new ImageView(this);
-        lockup.setImageResource(R.drawable.lightning_lockup);
-        lockup.setContentDescription("Lightning");
-        splash.addView(lockup, new LinearLayout.LayoutParams((int) (226 * dp), (int) (56 * dp)));
-        ProgressBar loading = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        loading.setIndeterminate(true);
-        loading.setIndeterminateTintList(ColorStateList.valueOf(0xFF0A2442));  // Nile
-        loading.setProgressBackgroundTintList(ColorStateList.valueOf(0xFFE6EFEC));  // Track
-        LinearLayout.LayoutParams bar = new LinearLayout.LayoutParams((int) (120 * dp), (int) (4 * dp));
-        bar.topMargin = (int) (28 * dp);
-        splash.addView(loading, bar);
-        frame.addView(splash, new FrameLayout.LayoutParams(
+        opening = new StartScene(this);  // the loading screen: the boat sails in while Python starts
+        frame.addView(opening, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(frame);
-        // Dark icons on the light start screen (BV-11Q), once the window has its view: before setContentView, Android
+        // The bars wear the scene's sky and water (BV-11Q), once the window has its view: before setContentView, Android
         // 16 closed the app here at every start (BT-11AE, r63: the crash Play rejected 1344 for).
-        systemBars.apply(SystemBars.START, SystemBars.START);
+        systemBars.apply(opening.topColour(), opening.bottomColour());
         CrashLog.offer(this);  // BT-11AE: if the app closed by itself last time, offer to send where it stopped
         // Notifications are asked for when the person first turns a reminder on (askForNotifications), not here.
         String files = getFilesDir().getAbsolutePath();
-        start(frame, splash, files);
+        start(frame, opening, files);
     }
 
     /** Python on its own thread, over the start screen; if it cannot start, StartProblem's page and its "Try again". */
-    private void start(FrameLayout frame, View splash, String files) {
+    private void start(FrameLayout frame, StartScene splash, String files) {
         new Thread(() -> {
             try {
                 String url = Python.getInstance().getModule("lightning_android").callAttr("start", files).toString();
@@ -231,10 +217,12 @@ public final class MainActivity extends Activity {
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
                     frame.removeView(splash);
+                    systemBars.apply(SystemBars.START, SystemBars.START);
                     View[] problem = new View[1];
                     problem[0] = StartProblem.view(this, details, () -> {
                         frame.removeView(problem[0]);
                         frame.addView(splash);
+                        systemBars.apply(splash.topColour(), splash.bottomColour());
                         start(frame, splash, files);
                     });
                     frame.addView(problem[0], new FrameLayout.LayoutParams(
@@ -317,6 +305,12 @@ public final class MainActivity extends Activity {
                         new ByteArrayInputStream(new byte[0]));
             }
 
+            /** The page is drawn: the loading screen over it goes, whatever page it is. */
+            @Override
+            public void onPageCommitVisible(WebView view, String visibleUrl) {
+                letOpeningGo();
+            }
+
             @Override
             public void onPageFinished(WebView view, String finishedUrl) {
                 try {
@@ -333,6 +327,8 @@ public final class MainActivity extends Activity {
                 }
                 if (ours(Uri.parse(finishedUrl))) {
                     checkReminders();
+                    letOpeningGo();
+                    StartScene.remember(MainActivity.this, inArabic());
                     readBarColours(view);
                     if (speech.available()) view.evaluateJavascript(
                             "window.lightningVoiceAvailable=true;window.dispatchEvent(new Event('voiceavailable'))", null);
@@ -394,8 +390,10 @@ public final class MainActivity extends Activity {
                 return true;
             }
         });
-        frame.removeAllViews();
-        frame.addView(web);
+        for (int i = frame.getChildCount() - 1; i >= 0; i--) {
+            if (frame.getChildAt(i) != opening) frame.removeViewAt(i);
+        }
+        frame.addView(web, 0);  // under the loading screen, which goes once the page is drawn (onPageCommitVisible)
         web.loadUrl(url);
         requestJournalSync();
         if (pendingReminderHref != null) {
@@ -407,6 +405,11 @@ public final class MainActivity extends Activity {
             openSms = false;
             web.postDelayed(() -> web.loadUrl(origin.buildUpon().path("/sms").build().toString()), 1500);
         }
+    }
+
+    private void letOpeningGo() {
+        if (opening != null) opening.letGo();
+        opening = null;
     }
 
     /** SafetyNet: after an error on the screen's thread, the open window goes back to Home (BT-11AE). */
@@ -422,6 +425,12 @@ public final class MainActivity extends Activity {
     static boolean formAnswer(WebResourceError error) {
         CharSequence what = Build.VERSION.SDK_INT >= 23 ? error.getDescription() : null;
         return what != null && what.toString().contains("ERR_CACHE_MISS");
+    }
+
+    /** The language the pages are in, from the cookie they keep it in. */
+    private boolean inArabic() {
+        String cookies = origin == null ? null : CookieManager.getInstance().getCookie(origin.toString());
+        return cookies != null && cookies.contains("lightning_ui_locale=ar");
     }
 
     static void backHome() {
@@ -469,6 +478,8 @@ public final class MainActivity extends Activity {
                 ? "لايتنينج محتاج «Android System WebView» عشان يفتح، وهو بيتحدّث أو مقفول دلوقتي. حدّثه أو شغّله من Google Play، وبعدين افتح لايتنينج تاني."
                 : "Lightning needs Android System WebView to open, and it is updating or turned off right now. Update or turn it on in Google Play, then open Lightning again.");
         frame.removeAllViews();
+        opening = null;
+        systemBars.apply(SystemBars.START, SystemBars.START);
         frame.addView(line, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
     }
@@ -509,9 +520,7 @@ public final class MainActivity extends Activity {
             pendingFiles = null;
             if (callback != null) callback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
         } else if (code == FileBridge.REQUEST_SAVE) {
-            String cookie = origin == null ? null : CookieManager.getInstance().getCookie(origin.toString());
-            boolean arabic = cookie != null && cookie.contains("lightning_ui_locale=ar");
-            FileBridge.finish(this, result == RESULT_OK && data != null ? data.getData() : null, arabic);
+            FileBridge.finish(this, result == RESULT_OK && data != null ? data.getData() : null, inArabic());
         } else if (code == BackupFolderBridge.REQUEST_FOLDER) {
             // BT-2AI3: remember the chosen folder, then show Settings again: the first copy is written as it loads.
             BackupFolderBridge.chosen(this, result == RESULT_OK && data != null ? data.getData() : null);
@@ -550,8 +559,8 @@ public final class MainActivity extends Activity {
      *  by the app, not the server, so it shows even when the server is down. Arabic when the app is in Arabic. */
     private void showTrouble() {
         if (root == null || trouble != null) return;
-        String cookies = origin == null ? null : CookieManager.getInstance().getCookie(origin.toString());
-        boolean arabic = cookies != null && cookies.contains("lightning_ui_locale=ar");
+        letOpeningGo();
+        boolean arabic = inArabic();
         float dp = getResources().getDisplayMetrics().density;
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);

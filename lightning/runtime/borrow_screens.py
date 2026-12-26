@@ -56,6 +56,7 @@ def register(app, screens: BorrowScreens) -> None:
         if session.container is not None:  # NF-3AU2: what is due while locked is announced from the schedule
             from lightning.workflows import reminder_schedule
             reminder_schedule.refresh(session.container, force=True)
+        session.ask_fingerprint = False  # locked by hand: the prompt waits for its button
         return await action(request, "manage", session.close)
 
     # ------------------------------------------------------------ multiple devices: the PC's side

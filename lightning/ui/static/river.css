@@ -16,6 +16,9 @@
 [class*="rv-sky-"] { --s1:#D3F0E2; --s2:#DFF1EE; --s3:#DCEBFB; --t0:var(--s1); --w1:#A9D6EE; --w2:#E4F4FA; --land:#3F7480; --mid:#86B4B6; --far:#A9CFCB; --far2:#C4E2DA;
   --orb:#FFF3CC; --halo:#FFF3CC; --sa:#EFDDB2; --sa2:#D9BF87; --sa3:#A98A50; --f1:#14A874; --f2:#5CCB9C; --f3:#A6E2C6; --gl:#fff; }
 .rv-sky-home { --s1:#B9E4D8; --s2:#DCF3E8; --s3:#FFFAE4; --t0:#0A54A4; --t1:#176FBC; --h1:#58ABDD; --h2:#A8DCE6; --h3:#D3F2E2; --h4:#FFF3CD; --h5:#FFE6AE; }
+/* While Home says "Good evening" its sky is a sunset, on the default look (owner, 2026-12-25); a theme keeps its own sky. */
+:root:is(:not([data-theme]), [data-theme="lightning-default"]) .rv-sky-home.is-evening:is(.rv-page, .rv-wide, .gate-body) { --t0:#10264F; --t1:#2B4482; --h1:#7A5F9A; --h2:#D98A8C; --h3:#F6B48C; --h4:#FFD39A; --h5:#FFDFA8; --w1:#C99AA6; --w2:#F3D3BE; --mid:#8A7596; --far:#B78E9E; --far2:#D8A9A4; --land:#4B4468; --orb:#FFE3A8; --halo:#FFD59A; }
+:root:is(:not([data-theme]), [data-theme="lightning-default"]) .rv-sky-home.is-evening:is(.rv-page, .rv-wide, .gate-body) :is(.z-sun, .z-halo) { translate:0 17px; }
 .rv-sky-spend { --s1:#F4CBD8; --s2:#FBE3E7; --s3:#FFF6E6; --t0:#8C2A58; --t1:#B2456F; --h1:#DD8096; --h2:#F5B9B4; --h3:#FFD9BE; --h4:#FFE9BC; --h5:#FFE2A6; --mid:#C98AA0; --far:#E3B4C2; --far2:#F0CFD8; --land:#7E4C68; }
 .rv-sky-plan { --s1:#BEDCF7; --s2:#DDEEFB; --s3:#FFFAE6; --t0:#0A5F74; --t1:#167688; --h1:#5DB7BE; --h2:#A6DEDB; --h3:#D6F2E6; --h4:#FFF4D0; --h5:#FFE8B4; }
 .rv-sky-money { --s1:#BFE9D2; --s2:#DFF5E8; --s3:#F7FBE6; --t0:#0A6246; --t1:#147A56; --h1:#5DBB8C; --h2:#A4DFB6; --h3:#D9F3CF; --h4:#FFF6CC; --h5:#FFEBB4; }

@@ -40,7 +40,7 @@ def lent_through_the_screens(tmp_path, ports):
     page = pc.get("/profiles/connect")
     pc.post("/profiles/connect", data={"csrf": token(page.text), "address": f"127.0.0.1:{phone_devices.server.port}",
                                        "code": code, "pc_name": "Office PC"})
-    profile_id = re.search(r'/profiles/borrowed\?id=([0-9a-f-]{36})', pc.get("/profiles").text).group(1)
+    profile_id = re.search(r'name="id" value="([0-9a-f-]{36})"', pc.get("/profiles").text).group(1)
     page = pc.get("/profiles/borrowed", params={"id": profile_id})
     opened = pc.post("/profiles/borrowed", data={"csrf": token(page.text), "id": profile_id, "password": PASSWORD})
     assert opened.url.path == "/", opened.text[-1500:]
