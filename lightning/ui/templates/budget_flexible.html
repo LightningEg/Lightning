@@ -1,0 +1,37 @@
+{# A month of the budget that sets itself, on the PC (owner, 2026-12-26): what is left beside the pace, the limits under them; on the
+   1st, what moved. A month whose limits were set one by one keeps budget.html. #}
+{% extends "base.html" %}
+{% from "partials/macros.html" import page_title, period_control with context %}
+{% from "partials/charts.html" import pace_chart %}
+{% from "partials/everyday_budget.html" import three with context %}
+{% block title %}{{ 'Budget'|tr(locale) }}{% endblock %}
+{% block period %}{{ period_control("/budget", "month", month, this_month, period_start, period_end, month_only=true) }}{% endblock %}
+{% block heading %}{{ page_title(('All categories' if pc_pages else 'Budget')|tr(locale), status, month|month(locale), 'so far' if e.current else '') }}{% endblock %}
+{% block content %}
+{% include "partials/work_claim_period.html" %}
+{% macro limit(r) %}<a class="compact-row everyday-limit{{ ' is-over' if r.left < 0 }}" data-popup-open href="/budget/category/{{ r.category_id }}/sheet?month={{ month }}"><span><bdi>{{ r.name|tr(locale) }}</bdi><small>{{ '{spent} of {limit}'|tr(locale, spent=r.spent|money, limit=r.limit|money) }}{% if r.month_only %} · {{ 'This month only'|tr(locale) }}{% endif %}</small></span><i class="everyday-meter" aria-hidden="true"><i style="--w:{{ '%.1f'|format(r.share) }}%"></i></i><b><span class="fig">{{ r.left|abs|money }}</span> {{ ('over' if r.left < 0 else 'left')|tr(locale) }}</b></a>{% endmacro %}
+{% macro moved() %}<section class="card" aria-labelledby="moved-heading"><h2 id="moved-heading">{{ 'What moved'|tr(locale) }}</h2><div class="compact-list">
+  {% for cid, name, share in news.rises %}<form method="post" action="/budget/everyday/rise" class="compact-row"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><input type="hidden" name="category_id" value="{{ cid }}"><span>{{ '{name} wants {amt} more'|tr(locale, name=name|tr(locale), amt=(share.usual - share.amount)|money) }}<small>{{ 'You usually spend {amt} now'|tr(locale, amt=share.usual|money) }}</small></span><span class="everyday-ask"><button class="btn small" name="answer" value="raise">{{ 'Raise to {amt}'|tr(locale, amt=share.usual|money) }}</button><button class="btn small primary" name="answer" value="keep">{{ 'Keep {amt}'|tr(locale, amt=share.amount|money) }}</button></span></form>{% endfor %}
+  {% for cid, name, share in news.falls %}<div class="compact-row"><span>{{ '{name} goes down to {amt}'|tr(locale, name=name|tr(locale), amt=share.amount|money) }}<small>{{ 'You usually spend that now'|tr(locale) }}</small></span></div>{% endfor %}</div></section>{% endmacro %}
+<div class="grid g2 everyday-budget">
+<section class="card" aria-labelledby="left-heading">
+  {% if fresh %}<h2 id="left-heading">{{ 'Your everyday budget'|tr(locale) }}</h2>
+  <p class="everyday-total"><b class="fig">{{ news.total|money }}</b> <small>{{ base }}</small></p>
+  <p class="everyday-say">{{ ('{amt} less than last month' if news.total < news.before else '{amt} more than last month' if news.total > news.before else 'The same as last month')|tr(locale, amt=(news.total - news.before)|abs|money) }}</p>
+  {% if fresh.income is not none and fresh.budget %}{{ three(fresh) }}{% endif %}
+  {% else %}<h2 id="left-heading">{{ ('Over plan' if e.everyday_balance < 0 else 'Left this month' if e.current else 'Was left')|tr(locale) }}</h2>
+  <p class="everyday-total{{ ' is-over' if e.everyday_balance < 0 }}"><b class="fig">{{ e.everyday_balance|abs|money }}</b> <small>{{ base }}</small></p>
+  <p class="everyday-say">{{ '{spent} of {plan} spent'|tr(locale, spent=e.everyday_spent|money, plan=e.everyday_plan|money) }}{% if back_to is not none %}<br>{{ 'Back to {amt} next month'|tr(locale, amt=back_to|money) if back_to != e.everyday_plan else 'Some amounts are for this month only'|tr(locale) }}{% endif %}</p>
+  <span class="everyday-meter is-wide" aria-hidden="true"><i style="--w:{{ '%.1f'|format(used) }}%"></i></span>
+  <div class="compact-list">{% if e.current and e.per_day %}<div class="compact-row"><span>{{ ('A day, for the last day' if e.days_left == 1 else 'A day, for {n} days')|tr(locale, n=e.days_left) }}</span><b class="fig">{{ e.per_day|money }}</b></div>{% endif %}{% if e.bills_to_pay %}<a class="compact-row" href="/plan"><span>{{ 'Bills still to pay'|tr(locale) }}</span><b class="fig">{{ e.bills_to_pay|money }}</b></a>{% endif %}</div>{% endif %}
+  {% if e.current %}<div class="actions"><a class="btn" href="/budget/everyday">{{ 'Change budget'|tr(locale) }}</a></div>{% endif %}
+</section>
+{% if news %}{{ moved() }}{% endif %}
+{% if pace %}<section class="card" id="budget-pace" aria-labelledby="pace-heading"><h2 id="pace-heading">{{ 'Is everyday spending on pace?'|tr(locale) }}</h2>{{ pace_chart(pace, base, previous_month) }}</section>{% endif %}
+<section class="card{{ '' if news and pace else ' everyday-whole' }}" id="budget-meters" aria-labelledby="meters-heading"><h2 id="meters-heading">{{ 'Limits'|tr(locale) }}</h2>
+  {% if limits %}<div class="compact-list">{% for r in limits %}{{ limit(r) }}{% endfor %}{% if rest %}<details class="everyday-rest"><summary class="compact-row"><span>{{ 'Other'|tr(locale) }}</span><b><span class="fig">{{ rest|sum(attribute='left')|abs|money }}</span> {{ ('over' if rest|sum(attribute='left') < 0 else 'left')|tr(locale) }}</b></summary>{% for r in rest %}{{ limit(r) }}{% endfor %}</details>{% endif %}</div>
+  {% else %}<p class="empty">{{ 'Lightning splits it after your first full month.'|tr(locale) }}</p>{% endif %}</section>
+</div>
+{% if changes %}{% set plan_gap = 0 %}{% include 'partials/budget_changes.html' %}{% endif %}
+{% include 'partials/budget_exclusions.html' %}
+{% endblock %}

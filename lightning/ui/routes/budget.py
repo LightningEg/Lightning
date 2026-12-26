@@ -20,13 +20,14 @@ from lightning.planning.domain import KIND_LABELS, PaymentStatus
 from lightning.planning.health import PlanCheck
 
 from .. import charts, keynotes, kpis, status as page_status
-from ..web import container, redirect, render, settled_save
+from ..web import container, redirect, render, settled_save, ui_locale
 from ..periods import parse_period
 from lightning.reporting.spending import months_of
 
 from ..budget_rows import last_payments, neighbours, pace_line
 from ..budget_exclusions import exclusion_context
-from ..date_text import day_text
+from ..everyday_budget import chosen, one_category
+from ..date_text import day_text, month_name
 from lightning.workflows import everyday_budget
 from lightning.workflows.review import cover_from, ReviewInbox
 
@@ -783,7 +784,51 @@ async def budget_page(request: Request):
         # Budget amounts repeat into later months, so this month's plan is next month's plan too.
         return redirect(f"/budget?month={neighbours(this)[1]}", f"{month} has not started yet. This month's "
                                                                 "amounts carry on into it until you change them.")
+    c = container(request)
+    if request.query_params.get("period", "month") == "month":
+        if c.budgets.one.rule(month):   # one amount, not a field per category
+            return (redirect("/budget/everyday?edit=1") if month == this and request.query_params.get("open_group")
+                    else _everyday_month(request, month))
+        if month == this and not c.budgets.has_plan(month, schedule=c.schedules.view()):
+            return _everyday_page(request)
     return _page(request, month)
+
+
+def _everyday_page(request: Request) -> Response:
+    """The PC's page to choose the budget that sets itself; the phone's is phone/budget_everyday.html."""
+    screen = chosen(request)
+    return render(request, "budget_everyday.html", screen=screen, base=container(request).reporting.base_currency,
+                  estimate_exclusions=screen.exclusions, status=page_status.everyday_budget(screen))
+
+
+def _everyday_month(request: Request, month: str) -> Response:
+    """A month of the budget that sets itself: what is left, the pace, the limits, and what moved on the 1st."""
+    c, day = container(request), today()
+    first, last = parse_month(month)
+    e = c.forecaster.everyday(month, day)
+    news = everyday_budget.moved(c, day) if e.current else None
+    fresh = everyday_budget.build(c, day) if news and news.fresh else None
+    limits, rest = everyday_budget.limits(c, month, day)
+    pace = (charts.pace(e.by_day, e.everyday_plan, e.days_in_month, e.last_month_by_day)
+            if e.day and e.everyday_plan > 0 else None)
+    return render(request, "budget_flexible.html", month=month, this_month=month_of(day), previous_month=neighbours(month)[0],
+                  period_start=first.isoformat(), period_end=last.isoformat(), base=c.reporting.base_currency, e=e,
+                  used=min(e.everyday_used_percent or 0, 100), news=news, fresh=fresh, limits=limits, rest=rest, pace=pace,
+                  back_to=everyday_budget.for_this_month(c, month) if e.current else None,
+                  changes=ReviewInbox(c).changes(day) if e.current else None,
+                  work_claims=c.reimbursements.work_period(first, last), **exclusion_context(c),
+                  status=page_status.sentence("{x} is set.", x=month_name(month, ui_locale())) if fresh else page_status.everyday_left(e))
+
+
+@router.get("/everyday")
+async def everyday_page(request: Request):
+    return _everyday_page(request)
+
+
+@router.get("/everyday/category/{category_id:int}")
+async def everyday_category_page(request: Request, category_id: int):
+    shown = one_category(request, category_id)
+    return redirect("/budget/everyday") if shown is None else render(request, "budget_everyday_category.html", **shown)
 
 
 FILL_SOURCES = ("changes", "last_month", "average", "schedule")

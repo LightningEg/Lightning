@@ -1,0 +1,9 @@
+// The budget that sets itself: every choice is a link, and typing one asks for the same address. Only [data-everyday] is
+// replaced, so nothing is saved before Keep and Back still leaves the page.
+(()=>{const box=()=>document.querySelector('[data-everyday]');let turn=0;
+const show=async url=>{const mine=++turn;try{const r=await fetch(url,{headers:{'X-Requested-With':'fetch'}});if(!r.ok||r.redirected)throw 0;const next=new DOMParser().parseFromString(await r.text(),'text/html').querySelector('[data-everyday]');if(mine!==turn)return;if(!next)throw 0;const on=document.activeElement,name=on?.matches?.('[data-typed]')&&on.name;box().replaceWith(document.adoptNode(next));history.replaceState(history.state,'',url);if(name){const to=box().querySelector(`[data-typed][name="${name}"]`);if(to){if(on.value!==on.defaultValue)to.value=on.value;to.focus()}}}catch{location.replace(url)}};
+const typed=()=>{const d=new FormData(document.getElementById('keep')),q=new URLSearchParams();for(const [k,v] of d)if(k!=='__session'&&!k.startsWith('s_')&&d.get('s_'+k.slice(2))?.replace(/,/g,'')!==v.replace(/,/g,''))q.set(k,v.replace(/,/g,''));return show('/budget/everyday?'+q)};
+document.addEventListener('click',e=>{const a=e.target.closest('[data-everyday] a[data-swap]');if(!a||!a.getAttribute('href'))return;e.preventDefault();e.stopImmediatePropagation();const label=a.getAttribute('aria-label');show(a.getAttribute('href')).then(()=>{if(label)[...document.querySelectorAll('[data-everyday] a[aria-label]')].find(x=>x.getAttribute('aria-label')===label)?.focus()})},true);
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-typed]')){e.preventDefault();e.target.blur()}});
+document.addEventListener('focusin',e=>{if(e.target.matches('[data-over] [data-typed]'))e.target.select()});
+document.addEventListener('change',e=>{if(e.target.matches('[data-everyday] [data-typed]'))typed()})})();

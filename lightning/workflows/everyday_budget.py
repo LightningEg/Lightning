@@ -168,6 +168,44 @@ def build(c, day: date, mode: str = "", value: str = "", exclusions: tuple = (),
         back_to=one.every_month(month, schedule=schedule).total if only else None, exclusions=exclusions, error=error)
 
 
+@dataclass(frozen=True)
+class Limit:
+    category_id: int
+    name: str
+    limit: Decimal
+    spent: Decimal
+    left: Decimal              # below zero when over
+    share: Decimal             # of the limit spent, in percent, up to 100
+    month_only: bool
+
+
+def limits(c, month: str, day: date) -> tuple[tuple[Limit, ...], tuple[Limit, ...]]:
+    """A month's limits, those over first, then the largest: five, and the rest behind Other."""
+    hundred = Decimal(100)
+    rows = [Limit(line.category_id, line.name, part.plan, part.spent, part.left,
+                  min(max(part.spent / part.plan * 100, ZERO), hundred) if part.plan > 0 else hundred, line.one_off)
+            for line, part in limit_lines(c, month, day, schedule=c.schedules.view())]
+    rows.sort(key=lambda r: (r.left >= 0, -r.limit, r.name.casefold()))
+    cut = LISTED if len(rows) > LISTED + 1 else LISTED + 1
+    return tuple(rows[:cut]), tuple(rows[cut:])
+
+
+def limit_lines(c, month: str, day: date, *, schedule) -> list[tuple]:
+    """Each category's limit in a month as (its line, its everyday part): bills and loan payments are left apart."""
+    everyday_part, seen, lines = c.forecaster.everyday_by_category(month, day), set(), []
+    for section in c.budgets.month_view(month, schedule=schedule).sections:
+        for line in section.lines:
+            if (line.depth <= 1 or line.direct is None or line.from_loans or line.from_bills
+                    or line.category_id in seen or line.available is None):
+                continue
+            seen.add(line.category_id)
+            part = everyday_part.get(line.category_id)
+            if part is None or (part.plan <= 0 and not part.spent):
+                continue                                    # all bills: they are listed apart
+            lines.append((line, part))
+    return lines
+
+
 def moved(c, day: date) -> Moved | None:
     """What the new month changed; None when nothing did, or the change is old news."""
     one, month, schedule = c.budgets.one, month_of(day), c.schedules.view()

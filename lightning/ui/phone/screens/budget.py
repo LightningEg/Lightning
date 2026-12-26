@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Decimal
 
+from lightning.workflows.everyday_budget import limit_lines
 from lightning.workflows.review import ReviewInbox
 from lightning.ui.answers import budget_step
 from lightning.core.dates import month_of, parse_month
@@ -88,27 +89,16 @@ def build(c, day: date, month: str = "") -> BudgetScreen:
     used = int(e.everyday_used_percent) if e.everyday_used_percent is not None else None
     pace_pct = Decimal(e.day) / e.days_in_month * 100 if state == "current" and e.days_in_month else None  # not money
     rows = []
-    view = c.budgets.month_view(shown, schedule=schedule)
     # BV-12AP: the Personal card lists each category's everyday part (bills sit in Fixed bills and savings), so its
     # rows add up to its header, Everyday spending of Everyday plan
-    everyday_part = c.forecaster.everyday_by_category(shown, day)
-    seen = set()
-    for section in view.sections:
-        for line in section.lines:
-            if (line.depth <= 1 or line.direct is None or line.from_loans or line.from_bills
-                    or line.category_id in seen or line.available is None):
-                continue
-            seen.add(line.category_id)
-            part = everyday_part.get(line.category_id)
-            if part is None or (part.plan <= 0 and not part.spent):
-                continue                                    # all bills: Fixed bills and savings lists it
-            limit, spent = part.plan, part.spent
-            share = float(min(max(spent / limit * 100, ZERO), Decimal(100))) if limit > 0 else (100.0 if spent > 0 else 0.0)  # not money
-            gap = part.left
-            ahead = limit > 0 and gap > 0 and pace_pct is not None and spent / limit * 100 >= pace_pct + AHEAD_POINTS  # not money
-            kind = "over" if gap < 0 else ("ahead" if ahead else ("done" if limit > 0 and gap == 0 else "ok"))
-            rows.append(CategoryRow(line.category_id, line.name, limit, spent, gap, share,
-                                    state != "past" and kind in ("over", "ahead"), kind, line.one_off))
+    for line, part in limit_lines(c, shown, day, schedule=schedule):
+        limit, spent = part.plan, part.spent
+        share = float(min(max(spent / limit * 100, ZERO), Decimal(100))) if limit > 0 else (100.0 if spent > 0 else 0.0)  # not money
+        gap = part.left
+        ahead = limit > 0 and gap > 0 and pace_pct is not None and spent / limit * 100 >= pace_pct + AHEAD_POINTS  # not money
+        kind = "over" if gap < 0 else ("ahead" if ahead else ("done" if limit > 0 and gap == 0 else "ok"))
+        rows.append(CategoryRow(line.category_id, line.name, limit, spent, gap, share,
+                                state != "past" and kind in ("over", "ahead"), kind, line.one_off))
     rows.sort(key=lambda r: (r.left, r.name.casefold()))
     needs = [r for r in rows if r.attention]
     shown_needs = tuple(needs[:ATTENTION])

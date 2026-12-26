@@ -313,7 +313,8 @@ def test_a_loan_adds_its_payments_as_a_budget_line(c, setup, monkeypatch):
     assert line("2026-11").budget == Decimal("2500")
     assert not any(l.category_id == loans.id and l.budget for s in c.budgets.month_view("2026-12", schedule=c.schedules.view()).sections
                    for l in s.lines)  # the loan has ended: no plan line
-    page = TestClient(create_app(c), base_url="http://127.0.0.1").get("/budget?month=2026-10").text
+    c.budgets.set_budget(c.categories.get_by_code("EXP.PERSONAL.FOOD").id, "2026-10", "900", schedule=c.schedules.view())  # limits set by hand
+    page = TestClient(create_app(c), base_url="http://127.0.0.1").get("/budget?month=2026-10&open_group=all").text
     assert "Loan payments this month" in page
     c.budgets.set_budget(loans.id, "2026-10", "3000", schedule=c.schedules.view())  # a rule you set replaces the scheduled amount
     assert line("2026-10").budget == Decimal("3000") and not line("2026-10").from_loans

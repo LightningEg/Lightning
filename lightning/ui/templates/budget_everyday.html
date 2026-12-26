@@ -1,0 +1,40 @@
+{# The budget that sets itself, on the PC (owner, 2026-12-26): the amount and how it is set, beside how it splits. The phone's is
+   phone/budget_everyday.html; both read ui/everyday_budget.chosen. Nothing is saved before Keep. #}
+{% extends "base.html" %}
+{% from "partials/macros.html" import page_title, period_control with context %}
+{% from "partials/everyday_budget.html" import at, kept, three with context %}
+{% set s = screen %}
+{% block title %}{{ 'Budget'|tr(locale) }}{% endblock %}
+{% block heading %}{{ page_title(('All categories' if pc_pages else 'Budget')|tr(locale), status, s.month|month(locale)) }}{% endblock %}
+{% block content %}
+{% set names = {'USUAL': 'My usual', 'PERCENT': '% of income', 'FIXED': 'Fixed amount'} %}
+{% macro amount(p) %}<b class="fig">{{ p.amount|money }}</b>{% endmacro %}
+{% macro part(p) %}{% if s.editing %}<label data-over class="compact-row everyday-over"><span><bdi>{{ p.name|tr(locale) }}</bdi>{% if p.own %}<small>{{ 'Your own amount'|tr(locale) }}</small>{% endif %}</span>{% if not p.own %}<input type="hidden" form="keep" name="s_{{ p.category_id }}" value="{{ p.typed }}">{% endif %}<input form="keep" data-typed name="a_{{ p.category_id }}" value="{{ p.typed }}" inputmode="decimal" autocomplete="off"{% if p.own %} class="is-own"{% endif %}></label>
+  {% elif s.saved %}<a class="compact-row" data-popup-open href="/budget/everyday/category/{{ p.category_id }}"><span><bdi>{{ p.name|tr(locale) }}</bdi>{% if p.own %}<small>{{ 'Your own amount'|tr(locale) }}</small>{% endif %}</span>{{ amount(p) }}</a>
+  {% else %}<div class="compact-row"><span><bdi>{{ p.name|tr(locale) }}</bdi>{% if p.own %}<small>{{ 'Your own amount'|tr(locale) }}</small>{% endif %}</span>{{ amount(p) }}</div>{% endif %}{% endmacro %}
+<div class="grid g2 everyday-budget" data-everyday>
+<section class="card" aria-labelledby="set-heading"><h2 id="set-heading">{{ 'Your everyday budget'|tr(locale) }}</h2>
+  {% if s.error %}<p class="notice error" role="alert">{{ s.error|tr(locale) }}</p>{% endif %}
+  {% if s.budget and s.budget.total %}<p class="everyday-total"><b class="fig">{{ s.budget.total|money }}</b> <small>{{ base }}</small></p>
+  <p class="everyday-say">{% if s.only and s.back_to != s.budget.total %}{{ 'Back to {amt} next month'|tr(locale, amt=s.back_to|money) }}{% elif s.only %}{{ 'This month only'|tr(locale) }}{% elif s.mode == 'PERCENT' %}{{ '{pct}% of {amt}, moves with your salary'|tr(locale, pct=s.value, amt=s.income|money) }}{% else %}{{ 'a month, after your bills'|tr(locale) }}{% endif %}</p>
+  {% else %}<p class="everyday-total is-words">{% if s.mode == 'USUAL' %}{{ 'Ready on {day}'|tr(locale, day=(s.ready_on or s.month ~ '-01')|day(locale)) }}{% elif s.mode == 'PERCENT' %}{{ 'Add your salary first'|tr(locale) }}{% else %}{{ 'Type your amount'|tr(locale) }}{% endif %}</p>
+  <p class="everyday-say">{{ ('Lightning learns from your first full month.' if s.mode == 'USUAL' else 'Then the budget can follow it.' if s.mode == 'PERCENT' else 'a month, after your bills')|tr(locale) }}</p>{% endif %}
+  <nav class="rv-seg rv-ways" aria-label="{{ 'How the budget is set'|tr(locale) }}">{% for w in s.ways %}<a data-swap href="{{ at(s, w.mode, w.value) }}"{% if w.mode == s.mode %} aria-current="true"{% endif %}><span>{{ names[w.mode]|tr(locale) }}</span><b class="fig">{% if w.total %}{{ w.total|money }}{% elif w.mode == 'USUAL' and s.ready_on %}{{ s.ready_on|day(locale) }}{% else %}—{% endif %}</b></a>{% endfor %}</nav>
+  {% if s.mode == 'PERCENT' and s.budget %}<div class="rv-dial"><a class="rv-btn" data-swap{% if s.less %} href="{{ at(s, value=s.less) }}"{% else %} aria-disabled="true"{% endif %} aria-label="{{ 'One percent less'|tr(locale) }}">−</a><p><b class="fig">{{ s.value }}%</b><small>{{ 'of your income'|tr(locale) }}</small></p><a class="rv-btn" data-swap{% if s.more %} href="{{ at(s, value=s.more) }}"{% else %} aria-disabled="true"{% endif %} aria-label="{{ 'One percent more'|tr(locale) }}">+</a></div>
+  {% elif s.mode == 'FIXED' and not s.editing %}<div class="rv-ask rv-typed"><label class="rv-ask-amount"><span class="sr-only">{{ 'Amount a month'|tr(locale) }}</span><input form="keep" data-typed name="value" value="{{ s.shown }}" inputmode="decimal" autocomplete="off" placeholder="0"><small>{{ base }}</small></label></div>{% endif %}
+  {% if s.income is not none and s.budget %}{{ three(screen) }}
+  {% elif s.mode == 'USUAL' and s.ready_on %}<div class="compact-list"><div class="compact-row"><span>{{ 'Everyday so far'|tr(locale) }}</span><b class="fig">{{ s.spent|money }}</b></div><a class="compact-row" href="/plan/recurring"><span>{{ 'Bills'|tr(locale) }}<small>{{ 'Set in Plan'|tr(locale) }}</small></span><b class="fig">{{ s.bills|money }}</b></a></div>{% endif %}
+  <form method="post" action="/budget/everyday" id="keep" data-keep-page><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">{{ kept(screen) }}
+    {% if s.saved %}<input type="hidden" name="only" value="{{ '1' if s.only else '0' }}"><nav class="rv-seg rv-long" aria-label="{{ 'How long'|tr(locale) }}"><a data-swap href="{{ at(s, only=False) }}"{% if not s.only %} aria-current="true"{% endif %}>{{ 'Every month'|tr(locale) }}</a><a data-swap href="{{ at(s, only=True) }}"{% if s.only %} aria-current="true"{% endif %}>{{ 'This month only'|tr(locale) }}</a></nav>{% endif %}
+    <div class="actions">{% if s.mode == 'PERCENT' and not s.budget %}<a class="btn primary" href="/plan/items/new?kind=INCOME&amp;return_to=/budget/everyday">{{ 'Add your salary'|tr(locale) }}</a>
+    {% else %}<button class="btn primary"{% if s.mode == 'FIXED' and not s.budget %} disabled{% endif %}>{{ ('Start it on {day}'|tr(locale, day=s.ready_on|day(locale))) if s.mode == 'USUAL' and s.ready_on else 'Keep it for {month}'|tr(locale, month=s.month|month_name(locale)) if s.only else 'Keep this budget'|tr(locale) }}</button>{% if s.fits is not none %}<a class="btn" data-swap href="{{ at(s, 'FIXED', '%.0f'|format(s.fits)) }}">{{ 'Make it {amt}'|tr(locale, amt=s.fits|money) }}</a>{% endif %}{% endif %}</div></form>
+</section>
+<section class="card" aria-labelledby="splits-heading"><div class="card-heading"><h2 id="splits-heading">{{ 'How it splits'|tr(locale) }}</h2>{% if s.parts %}<a class="btn small" data-swap href="{{ at(s, editing=not s.editing) }}">{{ ('Done' if s.editing else 'Edit')|tr(locale) }}</a>{% endif %}</div>
+  {% if s.parts %}<div class="compact-list">{% for p in s.parts %}{{ part(p) }}{% endfor %}
+  {% if s.rest and s.editing %}{% for p in s.rest %}{{ part(p) }}{% endfor %}{% elif s.rest %}<details class="everyday-rest"><summary class="compact-row"><span>{{ 'Other'|tr(locale) }}</span><b class="fig">{{ s.rest_total|money }}</b></summary>{% for p in s.rest %}{{ part(p) }}{% endfor %}</details>{% endif %}</div>
+  {% else %}<p class="empty">{{ 'Lightning splits it after your first full month.'|tr(locale) }}</p>{% endif %}
+  {% if s.one_time %}<h3>{{ 'One-time purchases'|tr(locale) }}</h3><div class="compact-list">{% for r in s.one_time %}<form method="post" action="/budget/everyday/purchase" class="compact-row"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><input type="hidden" name="transaction_id" value="{{ r.transaction_id }}"><input type="hidden" name="counted" value="{{ '0' if r.counted else '1' }}"><span><bdi class="fig">{{ r.amount|money }}</bdi><small>{{ r.name|tr(locale) }}{{ '، ' if locale == 'ar' else ', ' }}{{ ('counted' if r.counted else 'left out')|tr(locale) }}</small></span><button class="btn small">{{ ('Leave it out' if r.counted else 'Count it')|tr(locale) }}</button></form>{% endfor %}</div>{% endif %}
+</section></div>
+{% set month = s.month %}{% include 'partials/budget_exclusions.html' %}
+<script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('everyday-budget.js') }}"></script>
+{% endblock %}

@@ -2,6 +2,9 @@
 strings; `i18n.py` merges this map into `ARABIC_UI`. Voice: guideline/brand-voice.md."""
 
 BUDGET_AR = {
+    # The PC's pages
+    'Your budget is ready to keep.': 'ميزانيتك جاهزة.', 'Your budget is getting ready.': 'ميزانيتك بتتجهز.', 'Set your budget once.': 'حدد ميزانيتك مرة واحدة.', 'Your budget renews every month.': 'ميزانيتك بتتجدد كل شهر.',
+    '{x} is set.': 'ميزانية {x} جاهزة.', 'A day, for {n} days': 'في اليوم، لمدة {n} يوم', 'A day, for the last day': 'لآخر يوم', 'Bills still to pay': 'فواتير لسه هتتدفع',
     'Back to {amt} next month': 'هترجع {amt} الشهر الجاي', 'Some amounts are for this month only': 'فيه مبالغ للشهر ده بس', 'Keep it for {month}': 'ثبّتها ل{month}', 'How long': 'لمدة قد إيه',
     'Changed for this month only.': 'اتغيرت للشهر ده بس.', 'Set your budget for every month first.': 'ثبّت ميزانية كل شهر الأول.',
     'Your everyday budget': 'ميزانية مصروف الشهر', 'a month, after your bills': 'في الشهر، بعد الفواتير', 'Your month': 'شهرك',
