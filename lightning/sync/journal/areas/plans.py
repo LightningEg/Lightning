@@ -7,7 +7,7 @@ from .spec import AMOUNT, DATE, FLAG, INT, LONG, MONTH, RATE, TEXT, Command, cho
 
 TABLES = ("planned_items", "planned_payments", "reopened_payment_matches", "loan_extra_payments", "installment_purchases", "budgets",
           "budget_carryover", "budget_carryover_resets", "cash_funding", "budget_estimate_dates", "budget_estimate_exclusions",
-          "budget_outside_plan", "budget_rules", "budget_rule_limits", "budget_counted_purchases")
+          "budget_outside_plan", "budget_rules", "budget_rule_limits", "budget_month_choices", "budget_counted_purchases")
 
 PLAN = dict(kind=choice("BILL", "SUBSCRIPTION", "INCOME", "LOAN"), name=TEXT, amount=AMOUNT,
             frequency=choice("ONCE", "WEEKLY", "MONTHLY", "QUARTERLY", "YEARLY"), interval_count=INT, start_date=DATE,
@@ -32,6 +32,11 @@ def _month(values):
     average = {line["category"]: line["average_months"] for line in lines if line["average_months"]}
     return dict(month=values["month"], amounts=_amounts(lines), only_this_month=values["only_this_month"],
                 average_months=average or None)
+
+
+def _choice(values):
+    kept = {name: value for name, value in values.items() if name != "lines"}
+    return kept | dict(amounts={line["category"]: line["amount"] for line in values["lines"]})
 
 
 def _fill(values):
@@ -110,7 +115,8 @@ COMMANDS = {
                                         target=("transactions", "transaction_id")),
     # The one-number budget (owner, 2026-12-26): the home works out the accepted shares from its own ledger.
     "budgets.choose_amount": Command("budgets.choose_amount", dict(
-        month=MONTH, mode=choice("USUAL", "PERCENT", "FIXED"), value=optional(AMOUNT))),
+        month=MONTH, mode=choice("USUAL", "PERCENT", "FIXED"), value=optional(AMOUNT), only_this_month=FLAG,
+        lines=items(category=ref("categories"), amount=optional(AMOUNT))), adapt=_choice),
     "budgets.stop_amount": Command("budgets.stop_amount", dict(month=MONTH)),
     "budgets.take_rise": Command("budgets.take_rise", dict(
         month=MONTH, category_id=ref("categories"), raise_it=FLAG), target=CATEGORY),

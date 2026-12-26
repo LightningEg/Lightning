@@ -128,3 +128,49 @@ def test_limits_already_set_stay_and_can_switch(steady, phone):  # noqa: F811
     page = _words(phone.get("/budget").text)
     assert "Edit limits" in page and "Let the budget set itself" in page
     assert "Your budget is ready" not in _words(phone.get("/birdview/expenses").text)
+
+
+def test_the_filled_split_is_typed_over_before_it_is_kept(steady, phone):  # noqa: F811
+    food, shop = steady.cat(FOOD), steady.cat(SHOP)
+    assert "edit=1" in phone.get("/budget/everyday").text
+    page = phone.get(f"/budget/everyday?mode=USUAL&edit=1&a_{food}=4500").text
+    assert f'name="a_{food}" value="4,500"' in page and f'name="a_{shop}" value="500"' in page   # the rest makes room
+    assert steady.one.rule(MONTH) is None
+    _post(phone, "/budget/everyday", mode="USUAL", **{f"a_{food}": "4,500", f"a_{shop}": "500", f"s_{shop}": "500"})
+    assert steady.budget().total == 5000 and steady.one.own(MONTH, schedule=steady.view) == {food: 4500}  # shop follows
+
+
+def test_an_emptied_field_goes_back_with_the_rest(steady, phone):  # noqa: F811
+    food = steady.cat(FOOD)
+    _post(phone, "/budget/everyday", mode="USUAL", **{f"a_{food}": "4500"})
+    _post(phone, "/budget/everyday", mode="USUAL", **{f"a_{food}": ""})
+    assert steady.one.own(MONTH, schedule=steady.view) == {} and steady.budget().shares[food] == 4000
+
+
+def test_a_change_for_this_month_only_says_what_it_goes_back_to(steady, phone):  # noqa: F811
+    assert "This month only" not in _words(phone.get("/budget/everyday").text)    # nothing to go back to yet
+    _post(phone, "/budget/everyday", mode="USUAL")
+    page = _words(phone.get("/budget/everyday?mode=FIXED&value=3000&only=1").text)
+    assert "Back to 5,000 next month" in page and "Keep it for December" in page
+    assert "this month only" in _post(phone, "/budget/everyday", mode="FIXED", value="3000", only="1").headers["location"].replace("+", " ").replace("%20", " ")
+    assert steady.budget().total == 3000 and steady.one.rule(MONTH).mode == "USUAL"
+    assert "Back to 5,000 next month" in _words(phone.get("/budget").text)
+    assert "Keep it for December" in _words(phone.get("/budget/everyday").text)   # changing it again stays this month's
+
+
+def test_an_amount_for_this_month_can_be_kept_for_every_month(steady, phone):  # noqa: F811
+    food = steady.cat(FOOD)
+    _post(phone, "/budget/everyday", mode="USUAL")
+    _post(phone, f"/budget/everyday/category/{food}", how="own", amount="4500", only="1")
+    assert steady.one.own(MONTH, schedule=steady.view) == {food: 4500} and not steady.one.own("2027-01", schedule=steady.view)
+    assert "Some amounts are for this month only" in _words(phone.get("/budget").text)
+    _post(phone, "/budget/everyday", mode="USUAL", only="0", **{f"a_{food}": "4500"})
+    assert steady.one.own("2027-01", schedule=steady.view) == {food: 4500}
+
+
+def test_a_wrong_amount_in_the_split_is_explained_and_not_saved(steady, phone):  # noqa: F811
+    food = steady.cat(FOOD)
+    page = phone.get(f"/budget/everyday?mode=USUAL&edit=1&a_{food}=abc")
+    assert page.status_code == 200 and "flash error" in page.text
+    assert "/budget/everyday?" in _post(phone, "/budget/everyday", mode="USUAL", **{f"a_{food}": "abc"}).headers["location"]
+    assert steady.one.rule(MONTH) is None

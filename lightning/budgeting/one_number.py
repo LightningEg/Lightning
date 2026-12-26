@@ -10,14 +10,16 @@ Rules
   budget is USUAL: the app asks, and Keep is remembered. PERCENT and FIXED keep their total, so their split just follows.
 - A limit the person set for a category comes out of the amount first; the other categories share the rest.
 - Nothing is written when a month begins: a month's limits are worked out from the choice and what was accepted.
-This module is the only one that touches budget_rules, budget_rule_limits and budget_counted_purchases.
+This module is the only one that touches budget_rules, budget_rule_limits, budget_month_choices and
+budget_counted_purchases.
 """
 from __future__ import annotations
 
-from collections.abc import Callable
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, replace
 from datetime import timedelta
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
+from types import MappingProxyType
 
 from lightning.core.dates import month_of, now_iso, parse_month, today
 from lightning.core.errors import NotFoundError, ValidationError
@@ -43,6 +45,7 @@ class Rule:
     mode: str
     value: Decimal | None
     since: str                   # the first month of this unbroken run of one-number budgets
+    only: bool = False           # chosen for this month only
 
 
 @dataclass(frozen=True)
@@ -108,20 +111,46 @@ class OneNumber:
         last = rows[-1]
         return Rule(last["month"], last["mode"], None if last["value_e6"] is None else from_e6(last["value_e6"]), since)
 
-    def choose(self, month: str, mode: str, value: object = None, *, schedule: ScheduleView) -> Budget:
-        """Save the choice from a month on. The first time, the limits set one by one step aside from that month (earlier
-        months keep them); later, a limit the person gave one category stays."""
+    @request_cached
+    def choice(self, month: str) -> Rule | None:
+        """The rule as the month reads it: a choice made for this month only stands in for it."""
+        rule = self.rule(month)
+        row = self.db.one("SELECT mode, value_e6 FROM budget_month_choices WHERE month=?", (month,)) if rule else None
+        if row is None:
+            return rule
+        return replace(rule, mode=row["mode"], value=None if row["value_e6"] is None else from_e6(row["value_e6"]), only=True)
+
+    def choose(self, month: str, mode: str, value: object = None, amounts: Mapping[int, object] = MappingProxyType({}),
+               only: bool = False, *, schedule: ScheduleView) -> Budget:
+        """Save the choice from a month on, or with ``only`` for that month alone, and the everyday ``amounts`` typed for
+        single categories (None: back with the rest). The first time, the limits set one by one step aside from that
+        month (earlier months keep them). Keeping the choice already in force moves no limit."""
         parse_month(month)
-        amount = self._value(mode, value)
+        amount, rule = self._value(mode, value), self.rule(month)
+        if only and rule is None:
+            raise ValidationError("Set your budget for every month first.")
+        limits = {}
+        for cid, typed in amounts.items():
+            self.b._budgetable(int(cid))
+            limits[int(cid)] = None if typed is None else self.with_bills(month, int(cid), typed, schedule=schedule)
         with self.db.transaction(undo_label="Budget changes"):
             if mode == PERCENT and self.b.budgeting_income(month, schedule=schedule) is None:
                 raise ValidationError("Add your salary first, then the budget can follow it.", "value")
-            if self.rule(month) is None:
-                self._set_limits_aside(month)
-            self._save_rule(month, mode, amount)
-            self.db.execute("DELETE FROM budget_rule_limits WHERE month=?", (month,))
-            for cid, usual in self.usual(month, schedule=schedule).items():
-                self._accept(month, cid, self._rounded(usual), None)
+            self.db.execute("DELETE FROM budget_month_choices WHERE month>=?", (month,))
+            same = rule is not None and (rule.mode, rule.value) == (mode, amount)
+            if only and not same:
+                stamp = now_iso()
+                self.db.execute("INSERT INTO budget_month_choices(month,mode,value_e6,created_at,updated_at) VALUES(?,?,?,?,?)",
+                                (month, mode, None if amount is None else to_e6(amount), stamp, stamp))
+            elif not only and not same:
+                if rule is None:
+                    self._set_limits_aside(month)
+                self._save_rule(month, mode, amount)
+                self.db.execute("DELETE FROM budget_rule_limits WHERE month=?", (month,))
+                for cid, usual in self.usual(month, schedule=schedule).items():
+                    self._accept(month, cid, self._rounded(usual), None)
+            for cid, limit in limits.items():
+                self.b._write_rule(cid, month, only, limit, None, None)
         return self.budget(month, schedule=schedule)
 
     def stop(self, month: str) -> None:
@@ -129,6 +158,7 @@ class OneNumber:
         parse_month(month)
         if self.rule(month) is not None:
             with self.db.transaction(undo_label="Budget changes"):
+                self.db.execute("DELETE FROM budget_month_choices WHERE month>=?", (month,))
                 self._save_rule(month, OFF, None)
 
     def answer_rise(self, month: str, category_id: int, raise_it: bool, *, schedule: ScheduleView) -> Decimal:
@@ -140,13 +170,15 @@ class OneNumber:
             self._accept(month, int(category_id), share.usual if raise_it else share.amount, None if raise_it else share.usual)
         return share.usual if raise_it else share.amount
 
-    def count_purchase(self, transaction_id: int, counted: bool) -> bool:
-        """Count a one-time purchase in the usual again, or leave it out. Returns whether anything changed."""
-        transaction_id = int(transaction_id)
+    def count_purchase(self, transaction_id: int, counted: bool, *, schedule: ScheduleView) -> bool:
+        """Count a one-time purchase in the usual again, or leave it out; saying so moves this month's limit for its
+        category with it. Returns whether anything changed."""
+        transaction_id, month = int(transaction_id), month_of(today())
         if not self.db.scalar("SELECT 1 FROM transactions WHERE id=?", (transaction_id,)):
             raise NotFoundError("That transaction no longer exists.")
         if bool(counted) == (transaction_id in self._counted()):
             return False
+        before = self.usual(month, schedule=schedule) if self.rule(month) else None
         with self.db.transaction(undo_label="Budget changes"):
             if counted:
                 stamp = now_iso()
@@ -154,6 +186,11 @@ class OneNumber:
                                 (transaction_id, stamp, stamp))
             else:
                 self.db.execute("DELETE FROM budget_counted_purchases WHERE transaction_id=?", (transaction_id,))
+            if before is not None:
+                now = self.usual(month, schedule=schedule)
+                for cid in {*before, *now}:
+                    if before.get(cid) != now.get(cid):
+                        self._accept(month, cid, self._rounded(now.get(cid, ZERO)), None)
         return True
 
     # ------------------------------------------------------------------ what it comes to
@@ -164,7 +201,7 @@ class OneNumber:
     def offers(self, month: str, *, schedule: ScheduleView) -> dict[str, Budget]:
         """The three ways, each with its amount: USUAL once a month is recorded, PERCENT once an income is known. The
         percentage and the fixed amount start near the usual, or near half of what the bills leave."""
-        current = self.rule(month)
+        current = self.choice(month)
         income = self.b.budgeting_income(month, schedule=schedule)
         near = sum(self._weights(month, schedule).values(), ZERO)
         if not near and income:
@@ -181,11 +218,14 @@ class OneNumber:
             values[current.mode] = current.value
         return {mode: self.preview(month, mode, value, schedule=schedule) for mode, value in values.items()}
 
-    def preview(self, month: str, mode: str, value: object = None, *, schedule: ScheduleView) -> Budget:
-        """What a choice would come to in a month, before it is saved. The choice in force reads as it stands."""
-        amount, current = self._value(mode, value), self.rule(month)
+    def preview(self, month: str, mode: str, value: object = None, amounts: Mapping[int, object] = MappingProxyType({}),
+                *, schedule: ScheduleView) -> Budget:
+        """What a choice would come to in a month, before it is saved, with the ``amounts`` typed so far. The choice in
+        force reads as it stands."""
+        amount, current = self._value(mode, value), self.choice(month)
+        own = self.typed(self.own(month, schedule=schedule) if current else {}, amounts)
         if current and (current.mode, current.value) == (mode, amount):
-            return self.budget(month, schedule=schedule)
+            return self._apply(current, month, own, schedule)
         usual = self._weights(month, schedule)
         total = amount if mode == FIXED else sum(usual.values(), ZERO)
         if mode == PERCENT:
@@ -193,7 +233,28 @@ class OneNumber:
             if income is None:
                 raise ValidationError("Add your salary first, then the budget can follow it.", "value")
             total = self._of_income(income, amount)
-        return self._split(mode, amount, total, usual, self.own(month, schedule=schedule) if current else {})
+        return self._split(mode, amount, total, usual, own)
+
+    @staticmethod
+    def typed(own: dict[int, Decimal], amounts: Mapping[int, object]) -> dict[int, Decimal]:
+        """The person's own amounts with the ones typed now: None goes back with the rest."""
+        out = dict(own)
+        for cid, typed in amounts.items():
+            out.pop(int(cid), None)
+            if typed is not None:
+                out[int(cid)] = check_places(to_decimal(typed, "amount"), 2, "amount")
+                if out[int(cid)] < ZERO:
+                    raise ValidationError("Enter zero or more.", "amount")
+        return out
+
+    def every_month(self, month: str, *, schedule: ScheduleView) -> Budget | None:
+        """The month's budget without what was changed for this month only: what the next one goes back to."""
+        rule = self.rule(month)
+        if rule is None:
+            return None
+        entries = [entry for entry in self.b.repo.entries_up_to(month) if not entry.one_off]
+        own = {cid: row[0] for cid, row in self.b._amounts(month, entries, schedule).items()}
+        return self._apply(rule, month, self._everyday(own, self.b.scheduled_payments(month, schedule=schedule)), schedule)
 
     def _weights(self, month: str, schedule: ScheduleView) -> dict[int, Decimal]:
         """The usual by category, rounded as limits are, categories outside the budget apart."""
@@ -214,7 +275,7 @@ class OneNumber:
     @request_cached
     def budget(self, month: str, *, schedule: ScheduleView) -> Budget | None:
         """The month's everyday budget and its split; None while limits are set one by one."""
-        rule = self.rule(month)
+        rule = self.choice(month)
         if rule is None:
             return None
         return self._apply(rule, month, self.own(month, schedule=schedule), schedule)
@@ -222,7 +283,7 @@ class OneNumber:
     def limits(self, month: str, own: dict[int, Decimal | None], *, schedule: ScheduleView) -> dict[int, Decimal]:
         """The limits the choice adds to the ones set by hand (``own``: category to amount), bills included, as
         BudgetService reads them. With nothing to split by yet, the Personal group holds the whole amount."""
-        rule = self.rule(month)
+        rule = self.choice(month)
         if rule is None:
             return {}
         scheduled = self.b.scheduled_payments(month, schedule=schedule)
