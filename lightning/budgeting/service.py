@@ -377,9 +377,11 @@ class BudgetService:
         return result
 
     # ------------------------------------------------- the one-number budget's writes (owner, 2026-12-26), which sync by name
-    def choose_amount(self, month: str, mode: str, value: object = None, *, schedule: ScheduleView) -> Budget:
-        """Set the everyday budget from a month on: what is usual, a share of income, or a fixed amount."""
-        return self.one.choose(month, mode, value, schedule=schedule)
+    def choose_amount(self, month: str, mode: str, value: object = None, amounts: dict[int, object] | None = None,
+                      only_this_month: bool = False, *, schedule: ScheduleView) -> Budget:
+        """Set the everyday budget from a month on, or for that month alone: what is usual, a share of income, or a
+        fixed amount, and the everyday ``amounts`` the person typed for categories (None: back with the rest)."""
+        return self.one.choose(month, mode, value, amounts or {}, only_this_month, schedule=schedule)
 
     def stop_amount(self, month: str) -> None:
         self.one.stop(month)
@@ -388,8 +390,8 @@ class BudgetService:
         """Raise a limit to what is usual now, or keep it; returns the limit from this month on."""
         return self.one.answer_rise(month, category_id, raise_it, schedule=schedule)
 
-    def set_purchase_counted(self, transaction_id: int, counted: bool) -> bool:
-        return self.one.count_purchase(transaction_id, counted)
+    def set_purchase_counted(self, transaction_id: int, counted: bool, *, schedule: ScheduleView) -> bool:
+        return self.one.count_purchase(transaction_id, counted, schedule=schedule)
 
     def _with_choice(self, month: str, own: dict[int, tuple], schedule: ScheduleView) -> dict[int, tuple]:
         """The limits set by hand, and the ones the one-number budget works out for the other categories."""

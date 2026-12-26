@@ -117,7 +117,8 @@ def phone_router() -> APIRouter:
         current = built.state == "current"   # NF-12AR2/3: the two answers under the hero, this month only
         unspent = unspent_goes(c.budgets.month_view(built.month, schedule=c.schedules.view())) if current else None
         return render_phone(request, "phone/budget_flexible.html", pair_tip=PAIR_TIP, screen=built, unspent=unspent,
-                            everyday={"rule": rule, "moved": everyday.moved(c, today()) if current else None},
+                            everyday={"rule": rule, "moved": everyday.moved(c, today()) if current else None,
+                                      "back_to": everyday.for_this_month(c, this) if current else None},
                             **(afford_on_budget(c, request) if current else {}))
 
     @router.get("/budget/everyday")
@@ -128,7 +129,8 @@ def phone_router() -> APIRouter:
         from lightning.ui.budget_exclusions import exclusion_context
         asked, c = request.query_params, container(request)
         return render_phone(request, "phone/budget_everyday.html", screen=everyday.build(
-            c, today(), asked.get("mode", ""), asked.get("value", ""), exclusion_context(c)["estimate_exclusions"]))
+            c, today(), asked.get("mode", ""), asked.get("value", ""), exclusion_context(c)["estimate_exclusions"],
+            everyday.typed_amounts(asked), asked.get("edit") == "1", {"1": True, "0": False}.get(asked.get("only"))))
 
     @router.get("/budget/everyday/category/{category_id:int}")
     async def budget_category_edit(request: Request, category_id: int):
@@ -143,6 +145,7 @@ def phone_router() -> APIRouter:
         own = one.everyday_of(month, category_id, schedule=schedule)
         how = "none" if category_id in c.budgets.one_off_ids() else "rest" if own is None else "own"
         return render_phone(request, "phone/budget_everyday_category.html", category=category, how=how, own=own,
+                            only=any(e.one_off and e.category_id == category_id for e in c.budgets.repo.entries_up_to(month)),
                             share=one.budget(month, schedule=schedule).shares.get(category_id),
                             usual=one.usual(month, schedule=schedule).get(category_id))
 

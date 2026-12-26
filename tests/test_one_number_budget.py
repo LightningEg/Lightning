@@ -209,8 +209,8 @@ def test_a_big_one_time_purchase_is_left_out_until_it_is_counted(steady):
     [fridge] = steady.one.one_time(MONTH, schedule=steady.view)
     assert (fridge["amount"], fridge["counted"]) == (25000, False)
     assert steady.choose("USUAL").total == 5000
-    assert steady.c.budgets.set_purchase_counted(fridge["transaction_id"], True)
-    assert not steady.c.budgets.set_purchase_counted(fridge["transaction_id"], True)
+    assert steady.c.budgets.set_purchase_counted(fridge["transaction_id"], True, schedule=steady.view)
+    assert not steady.c.budgets.set_purchase_counted(fridge["transaction_id"], True, schedule=steady.view)
     assert steady.choose("USUAL").total == 4000 + 9300
     assert steady.one.one_time(MONTH, schedule=steady.view)[0]["counted"]
 
@@ -295,11 +295,86 @@ def test_a_later_choice_replaces_the_one_before(steady):
     assert steady.budget().total == 3000 and steady.budget("2027-05").total == 3000
 
 
+# -------------------------------------------------------------- for this month only, and typed over
+def test_a_budget_for_this_month_only_goes_back_by_itself(steady):
+    steady.choose("USUAL")
+    steady.c.budgets.choose_amount(MONTH, "FIXED", "3000", only_this_month=True, schedule=steady.view)
+    assert steady.budget().total == 3000 and sum(steady.budget().shares.values()) == 3000
+    assert steady.one.choice(MONTH).only and steady.one.every_month(MONTH, schedule=steady.view).total == 5000
+    steady.spend("2026-12", day=28, FOOD=4000, SHOPPING=1000)
+    assert steady.budget("2027-01").total == 5000 and steady.budget("2027-01").mode == "USUAL"
+    steady.choose("USUAL")                                           # every month again: the one-month choice is gone
+    assert steady.budget().total == 5000 and not steady.one.choice(MONTH).only
+
+
+def test_this_month_only_needs_a_budget_to_go_back_to(steady):
+    with pytest.raises(ValidationError):
+        steady.c.budgets.choose_amount(MONTH, "FIXED", "3000", only_this_month=True, schedule=steady.view)
+    assert steady.budget() is None
+
+
+def test_typing_over_one_category_keeps_the_total_and_the_rest_makes_room(steady):
+    food, shop = steady.cat(FOOD), steady.cat(SHOP)
+    drawn = steady.one.preview(MONTH, "USUAL", None, {food: "4500"}, schedule=steady.view)
+    assert (drawn.total, drawn.shares) == (5000, {shop: 500})        # before it is kept, as after
+    steady.c.budgets.choose_amount(MONTH, "USUAL", None, {food: "4500"}, schedule=steady.view)
+    assert steady.budget().total == 5000 and steady.budget().shares == {shop: 500}
+    assert steady.one.own("2027-01", schedule=steady.view) == {food: 4500}   # it stays
+    steady.c.budgets.choose_amount(MONTH, "USUAL", None, {food: None}, schedule=steady.view)
+    assert steady.budget().shares == {food: 4000, shop: 1000}
+
+
+def test_an_amount_typed_for_this_month_only_is_gone_next_month(steady):
+    food = steady.cat(FOOD)
+    steady.choose("USUAL")
+    steady.c.budgets.choose_amount(MONTH, "USUAL", None, {food: "4500"}, only_this_month=True, schedule=steady.view)
+    assert steady.one.own(MONTH, schedule=steady.view) == {food: 4500} and not steady.one.choice(MONTH).only
+    steady.spend("2026-12", day=28, FOOD=4000, SHOPPING=1000)
+    assert steady.one.own("2027-01", schedule=steady.view) == {} and steady.budget("2027-01").shares[food] == 4000
+
+
+def test_a_typed_amount_leaves_the_bills_of_its_category_apart(steady):
+    steady.rent("300", category=FOOD, start="2026-12-05")
+    food = steady.cat(FOOD)
+    steady.c.budgets.choose_amount(MONTH, "USUAL", None, {food: "4500"}, schedule=steady.view)
+    assert steady.one.own(MONTH, schedule=steady.view) == {food: 4500}
+
+
+def test_amounts_typed_above_the_total_raise_it(steady):
+    steady.c.budgets.choose_amount(MONTH, "FIXED", "5000", {steady.cat(FOOD): "6000"}, schedule=steady.view)
+    assert steady.budget().total == 6000 and not any(steady.budget().shares.values())
+
+
+def test_keeping_the_choice_in_force_moves_no_limit(steady):
+    steady.choose("USUAL")
+    for month in ("2026-12", "2027-01", "2027-02"):
+        steady.spend(month, day=28, FOOD=6000, SHOPPING=1000)
+    asked = steady.asking("2027-03")
+    steady.choose("USUAL", month="2027-03")
+    assert asked and steady.asking("2027-03") == asked and steady.budget("2027-03").shares[steady.cat(FOOD)] == 4000
+
+
 # -------------------------------------------------------------- other devices and older profiles
+def test_this_month_only_and_typed_amounts_travel_between_devices(devices):  # noqa: F811
+    hd, pc = devices
+    food = pc.c.categories.get_by_code("EXP.PERSONAL.FOOD").id
+    pc.command("budgets.choose_amount", month="2026-09", mode="FIXED", value="4000", only_this_month=False, lines=[])
+    pc.sync_with(hd.home)
+    one = pc.command("budgets.choose_amount", month="2026-09", mode="FIXED", value="3000", only_this_month=True,
+                     lines=[dict(category=uid(pc, "categories", food), amount="1200")])
+    pc.sync_with(hd.home)
+    assert status(hd, one) == dict(status="accepted", reason="accepted")
+    view, there = hd.c.schedules.view(), hd.c.categories.get_by_code("EXP.PERSONAL.FOOD").id
+    assert hd.c.budgets.one.budget("2026-09", schedule=view).total == 3000
+    assert hd.c.budgets.one.own("2026-09", schedule=view) == {there: 1200} and not hd.c.budgets.one.own("2026-10", schedule=view)
+    assert hd.c.budgets.one.budget("2026-10", schedule=view).total == 4000
+    same(hd, pc)
+
+
 def test_the_choice_travels_between_devices(devices):  # noqa: F811
     hd, pc = devices
     food = uid(pc, "categories", pc.c.categories.get_by_code("EXP.PERSONAL.FOOD").id)
-    choice = pc.command("budgets.choose_amount", month="2026-09", mode="FIXED", value="4000")
+    choice = pc.command("budgets.choose_amount", month="2026-09", mode="FIXED", value="4000", only_this_month=False, lines=[])
     pc.sync_with(hd.home)
     assert status(hd, choice) == dict(status="accepted", reason="accepted")
     assert hd.c.budgets.one.budget("2026-09", schedule=hd.c.schedules.view()).total == 4000

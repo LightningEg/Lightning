@@ -27,6 +27,7 @@ from lightning.reporting.spending import months_of
 from ..budget_rows import last_payments, neighbours, pace_line
 from ..budget_exclusions import exclusion_context
 from ..date_text import day_text
+from lightning.workflows import everyday_budget
 from lightning.workflows.review import cover_from, ReviewInbox
 
 router = APIRouter(prefix="/budget")
@@ -349,12 +350,14 @@ async def choose_everyday(request: Request):
     c, form = container(request), await request.form()
     month, mode = month_of(today()), str(form.get("mode", ""))
     value = str(form.get("value", "")).strip().replace(",", "").replace("٬", "").rstrip("%٪") or None
+    typed, only = everyday_budget.typed_amounts(form), form.get("only") == "1"
     try:
         with settled_save(request, c):
-            c.budgets.choose_amount(month, mode, value, schedule=c.schedules.view())
+            c.budgets.choose_amount(month, mode, value, everyday_budget.to_save(c, month, typed, only), only,
+                                    schedule=c.schedules.view())
     except LightningError as exc:
         return redirect("/budget/everyday?" + urlencode({"mode": mode}), exc.message)
-    return redirect("/budget", "Your budget is set. It renews every month.")
+    return redirect("/budget", "Changed for this month only." if only else "Your budget is set. It renews every month.")
 
 
 @router.post("/everyday/rise")
@@ -374,7 +377,8 @@ async def count_purchase(request: Request):
     c, form = container(request), await request.form()
     try:
         with settled_save(request, c):
-            c.budgets.set_purchase_counted(int(str(form.get("transaction_id", ""))), form.get("counted") == "1")
+            c.budgets.set_purchase_counted(int(str(form.get("transaction_id", ""))), form.get("counted") == "1",
+                                           schedule=c.schedules.view())
     except (ValueError, LightningError) as exc:
         return redirect("/budget/everyday", exc.message if isinstance(exc, LightningError) else "Choose a valid transaction.")
     return redirect("/budget/everyday")
@@ -385,6 +389,7 @@ async def everyday_category(request: Request, category_id: int):
     """One category: with the rest, its own amount, or no limit (outside the budget)."""
     c, form = container(request), await request.form()
     month, how = month_of(today()), str(form.get("how", ""))
+    only = how == "own" and form.get("only") == "1"
     try:
         if how not in {"rest", "own", "none"}:
             raise ValidationError("Choose how this category is limited.")
@@ -394,7 +399,9 @@ async def everyday_category(request: Request, category_id: int):
         with settled_save(request, c):
             _set_outside(c, category_id, how == "none")
             if how == "own" or (how == "rest" and category_id in c.budgets.one.own(month, schedule=schedule)):
-                if getattr(c, "is_journal", False):
+                if only:
+                    c.budgets.set_budget(category_id, month, amount, only_this_month=True, schedule=schedule)
+                elif getattr(c, "is_journal", False):
                     c.journal_workflows.save_category_rule(category_id=category_id, month=month, mode="fixed", value=amount,
                         fingerprint=c.journal_workflows.bulk_budget_fingerprint([category_id]))
                 else:
