@@ -7,7 +7,7 @@ from .spec import AMOUNT, DATE, FLAG, INT, LONG, MONTH, RATE, TEXT, Command, cho
 
 TABLES = ("planned_items", "planned_payments", "reopened_payment_matches", "loan_extra_payments", "installment_purchases", "budgets",
           "budget_carryover", "budget_carryover_resets", "cash_funding", "budget_estimate_dates", "budget_estimate_exclusions",
-          "budget_outside_plan")
+          "budget_outside_plan", "budget_rules", "budget_rule_limits", "budget_counted_purchases")
 
 PLAN = dict(kind=choice("BILL", "SUBSCRIPTION", "INCOME", "LOAN"), name=TEXT, amount=AMOUNT,
             frequency=choice("ONCE", "WEEKLY", "MONTHLY", "QUARTERLY", "YEARLY"), interval_count=INT, start_date=DATE,
@@ -108,6 +108,14 @@ COMMANDS = {
     # NF-12AR1: one expense kept outside its month's plan and the averages; its row is keyed by the transaction.
     "budgets.set_outside_plan": Command("budgets.set_outside_plan", dict(transaction_id=ref("transactions"), outside=FLAG),
                                         target=("transactions", "transaction_id")),
+    # The one-number budget (owner, 2026-12-26): the home works out the accepted shares from its own ledger.
+    "budgets.choose_amount": Command("budgets.choose_amount", dict(
+        month=MONTH, mode=choice("USUAL", "PERCENT", "FIXED"), value=optional(AMOUNT))),
+    "budgets.stop_amount": Command("budgets.stop_amount", dict(month=MONTH)),
+    "budgets.take_rise": Command("budgets.take_rise", dict(
+        month=MONTH, category_id=ref("categories"), raise_it=FLAG), target=CATEGORY),
+    "budgets.set_purchase_counted": Command("budgets.set_purchase_counted", dict(
+        transaction_id=ref("transactions"), counted=FLAG), target=("transactions", "transaction_id")),
     "budgets.restore_rows": Command("budgets.restore_rows", dict(category_ids=listof(ref("categories")), rows=BUDGET_ROW)),
     "funding.apply": Command("funding.apply", dict(
         fingerprint=TEXT, amounts=items(category=ref("categories"), amount=TEXT),
