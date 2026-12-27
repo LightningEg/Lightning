@@ -13,6 +13,7 @@ pair two real profiles in this process, a phone (360 x 760 at 2x) holding Mohab'
      phone-overview, phone-plan, phone-account (scrolled so the + button sits between rows), phone-expenses, phone-investments,
      then sync-pc and
      sync-phone. Arabic: both profiles in Arabic.
+Both sets also save the theme pictures (English only). phone-import is taken on the phone and then discarded.
 Files are WebP at quality 78, named as the website uses them; compare a new set with the old by eye first.
 """
 from __future__ import annotations
@@ -37,7 +38,11 @@ ONLY = ARGS[ARGS.index("--only") + 1] if "--only" in ARGS else ""
 # Expense analysis shows the month that lights up its features in Mohab's year: August, with a 14,200 holiday payment
 # (9.5 times the average), Entertainment far above its range and spending up 21%; September is flat.
 EXPENSES_MONTH = ARGS[ARGS.index("--expenses-month") + 1] if "--expenses-month" in ARGS else "2026-08"
-os.environ.update(LIGHTNING_TODAY=TODAY, LIGHTNING_PRICES_OFFLINE="1")  # before lightning reads them
+# The sky and the greeting follow the clock, so every capture runs at mid-morning local time.
+_OFF = time.gmtime().tm_hour - 10
+os.environ.update(LIGHTNING_TODAY=TODAY, LIGHTNING_PRICES_OFFLINE="1", LIGHTNING_THEME_REVIEW="1",  # paid themes too  # before lightning reads them
+                  TZ=f"Etc/GMT{_OFF - 24 if _OFF > 12 else _OFF:+d}")
+time.tzset() if hasattr(time, "tzset") else None
 
 BASE, SCALE = "http://127.0.0.1:8767", 2000 / 1440
 HIDE = "#page-jump{display:none!important}"
@@ -47,18 +52,25 @@ CHROMIUM = "/opt/pw-browsers/chromium"
 
 EXPENSES = f"/birdview/expenses?period=month&month={EXPENSES_MONTH}"
 BUDGET = f"/budget?period=month&month={TODAY[:7]}"  # the month in progress: the pace chart tells the story, a year to date does not
-FULL = {"overview": "/?period=ytd", "budget": BUDGET, "investments": "/investments?period=ytd", "expenses": EXPENSES,
-        "plan": "/plan", "currencies": "/accounts/currencies?period=ytd", "import-upload": "/accounts/1/import",
+# The PC's main pages share the phone's design (V2); the site shows the pages that carry the detail its captions quote.
+REPORT, HOLDINGS, FORECAST = "/overview?period=ytd", "/investments/holdings?period=ytd", "/plan/forecast"
+SPENT = f"/birdview/expenses/detail?period=month&month={EXPENSES_MONTH}"
+FULL = {"overview": REPORT, "budget": BUDGET, "investments": HOLDINGS, "expenses": SPENT,
+        "plan": FORECAST, "currencies": "/accounts/currencies?period=ytd", "import-upload": "/accounts/1/import",
         "account-usd": "/accounts/7"}  # the dollar brokerage: its balance by asset class
 SIDELESS = ("overview", "budget", "investments", "expenses", "plan", "currencies")  # also saved as b-*
-CROPS = {"a-overview": "/?period=ytd", "a-budget": BUDGET, "a-investments": "/investments?period=ytd",
-         "a-expenses": EXPENSES, "a-plan": "/plan", "a-currencies": "/accounts/currencies?period=ytd"}
-SECTIONS = {"a-kpis": ("/?period=ytd", "#savings-squares"),  # the rates: a closed disclosure on the Overview since 3AM3
-            "a-sankey": ("/birdview/expenses?period=ytd", "article.overview-sankey-card"),  # moved to Expenses with 3AM
-            "a-forecast-ahead": ("/plan", "#plan-forecast"), "a-suggested": ("/plan/recurring", "#recurring-suggest"),
+CROPS = {"a-overview": REPORT, "a-budget": BUDGET, "a-investments": HOLDINGS,
+         "a-expenses": SPENT, "a-plan": FORECAST, "a-currencies": "/accounts/currencies?period=ytd"}
+SECTIONS = {"a-kpis": (REPORT, "#savings-squares"),  # the rates: a closed disclosure on the Overview since 3AM3
+            "a-sankey": ("/birdview/expenses/detail?period=ytd", "article.overview-sankey-card"),  # moved to Expenses with 3AM
+            "a-forecast-ahead": (FORECAST, "#plan-forecast"), "a-suggested": ("/plan/recurring", "#recurring-suggest"),
             "a-usd": ("/accounts/currencies?period=ytd", "#currency-USD")}
+# The theme pictures (English only): theme id, then the file and page on the PC and the page on the phone.
+THEMES = {"christmas": ("christmas-overview", REPORT, "/"), "christmas-night": ("christmas-night-overview", REPORT, "/"),
+          "dendera": ("dendera-spending", SPENT, EXPENSES), "dendera-night": ("dendera-night-budget", BUDGET, "/budget"),
+          "papyrus": ("papyrus-overview", REPORT, "/")}
 STATEMENT = "Date,Counterparty,Amount,Notes\n2026-10-02,Talabat Egypt,-385,Friday dinner\n2026-10-03,Uber,-142,\n" \
-            "2026-10-03,Carrefour,-1860,\n2026-10-04,Vodafone,-350,\n2026-10-04,Seoudi,-640,\n"
+            "2026-10-03,Carrefour,-1860,\n2026-10-04,Vodafone,-350,\n2026-10-04,Kiosk 4471,-640,\n"
 
 
 def save(png: bytes, name: str, trim: int = 0) -> None:
@@ -102,6 +114,21 @@ def section_crop(pg, selector, name):
     save(pg.screenshot(clip={"x": box["x"] - 13, "y": box["y"] - 13, "width": box["w"] + 26, "height": box["h"] + 26}), name)
 
 
+def theme_set(pg, origin: str, phone: bool = False) -> None:
+    """Each theme worn the way a person wears it, then the profile goes back to the theme it had."""
+    from tools.theme_shots import wear
+    if LANG != "en":
+        return
+    pg.goto(origin + "/")
+    before = pg.evaluate("document.documentElement.dataset.theme")
+    for theme, (name, pc_path, phone_path) in THEMES.items():
+        wear(pg, theme)
+        show(pg, origin + (phone_path if phone else pc_path), wait=900)
+        pg.mouse.move(0, 0)
+        save(pg.screenshot(), f"phone-{theme}" if phone else name)
+    wear(pg, before)
+
+
 def pc_set() -> None:
     from playwright.sync_api import sync_playwright
     server = subprocess.Popen([sys.executable, "-m", "lightning", "--sample", "--no-browser"], cwd=ROOT,
@@ -135,16 +162,17 @@ def pc_set() -> None:
                 png = full.screenshot()
                 save(png, name)
                 if name in SIDELESS:
-                    save(png, "b-" + name, 376 if LANG == "en" else -376)  # the sidebar is on the right in Arabic
+                    side = round(full.evaluate("() => document.querySelector('.side').getBoundingClientRect().width") * SCALE)
+                    save(png, "b-" + name, side if LANG == "en" else -side)  # the sidebar is on the right in Arabic
             crop = page(b, 1296, 810, SCALE)
             for name, url in CROPS.items():
                 show(crop, BASE + url, NOSIDE)
                 save(crop.screenshot(), name)
-            show(crop, BASE + "/plan", NOSIDE)
+            show(crop, BASE + FORECAST, NOSIDE)
             crop.evaluate("() => { document.getElementById('plan-build').scrollIntoView({block: 'start'}); window.scrollBy(0, -66); }")
             crop.wait_for_timeout(400)
             save(crop.screenshot(), "a-plan-working")
-            show(full, BASE + "/investments?period=ytd", NOSIDE)  # the dollar fund's row, its gain split into price and FX parts;
+            show(full, BASE + HOLDINGS, NOSIDE)  # the dollar fund's row, its gain split into price and FX parts;
             full.evaluate("() => document.querySelector('a.holding-link[href*=\"/holding/15?\"]').scrollIntoView({block: 'center'})")
             full.wait_for_timeout(400)  # the whole window, so the table's last columns fit (2000 x 1250)
             save(full.screenshot(), "a-holdings-usd")
@@ -156,6 +184,7 @@ def pc_set() -> None:
             full.fill("input[form=f-new][name=counterparty]", "Tal")
             full.wait_for_timeout(900)
             save(full.screenshot(), "register")
+            theme_set(full, BASE)
             with tempfile.TemporaryDirectory() as folder:  # last: the review leaves a pending import behind
                 csv = Path(folder) / "stmt.csv"
                 csv.write_text(STATEMENT, encoding="utf-8")
@@ -214,11 +243,22 @@ def pair_set() -> None:
                 for name, path in (("phone-overview", "/"), ("phone-plan", "/plan"), ("phone-account", "/accounts/1"),
                                    ("phone-expenses", EXPENSES), ("phone-investments", "/investments?period=ytd")):
                     show(ph, phone.origin + path, wait=700)
-                    lift = {"phone-overview": 150, "phone-account": 88 if LANG == "ar" else 60}.get(name)
+                    lift = {"phone-account": 88 if LANG == "ar" else 60}.get(name)
                     if lift:  # the + button would cover a figure (3Z)
                         ph.evaluate("(y) => window.scrollBy(0, y)", lift)
                         ph.wait_for_timeout(400)
                     save(ph.screenshot(), name)
+                with tempfile.TemporaryDirectory() as csvs:  # the review of the same statement, discarded so no screen keeps it
+                    csv = Path(csvs) / "stmt.csv"
+                    csv.write_text(STATEMENT, encoding="utf-8")
+                    show(ph, phone.origin + "/accounts/1/import")
+                    ph.set_input_files("input[type=file][name=file]", str(csv))
+                    ph.locator("#statement-form button.btn.primary").click()
+                    ph.wait_for_load_state("networkidle")
+                    show(ph, ph.url)
+                    save(ph.screenshot(), "phone-import")
+                    post(ph, ph.locator("form.import-discard").get_attribute("action"))
+                theme_set(ph, phone.origin, phone=True)
                 ph.goto(phone.origin + "/profiles/devices")
                 ph.fill("input[name=phone_name]", "Mohab’s phone")
                 ph.locator("form[action='/profiles/devices/pair'] button[type=submit]").click()
@@ -232,9 +272,7 @@ def pair_set() -> None:
                 pcp.fill("input[name=code]", code)
                 pcp.fill("input[name=pc_name]", "Office PC")
                 pcp.locator("details form[action='/profiles/connect'] button[type=submit]").click()
-                pcp.goto(pc.origin + "/profiles")
-                profile_id = re.search(r"/profiles/borrowed\?id=([0-9a-f-]{36})", pcp.content()).group(1)
-                pcp.goto(pc.origin + f"/profiles/borrowed?id={profile_id}")
+                pcp.locator("a[href^='/profiles/borrowed?id=']").click()  # "Open Mohab" on the Connected page
                 pcp.fill("input[name=password]", password)
                 pcp.locator("form[action='/profiles/borrowed'] button.button-primary").click()
                 show(pcp, pc.origin + "/?period=ytd", wait=800)  # within 5 s: the device line is a toast today

@@ -12,7 +12,7 @@
 {% set none_ready = not cards|selectattr('state', 'equalto', 'ready')|list %}
 {% for card in cards %}{% set w = words[card.state] %}
 <section class="phone-section import-question is-{{ card.state }}" data-state="{{ card.state }}">
-  <div class="phone-row">{{ row_icon(w[3], w[4]) }}<span>{{ w[0]|tr(locale, n=card.n) }}<small>{{ w[1]|tr(locale) }}</small></span></div>
+  <div class="phone-row">{{ row_icon(w[3], w[4]) }}<span>{{ ('{n} needs you' if card.state == 'needs' and card.n == 1 else w[0])|tr(locale, n=card.n) }}<small>{{ w[1]|tr(locale) }}</small></span></div>
   {% if w[2] %}<div class="phone-actions"><button type="button" class="btn phone-save{{ ' primary' if loop.first and none_ready }}" data-question-open aria-expanded="false">{{ w[2]|tr(locale) }}</button>{% if card.state == 'ready' %}<button class="btn phone-save" formaction="/accounts/{{ account.id }}/import/{{ batch.id }}/post-ready">{{ 'Save them as they are'|tr(locale) }}</button>{% endif %}</div>
   <div class="import-question-rows" hidden>
     {% if card.state == 'needs' %}<div class="import-question-tools">

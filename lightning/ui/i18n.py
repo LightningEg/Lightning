@@ -483,6 +483,7 @@ ARABIC_UI = {
     'of the {n} figures you set a limit for': 'من الـ {n} أرقام اللي حطيت لها حد',
     '{n} needs you': '{n} محتاج تدخّلك',
     '{n} need you': '{n} محتاجين تدخّلك',
+    '{n} ready to save': '{n} جاهزين يتحفظوا',
     'All of them are good': 'كلهم كويسين',
     '{name} is outside your limit': "{name} بره حدّك",
     'over time': 'على مدار الوقت',
