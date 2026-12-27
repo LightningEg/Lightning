@@ -2239,6 +2239,15 @@ const initInstrumentCatalogue = () => {
 };
 initInstrumentCatalogue();
 
+// A type-and-pick list opens under its field, or above it when the field stands too low for the list to be reached.
+const placeResults = (field, results) => {
+  const rect = field.getBoundingClientRect(), room = window.innerHeight - rect.bottom, above = room < 280 && rect.top > room;
+  results.style.left = `${Math.max(8, rect.left)}px`;
+  results.style.width = `${Math.max(230, rect.width)}px`;
+  results.style.top = above ? "auto" : `${rect.bottom + 4}px`;
+  results.style.bottom = above ? `${window.innerHeight - rect.top + 4}px` : "auto";
+  results.style.maxHeight = `${Math.min(320, (above ? rect.top : room) - 16)}px`;
+};
 // Category picker: one alphabetized header per activity, with broad categories nested below.
 const initCategoryCatalogue = () => {
   const categoryCatalogueNode = document.getElementById("category-catalogue");
@@ -2312,10 +2321,7 @@ const initCategoryCatalogue = () => {
         empty.textContent = t("No matching category");
         results.append(empty);
       }
-      const rect = input.getBoundingClientRect();
-      results.style.left = `${Math.max(8, rect.left)}px`;
-      results.style.top = `${rect.bottom + 4}px`;
-      results.style.width = `${Math.max(230, rect.width)}px`;
+      placeResults(input, results);
       results.hidden = false;
       input.setAttribute("aria-expanded", "true");
     };
@@ -2441,10 +2447,7 @@ if (ledger) {
         const empty = document.createElement("div"); empty.className = "counterparty-group-title";
         empty.textContent = t("No saved match · press Enter to review this new name"); results.append(empty);
       }
-      const rect = counterparty.getBoundingClientRect();
-      results.style.left = `${Math.max(8, rect.left)}px`;
-      results.style.top = `${rect.bottom + 4}px`;
-      results.style.width = `${Math.max(230, rect.width)}px`;
+      placeResults(counterparty, results);
       results.hidden = false; counterparty.setAttribute("aria-expanded", "true");
     };
     counterparty.addEventListener("change", sync);
