@@ -28,7 +28,7 @@ Never open a guideline file whole; `python tools/guideline.py --dir ../Lightning
 7. **Check.** In the site: `python tools/site_check.py` (links, JSON-LD, snapshots, version list, titles), then view the changed sections at 1280 and 390 px wide in light mode; nothing may scroll sideways.
 8. **Ship.** One branch and one pull request per repo (`claude/<feature>`, skill `ship-pr`). Release-note trailers here (the site has no changelog) and a `NOW.md` message if other AIs quote site figures.
 
-**What the tool still gets wrong (2.3.2 recapture, 2026-11-20).** `a-forecast-ahead` (`#plan-forecast`) also holds *What is promised*, so the site's copy is cropped by hand to 1576 x 926. The phone's import review (`phone-import`) and the three theme screens are made by hand (`tools/theme_shots.py` writes 1440 x 900 PNGs, the site uses 2000 x 1250 WebP). `pair` reads the two pairing digits since #908, so recapture `sync-pc` and `sync-phone`.
+**Since the new design (2026-12-27).** The tool takes everything, the theme pictures (English) and `phone-import` included. The PC pictures are the detail pages (`/overview`, `/birdview/expenses/detail`, `/investments/holdings`, `/plan/forecast`), which carry the figures the captions quote. Stop any sample server already on 8767 first: the tool would photograph that one.
 
 ## Report
 
