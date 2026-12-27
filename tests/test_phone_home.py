@@ -115,6 +115,7 @@ def test_the_answer_and_what_waits_hold_at_most_ten_figures(sample):
     html = _page(sample).text
     parts = ["<p " + html.split('class="rv-hero"', 1)[1].split("</p>", 1)[0], "<p " + html.split('class="rv-hello"', 1)[1].split("</p>", 1)[0], "<h2 " + html.split('id="todo-heading"', 1)[1].split("</section>", 1)[0]]
     text = re.sub(r"<svg.*?</svg>", " ", " ".join(parts), flags=re.S)
+    text = re.sub(r"</summary>.*?</details>", " ", text, flags=re.S)   # a group's rows show once it is opened
     text = re.sub(r"<[^>]+>", " ", text)
     months = "Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec"
     text = re.sub(rf"\d{{4}}-\d\d-\d\d|\b\d{{1,2}} (?:{months})\b(?: \d{{4}})?", " ", text)  # dates (1 Nov) are not figures
@@ -251,7 +252,7 @@ def test_see_all_lists_every_to_do_row_and_home_links_to_it(sample):
     page = client.get("/todo")
     assert page.status_code == 200
     body = page.text[page.text.index('phone-todo"'):]   # the list card, after the hero (polish 2026-11-25)
-    assert len(re.findall(r'class="rv-row[ "]', body)) == len(rows)
+    assert body.count('class="todo-item"') == len(rows)
     for r in rows:
         page_of, _, anchor = r.href.replace("&", "&amp;").partition("#")   # a page's link also carries its way back
         assert page_of in body and (not anchor or f"#{anchor}" in body)
@@ -262,7 +263,7 @@ def test_see_all_lists_every_to_do_row_and_home_links_to_it(sample):
 
 def test_to_do_puts_needs_review_first_and_suggestions_below_with_the_count_unchanged(sample):
     """IV-11P (r40 F5): imports, receipts and interest to match are Needs review, offers are Suggestions below; the
-    lead still counts every row (A09.2) and Home's three rows come from Needs review first."""
+    lead counts what needs the person, as Home does (owner, 2026-12-27)."""
     from lightning.workflows import todo
     c, day = _on(sample, "2026-10-04")
     rows = todo.build(c, day).rows
@@ -279,10 +280,10 @@ def test_to_do_puts_needs_review_first_and_suggestions_below_with_the_count_unch
         assert client.post("/settings/locale", data={"locale": locale}, follow_redirects=False).status_code == 303
         text = client.get("/todo").text
         lead = text.split('class="phone-lead">', 1)[1].split("<", 1)[0].strip()
-        assert lead == (str(len(rows)) if locale == "en" else str(len(rows)).translate(str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩"))) or lead == str(len(rows))
+        assert lead in (str(len(review)), str(len(review)).translate(str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")))
         assert text.index(heads[0]) < text.index(heads[1])
         between = text.split('id="todo-review"', 1)[1].split('id="todo-offers"', 1)[0]
-        assert len(re.findall(r'class="rv-row[ "]', between)) == len(review)
+        assert between.count('class="todo-item"') == len(review)
     client.post("/settings/locale", data={"locale": "en"}, follow_redirects=False)  # the sample is shared
 
 
@@ -376,3 +377,44 @@ def test_dismiss_and_restore_todos_without_changing_entries(c, monkeypatch):
     assert response.status_code == 200
     assert home.build(c, day).todo == (initial[0],)
     assert c.db.scalar("SELECT COUNT(*) FROM transactions") == count
+
+
+def test_what_waits_is_grouped_and_every_row_is_in_one_group(sample):
+    """Owner, 2026-12-27: never a warning for each thing. Bills say how many, how many are late and what they come to."""
+    from lightning.workflows import todo
+    c, day = _on(sample, "2026-10-04")
+    listed = todo.build(c, day)
+    groups = listed.review_groups + listed.idea_groups
+    assert sorted(r.key for g in groups for r in g.rows) == sorted(r.key for r in listed.rows)
+    assert len({g.topic for g in listed.review_groups}) == len(listed.review_groups) <= 5 >= len(listed.idea_groups)
+    bills = next(g for g in groups if g.topic == "bill")
+    assert bills.amount == sum(r.amount for r in bills.rows) and bills.late == sum(r.late > 0 for r in bills.rows)
+    section = _text(_page(sample).text.split('id="todo-heading"', 1)[1].split("</section>", 1)[0])
+    assert "Bills to pay" in section and f"{bills.amount:,.0f}" in section and f"{len(listed.ideas)} ideas can wait" in section
+    assert "Make it a bill" not in section
+
+
+def test_safe_to_spend_opens_on_its_answer_and_says_each_step_once(sample):
+    c, day = _on(sample, "2026-10-04")
+    screen = home.build(c, day)
+    panel = _page(sample).text.split('class="phone-sheet-panel"', 1)[1].split("</header>", 1)[0]
+    text = _text(panel.split('class="rv-pill', 1)[0])
+    assert panel.index('class="rv-answer"') < panel.index("Cash and banks")
+    assert text.count("Cash and banks") == 1 and text.count("Free cash") == 1
+    steps = screen.free_working.shown + screen.working.shown[1:]
+    assert sum(r.amount for r in steps) == round(screen.safe)
+
+
+def test_everyday_money_used_up_leads_with_safe_to_spend(c, setup, monkeypatch):
+    """Owner, 2026-12-27: "0 a day" beside a Safe to spend of thousands said two things at once."""
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-04")
+    bank, food = setup[0]["cib"].id, setup[1]["EXP.PERSONAL.FOOD"].id
+    c.budgets.set_budget(food, "2026-10", "100", schedule=c.schedules.view())
+    c.planning.create(kind="INCOME", name="Salary", amount="1000", frequency="MONTHLY", start_date="2026-10-25")
+    c.transactions.record_outflow("2026-10-04", bank, "150", food)
+    screen = home.build(c, date(2026, 10, 4))
+    assert screen.everyday_used_up and screen.safe > 0
+    app = create_app(c)
+    mount_phone(app)
+    head = _text(TestClient(app).get("/home").text.split('class="rv-head"', 1)[1].split("</header>", 1)[0])
+    assert f"{screen.safe:,.0f}" in head and "Used up" in head and "a day" not in head

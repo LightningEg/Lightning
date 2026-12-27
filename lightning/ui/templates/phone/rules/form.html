@@ -2,6 +2,7 @@
 {% extends "base.html" %}{% set hide_global_error = true %}{# the page prints it itself, once #}
 {% from "partials/macros.html" import category_options %}
 {% from "phone/partials/tip.html" import tip with context %}
+{% from "phone/partials/sheet.html" import sheet_x with context %}
 {% block title %}{{ ('Edit rule' if rule else 'Add rule')|tr(locale) }} · Settings{% endblock %}
 {% block heading %}<h1>{{ ('Edit rule' if rule else 'Add a rule')|tr(locale) }}</h1>{% endblock %}
 {% block content %}
@@ -25,7 +26,7 @@
   {{ segment('direction', 'Direction', [('', 'Either'), ('out', 'Money out'), ('in', 'Money in')], values.direction) }}
     <div class="field {{ err('tag') }}"><label for="tag">{{ "Add a tag"|tr(locale) }} <span class="muted small">{{ 'optional'|tr(locale) }}</span></label><input id="tag" name="tag" value="{{ values.tag }}" placeholder="#bills"></div>
   {{ segment('match', 'Match', [('all', 'All of these'), ('any', 'Any of these')], values.match) }}
-  <details class="phone-sheet-row rule-split" {{ 'open' if values.part_category_1 or error_field.startswith('part_') }}><summary class="phone-row phone-sheet-summary"><span>{{ "Split money out"|tr(locale) }}</span><b>{{ chevron() }}</b></summary><div class="phone-sheet-panel" role="dialog" aria-label="{{ 'Split money out'|tr(locale) }}"><span class="phone-grabber" aria-hidden="true"></span><h2 class="phone-sheet-title">{{ "Split money out"|tr(locale) }}</h2>
+  <details class="phone-sheet-row rule-split" {{ 'open' if values.part_category_1 or error_field.startswith('part_') }}><summary class="phone-row phone-sheet-summary"><span>{{ "Split money out"|tr(locale) }}</span><b>{{ chevron() }}</b></summary><div class="phone-sheet-panel" role="dialog" aria-label="{{ 'Split money out'|tr(locale) }}"><span class="phone-grabber" aria-hidden="true"></span>{% if phone_mode() %}{{ sheet_x() }}{% endif %}<h2 class="phone-sheet-title">{{ "Split money out"|tr(locale) }}</h2>
     <p class="phone-note">Each part takes a fixed amount, or a percent like 30%. The rest goes to the category above.</p>
     {% for i in rule_parts %}<div class="phone-fields">
       <div class="field {{ err('part_category_' ~ i) }}"><label for="part_category_{{ i }}">Part {{ i }}</label><select id="part_category_{{ i }}" name="part_category_{{ i }}" data-own-picker><option value="">{{ "Choose…"|tr(locale) }}</option>{{ category_options(category_groups(spending), values['part_category_' ~ i]) }}</select></div>

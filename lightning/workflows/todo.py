@@ -5,6 +5,7 @@ item, read from the item's glance."""
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import Decimal
@@ -14,8 +15,9 @@ from lightning.planning import bill_state
 from lightning.planning.bill_state import BillRow, BillState, CatchUp
 from lightning.planning.domain import OldRate
 from lightning.planning.salary_day import review_identity
+from lightning.reporting.period_compare import total as total_of
 from lightning.transactions.duplicates import possible_duplicates
-from lightning.workflows.review import ReviewInbox, consequence_of, group_of
+from lightning.workflows.review import ReviewInbox, consequence_of, group_of, to_match
 
 ORDER = ("check", "bill", "payday", "catch_up", "sort", "duplicate", "prices", "other")  # a figure that is wrong first (NF-2AJ)
 PAYDAY_ORDER = ("check", "payday", "bill", "catch_up", "sort", "duplicate", "prices", "other")  # income arrived today or yesterday (C13)
@@ -49,6 +51,40 @@ class TodoRow:
         return self.review_id or review_identity(dict(label=self.subject, href=self.href,
                                                        source_version=(self.since, self.count,
                                                                        None if self.kind == "catch_up" else self.amount)))
+
+
+TOPICS = ("look", "bill", "payday", "catch_up", "sort", "repeat", "plan")  # what a row is about: what the phone groups by
+_REPEATS = ("Make it a bill", "Track income", "Make a rule")
+
+
+def topic_of(row: TodoRow) -> str:
+    """What a row is about (owner, 2026-12-27: never a warning for each thing). Payday and catch-up are one row by nature."""
+    if row.kind in ("bill", "payday", "catch_up"):
+        return row.kind
+    if row.group == "suggestion":
+        return "repeat" if row.action in _REPEATS else "plan"
+    return "sort" if row.kind in ("sort", "duplicate") or row.kind == "other" and to_match(row.href) else "look"
+
+
+@dataclass(frozen=True)
+class TodoGroup:
+    """The rows about one thing, as one row that opens them."""
+    topic: str                      # one of TOPICS
+    rows: tuple[TodoRow, ...]
+    amount: Decimal | None = None   # bills: what they come to together
+
+    @property
+    def late(self) -> int:
+        return sum(row.late > 0 for row in self.rows)
+
+
+def grouped(rows: Iterable[TodoRow]) -> tuple[TodoGroup, ...]:
+    """The rows by topic, a topic where its most urgent row stands."""
+    topics: dict[str, list[TodoRow]] = {}
+    for row in rows:
+        topics.setdefault(topic_of(row), []).append(row)
+    return tuple(TodoGroup(topic, tuple(own), total_of(row.amount for row in own if row.amount is not None) if topic == "bill" else None)
+                 for topic, own in topics.items())
 
 
 def _split(c, rows):
@@ -146,6 +182,23 @@ class TodoList:
     rows: tuple[TodoRow, ...]
     dismissed: tuple[TodoRow, ...]
 
+    @property
+    def review(self) -> tuple[TodoRow, ...]:
+        """What needs the person; the rest are ideas that can wait."""
+        return tuple(row for row in self.rows if row.group == "review")
+
+    @property
+    def ideas(self) -> tuple[TodoRow, ...]:
+        return tuple(row for row in self.rows if row.group == "suggestion")
+
+    @property
+    def review_groups(self) -> tuple[TodoGroup, ...]:
+        return grouped(self.review)
+
+    @property
+    def idea_groups(self) -> tuple[TodoGroup, ...]:
+        return grouped(self.ideas)
+
 
 DUPLICATE_DAYS = 90  # not money
 
@@ -177,9 +230,9 @@ def build(c, day: date) -> TodoList:
 
 
 def count(c, day: date) -> int:
-    """The one count, for a page that only links here."""
+    """How many need the person, for a page that only links here: the phone's own count, without the ideas."""
     try:
-        return len(build(c, day).rows)
+        return len(build(c, day).review)
     except ValueError:  # history the inbox cannot read yet (free cash unknown): the page still opens, without the count
         return 0
 

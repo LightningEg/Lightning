@@ -3,6 +3,7 @@
    Figures: phone/screens/targets.py. #}
 {% extends "base.html" %}
 {% from "phone/partials/tip.html" import tip with context %}
+{% from "phone/partials/sheet.html" import sheet_x with context %}
 {% from "partials/river.html" import hero, sheet_of, row, other, nothing, solid, btn, ic with context %}
 {% from "partials/quiet_sheet.html" import quiet_sheet with context %}
 {% block title %}Target allocation{% endblock %}
@@ -47,7 +48,7 @@
   <span class="rv-lv-top">{{ solid(r.icon, r.colour) }}<span class="rv-t"><b>{{ r.name|tr(locale) }}</b><small>{{ ('{n}% now' if r.then is none else '{n}% now, then {t}%')|tr(locale, n=r.now, t=r.then) }}</small></span>
   {% if s.state == 'unset' %}<span class="rv-v"><bdi class="fig">{{ r.value|money }}</bdi></span>{% elif r.move %}<span class="rv-v rv-act{{ ' is-good' if r.move > 0 }}"><span>{{ ic('in' if r.move > 0 else 'out') }}<bdi class="fig">{{ r.move|abs|money }}</bdi></span><small>{{ ('put in' if r.move > 0 else 'move out')|tr(locale) }}</small></span>{% elif s.state != 'stuck' %}<span class="rv-v is-words"><small>{{ ('on target' if s.state in ('done', 'sell') else 'nothing')|tr(locale) }}</small></span>{% endif %}</span>
   <span class="rv-lv-bar{{ ' is-start' if r.target is not none and r.target < 14 else ' is-end' if r.target is not none and r.target > 86 }}">{% if r.grown > r.bar %}<i class="is-then"></i>{% endif %}<i></i>{% if r.target is not none %}<u></u><small>{{ 'Target {t}%'|tr(locale, t=r.target|units) }}</small>{% endif %}</span></summary>
-  <div class="phone-sheet-panel" role="dialog" aria-label="{{ r.name|tr(locale) }}"><span class="phone-grabber" aria-hidden="true"></span>
+  <div class="phone-sheet-panel" role="dialog" aria-label="{{ r.name|tr(locale) }}"><span class="phone-grabber" aria-hidden="true"></span>{% if phone_mode() %}{{ sheet_x() }}{% endif %}
     <h2 class="phone-sheet-title">{{ r.name|tr(locale) }}{% if r.help %} {{ tip(r.help|tr(locale) ~ ' ' ~ "Each holding starts in its class's level. To move one, open it and change its risk level."|tr(locale)) }}{% endif %}</h2>
     {% if r.holdings %}{% for m in r.holdings %}{{ row(m.name, value=m.value|money, href='/investments/holding/' ~ m.asset_id if m.asset_id else '', last=loop.last and not r.rest) }}{% endfor %}
     {% if r.rest %}{{ other('Other'|tr(locale) ~ ' · ' ~ r.rest, '/investments/targets/level?name=' ~ r.name|urlencode) }}{% endif %}{% else %}{{ nothing('Nothing in this level yet.'|tr(locale), r.icon) }}{% endif %}

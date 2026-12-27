@@ -140,7 +140,7 @@ PHONE_READING = {
     # IV-11D1: Home's payday meter
     '{spent}% of everyday money spent; the pace is at {pace}% today.': 'اتصرف {spent}% من فلوس اليوم بيومه؛ المعدل النهارده عند {pace}%.',
     # Money and phone Settings (IV-11H, IV-11D4)
-    '1 late': '1 متأخرة',
+    '1 late': 'واحدة متأخرة',
     '1 to watch': '1 محتاج متابعة',
     '{n} to watch': '{n} محتاجين متابعة',
     'All good': 'كله تمام',

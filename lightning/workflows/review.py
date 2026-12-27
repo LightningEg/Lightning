@@ -82,12 +82,17 @@ CONSEQUENCES = ("risk", "unreconciled", "cleanup")  # late or due, to match, opt
 _UNRECONCILED = ("/sms", "/accounts/", "/transactions", "/activity", "/deposits/", "/reimbursements")
 
 
+def to_match(href: str) -> bool:
+    """Whether the page behind a link is where events are matched to the bank or the ledger."""
+    return href.startswith(_UNRECONCILED)
+
+
 def consequence_of(item: dict) -> str:
     explicit = item.get("consequence")
     if explicit in CONSEQUENCES:
         return explicit
     label = item.get("label", "")
-    if item["href"].startswith(_UNRECONCILED) or "arrived early" in label or "paid early" in label:
+    if to_match(item["href"]) or "arrived early" in label or "paid early" in label:
         return "unreconciled" if not item["label"].startswith(("Bill due", "Loan payment due")) else "risk"
     return "risk" if item.get("priority", 2) <= 1 else "cleanup"
 

@@ -1,6 +1,6 @@
 {# A recurring item or loan on the phone (3AY16): one column of fields, Matching in a sheet, Save full width. #}
 {% extends "base.html" %}
-{% from "phone/partials/sheet.html" import sheet with context %}
+{% from "phone/partials/sheet.html" import sheet, sheet_x with context %}
 {% block title %}{{ 'Plan this transaction' if promotion else ('Edit {name}'|tr(locale, name=item.name) if item else ('Add loan' if is_loan else 'Add recurring item')) }}{% endblock %}
 {% block heading %}<h1>{{ 'Plan this transaction' if promotion else ('Edit {name}'|tr(locale, name=item.name) if item else ('Add a loan' if is_loan else 'Add a recurring item')) }}</h1>{% if promotion %}<p class="phone-note">{{ 'Start an ordinary monthly plan from this cash transaction. The transaction stays unchanged.' }}</p>{% endif %}{% endblock %}
 {% block content %}
@@ -39,7 +39,7 @@
     {% endfor %}
   </div>
   {% if not item and not is_loan %}<div class="plan-past-due" data-past-due data-today="{{ today_iso }}"{{ ' hidden' if not v.start_date or v.start_date >= today_iso }} role="radiogroup" aria-label="If this date has passed"><label><input type="radio" name="past_due" value="paid" {{ 'checked' if values.get('past_due', 'paid') != 'due' }}>{{ "I paid it — start from the next one"|tr(locale) }}</label><label><input type="radio" name="past_due" value="due" {{ 'checked' if values.get('past_due') == 'due' }}>{{ "Not paid yet — show it as due"|tr(locale) }}</label></div>{% endif %}
-  <details class="phone-sheet-row" id="plan-matching"{{ ' open' if matching_open }}><summary class="phone-row phone-sheet-summary"><span>{{ "More options"|tr(locale) }}</span><b>{{ chevron() }}</b></summary><div class="phone-sheet-panel" role="dialog" aria-label="{{ 'More options'|tr(locale) }}"><span class="phone-grabber" aria-hidden="true"></span><h2 class="phone-sheet-title">{{ "More options"|tr(locale) }}</h2>
+  <details class="phone-sheet-row" id="plan-matching"{{ ' open' if matching_open }}><summary class="phone-row phone-sheet-summary"><span>{{ "More options"|tr(locale) }}</span><b>{{ chevron() }}</b></summary><div class="phone-sheet-panel" role="dialog" aria-label="{{ 'More options'|tr(locale) }}"><span class="phone-grabber" aria-hidden="true"></span>{% if phone_mode() %}{{ sheet_x() }}{% endif %}<h2 class="phone-sheet-title">{{ "More options"|tr(locale) }}</h2>
   <div class="phone-fields">{% for html, used in rare if not used and html != wrong %}{{ html }}
     {% endfor %}</div>
   <h3 class="phone-sheet-sub">{{ "Matching"|tr(locale) }}</h3>

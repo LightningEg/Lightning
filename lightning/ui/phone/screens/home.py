@@ -11,6 +11,7 @@ from decimal import Decimal
 
 from lightning.core.dates import month_of, now, parse_date
 from lightning.core.figures import label
+from lightning.core.money import quantize
 from lightning.ui.expected import expected_by_payday
 from lightning.ui.no_job import no_job_yet
 from lightning.ui import river
@@ -20,7 +21,7 @@ from lightning.planning.domain import PlanKind
 from lightning.transactions.domain import DocType
 from lightning.workflows.review import ReviewInbox
 from lightning.workflows import todo
-from lightning.workflows.todo import TodoRow
+from lightning.workflows.todo import TodoGroup, TodoRow
 
 TODO_SHOWN = 3
 
@@ -70,6 +71,10 @@ class HomeScreen:
     todo: tuple[TodoRow, ...]          # at most TODO_SHOWN
     todo_total: int
     dismissed_count: int
+    todo_groups: tuple[TodoGroup, ...]   # the phone's: what needs the person, by what it is about
+    todo_review: int
+    todo_ideas: int
+    everyday_used_up: bool             # the everyday money is gone: 0 a day would answer nothing, so Safe to spend leads
     latest: tuple                      # register rows, at most LATEST
     spent: Decimal
     left_in_plan: Decimal | None       # None when the month has no plan
@@ -207,7 +212,9 @@ def build(c, day: date, profile_name: str = "") -> HomeScreen:
                       free_working=position.free_cash_working,
                       burn=None if first_run else river.burn(everyday), pace_gap=everyday.pace_gap if everyday else None,
                       ahead=coming, ahead_rows=tuple(r for r in coming.rows if r.name not in asked)[:AHEAD_SHOWN] if coming else (),
-                      todo=shown, todo_total=len(rows), dismissed_count=len(dismissed), latest=latest,
+                      todo=shown, todo_total=len(rows), dismissed_count=len(dismissed),
+                      todo_groups=listed.review_groups, todo_review=len(listed.review), todo_ideas=len(listed.ideas),
+                      everyday_used_up=bool(everyday and everyday.everyday_plan > 0 and per_day is not None and quantize(per_day, 0) <= 0), latest=latest,
                       from_sms=c.linked.from_sms(r.txn_id for r in latest),
                       spent=c.reporting.cash_flow(day.replace(day=1), day).spent,
                       left_in_plan=plan["left"] if plan else None, month=month, catch_up=away,

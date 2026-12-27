@@ -26,7 +26,7 @@
 {% endcall %}{% else %}{% call sheet_of('Your everyday budget'|tr(locale), 'g', strength, id='limits-heading') %}
   {{ nothing('Set it once. It renews every month.'|tr(locale), 'bars') }}<div class="rv-btns">{{ btn('Set my budget'|tr(locale), '/budget/everyday', main=True) }}</div>
 {% endcall %}{% endif %}{% endif %}{% endmacro %}
-{% macro where(card=False) %}{% call sheet_of('Where it went'|tr(locale), 'p', 2 if limits and not card else 1, id='where-heading', card=card) %}
+{% macro where(card=False) %}{% call sheet_of('Where it went'|tr(locale), 'p', 2 if limits and not card else 1, id='where-heading', card=card, said=card) %}
   <div class="rv-tree">{% for t in tiles %}{% set wide_ = t.w / tree[0] * 100 %}{% set tall_ = t.h / tree[1] * 100 %}<a class="rv-tile is-{{ 5 if t.name == 'Other' and not t.category_id else loop.index }}{{ ' is-big' if wide_ > 44 and tall_ > 44 }}{{ ' is-low' if t.h < 82 }}{{ ' is-thin' if t.w < 86 }}" style="--x:{{ '%.2f'|format(t.x / tree[0] * 100) }}%;--y:{{ '%.2f'|format(t.y / tree[1] * 100) }}%;--w:{{ '%.2f'|format(wide_) }}%;--h:{{ '%.2f'|format(tall_) }}%" href="{{ t.href ~ ('&return_to=' ~ here_url|urlencode if '/sheet' in t.href else '') }}"{% if '/sheet' in t.href %} data-popup-open{% endif %}>{% if t.category_id %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ category_mark(t.category_id) }}"/></svg>{% endif %}<span><b>{{ 'Other'|tr(locale) if t.name == 'Other' else t.name }}</b><span class="fig">{{ t.value|money }}</span></span></a>{% endfor %}</div>
   {{ more_row('The whole month'|tr(locale) if period == 'month' else 'The whole period'|tr(locale), '/birdview/expenses/month?' ~ span) }}
 {% endcall %}{% endmacro %}
@@ -50,15 +50,15 @@
 {% if box %}{{ swipe_open(box.cards, 1) }}
 {{ where(True) }}
 {% if versus and lines %}{{ against(True) }}{% endif %}
-{% if box.calendar.spend_days %}{% call sheet_of('Day by day'|tr(locale), 'p', figure=box.calendar.busiest[1]|money, note='most on {sa}'|tr(locale, sa=box.calendar.busiest[0]|day(locale)), id='days-heading', card=True) %}
+{% if box.calendar.spend_days %}{% call sheet_of('Day by day'|tr(locale), 'p', figure=box.calendar.busiest[1]|money, note='most on {sa}'|tr(locale, sa=box.calendar.busiest[0]|day(locale)), id='days-heading', card=True, said=True) %}
   {{ day_calendar(box.calendar, 'spend') }}
   {% for tab in here.section.tabs if tab.key == 'calendar' %}{{ more_row(tab.label|tr(locale), tab.href ~ '?month=' ~ month) }}{% endfor %}
 {% endcall %}{% endif %}
-{% if box.payees %}{% call sheet_of('Who got it'|tr(locale), 'p', note=('1 name' if box.payee_count == 1 else '{n} names')|tr(locale, n=box.payee_count), id='who-heading', card=True) %}
+{% if box.payees %}{% call sheet_of('Who got it'|tr(locale), 'p', note=('1 name' if box.payee_count == 1 else '{n} names')|tr(locale, n=box.payee_count), id='who-heading', card=True, said=True) %}
   {% for name, value in box.payees %}{{ row('No name'|tr(locale) if name == 'No counterparty' else name, value=value|money, bar=value / box.payees[0][1] * 100, lead=icon('people', 'p'), href='/analysis/payee?' ~ {'name': name}|urlencode ~ '&return_to=' ~ here_url|urlencode, last=loop.last and box.payee_count <= 3) }}{% endfor %}
   {% if box.payee_count > 3 %}{{ more_row(('1 more name' if box.payee_count == 4 else '{n} more names')|tr(locale, n=box.payee_count - 3), '/birdview/expenses/payees?' ~ span, box.payees_rest|money) }}{% endif %}
 {% endcall %}{% endif %}
-{% if box.months %}{% call sheet_of('Month by month'|tr(locale), 'p', note='{amt} in a usual month'|tr(locale, amt=box.months.usual|money), id='months-heading', card=True) %}
+{% if box.months %}{% call sheet_of('Month by month'|tr(locale), 'p', note='{amt} in a usual month'|tr(locale, amt=box.months.usual|money), id='months-heading', card=True, said=True) %}
   {{ months_chart(box.months.rows, month, 'Month by month'|tr(locale)) }}
   {% for tab in here.section.tabs if tab.key == 'compare' %}{{ more_row(tab.label|tr(locale), tab.href ~ '?' ~ span) }}{% endfor %}
 {% endcall %}{% endif %}
