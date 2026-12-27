@@ -12,7 +12,7 @@ from lightning.core.errors import LightningError, ValidationError
 from lightning.rules.import_suggestions import merchant_category
 from lightning.sms_imports import KIND_NOTES, SALARY_ENDING, WALLET_PREFIX, prefill, wallet_name
 
-USUAL = 4  # category chips before More
+USUAL = 5  # category tiles before Other
 
 
 def enter_url(c, message: dict, back: str = "/sms") -> str:
@@ -141,7 +141,7 @@ def sheet(c, found: list[dict], item: dict, *, new: bool = False, form=None) -> 
     """What one message's sheet shows. ``new`` answers "is this an entry you already have?" with no; ``form`` keeps what
     was picked when a save was refused."""
     asks = "category" if new and item["asks"] == "link" else item["asks"]
-    picked = {key: str((form or {}).get(key) or "") for key in ("account", "category", "other_category", "same_as")}
+    picked = {key: str((form or {}).get(key) or "") for key in ("account", "category", "same_as")}
     out = {"item": item, "asks": asks, "new": new, "picked": picked, "last": len(found) <= 1, "accounts": [], "chips": [],
            "other": [], "same_as": [], "links": [], "to_account": False, "asks_category": False, "add_account": ""}
     row = item.get("row") or {}
@@ -181,7 +181,7 @@ def sheet(c, found: list[dict], item: dict, *, new: bool = False, form=None) -> 
         if picked["category"].isdigit() and int(picked["category"]) in names and int(picked["category"]) not in shown:
             shown.insert(0, int(picked["category"]))
         out["chips"] = [{"id": cid, "label": names[cid]} for cid in shown]
-        out["other"] = [cat for cat in c.categories.pickable() if cat.id in names]
+        out["other"] = [{"id": cid, "label": label} for cid, label in names.items() if cid not in shown]
         picked["category"] = picked["category"] or (str(known[0]) if known else "")
         if not party:
             out["same_as"] = [name for name, _ in row.get("_suggestions") or []]
@@ -190,7 +190,6 @@ def sheet(c, found: list[dict], item: dict, *, new: bool = False, form=None) -> 
 
 def _category(c, item: dict, form) -> int:
     value = str(form.get("category") or "")
-    value = str(form.get("other_category") or "") if value == "more" else value
     if not value.isdigit() or int(value) not in _categories(c, item["inflow"]):
         raise ValidationError("Choose a category.", "category")
     return int(value)

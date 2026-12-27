@@ -262,14 +262,14 @@ def test_financial_health_holds_the_savings_and_investing_rates_the_overview_gav
 
 def test_the_entry_sheet_has_no_balance_sentence_and_the_amount_starts_at_zero(phone):
     """3AN1 (P3): "Cash in X decreases by …; balance owned by You." is gone (it was half English in Arabic); the
-    amount's placeholder is "0", not "0.00"."""
+    amount's placeholder is "0", not "0.00"; in Arabic, where a zero is a dot, it asks how much (owner, 2026-12-27)."""
     session = token(phone.get("/accounts/1/transaction/new").text, "__session")
     for locale in ("en", "ar"):
         phone.post("/settings/locale", data={"locale": locale, "__session": session})
         sheet = phone.get("/accounts/1/transaction/new").text
         assert ('lang="ar-EG"' in sheet) == (locale == "ar")
         assert "data-transaction-effect" not in sheet and "transaction-effect" not in sheet
-        assert 'placeholder="0"' in sheet and 'placeholder="0.00"' not in sheet
+        assert f'placeholder="{"كام؟" if locale == "ar" else "0"}"' in sheet and 'placeholder="0.00"' not in sheet
     phone.post("/settings/locale", data={"locale": "en", "__session": session})
 
 

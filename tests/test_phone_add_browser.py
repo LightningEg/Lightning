@@ -650,3 +650,41 @@ def test_invest_starts_from_what_you_own_and_filters_as_you_type(phone, c):
     page.wait_for_selector(".phone-flash")
     assert c.db.scalar("SELECT COUNT(*) FROM transactions") == before + 1
     assert page.locator("#app-popup").is_hidden()                             # closed, back where it was opened
+
+
+def test_arabic_amounts_are_drawn_in_the_keys_digits_and_kept_as_numbers(phone, c):
+    """Owner, 2026-12-27: the keys said ٤٢٠ and the amount 420. Only the face changes; what is saved does not."""
+    page, host = phone
+    c.settings.set("locale", "ar")
+    page.goto(host.origin + "/home")
+    page.locator("a.phone-add").tap()
+    page.wait_for_selector("#popup-amount")
+    for key in "420":
+        page.locator(f'.add-pad [data-key="{key}"]').tap()
+    assert page.input_value("#popup-amount") == "420"
+    face = page.evaluate("() => getComputedStyle(document.querySelector('#popup-amount')).fontFamily")
+    assert face.startswith('"Lightning Arabic Fields"')
+    assert page.evaluate("async () => { await document.fonts.ready; return [...document.fonts].some(f => f.family.includes('Lightning Arabic Fields') && f.status === 'loaded'); }")
+
+
+def test_one_split_holds_both_ways_to_share_a_bill(phone, c):
+    page, host = phone
+    page.goto(host.origin + "/home")
+    page.locator("a.phone-add").tap()
+    page.fill("#popup-amount", "300")
+    page.locator("[data-more-tools]").tap()
+    assert not page.locator("[data-pane='more'] [data-people-split]").count()
+    page.locator('[data-tool="split"]').tap()
+    assert page.locator("[data-use-tool]").is_visible() and not page.locator(SAVE).is_visible()
+    page.locator("[data-people-split] > summary").tap()
+    assert page.locator('[name="share_person"]').first.is_visible() and page.locator(SAVE).is_visible()
+    assert not page.locator("[data-use-tool]").is_visible()
+
+
+def test_a_sheets_x_takes_no_room_from_the_rows_under_it(phone, c):
+    page, host = phone
+    page.goto(host.origin + "/sms#sms-saving-sheet")
+    page.locator("#sms-saving-sheet .phone-sheet-panel").wait_for(state="visible")
+    widths = page.evaluate("""() => { const p = document.querySelector('#sms-saving-sheet .phone-sheet-panel'), s = getComputedStyle(p);
+        return [p.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight), p.querySelector('.phone-form').offsetWidth]; }""")
+    assert widths[0] == widths[1]

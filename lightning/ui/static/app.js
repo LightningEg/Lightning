@@ -3367,6 +3367,32 @@ document.addEventListener("change", (event) => {
   if (split) split.hidden = event.target.value !== "out";
 });
 
+// A bank message's categories: five tiles, Other opens the rest, and the search filters them all as Add's does.
+document.addEventListener("click", (event) => {
+  const other = event.target.closest("[data-sms-other]");
+  if (!other) return;
+  other.closest("[data-sms-pick]").querySelectorAll("[data-rest]").forEach((tile) => { tile.hidden = false; });
+  other.hidden = true;
+});
+document.addEventListener("keydown", (event) => { if (event.key === "Enter" && event.target.matches?.("[data-sms-find]")) event.preventDefault(); });
+document.addEventListener("input", async (event) => {
+  const box = event.target;
+  if (!box.matches?.("[data-sms-find]")) return;
+  const pick = box.closest("[data-sms-pick]"), typed = box.value.trim(), other = pick.querySelector("[data-sms-other]");
+  const tiles = [...pick.querySelectorAll("label.sms-tile")], id = (tile) => tile.querySelector("input").value;
+  const show = (found) => {
+    tiles.forEach((tile) => { tile.hidden = found ? !found.has(id(tile)) : tile.hasAttribute("data-rest") && !tile.querySelector("input:checked"); });
+    if (other) other.hidden = !!found;
+    pick.querySelector("[data-sms-nothing]").hidden = !found || found.size > 0;
+  };
+  if (!typed) { show(null); return; }
+  const items = tiles.map((tile) => ({ id: id(tile), label: tile.textContent.trim(), context: "" }));
+  const direct = items.filter((item) => item.label.toLocaleLowerCase().includes(typed.toLocaleLowerCase())).map((item) => item.id);
+  show(new Set(direct));
+  const ranked = await rankPicker(typed, items, "Category");  // forgives a misspelling and the other alphabet
+  if (box.value.trim() === typed) show(new Set([...direct, ...ranked]));
+});
+
 document.addEventListener("click", (event) => {
   const button = event.target.closest("[data-share-add], [data-share-remove]");
   if (!button) return;

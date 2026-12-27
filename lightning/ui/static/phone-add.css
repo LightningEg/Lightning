@@ -42,6 +42,10 @@ html.phone .add-sheet .add-figure[data-size="2"]:not(#_) { font-size:min(var(--b
 html.phone .phone-body .add-sheet .add-figure input:not(#_):not(#_):not(#_) { position:absolute; inset:0; width:100%; min-width:0; height:100%; min-height:0; margin:0; padding:0; border:0; border-radius:0; outline:0 !important; background:none !important; box-shadow:none !important; color:inherit; caret-color:var(--e); font:inherit !important; letter-spacing:inherit; text-align:start; }
 .add-figure input::placeholder { color:color-mix(in srgb, var(--t) 50%, var(--rv-card)); opacity:1; }
 .add-sheet.is-off-amount .add-figure:not(#_) { opacity:.62; }
+/* Arabic: the figure is drawn in the keys' own digits; the field still holds 420, so nothing else changes. "كام؟" waits where 0 would be a dot. */
+html.phone[lang^="ar"] .add-sheet .add-figure:not(#_):not(.x_) { font-family:"Lightning Arabic Fields", var(--display); letter-spacing:0; }
+html.phone[lang^="ar"] .phone-body .add-sheet .add-tile input:not(#_):not(#_):not(#_) { font-family:"Lightning Arabic Fields", var(--body) !important; }
+html.phone[lang^="ar"] .add-sheet.is-empty .add-figure:not(#_):not(.x_) { font-size:40px; line-height:1.4; }
 .add-unit { flex:none; color:var(--rv-muted); font:600 15px/1 var(--body); }
 html.phone .add-sheet .phone-amount .field-error:not(#_) { display:block; margin:-4px 0 4px; text-align:center; color:var(--rv-bad); font:700 14px/1.3 var(--body); }
 .add-line { display:flex; justify-content:center; gap:2px; min-height:44px; }
@@ -53,10 +57,11 @@ html.phone .add-sheet .add-quiet[aria-expanded="true"]:not(#_) { background:var(
 .add-tiles { padding-block:8px 2px; } .add-tiles > div { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
 html.phone .add-sheet .add-tile:not(#_):not(#_) { display:flex; flex-flow:row nowrap; align-items:center; gap:10px; box-sizing:border-box; min-width:0; width:100%; height:clamp(58px, 8.4vh, 68px); min-height:0; margin:0; padding:0 11px; border:0; border-radius:24px; background:color-mix(in srgb, var(--e3) 60%, var(--rv-card)); box-shadow:none; color:var(--rv-ink); text-align:start; font:700 16px/1.25 var(--body); }
 .add-tile > span:last-child { flex:1; min-width:0; } .add-tile em { display:block; font:600 13px/1.25 var(--body); color:var(--rv-muted); } .add-tile b { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font:700 16px/1.3 var(--body); }
+.add-tile b.is-long:not(#_) { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; white-space:normal; overflow-wrap:anywhere; font-size:14px; line-height:1.2; letter-spacing:-.01em; } .add-tile:has(b.is-long) .add-face { width:32px; height:32px; } html.phone .add-sheet .add-tile:has(b.is-long):not(#_):not(#_) { gap:8px; padding-inline:9px; }
 .add-tile.is-empty b { color:var(--d); }
 html.phone .add-sheet .add-tile:is([aria-expanded="true"], .is-typing):not(#_):not(#_) { box-shadow:inset 0 0 0 2px var(--e); }
 html.phone .phone-body .add-sheet .add-tile input:not(#_):not(#_):not(#_) { display:block; width:100%; min-width:0; height:23px; min-height:0; margin:0; padding:0; border:0; border-radius:0; outline:0 !important; background:none !important; box-shadow:none !important; color:var(--rv-ink); caret-color:var(--e); font:700 16px/1.3 var(--body) !important; }
-.add-tile input::placeholder { color:var(--d); opacity:1; }
+.add-tile input::placeholder { color:var(--d); opacity:1; font-size:14px; letter-spacing:-.02em; }
 .add-tile .field-error { display:none; }
 .add-face { flex:none; display:grid; place-items:center; overflow:hidden; width:40px; height:40px; border-radius:50%; background:var(--e3); color:var(--d); } .add-face svg.rv-ic { width:21px; height:21px; }
 .add-tile .add-face { background:var(--rv-card); } .add-face:has(img):not(#_) { background:#fff; } .add-face img { width:100%; height:100%; box-sizing:border-box; padding:6px; object-fit:contain; }
@@ -111,7 +116,12 @@ html.phone .add-sheet .add-options > button:not(#_):not(#_) { gap:9px; padding-i
 .add-big { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); grid-auto-rows:min-content; gap:10px; }
 html.phone .add-sheet .add-big > :not(.is-rare):not(#_):not(#_) { flex-direction:column; align-items:flex-start; justify-content:space-between; min-height:clamp(92px, 14.5vh, 122px); padding:14px 15px; border-radius:26px; font-size:18px; } .add-big > :not(.is-rare) > span:not(.add-face) { flex:none; }
 .add-big > .is-rare:not(#_) { grid-column:1 / -1; }
-/* The rare options. */
+/* The rare options: two to a row, so the note is on the first screen. */
+.add-extras .add-doors:not(#_) { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+.add-tool [data-people-split] { align-self:stretch; } html.phone .add-sheet .add-tool [data-people-split] > summary:not(#_):not(#_) { display:flex; align-items:center; justify-content:center; gap:6px; min-height:56px; margin:0; padding:0 18px; border:0; border-radius:28px; background:var(--rv-card); box-shadow:var(--lift); color:var(--rv-ink); font:800 16px/1.2 var(--body); }
+.add-tool [data-share-rows]:not(#_) { display:grid; gap:10px; margin:10px 0; } html.phone .add-sheet .add-tool [data-share-row]:not(#_) { display:grid; gap:10px; margin:0; padding:14px 16px; border:0; border-radius:22px; background:var(--rv-card); text-align:start; } .add-tool [data-share-row]:only-child > :last-child:not(#_) { display:none; }
+.add-tool:has([data-people-split][open]):not(#_) { justify-content:flex-start; overflow-y:auto; } .add-tool:has([data-people-split][open]) > :is(.add-count, .add-share, [data-use-tool]):not(#_) { display:none; }
+.add-sheet[data-stage="split"]:has([data-people-split][open]) .add-foot:not(#_) { display:flex !important; }
 html.phone .add-sheet .add-doors > :is(button, a):not(#_):not(#_) { min-height:54px; padding-inline:16px; } .add-doors svg.rv-ic { color:var(--d); } .add-doors > button:disabled { opacity:.55; }
 html.phone .add-sheet .add-doors > .phone-log-chip b:not(#_) { font:800 16px/1.2 var(--body); color:var(--t); }
 .add-word { display:block; margin:14px 4px 8px; font:700 14px/1.3 var(--body); color:var(--t); }
