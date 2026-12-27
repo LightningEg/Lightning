@@ -298,7 +298,6 @@ html[dir="rtl"] .rv-ask .rv-ask-word:not(#_) { line-height:1.4; } .popup-main > 
 html.phone .phone-appbar:not(#_) { height:60px; border-bottom-color:transparent; background:var(--t0); }   /* the bar is the top of the sky, one tone with it (owner, 2026-12-23) */
 html.phone .phone-appbar:not(#_) :is(.phone-appbar-title, .phone-icon, .phone-back) { color:var(--rv-sky-on, #fff); }
 html.phone .phone-appbar .phone-icon[aria-pressed="true"]:not(#_) { background:var(--rv-glass); color:var(--rv-ink); }
-html.phone .phone-appbar .phone-mark img { filter:drop-shadow(0 0 5px #ffffff80); }
 html.phone .rv-inner .main.phone-content:not(#_):has(details[open] > :is(.phone-period-panel, .phone-sheet-panel)) { z-index:calc(var(--z-sticky) + 19); }   /* an open sheet lies over the bar too */
 html.phone .phone-tabbar:not(#_) { height:76px; padding-top:8px; background:var(--rv-card); border-top-color:var(--rv-line); box-shadow:0 -14px 30px -18px #0d223359; }
 html.phone .phone-tab-icon:not(#_) { width:56px; height:32px; border-radius:16px; }
