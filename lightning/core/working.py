@@ -46,3 +46,24 @@ class Working:
             top, bottom = self.ratio_of
             return self.sum == top and (self.total is None or not bottom or abs(self.total - top / bottom * (100 if self.figure.endswith("rate") else 1)) < Decimal("0.05"))
         return self.total is not None and self.sum == self.total
+
+
+@dataclass(frozen=True)
+class OneSum:
+    """Two workings read as one: what they start from, the steps to the middle figure, it, the steps to the answer."""
+    start: WorkingRow
+    before: tuple[WorkingRow, ...]
+    middle: WorkingRow
+    after: tuple[WorkingRow, ...]
+    home: str = ""
+
+
+def one_sum(first: Working | None, then: Working) -> OneSum | None:
+    """``then`` starts from the figure ``first`` ends on, so its steps follow on, and the whole units add up all the way
+    down. None when the two do not meet: they are shown apart."""
+    if first is None or first.total is None or not first.rows or not then.rows or then.rows[0].amount != first.total:
+        return None
+    shown = Working(then.figure, then.total, first.rows + then.rows[1:]).shown
+    before, after = shown[1:len(first.rows)], shown[len(first.rows):]
+    middle = sum((row.amount for row in before), shown[0].amount)
+    return OneSum(shown[0], before, WorkingRow(first.figure, middle), after, then.home)

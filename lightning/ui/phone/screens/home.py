@@ -12,6 +12,7 @@ from decimal import Decimal
 from lightning.core.dates import month_of, now, parse_date
 from lightning.core.figures import label
 from lightning.core.money import quantize
+from lightning.core.working import OneSum, one_sum
 from lightning.ui.expected import expected_by_payday
 from lightning.ui.no_job import no_job_yet
 from lightning.ui import river
@@ -94,6 +95,7 @@ class HomeScreen:
     expected: dict | None = None       # Expected by payday, the secondary line under Safe to spend today (lightning.ui.expected)
     no_job: dict | None = None         # the "no job yet" nudge in Safe to spend's sheet (lightning.ui.no_job, r41)
     free_cash: Decimal | None = None   # the ladder's middle step (Position.free_cash, its one formula); None while reserves are unknown
+    safe_sum: OneSum | None = None     # both workings as one sum, for the phone's sheet; None when they do not meet
     free_working: object = None        # Free cash's working, from Cash and banks (Position.free_cash_working)
     burn: dict | None = None           # V2: the everyday money line until the month ends (lightning.ui.river.burn)
     pace_gap: Decimal | None = None    # everyday spending less the pace (EverydayBudget.pace_gap), the words over that line
@@ -210,6 +212,7 @@ def build(c, day: date, profile_name: str = "") -> HomeScreen:
                       meter=None if first_run else payday_meter(everyday),
                       working=forecast.safe_to_spend_working, free_cash=position.free_cash,
                       free_working=position.free_cash_working,
+                      safe_sum=one_sum(position.free_cash_working, forecast.safe_to_spend_working),
                       burn=None if first_run else river.burn(everyday), pace_gap=everyday.pace_gap if everyday else None,
                       ahead=coming, ahead_rows=tuple(r for r in coming.rows if r.name not in asked)[:AHEAD_SHOWN] if coming else (),
                       todo=shown, todo_total=len(rows), dismissed_count=len(dismissed),

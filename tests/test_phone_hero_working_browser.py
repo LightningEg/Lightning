@@ -41,7 +41,7 @@ def test_each_hero_opens_its_working(c, monkeypatch):
                 assert not panel.is_visible(), path
                 hero.click()
                 assert panel.is_visible(), path
-                assert rows in panel.inner_text() and "How it adds up" in panel.inner_text(), path
+                assert rows in panel.inner_text() and (path == "/home" or "How it adds up" in panel.inner_text()), path   # Home's opens on the answer
                 # IV-12AN: the link to the figure's home is left out on its own home (Budget's sheet)
                 assert panel.locator(f'a[href="{home}"]').count() == (0 if home == path else 1), path
             browser.close()

@@ -5,7 +5,7 @@
    up (the next two; Plan has them all). The PC has room, so there they stay sheets side by side, Latest last. The state
    (C13) changes the answer: the first day's steps, payday, over what is safe. #}
 {% extends "base.html" %}
-{% from "phone/partials/working.html" import working_rows, one_sum with context %}
+{% from "phone/partials/working.html" import working_rows, one_sum_rows with context %}
 {% from "phone/partials/sheet.html" import sheet with context %}
 {% from "phone/partials/txn.html" import txn_list with context %}
 {% from "phone/partials/tip.html" import tip with context %}
@@ -22,12 +22,12 @@
 {% macro hello() %}<p class="rv-hello"><b>{{ ('Welcome' if first else s.greeting)|tr(locale) }}{% if s.name %}{{ '،' if locale == 'ar' else ',' }} <bdi>{{ s.name }}</bdi>{% endif %}</b><span>{{ s.today|weekday(locale) }}{% if s.days_to_payday is not none and not first %}{{ '،' if locale == 'ar' else ',' }} {% if s.days_to_payday <= 0 %}{{ 'payday today'|tr(locale) }}{% elif s.days_to_payday == 1 %}{{ 'payday tomorrow'|tr(locale) }}{% else %}{{ 'payday in {n} days'|tr(locale, n=s.days_to_payday) }}{% endif %}{% endif %}</span></p>{% endmacro %}
 {# How Safe to spend adds up: one sum from the money in the accounts down to the answer (the ladder, owner 2026-11-25). #}
 {% macro how(label, cls, amount=none, lead='') %}{% set face %}{% if lead %}{{ lead }}{% elif amount is not none %}<span><small>{{ label }}</small><b data-fig="safe_to_spend"><bdi class="fig">{{ amount }}</bdi>{{ chev() }}</b></span>{% else %}<span>{{ label }}</span>{{ chev() }}{% endif %}{% endset %}{% call sheet(fig.safe_to_spend.label, face, cls) %}
-  {% set one = phone_mode() and s.free_working and s.free_working.shown and s.working.shown %}
+  {% set one = phone_mode() and s.safe_sum %}
   {% if one %}<p class="rv-answer" data-fig="safe_to_spend"><bdi class="fig">{{ s.safe|money }}</bdi> <small>{{ base }}</small></p>{% endif %}
   <details class="rv-fold"><summary class="rv-row"><span class="rv-t">{{ 'Cash and banks'|tr(locale) }}<small>{{ ('Across 1 account' if s.accounts_count == 1 else 'Across {n} accounts')|tr(locale, n=s.accounts_count) }}</small></span><b class="rv-v" data-fig="cash_in_accounts"><bdi class="fig">{{ s.accounts_total|money }}</bdi></b>{{ chev() }}</summary>
     {% for a in s.accounts %}{% set held = a.held is defined and a.held > 0 %}{{ row(a.name|tr(locale) if a.name == 'Other' else a.name, '{amt} more is held for others'|tr(locale, amt=a.held|money) if held else a.kind|tr(locale, n=a.get('count', 0)),
       value=a.balance|money, href=a.href, last=loop.last, lead=inst_tile(a.institution, kind=a.type) if a.type else icon('up' if a.id else 'money', 'b')) }}{% endfor %}</details>
-  {% if one %}{{ one_sum(s.free_working, s.working) }}{% elif s.free_working %}{{ working_rows(s.free_working, "/plan") }}{{ working_rows(s.working, title='Then what is promised') }}{% else %}{{ working_rows(s.working) }}{% endif %}{{ expected_block(s.expected, base) }}{{ no_job_block(s.no_job, base) }}{% endcall %}{% endmacro %}
+  {% if one %}{{ one_sum_rows(s.safe_sum) }}{% elif s.free_working %}{{ working_rows(s.free_working, "/plan") }}{{ working_rows(s.working, title='Then what is promised') }}{% else %}{{ working_rows(s.working) }}{% endif %}{{ expected_block(s.expected, base) }}{{ no_job_block(s.no_job, base) }}{% endcall %}{% endmacro %}
 {# The phone groups what waits by what it is about; ideas are one quiet row (owner, 2026-12-27). #}
 {% macro waiting_groups() %}{% if s.todo_total or s.dismissed_count %}{% call sheet_of('Waiting for you'|tr(locale), 'p' if s.todo_review else 'n', 1, s.todo_review|string if s.todo_review else none, id='todo-heading') %}
   {% for g in s.todo_groups %}{% call(r, main, last) todo_group(g, '/home', main=loop.first, last=loop.last and not s.todo_ideas) %}{{ todo_row(r, '/home', main=main, last=last) }}{% endcall %}{% endfor %}

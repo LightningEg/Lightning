@@ -401,8 +401,9 @@ def test_safe_to_spend_opens_on_its_answer_and_says_each_step_once(sample):
     text = _text(panel.split('class="rv-pill', 1)[0])
     assert panel.index('class="rv-answer"') < panel.index("Cash and banks")
     assert text.count("Cash and banks") == 1 and text.count("Free cash") == 1
-    steps = screen.free_working.shown + screen.working.shown[1:]
-    assert sum(r.amount for r in steps) == round(screen.safe)
+    one = screen.safe_sum
+    assert one.start.amount + sum(r.amount for r in one.before) == one.middle.amount
+    assert one.middle.amount + sum(r.amount for r in one.after) == round(screen.safe)
 
 
 def test_everyday_money_used_up_leads_with_safe_to_spend(c, setup, monkeypatch):

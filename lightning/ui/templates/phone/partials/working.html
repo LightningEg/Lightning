@@ -1,10 +1,11 @@
 {# NF-12AB4 (C06.1): a hero's working in its sheet: the rows that add up to the figure, from the service that owns it
    (lightning/core/working.py), then one link to the figure's home. #}
-{# The rows after the first of each sum, for a sheet that already shows what they start from and what they come to. #}
-{% macro one_sum(first, then) -%}
-<div class="phone-rows phone-working">{% for w in (first, then) %}{% if loop.last and first.shown|length > 1 %}<div class="phone-row phone-working-total"><span>{{ fig[first.figure].label|tr(locale) }}</span><b><bdi class="fig">{{ first.total|money }}</bdi></b></div>{% endif %}{% for r in w.shown[1:] %}<div class="phone-row"><span>{{ r.name|tr(locale) }}</span><b><bdi class="fig">{{ r.amount|money(True) }}</bdi></b></div>{% endfor %}{% endfor %}</div>
-{% if then.home %}<a class="phone-quiet" href="{{ then.home }}">{{ 'Open its page'|tr(locale) }}</a>{% endif %}
+{# Two workings as one sum (core/working.one_sum), under a sheet's own answer and what it starts from. #}
+{% macro one_sum_rows(s) -%}
+<div class="phone-rows phone-working">{{ _steps(s.before) }}{% if s.before %}<div class="phone-row phone-working-total"><span>{{ fig[s.middle.name].label|tr(locale) }}</span><b><bdi class="fig">{{ s.middle.amount|money }}</bdi></b></div>{% endif %}{{ _steps(s.after) }}</div>
+{% if s.home %}<a class="phone-quiet" href="{{ s.home }}">{{ 'Open its page'|tr(locale) }}</a>{% endif %}
 {%- endmacro %}
+{% macro _steps(rows) %}{% for r in rows %}<div class="phone-row"><span>{{ r.name|tr(locale) }}</span><b><bdi class="fig">{{ r.amount|money(True) }}</bdi></b></div>{% endfor %}{% endmacro %}
 {% macro working_rows(w, here='', title='How it adds up') -%}
 <p class="phone-sheet-sub">{{ title|tr(locale) }}</p>
 <div class="phone-rows phone-working">{% for r in w.shown %}<div class="phone-row"><span>{{ r.name|tr(locale) }}</span><b><bdi class="fig">{{ r.amount|money(not loop.first) }}</bdi></b></div>{% endfor %}{% if w.total is not none and w.ratio_of is none and w.figure in fig %}<div class="phone-row phone-working-total"><span>{{ fig[w.figure].label|tr(locale) }}</span><b><bdi class="fig">{{ w.total|money }}</bdi></b></div>{% endif %}</div>
