@@ -44,7 +44,7 @@ def test_bill_currency_label_tracks_the_account_picker(c, setup, phone):
             page.get_by_role('option', name='Dollar cash', exact=True).click()
             assert page.locator('[data-plan-currency]').inner_text() == 'USD'
             if phone:
-                page.locator('#plan-matching [data-sheet-close]').click()
+                page.locator('#plan-matching .phone-save[data-sheet-close]').click()
             category = setup[1]['EXP.WORK.SOFTWARE']
             category_picker = page.locator('#category_id').locator('..').locator('input[role=combobox]')
             category_picker.fill(category.name)

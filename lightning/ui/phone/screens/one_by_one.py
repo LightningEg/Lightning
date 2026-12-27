@@ -110,7 +110,8 @@ def _card(c, row: TodoRow, day: date, here: str, to_sort: list[int], inside: int
 
 def build(c, day: date, index: int = 0, inside: int = 0) -> CardScreen | None:
     """The card at ``index``; past the end the queue starts again. None: nothing waits."""
-    rows = todo.build(c, day).rows
+    listed = todo.build(c, day)
+    rows = listed.review or listed.rows   # To do's lead counts what needs the person; ideas come when nothing does
     if not rows:
         return None
     index = index if index < len(rows) else 0

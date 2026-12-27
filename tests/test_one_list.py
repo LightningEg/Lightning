@@ -36,19 +36,21 @@ def sample(c, monkeypatch):
 
 
 def test_every_page_shows_the_same_count(sample):
-    count = len(todo.build(sample, DAY).rows)
-    assert count == 14
+    """The PC counts every row; the phone counts what needs the person, on every screen, and its ideas apart (owner, 2026-12-27)."""
+    listed_all = todo.build(sample, DAY)
+    every, count = len(listed_all.rows), len(listed_all.review)
+    assert every == 14 and 0 < count < every
     phone, pc = _client(sample, True), _client(sample, False)
     assert f'class="phone-lead">{count} ' in phone.get("/todo").text
     assert f"1 of {count}" in phone.get("/todo/cards").text
     assert f"<span>To do</span><b>{count}</b>" in phone.get("/activity").text
     waiting = phone.get("/home").text.split('id="todo-heading"', 1)[1].split("</section>", 1)[0]   # V2: Home's Waiting for you
     assert re.search(rf">{count}<", waiting.split('class="rv-row', 1)[0]), waiting[:400]
-    assert f"To do <span>· {count}</span>" in pc.get("/").text
+    assert f"{every - count} ideas can wait" in waiting
+    assert f"To do <span>· {every}</span>" in pc.get("/").text
     listed = pc.get("/todo").text
-    assert listed.count('class="todo-what"') == count
-    review = sum(row.group == "review" for row in todo.build(sample, DAY).rows)
-    assert f"· {review}</span>" in listed and f"· {count - review}</span>" in listed
+    assert listed.count('class="todo-what"') == every
+    assert f"· {count}</span>" in listed and f"· {every - count}</span>" in listed
 
 
 @pytest.mark.parametrize("phone", [False, True])
@@ -59,7 +61,7 @@ def test_the_old_lists_open_this_one(sample, phone):
 
 
 def test_the_cards_walk_the_same_rows_and_hide_is_the_row_s_x(sample):
-    phone, rows = _client(sample, True), todo.build(sample, DAY).rows
+    phone, rows = _client(sample, True), todo.build(sample, DAY).review
     seen = []
     for i in range(len(rows)):
         page = phone.get(f"/todo/cards?i={i}").text
@@ -71,6 +73,10 @@ def test_the_cards_walk_the_same_rows_and_hide_is_the_row_s_x(sample):
     assert after.url.path == "/todo/cards" and f"1 of {len(rows) - 1}" in after.text and "20 days not recorded" in after.text
     assert todo.build(sample, DAY).dismissed == (rows[0],)
     for row in rows[1:]:
+        todo.set_dismissed(sample, DAY, row.key, True)
+    ideas = todo.build(sample, DAY).rows   # nothing needs the person: the ideas come
+    assert ideas and f"1 of {len(ideas)}" in phone.get("/todo/cards").text
+    for row in ideas:
         todo.set_dismissed(sample, DAY, row.key, True)
     assert phone.get("/todo/cards").url.path == "/todo"
 
@@ -104,6 +110,8 @@ def test_accounts_waiting_for_one_rate_are_one_row(c, setup, monkeypatch):
 def test_the_reason_sits_behind_the_question_mark(sample):
     row = next(r for r in todo.build(sample, DAY).rows if r.why)
     assert row.subject == "This month's plan"
+    for waiting in todo.build(sample, DAY).review:   # the phone's cards reach the ideas once nothing needs the person
+        todo.set_dismissed(sample, DAY, waiting.key, True)
     for client, path in ((_client(sample, False), "/todo"),
                          (_client(sample, True), f"/todo/cards?i={todo.build(sample, DAY).rows.index(row)}")):
         page = html.unescape(client.get(path).text)

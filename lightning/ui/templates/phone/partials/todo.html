@@ -1,8 +1,7 @@
 {# To do's rows on /todo: V2's own row (partials/river.html), the same as Home's, with a way to dismiss each. #}
-{% from "partials/river.html" import todo_row with context %}
-{% macro todo_rows(rows, back=None, restore=False) %}
-  {% for r in rows %}
-    <div class="todo-item">{{ todo_row(r, back) }}
+{% from "partials/river.html" import todo_row, todo_group with context %}
+{% macro todo_item(r, back=None, restore=False, last=False) %}
+    <div class="todo-item">{{ todo_row(r, back, last=last) }}
     <form method="post" action="/todo/visibility">
       <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
       <input type="hidden" name="back" value="{{ back or '/todo' }}">
@@ -12,5 +11,7 @@
       </button>
     </form>
     </div>
-  {% endfor %}
 {% endmacro %}
+{% macro todo_rows(rows, back=None, restore=False) %}{% for r in rows %}{{ todo_item(r, back, restore) }}{% endfor %}{% endmacro %}
+{# The rows by what they are about, each a row that opens in place (partials/river.html, todo_group). #}
+{% macro todo_groups(groups, back) %}{% for g in groups %}{% call(r, main, last) todo_group(g) %}{{ todo_item(r, back, last=last) }}{% endcall %}{% endfor %}{% endmacro %}

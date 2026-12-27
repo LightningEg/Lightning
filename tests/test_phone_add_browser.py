@@ -340,12 +340,13 @@ def test_phone_review_and_category_return(phone, c):
     for url in ("/home", "/sms", f"/accounts/{account.id}/import", "/todo", "/reimbursements"):
         page.goto(host.origin + url)
         if url == "/todo":
+            page.locator(".rv-group > summary").first.tap()
             page.locator(".todo-item button").first.tap()
             page.locator(".todo-hidden").wait_for()
             page.locator(".todo-hidden summary").tap()
             page.locator(".todo-hidden button").first.tap()
             page.locator(".todo-hidden").wait_for(state="detached")   # no eval: the page's own policy refuses it
-            page.locator(".todo-item").first.wait_for()
+            page.locator(".rv-group .todo-item").first.wait_for(state="attached")
         if url == "/reimbursements":
             page.locator("#suggested-pairs .row-act").first.wait_for()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), url

@@ -11,6 +11,8 @@ from decimal import Decimal
 
 from lightning.core.dates import month_of, now, parse_date
 from lightning.core.figures import label
+from lightning.core.money import quantize
+from lightning.core.working import OneSum, one_sum
 from lightning.ui.expected import expected_by_payday
 from lightning.ui.no_job import no_job_yet
 from lightning.ui import river
@@ -20,7 +22,7 @@ from lightning.planning.domain import PlanKind
 from lightning.transactions.domain import DocType
 from lightning.workflows.review import ReviewInbox
 from lightning.workflows import todo
-from lightning.workflows.todo import TodoRow
+from lightning.workflows.todo import TodoGroup, TodoRow
 
 TODO_SHOWN = 3
 
@@ -70,6 +72,10 @@ class HomeScreen:
     todo: tuple[TodoRow, ...]          # at most TODO_SHOWN
     todo_total: int
     dismissed_count: int
+    todo_groups: tuple[TodoGroup, ...]   # the phone's: what needs the person, by what it is about
+    todo_review: int
+    todo_ideas: int
+    everyday_used_up: bool             # the everyday money is gone: 0 a day would answer nothing, so Safe to spend leads
     latest: tuple                      # register rows, at most LATEST
     spent: Decimal
     left_in_plan: Decimal | None       # None when the month has no plan
@@ -89,6 +95,7 @@ class HomeScreen:
     expected: dict | None = None       # Expected by payday, the secondary line under Safe to spend today (lightning.ui.expected)
     no_job: dict | None = None         # the "no job yet" nudge in Safe to spend's sheet (lightning.ui.no_job, r41)
     free_cash: Decimal | None = None   # the ladder's middle step (Position.free_cash, its one formula); None while reserves are unknown
+    safe_sum: OneSum | None = None     # both workings as one sum, for the phone's sheet; None when they do not meet
     free_working: object = None        # Free cash's working, from Cash and banks (Position.free_cash_working)
     burn: dict | None = None           # V2: the everyday money line until the month ends (lightning.ui.river.burn)
     pace_gap: Decimal | None = None    # everyday spending less the pace (EverydayBudget.pace_gap), the words over that line
@@ -205,9 +212,12 @@ def build(c, day: date, profile_name: str = "") -> HomeScreen:
                       meter=None if first_run else payday_meter(everyday),
                       working=forecast.safe_to_spend_working, free_cash=position.free_cash,
                       free_working=position.free_cash_working,
+                      safe_sum=one_sum(position.free_cash_working, forecast.safe_to_spend_working),
                       burn=None if first_run else river.burn(everyday), pace_gap=everyday.pace_gap if everyday else None,
                       ahead=coming, ahead_rows=tuple(r for r in coming.rows if r.name not in asked)[:AHEAD_SHOWN] if coming else (),
-                      todo=shown, todo_total=len(rows), dismissed_count=len(dismissed), latest=latest,
+                      todo=shown, todo_total=len(rows), dismissed_count=len(dismissed),
+                      todo_groups=listed.review_groups, todo_review=len(listed.review), todo_ideas=len(listed.ideas),
+                      everyday_used_up=bool(everyday and everyday.everyday_plan > 0 and per_day is not None and quantize(per_day, 0) <= 0), latest=latest,
                       from_sms=c.linked.from_sms(r.txn_id for r in latest),
                       spent=c.reporting.cash_flow(day.replace(day=1), day).spent,
                       left_in_plan=plan["left"] if plan else None, month=month, catch_up=away,

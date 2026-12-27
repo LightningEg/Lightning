@@ -1,21 +1,20 @@
 {# To do, all of it (IV-3AY14, C11.1; polished 2026-11-25): how many things need you leads, then every row, Needs review before Suggestions (IV-11P), with its one
    verb, whole EGP as on Home. Back is the app bar's. #}
 {% extends "phone/base.html" %}
-{% from "phone/partials/todo.html" import todo_rows with context %}
+{% from "phone/partials/todo.html" import todo_rows, todo_groups with context %}
 {% block title %}To do{% endblock %}
 {% block phone_back %}{% set from = {'/money': 'Money', '/activity': 'Activity'}.get(back) %}<a class="phone-back" href="{{ back if from else '/home' }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ (from or 'Home')|tr(locale) }}</span></a><span class="phone-appbar-title">{{ 'To do'|tr(locale) }}</span>{% endblock %}
 {% block heading %}<section class="phone-hero" aria-labelledby="todo-lead"><div id="todo-lead" class="phone-hero-label" role="heading" aria-level="2">{{ 'To do'|tr(locale) }}</div>
-<div class="phone-lead">{{ screen.rows|length }} <small>{{ ('thing needs you' if screen.rows|length == 1 else 'things need you')|tr(locale) }}</small></div>
+<div class="phone-lead">{{ screen.review|length }} <small>{{ ('thing needs you' if screen.review|length == 1 else 'things need you')|tr(locale) }}</small></div>
 {% if screen.rows %}<a class="btn primary todo-cards" href="/todo/cards">{{ 'One by one'|tr(locale) }}</a>{% else %}<p class="phone-hero-line"><b class="is-good">{{ 'All done.'|tr(locale) }}</b> {{ 'Nothing to do today.'|tr(locale) }}</p>{% endif %}</section>{% endblock %}
 {% block content %}
-{# IV-11P: Needs review first, Suggestions below; the lead's count above is every row of both (A09.2). #}
-{% set review = screen.rows|selectattr('group', 'equalto', 'review')|list %}
-{% set offers = screen.rows|selectattr('group', 'equalto', 'suggestion')|list %}
+{# IV-11P: Needs review first, Suggestions below, each grouped by what it is about; the lead counts what needs you, as Home does. #}
+{% set review, offers = screen.review, screen.ideas %}
 {% if review %}
 <section class="phone-section is-rose phone-todo" aria-labelledby="todo-review">
   <header class="phone-section-head"><h2 id="todo-review">{{ 'Needs review'|tr(locale) }}</h2><span>{{ review|length }}</span></header>
   <div class="phone-rows">
-  {{ todo_rows(review, '/todo') }}
+  {{ todo_groups(screen.review_groups, '/todo') }}
   </div>
 </section>
 {% endif %}
@@ -23,7 +22,7 @@
 <section class="phone-section phone-todo" aria-labelledby="todo-offers">
   <header class="phone-section-head"><h2 id="todo-offers">{{ 'Suggestions'|tr(locale) }}</h2><span>{{ offers|length }}</span></header>
   <div class="phone-rows">
-  {{ todo_rows(offers, '/todo') }}
+  {{ todo_groups(screen.idea_groups, '/todo') }}
   </div>
 </section>
 {% endif %}

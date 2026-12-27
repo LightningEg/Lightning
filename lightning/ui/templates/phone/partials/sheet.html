@@ -3,14 +3,17 @@
    <details>, so it works with no script: a tap on the backdrop or on Done closes it. An `id` lets a ⋯ menu row (data-open-sheet) or an address ending in #id open it. Usage:
      {% set row %}<span>Net flow</span><b>+1,200</b>{% endset %}
      {% call sheet('Net flow', row) %}...{% endcall %} #}
+{# Every sheet closes with an X at its top, which stays there as the rows scroll (owner, 2026-12-27); on the PC, with Done. #}
+{% macro sheet_x() %}<button type="button" class="phone-sheet-x" data-sheet-close aria-label="{{ 'Close'|tr(locale) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>{% endmacro %}
 {% macro sheet(title, row, cls='', opened=False, id='') -%}
 <details class="phone-sheet-row"{% if id %} id="{{ id }}"{% endif %}{% if opened %} open{% endif %}>
   <summary class="phone-row phone-sheet-summary {{ cls }}">{{ row }}</summary>
   <div class="phone-sheet-panel" role="dialog" aria-label="{{ title }}">
     <span class="phone-grabber" aria-hidden="true"></span>
+    {% if phone_mode() %}{{ sheet_x() }}{% endif %}
     <h2 class="phone-sheet-title">{{ title }}</h2>
     {{ caller() }}
-    <button type="button" class="btn phone-save" data-sheet-close>{{ 'Done'|tr(locale) }}</button>
+    {% if not phone_mode() %}<button type="button" class="btn phone-save" data-sheet-close>{{ 'Done'|tr(locale) }}</button>{% endif %}
   </div>
 </details>
 {%- endmacro %}

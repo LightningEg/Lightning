@@ -26,15 +26,16 @@
 <a class="rv-pill{{ ' is-main' if main }}" href="{{ href }}"{% if popup %} data-popup-open{% endif %}>{% if icon_name %}{{ ic(icon_name) }}{% endif %}<span>{{ label }}</span>{% if main and not icon_name %}{{ chev() }}{% endif %}</a>
 {%- endmacro %}
 
-{# A sheet: its title and figure in its colour, then what the caller draws. #}
+{# A sheet: its title and figure in its colour, then what the caller draws. `said`: the swipe box's strip already says the
+   title (C07.4), so only a screen reader hears it, and the note leads. #}
 {% set RV_BANKS = [('M0 62C60 34 128 80 206 54S326 4 390 24V130H0z', 'M0 92C76 66 150 104 236 80S340 42 390 56V130H0z'), ('M0 30C54 12 110 58 190 58S330 26 390 60V130H0z', 'M0 66C70 48 142 92 220 88S342 66 390 92V130H0z'), ('M0 52C80 74 120 22 200 34S330 74 390 40V130H0z', 'M0 86C84 102 146 60 226 70S346 100 390 74V130H0z')] %}
 {% macro bank_art(title) -%}{% set bank = RV_BANKS[title|length % 3] %}<svg class="rv-art" viewBox="0 0 390 130" preserveAspectRatio="none" aria-hidden="true"><path d="{{ bank[0] }}"/><path d="{{ bank[1] }}"/></svg>{%- endmacro %}
-{% macro sheet_of(title, kind='g', strength=2, figure=none, note='', href='', tone='', key='', id='', popup=False, help='', extra='', card=False) -%}
+{% macro sheet_of(title, kind='g', strength=2, figure=none, note='', href='', tone='', key='', id='', popup=False, help='', extra='', card=False, said=False) -%}
 {%- set hid = id or 'rv-' ~ (title|lower|replace(' ', '-')|replace("'", '')|replace('’', '')) -%}
 {% if card %}<div class="rv-card rv-{{ kind }}" role="group" data-kind="{{ kind }}" aria-labelledby="{{ hid }}">
 {% else %}<section class="rv-s rv-{{ kind }} rv-{{ strength }}" aria-labelledby="{{ hid }}">
 {{ bank_art(title) }}
-{% endif %}{% if title %}<header class="rv-h">{% if href %}<a class="rv-h-text" href="{{ href }}"{% if popup %} data-popup-open{% endif %}><h2 id="{{ hid }}">{{ title }}{{ chev() }}</h2>{% if note %}<small>{{ note }}</small>{% endif %}</a>{% else %}<div class="rv-h-text"><h2 id="{{ hid }}">{{ title }}{{ help }}</h2>{% if note %}<small>{{ note }}</small>{% endif %}</div>{% endif %}
+{% endif %}{% if title %}<header class="rv-h{{ ' is-said' if said }}">{% if href %}<a class="rv-h-text" href="{{ href }}"{% if popup %} data-popup-open{% endif %}><h2 id="{{ hid }}">{{ title }}{{ chev() }}</h2>{% if note %}<small>{{ note }}{% if said %}{{ chev() }}{% endif %}</small>{% endif %}</a>{% else %}<div class="rv-h-text"><h2 id="{{ hid }}">{{ title }}{{ help }}</h2>{% if note %}<small>{{ note }}</small>{% endif %}</div>{% endif %}
 {% if figure is not none %}<span class="rv-fig{{ ' is-' ~ tone if tone }}{{ ' is-long' if figure|replace('\u2066', '')|replace('\u2069', '')|length > 9 }}"{% if key %} data-fig="{{ key }}"{% endif %}><bdi class="fig">{{ figure }}</bdi></span>{% endif %}{{ extra }}</header>{% endif %}
 {{ caller() }}
 {{ '</div>'|safe if card else '</section>'|safe }}
@@ -78,6 +79,20 @@
 {%- if r.kind == 'bill' -%}{{ row(r.subject, due_words(r.days, r.late), href=href, popup=r.popup, lead=icon(*look), button=(r.action|tr(locale)) ~ ' ' ~ (r.amount|money), main=main, note_bad=r.late > 0, last=last, old=r.old_rate) }}
 {%- elif r.kind == 'catch_up' -%}{{ row(('{n} days not recorded'|tr(locale, n=r.days)) if r.days is not none and r.days >= 3 else ('1 bill long overdue' if r.count == 1 else '{n} bills long overdue')|tr(locale, n=r.count), href=href, lead=icon(*look), button=r.action|tr(locale), main=main, last=last) }}
 {%- else -%}{{ row(r.subject|tr(locale, currency=r.currency), ((r.amount|money) ~ (', ' if r.when else '') if r.amount is not none else '') ~ (r.when|tr(locale, n=r.count, sa=r.since) if r.when else ''), href=href, popup=r.popup, lead=icon(*look), button=r.action|tr(locale), main=main, last=last) }}{%- endif -%}
+{%- endmacro %}
+{# What waits about one thing, as one row that opens in place (owner, 2026-12-27: grouped, never a warning for each thing).
+   Payday and catch-up are one thing already, so they are their own row. The caller draws the rows inside. #}
+{% macro todo_group(g, back='', main=False, last=False) -%}
+{%- if g.topic in ('payday', 'catch_up') -%}{% for r in g.rows %}{{ caller(r, main, last) }}{% endfor %}
+{%- else -%}
+{%- set name, look = {'look': ('Worth a look', ('warn', 'p')), 'bill': ('Bills to pay', ('bill', 'p')), 'sort': ('Payments to sort', ('sort', 'b')), 'repeat': ('Payments that repeat', ('swap', 'g')), 'plan': ('Your plan', ('plan', 'g'))}[g.topic] -%}
+{%- set n = g.rows|length -%}
+{%- if g.topic == 'bill' -%}{%- set note = ('1 bill' if n == 1 else '{n} bills')|tr(locale, n=n) ~ ((('، ' if locale == 'ar' else ', ') ~ ('1 late' if g.late == 1 else '{n} late')|tr(locale, n=g.late)) if g.late else '') -%}
+{%- else -%}{%- set note = ('1 thing' if n == 1 else '{n} things')|tr(locale, n=n) -%}{%- endif -%}
+<details class="rv-group{{ ' is-last' if last }}"><summary class="rv-row is-last">{{ icon(*look) }}<span class="rv-t"><b>{{ name|tr(locale) }}</b><small{% if g.late %} class="is-bad"{% endif %}>{{ note }}</small></span>{% if g.amount is not none %}<span class="rv-v"><bdi class="fig">{{ g.amount|money }}</bdi></span>{% endif %}{{ chev() }}</summary>
+{% for r in g.rows[:5] %}{{ caller(r, main and loop.first, loop.last) }}{% endfor %}
+{% if n > 5 %}{% if back %}{{ other(('1 more' if n == 6 else '{n} more')|tr(locale, n=n - 5), '/todo') }}{% else %}<details class="rv-more"><summary class="rv-other"><span>{{ ('1 more' if n == 6 else '{n} more')|tr(locale, n=n - 5) }}</span><i class="rv-go" aria-hidden="true">{{ chev() }}</i></summary>{% for r in g.rows[5:] %}{{ caller(r, False, loop.last) }}{% endfor %}</details>{% endif %}{% endif %}</details>
+{%- endif -%}
 {%- endmacro %}
 {# One payment to come (phone/screens/ahead.AheadRow). `pay` puts its button on the row. #}
 {% macro ahead_row(r, pay=False, last=False, back='') -%}

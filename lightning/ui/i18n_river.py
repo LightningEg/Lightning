@@ -89,4 +89,7 @@ RIVER_AR = {
     'less than in {month}': 'أقل من {month}', 'more than in {month}': 'أكتر من {month}', '1 more category': 'فئة تانية', 'Was left': 'كان باقي', '1 with nothing spent': 'واحدة ما اتصرفش منها', '1 more can wait': 'واحد تاني يقدر يستنى',
     '1 holding': "استثمار واحد", 'Nothing planned': 'مفيش حاجة في الخطة', '1 payment. It is covered.': 'دفعة واحدة. متغطية.', '1 more goal': 'هدف تاني', 'No counterparty': 'من غير اسم',
     '{amt} more is held for others': "وكمان {amt} أمانة لغيرك", 'Your price': 'سعر إنت كتبته', 'Cash, ready to invest': 'كاش جاهز للاستثمار', 'Kept apart': 'على جنب', '{n} of {total} paid': 'اتدفع {n} من {total}',
+    # Home's groups of what waits (owner, 2026-12-27)
+    'Worth a look': 'محتاجة تبص عليها', 'Payments to sort': 'عمليات تترتب', 'Payments that repeat': 'دفعات بتتكرر', 'Used up': 'خلص',
+    '1 idea can wait': 'اقتراح واحد ممكن يستنى', '{n} ideas can wait': '{n} اقتراحات ممكن تستنى',
 }

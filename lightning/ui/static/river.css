@@ -536,3 +536,26 @@ html.phone .quiet-sheet:not(#_):not(#_):not(#_) { margin:0; padding:18px 24px ca
 .rv-choice-amount { display:none; margin-inline-start:36px; } .rv-choice:has([value="own"]:checked) + .rv-choice-amount { display:block; }
 .rv-long:not(#_) { margin:4px 0 12px; } .rv-long > *:not(#_) { flex:1 1 0; } .rv-long label:not(#_) { position:relative; display:block; margin:0; } .rv-long label input:not(#_):not(.x_) { position:absolute; opacity:0; width:100%; height:100%; margin:0; } .rv-long label span { display:grid; place-items:center; min-height:44px; border-radius:22px; font:700 14px/1.2 var(--body); color:var(--rv-ink); } .rv-long label input:checked + span { background:var(--rv-nile); color:var(--rv-on); } .rv-long label input:focus-visible + span { outline:2px solid var(--rv-nile); outline-offset:2px; }
 .rv-over:not(#_) { cursor:text; } .rv-over input[data-typed]:not(#_):not(.x_) { flex:none; width:96px; height:46px; min-height:46px; margin-inline-start:auto; padding:0 8px; border:0; border-radius:16px; background:var(--rv-well); color:var(--rv-ink); font:800 18px/1 var(--body); text-align:center; } .rv-over input.is-own[data-typed]:not(#_):not(.x_) { background:var(--rv-card); box-shadow:inset 0 0 0 2px var(--rv-nile); } .rv-edit:not(#_) { margin-inline-start:auto; }
+
+/* 9. Home's first screen (owner, 2026-12-27): a short sky, so what waits is on it. The river runs behind the buttons' card. */
+html.phone .rv-page.rv-sky-home .rv-deep { padding-bottom:0; }
+html.phone .rv-page.rv-sky-home .rv-hello { padding:0 0 8px; } html.phone .rv-page.rv-sky-home .rv-hello b { font-size:22px; } html.phone .rv-page.rv-sky-home .rv-hello span { margin-top:2px; font-size:14px; }
+html.phone .rv-page.rv-sky-home .rv-top { min-height:22px; } html.phone .rv-page.rv-sky-home .rv-hero { margin:0; } html.phone .rv-page.rv-sky-home .rv-hero > b { --rv-hero-max:84px; }
+html.phone .rv-page.rv-sky-home .rv-pills.has-safe { margin:8px 0 0; } html.phone .rv-page.rv-sky-home .rv-pills.has-safe + .rv-ground { margin-top:-62px; }
+/* The figure itself opens how it adds up (C06.1). */
+.rv-fall .rv-hero-open:not(#_):not(.x_) { display:block; min-height:0; padding:0; border:0; background:none; box-shadow:none; color:inherit !important; } .rv-hero-open .rv-hero > small:not(#_):not(.x_) { color:inherit; }
+.rv-fall > .phone-sheet-row[open] { z-index:2; }
+/* What waits, grouped: a row that opens in place. */
+.rv-group { border-bottom:1px solid var(--rv-line); } .rv-group.is-last { border-bottom:0; }
+.rv-group > summary:not(#_) { list-style:none; cursor:pointer; } .rv-group > summary:not(#_)::after, .rv-group > summary::-webkit-details-marker { display:none; }
+.rv-group > summary .rv-chev:not(#_) { transform:rotate(90deg); } .rv-group[open] > summary .rv-chev:not(#_) { transform:rotate(-90deg); }
+/* The strip above says the title, so the note leads; a day read off the line takes the title's place while it is read. */
+.rv-h.is-said:not(:has(small)):not(:has(.rv-fig)) { min-height:0; margin:0; }
+.rv-card:not(:has(.rv-read)) > .rv-h.is-said h2 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.rv-card:not(:has(.rv-read)) > .rv-h.is-said small:not(#_) { margin:0; font-size:16px !important; /* a small on the phone is 12px !important */ font-weight:700; color:var(--t); }
+.rv-h.is-said small .rv-chev { display:inline; width:16px; height:16px; margin-inline-start:3px; vertical-align:-3px; }
+/* Safe to spend's sheet: the answer, then the sum. */
+.phone-body .rv-answer:not(#_) { margin:0 0 8px; font:800 48px/1.1 var(--body); letter-spacing:-.04em; color:var(--rv-ink); } .rv-answer small:not(#_) { font:600 15px/1.2 var(--body); letter-spacing:0; color:var(--rv-ink2); } [dir="rtl"] .rv-answer:not(#_):not(.x_) { letter-spacing:0; line-height:1.3; }
+/* A sheet's X stays at its top while the rows scroll. */
+.phone-body .phone-sheet-x:not(#_):not(.x_) { position:sticky; top:4px; z-index:3; float:right; display:grid; place-items:center; width:44px; min-width:44px; height:44px; min-height:44px; margin:0 -10px 0 0; padding:0; border:0; border-radius:50%; background:var(--rv-card); color:var(--rv-ink); box-shadow:0 4px 14px -8px #04122a80; }
+[dir="rtl"] .phone-body .phone-sheet-x:not(#_):not(.x_) { float:left; margin:0 0 0 -10px; } .phone-sheet-x svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; }

@@ -81,6 +81,8 @@ def test_a_recurring_card_offers_an_answer_not_a_page_in_a_sheet(c, monkeypatch)
     monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-20")
     load_mohab_2026(c)
     client = _phone(c)
+    for waiting in todo.build(c, date(2026, 10, 20)).review:   # the cards reach the ideas once nothing needs the person
+        todo.set_dismissed(c, date(2026, 10, 20), waiting.key, True)
     rows = todo.build(c, date(2026, 10, 20)).rows
     here = "/todo/cards?i=" + str(next(i for i, row in enumerate(rows) if row.href.startswith("/plan/recurring#")))
     page = client.get(here).text
@@ -152,6 +154,7 @@ def test_topping_up_from_to_do_ends_on_to_do_with_the_row_gone(phone, c, monkeyp
     monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-20")
     page.goto(host.origin + "/todo")
     row = page.locator(".todo-item .rv-row", has_text="Top up")
+    page.locator(".rv-group", has=row).locator("summary").tap()
     row.first.tap()
     page.wait_for_selector('.fund-acts form[action="/reserves/emergency"]')
     assert page.locator(".phone-back").inner_text().strip() == "To do"
