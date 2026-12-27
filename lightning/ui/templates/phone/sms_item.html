@@ -3,15 +3,18 @@
    Primary that saves it and opens the next. Show message and Not a payment stay quiet under it. What a message asks and
    how it is saved are lightning/ui/sms_queue.py's. #}
 {% extends "base.html" %}{% set hide_global_error = true %}{# the page prints it itself, once #}
-{% from "partials/macros.html" import category_options %}
+{% from "partials/river.html" import ic with context %}
+{% set TAG = 'M3 3h8l10 10-8 8L3 11zM7.5 7.5h.01' %}{% set MONEY = 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 9h18M16 14h3' %}{% set FIND = 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5' %}
 {% block title %}{{ 'From SMS'|tr(locale) }}{% endblock %}
 {% block phone_back %}<a class="phone-back" href="/sms"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'From SMS'|tr(locale) }}</span></a>{% endblock %}
 {% block heading %}{% endblock %}
 {% block content %}
 {% set row = item.row or {} %}
-{% macro account_chips() %}<div class="phone-cat-chips sms-chips">{% for a in accounts %}<label class="phone-chip"><input type="radio" name="account" value="{{ a.id }}" required{{ ' checked' if picked.account == a.id|string }}><bdi translate="no">{{ a.name }}</bdi></label>{% endfor %}</div>{% endmacro %}
-<section class="app-popup-content sms-sheet">
-  <h2 data-popup-title class="sms-sheet-amount{{ ' pos' if item.inflow }}">{% if item.amount is none %}{{ item.kind|tr(locale) }}{% else %}<bdi class="fig">{{ (item.amount if item.inflow else item.amount|abs)|amount_role('row', item.inflow) }}</bdi> <small>EGP</small>{% endif %}</h2>
+{% macro tile(name, value, label, path='', logo='', checked=False, rest=False, foreign=False) %}<label class="sms-tile"{% if rest %} data-rest hidden{% endif %}><input type="radio" name="{{ name }}" value="{{ value }}" required{{ ' checked' if checked }}><span class="add-face">{% if logo %}<img src="{{ logo }}" alt="">{% else %}{{ ic(path or TAG) }}{% endif %}</span>{% if foreign %}<bdi translate="no">{{ label }}</bdi>{% else %}<span>{{ label|tr(locale) }}</span>{% endif %}</label>{% endmacro %}
+{% macro account_chips() %}<div class="sms-tiles">{% for a in accounts %}{{ tile('account', a.id, a.name, MONEY, institution_tile(a.institution or a.name, a.account_type.value).logo, picked.account == a.id|string, foreign=True) }}{% endfor %}</div>{% endmacro %}
+{# Money's own tones, as in Add (C09.8): rose out, green in, blue to move #}
+<section class="app-popup-content sms-sheet {{ 'rv-b' if asks in ('transfer', 'account') else 'rv-g' if item.inflow else 'rv-p' }}">
+  <h2 data-popup-title tabindex="-1" autofocus class="sms-sheet-amount">{% if item.amount is none %}{{ item.kind|tr(locale) }}{% else %}<bdi class="fig">{{ (item.amount if item.inflow else item.amount|abs)|amount_role('row', item.inflow) }}</bdi> <small>EGP</small>{% endif %}</h2>
   <p class="phone-note">{% if item.who %}<bdi translate="no">{{ item.who }}</bdi> · {% endif %}{% if item.kind != 'Card purchase' and item.kind != 'Bank message' %}{{ item.kind|tr(locale) }} · {% endif %}<span>{{ item.date|day_label(locale) }}</span>{% if item.account %} · <bdi translate="no">{{ item.account }}</bdi>{% endif %}{% if item.foreign %} · <bdi translate="no">{{ item.foreign }}</bdi>{% endif %}</p>
   {% if error %}<div class="flash error" role="alert">{{ error|tr(locale) }}</div>{% endif %}
   {% if row._voided_earlier %}<p class="phone-note">{{ 'You deleted this payment before. Save it only if that was a mistake.'|tr(locale) }}</p>
@@ -42,10 +45,12 @@
     {% if same_as %}<fieldset class="sms-ask"><legend>{{ 'Is it a shop you already have?'|tr(locale) }}</legend><div class="phone-cat-chips sms-chips">
       <label class="phone-chip"><input type="radio" name="same_as" value=""{{ ' checked' if not picked.same_as }}>{{ 'No, a new one'|tr(locale) }}</label>
       {% for name in same_as %}<label class="phone-chip"><input type="radio" name="same_as" value="{{ name }}"{{ ' checked' if picked.same_as == name }}><bdi translate="no">{{ name }}</bdi></label>{% endfor %}</div></fieldset>{% endif %}
-    {% if asks_category %}<fieldset class="sms-ask"><legend>{{ 'Category'|tr(locale) }}</legend><div class="phone-cat-chips sms-chips">
-      {% for chip in chips %}<label class="phone-chip"><input type="radio" name="category" value="{{ chip.id }}" required{{ ' checked' if picked.category == chip.id|string }}>{{ chip.label|tr(locale) }}</label>{% endfor %}
-      <label class="phone-chip"><input type="radio" name="category" value="more" required{{ ' checked' if picked.category == 'more' }}>{{ 'More'|tr(locale) }}</label></div>
-      <div class="field sms-more"><label for="sms-other-category">{{ 'Another category'|tr(locale) }}</label><select id="sms-other-category" name="other_category" data-own-picker><option value="">{{ 'Choose a category'|tr(locale) }}</option>{{ category_options(category_groups(other), picked.other_category) }}</select></div></fieldset>{% endif %}
+    {% if asks_category %}<fieldset class="sms-ask" data-sms-pick><legend>{{ 'Category'|tr(locale) }}</legend>
+      <label class="sms-find">{{ ic(FIND) }}<input type="text" data-sms-find placeholder="{{ 'Search categories'|tr(locale) }}" aria-label="{{ 'Search categories'|tr(locale) }}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label>
+      <div class="sms-tiles">{% for chip in chips %}{{ tile('category', chip.id, chip.label, category_mark(chip.id), checked=picked.category == chip.id|string) }}{% endfor %}
+      {% for chip in other %}{{ tile('category', chip.id, chip.label, category_mark(chip.id), rest=True) }}{% endfor %}
+      {% if other %}<button type="button" class="sms-tile" data-sms-other><span class="add-face">{{ ic('M5 12h.01M12 12h.01M19 12h.01') }}</span><span>{{ 'Other'|tr(locale) }} · {{ other|length }}</span></button>{% endif %}
+      <p data-sms-nothing hidden>{{ 'Nothing matches.'|tr(locale) }}</p></div></fieldset>{% endif %}
     <button class="btn primary phone-save" type="submit">{{ ('Save' if last else 'Save, next')|tr(locale) }}</button>
     <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
   </form>

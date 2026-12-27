@@ -74,9 +74,10 @@
         <div class="add-count"><button type="button" data-step="-1" aria-label="{{ 'Remove person'|tr(locale) }}">−</button><span data-count data-one="{{ '{n} people'|tr(locale) }}"></span><button type="button" data-step="1" aria-label="{{ 'Add person'|tr(locale) }}">+</button></div>
         <div class="add-share"><span>{{ 'Your share'|tr(locale) }}</span><bdi data-share-total data-check="{{ 'Check the amount'|tr(locale) }}" aria-live="polite"></bdi></div>
         <button type="button" class="btn primary" data-use-tool>{{ 'Use my share'|tr(locale) }}</button>
+        {% if split_available or values.shares %}{% include "partials/people_split_entry.html" %}{% endif %}
         <button type="button" class="add-plain" data-tool-close>{{ 'Back'|tr(locale) }}</button>
       </div>
-      <div class="add-extras" data-pane="more" data-more-options{{ ' data-opens' if extra.work or extra.split }} hidden>
+      <div class="add-extras" data-pane="more" data-more-options{{ ' data-opens' if extra.work }} hidden>
         <div class="add-doors">
           <button type="button" class="out-only" data-tool="split"{{ ' hidden' if mode != 'out' }}>{{ glyph('split') }}{{ 'Split the bill'|tr(locale) }}</button>
           <button type="button" data-sms-paste data-sms-url="/sms/read-one" hidden>{{ glyph('sms') }}{{ 'Paste a bank SMS'|tr(locale) }}</button>
@@ -97,7 +98,6 @@
             </select></div>
           {% import "partials/estimate_date.html" as dates with context %}<div class="money-only"{{ ' hidden' if mode == 'transfer' }}>{{ dates.field(values.estimate_date) }}</div>
           {% from "partials/macros.html" import left_out_switch %}{{ left_out_switch(values) }}
-          {% if split_available or values.shares %}{% include "partials/people_split_entry.html" %}{% endif %}
           {% include "partials/work_claim_entry.html" %}
           {% if voice_today %}<label class="field speech-setting"><span>{{ 'لغة التسجيل' if locale == 'ar' else 'Speech language' }}</span>
             <select data-voice-language aria-label="{{ 'لغة التسجيل' if locale == 'ar' else 'Speech language' }}">

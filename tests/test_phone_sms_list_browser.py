@@ -25,10 +25,16 @@ def test_save_next_walks_the_list_inside_the_sheet(phone, c):  # noqa: F811
     page.locator(".sms-list a").first.tap()
     sheet = page.locator("#app-popup .sms-sheet")
     sheet.wait_for()
-    more = sheet.locator(".sms-more")
-    assert not more.is_visible()
-    sheet.locator(".sms-chips label", has_text="More").tap()
-    assert more.is_visible()                                       # More opens the whole list of categories
+    tiles = sheet.locator("label.sms-tile:visible")
+    assert tiles.count() == 5                                      # five, then Other opens the rest, as in Add
+    assert page.evaluate("document.activeElement.hasAttribute('data-popup-title')")   # no keyboard until the search is tapped
+    find = sheet.locator("[data-sms-find]")
+    find.fill("educ")
+    tiles.filter(has_text="Education").wait_for()
+    find.fill("")
+    page.wait_for_function("() => document.querySelectorAll('label.sms-tile:not([hidden])').length === 5")
+    sheet.locator("[data-sms-other]").tap()
+    assert tiles.count() > 5
     for shop in ("IKEA CFC", "CILANTRO", "SHELL MAADI"):
         page.locator("#app-popup .sms-sheet .phone-note", has_text=shop).first.wait_for()
         if shop == "SHELL MAADI":

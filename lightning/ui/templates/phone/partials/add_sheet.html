@@ -36,7 +36,7 @@
 {% macro amount(id, value, unit, error='', attrs='') -%}
 <div class="field phone-amount{{ ' has-error' if error }}">
   <label for="{{ id }}" class="sr-only">{{ 'Amount'|tr(locale) }}</label>
-  <div class="add-amount"><span class="add-figure" data-figure><input id="{{ id }}" name="amount" type="text" value="{{ value|prefill }}" inputmode="decimal" placeholder="0" required autocomplete="off" enterkeyhint="done"{{ attrs|safe }}></span><span class="add-unit" data-unit aria-hidden="true">{{ unit }}</span></div>
+  <div class="add-amount"><span class="add-figure" data-figure><input id="{{ id }}" name="amount" type="text" value="{{ value|prefill }}" inputmode="decimal" placeholder="{{ 'كام؟' if locale == 'ar' else '0' }}" required autocomplete="off" enterkeyhint="done"{{ attrs|safe }}></span><span class="add-unit" data-unit aria-hidden="true">{{ unit }}</span></div>
   {% if error %}<small class="field-error">{{ error|tr(locale) }}</small>{% endif %}
 </div>
 {%- endmacro %}

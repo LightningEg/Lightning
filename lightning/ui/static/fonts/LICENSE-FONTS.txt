@@ -3,6 +3,7 @@ Fonts in this folder are distributed under the SIL Open Font License, Version 1.
 - Noto Sans Arabic — Copyright 2022 The Noto Project Authors (https://github.com/notofonts/arabic)
 - Bricolage Grotesque — Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
 - Readex Pro — Copyright 2020 The Readex Pro Project Authors (https://github.com/ThomasJockin/readexpro)
+- Lightning Arabic Fields — Readex Pro, its ten Arabic digits and two marks placed on 0-9, comma and full stop, for number fields
 - Manrope — Copyright 2018 The Manrope Project Authors (https://github.com/sharanda/manrope)
 
 Files are the "latin", "latin-ext" and "arabic" subsets served by Google Fonts, stored locally so the app works offline.

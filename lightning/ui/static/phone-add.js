@@ -200,6 +200,7 @@
     const paint = (tile, item, empty) => {
       const value = tile.querySelector("[data-value]"), place = tile.querySelector("[data-face]");
       value.textContent = item ? item.label : value.dataset.empty ?? empty ?? "";
+      value.classList.toggle("is-long", value.textContent.length > 11);  // two lines before anything is cut
       tile.classList.toggle("is-empty", !item);
       if (!place) return;
       place.dataset.none ??= place.querySelector("path")?.getAttribute("d") || "";
@@ -335,8 +336,9 @@
     };
     get('[data-tool="split"]').addEventListener("click", () => {
       if (!amount.value) { show("pad"); amount.focus(); window.lightningShowFormErrors?.(form); return; }
-      people2 = 2;
       show("split");
+      if (get("[data-people-split][open]")) return;  // already shared with named people: their rows are the split
+      people2 = 2;
       divide();
     });
     form.querySelectorAll("[data-step]").forEach((button) => button.addEventListener("click", () => { people2 += Number(button.dataset.step); divide(); }));
@@ -348,7 +350,7 @@
     const preview = () => {
       const stamp = ++version, shared = [...form.querySelectorAll('[name="share_amount"], [name="share_person"]')].some((input) => input.value);
       clearTimeout(timer);
-      get('[data-tool="split"]').disabled = kind() !== "out" || shared;
+      get('[data-tool="split"]').disabled = kind() !== "out";
       say("");
       const fields = { amount: amount.value, account: sheet.dataset.sourceId, date: field("date").value, payee: payee.value, category: category.value };
       if (kind() !== "out" || !fields.amount || !fields.date || (!fields.category && !fields.payee)) return;
@@ -378,9 +380,9 @@
     payee.addEventListener("change", () => {
       const match = [...known.options].find((o) => o.value.toLocaleLowerCase() === payee.value.trim().toLocaleLowerCase());
       if (!match || kind() !== "out" || !(match.hasAttribute("data-split") || match.hasAttribute("data-work"))) return;
-      const split = more.querySelector("[data-people-split]");
-      if (split && match.hasAttribute("data-split")) split.open = true;
-      show("more");
+      const split = get("[data-people-split]"), shared = split && match.hasAttribute("data-split");
+      if (shared) split.open = true;
+      show(shared ? "split" : "more");
     });
     const work = field("paid_for_work"), workOptions = get("[data-work-options]");
     if (work && workOptions) work.addEventListener("change", () => { workOptions.hidden = !work.checked; });
@@ -404,7 +406,7 @@
     window.lightningPaysBack?.(form);
     initVoice(voice);
     changed();
-    show(more.hasAttribute("data-opens") || more.querySelector("details[open]") || ["owner_id", "notes", "estimate_date"].some((name) => field(name)?.value) || form.querySelector('[name="left_out"]')?.checked || work?.checked ? "more" : "pad");
+    show(get("[data-people-split][open]") ? "split" : more.hasAttribute("data-opens") || more.querySelector("details[open]") || ["owner_id", "notes", "estimate_date"].some((name) => field(name)?.value) || form.querySelector('[name="left_out"]')?.checked || work?.checked ? "more" : "pad");
     setTimeout(update, 0);  // after the popup's own set-up
   };
 

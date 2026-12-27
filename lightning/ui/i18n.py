@@ -1919,6 +1919,7 @@ ARABIC_UI = {
     'Transfer — no category needed': 'تحويل — مش محتاج فئة',
     'Category — type to search': 'الفئة — بحث بالكتابة',
     'Split with others': 'قسّم مع ناس تانية',
+    'They pay me back': 'هيرجّعوا لي نصيبهم',
     'Share amount': 'مبلغ النصيب',
     'Remove share': 'شيل النصيب',
     'Add a person': 'ضيف شخص',

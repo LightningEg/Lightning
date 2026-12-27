@@ -73,7 +73,7 @@ def test_save_next_files_each_payment_and_opens_the_one_after(inbox):
     assert nothing.status_code == 400 and "Choose a category." in nothing.text and _last(c) == before
     opened = phone.post(first, data={"category": food, "__session": _token(sheet)})
     assert opened.url.path == second and "CILANTRO" in opened.text and ">Save</button>" in opened.text  # the last one
-    done = phone.post(second, data={"category": "more", "other_category": food, "__session": _token(sheet)})
+    done = phone.post(second, data={"category": food, "__session": _token(sheet)})
     assert done.url.path == "/sms/checked" and "All checked" in done.text
     ikea, cilantro = _posted(c, before)
     assert (ikea.counterparty, cilantro.counterparty) == ("IKEA", "CILANTRO")   # the ready-made payee
