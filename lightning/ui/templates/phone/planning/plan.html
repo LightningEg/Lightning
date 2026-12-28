@@ -61,9 +61,9 @@
   {% if v.more %}{{ other(('1 more' if v.more|length == 1 else '{n} more')|tr(locale, n=v.more|length), '/money/bills?return_to=/plan', v.more_total|money) }}{% endif %}
   {% else %}{{ nothing(('Nothing is due in the next 30 days.' if has_items else 'No bills yet.')|tr(locale), 'plan') }}{% endif %}
 {% endcall %}
-{% set b = v.budget %}{% if b %}{% set over = b.left < 0 %}{% call sheet_of('Budget'|tr(locale), 'p' if over else 'g', 2, b.left|abs|money, ('over this month' if over else 'left this month')|tr(locale), '/budget', 'bad' if over else '', id='budget-heading') %}
+{% set b = v.budget %}{% if b %}{% set over = b.left < 0 %}{% call sheet_of('Budget'|tr(locale), 'p' if over else 'g', 2, b.left|abs|money, ('over this month' if over else 'left this month')|tr(locale), '/budget', 'bad' if over else '', id='plan-budget') %}
   {{ row('Everyday money'|tr(locale), '{spent} of {plan} spent'|tr(locale, spent=b.spent|money, plan=b.plan|money), lead=icon('list', 'p' if over else 'g'), href='/budget', bar=b.used, tick=none if over else b.pace, over=over, last=True) }}
-{% endcall %}{% elif has_accounts %}{% call sheet_of('Budget'|tr(locale), 'g', 2, id='budget-heading') %}
+{% endcall %}{% elif has_accounts %}{% call sheet_of('Budget'|tr(locale), 'g', 2, id='plan-budget') %}
   {{ row('Set my budget'|tr(locale), 'Set it once. It renews every month.'|tr(locale), lead=icon('list', 'g'), href='/budget', value='', last=True) }}
 {% endcall %}{% endif %}
 {% if v.cash %}{% set short = v.cash.low < 0 %}{% call sheet_of('Cash ahead'|tr(locale), 'p' if short else 'b', 2, v.cash.low|money, ('at its lowest, before payday' if v.before_pay else 'at its lowest')|tr(locale), id='plan-forecast', help=tip('Cash and banks, moved by each planned payment and income. Everyday spending is not in it.'|tr(locale))) %}

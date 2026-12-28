@@ -100,9 +100,9 @@ def test_every_row_keeps_its_pay_sheet_link(c, week):
 
 def test_the_deeper_sections_stay_and_safe_to_spend_lives_on_home(c, week):
     html = week.get("/plan").text
-    for marker in ('id="plan-forecast"', 'id="plan-next"', 'id="aside-heading"', "Can I afford it?", "What if?", 'id="budget-heading"'):
+    for marker in ('id="plan-forecast"', 'id="plan-next"', 'id="aside-heading"', "Can I afford it?", "What if?", 'id="plan-budget"'):
         assert marker in html, marker
-    assert html.index('id="plan-next"') < html.index('id="budget-heading"') < html.index('id="plan-forecast"') < html.index('id="aside-heading"')
+    assert html.index('id="plan-next"') < html.index('id="plan-budget"') < html.index('id="plan-forecast"') < html.index('id="aside-heading"')
     # What you owe lives on Money, the purchase question on the what-if page.
     assert "What is promised" not in html and 'id="afford-h"' not in html
 
