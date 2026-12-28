@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from lightning.samples import load_mohab_2026
 from lightning.ui import charts, kpis
 from lightning.ui.web import create_app
+from lightning.workflows.month_bills import month_bills
 from tests.screens import said
 
 
@@ -89,7 +90,7 @@ def test_the_budget_opens_with_its_lead_and_no_card_row(mohab, monkeypatch):
     assert 'class="kpi-row' not in html and "Plan leaves to save" not in _text(html)
     assert left.strip().startswith("13 days left Left in plan") and f"Left in limits {e.everyday_left:,.0f} EGP about {e.per_day:,.0f} a day for 13 days" in left
     assert f"of {e.planned:,.0f} planned" in left and f"{e.left:,.0f} − {e.bills_to_pay:,.0f} bills still to pay = {e.everyday_left:,.0f}" in left  # the equation, in the pop-up
-    assert "Is everyday spending on pace?" in _text(html) and "Bills still to pay this month" in _text(html)
+    assert "Is everyday spending on pace?" in _text(html) and f"{month_bills(c, "2026-10", date(2026, 10, 19)).total:,.0f}" in html.split('id="budget-bills"')[1].split("</a>")[0]
     assert 'class="waffle' not in html and 'class="key-notes' not in html   # the waffle and the strip left Budget
 
 

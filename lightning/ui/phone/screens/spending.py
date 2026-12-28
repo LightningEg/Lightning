@@ -74,15 +74,15 @@ def month(request, c, boxed: bool = False) -> dict:
                 more_query=urlencode(request.query_params), base=c.reporting.base_currency, error=f["error"], partial=bool(partial_months(first, last)))
 
 
-def parts_of(request, c, first, last) -> dict | None:
+def parts_of(c, first, last, part: str) -> dict | None:
     """Everyday money and bills apart (owner, 2026-12-28): which one is open, both figures and what each is read from.
     None when all of the period's spending is one kind, as nothing is hidden then."""
     parts = split(c.reporting, c.schedules.view().bill_payments())
     sums = {name: part.total(first, last) for name, part in parts.items()}
     if min(sums.values()) <= 0:
         return None
-    shown = "bills" if request.query_params.get("part") == "bills" else "everyday"
-    return {"shown": shown, "everyday": sums["everyday"], "bills": sums["bills"], "of": parts[shown]}
+    shown = "bills" if part == "bills" else "everyday"
+    return {"shown": shown, "everyday": sums["everyday"], "bills": sums["bills"], "of": parts[shown], "paid": parts["bills"]}
 
 
 def every(request, c, by: str) -> dict:
@@ -95,7 +95,8 @@ def every(request, c, by: str) -> dict:
     start = c.reporting.first_activity_date()
     if before and (start is None or start > fmt_date(before[1])):
         before = None   # nothing was recorded then: not a rise from zero
-    parts = parts_of(request, c, first, last) if request.query_params.get("part") else None
+    part = request.query_params.get("part")
+    parts = parts_of(c, first, last, part) if part else None
     source = parts["of"] if parts else c.reporting
     if by == "payee":
         listed = lambda a, b: [(name, name, value) for name, value in source.spending_by_counterparty(a, b)]  # noqa: E731
@@ -141,12 +142,14 @@ def build(request, c, boxed: bool = False) -> dict:
     """Spending on the phone (3AN12): the lead (spent against the same days usually), the four biggest categories then
     Other as rows, then one row "More analysis" whose sheet loads the heat map, the money-flow diagrams, the small
     multiples and the month grid when it opens. A month with nothing spent yet offers last month (3AN9). ``boxed`` is the
-    phone: a month's charts share one swipe box; the PC has room for them as sheets. The phone also keeps bills apart, so
-    rent does not hide everything else (owner, 2026-12-28): the charts read everyday money, one tap lists the bills."""
+    phone: a month's charts share one swipe box; the PC has room for them as sheets. Bills are kept apart, so rent does not
+    hide everything else (owner, 2026-12-28): the charts read everyday money; one tap lists the bills on the phone, and the
+    PC shows them as a sheet beside the charts."""
     f = spending_page.facts(c, request.query_params)
     selected, first, last, total, prior_total = f["selected"], f["first"], f["last"], f["spending_total"], f["prior_spending"]
     prior_label, category_filter, category_code = f["prior_label"], f["category_filter"], f["category_code"]
-    parts = parts_of(request, c, first, last) if boxed and not category_filter else None
+    part = request.query_params.get("part", "") if boxed else "everyday"  # the PC shows both at once
+    parts = parts_of(c, first, last, part) if not category_filter else None
     source = parts["of"] if parts else c.reporting
     analysis = visuals.expense_analysis(c, first, last, category_code, reporting=source)
     months, usual = analysis["months_in"], analysis.get("usual_out")
@@ -194,7 +197,7 @@ def build(request, c, boxed: bool = False) -> dict:
     from lightning.workflows.everyday_budget import ready_card
     return dict(limits=left, ready=ready_card(c, today()) if current and left is None else None,
                   tiles=charts.treemap(tiles, TREE[0], TREE[1]) if tiles else [], tree=TREE, versus=versus, said=said, usual=usual, halves=parts,
-                  bills=_bills(parts["of"].spending_by_counterparty(first, last)) if parts and parts["shown"] == "bills" else None,
+                  bills=_bills(parts["paid"].spending_by_counterparty(first, last)) if parts and (not boxed or parts["shown"] == "bills") else None,
                   lines=lines, reads=reads,
                   box=swipe_box(c, first, last, category_code, bool(versus and lines), source) if boxed and one_month and tiles else None,
                   period=selected.key, month=last.strftime("%Y-%m"),

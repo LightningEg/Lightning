@@ -112,7 +112,7 @@ def test_popular_retailers_are_not_places_for_an_account_and_a_single_vodafone_c
     opts = c.institutions.options()
     assert len([o for o in opts if o["value"] == "Vodafone Cash"]) == 1
     assert not {"Carrefour", "McDonald's"} & {o["value"] for o in opts}   # shops are payees, never a place for an account
-    assert [o["label"] for o in opts[:5]] == ["CIB", "NBE", "Banque Misr", "Vodafone Cash", "InstaPay"]
+    assert [o["label"] for o in opts[:5]] == ["CIB", "NBE", "Banque Misr", "QNB", "Vodafone Cash"]   # InstaPay holds no money (owner, 2026-12-28)
     for name in ("Talabat", "McDonald's", "KFC"):
         assert institutions.tile(name)["logo"].endswith(".png"), name  # round 7: the approved PNG tiles
     for name in ("Carrefour", "BIM", "noon", "Starbucks"):

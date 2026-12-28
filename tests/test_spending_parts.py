@@ -71,11 +71,22 @@ def test_the_phone_opens_on_everyday_money_and_one_tap_lists_the_bills(sample): 
     assert "Netflix" in whole and "Carrefour" not in whole
 
 
-def test_the_pc_and_one_category_keep_all_spending(sample):  # noqa: F811
+def test_the_pc_shows_everyday_money_and_the_bills_side_by_side(sample):  # noqa: F811
     c, clients = sample
-    assert "rv-halves" not in clients["pc"].get(PAGE).text
+    sums = {name: part.total(*SEPTEMBER) for name, part in _parts(c).items()}
+    for page in (clients["pc"].get(PAGE).text, clients["pc"].get(PAGE + "&part=bills").text):   # a phone's link is the same page
+        assert "rv-halves" not in page
+        where, bills = page[page.index('id="where-heading"'):page.index('id="against-heading"')], page[page.index('id="bills-heading"'):]
+        assert f"{sums['everyday']:,.0f}" in where and "Housing &amp; rent" not in where
+        assert f"{sums['bills']:,.0f}" in bills and bills.index("Landlord") < bills.index("valU") and "Carrefour" not in bills
+
+
+def test_one_category_keeps_all_its_spending(sample):  # noqa: F811
+    c, clients = sample
     food = c.categories.get_by_code("EXP.PERSONAL.FOOD").id
-    assert "rv-halves" not in clients["phone"].get(f"{PAGE}&category_id={food}").text
+    for client in clients.values():
+        page = client.get(f"{PAGE}&category_id={food}").text
+        assert "rv-halves" not in page and "bills-heading" not in page
 
 
 def test_no_switch_when_everything_is_one_kind(tmp_path, monkeypatch):

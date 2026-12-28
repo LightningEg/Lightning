@@ -23,7 +23,7 @@
   <p class="everyday-total{{ ' is-over' if e.everyday_balance < 0 }}"><b class="fig">{{ e.everyday_balance|abs|money }}</b> <small>{{ base }}</small></p>
   <p class="everyday-say">{{ '{spent} of {plan} spent'|tr(locale, spent=e.everyday_spent|money, plan=e.everyday_plan|money) }}{% if back_to is not none %}<br>{{ 'Back to {amt} next month'|tr(locale, amt=back_to|money) if back_to != e.everyday_plan else 'Some amounts are for this month only'|tr(locale) }}{% endif %}</p>
   <span class="everyday-meter is-wide" aria-hidden="true"><i style="--w:{{ '%.1f'|format(used) }}%"></i></span>
-  <div class="compact-list">{% if e.current and e.per_day %}<div class="compact-row"><span>{{ ('A day, for the last day' if e.days_left == 1 else 'A day, for {n} days')|tr(locale, n=e.days_left) }}</span><b class="fig">{{ e.per_day|money }}</b></div>{% endif %}{% if e.bills_to_pay %}<a class="compact-row" href="/plan"><span>{{ 'Bills still to pay'|tr(locale) }}</span><b class="fig">{{ e.bills_to_pay|money }}</b></a>{% endif %}</div>{% endif %}
+  <div class="compact-list">{% if e.current and e.per_day %}<div class="compact-row"><span>{{ ('A day, for the last day' if e.days_left == 1 else 'A day, for {n} days')|tr(locale, n=e.days_left) }}</span><b class="fig">{{ e.per_day|money }}</b></div>{% endif %}{% if bills.total %}<a class="compact-row" href="/plan/recurring"><span>{{ 'Bills'|tr(locale) }}<small>{{ '{paid} paid'|tr(locale, paid=bills.paid|money) }}</small></span><b class="fig">{{ bills.total|money }}</b></a>{% endif %}</div>{% endif %}
   {% if e.current %}<div class="actions"><a class="btn" href="/budget/everyday">{{ 'Change budget'|tr(locale) }}</a></div>{% endif %}
 </section>
 {% if news %}{{ moved() }}{% endif %}

@@ -285,10 +285,10 @@ _TABLE = [
      "category): what Budget's day rate is about. Budget compares it with the plan's straight-line pace and with "
      "last month by the same day."),
     ("spent_on_bills", "Spent on bills",
-     "Bills on the phone's Spending: what a bill or a loan in the plan took, told apart as Everyday spending does, and "
+     "Bills on Spending: what a bill or a loan in the plan took, told apart as Everyday spending does, and "
      "always rent (Housing & rent) and Loan payments, with no plan too. For any period."),
     ("spent_day_to_day", "Spent day to day",
-     "Everyday on the phone's Spending: all of Spent that is not a bill. Its charts read this one, so rent does not hide "
+     "Everyday money on Spending: all of Spent that is not a bill. Its charts read this one, so rent does not hide "
      "the rest (owner, 2026-12-28).", "Spent − Spent on bills"),
     ("left_to_pay_in_month", "Left to pay", "What the month's bills, subscriptions, loan payments and gam'eya "
      "instalments still ask, late ones included, in your profile currency (Upcoming)."),
