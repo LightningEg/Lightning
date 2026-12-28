@@ -1,6 +1,7 @@
 {# One category, counterparty or account over twelve months on the phone (3AY17): this month against last, the
-   month-by-month bars, the biggest payments, then its actions. #}
+   last six months as bars, the five biggest payments, then its actions. #}
 {% extends "base.html" %}
+{% from "partials/river.html" import months_chart, row, other as more_row with context %}
 {% block title %}{{ item_name.split(' › ')|map('tr', locale)|join(' · ') }} · {{ 'Item analysis'|tr(locale) }}{% endblock %}
 {% block heading %}<h1>{{ item_name.split(' › ')|map('tr', locale)|join(' · ') }}</h1><p class="phone-note">{{ ({'category':'Category','payee':'Payee','account':'Account'}[kind])|tr(locale) }} · {{ data.date_from }} {{ 'to'|tr(locale) }} {{ data.date_to }}</p>{% endblock %}
 {% block content %}
@@ -12,10 +13,11 @@
   <div><dt>{{ 'Monthly average'|tr(locale) }}</dt><dd><bdi class="fig">{{ d.average|money }}</bdi></dd></div>
   <div><dt>{{ 'Payments'|tr(locale) }}</dt><dd>{{ d.count }}</dd></div>
 </dl>
-<section class="phone-section" aria-labelledby="trend-head"><header class="phone-section-head"><h2 id="trend-head">{{ 'Month by month'|tr(locale) }}</h2></header>
-  <div class="phone-rows">{% for t in d.trend|reverse %}<div class="phone-row phone-bar-row is-down"><span>{{ t.month }}<span class="phone-bar-track" aria-hidden="true"><i style="width:{{ t.pct }}%"></i></span></span><b><bdi class="fig">{{ t.value|money }}</bdi></b></div>{% endfor %}</div></section>
+<section class="phone-section" aria-labelledby="trend-head"><header class="phone-section-head"><h2 id="trend-head">{{ 'Six months'|tr(locale) }}</h2></header>
+  {{ months_chart(d.recent, d.date_to[:7], 'Month by month'|tr(locale)) }}</section>
 <section class="phone-section" aria-labelledby="top-head"><header class="phone-section-head"><h2 id="top-head">{{ 'Biggest payments'|tr(locale) }}</h2></header>
-  {% if not d.top %}{% from "partials/facts.html" import empty_card with context %}{{ empty_card('chart', 'No spending in the last 12 months.'|tr(locale)) }}{% else %}
-  <div class="phone-rows">{% for t in d.top %}<a class="phone-row" href="/transactions/{{ t.id }}/sheet"><span>{{ t.payee }}<small>{{ t.date }}</small></span><b><bdi class="fig">{{ t.value|money }}</bdi></b></a>{% endfor %}</div>{% endif %}</section>
+  {% if not d.biggest %}{% from "partials/facts.html" import empty_card with context %}{{ empty_card('chart', 'No spending in the last 12 months.'|tr(locale)) }}{% else %}
+  {% for t in d.biggest %}{{ row(t.payee, t.date|day(locale), value=t.value|money, bar=t.value / d.biggest[0].value * 100, colour='var(--rv-t1a)', href='/transactions/' ~ t.id ~ '/sheet', last=loop.last and not d.others) }}{% endfor %}
+  {% if d.others %}{{ more_row(('1 more payment' if d.others == 1 else '{n} more payments')|tr(locale, n=d.others), edit_href, d.others_total|money) }}{% endif %}{% endif %}</section>
 <a class="btn primary phone-save" href="{{ edit_href }}">{{ 'Edit all these transactions'|tr(locale) }}</a><a class="btn phone-save" href="{{ rule_href }}">{{ 'Make a rule'|tr(locale) }}</a>
 {% endblock %}

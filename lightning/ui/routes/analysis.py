@@ -19,6 +19,7 @@ from lightning.core.errors import LightningError
 from lightning.core.money import ZERO, fmt
 from lightning.core.figures import FIGURES
 from lightning.reporting.period_compare import CompareTotals, compare_rows, item_trend
+from lightning.reporting.period_compare import total as total_of
 
 from .. import kpis, visuals
 from ..web import container, render
@@ -27,6 +28,7 @@ router = APIRouter()
 
 TREND_MONTHS = 12
 TOP_SHOWN = 10
+PHONE_SHOWN = 5  # five, then Other opens the rest (owner, 2026-12-24)
 
 
 # ---- periods ---------------------------------------------------------------------------------------------
@@ -141,6 +143,12 @@ def analyse(c, kind: str, item, now: date | None = None) -> dict:
     data = item_trend(keys, lines, name, this_key, last_key, TOP_SHOWN,
                       since=(c.reporting.first_date() or "")[:7])
     top = data.pop("top")
+    # The phone's page: six months as bars, the five biggest payments, and what the others add up to.
+    recent = data["trend"][-6:]
+    peak = max((m["value"] for m in recent), default=ZERO)
+    data["recent"] = [{**m, "height": max(m["value"], ZERO) / peak * 100 if peak > ZERO else ZERO} for m in recent]
+    data["biggest"], data["others"] = top[:PHONE_SHOWN], max(data["count"] - PHONE_SHOWN, 0)
+    data["others_total"] = data["total"] - total_of(row["value"] for row in top[:PHONE_SHOWN])
     return {**data, "date_from": fmt_date(first), "date_to": fmt_date(now), "top": top}
 
 
@@ -185,11 +193,13 @@ async def compare_page(request: Request):
     top = max((abs(r["diff"]) for r in movers), default=ZERO) or Decimal(1)
     moved = {"rows": [{"label": r["name"], "value": r["diff"], "width": float(abs(r["diff"]) / top * 48), "group": "money"}  # not money
                       for r in movers if r["diff"]]}
+    every = request.query_params.get("all") == "1"  # the phone: five, then the rest behind one row
+    shown = [{**r, "bar": abs(r["diff"]) / (top or 1) * 100} for r in (rows if every else rows[:PHONE_SHOWN])]
     lead = kpis.card("Money out", total_a.quantize(Decimal(1)),
                      kpis.compare(f"against {fmt_date(b[0])} to {fmt_date(b[1])}",
                                   ("+" if diff > 0 else "−" if diff < 0 else "") + fmt(abs(diff), 0),  # not money
                                   "bad" if diff > 0 else "good" if diff < 0 else "plain"), tone="out")
-    return render(request, "analysis/compare.html", work_claims=c.reimbursements.work_period(*a), lead=lead, moved=moved, rows=rows, kind=kind, by=by, a=a, b=b, status=status,
+    return render(request, "analysis/compare.html", work_claims=c.reimbursements.work_period(*a), lead=lead, moved=moved, shown=shown, others=len(rows) - len(shown), others_total=total_of(r["diff"] for r in rows[len(shown):]), rows=rows, kind=kind, by=by, a=a, b=b, status=status,
                   total_a=total_a, total_b=total_b, total_diff=diff,
                   keep_qs=urlencode(keep), base=c.base_currency, fmt_date=fmt_date, month=month,
                   this_month=month_of(today()), period=period, date_from=fmt_date(a[0]), date_to=fmt_date(a[1]),
