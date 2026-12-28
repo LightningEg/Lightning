@@ -151,6 +151,33 @@ short description or graphics; "free" is said once, in the full description.
 | Contact email | hello@lightningeg.com | |
 | Website | https://lightningeg.com | https://lightningeg.com/ar/ |
 
+### What's new (500 characters a language)
+
+For 3.2.0, the first update on Play since 2.5.0. Paste it as it is, language tags included.
+
+```text
+<en-US>
+• A new look: every page opens on its answer
+• A budget that sets itself, from what you usually spend, your income or a fixed amount
+• Spending shows everyday money and bills apart, so rent no longer hides the rest
+• The microphone waits through your pauses and knows more amounts and shops
+• Bank messages are quicker to check, one after the other
+• More Egyptian funds, each price with its date
+• Everything that needs you is in one list
+• More natural Arabic, and clearer bank and shop logos
+</en-US>
+<ar>
+• شكل جديد: كل صفحة بتبدأ بالإجابة
+• ميزانية بتتظبط لوحدها: على قد صرفك المعتاد، أو نسبة من دخلك، أو مبلغ ثابت
+• مصروف كل يوم لوحده والفواتير لوحدها، فالإيجار مبقاش يغطي على الباقي
+• الميكروفون بيستناك لو سكتّ شوية، وبيفهم مبالغ ومحلات أكتر
+• رسايل البنك بتراجعها أسرع، واحدة ورا التانية
+• صناديق مصرية أكتر، وكل سعر بتاريخه
+• كل اللي محتاجك في قايمة واحدة
+• عربي زي ما بنتكلم، ولوجوهات أوضح للبنوك والمحلات
+</ar>
+```
+
 ### Full description (English)
 
 ```text
