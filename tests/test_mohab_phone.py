@@ -57,6 +57,7 @@ DETOURS = {
     "#Eid": ("?q=%23eid",),                                       # a note's tag: typed into the search
     "See them": ("What changed this month?", "Interest and dividends"),   # the bar of What changed that opens the same list
     "COMI": ("What you hold", "COMI"),                             # past the biggest three (V2)
+    "Invesco NASDAQ 100 ETF": ("QQQM",),                          # a row has room for the ticker (owner, 2026-12-28)
     "Planner": ("Invest new money",),                              # the page's first button (V2)
     "Prices": ("Update prices",),
     "Zakat": ("Money", "Zakat"),                                  # Money's places, when Zakat is on

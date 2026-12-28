@@ -21,6 +21,7 @@
 {# Update prices leads; then what you hold, biggest first, five and Other (owner, 2026-12-28). A tap opens an investment's two
    fields; the whole list is one form, so any sheet's Save prices keeps what was typed in the others. #}
 {% macro priced(r, last=False) %}{% set a = r.asset %}{% set shown = r.current_value if r.is_item and r.held else r.price %}
+{% if r.is_certificate %}<div class="rv-row{{ ' is-last' if last }}" id="asset-{{ a.id }}">{{ solid(r.icon, r.colour) }}<span class="rv-t"><b><bdi>{{ r.label }}</bdi></b><small>{{ 'Set at purchase'|tr(locale) }}</small></span></div>{% else %}
 <details class="phone-sheet-row" id="asset-{{ a.id }}"{% if price_open == a.id %} open{% endif %}><summary class="rv-row{{ ' is-last' if last }}">{{ solid(r.icon, r.colour) }}<span class="rv-t"><b><bdi>{{ r.label }}</bdi></b><small>{% if r.was is not none %}{{ 'was {price}'|tr(locale, price=r.was|units) }}{% elif r.price_date and shown is not none %}{{ r.price_date|day(locale) }}{% else %}{{ 'No price yet'|tr(locale) }}{% endif %}</small></span>
   {% if shown is not none %}<span class="rv-v"><bdi class="fig"{% if r.is_item and r.held %} data-current-value{% endif %}>{% if r.is_item and r.held %}{{ shown|money(False, 2 if a.currency != base else 0) }}{% else %}{{ shown|money(False, 2) if a.currency != base else shown|units }}{% endif %}{% if a.currency != base %} {{ a.currency }}{% endif %}</bdi></span>{% endif %}</summary>
   <div class="phone-sheet-panel" role="dialog" aria-label="{{ a.name }}"><span class="phone-grabber" aria-hidden="true"></span>{% if phone_mode() %}{{ sheet_x() }}{% endif %}
@@ -28,7 +29,7 @@
     {% if not r.is_item %}<label>{{ 'New price per unit'|tr(locale) }} · {{ a.currency }}<input type="text" name="p_{{ a.id }}" inputmode="decimal" autocomplete="off" placeholder="{{ r.price|units if r.price is not none else '' }}" data-row-amount></label>{% endif %}
     {% if r.held and r.held.quantity > 0 %}<label>{{ ('Total value' if r.is_item else 'Or the total value')|tr(locale) }} · {{ a.currency }}<input type="text" name="value_{{ a.id }}" inputmode="decimal" autocomplete="off" placeholder="{{ r.current_value|money(False, 2 if a.currency != base else 0) if r.current_value is not none else '' }}" data-row-amount></label>{% endif %}
     <button class="btn primary phone-save">{{ 'Save prices'|tr(locale) }}</button>
-    <a class="phone-row" href="/investments/assets/{{ a.id }}/edit"><span>{{ 'Edit investment'|tr(locale) }}</span><b>{{ chevron() }}</b></a></div></details>{% endmacro %}
+    <a class="phone-row" href="/investments/assets/{{ a.id }}/edit"><span>{{ 'Edit investment'|tr(locale) }}</span><b>{{ chevron() }}</b></a></div></details>{% endif %}{% endmacro %}
 <div class="rv-stack">{% call sheet_of('Prices'|tr(locale), 'b', 1, note='tap one to type a new price'|tr(locale) if price_rows else '', id='prices-heading') %}
 <form method="post" class="rv-btns" action="/investments/prices/online"><input type="hidden" name="__session" value="{{ session }}"><button class="rv-btn is-main" style="grid-column:1/-1" data-busy="Fetching prices…">{{ 'Update prices'|tr(locale) }}</button></form>
 {% if price_rows %}<form method="post" class="phone-price-form" autocomplete="off">
