@@ -148,10 +148,10 @@ class InvestmentService:
     def clear_target_weight(self, bucket: str) -> None:
         self.db.execute("DELETE FROM investment_targets WHERE bucket=?", (bucket,))
 
-    def report_transactions(self, kind: str, start: str, end: str):
+    def report_transactions(self, kind: str, start: str, end: str, scope=None):
         """Posted source transactions behind a portfolio report detail."""
         if kind == "flows":
-            return self.money_added_transactions(start, end)
+            return self.money_added_transactions(start, end, scope)
         # Dividends and interest: a DIV, or income booked to the dividend or interest category (a certificate's
         # interest arrives as IN), the same rows Income collected adds up (r56 inbox).
         income = "(t.type='DIV' OR c.code IN ('EXP.INVEST.DIVIDEND','EXP.INVEST.INTEREST'))"
@@ -182,7 +182,7 @@ class InvestmentService:
         return {"total": sum(amounts, ZERO) if amounts else None, "first": dates[0] if dates else "",
                 "last": dates[-1] if dates else "", "count": len(rows)}
 
-    def money_added_transactions(self, start: str, end: str) -> list[dict]:
+    def money_added_transactions(self, start: str, end: str, scope=None) -> list[dict]:
         """The transactions behind Money added: money that crossed into or out of investment accounts.
 
         The same rule as the figure (lightning/investments/report.py): per transaction, sum only its
@@ -190,29 +190,42 @@ class InvestmentService:
         dividends, interest, opening balances and revaluations (VAL) are not money added."""
         # Deposit accounts are inside the portfolio too: buying a certificate from the bank is money
         # added (owner decision 2026-10-04; the same boundary as the figure).
-        ids = [a.id for a in self.accounts.list(active_only=False)
-               if a.account_type in INVESTMENT_ACCOUNT_TYPES or a.account_type in (AccountType.DEPOSIT, AccountType.GAMEYA)]
+        ids = scope.accounts if scope else [
+            a.id for a in self.accounts.list(active_only=False)
+            if a.account_type in INVESTMENT_ACCOUNT_TYPES or a.account_type in (AccountType.DEPOSIT, AccountType.GAMEYA)]
         if not ids:
             return []
         marks = ",".join("?" for _ in ids)
+        inside, inside_values = self._inside(scope)
         rows = self.db.all(
             "SELECT t.id,t.ref,t.date,t.type,t.description,t.counterparty,SUM(le.amount_base_e6) AS amount_e6 "
             "FROM transactions t JOIN ledger_entries le ON le.transaction_id=t.id "
             "LEFT JOIN categories c ON c.id=le.category_id "
-            f"WHERE t.status='POSTED' AND le.owner_id IS NULL AND le.account_id IN ({marks}) AND t.date BETWEEN ? AND ? "
+            f"WHERE t.status='POSTED' AND le.owner_id IS NULL AND le.account_id IN ({marks}) AND t.date BETWEEN ? AND ? {inside}"
             "AND t.type NOT IN ('DIV','OPN','VAL') AND COALESCE(c.code,'') NOT IN ('EXP.INVEST.DIVIDEND','EXP.INVEST.INTEREST','EXP.INVEST.FEES','EXP.INVEST.TAX') "
-            "GROUP BY t.id HAVING SUM(le.amount_base_e6) != 0 ORDER BY t.date,t.id", (*ids, start, end))
+            "GROUP BY t.id HAVING SUM(le.amount_base_e6) != 0 ORDER BY t.date,t.id", (*ids, start, end, *inside_values))
         return [dict(r) | {"amount": Decimal(r["amount_e6"]) / Decimal(1_000_000)} for r in rows]
 
-    def opening_adjustments(self, account_ids: list[int], start: str, end: str) -> Decimal:
+    @staticmethod
+    def _inside(scope) -> tuple[str, tuple]:
+        """The SQL form of Scope.holds, for lines already limited to its accounts."""
+        if scope is None:
+            return "", ()
+        marks = lambda ids: ",".join("?" for _ in ids)  # noqa: E731
+        cash, places, out = tuple(scope.cash_assets), tuple(scope.cash_accounts), tuple(scope.left_out)
+        return (f"AND (le.asset_id NOT IN ({marks(cash)}) OR le.account_id IN ({marks(places)})) "
+                f"AND le.asset_id NOT IN ({marks(out)}) ", (*cash, *places, *out))
+
+    def opening_adjustments(self, account_ids, start: str, end: str, scope=None) -> Decimal:
         if not account_ids:
             return ZERO
         marks = ",".join("?" for _ in account_ids)
+        inside, inside_values = self._inside(scope)
         amount = self.db.scalar(
             f"SELECT COALESCE(SUM(le.amount_base_e6),0) FROM ledger_entries le "
             f"JOIN transactions t ON t.id=le.transaction_id WHERE t.status='POSTED' AND t.type='OPN' "
-            f"AND le.owner_id IS NULL AND le.account_id IN ({marks}) AND le.date BETWEEN ? AND ?",
-            (*account_ids, start, end),
+            f"AND le.owner_id IS NULL AND le.account_id IN ({marks}) AND le.date BETWEEN ? AND ? {inside}",
+            (*account_ids, start, end, *inside_values),
         )
         return Decimal(amount or 0) / Decimal(1_000_000)
 

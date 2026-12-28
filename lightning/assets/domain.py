@@ -85,6 +85,13 @@ class FinancialAsset:
         return self.code.split(":", 1)[-1]
 
     @property
+    def short_name(self) -> str:
+        """What a phone row has room for: the ticker of anything traded (COMI, QQQM), a certificate without its rate."""
+        if self.exchange or self.code.startswith("STK:"):
+            return self.ticker.rsplit("-", 1)[0] if self.code.startswith("FND:") else self.ticker
+        return self.name.split(" · ")[0] if self.code.startswith("CD:") else self.name
+
+    @property
     def exchange(self) -> str:
         """The venue's common name: XCAI -> EGX; '' when it does not trade on an exchange."""
         from lightning.market.iso import venue_name

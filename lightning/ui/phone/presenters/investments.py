@@ -6,6 +6,8 @@ from urllib.parse import urlencode
 
 from lightning.core.dates import today
 from lightning.core.money import ZERO, fmt, signed_pct
+from lightning.investments import owned
+from lightning.investments.report import invested_scope, investment_period
 from lightning.ui.date_text import month_name
 from lightning.ui.i18n import translate
 from lightning.ui.phone.screens import invest
@@ -36,6 +38,20 @@ def _phone_verdict(result, growth, period, current: bool, locale: str) -> dict |
     return {"text": text, "tone": "good" if result > ZERO else "bad"}
 
 
+def _moved(c, period, context: dict) -> tuple:
+    """(result, growth, result in pounds) for what the page calls Worth today. The page's own report also counts a flat, a car
+    and a savings circle. Beside one of them its percentage would be of the wrong total, so it is left to What changed; and
+    where one with a price moved, the result is read again without it, as What changed does."""
+    report = context["investment_report"]
+    if report["value"] is None or report["value"] == context["pos"].invested:
+        return context["hero_result"], context["growth"], context["explain"]["total"]
+    scope = invested_scope(c.accounts, c.assets)
+    if not any(h.get("asset_id") in scope.left_out for h in (*report["holdings"], *report["opening"]["holdings"])):
+        return context["hero_result"], None, context["explain"]["total"]
+    result = investment_period(c.db, c.accounts, c.assets, c.reporting, period.start_text, period.end_text, scope)["result"]
+    return None if result is None else owned.in_lens(result, context["lens"]["divisor"]), None, result
+
+
 def present(request, c, context: dict) -> dict:
     period = context["period"]
     expanded = request.query_params.get("holdings") == "all"
@@ -43,7 +59,8 @@ def present(request, c, context: dict) -> dict:
     query = {k: v for k, v in request.query_params.items() if v and k not in ("holdings", "view", "kind")}
     asked = {k: query[k] for k in ("period", "month", "date_from", "date_to") if k in query}   # the same period on What changed
     link = lambda **more: "/investments?" + urlencode({**query, **more})  # noqa: E731
-    verdict = _phone_verdict(context["hero_result"], context["growth"], period, period.end >= today(),
+    result, growth, total = _moved(c, period, context)
+    verdict = _phone_verdict(result, growth, period, period.end >= today(),
                              "ar" if c.settings.get("locale") == "ar" else "en")
-    return {"invest_phone": {**invest.build(c, period, context, expanded, kind), "verdict": verdict, "all_link": link(holdings="all"), "changed_link": "/investments/changed" + ("?" + urlencode(asked) if asked else ""),
+    return {"invest_phone": {**invest.build(c, period, context, expanded, kind), "verdict": verdict, "changed_total": total, "all_link": link(holdings="all"), "changed_link": "/investments/changed" + ("?" + urlencode(asked) if asked else ""),
                              "view_links": {v: link(holdings="all", view=v) for v in ("class", "account")}}}

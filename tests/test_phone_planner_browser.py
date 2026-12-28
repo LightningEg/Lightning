@@ -35,7 +35,7 @@ def test_phone_planner_risk_levels_fit_narrow_widths(c):
                     assert page.locator('.planner-popup-rows [data-planner-bucket]:visible').count() == 3
                     assert set(rows.evaluate_all('es => es.map(e => e.dataset.plannerBucket)')) == set(names)
                     assert rows.evaluate_all('es => es.every(e => e.scrollWidth <= e.clientWidth + 1)')
-                    assert page.locator('input[name=mode]').count() == 2
+                    assert page.locator('button[name=mode]').count() == 2
                 context.close()
             browser.close()
     finally:

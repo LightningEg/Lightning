@@ -583,3 +583,7 @@ html.phone .phone-body .phone-sheet-x + :is(.phone-sheet-title, h2):not(#_):not(
 .rv-three:not(#_) + form { display:block; margin-top:20px; } #keep:has([data-keep][hidden]) { min-height:6px; }
 /* Other in the list of payments */
 .phone-other > summary:not(#_) { list-style:none; cursor:pointer; } .phone-other > summary:not(#_):not(.x_)::after, .phone-other > summary::-webkit-details-marker { display:none; } .phone-other[open] > summary .chevron { transform:rotate(90deg); }
+/* Prices: its sheet of rows sits on an inner page, whose first block would otherwise take the sky's white ink */
+.rv-inner .phone-content > .rv-stack:not(#_):not(#_) { --c-ink:var(--ink0); --c-ink-2:var(--ink02); --c-muted:var(--mut0); --ink:var(--ink0); --muted:var(--mut0); --rv-ink:var(--ink0); --rv-ink2:var(--ink02); --rv-muted:var(--mut0); --rv-good:var(--good0); --rv-bad:var(--bad0); margin-top:0; color:var(--ink0); }
+.phone-price-form:not(#_) { display:block; margin:8px 0 0; padding:0; border:0; background:none; box-shadow:none; } .phone-price-form .phone-sheet-panel .phone-save:not(#_) { margin-bottom:14px; }
+.phone-price-form details.phone-sheet-row + details.phone-sheet-row:not(#_) { border-top:1px solid var(--rv-line); } .phone-price-form summary.rv-row .rv-v:not(#_):not(.x_) :is(bdi), .phone-price-form summary.rv-row .rv-v:not(#_):not(.x_) { font-size:19.5px !important; /* a summary's words in .main are 14px !important */ }

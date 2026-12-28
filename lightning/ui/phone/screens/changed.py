@@ -9,7 +9,7 @@ from urllib.parse import urlencode
 from lightning.core.dates import fmt_date, today
 from lightning.core.errors import LightningError
 from lightning.core.money import ZERO, quantize
-from lightning.investments.report import (contribution_breakdown, explain_period, gain_on_invested, investment_period,
+from lightning.investments.report import (contribution_breakdown, explain_period, gain_on_invested, invested_scope, investment_period,
                                           period_performance, ranked_with_other, reconcile_portfolio, results_by_asset, start_to_end)
 from lightning.ui import river
 from lightning.ui import status as page_status
@@ -41,9 +41,11 @@ def _shows(amount) -> bool:
 def _read(c, period) -> dict:
     start, end = period.start_text, period.end_text
     before = fmt_date(period.start - timedelta(days=1))   # not money: dates
-    report = investment_period(c.db, c.accounts, c.assets, c.reporting, start, end)
+    scope = invested_scope(c.accounts, c.assets)   # the same total as Investments and Money: no flat, no savings circle
+    report = investment_period(c.db, c.accounts, c.assets, c.reporting, start, end, scope)
     report.update(reconcile_portfolio(c.investments, c.accounts, c.reporting, report, start, end))
     _, by_asset = results_by_asset(c.investments, c.money_from_others, c.reporting, before, end)
+    by_asset = {key: row for key, row in by_asset.items() if key not in scope.left_out}
     contributors, remainder = contribution_breakdown(by_asset, report["result"])
     held = {h.asset_id for h in c.investments.portfolio(end).open}   # only what is still held has a page to open
     tail = "?" + urlencode({"date": end, "start": start})
@@ -78,8 +80,9 @@ def build(c, query) -> dict:
     growth, bench = (period_performance(c, report, found["before"], period.end_text) if state == "moved" else (None, None))
     share = growth if growth is not None else gain_on_invested(report)
     gap = getattr(bench, "gap", None)
-    between = [{**line, "name": NAMES.get(line["key"], ""),
-                "note": "with {amt} interest paid to your bank" if line["key"] == "out" and _shows(report["recon_paid_out"]) else ""}
+    paid_only = not _shows(report["withdrawn"])   # nothing was taken out: only a certificate's interest left, to the bank
+    between = [{**line, "name": "Interest paid to your bank" if line["key"] == "out" and paid_only else NAMES.get(line["key"], ""),
+                "note": "with {amt} interest paid to your bank" if line["key"] == "out" and not paid_only and _shows(report["recon_paid_out"]) else ""}
                for line in lines[1:-1] if _shows(line["amount"])]
     why = _bars([*parts, {"amount": -result}], running=True) if state == "moved" and parts else None   # down to zero: You gained's own bar
     total_bar = why["rows"].pop() if why else None

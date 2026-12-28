@@ -24,7 +24,7 @@ from ..date_text import day_text
 from ...investments import benchmark as risk_free, events, owned, views as holding_views
 from ...assets.catalog import instruments
 from ..periods import parse_period
-from ...investments.report import (PLANNER_MODES, explain_period, build_investment_report, investment_period, reconcile_portfolio,
+from ...investments.report import (PLANNER_MODES, explain_period, build_investment_report, invested_scope, investment_period, reconcile_portfolio,
                                     saved_and_invested,
                                     contribution_breakdown, period_performance, results_by_asset, suggest_contributions, suggest_by_current_mix,
                                     normalized_target_weights)
@@ -54,7 +54,8 @@ async def investment_report_detail(request: Request):
         report = build_investment_report(c.db, c.accounts, c.assets, c.reporting, start, end)
         return render(request, "investments/report_detail.html", title="Owned holdings",
                       rows=report["holdings"], holdings=True, show_popup=True)
-    rows = c.investments.report_transactions(kind, start, end)
+    only = invested_scope(c.accounts, c.assets) if request.query_params.get("only") == "invested" else None
+    rows = c.investments.report_transactions(kind, start, end, only)
     rows = [dict(row) for row in rows]  # database rows and money-added dicts alike; every row gets its amount
     rows = [row if "amount" in row else
             {**row, "amount": from_e6(row["amount_base_e6"]) if row.get("amount_base_e6") is not None else None}

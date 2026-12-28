@@ -156,7 +156,7 @@ class Mohab:
         screen = self.b.go("Investments", "Prices")
         fields = {}
         for name, price in typed.items():
-            rows = [block for block in re.findall(r'(?s)<tr\b.*?</tr>|<div class="phone-row"[^>]*>.*?</div>', screen.html)   # PC table or phone rows
+            rows = [block for block in re.findall(r'(?s)<tr\b.*?</tr>|<details class="phone-sheet-row"[^>]*>.*?</details>', screen.html)   # PC table or phone rows
                     if name.casefold() in re.sub(r"<[^>]+>", " ", block).casefold()]
             names = [re.findall(r'<(?:input|select|textarea)\b[^>]*\bname="([^"]+)"', row)
                      for row in rows]

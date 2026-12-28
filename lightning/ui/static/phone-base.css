@@ -2337,10 +2337,6 @@ html[data-theme]:not([data-theme="lightning-default"]) .adrift-scene { --orb:col
 }
 @keyframes adrift { from { transform:translate(-6px, 0) rotate(-2deg); } to { transform:translate(8px, 2px) rotate(3deg); } }
 html[dir="rtl"] .adrift-scene { transform:scaleX(-1); }
-.price-field { display:inline-flex; align-items:center; gap:6px; }
-.price-field input { min-width:0; width:120px; }
-.price-total { margin-top:4px; }
-.price-total summary { cursor:pointer; }
 .landscape { --land:var(--ink-2); --orb:var(--surface); pointer-events:none; }
 html[data-theme]:not([data-theme="lightning-default"]) .landscape { --orb:color-mix(in srgb, var(--theme-chart-accent, var(--azure)) 62%, var(--surface)); }
 .landscape .halo { fill:var(--orb); opacity:.45; }
