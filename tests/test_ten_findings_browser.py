@@ -78,9 +78,9 @@ def test_an_account_of_certificates_lists_them_until_it_has_transactions(pages):
     account = next(a for a in pages.c.accounts.list() if a.account_type.value == "DEPOSIT")
     for client in (pages.pc, pages.phone):
         page = client.get(f"/accounts/{account.id}")
-        assert "Your certificates" in page.text and "/investments/holding/" in page.text
+        assert ("Your certificates" if client is pages.pc else "Your certificate") in page.text and "/investments/holding/" in page.text
         assert "No transactions yet" not in page.text and 'type="search" name="q"' not in page.text.split("<main")[1]
-        assert "Your certificates" not in client.get(f"/accounts/{account.id}?q=rent").text  # a search says it found nothing
+        assert "Your certificate" not in client.get(f"/accounts/{account.id}?q=rent").text  # a search says it found nothing
 
 
 def test_the_free_cash_page_has_a_title_and_its_popup_keeps_one(pages):

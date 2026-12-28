@@ -10,6 +10,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from lightning.core.dates import fmt_date
+from lightning.core.figures import label
 from lightning.core.money import fmt
 from lightning.reporting.account_figures import in_own_currency
 from lightning.reporting.period_compare import total as total_of
@@ -310,7 +311,7 @@ def owe_page(c, day: date) -> OwePage:
     position = c.position.at(day)
     _, until = _owe(c, position, day)
     parts = (("Loans", position.loans_still_to_pay), ("Gam'eya", position.gameya_still_to_pay),
-             ("Bills due", position.bills_due), ("You owe people", position.you_owe_people))
+             (label("bills_due"), position.bills_due), ("You owe people", position.you_owe_people))
     return OwePage(position.what_you_owe, until, tuple(p for p in parts if p[1]))
 
 
