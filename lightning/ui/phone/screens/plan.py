@@ -25,6 +25,17 @@ def _reserves(c, day: date) -> dict:
             "goals": goals[:2 if fund else SHOWN], "more": max(len(goals) - (2 if fund else SHOWN), 0)}  # not money: a count
 
 
+def _budget(c, day: date) -> dict | None:
+    """This month's everyday money, the figures Budget leads with (owner, 2026-12-28); None while no budget is set."""
+    month = month_of(day)
+    if not c.budgets.has_plan(month, schedule=c.schedules.view()):
+        return None
+    e = c.forecaster.everyday(month, day)
+    left = e.everyday_balance if c.budgets.one.rule(month) is not None else e.everyday_left
+    used = e.everyday_spent / e.everyday_plan * 100 if e.everyday_plan > 0 else 100 if e.everyday_spent else 0  # not money
+    return {"left": left, "spent": e.everyday_spent, "plan": e.everyday_plan, "used": used, "pace": day.day / river.days_of(day) * 100}  # not money
+
+
 def build(c, day: date, forecast, position, payments=()) -> dict:
     coming = ahead.build(c, day)
     until = day + timedelta(days=ahead.DAYS)  # not money
@@ -42,5 +53,5 @@ def build(c, day: date, forecast, position, payments=()) -> dict:
               "amount": c.planning.amount_in_base(pay_in, pay_in.still_owed, day), "href": f"/plan/items/{pay_in.item.id}/pay?due={pay_in.due_date}&back=%2Fplan"} if pay_in else None
     return {"ahead": coming, "dots": dots, "rows": coming.rows[:SHOWN], "more": coming.rows[SHOWN:],
             "more_total": c.reporting.balances_total([r.amount for r in coming.rows[SHOWN:]]),
-            "flag": flag, "payday": payday, "cash": line, "aside": _reserves(c, day), "next": first, "income": income,
+            "flag": flag, "payday": payday, "cash": line, "before_pay": bool(line and payday and line["low_date"] < payday), "budget": _budget(c, day), "aside": _reserves(c, day), "next": first, "income": income,
             "until": fmt_date(until), "low_repeats": bool(line and line["low"] == cash[0][1])}

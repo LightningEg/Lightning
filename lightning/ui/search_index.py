@@ -33,7 +33,7 @@ from .web import _money
 # Where each page is, and other words someone might type for it.
 PAGES = (
     ("Home", "/", "start today overview to do needs you everyday money"),
-    ("All categories", "/budget", "budget plan spending limits left in plan"),
+    ("Budget", "/budget", "all categories plan spending limits left in plan"),
     ("Investments", "/investments", "portfolio holdings stocks shares funds gold returns"),
     ("Spending", "/birdview/expenses", "expense analysis where did my money go"),
     ("Plan", "/plan", "cash planning safe to spend coming up payday"),

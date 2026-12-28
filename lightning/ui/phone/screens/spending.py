@@ -41,7 +41,7 @@ TREE = (342, 230)      # not money: the tile picture's box in px
 
 def limits(c, day) -> dict | None:
     """Left in limits: what is left of this month's plan, with the limits that need a look first: passed, then the
-    fullest. All categories (/budget) has every one."""
+    fullest. Budget (/budget) has every one."""
     from lightning.ui.phone.screens import budget
     from lightning.workflows import everyday_budget as everyday
     plan = budget.build(c, day)

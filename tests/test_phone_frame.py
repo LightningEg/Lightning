@@ -48,7 +48,7 @@ def test_every_page_renders_in_the_phone_frame(phone, path):
 
 def test_the_chosen_section_and_the_period_words(phone):
     html = phone.get("/budget").text
-    assert re.search(r'class="phone-tab is-chosen" href="/birdview/expenses" aria-current="page"', html)   # V2: Budget is Spending's All categories
+    assert re.search(r'class="phone-tab is-chosen" href="/birdview/expenses" aria-current="page"', html)   # V2: Budget is lit under Spending
     assert re.search(r'class="phone-tab is-chosen" href="/" aria-current="page"', phone.get("/").text)  # Home, IV-3AY10
     moved = phone.get("/?period=month", follow_redirects=False)  # 3AY10: the older Overview is gone
     assert moved.status_code in (302, 303) and moved.headers["location"] == "/money/report?period=month"
@@ -174,7 +174,7 @@ def test_one_navigation_the_app_bar_title_is_plain_text_and_every_old_menu_page_
     for href in ("/investments", "/money/accounts", "/settings", "/activity", "/money/report"):
         assert f'href="{href}"' in money, href
     # V2 (2026-12-23): the rest of what More used to reach opens from the page whose question it answers
-    for page, href in (("/home", "/todo"), ("/plan", "/money/bills?return_to=/plan"), ("/plan", "/plan/reserves"), ("/plan", "/plan/recurring"),
+    for page, href in (("/home", "/todo"), ("/plan", "/money/bills?return_to=/plan"), ("/plan", "/plan/reserves"), ("/money/bills", "/plan/recurring"), ("/plan", "/budget"),
                        ("/birdview/expenses", "/budget?month="), ("/plan/recurring", "/financial-health")):
         assert f'href="{href}' in phone.get(page).text, href
     for href in tabs:
@@ -291,7 +291,7 @@ def test_inner_pages_have_a_back_destination_without_browser_history(phone):
         ("/checks", "/money", "Money"),
         ("/investments/planner", "/investments", "Investments"),
         ("/accounts/1/import", "/accounts/1", "Accounts"),
-        ("/settings?section=budget", "/budget", "All categories"),
+        ("/settings?section=budget", "/budget", "Budget"),
     ):
         html = phone.get(path).text
         assert f'class="phone-back" href="{destination}"' in html

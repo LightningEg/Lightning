@@ -10,7 +10,7 @@
 {% block content %}{% set kinds = [('purchase', 'buy something', 'price'), ('income', 'get paid late', 'clock'), ('bill', 'have a bill change', 'bill')] %}
 {% if error %}<div class="flash error" role="alert">{{ error|tr(locale) }}</div>{% endif %}
 {# IV-12Q2: the answer, then the plan and the scenario as two lines, the lowest month marked #}
-{% if lead %}{{ hero(lead.label, lead.value, ((lead.compare.figure ~ ' ' ~ lead.compare.text|tr(locale))|trim) ~ (' · ' ~ comparison.plan_low.month if comparison.plan_low and not comparison.assumptions else ''), fig='lowest_point_ahead') }}
+{% if lead %}{{ hero(lead.label, lead.value, ('Free cash in {month}, after bills and everyday spending'|tr(locale, month=comparison.plan_low.month|month(locale)) if comparison.plan_low and not comparison.assumptions else (lead.compare.figure ~ ' ' ~ lead.compare.text|tr(locale))|trim), fig='lowest_point_ahead') }}
 {# IV-11X (r52 F6): with no change the chart only repeats the Lead, so it waits for a scenario to compare #}
 {% if chart and chart.series|length > 1 %}<section class="phone-section" aria-label="{{ 'Month-end cash'|tr(locale) }}">{{ trend(chart, 'Month-end cash, your plan and with this change'|tr(locale), height=160) }}</section>{% endif %}{% endif %}
 <section class="phone-section what-if"><h2 id="scn-ask">{{ 'What if I…'|tr(locale) }}</h2>

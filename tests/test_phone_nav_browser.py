@@ -54,10 +54,10 @@ def test_tabs_links_and_the_month_stepper_swap_the_page_and_keep_working(phone):
     page.wait_for_function("() => location.pathname === '/birdview/expenses' && document.title.startsWith('Spending')")
     assert phone.same() and page.locator(".phone-tab.is-chosen").inner_text().strip() == "Spending"
     page.locator("main a[href^='/budget?month=']").first.click()   # V2: every limit is inside Spending
-    page.wait_for_function("() => location.pathname === '/budget' && document.title.startsWith('All categories')")
+    page.wait_for_function("() => location.pathname === '/budget' && document.title.startsWith('Budget')")
     assert phone.same() and page.locator(".phone-tab.is-chosen").inner_text().strip() == "Spending"
 
-    # All categories' month stepper is two plain links: each swaps the page and the address carries the month.
+    # Budget' month stepper is two plain links: each swaps the page and the address carries the month.
     arrived = "(m) => new URLSearchParams(location.search).get('month') === m && !document.querySelector('main[aria-busy]')"
     shown = lambda: page.locator(".rv-step > b").first.inner_text().strip()  # noqa: E731
     now = shown()

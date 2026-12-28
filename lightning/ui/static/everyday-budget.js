@@ -6,4 +6,5 @@ const typed=()=>{const d=new FormData(document.getElementById('keep')),q=new URL
 document.addEventListener('click',e=>{const a=e.target.closest('[data-everyday] a[data-swap]');if(!a||!a.getAttribute('href'))return;e.preventDefault();e.stopImmediatePropagation();const label=a.getAttribute('aria-label');show(a.getAttribute('href')).then(()=>{if(label)[...document.querySelectorAll('[data-everyday] a[aria-label]')].find(x=>x.getAttribute('aria-label')===label)?.focus()})},true);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('[data-typed]')){e.preventDefault();e.target.blur()}});
 document.addEventListener('focusin',e=>{if(e.target.matches('[data-over] [data-typed]'))e.target.select()});
+document.addEventListener('input',e=>{if(e.target.matches('[data-everyday] [data-typed]'))document.querySelectorAll('[data-keep]').forEach(k=>k.hidden=false)});
 document.addEventListener('change',e=>{if(e.target.matches('[data-everyday] [data-typed]'))typed()})})();

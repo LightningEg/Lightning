@@ -6,13 +6,10 @@
 {% from "partials/old_rate.html" import old_rate with context %}
 {% block title %}Recurring · Plan{% endblock %}
 {% block top_actions %}{% endblock %}
-{% block heading %}{% if rows or loans_a_month %}<section class="phone-hero" aria-labelledby="lead-heading"><div id="lead-heading" class="phone-hero-label" role="heading" aria-level="2">{{ 'Every month'|tr(locale) }}</div>
-  <div class="phone-lead">{{ every_month|money(False, 0) }} <small>{{ base }}</small></div>
-  {# IV-11X (r52 F7): the share of income is the hero's own line, a link to Financial health, not a card alone #}
-  {% set t = fixed_tiles[0] if rows and fixed_tiles|length == 1 and fixed_tiles[0].value is not none else none %}
-  {% if t %}<p class="phone-hero-line"><a class="phone-hero-link" href="/financial-health">{{ '{pct}% of your income, before you spend a pound.'|tr(locale, pct='%.1f'|format(t.value)) }} {{ chevron() }}</a></p>
-  {% else %}<p class="phone-hero-line">{{ 'Fixed bills and loans, before you spend a pound.'|tr(locale) }}</p>{% endif %}
-  <div class="phone-wells"><span class="phone-well"><span>{{ 'Bills'|tr(locale) }}</span><b class="fig neg">{{ monthly_out|money(False, 0) }}</b></span><a class="phone-well" href="/plan/loans"><span>{{ 'Loans'|tr(locale) }}</span><b class="fig neg">{{ loans_a_month|money(False, 0) }}</b></a></div>
+{% block heading %}{% if rows or this_month.total %}<section class="phone-hero" aria-labelledby="lead-heading"><div id="lead-heading" class="phone-hero-label" role="heading" aria-level="2">{{ 'Bills this month'|tr(locale) }}</div>
+  <div class="phone-lead">{{ this_month.total|money(False, 0) }} <small>{{ base }}</small></div>
+  {# One total for the month's bills, the same on Budget and Change budget (owner, 2026-12-28) #}
+  <div class="phone-wells"><span class="phone-well"><span>{{ 'Bills'|tr(locale) }}</span><b class="fig neg">{{ this_month.bills|money(False, 0) }}</b></span><a class="phone-well" href="/plan/loans"><span>{{ 'Loans'|tr(locale) }}</span><b class="fig neg">{{ this_month.loans|money(False, 0) }}</b></a>{% if this_month.gameya %}<span class="phone-well"><span>{{ "Gam'eya"|tr(locale) }}</span><b class="fig neg">{{ this_month.gameya|money(False, 0) }}</b></span>{% endif %}</div>
 </section>{% endif %}{% endblock %}
 {% block content %}
 {% macro rec_row(r) %}{% set i = r.item %}
@@ -58,4 +55,5 @@
 </div></section>{% endif %}
 {% if dismissed %}<details class="phone-section"><summary>{{ 'Not recurring'|tr(locale) }} · {{ dismissed|length }}</summary>
 {% for item in dismissed %}<form method="post" action="/plan/suggestions/{{ item.id }}/restore"><span>{{ item.name }}</span> <button class="phone-quiet">{{ 'Restore suggestion'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endfor %}</details>{% endif %}
+<section class="phone-section"><div class="phone-rows"><a class="phone-row" href="/financial-health"><span>{{ 'Financial health'|tr(locale) }}</span><b>{{ chevron() }}</b></a></div></section>
 {% endblock %}

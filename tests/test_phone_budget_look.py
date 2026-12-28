@@ -35,7 +35,7 @@ def mohab(tmp_path, monkeypatch):
 
 
 def test_budget_s_exits_come_back_to_budget(mohab):
-    """P1, V2: Fixed bills and Change amounts say ‹ All categories, keep Spending chosen, no PC tabs."""
+    """P1, V2: Fixed bills and Change amounts say ‹ Budget, keep Spending chosen, no PC tabs."""
     phone = _phone(mohab)
     page = phone.get("/budget").text
     back = "return_to=/budget%3Fmonth%3D2026-10"
@@ -44,7 +44,7 @@ def test_budget_s_exits_come_back_to_budget(mohab):
     plain = phone.get("/payday").text
     for url in ("/payday?return_to=%2Fbudget", f"/plan/recurring?{back}"):
         html = phone.get(url).text
-        assert re.search(r'class="phone-back" href="/budget[^"]*"><svg[^>]*>.*?</svg><span>All categories</span>', html), url
+        assert re.search(r'class="phone-back" href="/budget[^"]*"><svg[^>]*>.*?</svg><span>Budget</span>', html), url
         assert re.search(r'class="phone-tab is-chosen" href="/birdview/expenses"', html), url
     # IV-11AJ1 (C03.3): the payday step is a flow, not a tab page, so it shows no tab row from anywhere
     assert "section-tabs" not in plain and "section-tabs" not in phone.get("/payday?return_to=%2Fbudget").text

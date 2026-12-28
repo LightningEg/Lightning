@@ -131,7 +131,7 @@ def _pc_sections() -> tuple[Section, ...]:
             Tab("report", "Month report", "/overview", _I["data"], ("/overview", "=/birdview", "/explain", "/birdview/class"),
                 settings=("valuations", "assets-valuations"), gear="/settings?section=valuations", gear_label="Sale factors"))),
         Section("spending", "Spending", "expenses", (
-            tab["spending"], named("budget", "All categories"),
+            tab["spending"], named("budget", "Budget"),
             Tab("spending-detail", "Spending in tables", "/birdview/expenses/detail", _I["transactions"], ("/birdview/expenses/detail",)),
             tab["compare"], tab["calendar"], tab["reports"])),
         Section("plan", "Plan", "cash", (

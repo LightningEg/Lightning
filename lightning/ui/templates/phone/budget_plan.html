@@ -3,7 +3,7 @@
    loans are planned in Plan › Recurring. #}
 {% extends "base.html" %}
 {% block title %}{{ 'Your plan'|tr(locale) }}{% endblock %}
-{% block phone_back %}<a class="phone-back" href="/budget?month={{ plan.month }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'All categories'|tr(locale) }}</span></a>{% endblock %}
+{% block phone_back %}<a class="phone-back" href="/budget?month={{ plan.month }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Budget'|tr(locale) }}</span></a>{% endblock %}
 {% block heading %}{% endblock %}
 {% block content %}
 {# IV-11M5 (mockup v2.0): Left to plan leads, with Income and Planned; then the month and the Budget track. #}

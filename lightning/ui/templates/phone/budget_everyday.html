@@ -5,17 +5,17 @@
 {% from "partials/river.html" import hero, sheet_of, row, nothing, icon, btn, ic, chev with context %}
 {% from "partials/everyday_budget.html" import at, kept with context %}
 {% set s = screen %}
-{% block title %}{{ 'Budget'|tr(locale) }}{% endblock %}
+{% block title %}{{ ('Change budget' if screen.saved else 'Budget')|tr(locale) }}{% endblock %}
 {% block sky %}spend{% endblock %}
 {% block section_tabs %}{% endblock %}
-{% block heading %}<h1>{{ 'Budget'|tr(locale) }}</h1>{% endblock %}
+{% block heading %}<h1>{{ ('Change budget' if screen.saved else 'Budget')|tr(locale) }}</h1>{% endblock %}
 {% block content %}
 {% set names = {'USUAL': 'My usual', 'PERCENT': '% of income', 'FIXED': 'Fixed amount'} %}
 {% macro field(p, last=False) %}<label data-over class="rv-row rv-over{{ ' is-last' if last }}">{{ icon(category_mark(p.category_id), 'b' if p.own else 'g') }}<span class="rv-t"><b><bdi>{{ p.name|tr(locale) }}</bdi></b>{% if p.own %}<small>{{ 'Your own amount'|tr(locale) }}</small>{% endif %}</span>{% if not p.own %}<input type="hidden" form="keep" name="s_{{ p.category_id }}" value="{{ p.typed }}">{% endif %}<input form="keep" data-typed name="a_{{ p.category_id }}" value="{{ p.typed }}" inputmode="decimal" autocomplete="off" enterkeyhint="done"{% if p.own %} class="is-own"{% endif %}></label>{% endmacro %}
-{% macro keep() %}<form method="post" action="/budget/everyday" id="keep"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">{{ kept(screen) }}
-  {% if s.saved %}<input type="hidden" name="only" value="{{ '1' if s.only else '0' }}"><nav class="rv-seg rv-long" aria-label="{{ 'How long'|tr(locale) }}"><a data-swap href="{{ at(s, only=False) }}"{% if not s.only %} aria-current="true"{% endif %}>{{ 'Every month'|tr(locale) }}</a><a data-swap href="{{ at(s, only=True) }}"{% if s.only %} aria-current="true"{% endif %}>{{ 'This month only'|tr(locale) }}</a></nav>{% endif %}<div class="rv-btns">
+{# Keep waits for something to keep; typing shows it at once (everyday-budget.js) #}{% macro keep() %}<form method="post" action="/budget/everyday" id="keep"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">{{ kept(screen) }}
+  <div data-keep{% if not s.changed %} hidden{% endif %}>{% if s.saved %}<input type="hidden" name="only" value="{{ '1' if s.only else '0' }}"><nav class="rv-seg rv-long" aria-label="{{ 'How long'|tr(locale) }}"><a data-swap href="{{ at(s, only=False) }}"{% if not s.only %} aria-current="true"{% endif %}>{{ 'Every month'|tr(locale) }}</a><a data-swap href="{{ at(s, only=True) }}"{% if s.only %} aria-current="true"{% endif %}>{{ 'This month only'|tr(locale) }}</a></nav>{% endif %}<div class="rv-btns">
   {% if s.mode == 'PERCENT' and not s.budget %}<a class="rv-btn is-main" href="/plan/items/new?kind=INCOME&amp;return_to=/budget/everyday">{{ 'Add your salary'|tr(locale) }}</a>
-  {% else %}{% if s.fits is not none %}<a class="rv-btn" data-swap href="{{ at(s, 'FIXED', '%.0f'|format(s.fits)) }}">{{ 'Make it {amt}'|tr(locale, amt=s.fits|money) }}</a>{% endif %}<button class="rv-btn is-main"{% if s.mode == 'FIXED' and not s.budget %} disabled{% endif %}>{{ ('Start it on {day}'|tr(locale, day=s.ready_on|day(locale))) if s.mode == 'USUAL' and s.ready_on else 'Keep it for {month}'|tr(locale, month=s.month|month_name(locale)) if s.only else 'Keep this budget'|tr(locale) }}</button>{% endif %}</div></form>{% endmacro %}
+  {% else %}{% if s.fits is not none %}<a class="rv-btn" data-swap href="{{ at(s, 'FIXED', '%.0f'|format(s.fits)) }}">{{ 'Make it {amt}'|tr(locale, amt=s.fits|money) }}</a>{% endif %}<button class="rv-btn is-main"{% if s.mode == 'FIXED' and not s.budget %} disabled{% endif %}>{{ ('Start it on {day}'|tr(locale, day=s.ready_on|day(locale))) if s.mode == 'USUAL' and s.ready_on else 'Keep it for {month}'|tr(locale, month=s.month|month_name(locale)) if s.only else 'Keep this budget'|tr(locale) }}</button>{% endif %}</div></div></form>{% endmacro %}
 {% macro part(p, last=False) %}{{ row(p.name|tr(locale), 'Your own amount'|tr(locale) if p.own else '', value=p.amount|money, lead=icon(category_mark(p.category_id), 'b' if p.own else 'g'), href=('/budget/everyday/category/' ~ p.category_id) if s.saved else '', popup=True, last=last) }}{% endmacro %}
 <div data-everyday>
 <header class="rv-head is-plain">

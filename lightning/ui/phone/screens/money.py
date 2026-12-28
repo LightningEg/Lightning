@@ -11,6 +11,7 @@ from decimal import Decimal
 
 from lightning.core.dates import fmt_date
 from lightning.core.money import fmt
+from lightning.reporting.period_compare import total as total_of
 from lightning.deposits.gameya import installment_date
 from lightning.investments.owned import counts_as_invested
 from lightning.planning import bill_state
@@ -24,6 +25,7 @@ from lightning.ui.visuals import month_ends
 
 ZERO = Decimal(0)
 SHOWN = 3
+LISTED = 5   # payments a group of bills shows before Other
 BILLS_HORIZON_DAYS = 60   # BV-11L4: Coming up and Bills read the same window
 TREND_MONTHS = 12
 
@@ -246,8 +248,14 @@ class BillsPage:
     def amount(self, b: BillRow) -> Decimal:
         return self.owed[(b.payment.item.id, b.due_date)]
 
-    def gameya_in(self, group: str) -> tuple:
-        return tuple(g for g in self.gameya if g["group"] == group)
+    def listed(self, group: str) -> tuple[tuple[dict, ...], tuple[dict, ...], Decimal]:
+        """A group's payments, bills and gam'eya together by day: five, then the rest behind Other and what they come to."""
+        bills = {"late": self.late, "week": self.week, "before": self.before_payday, "after": self.after_payday}[group]
+        rows = [{"bill": b, "date": b.due_date, "amount": self.amount(b)} for b in bills]
+        rows.extend({"gameya": g, "date": g["date"], "amount": g["amount"]} for g in self.gameya if g["group"] == group)
+        rows.sort(key=lambda r: r["date"])
+        cut = len(rows) if group in ("late", "week") or len(rows) <= LISTED + 1 else LISTED  # not money: a count; what is urgent never hides
+        return tuple(rows[:cut]), tuple(rows[cut:]), total_of(r["amount"] for r in rows[cut:])
 
 
 def bills_page(c, day: date) -> BillsPage:

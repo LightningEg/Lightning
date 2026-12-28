@@ -10,6 +10,7 @@ from decimal import Decimal
 from lightning.budgeting.one_number import FIXED, PERCENT, RECORDED_BY, USUAL, Budget
 from lightning.core.dates import fmt_date, month_of, parse_month
 from lightning.core.errors import ValidationError
+from lightning.workflows.month_bills import month_bills
 
 ZERO = Decimal(0)
 LISTED = 5       # five, then Other opens the rest (owner, 2026-12-24)
@@ -57,6 +58,7 @@ class EverydayScreen:
     back_to: Decimal | None = None     # what the next month goes back to, when only
     typed: tuple[tuple[int, str], ...] = ()   # amounts typed and not saved yet
     exclusions: tuple = ()             # categories outside the budget, to put back
+    changed: bool = True               # something here is not kept yet: Keep is offered
     error: str = ""
 
 
@@ -136,8 +138,7 @@ def build(c, day: date, mode: str = "", value: str = "", exclusions: tuple = (),
     ways = tuple(Way(m, (budget if m == shown and budget else offers[m]).total, _plain(offers[m].value)) if m in offers
                  else Way(m, None) for m in (USUAL, PERCENT, FIXED))
     income = c.budgets.budgeting_income(month, schedule=schedule)
-    bills = sum(c.budgets.scheduled_payments(month, schedule=schedule).values(), ZERO)
-    bills += c.gameya.installments_between(*parse_month(month), c.reporting.base_currency)
+    bills = month_bills(c, month, day).total
     left = income - bills - budget.total if income is not None and budget else None
     own = {} if rule is None else one.own(month, schedule=schedule)
     before |= own
@@ -152,6 +153,8 @@ def build(c, day: date, mode: str = "", value: str = "", exclusions: tuple = (),
     only = rule is not None and (back_to is not None if only is None else only)
     cut = LISTED if len(parts) > LISTED + 1 else LISTED + 1  # "Other" never stands for one category
     percent = budget.value if budget and shown == PERCENT else None
+    same = rule is not None and shown == rule.mode and (shown == USUAL or budget is None or budget.value == rule.value)
+    changed = not same or bool(typed) or bool(error) or back_to is not None or only != rule.only
     ready = one.ready(month)
     first, _ = parse_month(month)
     return EverydayScreen(
@@ -165,7 +168,7 @@ def build(c, day: date, mode: str = "", value: str = "", exclusions: tuple = (),
         one_time=tuple(row | {"name": c.categories.get(row["category_id"]).name}
                        for row in one.one_time(month, schedule=schedule)[:2]) if shown == USUAL and ready else (),
         editing=editing and bool(parts), only=only, typed=tuple(typed.items()),
-        back_to=one.every_month(month, schedule=schedule).total if only else None, exclusions=exclusions, error=error)
+        back_to=one.every_month(month, schedule=schedule).total if only else None, exclusions=exclusions, changed=changed, error=error)
 
 
 @dataclass(frozen=True)
