@@ -67,8 +67,8 @@ def _places(c) -> list[dict]:
     """Other's search: every bank and wallet but the ones already offered in one tap."""
     rows = []
     for row in c.institutions.options():
-        kind, found = _known_kind(c, row["value"]), c.institutions.match(row["value"])
-        if not kind or row["label"] in QUICK or row["value"] in QUICK or found.code == "instapay":
+        kind = _known_kind(c, row["value"])
+        if not kind or row["label"] in QUICK or row["value"] in QUICK:
             continue
         rows.append({**row, "type": kind, "words": " ".join((row["value"], row["label"], row["arabic"])).casefold()})
     return sorted(rows, key=lambda row: NEXT.index(row["value"]) if row["value"] in NEXT else len(NEXT))  # not money

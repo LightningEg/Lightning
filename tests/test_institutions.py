@@ -112,12 +112,23 @@ def test_popular_retailers_are_not_places_for_an_account_and_a_single_vodafone_c
     opts = c.institutions.options()
     assert len([o for o in opts if o["value"] == "Vodafone Cash"]) == 1
     assert not {"Carrefour", "McDonald's"} & {o["value"] for o in opts}   # shops are payees, never a place for an account
-    assert [o["label"] for o in opts[:5]] == ["CIB", "NBE", "Banque Misr", "QNB", "Vodafone Cash"]   # InstaPay holds no money (owner, 2026-12-28)
+    assert [o["label"] for o in opts[:5]] == ["CIB", "NBE", "Banque Misr", "QNB", "Vodafone Cash"]
     for name in ("Talabat", "McDonald's", "KFC"):
         assert institutions.tile(name)["logo"].endswith(".png"), name  # round 7: the approved PNG tiles
     for name in ("Carrefour", "BIM", "noon", "Starbucks"):
         assert institutions.tile(name)["logo"].endswith(".png"), name
     assert "Carrefour" not in c.institutions.form_hints()
+
+
+def test_instapay_is_never_offered_as_an_account_and_one_made_before_stays(c):
+    """It moves money between banks and holds none (owner, 2026-12-28); its logo still names a payment."""
+    assert "InstaPay" not in {o["value"] for o in c.institutions.options()}
+    assert "InstaPay" not in c.institutions.form_hints()
+    assert institutions.tile("InstaPay")["logo"].endswith("instapay.png")
+    account = c.accounts.create(name="Old InstaPay", account_type="CASH", currency="EGP", institution="InstaPay",
+                                opening_date="2026-01-01")
+    assert c.accounts.get(account.id).institution == "InstaPay"
+    assert [o["group"] for o in c.institutions.options() if o["value"] == "InstaPay"] == ["Used before"]
 
 
 def test_every_linked_retail_logo_is_a_small_offline_asset():

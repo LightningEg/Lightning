@@ -23,8 +23,9 @@ LOGO_URL = "/static/institutions/"
 READY_FIRST = ("Carrefour", "Talabat", "Uber", "Vodafone", "Amazon Egypt")
 # What picking an institution of each kind says about the account (AccountType values). A kind not listed
 # (a fintech, a post office) leaves the type as it is.
-PLACES = ("bank", "broker", "wallet", "fintech", "card")              # where an account can be
-# Offered first, as the first-run step does. InstaPay is not one: it moves money and holds none (owner, 2026-12-28).
+# Where an account can be. InstaPay (kind "transfer") is not one: it moves money and holds none (owner, 2026-12-28).
+PLACES = ("bank", "broker", "wallet", "fintech", "card")
+# Offered first, as the first-run step does.
 COMMON = ("cib", "nbe", "banque-misr", "qnb", "vodafone-cash")
 KIND_TO_ACCOUNT_TYPE = {"bank": "BANK", "broker": "BROKERAGE", "wallet": "CASH"}
 
