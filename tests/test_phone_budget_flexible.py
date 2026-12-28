@@ -186,7 +186,7 @@ def test_category_links_use_the_selected_month(mohab, monkeypatch):
 
 
 def test_the_biggest_day_opens_its_payments(c, setup, monkeypatch):
-    """The month (V2): day by day names the biggest day, and a day opens what was paid on it; a refund never makes one."""
+    """Day by day names the biggest day, and a day opens what was paid on it; a refund never makes one."""
     monkeypatch.setenv("LIGHTNING_TODAY", "2026-11-30")
     bank = setup[0]["cib"].id
     food = setup[1]["EXP.PERSONAL.FOOD"].id
@@ -196,7 +196,7 @@ def test_the_biggest_day_opens_its_payments(c, setup, monkeypatch):
     app = create_app(c)
     mount_phone(app)
     client = TestClient(app)
-    page = client.get("/birdview/expenses/month?period=month&month=2026-11").text
+    page = client.get("/birdview/expenses?period=month&month=2026-11").text  # Days, in the swipe box
     assert "most on 3 Nov" in page and 'href="/transactions?date_from=2026-11-03&date_to=2026-11-03"' in page
     register = client.get("/transactions?date_from=2026-11-03&date_to=2026-11-03")
     assert register.status_code == 200 and "Market basket" in register.text

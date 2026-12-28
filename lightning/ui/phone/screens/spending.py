@@ -51,9 +51,10 @@ def limits(c, day) -> dict | None:
             "pace": day.day / river.days_of(day) * 100}  # not money: today's place in the month
 
 
-def month(request, c) -> dict:
+def month(request, c, boxed: bool = False) -> dict:
     """The month (V2): what came in, what was kept of it and where the rest went; the savings and investing rates in one
-    line; day by day; who got it. Any period the page's control offers."""
+    line; day by day; who got it. Any period the page's control offers. ``boxed`` is the phone, where one month's days and
+    names are already in Spending's swipe box: they are not drawn again (owner, 2026-12-28)."""
     from lightning.investments.report import investing_rate, investment_period
     f = spending_page.facts(c, request.query_params)
     selected, first, last, flow = f["selected"], f["first"], f["last"], f["flow"]
@@ -63,7 +64,7 @@ def month(request, c) -> dict:
     parts = [{"name": r["name"], "value": r["value"], "kept": False} for r in analysis["rows"]]
     if flow.net > 0:
         parts.insert(0, {"name": "Kept", "value": flow.net, "kept": True})
-    return dict(period=selected.key, month=last.strftime("%Y-%m"), this_month=month_of(today()), date_from=fmt_date(first), date_to=fmt_date(last),
+    return dict(again=not (boxed and selected.key == "month"), period=selected.key, month=last.strftime("%Y-%m"), this_month=month_of(today()), date_from=fmt_date(first), date_to=fmt_date(last),
                 flow=flow, saved=None if flow.rate_says_nothing else flow.savings_rate, invested=investing_rate(added, flow.net),
                 ways=river.flow(parts), calendar=visuals.day_calendars(c, first, last), payees=payees[:3], payee_count=len(payees), payees_rest=total_of(v for _, v in payees[3:]),
                 more_query=urlencode(request.query_params), base=c.reporting.base_currency, error=f["error"], partial=bool(partial_months(first, last)))
@@ -109,8 +110,8 @@ def swipe_box(c, first, last, code_filter: str, versus: bool) -> dict | None:
              *([("months-heading", "Months", "p")] if months else [])]
     if len(cards) < 2:
         return None
-    return {"cards": cards, "calendar": calendar, "payees": payees[:3], "payee_count": len(payees),
-            "payees_rest": total_of(v for _, v in payees[3:]), "months": months}
+    return {"cards": cards, "calendar": calendar, "payees": payees[:PHONE_CATEGORIES], "payee_count": len(payees),
+            "payees_rest": total_of(v for _, v in payees[PHONE_CATEGORIES:]), "months": months}
 
 
 def build(request, c, boxed: bool = False) -> dict:

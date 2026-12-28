@@ -169,9 +169,11 @@ def test_a_running_month_is_compared_over_the_same_days(page):
     assert "against the first 4 days of September" in _text(page("/birdview/expenses/categories?period=month&month=2026-10"))
 
 
-def test_everyone_paid_opens_from_the_month(page):
-    month = page("/birdview/expenses/month?period=month&month=2026-09")
-    who = month.split("Who got it", 1)[1]
+def test_everyone_paid_opens_from_who_got_it(page):
+    # The phone says it in Spending's swipe box, the PC in The month (owner, 2026-12-28: never the same chart twice).
+    month, box = page("/birdview/expenses/month?period=month&month=2026-09"), page("/birdview/expenses?period=month&month=2026-09")
+    assert ("Who got it" in month, "Day by day" in month) != ("Who got it" in box, "Day by day" in box)
+    who = (month if "Who got it" in month else box).split("Who got it", 1)[1]
     assert "/analysis/payee?name=Landlord" in who and "/birdview/expenses/payees?" in who and "more names" in who
     everyone = page("/birdview/expenses/payees?period=month&month=2026-09")
     names = re.findall(r'href="/analysis/payee\?name=([^&"]+)', everyone)
@@ -227,3 +229,27 @@ def test_the_answer_changes_as_you_type_and_closing_asks_nothing(tmp_path, monke
     finally:
         host.stop()
         c.db.close()
+
+
+# ---------------------------------------------------------------- five, then the rest (owner, 2026-12-28)
+def test_a_payee_shows_six_months_and_five_payments(sample):
+    from lightning.ui.routes.analysis import analyse
+    c, clients = sample
+    html = clients["phone"].get("/analysis/payee?name=Carrefour").text
+    data = analyse(c, "payee", "Carrefour")
+    assert html.count("<li", html.index('class="rv-months"'), html.index("</ol>", html.index('class="rv-months"'))) == 6
+    assert len(re.findall(r'href="/transactions/\d+/sheet"', html)) == 5 and f"{data['others']} more payments" in _text(html)
+    assert sum(r["value"] for r in data["biggest"]) + data["others_total"] == data["total"]
+
+
+def test_compare_shows_five_changes_and_the_rest_on_a_tap(sample):
+    from lightning.core.money import fmt
+    phone = sample[1]["phone"]
+    asked = "/spending/compare?period=month&month=2026-09"
+    html = phone.get(asked).text
+    links = re.findall(r'class="rv-row[^"]*" href="/analysis/category/\d+"', html)
+    more = re.search(r'class="rv-other" href="([^"]+all=1)"', html)[1].replace("&amp;", "&")
+    count = int(re.search(r"(\d+) more categories", _text(html))[1])
+    every = phone.get(more).text
+    assert len(links) == 5 and len(re.findall(r'class="rv-row[^"]*" href="/analysis/category/\d+"', every)) == 5 + count
+    assert "more categories" not in _text(every) and fmt(Decimal(35268), 0) in _text(every)

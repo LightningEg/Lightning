@@ -53,7 +53,7 @@
       <span class="phone-txn-line-body"><small>{{ 'Date'|tr(locale) }}</small><b>{{ txn.date|day_label(locale) }}</b></span>
       <span class="phone-txn-line-go">{{ chevron() }}</span></a>
     <a class="phone-txn-line" data-popup-open href="{{ edit_url }}">
-      <span class="phone-txn-line-body"><small>{{ 'Note'|tr(locale) }}</small><b dir="auto"{% if not txn.notes %} class="is-quiet"{% endif %}>{{ txn.notes if txn.notes else 'Add a note'|tr(locale) }}</b></span>
+      <span class="phone-txn-line-body"><small>{{ 'Note'|tr(locale) }}</small><b{% if not txn.notes %} class="is-quiet"{% endif %}><bdi>{{ txn.notes if txn.notes else 'Add a note'|tr(locale) }}</bdi></b></span>
       <span class="phone-txn-line-go">{{ chevron() }}</span></a>
   </div>
 

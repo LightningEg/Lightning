@@ -283,7 +283,7 @@ def phone_router() -> APIRouter:
     async def spending_month(request: Request):
         """The month (V2): what came in, what was kept and where the rest went."""
         from lightning.ui.phone.screens import spending as screen
-        return render_phone(request, "phone/birdview/month.html", **screen.month(request, container(request)))
+        return render_phone(request, "phone/birdview/month.html", **screen.month(request, container(request), boxed=True))
 
     @router.get("/birdview/expenses/categories")
     async def spending_categories(request: Request):

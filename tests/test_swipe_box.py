@@ -232,6 +232,10 @@ def test_a_swipe_turns_the_box_and_a_hold_reads_the_line(tmp_path, monkeypatch, 
             page.locator(".rv-card a[href*='against=usual']").tap()
             page.wait_for_url("**against=usual**")
             page.wait_for_function(NAMED, arg="against-heading")
+            gaps = page.evaluate("""() => [...document.querySelectorAll('.rv-card')].map(card => {
+                const way = card.lastElementChild, above = way.previousElementSibling;
+                return way.getBoundingClientRect().top - above.getBoundingClientRect().bottom; })""")
+            assert len(gaps) == 5 and max(gaps) < 170, gaps      # every chart grows to the box: no half-empty card (owner, 2026-12-28)
             strip = page.locator(".rv-swipe > .rv-seg")
             assert strip.evaluate("e => [...e.children].every(b => b.scrollWidth <= b.clientWidth) && e.scrollWidth <= e.clientWidth")
             page.goto(host.origin + "/")

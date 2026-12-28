@@ -20,10 +20,10 @@
 </header>
 <div class="rv-stack">
 {% if ways %}{% call sheet_of('What became of it'|tr(locale), 'g', 1, id='flow-heading') %}{{ flow_chart(ways) }}{% endcall %}{% endif %}
-{% if calendar.spend_days and not calendar.long_period %}{% call sheet_of('Day by day'|tr(locale), 'p', 2, calendar.busiest[1]|money, 'most on {sa}'|tr(locale, sa=calendar.busiest[0]|day(locale)), id='days-heading') %}
+{% if again and calendar.spend_days and not calendar.long_period %}{% call sheet_of('Day by day'|tr(locale), 'p', 2, calendar.busiest[1]|money, 'most on {sa}'|tr(locale, sa=calendar.busiest[0]|day(locale)), id='days-heading') %}
   {{ day_calendar(calendar, 'spend') }}
 {% endcall %}{% endif %}
-{% if payees %}{% call sheet_of('Who got it'|tr(locale), 'p', 3, note=('1 name' if payee_count == 1 else '{n} names')|tr(locale, n=payee_count), id='who-heading') %}
+{% if again and payees %}{% call sheet_of('Who got it'|tr(locale), 'p', 3, note=('1 name' if payee_count == 1 else '{n} names')|tr(locale, n=payee_count), id='who-heading') %}
   {% for name, value in payees %}{{ row('No name'|tr(locale) if name == 'No counterparty' else name, value=value|money, bar=value / payees[0][1] * 100, lead=icon('people', 'p'), href='/analysis/payee?' ~ {'name': name}|urlencode ~ '&return_to=' ~ here_url|urlencode, last=loop.last and payee_count <= 3) }}{% endfor %}
   {% if payee_count > 3 %}{{ more_row(('1 more name' if payee_count == 4 else '{n} more names')|tr(locale, n=payee_count - 3), '/birdview/expenses/payees?' ~ span, payees_rest|money) }}{% endif %}
 {% endcall %}{% endif %}
