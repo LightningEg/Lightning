@@ -69,7 +69,7 @@
 {% if v.cash %}{% set short = v.cash.low < 0 %}{% call sheet_of('Cash ahead'|tr(locale), 'p' if short else 'b', 2, v.cash.low|money, ('at its lowest, before payday' if v.before_pay else 'at its lowest')|tr(locale), id='plan-forecast', help=tip('Cash and banks, moved by each planned payment and income. Everyday spending is not in it.'|tr(locale))) %}
   {{ cash_chart(v.cash) }}
   {% if v.income %}{% set i = v.income %}{{ row(i.name, (i.date|day(locale)) ~ (', ' ~ due_words(i.days, i.late)|lower if i.late or i.days <= 7), value=i.amount|money(True), tone='good', lead=icon('in', 'g'), href=i.href, popup=True) }}{% endif %}
-  <div class="rv-tools">{% set face %}<span>{{ 'Next {n} months'|tr(locale, n=f.months|length) }}</span>{% endset %}
+  <div class="rv-links">{% set face %}<span>{{ 'Next {n} months'|tr(locale, n=f.months|length) }}</span>{% endset %}
   {% call sheet('The next {n} months'|tr(locale, n=f.months|length), face, 'rv-btn is-small') %}
       {% if f.first_short_month %}<p class="flash error">{{ 'Runs short in {month}: the month ends below your reserves'|tr(locale, month=f.first_short_month.month|month(locale)) }}</p>{% endif %}
       {{ trend(p.heading, 'Free cash at past month ends, then the forecast', 'Plan', 180) }}

@@ -2,6 +2,7 @@
 Keep waits for a change (owner, 2026-12-28)."""
 import re
 from datetime import date
+from pathlib import Path
 
 import pytest
 
@@ -72,3 +73,11 @@ def test_keep_waits_for_a_change(mohab):
     phone = _phone(mohab)
     assert "<div data-keep hidden>" in phone.get("/budget/everyday").text
     assert "<div data-keep>" in phone.get("/budget/everyday?mode=PERCENT").text
+
+
+def test_the_small_buttons_do_not_borrow_the_pc_header_tools():
+    """The PC draws Plan from the phone's template and pins .rv-tools to the header, so the row has a class of its own."""
+    ui = Path(__file__).parents[1] / "lightning" / "ui"
+    assert 'class="rv-links"' in (ui / "templates/phone/planning/plan.html").read_text(encoding="utf-8")
+    assert "rv-tools" not in (ui / "static/river.css").read_text(encoding="utf-8")
+    assert "rv-links" not in (ui / "static/river-pc.css").read_text(encoding="utf-8")
