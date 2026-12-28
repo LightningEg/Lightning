@@ -29,6 +29,14 @@ def compare_rows(entries: Iterable[tuple[str, str, str, int | None, Decimal]]) -
     return sorted(out, key=lambda r: -abs(r["diff"]))
 
 
+def biggest_changes(rows: list[dict], count: int) -> tuple[list[dict], int, Decimal]:
+    """The first ``count`` rows of ``compare_rows``, each with its bar against the biggest change in percent, then how
+    many are left and what their differences add up to."""
+    top = max((abs(r["diff"]) for r in rows), default=ZERO) or Decimal(1)
+    rest = rows[count:]
+    return [{**r, "bar": abs(r["diff"]) / top * 100} for r in rows[:count]], len(rest), total(r["diff"] for r in rest)
+
+
 @dataclass(frozen=True)
 class CompareTotals:
     total_a: Decimal
@@ -64,6 +72,16 @@ def item_trend(month_keys: Iterable[str], lines: Iterable[dict], payee: Callable
             "this_month": months.get(this_key, ZERO), "last_month": months.get(last_key, ZERO),
             "count": len(by_txn),
             "top": sorted((e for e in by_txn.values() if e["value"] > ZERO), key=lambda e: -e["value"])[:top_shown]}
+
+
+def short_trend(data: dict, top: list[dict], count: int, months: int = 6) -> dict:
+    """``item_trend`` for a small screen: the last ``months`` with their height against the highest, the ``count`` biggest
+    payments, and how many others there are with what they add up to."""
+    recent, biggest = data["trend"][-months:], top[:count]
+    peak = max((m["value"] for m in recent), default=ZERO)
+    return {"recent": [{**m, "height": max(m["value"], ZERO) / peak * 100 if peak > ZERO else ZERO} for m in recent],
+            "biggest": biggest, "others": data["count"] - len(biggest),
+            "others_total": data["total"] - total(row["value"] for row in biggest)}
 
 
 def change(now: Decimal, then: Decimal) -> tuple[Decimal, Decimal | None]:
