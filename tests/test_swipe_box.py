@@ -144,8 +144,10 @@ def test_a_day_read_off_the_pace_line_names_both_months(sample):
     from lightning.core.dates import parse_month
     from lightning.core.money import fmt
     from lightning.reporting.spending import against
+    from lightning.reporting.spending_parts import split
     c, clients = sample
-    versus = against(c.reporting, *parse_month("2026-09"))
+    everyday = split(c.reporting, c.schedules.view().bill_payments())["everyday"]     # rent and the bills are apart (owner, 2026-12-28)
+    versus = against(everyday, *parse_month("2026-09"))
     page = clients["phone"].get("/birdview/expenses?period=month&month=2026-09").text
     points = json.loads(html_module.unescape(re.search(r'data-read="([^"]+)"', _card(page, "against-heading"))[1]))
     assert len(points) == 30 and _text(points[9][2]).strip().startswith("10 Sep")

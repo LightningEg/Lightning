@@ -174,7 +174,8 @@ def test_everyone_paid_opens_from_who_got_it(page):
     month, box = page("/birdview/expenses/month?period=month&month=2026-09"), page("/birdview/expenses?period=month&month=2026-09")
     assert ("Who got it" in month, "Day by day" in month) != ("Who got it" in box, "Day by day" in box)
     who = (month if "Who got it" in month else box).split("Who got it", 1)[1]
-    assert "/analysis/payee?name=Landlord" in who and "/birdview/expenses/payees?" in who and "more names" in who
+    payee = "Landlord" if "Who got it" in month else "Carrefour"     # the phone keeps bills apart: Landlord is in that list
+    assert f"/analysis/payee?name={payee}" in who and "/birdview/expenses/payees?" in who and "more names" in who
     everyone = page("/birdview/expenses/payees?period=month&month=2026-09")
     names = re.findall(r'href="/analysis/payee\?name=([^&"]+)', everyone)
     assert len(names) == len(set(names)) == int(re.search(r"(\d+) names", _text(everyone))[1])

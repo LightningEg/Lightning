@@ -284,6 +284,12 @@ _TABLE = [
      "This month's Spent less the plan's bills and loan payments already paid (or paid to that bill's payee in its "
      "category): what Budget's day rate is about. Budget compares it with the plan's straight-line pace and with "
      "last month by the same day."),
+    ("spent_on_bills", "Spent on bills",
+     "Bills on the phone's Spending: what a bill or a loan in the plan took, told apart as Everyday spending does, and "
+     "always rent (Housing & rent) and Loan payments, with no plan too. For any period."),
+    ("spent_day_to_day", "Spent day to day",
+     "Everyday on the phone's Spending: all of Spent that is not a bill. Its charts read this one, so rent does not hide "
+     "the rest (owner, 2026-12-28).", "Spent − Spent on bills"),
     ("left_to_pay_in_month", "Left to pay", "What the month's bills, subscriptions, loan payments and gam'eya "
      "instalments still ask, late ones included, in your profile currency (Upcoming)."),
     ("already_paid_in_month", "Already paid", "What of the month's bills, subscriptions, loan payments and gam'eya "
@@ -418,6 +424,8 @@ _SOURCES = {
     "bills_inside_the_plan": (PLAN, f"{FC}.forecast"),
     "left_in_plan_after_bills": (BOTH, "lightning.planning.domain.ForecastMonth.budget_spending"),
     "everyday_spending": (BOTH, "lightning.planning.domain.EverydayBudget.everyday_spent"),
+    "spent_on_bills": (BOTH, "lightning.reporting.spending_parts.split"),
+    "spent_day_to_day": (BOTH, "lightning.reporting.spending_parts.split"),
     "left_to_pay_in_month": (PLAN, "lightning.planning.calendar.PaymentMonth.left_to_pay"),
     "already_paid_in_month": (PLAN, "lightning.planning.calendar.PaymentMonth.already_paid"),
     "payments_before_next_income": (PLAN, "lightning.planning.domain.CashForecast.due_before_payday"),

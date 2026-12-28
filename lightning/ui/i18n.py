@@ -3998,7 +3998,7 @@ ARABIC_UI = {
     'earlier sources': 'مصادر سابقة',
     'Budget at a glance': 'الميزانية في لمحة',
     'Everyday spending': 'المصاريف اليومية',
-    'Everyday': 'يومي',
+    'Everyday': 'مصروف كل يوم',
     'Left': 'الباقي',
     'Bills to pay': 'فواتير لسه هتتدفع',
     'Bills beyond the plan': 'فواتير زيادة عن الخطة',

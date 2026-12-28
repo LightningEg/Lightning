@@ -1,7 +1,8 @@
 {# Spending (V2, owner's mockup 2026-12-23): Spent this month against the same days of last month, on Cairo at sunset.
    On the phone one swipe box (C07.4, owner 2026-12-24) then holds the month's charts: where it went (four tiles and
    Other), the line against last month or the usual month with the categories that moved it, day by day, who got it and
-   month by month; Left in limits (what needs a look first; All categories holds the plan and its tools) is under it.
+   month by month, all of everyday money only: Everyday | Bills under Spent opens the bills as a list, so rent does not
+   hide the rest (owner, 2026-12-28); Left in limits (what needs a look first; All categories holds the plan and its tools) is under it.
    The PC has room: limits first, then the first two charts as sheets, the others behind The whole month. Any other
    period keeps Spent and Where it went. The screen (phone/screens/spending.py) works out nothing; the services do. #}
 {% extends "base.html" %}{% set hide_global_error = true %}{# the page prints it itself, once #}
@@ -16,6 +17,8 @@
 {% block content %}
 {% set here_url = request.url.path ~ ('?' ~ request.url.query if request.url.query else '') %}
 {% set span = 'period=' ~ period ~ '&month=' ~ month ~ ('&date_from=' ~ custom_from ~ '&date_to=' ~ custom_to if period == 'custom') %}
+{% set bills_ = ('Bills and instalments' if locale == 'ar' else 'Bills')|tr(locale) %}{# فواتير alone does not say loans #}
+{% set part_ = '&part=everyday' if halves else '' %}
 {% macro limits_sheet(strength) %}{% if limits %}{% call sheet_of(fig.everyday_left.label, 'g' if limits.left >= 0 else 'p', strength, limits.left|abs|money, '' if limits.left >= 0 else 'over your limits'|tr(locale), '/budget?month=' ~ month, 'bad' if limits.left < 0, id='limits-heading') %}
   {% for r in limits.rows %}{{ limit_row(r, month, here_url, limits.pace, last=loop.last and not limits.more) }}{% else %}{{ nothing('Nothing spent from a limit yet.'|tr(locale)) }}{% endfor %}
   {% for name, share in limits.asks %}{{ row('{name} wants {amt} more'|tr(locale, name=name|tr(locale), amt=(share.usual - share.amount)|money), href='/budget#moved-heading', lead=icon('in', 'p'), value='', last=False) }}{% endfor %}
@@ -34,19 +37,25 @@
   {% if not card %}{{ switch }}{% endif %}
   {{ against_chart(lines, versus, month, usual, reads, 112 if card else 150) }}
   {% for r in versus.changes %}{{ row(r.name, '{was} before'|tr(locale, was=r.then|money), value=('+' if r.diff > 0 else '−') ~ r.diff|abs|money, tone='good' if r.diff < 0 else '', lead=icon(category_mark(r.category_id) if r.category_id is defined else 'tag', 'g' if r.diff < 0 else 'p'), last=loop.last and not versus.others) }}{% endfor %}
-  {% if versus.others %}{{ more_row(('1 more category' if versus.others == 1 else '{n} more categories')|tr(locale, n=versus.others), '/birdview/expenses/categories?' ~ span, ('+' if versus.rest > 0 else '−' if versus.rest < 0 else '') ~ versus.rest|abs|money) }}{% endif %}
+  {% if versus.others %}{{ more_row(('1 more category' if versus.others == 1 else '{n} more categories')|tr(locale, n=versus.others), '/birdview/expenses/categories?' ~ span ~ part_, ('+' if versus.rest > 0 else '−' if versus.rest < 0 else '') ~ versus.rest|abs|money) }}{% endif %}
 {% endcall %}{% endmacro %}
 <header class="rv-head">
-  <div class="rv-deep"><div class="rv-top"><p class="rv-label" role="heading" aria-level="2">{{ category_name if category_name else fig.spent.label }}</p>{{ period_control("/birdview/expenses", period, month, this_month, date_from, date_to, category_filter) }}</div></div>
+  <div class="rv-deep"><div class="rv-top"><p class="rv-label" role="heading" aria-level="2">{{ category_name if category_name else fig.spent.label }}</p>{{ period_control("/birdview/expenses", period, month, this_month, date_from, date_to, category_filter, part='bills' if bills else '') }}</div></div>
   <div class="rv-fall">{{ hero(total|money, base) }}
-  {% if versus %}<p class="rv-say"><b><bdi class="fig">{{ versus.diff|abs|money }}</bdi></b> {{ (('less than your usual by now' if versus.diff <= 0 else 'more than your usual by now') if usual and versus.partial else ('less than your usual month' if versus.diff <= 0 else 'more than your usual month') if usual else ('less than this time in {month}' if versus.diff <= 0 else 'more than this time in {month}') if versus.partial else ('less than in {month}' if versus.diff <= 0 else 'more than in {month}'))|tr(locale, month=versus.month|month_name(locale)) }}</p>
+  {% if said %}<p class="rv-say"><b><bdi class="fig">{{ said.diff|abs|money }}</bdi></b> {{ (('less than your usual by now' if said.diff <= 0 else 'more than your usual by now') if usual and said.partial else ('less than your usual month' if said.diff <= 0 else 'more than your usual month') if usual else ('less than this time in {month}' if said.diff <= 0 else 'more than this time in {month}') if said.partial else ('less than in {month}' if said.diff <= 0 else 'more than in {month}'))|tr(locale, month=said.month|month_name(locale)) }}</p>
   {% elif total and compare and period != 'month' %}<p class="rv-say">{{ compare[-1].label|tr(locale) }} <b>{{ compare[-1].text|tr(locale) }}</b></p>{% endif %}
   {% if category_filter %}<p class="rv-pills">{{ pill('All spending'|tr(locale), '/birdview/expenses?' ~ span) }}</p>{% endif %}
+  {% if halves %}<nav class="rv-seg rv-halves" aria-label="{{ 'What to show'|tr(locale) }}">{% for key, name in (('everyday', 'Everyday'|tr(locale)), ('bills', bills_)) %}<a href="/birdview/expenses?{{ span ~ ('&part=bills' if key == 'bills') }}"{% if halves.shown == key %} aria-current="true"{% endif %}><small>{{ name }}</small><b><bdi class="fig">{{ halves[key]|money }}</bdi></b></a>{% endfor %}</nav>{% endif %}
   <div class="rv-ground">{{ river_scene('cairo') }}</div></div>
 </header>
 <div class="rv-stack">
 {% if error %}<div class="flash error">{{ error|tr(locale) }}</div>{% endif %}
-{% if box %}{{ swipe_open(box.cards, 1) }}
+{% if bills %}{% call sheet_of(bills_, 'p', 1, note=('1 bill' if bills.count == 1 else '{n} bills')|tr(locale, n=bills.count), id='bills-heading') %}
+  {% for name, value in bills.rows %}{{ row('No name'|tr(locale) if name == 'No counterparty' else name, value=value|money, bar=value / bills.rows[0][1] * 100, lead=icon('bill', 'p'), href='/analysis/payee?' ~ {'name': name}|urlencode ~ '&return_to=' ~ here_url|urlencode, last=loop.last and bills.count <= bills.rows|length) }}{% endfor %}
+  {% if bills.count > bills.rows|length %}{{ more_row(('1 more bill' if bills.count - bills.rows|length == 1 else '{n} more bills')|tr(locale, n=bills.count - bills.rows|length), '/birdview/expenses/payees?' ~ span ~ '&part=bills', bills.rest|money) }}{% endif %}
+{% endcall %}
+{{ limits_sheet(2) }}
+{% elif box %}{{ swipe_open(box.cards, 1) }}
 {{ where(True) }}
 {% if versus and lines %}{{ against(True) }}{% endif %}
 {% if box.calendar.spend_days %}{% call sheet_of('Day by day'|tr(locale), 'p', figure=box.calendar.busiest[1]|money, note='most on {sa}'|tr(locale, sa=box.calendar.busiest[0]|day(locale)), id='days-heading', card=True, said=True) %}
@@ -55,7 +64,7 @@
 {% endcall %}{% endif %}
 {% if box.payees %}{% call sheet_of('Who got it'|tr(locale), 'p', note=('1 name' if box.payee_count == 1 else '{n} names')|tr(locale, n=box.payee_count), id='who-heading', card=True, said=True) %}
   {% for name, value in box.payees %}{{ row('No name'|tr(locale) if name == 'No counterparty' else name, value=value|money, bar=value / box.payees[0][1] * 100, lead=icon('people', 'p'), href='/analysis/payee?' ~ {'name': name}|urlencode ~ '&return_to=' ~ here_url|urlencode, last=loop.last and box.payee_count <= box.payees|length) }}{% endfor %}
-  {% if box.payee_count > box.payees|length %}{{ more_row(('1 more name' if box.payee_count - box.payees|length == 1 else '{n} more names')|tr(locale, n=box.payee_count - box.payees|length), '/birdview/expenses/payees?' ~ span, box.payees_rest|money) }}{% endif %}
+  {% if box.payee_count > box.payees|length %}{{ more_row(('1 more name' if box.payee_count - box.payees|length == 1 else '{n} more names')|tr(locale, n=box.payee_count - box.payees|length), '/birdview/expenses/payees?' ~ span ~ part_, box.payees_rest|money) }}{% endif %}
 {% endcall %}{% endif %}
 {% if box.months %}{% call sheet_of('Month by month'|tr(locale), 'p', note='{amt} in a usual month'|tr(locale, amt=box.months.usual|money), id='months-heading', card=True, said=True) %}
   {{ months_chart(box.months.rows, month, 'Month by month'|tr(locale)) }}

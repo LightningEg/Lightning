@@ -904,8 +904,13 @@ class ReportingService:
 
     def spending_by_counterparty(self, date_from, date_to) -> list[tuple[str, Decimal]]:
         """Money out per counterparty (who you paid), largest first."""
+        return self.by_counterparty(self._spending(date_from, date_to))
+
+    @staticmethod
+    def by_counterparty(lines: list[dict]) -> list[tuple[str, Decimal]]:
+        """Spending lines added up per counterparty, largest first."""
         totals: dict[str, Decimal] = {}
-        for row in self._spending(date_from, date_to):
+        for row in lines:
             name = (row["counterparty"] or row["description"] or "No counterparty").strip()
             totals[name] = totals.get(name, ZERO) + row["value"]
         return sorted(((k, v) for k, v in totals.items() if v > ZERO), key=lambda kv: -kv[1])
