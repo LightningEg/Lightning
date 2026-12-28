@@ -1,0 +1,10 @@
+{# The people whose money you can look at: a row each, a tap loads it. The warning comes first, since the sample stays in this profile. #}
+{% from "partials/chevron.html" import chevron %}
+{% macro sample_row(key, name, about) %}<form method="post" action="/sample/{{ key }}" class="sample-row"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><button type="submit" class="phone-row has-chip"><span class="phone-txn-av is-flat" aria-hidden="true"><b>{{ name[:1] }}</b></span><span><bdi>{{ name }}</bdi><small>{{ about|tr(locale) }}</small></span><b>{{ chevron() }}</b></button></form>{% endmacro %}
+{% macro sample_rows(stories) %}
+{% if request.state.secure_profiles|default(false) %}<p class="sample-warn"><span class="info-tip is-warn" aria-hidden="true">!</span><span>{{ 'This fills your profile. Your own money will need a new one.'|tr(locale) }}</span></p>{% endif %}
+<div class="phone-rows is-list sample-rows">
+  {{ sample_row('mohab-2026', 'Mohab', 'A full year of everything') }}
+  {% for story in stories %}{{ sample_row(story.key, story.name, {'amr': 'A salary and work on the side', 'menna': 'Freelance: some months bring nothing', 'fatma': 'A surprise bill'}.get(story.key, story.label)) }}{% endfor %}
+</div>
+{% endmacro %}

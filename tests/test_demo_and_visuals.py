@@ -537,7 +537,10 @@ def test_arabic_welcome_translates_built_in_sample_previews_but_keeps_names(c, p
     from test_gameya_screens import _client
     c.settings.set("locale", "ar")
     page = _client(c, phone=phone).get("/").text
-    for text in ("Amr", "Menna", "Fatma", "احتياطي الطوارئ", "بضاعة إعادة البيع", "الشهور اللي مفيهاش فواتير", "إصلاح التلاجة"):
+    # The phone says each story in a few words under the name; the PC asks its question.
+    words = (("سنة كاملة من كل حاجة", "مرتب وشغل على الجنب", "فاتورة مفاجئة") if phone else
+             ("احتياطي الطوارئ", "بضاعة إعادة البيع", "الشهور اللي مفيهاش فواتير", "إصلاح التلاجة"))
+    for text in ("Amr", "Menna", "Fatma", *words):
         assert text in page
     for text in ("Which months did resale-stock", "How do zero-invoice months", "What does a EGP 7,800", "Emergency reserve"):
         assert text not in page

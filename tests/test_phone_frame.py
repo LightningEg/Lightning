@@ -134,8 +134,8 @@ def test_paste_bank_sms_reads_one_message_into_the_sheet(phone):
 
 
 def test_profile_pages_on_the_phone_name_no_folders(phone):
-    html = phone.get("/profiles").text  # unlocked: settings; locked: the chooser
-    assert "on this phone" in html and "on this computer" not in html
+    html = phone.get("/profiles").text  # unlocked: Password; locked: the chooser
+    assert "on this computer" not in html
     assert "Use another profile location" not in html and "Full database path" not in html
 
 
@@ -348,17 +348,25 @@ def test_phone_recurring_suggestion_keeps_dismissal_in_more_actions(phone):
     assert '/not-recurring' in actions and 'Not recurring' in actions
 
 
-def test_phone_profile_gate_switches_language_with_one_action(phone):
-    html = phone.get('/profiles').text
+def test_phone_profile_gate_switches_language_with_one_action(tmp_path):
+    cfg = Credentials("http://127.0.0.1:9861")
+    app = profile_app(cfg, tmp_path / "docs", devices=Devices(tmp_path / "app", port=0), phone=True)
+    with TestClient(app, base_url=cfg.origin, headers={"Origin": cfg.origin}) as phone:
+        phone.get("/__launch", params={"code": cfg.launch_code})
+        _switches_language(phone)
+
+
+def _switches_language(phone):
+    html = phone.get('/profiles/open-file').text  # once open, Password sits in Settings, which has Language
     form = html.split('class="gate-language"', 1)[1].split('</form>', 1)[0]
     assert 'name="locale" value="ar"' in form and '<select' not in form
     csrf = re.search(r'name="csrf" value="([^"]+)"', form).group(1)
-    arabic = phone.post('/profiles/locale', data={'csrf': csrf, 'locale': 'ar', 'return_to': '/profiles'}).text
+    arabic = phone.post('/profiles/locale', data={'csrf': csrf, 'locale': 'ar', 'return_to': '/profiles/open-file'}).text
     assert 'lang="ar-EG"' in arabic
     switched = arabic.split('class="gate-language"', 1)[1].split('</form>', 1)[0]
     assert 'name="locale" value="en"' in switched and '<select' not in switched
     csrf = re.search(r'name="csrf" value="([^"]+)"', switched).group(1)
-    phone.post('/profiles/locale', data={'csrf': csrf, 'locale': 'en', 'return_to': '/profiles'})
+    phone.post('/profiles/locale', data={'csrf': csrf, 'locale': 'en', 'return_to': '/profiles/open-file'})
 
 
 def test_desktop_profile_gate_retains_language_select(tmp_path):
@@ -445,8 +453,8 @@ def test_phone_settings_are_the_phones_rows_and_the_rest_is_best_on_a_pc(phone):
     """IV-11H (C11.3): Appearance, Language, This phone, Bank SMS, Backup, Privacy, About and licences, Delete your
     data; the PC's tools (sale factors, target allocation, price files) are one Best on your PC line, not sections."""
     html = phone.get("/settings").text
-    # IV-11M8 (mockup v2.0): a profile card, then How it looks, Your data and Safety cards
-    for words in ("How it looks", "Language", "Your data", "Safety", "Bank messages", "Backups", "Back up now", "Read the privacy notice", "About and licences"):
+    # owner, 2026-12-28: a search, then five rows a box: Every day, Your lists, Your data and safety, About
+    for words in ("setting-search", "Every day", "Your lists", "How it looks", "Language", "Your data and safety", "Password", "Bank messages", "Backups", "Back up now", "Read the privacy notice", "About Lightning"):
         assert words in html, words
     for gone in ("Best on your PC", "Encrypted on this phone", "A workbook of all your records", "Stays on this phone"):
         assert gone not in html, gone  # owner, 2026-12-23: a row says its name; what it does is inside it

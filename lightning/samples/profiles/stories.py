@@ -104,6 +104,10 @@ STORY_PROFILES = {
 }
 
 
+# The welcome page offers Mohab's year and these three stories; Abdelrahman's stays loadable by route.
+WELCOME_SAMPLES = ("amr", "menna", "fatma")
+
+
 def sample_stories(keys: tuple[str, ...] | None = None) -> list[dict[str, str]]:
     """The stories to offer, in the order of `keys` (all of them when none is given)."""
     chosen = keys if keys is not None else tuple(STORY_PROFILES)

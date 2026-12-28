@@ -154,6 +154,10 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
         scene = scene_for(request, mode, values)
         if scene:
             return river(request, *scene, status=status, **values)
+        if mode == "manage" and getattr(request.state, "phone", False) and session.container is not None and session.borrowed is None:
+            from lightning.ui import web   # inside the phone's own frame, with its way back (owner, 2026-12-28)
+            keys = ("csrf", "error", "notice", "question", "questions", "new_recovery", "journal_enabled")
+            return web.render(request, "phone/password.html", status, **{key: values[key] for key in keys})
         return shown(request, "profiles.html", locale, status, values)
 
     def choices(context) -> dict:

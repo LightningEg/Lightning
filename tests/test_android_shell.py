@@ -61,13 +61,13 @@ def test_settings_offers_hide_in_recent_apps_on_by_default(tmp_path):
     with TestClient(app, base_url=cfg.origin, headers={"Origin": cfg.origin}) as phone:
         phone.get("/__launch", params={"code": cfg.launch_code})
         create(phone)
-        page = phone.get("/settings").text
+        page = phone.get("/profiles").text  # Password, with fingerprint (owner, 2026-12-28)
         assert 'action="/profiles/recents"' in page and "Hide in recent apps" in page
         assert re.search(r'id="recents-hidden"[^>]*checked', page)
         csrf = re.search(r'action="/profiles/recents".*?name="csrf" value="([^"]+)"', page, re.S).group(1)
         phone.post("/profiles/recents", data={"csrf": csrf, "on": "0"})
         assert recents.on is False
-        assert not re.search(r'id="recents-hidden"[^>]*checked', phone.get("/settings").text)
+        assert not re.search(r'id="recents-hidden"[^>]*checked', phone.get("/profiles").text)
         phone.post("/profiles/recents", content=f"csrf={csrf}&on=0&on=1",  # the hidden 0, then the ticked box
                    headers={"Content-Type": "application/x-www-form-urlencoded"})
         assert recents.on is True

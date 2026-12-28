@@ -12,6 +12,7 @@ import json
 
 from fastapi import APIRouter, Request
 
+from lightning.accounts.institutions import KIND_TO_ACCOUNT_TYPE
 from lightning.core.errors import LightningError, ValidationError
 from lightning.planning.domain import PlanKind
 from lightning.ui.i18n import translate
@@ -24,7 +25,9 @@ KEY = "phone_start"
 PENDING_SALARY = "phone_start_salary"   # a salary paid in cash waits here until the cash step makes the wallet
 FIRST_DAY = "first_day_bills"           # "open" after setup: Home's first day asks for bills; "none": no regular bills
 ACCOUNT_KINDS = (("BANK", "Bank account"), ("CASH", "Mobile wallet"))
-QUICK = {"CIB": "BANK", "NBE": "BANK", "Banque Misr": "BANK", "Vodafone Cash": "CASH", "InstaPay": "CASH"}   # one tap
+# One tap. InstaPay is not a place money lands: it moves money between bank accounts and holds none (owner, 2026-12-28).
+QUICK = {"CIB": "BANK", "NBE": "BANK", "Banque Misr": "BANK", "QNB": "BANK", "Vodafone Cash": "CASH"}
+NEXT = ("Banque du Caire", "Bank of Alexandria", "ADIB Egypt", "Orange Cash")   # Other's list before you type
 RIVER = ("key", *STEPS, "ready")        # the stops of the river these steps stand at (templates/onboarding/nile.html)
 
 
@@ -51,6 +54,24 @@ def _next(step: str) -> str:
 
 def _cash_wallet(c):
     return next((a for a in c.accounts.list(active_only=True) if a.cash_at_hand and a.currency == c.base_currency), None)
+
+
+def _known_kind(c, name: str) -> str:
+    """BANK or CASH when Lightning knows the bank or wallet, else "" (the person says which)."""
+    found = c.institutions.match(name) if name else None
+    kind = KIND_TO_ACCOUNT_TYPE.get(found.kind, "") if found else ""
+    return kind if kind in dict(ACCOUNT_KINDS) else ""
+
+
+def _places(c) -> list[dict]:
+    """Other's search: every bank and wallet but the ones already offered in one tap."""
+    rows = []
+    for row in c.institutions.options():
+        kind, found = _known_kind(c, row["value"]), c.institutions.match(row["value"])
+        if not kind or row["label"] in QUICK or row["value"] in QUICK or found.code == "instapay":
+            continue
+        rows.append({**row, "type": kind, "words": " ".join((row["value"], row["label"], row["arabic"])).casefold()})
+    return sorted(rows, key=lambda row: NEXT.index(row["value"]) if row["value"] in NEXT else len(NEXT))  # not money
 
 
 def _salary_accounts(c):
@@ -106,8 +127,7 @@ def start_router() -> APIRouter:
         values = values | {"other": bool(values["institution"]) and values["institution"] not in QUICK}
         return _page(request, "account", status_code, values=values, kinds=ACCOUNT_KINDS, quick=tuple(QUICK), error=error,
                      error_field=error_field, base=c.base_currency,
-                     institutions=[row["value"] for row in c.institutions.options()
-                                   if row["group"] in ("Used before", "Common", "Institutions")],
+                     places=_places(c),
                      made=[a for a in c.accounts.list(active_only=True) if not a.cash_at_hand])
 
     @router.get("/start/account")
@@ -121,7 +141,8 @@ def start_router() -> APIRouter:
         values = {k: str(form.get(k, "")).strip() for k in ("name", "institution", "account_type", "opening_balance")}
         values["institution"] = values["institution"] or str(form.get("institution_other", "")).strip()
         kinds = dict(ACCOUNT_KINDS)
-        kind = QUICK.get(values["institution"]) or (values["account_type"] if values["account_type"] in kinds else "BANK")
+        kind = (QUICK.get(values["institution"]) or _known_kind(c, values["institution"])
+                or (values["account_type"] if values["account_type"] in kinds else "BANK"))
         locale = request.cookies.get("lightning_ui_locale", "en")
         default = translate(kinds[kind], locale)
         name = values["name"] or (f"{values['institution']} · {default}" if values["institution"] else default)
@@ -236,11 +257,12 @@ def start_router() -> APIRouter:
 
     @router.get("/start/samples")
     async def samples(request: Request):
-        """A sample instead of setup: the steps end and the empty profile's sample list opens."""
-        c = container(request)
-        with settled_save(request, c):
-            c.settings.set(KEY, DONE)
-        return redirect("/#samples")
+        """A sample instead of setup. Looking changes nothing: loading one ends the steps (``_sample_ends_setup``)."""
+        from lightning.samples.profiles import WELCOME_SAMPLES, sample_stories
+        from lightning.ui.phone.router import render_phone
+        if container(request).accounts.list():
+            return redirect("/")
+        return render_phone(request, "phone/start/samples.html", sample_stories=sample_stories(WELCOME_SAMPLES))
 
     return router
 

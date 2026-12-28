@@ -151,11 +151,11 @@ def test_a_refused_password_change_comes_back_with_its_own_form_open(tmp_path):
         client.get("/__launch", params={"code": cfg.launch_code})
         create(client)
         page = client.get("/profiles")
-        forms = re.findall(r'<details class="v2-fold" id="([\w-]+)"( open)?', page.text)
+        forms = re.findall(r'<details class="phone-sheet-row" id="([\w-]+)"( open)?', page.text)
         assert forms == [("password", ""), ("question", ""), ("new-recovery", "")]
         refused = client.post("/profiles/password", data={
             "csrf": token(page.text), "proof": "not the answer", "password": "Another long one 9", "confirm": "Another long one 9"})
-        assert re.findall(r'<details class="v2-fold" id="([\w-]+)"( open)?', refused.text)[0] == ("password", " open")
+        assert re.findall(r'<details class="phone-sheet-row" id="([\w-]+)"( open)?', refused.text)[0] == ("password", " open")
         assert "Lock Lightning" in refused.text
 
 

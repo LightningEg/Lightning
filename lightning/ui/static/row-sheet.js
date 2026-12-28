@@ -3,7 +3,7 @@ document.addEventListener("click", (event) => {
   const target = event.target;
   if (!target.closest) return;
   const done = target.closest("[data-sheet-close]");
-  if (done) { event.preventDefault(); done.closest("details").open = false; return; }
+  if (done) { event.preventDefault(); const row = done.closest("details"); if (row) row.open = false; return; }  // a dialog closes itself (app.js)
   const open = document.querySelector(".phone-sheet-row[open]");
   // A popup, the calendar, the month list or a field's list of choices floats over the sheet and takes its own taps.
   if (!open || target.closest('#app-popup, dialog, .date-popup, .month-popup, [role="listbox"]')) return;

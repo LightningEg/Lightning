@@ -113,7 +113,7 @@ def test_on_the_phone_home_is_its_phone_screen_and_settings_is_the_phones_own_in
     # Home (3AY6): the Safe to spend hero, then To do, Latest and This month; never the PC's overview sections.
     assert 'id="home-hero"' in overview and 'id="todo-heading"' in overview and "overview-section" not in overview
     # Settings (IV-11H): the phone's own rows; the PC's sections (Your data, Ask an AI) stay on the PC page.
-    assert 'id="backup-heading"' in settings and "Back up now" in settings and "Ask an AI</h2>" not in settings
+    assert 'id="backups-sheet"' in settings and "Back up now" in settings and "Ask an AI</h2>" not in settings
 
 
 class _Event:

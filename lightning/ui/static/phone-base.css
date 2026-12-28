@@ -50,18 +50,6 @@ html:not(.phone) .main .first-account-choices { padding:0; background:transparen
 .chip-x { border:0; background:none; padding:0 0 0 4px; color:var(--ink-700); font:inherit; cursor:pointer; }
 .welcome-currency-done { margin:8px 0 16px; }
 .sample-section { margin-top:28px; }
-.sample-boxes { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; margin:0 0 12px; }
-.sample-box { margin:0; padding:0; }
-.sample-box button { display:flex; flex-direction:column; align-items:flex-start; gap:8px; width:100%; height:100%; min-height:0; padding:18px; border:0; border-radius:inherit; background:transparent; color:var(--ink); font:inherit; text-align:start; cursor:pointer; }
-.sample-box button:hover { background:var(--hover); }
-.sample-box small { color:var(--ink-2); font-size:var(--fs-2); line-height:1.45; }
-.sample-box-load { margin-top:auto; padding-top:6px; color:var(--ink); text-decoration:underline; font-weight:700; font-size:var(--fs-2); }
-@media (max-width:900px) {
-.sample-boxes { grid-template-columns:repeat(2,minmax(0,1fr)); }
-}
-@media (max-width:560px) {
-.sample-boxes { grid-template-columns:1fr; }
-}
 .grid { display: grid; gap: 16px; }
 .stack > * + * { margin-top: 16px; }
 .tile .label { color: var(--muted); font-size: 13px; }

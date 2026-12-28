@@ -57,6 +57,8 @@ def test_purchase_preview_edit_save_and_export_download(c, setup, phone, tmp_pat
             page.wait_for_url('**/plan/loans*')
             page.locator('a[href$="/early-payment"]').first.wait_for(state='attached')
             page.goto(host.origin + '/settings')
+            if phone:   # Settings keeps it in the Import and export sheet
+                page.locator('[data-sheet-open="files-sheet"]').click()
             page.locator('a[href="/exports/all"]').click()
             with page.expect_download() as result:
                 page.locator('#app-popup-content button.btn.primary').click()

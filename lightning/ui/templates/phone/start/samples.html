@@ -1,0 +1,12 @@
+{# A sample instead of setup (owner, 2026-12-28): whose money to look at. Nothing changes until one is tapped; the way back is setup, where it stopped. #}
+{% extends "base.html" %}
+{% from "phone/partials/samples.html" import sample_rows with context %}
+{% block title %}{{ 'Try a sample'|tr(locale) }}{% endblock %}
+{% block heading %}<h1>{{ 'Try a sample'|tr(locale) }}</h1>{% endblock %}
+{% block content %}
+<section class="phone-section is-green" id="samples" aria-labelledby="samples-heading">
+  <header class="phone-section-head"><h2 id="samples-heading">{{ 'Whose money do you want to see?'|tr(locale) }}</h2></header>
+  {{ sample_rows(sample_stories) }}
+  <a class="btn phone-save" href="/start">{{ 'Back to my own setup'|tr(locale) }}</a>
+</section>
+{% endblock %}
