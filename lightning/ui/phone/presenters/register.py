@@ -8,6 +8,7 @@ from lightning.core.dates import fmt_date, parse_month, today
 from lightning.core.money import ZERO
 from lightning.ui.web import _shift_month as shift_month
 
+RECENT = 5   # payments an account shows before All payments
 FAR_PAST, FAR_FUTURE = "1900-01-01", "9999-12-31"
 
 
@@ -86,7 +87,9 @@ def present(request, c, context: dict) -> dict:
     kind = context["chosen_kind"]
     unsorted = context["unsorted_ids"] if kind == "unsorted" else c.reporting.register_unsorted(account_id, date_from, date_to)
     rows = context["rows"]
-    edges = set()
+    asked = set(request.query_params) - {"msg", "return_to", "back"}  # any choice, even All time, is the whole register
+    brief = bool(account_id) and not asked
+    edges = {rows[RECENT - 1].date} if brief and len(rows) > RECENT else set()
     if rows and context["page_number"] > 1:
         edges.add(rows[0].date)
     if rows and context["page_number"] < context["total_pages"]:
@@ -95,6 +98,7 @@ def present(request, c, context: dict) -> dict:
             "reg": _phone_register(c, account_id, context["base_url"], dict(parse_qsl(context["keep_qs"])), kind,
                                    context["month"], context["preset"], context["date_from"], context["date_to"],
                                    context["matched_flows"], unsorted, date_from, date_to),
+            "brief": brief, "more_rows": len(rows) > RECENT,
             "matching_ids": None, "import_accounts": [],
             # 3AY10: an account's page asks first whether the bank agrees (r25 › Money › An account)
             "checked_through": c.reconciliation.checked_through(account_id) if account_id else None,

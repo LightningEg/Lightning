@@ -38,7 +38,7 @@ def _text(html: str) -> str:
 def test_held_for_others_goes_back_without_pc_tabs(demo):
     """P1: from the Accounts list it says ‹ Accounts; opened directly ‹ Money; no PC tabs, no lone line, no 0 row."""
     _, phone = demo
-    assert 'href="/money-from-others?return_to=%2Fmoney%2Faccounts"' in phone.get("/money/accounts").text
+    assert 'href="/money-from-others?return_to=/money"' in phone.get("/money").text   # its home; Accounts lists accounts only
     listed = phone.get("/money-from-others?return_to=%2Fmoney%2Faccounts").text
     assert re.search(BACK.format(href="/money/accounts", label="Accounts"), listed)
     direct = phone.get("/money-from-others").text

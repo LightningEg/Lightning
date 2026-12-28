@@ -89,7 +89,7 @@ def test_an_account_is_a_day_list_and_the_sheet_saves(phone):
         "__session": token(sheet, "__session"), "kind": "out", "amount": "12.50", "category_id": category,
         "counterparty": "Phone kiosk", "date": "2026-10-06", "return_to": "/accounts/1"})
     assert saved.status_code == 200 and saved.url.path == "/accounts/1"
-    assert "Phone kiosk" in phone.get("/accounts/1").text
+    assert "Phone kiosk" in phone.get("/accounts/1?preset=all_time").text   # past the last five, on the whole list
 
 
 def test_accounts_add_button_asks_which_account(phone):
@@ -485,7 +485,7 @@ def test_a_page_money_opens_keeps_money_chosen_its_own_title_and_no_foreign_tabs
     """IV-11R (r50 P2): Loans and Goals and reserves opened from Money come back to Money; the Plan slot's tabs and
     title belong to the Plan tab only."""
     client = phone
-    for path, title in (("/plan/loans", "Loans"), ("/plan/reserves", "Goals and reserves")):
+    for path, title in (("/plan/loans", "What you owe"), ("/plan/reserves", "Goals and reserves")):
         html = client.get(f"{path}?return_to=/money").text
         bar = html.split('<nav class="phone-tabbar"', 1)[1]
         assert 'href="/money" aria-current="page"' in bar.replace('class="phone-tab is-chosen" ', ''), path

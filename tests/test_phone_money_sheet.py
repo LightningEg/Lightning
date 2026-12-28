@@ -73,3 +73,39 @@ def test_money_s_parts_add_up_to_net_worth(phone, tmp_path):
     own, net = position.money_workings
     assert own.adds_up and own.total == position.what_you_own and net.adds_up and net.total == position.net_worth
     assert position.what_you_own - position.what_you_owe == position.net_worth
+
+
+def test_accounts_open_in_money_s_own_groups_and_add_up(tmp_path):
+    """Owner, 2026-12-28: Cash and banks opened a page led by another total. Its first group is now Money's figure."""
+    from datetime import date
+    from lightning.ui.phone.screens import money
+    c = build(tmp_path / "groups.db")
+    load_mohab_2026(c)
+    day = date(2026, 10, 4)
+    screen, page = money.build(c, day), money.accounts_page(c, day)
+    groups = {g.key: g for g in page.groups}
+    assert [g.key for g in page.groups] == ["cash", "investing", "also", "owe"]
+    assert groups["cash"].total == screen.cash.total
+    assert all(sum(r.value for r in g.rows + g.more) == g.total for g in page.groups)
+    owned = sum(g.total for g in page.groups if g.key != "owe") - groups["owe"].total
+    assert owned + page.held_for_others == page.total
+    assert {r.name for g in page.groups for r in g.rows + g.more} == {r.name for r in page.rows}
+    owe = money.owe_page(c, day)
+    assert owe.total == screen.owe.total == sum(value for _, value in owe.parts)
+
+
+def test_an_account_opens_on_its_last_five_and_keeps_the_rest_one_tap_away(tmp_path):
+    from tests.test_phone_capture import _phone
+    c = build(tmp_path / "five.db")
+    load_mohab_2026(c)
+    phone = _phone(c)
+    cib = next(a for a in c.accounts.list() if a.name == "CIB Payroll").id
+    short, whole = phone.get(f"/accounts/{cib}").text, phone.get(f"/accounts/{cib}?preset=all_time").text
+    assert short.count('class="phone-txn"') == 5 and "phone-reg-chips" not in short
+    assert f'href="/accounts/{cib}?preset=all_time#all-payments"' in short
+    assert whole.count('class="phone-txn"') > 5 and 'id="all-payments"' in whole and "phone-reg-chips" in whole
+    certificate = next(a for a in c.accounts.list() if a.account_type.value == "DEPOSIT").id
+    page = phone.get(f"/accounts/{certificate}").text
+    assert "22%" in page and "Next interest" in page and "You put in" in page
+    owe = phone.get("/plan/loans?return_to=/money").text
+    assert 'data-fig="what_you_owe"' in owe and "is not in this" not in owe

@@ -607,7 +607,8 @@ def page(request: Request, account_id: int | None, entry: dict | None = None, ed
     certificate_rows = []
     if account and account.account_type.value == "DEPOSIT" and not total_rows and not (
             q or month or preset or kind or filter_tag or filter_category):
-        certificate_rows = [{"name": cert.terms.name, "maturity": cert.terms.maturity_date,
+        certificate_rows = [{"name": cert.terms.name, "maturity": cert.terms.maturity_date, "principal": cert.terms.principal,
+                             "rate": f"{cert.terms.annual_rate.normalize():f}%",
                              "next": c.deposits.next_payment(cert, today()),
                              "href": f"/investments/holding/{cert.terms.asset_id}?account={account.id}"}
                             for cert in c.deposits.list_certificates(account.id)]

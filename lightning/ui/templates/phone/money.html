@@ -6,7 +6,7 @@
 {% from "phone/partials/sheet.html" import sheet with context %}
 {% from "phone/partials/working.html" import working_rows with context %}
 {% from "phone/partials/tip.html" import tip, left_out_tip with context %}
-{% from "partials/river.html" import hero, pill, sheet_of, row, other, nothing, icon, solid, btn, chev, line_chart with context %}
+{% from "partials/river.html" import hero, pill, sheet_of, swipe_open, swipe_close, row, other, nothing, icon, solid, btn, chev, line_chart with context %}
 {% from "partials/river_scenes.html" import river_scene %}
 {% block title %}Money{% endblock %}
 {% block sky %}money{% endblock %}
@@ -40,14 +40,18 @@
   {% for r in s.cash.rows %}{{ line(r, 'b') }}{% endfor %}
   {% if s.cash.more %}{{ other('{n} more'|tr(locale, n=s.cash.more|length), '/money/accounts', s.cash.more_total|money) }}{% endif %}
 {% endcall %}{% endif %}
-{% call sheet_of('Invested'|tr(locale), 'b', 2, s.invested.total|money if s.invested.total else none, '{n}% on target'|tr(locale, n=s.on_target|round|int) if s.on_target is not none and s.invested.total else '', '/investments', id='invested-heading') %}
+{# What you own beside cash is one swipe box (C07.4; owner, 2026-12-28); with one of the two alone, it is a plain sheet. #}
+{% set box = s.invested.total and s.also.rows and phone_mode() %}
+{% if box %}{{ swipe_open([('invested-heading', 'Invested', 'b'), ('also-heading', 'Also yours', 'g')], 2) }}{% endif %}
+{% call sheet_of('Invested'|tr(locale), 'b', 2, s.invested.total|money if s.invested.total else none, '{n}% on target'|tr(locale, n=s.on_target|round|int) if s.on_target is not none and s.invested.total else '', '/investments', id='invested-heading', card=box) %}
   {% for r in s.invested.rows %}{{ line(r, 'b') }}{% else %}{{ nothing('Nothing invested yet.'|tr(locale), 'up') }}<div class="rv-btns">{{ btn('Add investment'|tr(locale), '/investments/add', icon_name='plus', popup=True) }}</div>{% endfor %}
   {% if s.invested.more %}{{ other('{n} more'|tr(locale, n=s.invested.more|length), '/investments', s.invested.more_total|money) }}{% endif %}
 {% endcall %}
-{% if s.also.rows %}{% call sheet_of('Also yours'|tr(locale), 'g', 2, s.also.total|money, 'not in Safe to spend'|tr(locale), id='also-heading') %}
+{% if s.also.rows %}{% call sheet_of('Also yours'|tr(locale), 'g', 2, s.also.total|money, 'not in Safe to spend'|tr(locale), id='also-heading', card=box) %}
   {% for r in s.also.rows %}{{ line(r, 'g', loop.last and not s.also.more) }}{% endfor %}
   {% if s.also.more %}{{ other('{n} more'|tr(locale, n=s.also.more|length), '/money/accounts', s.also.more_total|money) }}{% endif %}
 {% endcall %}{% endif %}
+{% if box %}{{ swipe_close() }}{% endif %}
 {% if s.owe.total %}{% call sheet_of(fig.what_you_owe.label, 'p', 3, s.owe.total|money, 'until {sa}'|tr(locale, sa=s.owe_until[:7]|month_name(locale) ~ ' ' ~ s.owe_until[:4]) if s.owe_until else '', '/plan/loans?return_to=/money', id='owe-heading') %}
   {% for r in s.owe.rows %}{{ line(r, 'p', loop.last and not s.owe.more) }}{% endfor %}
   {% if s.owe.more %}{{ other('{n} more'|tr(locale, n=s.owe.more|length), '/plan/loans?return_to=/money', s.owe.more_total|money) }}{% endif %}
