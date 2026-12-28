@@ -6,15 +6,15 @@
 {% extends "base.html" %}
 {% from "partials/macros.html" import period_control, inst_tile with context %}
 {% from "phone/partials/tip.html" import tip with context %}
-{% from "partials/river.html" import hero, pill, sheet_of, row, other, nothing, icon, solid, btn, chev, ic, rings, share_bar, line_chart with context %}
+{% from "partials/river.html" import hero, pill, sheet_of, swipe_open, swipe_close, row, other, nothing, icon, solid, btn, chev, ic, rings, share_bar, line_chart with context %}
 {% from "partials/river_scenes.html" import river_scene %}
 {% block title %}Investments{% endblock %}
 {% block sky %}inv{% endblock %}
 {% block section_tabs %}{% endblock %}
 {% block heading %}<h1>{{ 'Investments'|tr(locale) }}</h1>{% endblock %}
 {% macro holding(r, last=False) -%}
-{% set h = r.h %}{% set name = r.name if r.balance else h.short_name %}
-{{ row(name, r.kind|tr(locale) if r.balance else r.units|units_of(h.unit), value=r.value|money if r.value is not none else 'No price'|tr(locale), words=r.value is none, last=last,
+{% set h = r.h %}
+{{ row(r.label, r.kind|tr(locale) if r.balance else r.units|units_of(h.unit), value=r.value|money if r.value is not none else 'No price'|tr(locale), words=r.value is none, last=last,
    sub=r.gain|money(True) if r.gain and (r.priced or not r.balance) else '', sub_tone='good' if r.gain and r.gain > 0 else 'bad',
    lead=solid(r.icon, r.colour), href=('/accounts/' ~ r.account_id) if r.balance else ('/investments/holding/' ~ h.asset_id ~ '?account=' ~ h.account_id ~ '&date=' ~ period.end_text ~ '&start=' ~ period.start_text)) }}
 {%- endmacro %}
@@ -48,17 +48,20 @@
   <div class="rv-ground">{{ river_scene('giza') }}</div></div>
 </header>
 <div class="rv-stack">
-{% if ph.mix %}{% call sheet_of('Your mix'|tr(locale), 'b', 1, note='wide ring now, thin ring target'|tr(locale), href='/investments/targets', id='mix-heading') %}
+{# Your mix and What you gained share one swipe box (C07.4; owner, 2026-12-28); the PC has room for both. #}
+{% set box = phone_mode() %}{% if box %}{{ swipe_open([('mix-heading', 'Your mix', 'b'), ('gained-heading', 'What you gained', 'g' if ph.gained >= 0 else 'p')], 1) }}{% endif %}
+{% if ph.mix %}{% call sheet_of('Your mix'|tr(locale), 'b', 1, card=box, said=box, note='wide ring now, thin ring target'|tr(locale), href='/investments/targets', id='mix-heading') %}
   {{ rings(ph.mix.now, ph.mix.aim, ph.mix.on|round|int ~ '%', 'You have'|tr(locale), 'on target'|tr(locale), '{n}% on target'|tr(locale, n=ph.mix.on|round|int)) }}
   {% for r in ph.mix.rows %}{% set near = r.off is none or r.off|abs < 2 %}{{ row(r.name|tr(locale), '{n}%, target {t}%'|tr(locale, n=r.current|round|int, t=r.target|round|int) if r.target is not none else '{n}%, no target'|tr(locale, n=r.current|round|int), bar=r.current, tick=r.target, colour=r.colour, lead=solid(r.icon, r.colour), href='/investments/targets', words=True, last=False,
      value=('' if r.off is none else 'On target' if near else '{n}% under' if r.off > 0 else '{n}% over')|tr(locale, n=r.off|abs if r.off is not none else 0), tone='' if r.off is none else 'good' if near else 'bad' if r.off > 0 else '') }}{% endfor %}
-{% endcall %}{% else %}{% call sheet_of('Your mix'|tr(locale), 'b', 1, id='mix-heading') %}
+{% endcall %}{% else %}{% call sheet_of('Your mix'|tr(locale), 'b', 1, card=box, said=box, id='mix-heading') %}
   {{ share_bar(ph.kinds, 'By kind'|tr(locale)) }}<div class="rv-btns">{{ btn('Set targets'|tr(locale), '/investments/targets', icon_name='pen') }}</div>
 {% endcall %}{% endif %}
-{% call sheet_of('What you gained'|tr(locale), 'g' if ph.gained >= 0 else 'p', 2, ph.gained|money(True), 'since you bought'|tr(locale) ~ (' · ' ~ '{rate}% a year'|tr(locale, rate=since_return.percent|signed_pct) if since_return and since_return.annualized and since_return.percent is not none else ''), id='gained-heading') %}
+{% call sheet_of('What you gained'|tr(locale), 'g' if ph.gained >= 0 else 'p', 2, ph.gained|money(True), 'since you bought'|tr(locale) ~ (' · ' ~ '{rate}% a year'|tr(locale, rate=since_return.percent|signed_pct) if since_return and since_return.annualized and since_return.percent is not none else ''), id='gained-heading', card=box, said=box) %}
   {% if ph.line %}{{ line_chart(ph.line, ph.line.start|month_name(locale), period.end_text|day(locale) if past else 'Today'|tr(locale), 'What you had gained, end of each month'|tr(locale)) }}{% endif %}
-  {% if not result_gap %}{{ other(('What changed this month?' if period.key == 'month' and not past else 'What changed?')|tr(locale), ph.changed_link, explain.total|money(True) if explain.total else none) }}{% endif %}
+  {% if not result_gap %}{{ other(('What changed this month?' if period.key == 'month' and not past else 'What changed?')|tr(locale), ph.changed_link, ph.changed_total|money(True) if ph.changed_total else none) }}{% endif %}
 {% endcall %}
+{% if box %}{{ swipe_close() }}{% endif %}
 {% call sheet_of('What you hold'|tr(locale), 'b', 2, note=('1 holding' if ph.count == 1 else '{n} holdings')|tr(locale, n=ph.count), href=ph.all_link, id='holdings-heading') %}
   {% if ph.mix %}{{ share_bar(ph.kinds, 'By kind'|tr(locale)) }}{% endif %}
   {% for r in ph.rows %}{{ holding(r) }}{% endfor %}

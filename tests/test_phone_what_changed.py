@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import html as html_lib
 import re
+from datetime import date
 from decimal import Decimal as D
 
 import pytest
 from fastapi.testclient import TestClient
 
+from lightning.accounts.domain import AccountType
 from lightning.bootstrap import build
 from lightning.investments.report import gain_on_invested, ranked_with_other, start_to_end
 from lightning.samples import load_mohab_2026
@@ -53,10 +55,44 @@ def test_every_card_adds_up_for_the_same_period(sample, query):
 
 def test_money_you_moved_is_not_a_gain(sample):
     s = screen.build(sample.services, SEPTEMBER)
-    assert (s["added"], s["withdrawn"]) == (2000, 20000)
+    assert (s["added"], s["withdrawn"]) == (0, 0)   # the savings circle's instalment and payout are not investing
     by_key = {r["key"]: r["amount"] for r in s["lines"]["rows"]}
-    assert by_key["added"] == 2000 and by_key["result"] == s["result"]
-    assert by_key["out"] == -(20000 + s["paid_out"]) and s["paid_out"] == D("1833.33")   # the interest went to the bank
+    assert by_key["result"] == s["result"] and by_key["out"] == -s["paid_out"] == D("-1833.33")   # the interest went to the bank
+    assert next(r["name"] for r in s["lines"]["rows"] if r["key"] == "out") == "Interest paid to your bank"
+    bought = screen.build(sample.services, {"period": "month", "month": "2026-01"})
+    assert bought["added"] == 100000   # the certificate
+
+
+def test_it_measures_only_what_is_invested(sample):
+    """A flat and a savings circle made September read 1.6% on 766,943 (owner, 2026-12-28)."""
+    c = sample.services
+    s = screen.build(c, SEPTEMBER)
+    assert round(s["share"], 1) == D("3.4")
+    position = c.position.at(date(2026, 9, 30))
+    cash = sum(r["value"] for r in c.reporting.owned_cash_kept_apart_by_account(date(2026, 9, 30))
+               if c.accounts.get(r["id"]).account_type == AccountType.BROKERAGE)
+    assert s["lines"]["end"] == position.invested + cash
+    flows = sample.get("/investments/report-detail", params={"kind": "flows", "from": "2026-01-01", "to": "2026-09-30", "only": "invested"}).text
+    assert "Gam'eya" not in html_lib.unescape(flows)
+
+
+def test_a_priced_car_is_not_an_investment_result(tmp_path, monkeypatch):
+    monkeypatch.setenv("LIGHTNING_PRICES_OFFLINE", "1")
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-04")
+    c = build(tmp_path / "t.db")
+    load_mohab_2026(c)
+    before = screen.build(c, SEPTEMBER)
+    home = c.accounts.create("Garage", "OTHER_ASSET", "2026-01-01").id
+    car = c.assets.create_investment("Car", "OTHER", symbol="CAR").id
+    c.investments.add_holding(home, car, "1", "300000", "2026-08-01")
+    c.assets.set_price(car, "2026-08-31", "300000")
+    c.assets.set_price(car, "2026-09-30", "250000")
+    after = screen.build(c, SEPTEMBER)
+    assert (after["result"], after["lines"]["start"], after["lines"]["end"]) == (before["result"], before["lines"]["start"], before["lines"]["end"])
+    app = create_app(c)
+    mount_phone(app)
+    assert "+12,357 in September" in _text(TestClient(_as_phone(app)).get("/investments", params=SEPTEMBER).text)
+    c.db.close()
 
 
 def test_the_page_shows_three_charts_and_the_rest_behind_other(sample):
@@ -64,7 +100,7 @@ def test_the_page_shows_three_charts_and_the_rest_behind_other(sample):
     text = _text(page)
     assert "You gained" in text and "+12,357" in text and "more on what you had invested" in text
     assert re.findall(r'data-card="(\w+)-heading"', page) == ["why", "which", "lines"]
-    assert "Other · 4" in text and "2,000 added · 20,000 taken out" in text
+    assert "Other · 4" in text and "Money you moved" not in text
     assert "It is not advice on what to buy or sell" in html_lib.unescape(page)
     everything = _text(sample.get("/investments/changed/list", params={**SEPTEMBER, "part": "all"}).text)
     assert "Azimut money market fund" in everything and "+12,357" in everything
@@ -110,7 +146,7 @@ def test_a_missing_price_says_what_to_add(sample, monkeypatch):
     page = sample.get("/investments/changed", params=SEPTEMBER)
     text = _text(page.text)
     assert page.status_code == 200 and "A price is missing" in text and "Add the missing prices" in text
-    assert "You gained" not in text and "2,000 added" in text
+    assert "You gained" not in text
 
 
 def test_a_month_before_any_investment_invites_the_first(sample):
@@ -127,3 +163,27 @@ def test_bars_stay_inside_and_share_one_zero():
     falls = river.spans([D(60), D(40), D(-100)], running=True)
     assert falls["bars"] == [{"x": "0", "w": "60"}, {"x": "60", "w": "40"}, {"x": "0", "w": "100"}] and not falls["two_way"]
     assert river.spans([D(0)])["bars"] == [{"x": "0", "w": "0"}]
+
+
+def test_prices_shows_five_then_other_and_opens_the_one_you_came_for(sample):
+    c = sample.services
+    page = sample.get("/investments/prices").text
+    first, rest = page.split('class="phone-price-form"', 1)[1].split('<details class="rv-more"', 1)
+    assert first.count('class="rv-row') == 5 and "QQQM" in first and "Other · 6" in _text(rest)
+    assert "Set at purchase" not in page   # a certificate has no price to type
+    for asset in c.investments.in_use():
+        if asset.code == "STK:FWRY":
+            opened = sample.get("/investments/prices", params={"asset": asset.id}).text
+            assert f'id="asset-{asset.id}" open' in opened and '<details class="rv-more" open' in opened
+
+
+def test_invest_says_where_the_money_goes_first(sample):
+    text = _text(sample.get("/investments/planner", params={"amount": "3000"}).text.split("<main", 1)[1])
+    assert text.index("Put into High risk") < text.index("Low and Medium already have enough.") < text.index("How much") < text.index("Your levels")
+
+
+def test_one_investment_compares_its_worth_with_what_you_paid(sample):
+    page = sample.get("/investments/holding/15", params={"account": "7"}).text
+    text = _text(page.split("<main", 1)[1])
+    assert ">QQQM<" in page and "You paid 88,868" in text and "+13,218" in text and "is-dots" in page
+    assert text.index("Sell") < text.index("What you gained") < text.index("Trades and payouts")

@@ -19,7 +19,7 @@ INNER = ("/plan/items/4/edit", "/plan/purchases/new", "/payday", "/accounts/1/co
          "/investments/assets/new", "/budget/fill", "/settings/licences", "/exports/all", "/catch-up",
          "/reimbursements", "/analysis/category/11")
 # A section's own tab pages keep their row.
-TAB_PAGES = ("/plan/recurring", "/plan/loans", "/plan/reserves", "/investments/planner",
+TAB_PAGES = ("/plan/recurring", "/plan/loans", "/plan/reserves",
              "/investments/prices", "/accounts/currencies", "/spending/calendar", "/reports")
 # V2 (owner's mockup, 2026-12-23): a main page opens on its answer, with no tab row and no way back; its tabs are pages below.
 MAIN_PAGES = ("/home", "/birdview/expenses", "/plan", "/money", "/investments")

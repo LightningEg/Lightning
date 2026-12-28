@@ -95,7 +95,7 @@ def test_small_faults_on_the_one_tap_pages(phone):
     html = phone.get("/investments/report-detail?kind=dividends&from=2026-01-01&to=2026-12-04").text
     assert re.search(BACK.format(href="/investments", label="Investments"), html)
     assert ">Currencies<" not in html.split("<main", 1)[-1].split("phone-tabbar")[0]
-    assert 'class="phone-form phone-section phone-price-form"' in phone.get("/investments/prices").text
+    assert 'class="phone-price-form"' in phone.get("/investments/prices").text
 
 
 def test_see_them_lists_the_income_the_card_adds_up(tmp_path, monkeypatch):

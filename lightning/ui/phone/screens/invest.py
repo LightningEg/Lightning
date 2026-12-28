@@ -94,6 +94,7 @@ def build(c, period, context: dict, expanded: bool, kind: str = "") -> dict:
         rows = [r for r in g["rows"] if place(r) not in outside]
         for r in rows:
             _, r["colour"], r["icon"] = look[kind_key(code.get(place(r), ""))]
+            r["label"] = c.assets.get_asset(r["h"].asset_id).short_name if r["h"] else r["name"]
         if rows:
             groups.append(views.make_group(g["name"], rows, worth))
     if kind or context["view"] == "class":  # by kind, as the bar above names them: certificates are one kind whatever the bank calls them

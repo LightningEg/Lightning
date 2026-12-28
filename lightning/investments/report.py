@@ -1,5 +1,6 @@
 """Traceable, owner-scoped investment report derived from posted ledger entries."""
 from collections import defaultdict
+from dataclasses import dataclass
 from decimal import ROUND_CEILING, ROUND_DOWN, Decimal
 
 from lightning.accounts.domain import INVESTMENT_ACCOUNT_TYPES, AccountType
@@ -7,25 +8,52 @@ from lightning.core.memo import request_cached
 from lightning.core.money import ZERO, from_e6
 
 from .lots import LotLine, build_lots, lot_type, replay_transfers
+from .owned import counts_as_invested
 
 
-def investment_period(db, accounts, assets, reporting, start: str, end: str):
+@dataclass(frozen=True)
+class Scope:
+    """What "invested" means on Investments and Money: brokers with their cash, certificates and deposits, gold and other
+    things bought to grow. A flat, a car or a savings circle is yours too, but it is not in that total."""
+    accounts: tuple[int, ...]
+    cash_accounts: frozenset[int]  # where a balance is investing money: brokers and deposits
+    left_out: frozenset[int]  # assets that are not investing (a flat, a car)
+    cash_assets: frozenset[int]
+
+    def holds(self, account_id: int, asset_id: int) -> bool:
+        if asset_id in self.cash_assets:
+            return account_id in self.cash_accounts
+        return account_id in self.accounts and asset_id not in self.left_out
+
+
+def invested_scope(accounts, assets) -> Scope:
+    held = [a for a in accounts.list(active_only=False)
+            if a.account_type in INVESTMENT_ACCOUNT_TYPES or a.account_type == AccountType.DEPOSIT]
+    listed = assets.list_assets()
+    return Scope(tuple(a.id for a in held),
+                 frozenset(a.id for a in held if a.account_type in (AccountType.BROKERAGE, AccountType.DEPOSIT)),
+                 frozenset(a.id for a in listed if not a.is_cash and not counts_as_invested(assets.get_class(a.asset_class_id).code)),
+                 frozenset(a.id for a in listed if a.is_cash))
+
+
+def investment_period(db, accounts, assets, reporting, start: str, end: str, scope: Scope | None = None):
     """The investment report for a period, with its Result.
 
     Change in unrealized gain = Unrealized gain at the end − Unrealized gain the day before the start.
     Result = Realized gain + Change in unrealized gain + Dividends and interest − Tax withheld − Broker fees
     (None if a price is missing). Dividends and interest are gross; tax withheld and broker fees are costs.
+    ``scope`` (invested_scope) leaves out what you own but did not invest, and stays with the report.
     """
     from datetime import date, timedelta
-    closing = build_investment_report(db, accounts, assets, reporting, start, end)
+    closing = build_investment_report(db, accounts, assets, reporting, start, end, scope)
     before = (date.fromisoformat(start) - timedelta(days=1)).isoformat()
-    opening = build_investment_report(db, accounts, assets, reporting, start, before)
+    opening = build_investment_report(db, accounts, assets, reporting, start, before, scope)
     change = (None if closing["unrealized"] is None or opening["unrealized"] is None
               else closing["unrealized"] - opening["unrealized"])
     closing["unrealized_change"] = change
     closing["result"] = None if change is None else (closing["realized"] + change + closing["dividends"]
                                                       - closing["tax"] - closing["fees"])
-    closing["opening"] = opening
+    closing["opening"], closing["scope"] = opening, scope
     return closing
 
 
@@ -84,7 +112,7 @@ def explain_period(report: dict, start: str, end: str, stale_days: int = 45) -> 
     return {"parts": parts, "total": sum((p["amount"] for p in parts), ZERO) if known else None,
             "result": report.get("result"), "new_money": report["new_money"], "withdrawn": report["withdrawn"],
             "missing": opening.get("missing", []) + report.get("missing", []), "at_cost": report.get("at_cost", []), "stale": stale,
-            "money_href": detail + "flows", "start": start, "end": end}
+            "money_href": detail + "flows" + ("&only=invested" if report.get("scope") else ""), "start": start, "end": end}
 
 
 def reconcile_portfolio(investments, accounts, reporting, report: dict, start: str, end: str) -> dict:
@@ -104,9 +132,10 @@ def reconcile_portfolio(investments, accounts, reporting, report: dict, start: s
         return snapshot["value"] + snapshot["investment_cash"]
 
     out = {"recon_opening": portfolio_value(opening), "recon_closing": portfolio_value(report)}
+    scope = report.get("scope")
     portfolio_types = INVESTMENT_ACCOUNT_TYPES | {AccountType.DEPOSIT, AccountType.GAMEYA}
     invest_ids = [a.id for a in accounts.list(active_only=False) if a.account_type in portfolio_types]
-    out["opening_adjustments"] = investments.opening_adjustments(invest_ids, start, end)
+    out["opening_adjustments"] = investments.opening_adjustments(scope.accounts if scope else invest_ids, start, end, scope)
     out["recon_result"] = report["result"]
     # A certificate's interest is its return (inside Result) but lands on the bank, outside the portfolio.
     paid_out = sum((paid["amount"] for paid in reporting.certificate_interest(end) if paid["date"] >= start), ZERO)
@@ -197,7 +226,7 @@ def period_performance(c, report, before: str, end: str):
     invested = False
     for day in sorted({end} | {d for d, amount in flows.items() if amount}):
         value = final if day == end else mark(build_investment_report(
-            c.db, c.accounts, c.assets, c.reporting, day, day), day)
+            c.db, c.accounts, c.assets, c.reporting, day, day, report.get("scope")), day)
         if value is None:
             return None, comparison
         before_flow = value - flows[day]
@@ -252,8 +281,8 @@ def foreign_gain_split(units: Decimal, cost_native: Decimal, cost_base: Decimal,
     return (value_native - cost_native) * rate, cost_native * rate - cost_base
 
 
-def build_investment_report(db, accounts, assets, reporting, start: str, end: str):
-    """Return period flows and end positions for the user's own investment portfolio."""
+def build_investment_report(db, accounts, assets, reporting, start: str, end: str, scope: Scope | None = None):
+    """Return period flows and end positions for the user's own investment portfolio, or for ``scope`` alone."""
     account_rows = accounts.list(active_only=False)
     account_by_id = {a.id: a for a in account_rows}
     investment_account_ids = {a.id for a in account_rows if a.account_type in INVESTMENT_ACCOUNT_TYPES}
@@ -267,7 +296,7 @@ def build_investment_report(db, accounts, assets, reporting, start: str, end: st
     # Position (Overview) moves that debt to What you owe instead.
     balance_ids = (investment_account_ids - brokerage_ids) | {
         a.id for a in account_rows if a.account_type in (AccountType.DEPOSIT, AccountType.GAMEYA)}
-    portfolio_ids = investment_account_ids | balance_ids
+    portfolio_ids = set(scope.accounts) if scope else investment_account_ids | balance_ids
     if not portfolio_ids:
         return {"new_money": ZERO, "withdrawn": ZERO, "net_money": ZERO,
                 "dividends": ZERO, "tax": ZERO, "fees": ZERO, "realized": ZERO, "unresolved_dividends": 0,
@@ -286,6 +315,8 @@ def build_investment_report(db, accounts, assets, reporting, start: str, end: st
         f"JOIN financial_assets fa ON fa.id=x.asset_id WHERE fa.is_cash=0 "
         f"OR x.account_id IN ({','.join('?' for _ in portfolio_ids)})) "
         f"ORDER BY le.date,t.id,le.line_no", (end, *sorted(portfolio_ids)))
+    if scope:
+        rows = [r for r in rows if scope.holds(r["account_id"], r["asset_id"])]
     if any(r["type"] == "TRF" and (r["memo"] or "").startswith("Move ") for r in rows):
         rows = replay_transfers(rows, {a.id: a.cost_method for a in account_rows})
     # Metadata is stable for this read-only report invocation. Loading it once

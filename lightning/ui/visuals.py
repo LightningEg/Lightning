@@ -17,7 +17,7 @@ from lightning.planning.domain import PlanKind
 from lightning.investments import journey
 from lightning.reporting.spending import spending_profile
 
-from . import charts
+from . import charts, river
 
 
 def spending_trend(c, end: date, category_code: str = "", count: int = 6) -> dict:
@@ -268,6 +268,8 @@ def holding_journey(c, account_id: int, asset_id: int, end: date, months: int = 
                               plan=j["average_native"] if foreign else j["average"]),
         "value_cost": charts.trend(labels, [{"name": "Value", "tone": "hold", "values": value, "area": True},
                                             {"name": "Cost", "tone": "other", "values": cost}]),
+        "worth_paid": river.trend(value, cost) if None not in value and None not in cost else None,
+        "start": labels[0],
         "drawdown": charts.trend(labels, [{"name": "Below its high", "tone": "spend", "area": True,
                                            "values": j["drawdown"]}]),
         "returns": charts.diverging([{"label": k, "value": v} for k, v in j["returns"]]),

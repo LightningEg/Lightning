@@ -116,16 +116,19 @@ def series(lines, keep=None) -> dict:
     return out
 
 
-def trend(values) -> dict | None:
-    """One line through a few months' ends, with room above and below so a small change still shows."""
+def trend(values, against=()) -> dict | None:
+    """One line through a few months' ends, with room above and below so a small change still shows. ``against`` is a second
+    line on the same scale (what you paid, under what it is worth)."""
     values = [Decimal(v) for v in values]
     if len(values) < 2:
         return None
-    high, low = max(values), min(values)
+    against = [Decimal(v) for v in against]
+    high, low = max(values + against), min(values + against)   # not money: two lists joined, for the scale
     room = (high - low) * Decimal("0.18") or abs(high) * Decimal("0.05") or Decimal(1)
     points = [(i / (len(values) - 1) * 100, _y(v, high + room, low - room)) for i, v in enumerate(values)]
     line = path(points)
-    return {"line": line, "area": area(line, points), "dots": [(_pct(x), _pct(y)) for x, y in points], "x": _pct(points[-1][0]), "y": _pct(points[-1][1])}
+    return {"line": line, "area": area(line, points), "dots": [(_pct(x), _pct(y)) for x, y in points], "x": _pct(points[-1][0]), "y": _pct(points[-1][1]),
+            "against": path([(i / (len(against) - 1) * 100, _y(v, high + room, low - room)) for i, v in enumerate(against)]) if len(against) > 1 else ""}
 
 
 WIDE, TALL = 342.0, 176.0   # not money: the timeline's nominal box in px; places are shares of it
