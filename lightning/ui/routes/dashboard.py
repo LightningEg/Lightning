@@ -68,7 +68,7 @@ async def dashboard(request: Request):
         if running(c):   # IV-11N2: setup was left half way on the phone; it resumes where it stopped
             return redirect("/start")
     if not accounts:
-        from lightning.samples.profiles import sample_stories
+        from lightning.samples.profiles import WELCOME_SAMPLES, sample_stories
         registry = c.currencies
         held = [row["code"] for row in registry.list()]
         base = c.base_currency
@@ -185,10 +185,6 @@ async def dashboard(request: Request):
     response.set_cookie(SEEN_COOKIE, wall_now(timezone.utc).isoformat(timespec="seconds"),
                         max_age=365 * 24 * 3600, httponly=True, samesite="lax")  # not money
     return response
-
-
-# The welcome page offers Mohab's year and these three stories; Abdelrahman's stays loadable by route.
-WELCOME_SAMPLES = ("amr", "menna", "fatma")
 
 
 @router.post("/setup/currency")

@@ -296,7 +296,7 @@ def test_the_option_is_hidden_when_the_phone_cannot_offer_it(tmp_path):
     browser, app, cfg, unlock = phone_app(tmp_path, bridge, port=9872)
     with browser:
         opened(browser, cfg)
-        assert "Unlock with fingerprint" not in browser.get("/settings").text
+        assert "Unlock with fingerprint" not in browser.get("/profiles").text
         assert browser.get("/profiles/fingerprint", follow_redirects=False).status_code == 303
         csrf = token(browser.get("/profiles").text)
         assert browser.post("/profiles/fingerprint", data={"csrf": csrf, "action": "on", "password": PASSWORD},
@@ -304,7 +304,7 @@ def test_the_option_is_hidden_when_the_phone_cannot_offer_it(tmp_path):
         assert bridge.prompts == 0 and not unlock.store.folder.exists()
         bridge.is_available = True
         db = str(app.session.paths.db_path)
-        assert "Unlock with fingerprint" in browser.get("/settings").text
+        assert "Unlock with fingerprint" in browser.get("/profiles").text
         turn_on(browser)
         lock(browser)
         bridge.is_available = False  # fingerprints removed from the phone: the button goes, the password stays
@@ -320,7 +320,7 @@ def test_the_option_is_hidden_on_the_pc_and_without_a_bridge(tmp_path):
             unlock.bridge = bridge
         with browser:
             opened(browser, cfg)
-            assert "Unlock with fingerprint" not in browser.get("/settings").text
+            assert "Unlock with fingerprint" not in browser.get("/profiles").text
             assert browser.get("/profiles/fingerprint", follow_redirects=False).status_code == 303
             lock(browser)
             db = str(app.session.paths.db_path) if app.session.paths else ""
@@ -332,7 +332,7 @@ def test_the_settings_row_and_the_pages_speak_arabic_too(phone):
     browser, app, bridge, unlock, _ = phone
     db, profile_id = db_of(app), app.session.paths.profile.profile_id
     browser.post("/settings/locale", data={"locale": "ar", "__session": token(browser.get("/settings").text, "__session")})
-    row = browser.get("/settings").text
+    row = browser.get("/profiles").text
     assert "افتح ببصمة الإصبع" in row and ">Unlock with fingerprint<" not in row
     page = browser.get("/profiles/fingerprint").text
     assert "شغّل البصمة" in page and ">Turn on fingerprint<" not in page

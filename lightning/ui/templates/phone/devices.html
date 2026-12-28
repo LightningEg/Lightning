@@ -3,7 +3,7 @@
 {% extends "base.html" %}{% set hide_global_error = true %}{# the page prints it itself, once #}
 {% from "phone/partials/tip.html" import tip with context %}
 {% block title %}{{ 'Devices'|tr(locale) }}{% endblock %}
-{% block phone_back %}<a class="phone-back" href="/profiles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Profile'|tr(locale) }}</span></a>{% endblock %}
+{% block phone_back %}<a class="phone-back" href="/settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Settings'|tr(locale) }}</span></a>{% endblock %}
 {% block heading %}<h1>{{ 'Devices'|tr(locale) }}</h1><p>{{ 'Your PCs borrow your records from this phone'|tr(locale) }}</p>{% endblock %}
 {% from "partials/rows.html" import row_icon with context %}{% from "partials/chevron.html" import chevron %}
 {% block content %}

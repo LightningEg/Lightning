@@ -27,6 +27,8 @@ from .start_screens import Nearby, StartScreens, register as register_start_scre
 from .roles import READ_ONLY_REFUSAL
 
 READ_ONLY_PATH = "/__read-only"
+# Where the phone draws Settings › Password, the refused forms included: its rows ask the phone about the fingerprint and Recents.
+PASSWORD_PAGES = ("/profiles", "/profiles/password", "/profiles/question", "/profiles/recovery-key", "/profiles/recovery-key/confirm")
 from .session import ProfileError, ProfileSession
 
 _DEFAULT_FORM_FIELDS = 2_000
@@ -161,9 +163,9 @@ class SessionGate:
                 self.app.state.container = self.session.container
 
     def recents_row(self, path: str) -> str:
-        """For Settings › This phone: "" when the phone has no Recents switch, else "on" (hidden) or "off"."""
+        """For Settings › Password: "" when the phone has no Recents switch, else "on" (hidden) or "off"."""
         recents = getattr(self, "recents", None)
-        if path != "/settings" or recents is None:
+        if path not in PASSWORD_PAGES or recents is None:
             return ""
         try:
             return "on" if recents.hidden() else "off"
@@ -171,11 +173,11 @@ class SessionGate:
             return ""
 
     def fingerprint_row(self, path: str) -> str:
-        """For Settings › This phone and setup's step 6 (IV-11N2): "" when fingerprint unlock is not offered here, else
+        """For Settings › Password and setup's step 6 (IV-11N2): "" when fingerprint unlock is not offered here, else
         "on" or "off"."""
         fingerprint = getattr(self, "fingerprint", None)
         session = self.session
-        if (path not in ("/settings", "/start/phone") or fingerprint is None or session.container is None or session.borrowed is not None
+        if (path not in (*PASSWORD_PAGES, "/start/phone") or fingerprint is None or session.container is None or session.borrowed is not None
                 or session.paths is None or session.paths.profile is None or not fingerprint.available()):
             return ""
         return "on" if fingerprint.enabled(session.paths.profile.profile_id) else "off"
@@ -468,7 +470,7 @@ def profile_app(credentials: Credentials, root: Path | str | None = None, device
         if gate.recents is not None:
             form = await request.form()
             gate.recents.set_hidden("1" in form.getlist("on"))
-        return RedirectResponse("/settings" if session.container else "/profiles", 303)
+        return RedirectResponse("/profiles", 303)   # Settings › Password while open, the profile list while locked
 
     @app.post("/profiles/outside-copy")
     async def outside_copy(request: Request):

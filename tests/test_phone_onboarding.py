@@ -217,9 +217,31 @@ def test_a_bad_amount_keeps_the_step_and_says_why(phone):
 def test_a_sample_instead_ends_setup(phone):
     client, app = phone
     create(client, setup=True)
-    page = client.get("/start/samples")
+    page = client.get("/start/samples")  # looking changes nothing: there is a way back to your own setup
+    assert ask(client, app, lambda c: c.settings.get("phone_start")) != "done"
+    assert 'action="/sample/amr"' in page.text and "Back to my own setup" in page.text
+    assert "Your payday" not in page.text and 'href="/start"' in page.text
+    post(client, "/sample/amr", page)
     assert ask(client, app, lambda c: c.settings.get("phone_start")) == "done"
-    assert 'id="samples"' in page.text
+    assert client.get("/start/samples").url.path == "/"  # not over records that exist
+
+
+def test_the_bank_step_offers_tiles_a_search_and_nothing_that_holds_no_money(phone):
+    client, app = phone
+    create(client, setup=True)
+    page = client.get("/start/account").text
+    for bank in ("CIB", "NBE", "Banque Misr", "QNB", "Vodafone Cash", "Other"):
+        assert bank in page, bank
+    assert "InstaPay" not in page  # it moves money between banks and keeps none
+    assert 'data-bank-pick="Banque du Caire" data-kind="BANK"' in page and 'data-bank-pick="Orange Cash" data-kind="CASH"' in page
+
+
+def test_a_wallet_picked_at_the_bank_step_is_saved_as_a_wallet(phone):
+    client, app = phone
+    page = create(client, setup=True)
+    post(client, "/start/account", page, institution="Vodafone Cash", account_type="BANK", opening_balance="300")
+    kinds = ask(client, app, lambda c: [a.account_type for a in c.accounts.list()])
+    assert len(kinds) == 1 and "bank" not in str(kinds[0]).lower()
 
 
 def test_loading_the_demo_from_setup_ends_it(phone):
@@ -269,7 +291,7 @@ def test_after_setup_home_asks_for_bills_and_a_first_payment(phone):
     home = _set_up(client)
     assert "Your regular bills" in home.text and "Your first payment" in home.text
     assert "Your salary account" not in home.text and "Your payday" not in home.text  # setup did both
-    assert re.search(r"0\s*of 2 steps done", said(home)) and "I have no regular bills" in home.text
+    assert "10,500" in said(home) and "Two quick things left" in said(home) and "steps done" not in said(home) and "I have no regular bills" in home.text
 
 
 def test_no_regular_bills_passes_the_bills_step(phone):
@@ -277,7 +299,7 @@ def test_no_regular_bills_passes_the_bills_step(phone):
     home = _set_up(client)
     home = post(client, "/start/no-bills", home)
     assert ask(client, app, lambda c: c.settings.get("first_day_bills")) == "none"
-    assert re.search(r"1\s*of 2 steps done", said(home)) and "I have no regular bills" not in home.text
+    assert "One quick thing left" in said(home) and "I have no regular bills" not in home.text
 
 
 def test_a_skipped_payday_stays_on_the_first_day(phone):
@@ -288,7 +310,7 @@ def test_a_skipped_payday_stays_on_the_first_day(phone):
     page = post(client, "/start/cash", page, opening_balance="800")
     post(client, "/start/finish", page)
     page = client.get("/")
-    assert "Your payday" in page.text and "Your regular bills" in page.text and re.search(r"0\s*of 3 steps done", said(page))
+    assert "Your payday" in page.text and "Your regular bills" in page.text and "800" in said(page)
     assert "Your salary account" not in page.text   # the cash wallet is an account
 
 

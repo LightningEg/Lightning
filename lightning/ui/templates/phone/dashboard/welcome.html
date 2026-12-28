@@ -2,6 +2,7 @@
    the core of capture, offered on the first screen; From SMS shows its disclosure before Android's question), then a
    sample. #}
 {% extends "base.html" %}
+{% from "phone/partials/samples.html" import sample_rows with context %}
 
 {% block title %}{{ 'Welcome to Lightning'|tr(locale) }}{% endblock %}
 {% block heading %}<h1>{{ "Welcome to Lightning"|tr(locale) }}</h1>{% endblock %}
@@ -52,10 +53,7 @@
 </section>
 <section class="phone-section sample-section" id="samples">
   <header class="phone-section-head"><h2>{{ 'Or explore a sample'|tr(locale) }}</h2></header>
-  <div class="phone-rows sample-boxes">
-    <form method="post" action="/sample/mohab-2026" class="phone-row sample-box"><button type="submit"><span class="sample-box-name"><b>Mohab · {{ 'A full year'|tr(locale) }}</b></span><span class="sample-box-load">{{ 'Load'|tr(locale) }}</span></button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
-    {% for story in sample_stories %}<form method="post" action="/sample/{{ story.key }}" class="phone-row sample-box"><button type="submit"><span class="sample-box-name"><b>{{ story.name }} · {{ story.label|tr(locale) }}</b></span><small>{{ story.question|tr(locale) }}</small><span class="sample-box-load">{{ 'Load'|tr(locale) }}</span></button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endfor %}
-  </div>
-  <p class="phone-note">{% if request.state.secure_profiles|default(false) %}{{ 'Samples fill this profile. Use a separate profile to keep them apart from your own money.'|tr(locale) }}{% else %}{{ 'Samples fill this Lightning. To keep them apart from your own money, start Lightning with'|tr(locale) }} <code>--demo</code>.{% endif %}</p>
+  {{ sample_rows(sample_stories) }}
+  {% if not request.state.secure_profiles|default(false) %}<p class="phone-note">{{ 'Samples fill this Lightning. To keep them apart from your own money, start Lightning with'|tr(locale) }} <code>--demo</code>.</p>{% endif %}
 </section>
 {% endblock %}

@@ -18,8 +18,10 @@
 {% from "partials/macros.html" import inst_tile, expected_block, no_job_block with context %}
 {% set s = screen %}
 {% set first = s.state == 'first_run' %}{% set over = not first and s.safe < 0 %}{% set used_up = phone_mode() and not first and not over and s.everyday_used_up %}{% set daily = not first and not over and not used_up and s.per_day is not none %}
-{% set done = s.steps|selectattr(1)|list|length %}{% set count = s.steps|length %}
-{% macro hello() %}<p class="rv-hello"><b>{{ ('Welcome' if first else s.greeting)|tr(locale) }}{% if s.name %}{{ '،' if locale == 'ar' else ',' }} <bdi>{{ s.name }}</bdi>{% endif %}</b><span>{{ s.today|weekday(locale) }}{% if s.days_to_payday is not none and not first %}{{ '،' if locale == 'ar' else ',' }} {% if s.days_to_payday <= 0 %}{{ 'payday today'|tr(locale) }}{% elif s.days_to_payday == 1 %}{{ 'payday tomorrow'|tr(locale) }}{% else %}{{ 'payday in {n} days'|tr(locale, n=s.days_to_payday) }}{% endif %}{% endif %}</span></p>{% endmacro %}
+{% set done = s.steps|selectattr(1)|list|length %}{% set count = s.steps|length %}{% set left = count - done %}
+{# The phone's first day answers with the money setup just took down, never with a big 0 of steps (owner, 2026-12-28). #}
+{% set has_money = first and phone_mode() and s.accounts_total > 0 %}
+{% macro hello() %}<p class="rv-hello"><b>{{ ('Welcome' if first else s.greeting)|tr(locale) }}{% if s.name %}{{ '،' if locale == 'ar' else ',' }} <bdi>{{ s.name }}</bdi>{% endif %}</b><span>{{ s.today|weekday(locale) }}{% if s.days_to_payday is not none and (not first or phone_mode()) %}{{ '،' if locale == 'ar' else ',' }} {% if s.days_to_payday <= 0 %}{{ 'payday today'|tr(locale) }}{% elif s.days_to_payday == 1 %}{{ 'payday tomorrow'|tr(locale) }}{% else %}{{ 'payday in {n} days'|tr(locale, n=s.days_to_payday) }}{% endif %}{% endif %}</span></p>{% endmacro %}
 {# How Safe to spend adds up: one sum from the money in the accounts down to the answer (the ladder, owner 2026-11-25). #}
 {% macro how(label, cls, amount=none, lead='') %}{% set face %}{% if lead %}{{ lead }}{% elif amount is not none %}<span><small>{{ label }}</small><b data-fig="safe_to_spend"><bdi class="fig">{{ amount }}</bdi>{{ chev() }}</b></span>{% else %}<span>{{ label }}</span>{{ chev() }}{% endif %}{% endset %}{% call sheet(fig.safe_to_spend.label, face, cls) %}
   {% set one = phone_mode() and s.safe_sum %}
@@ -42,9 +44,9 @@
   {% if s.latest %}{{ txn_list(s.latest, True, False, False, '', '/home', '', 3, True, day_in_note=True, sms=s.from_sms) }}{% else %}{{ nothing('No payments yet.'|tr(locale), 'list') }}<div class="rv-btns">{{ btn('Add a transaction'|tr(locale), '/accounts/add-transaction?return_to=%2Fhome', main=True, popup=True) }}</div>{% endif %}
 {% endcall %}{% endmacro %}
 <header class="rv-head">
-  <div class="rv-deep">{{ hello() }}<div class="rv-top"><p class="rv-label" id="home-hero" role="heading" aria-level="2">{{ 'You are almost set'|tr(locale) if first else 'Over your safe money'|tr(locale) if over else 'Everyday money'|tr(locale) if daily else fig.safe_to_spend.label }}</p></div></div>
+  <div class="rv-deep">{{ hello() }}<div class="rv-top"><p class="rv-label" id="home-hero" role="heading" aria-level="2">{{ 'Cash and banks'|tr(locale) if has_money else 'You are almost set'|tr(locale) if first else 'Over your safe money'|tr(locale) if over else 'Everyday money'|tr(locale) if daily else fig.safe_to_spend.label }}</p></div></div>
   <div class="rv-fall">
-  {% if first %}{{ hero(done|string, 'of {n} steps done'|tr(locale, n=count)) }}{% if not s.name %}<p class="rv-pills">{{ pill('Add your name'|tr(locale), '/settings#your-name') }}</p>{% endif %}
+  {% if first %}{% if has_money %}{{ hero(s.accounts_total|money, base, 'cash_in_accounts') }}{% elif phone_mode() %}{{ hero(left|string, ('step left' if left == 1 else 'steps left')|tr(locale)) }}{% else %}{{ hero(done|string, 'of {n} steps done'|tr(locale, n=count)) }}{% endif %}{% if not s.name %}<p class="rv-pills">{{ pill('Add your name'|tr(locale), '/settings#your-name') }}</p>{% endif %}
   {% elif over %}{{ hero((-s.safe)|money, base, 'safe_to_spend') }}<p class="rv-say">{{ 'More is promised than your free cash holds.'|tr(locale) }}</p><div class="rv-pills">{{ how('How it adds up'|tr(locale), 'rv-pill is-main') }}</div>
   {% elif used_up %}{{ how('', 'rv-hero-open', lead=hero(s.safe|money, base, 'safe_to_spend')) }}<div class="rv-pills has-safe has-cash"><a class="rv-safe" href="/money/accounts"><span><small>{{ 'Cash and banks'|tr(locale) }}</small><b data-fig="cash_in_accounts"><bdi class="fig">{{ s.accounts_total|money }}</bdi>{{ chev() }}</b></span></a><a class="rv-safe" href="/birdview/expenses"><span><small>{{ 'Everyday money'|tr(locale) }}</small><b>{{ 'Used up'|tr(locale) }}{{ chev() }}</b></span></a>{{ pill('Can I afford it?'|tr(locale), '/plan/afford', True, popup=True) }}</div>
   {% elif daily %}{{ hero(s.per_day|money, '{currency} a day'|tr(locale, currency=base)) }}{% if not s.per_day_to_payday %}<p class="rv-say">{{ 'for the next {n} days'|tr(locale, n=s.per_day_days) }}</p>{% endif %}<div class="rv-pills has-safe has-cash"><a class="rv-safe" href="/money/accounts"><span><small>{{ 'Cash and banks'|tr(locale) }}</small><b data-fig="cash_in_accounts"><bdi class="fig">{{ s.accounts_total|money }}</bdi>{{ chev() }}</b></span></a>{{ how('Safe to spend'|tr(locale), 'rv-safe', s.safe|money) }}{{ pill('Can I afford it?'|tr(locale), '/plan/afford', True, popup=True) }}</div>
@@ -53,7 +55,7 @@
 </header>
 <div class="rv-stack">
 {% if first %}
-{% call sheet_of('Start here'|tr(locale), 'g', 1, id='first-heading') %}
+{% call sheet_of(({1: 'One quick thing left', 2: 'Two quick things left'}.get(left, 'Start here') if phone_mode() else 'Start here')|tr(locale), 'g', 1, id='first-heading', note='then Home shows what is safe to spend'|tr(locale) if phone_mode() else '') %}
   {% set ns = namespace(next=true) %}
   {% for key, ok in s.steps %}
     {% set href = {'account': '/accounts/new', 'payday': '/plan/items/new?kind=INCOME', 'bills': '/plan/items/new?kind=BILL'}.get(key, '/accounts/add-transaction') %}

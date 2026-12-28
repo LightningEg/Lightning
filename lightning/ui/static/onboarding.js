@@ -118,6 +118,27 @@
       else sign.textContent = $("[name=institution]:checked", bank)?.value || own;
     });
 
+    // Other searches every bank and wallet, four at a time; a pick fills the name and says which of the two it is.
+    if (bank) {
+      const other = $("#bank-other"), find = $("[name=institution_other]"), rows = all("[data-bank-pick]"), kinds = $("[data-bank-kind]");
+      const same = (a, b) => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
+      const look = () => {
+        const q = find.value.trim().toLocaleLowerCase(), known = rows.find((row) => same(row.dataset.bankPick, q));
+        const near = known ? [] : rows.filter((row) => row.dataset.words.includes(q))
+          .sort((a, b) => b.dataset.words.startsWith(q) - a.dataset.words.startsWith(q)).slice(0, 4);  // the best four
+        rows.forEach((row) => { row.hidden = !near.includes(row); });
+        near.forEach((row) => row.parentElement.append(row));
+        kinds.hidden = Boolean(known) || near.length > 0 || !q;
+        if (known) $(`[value="${known.dataset.kind}"]`, kinds).checked = true;
+        find.required = other.checked;
+      };
+      rows.forEach((row) => row.addEventListener("click", () => { find.value = row.dataset.bankPick; find.dispatchEvent(new Event("input", { bubbles: true })); }));
+      $("[data-bank-back]").addEventListener("click", () => {
+        find.value = ""; other.checked = false; look(); sign.textContent = own;
+      });
+      bank.addEventListener("input", look); look();
+    }
+
     // The sun stands over the day you choose.
     const days = $("[data-days]"), sun = $(".nile .orb"), day = $("[data-sun-day]");
     const shine = () => {
