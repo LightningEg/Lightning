@@ -89,7 +89,7 @@ def present(request, c, context: dict) -> dict:
     rows = context["rows"]
     asked = set(request.query_params) - {"msg", "return_to", "back"}  # any choice, even All time, is the whole register
     brief = bool(account_id) and not asked
-    edges = {rows[RECENT - 1].date} if brief and len(rows) > RECENT else set()
+    edges = set()
     if rows and context["page_number"] > 1:
         edges.add(rows[0].date)
     if rows and context["page_number"] < context["total_pages"]:

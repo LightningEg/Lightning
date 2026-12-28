@@ -102,8 +102,8 @@ def test_an_account_opens_on_its_last_five_and_keeps_the_rest_one_tap_away(tmp_p
     cib = next(a for a in c.accounts.list() if a.name == "CIB Payroll").id
     short, whole = phone.get(f"/accounts/{cib}").text, phone.get(f"/accounts/{cib}?preset=all_time").text
     assert short.count('class="phone-txn"') == 5 and "phone-reg-chips" not in short
-    assert f'href="/accounts/{cib}?preset=all_time#all-payments"' in short
-    assert whole.count('class="phone-txn"') > 5 and 'id="all-payments"' in whole and "phone-reg-chips" in whole
+    assert f'href="/accounts/{cib}?preset=all_time"' in short
+    assert whole.count('class="phone-txn"') > 5 and "phone-reg-chips" in whole
     certificate = next(a for a in c.accounts.list() if a.account_type.value == "DEPOSIT").id
     page = phone.get(f"/accounts/{certificate}").text
     assert "22%" in page and "Next interest" in page and "You put in" in page
