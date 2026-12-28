@@ -9,7 +9,7 @@ RIVER_AR = {
     '{amt} left at your lowest, on {sa}': 'هيفضل {amt} في أقل نقطة، يوم {sa}', '{amt} short on {sa}': 'ناقص {amt} يوم {sa}', '{name} is {amt} short on {sa}': '{name} ناقصه {amt} يوم {sa}',
     'This purchase': 'الشراء ده', 'You keep': 'هيفضلك', 'From your plan': 'من خطتك', 'Short by': 'ناقص', 'Short until then': 'ناقص لحد وقتها',
     'Share it out': 'وزّعه', '{n}% of what you invest': '{n}٪ من استثماراتك', '{amt} in a usual month': '{amt} في الشهر المعتاد', 'Six months': 'ست شهور', 'The year': 'السنة',
-    'Every category': 'كل فئة', 'Everyone you paid': 'كل اللي دفعتلهم', '1 category': 'فئة واحدة', '{n} categories': '{n} فئات', '1 more name': 'اسم كمان', '{n} more names': '{n} أسماء تانية', '1 more bill': 'فاتورة كمان', '{n} more bills': '{n} فواتير تانية', 'What to show': 'تعرض إيه', '1 more payment': 'دفعة كمان', '{n} more payments': '{n} دفعات تانية',
+    'Every category': 'كل فئة', 'Everyone you paid': 'كل اللي دفعتلهم', '1 category': 'فئة واحدة', '{n} categories': '{n} فئات', '1 more name': 'اسم كمان', '{n} more names': '{n} أسماء تانية', '1 more bill': 'فاتورة كمان', '{n} more bills': '{n} فواتير تانية', 'What to show': 'تعرض إيه', 'Bills and instalments': 'الفواتير والأقساط', '1 more payment': 'دفعة كمان', '{n} more payments': '{n} دفعات تانية',
     'the same': 'زي ما هي', 'against {month}': 'مقارنة بـ{month}', 'against the first {n} days of {month}': 'مقارنة بأول {n} يوم من {month}', 'against the period before': 'مقارنة بالفترة اللي قبلها',
     'Cash from today to {sa}': 'فلوسك من النهارده لحد {sa}',
     'Due in {n} days': 'مستحق بعد {n} يوم', 'Due tomorrow': 'مستحق بكرة', 'Even pace': 'معدّل ثابت', 'Usual pace': 'معدّلك المعتاد',
