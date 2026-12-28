@@ -9,6 +9,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from lightning.workflows.everyday_budget import limit_lines
+from lightning.workflows.month_bills import MonthBills, month_bills
 from lightning.workflows.review import ReviewInbox
 from lightning.ui.answers import budget_step
 from lightning.core.dates import month_of, parse_month
@@ -45,9 +46,7 @@ class BudgetScreen:
     attention: tuple[CategoryRow, ...]
     attention_more: int
     categories: tuple[CategoryRow, ...]   # every flexible category, least left first
-    fixed_planned: Decimal
-    fixed_paid: Decimal
-    fixed_count: int
+    bills: MonthBills          # the month's one bills total, shared with Change budget and Recurring
     raise_offer: dict | None = None   # recurring pay above the plan's average, or below it from a date (kind "drop"; a current month only)
     working: object = None            # NF-12AB4: the hero's working, for its sheet
     payday: dict | None = None        # IV-12AQ: the payday step (ui.answers.budget_step) until this month is planned
@@ -80,7 +79,7 @@ def build(c, day: date, month: str = "") -> BudgetScreen:
     schedule = c.schedules.view()
     prev, nxt = _shift(shown, -1), "" if shown > this else _shift(shown, 1)  # this month leads to next (NF-12AL4)
     if not c.budgets.has_plan(shown, schedule=schedule):
-        return BudgetScreen(shown, prev, nxt, "no_plan", None, None, None, None, (), 0, (), ZERO, ZERO, 0,
+        return BudgetScreen(shown, prev, nxt, "no_plan", None, None, None, None, (), 0, (), month_bills(c, shown, day),
                             exclusions=exclusion_context(c)["estimate_exclusions"], work_period=work_period)
     e = c.forecaster.everyday(shown, day)
     state = "current" if e.current else ("past" if last < day else "future")
@@ -103,13 +102,13 @@ def build(c, day: date, month: str = "") -> BudgetScreen:
     needs = [r for r in rows if r.attention]
     shown_needs = tuple(needs[:ATTENTION])
     listed = tuple(r for r in rows if r not in shown_needs)     # a category is never listed twice
-    planned, paid, count = c.planning.month_fixed_costs(e.payments, shown, day)
+    bills = month_bills(c, shown, day)
     changes = ReviewInbox(c).changes(day) if state == "current" else None
     raise_offer = (c.health.income_change_offer(shown)
                    if changes and any(item["href"].startswith("/budget/raise") for item in changes) else None)
     return BudgetScreen(shown, prev, nxt, state, left, used,
                         e.spent_less_pace if state == "current" else None, e.per_day,
-                        shown_needs, max(len(needs) - ATTENTION, 0), listed, planned, paid, count,  # not money
+                        shown_needs, max(len(needs) - ATTENTION, 0), listed, bills,  # not money
                         raise_offer,
                         working=e.everyday_left_working("/money/bills"),
                         payday=budget_step(c, day) if state == "current" else None,

@@ -33,16 +33,17 @@ DETOURS = {
     "Change ownership": ("Whose money is it?",),                   # the phone asks it as a question (IV-11AN4)
     "Add rule": ("Add a rule",),                                   # the button under the list, not a corner link (IV-11AM2)
     "Upcoming": ("Coming up", "Calendar"),                         # behind the list of bills (V2)
-    "Limits": ("Plan", "Recurring", "of your income"),           # V2: the fixed costs' share of income opens Financial healthoming up's Before payday card: Calendar (IV-11M6)                             # Budget's track: Categories, Spending, Edit plan (IV-11M5)
+    "Limits": ("Plan", "Coming up", "Recurring", "Financial health"),           # V2: the fixed costs' share of income opens Financial healthoming up's Before payday card: Calendar (IV-11M6)                             # Budget's track: Categories, Spending, Edit plan (IV-11M5)
     "Accounts": ("Money", "Cash and banks"),                       # Money's first sheet opens every account (V2)
-    "Loans": ("Recurring", "Loans"),                               # Plan opens on its answer; its tabs are on the pages below (V2)
+    "Recurring": ("Coming up", "Recurring"),                       # below the list of payments (owner, 2026-12-28)
+    "Loans": ("Coming up", "Recurring", "Loans"),                               # Plan opens on its answer; its tabs are on the pages below (V2)
     "Cash planning": ("Plan",),                                    # the Plan slot is Cash planning (IV-11M1); Money no longer repeats it (IV-11R)
     "Investments": ("Money", "Invested"),
-    "Financial health": ("Plan", "Recurring", "of your income"),
+    "Financial health": ("Plan", "Coming up", "Recurring", "Financial health"),
     "Add transaction": ("Add",),
     "Settings": ("Money", "Settings"),                             # ⚙ in Money's app bar (C03.2, IV-11H)
-    "Health": ("Plan", "Recurring", "of your income"),                       # the Overview opens on its answer, no tab row
-    "Budget": ("Spending", "All categories"),                      # V2: the budget is inside Spending
+    "Health": ("Plan", "Coming up", "Recurring", "Financial health"),                       # the Overview opens on its answer, no tab row
+    "Budget": ("Plan", "Budget"),                      # its box on Plan (owner, 2026-12-28)
     "Safety": ("Plan", "Set aside"),                               # Plan's third sheet (V2)
     "Currencies": ("Money", "Invested", "Update prices", "Currencies"),                         # the app bar's gear is a tab's own settings only                                  # the tab bar's Add, its word under the disc
     "NBE 3-year certificate": ("/money/accounts", "NBE 3-year certificate"),  # the PC lists accounts in its sidebar

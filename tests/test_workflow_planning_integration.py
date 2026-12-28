@@ -150,6 +150,7 @@ def test_invalid_matching_limits_are_refused_without_creating_a_plan(c, setup, f
 def test_paid_and_open_foreign_bills_use_different_rates(c, monkeypatch):
     from lightning.planning.calendar import month_calendar
     from lightning.planning.totals import bills_by_category
+    from lightning.workflows.month_bills import month_bills
 
     monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-15")
     account, category, item = _foreign_plan(c)
@@ -169,7 +170,8 @@ def test_paid_and_open_foreign_bills_use_different_rates(c, monkeypatch):
         fill = c.planning.budget_fill_schedule("2026-10")[category.id]
         assert (fill["amount"], fill["paid"]) == (468 + left, 468)
         assert bills_by_category(c.planning, payments, "2026-10", day)[category.id] == (468 + left, 468)
-        assert c.planning.month_fixed_costs(payments, "2026-10", day) == (468 + left, 468, 2)
+        month = month_bills(c, "2026-10", day)
+        assert (month.total, month.paid) == (468 + left, 468)
     before_payment = month_calendar(c.planning, c.gameya, "2026-10", date(2026, 10, 5))
     assert (before_payment.already_paid, before_payment.left_to_pay) == (0, 1500)
     c.db.execute("DELETE FROM fx_rates WHERE base='USD'")

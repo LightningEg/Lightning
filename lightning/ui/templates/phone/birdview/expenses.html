@@ -2,7 +2,7 @@
    On the phone one swipe box (C07.4, owner 2026-12-24) then holds the month's charts: where it went (four tiles and
    Other), the line against last month or the usual month with the categories that moved it, day by day, who got it and
    month by month, all of everyday money only: Everyday | Bills under Spent opens the bills as a list, so rent does not
-   hide the rest (owner, 2026-12-28); Left in limits (what needs a look first; All categories holds the plan and its tools) is under it.
+   hide the rest (owner, 2026-12-28); Left in limits (what needs a look first; Budget holds the plan and its tools) is under it.
    The PC has room: limits first, then the first two charts as sheets, the others behind The whole month. Any other
    period keeps Spent and Where it went. The screen (phone/screens/spending.py) works out nothing; the services do. #}
 {% extends "base.html" %}{% set hide_global_error = true %}{# the page prints it itself, once #}
@@ -22,7 +22,7 @@
 {% macro limits_sheet(strength) %}{% if limits %}{% call sheet_of(fig.everyday_left.label, 'g' if limits.left >= 0 else 'p', strength, limits.left|abs|money, '' if limits.left >= 0 else 'over your limits'|tr(locale), '/budget?month=' ~ month, 'bad' if limits.left < 0, id='limits-heading') %}
   {% for r in limits.rows %}{{ limit_row(r, month, here_url, limits.pace, last=loop.last and not limits.more) }}{% else %}{{ nothing('Nothing spent from a limit yet.'|tr(locale)) }}{% endfor %}
   {% for name, share in limits.asks %}{{ row('{name} wants {amt} more'|tr(locale, name=name|tr(locale), amt=(share.usual - share.amount)|money), href='/budget#moved-heading', lead=icon('in', 'p'), value='', last=False) }}{% endfor %}
-  {% if limits.more %}{{ more_row('All categories'|tr(locale), '/budget?month=' ~ month) }}{% endif %}
+  {% if limits.more %}{{ more_row('Budget'|tr(locale), '/budget?month=' ~ month) }}{% endif %}
 {% endcall %}{% elif period == 'month' and month == this_month and not category_filter %}{% if ready %}{% call sheet_of('Your budget is ready'|tr(locale), 'g', strength, id='limits-heading') %}
   {{ row('{amt} a month'|tr(locale, amt=ready.total|money), 'What you usually spend, bills apart'|tr(locale), lead=icon('money', 'g'), last=True) }}
   <form method="post" action="/budget/everyday"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><input type="hidden" name="mode" value="USUAL"><div class="rv-btns">{{ btn('See it'|tr(locale), '/budget/everyday') }}<button class="rv-btn is-main">{{ 'Keep this budget'|tr(locale) }}</button></div></form>

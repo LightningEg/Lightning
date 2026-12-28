@@ -11,7 +11,7 @@ from tests.test_mohab_year import *  # noqa: F401,F403  the year's own questions
 from tests.test_mohab_year import mohab  # noqa: F401
 
 # Where the older menu's first page of a section is now, by the words in the new menu.
-MENU = {"Transactions": ("Activity",), "Cash planning": ("Plan", "Forecast"), "Safety": ("Plan", "Reserves"), "Budget": ("Spending", "All categories"),
+MENU = {"Transactions": ("Activity",), "Cash planning": ("Plan", "Forecast"), "Safety": ("Plan", "Reserves"), "Budget": ("Spending", "Budget"),
         "Spending": ("Spending", "Spending in tables"), "Investments": ("Investments", "Holdings"), "Overview": ("Home", "Month report"),
         "Accounts": ("Accounts",)}
 UNDER_MONEY = ("Accounts", "Held for others", "Zakat")

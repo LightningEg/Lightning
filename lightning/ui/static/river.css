@@ -573,3 +573,9 @@ html.phone .phone-body .phone-sheet-x + :is(.phone-sheet-title, h2):not(#_):not(
 @media (max-width:340px) { .rv-swipe > .rv-seg > button:not(#_):not(.x_) { padding:0 3px; font-size:13px; } .rv-card .rv-tile:not(#_) { padding-inline:8px 5px; } .rv-card .rv-tile b { font-size:13px; letter-spacing:-.03em; } }
 /* The Calendar page wears Days' own tiles; the day being read is ringed. */
 .rv-inner .cal-day.is-chosen:not(#_) { box-shadow:0 0 0 2.5px var(--rv-card), 0 0 0 5px var(--rv-nile); }
+/* Plan's small buttons under Cash ahead, side by side (owner, 2026-12-28) */
+.rv-tools { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; } .rv-tools > * { flex:1 1 auto; margin:0; } .rv-tools > details:not(#_) { min-width:0; padding:0; border:0; } .rv-tools .rv-btn.is-small:not(#_) { justify-content:center; width:100%; margin:0; padding:0 9px; font-size:13px; } .rv-tools > a.rv-btn.is-small:not(#_) { width:auto; } @media (max-width:374px) { .rv-tools .rv-btn.is-small:not(#_):not(.x_) { padding:0 6px; font-size:12.5px; } } .rv-tools summary.rv-btn:not(#_)::after { display:none; }
+/* Change budget: room between the month's three figures and what follows them */
+.rv-three:not(#_) + form { display:block; margin-top:20px; } #keep:has([data-keep][hidden]) { min-height:6px; }
+/* Other in the list of payments */
+.phone-other > summary:not(#_) { list-style:none; cursor:pointer; } .phone-other > summary:not(#_):not(.x_)::after, .phone-other > summary::-webkit-details-marker { display:none; } .phone-other[open] > summary .chevron { transform:rotate(90deg); }

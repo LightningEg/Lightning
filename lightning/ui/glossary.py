@@ -48,7 +48,7 @@ _ROWS = (
     ("left_in_plan", None, "المتبقي في الخطة",
      "What is left of this month's plan: planned spending minus what you have spent. Refunds reduce what you spent.",
      "اللي فاضل من خطة الشهر: المخطط ناقص اللي صرفته. الاسترداد بيقلل المصروف.",
-     "Month report, All categories", "تقرير الشهر، كل الفئات"),
+     "Month report, Budget", "تقرير الشهر، ميزانيتك"),
     ("savings_rate", None, "معدل الادخار",
      "The share of the money that came in that you kept. When refunds are bigger than your spending, or you spend "
      "more than twice what came in, a percentage says nothing, so Lightning says the gap in words.",
@@ -133,7 +133,7 @@ _PLAIN = (
     ("Needs you", "محتاجك",
      "What is wrong on this page, or a figure past the limit you set: over plan, late, short.",
      "اللي محتاج تدخل في الصفحة دي، أو رقم عدّى الحد اللي حطيته: زيادة عن الخطة، أو متأخر، أو ناقص.",
-     "All categories, Plan, Limits", "كل الفئات، الخطة، الحدود"),
+     "Budget, Plan, Limits", "ميزانيتك، الخطة، الحدود"),
     ("To do", "المطلوب منك",
      "The one list of things that want you: a late bill, salary that has not come, rows to sort, a forecast that runs "
      "short. Each row says what to do.",
@@ -150,7 +150,7 @@ _PLAIN = (
     ("Plan", "الخطة",
      "What you intend: budgets, bills, loans and goals. A plan moves no money; only a recorded transaction does.",
      "اللي ناوي عليه: الميزانيات والفواتير والقروض والأهداف. الخطة ما بتحركش فلوس، المعاملة المسجلة بس هي اللي بتحرك.",
-     "All categories, Plan", "كل الفئات، الخطة"),
+     "Budget, Plan", "ميزانيتك، الخطة"),
     ("Gam'eya", "الجمعية",
      "A savings circle with friends or coworkers. Each instalment and your payout are moves of money, never income "
      "or spending.",

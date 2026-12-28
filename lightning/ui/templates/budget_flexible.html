@@ -6,7 +6,7 @@
 {% from "partials/everyday_budget.html" import three with context %}
 {% block title %}{{ 'Budget'|tr(locale) }}{% endblock %}
 {% block period %}{{ period_control("/budget", "month", month, this_month, period_start, period_end, month_only=true) }}{% endblock %}
-{% block heading %}{{ page_title(('All categories' if pc_pages else 'Budget')|tr(locale), status, month|month(locale), 'so far' if e.current else '') }}{% endblock %}
+{% block heading %}{{ page_title('Budget'|tr(locale), status, month|month(locale), 'so far' if e.current else '') }}{% endblock %}
 {% block content %}
 {% include "partials/work_claim_period.html" %}
 {% macro limit(r) %}<a class="compact-row everyday-limit{{ ' is-over' if r.left < 0 }}" data-popup-open href="/budget/category/{{ r.category_id }}/sheet?month={{ month }}"><span><bdi>{{ r.name|tr(locale) }}</bdi><small>{{ '{spent} of {limit}'|tr(locale, spent=r.spent|money, limit=r.limit|money) }}{% if r.month_only %} · {{ 'This month only'|tr(locale) }}{% endif %}</small></span><i class="everyday-meter" aria-hidden="true"><i style="--w:{{ '%.1f'|format(r.share) }}%"></i></i><b><span class="fig">{{ r.left|abs|money }}</span> {{ ('over' if r.left < 0 else 'left')|tr(locale) }}</b></a>{% endmacro %}

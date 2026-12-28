@@ -1,7 +1,8 @@
 {# Plan (V2, owner's mockup 2026-12-23): "What leaves before payday, and am I covered?". Due before payday and its verdict
-   on the river; then Coming up (a month of payments, by size, on their days; the next three can be paid here), Cash ahead
-   (the same payments' effect on Cash and banks, and its lowest day; the months ahead one tap away) and Set aside. A
-   balance that would run short leads the sheets. Recurring, Loans and Limits open from the rows that need them.
+   on the river; then Coming up (a month of payments, by size, on their days; the next three can be paid here), Budget (this month's
+   everyday money), Cash ahead
+   (the same payments' effect on Cash and banks, led by its lowest day; the months ahead one tap away) and Set aside. A
+   balance that would run short leads the sheets. Recurring and Loans open from the list of payments.
    Figures: presenters/cash_planning.py and screens/plan.py. #}
 {% extends "base.html" %}
 {% from "partials/charts.html" import trend %}
@@ -59,19 +60,23 @@
   {% for r in v.rows %}{{ ahead_row(r, pay=loop.first or r.late > 0) }}{% endfor %}
   {% if v.more %}{{ other(('1 more' if v.more|length == 1 else '{n} more')|tr(locale, n=v.more|length), '/money/bills?return_to=/plan', v.more_total|money) }}{% endif %}
   {% else %}{{ nothing(('Nothing is due in the next 30 days.' if has_items else 'No bills yet.')|tr(locale), 'plan') }}{% endif %}
-  {{ other('Recurring'|tr(locale), '/plan/recurring') }}
 {% endcall %}
-{% if v.cash %}{% set short = v.cash.low < 0 %}{% call sheet_of('Cash ahead'|tr(locale), 'p' if short else 'b', 2, v.cash.end|money, 'on {sa}, after the bills'|tr(locale, sa=v.until|day(locale)), id='plan-forecast', help=tip('Cash and banks, moved by each planned payment and income. Everyday spending is not in it.'|tr(locale))) %}
+{% set b = v.budget %}{% if b %}{% set over = b.left < 0 %}{% call sheet_of('Budget'|tr(locale), 'p' if over else 'g', 2, b.left|abs|money, ('over this month' if over else 'left this month')|tr(locale), '/budget', 'bad' if over else '', id='budget-heading') %}
+  {{ row('Everyday money'|tr(locale), '{spent} of {plan} spent'|tr(locale, spent=b.spent|money, plan=b.plan|money), lead=icon('list', 'p' if over else 'g'), href='/budget', bar=b.used, tick=none if over else b.pace, over=over, last=True) }}
+{% endcall %}{% elif has_accounts %}{% call sheet_of('Budget'|tr(locale), 'g', 2, id='budget-heading') %}
+  {{ row('Set my budget'|tr(locale), 'Set it once. It renews every month.'|tr(locale), lead=icon('list', 'g'), href='/budget', value='', last=True) }}
+{% endcall %}{% endif %}
+{% if v.cash %}{% set short = v.cash.low < 0 %}{% call sheet_of('Cash ahead'|tr(locale), 'p' if short else 'b', 2, v.cash.low|money, ('at its lowest, before payday' if v.before_pay else 'at its lowest')|tr(locale), id='plan-forecast', help=tip('Cash and banks, moved by each planned payment and income. Everyday spending is not in it.'|tr(locale))) %}
   {{ cash_chart(v.cash) }}
   {% if v.income %}{% set i = v.income %}{{ row(i.name, (i.date|day(locale)) ~ (', ' ~ due_words(i.days, i.late)|lower if i.late or i.days <= 7), value=i.amount|money(True), tone='good', lead=icon('in', 'g'), href=i.href, popup=True) }}{% endif %}
-  {% set face %}<span>{{ 'The next {n} months'|tr(locale, n=f.months|length) }}</span><i class="rv-go" aria-hidden="true">{{ chev() }}</i>{% endset %}
-  {% call sheet('The next {n} months'|tr(locale, n=f.months|length), face, 'rv-other') %}
+  <div class="rv-tools">{% set face %}<span>{{ 'Next {n} months'|tr(locale, n=f.months|length) }}</span>{% endset %}
+  {% call sheet('The next {n} months'|tr(locale, n=f.months|length), face, 'rv-btn is-small') %}
       {% if f.first_short_month %}<p class="flash error">{{ 'Runs short in {month}: the month ends below your reserves'|tr(locale, month=f.first_short_month.month|month(locale)) }}</p>{% endif %}
       {{ trend(p.heading, 'Free cash at past month ends, then the forecast', 'Plan', 180) }}
       <div class="phone-rows">{% for r in p.flows %}<div class="phone-row"><span>{{ r.month|month(locale) }}<small>{{ 'In {a} · out {b}'|tr(locale, a=r.in|money, b=r.out|money) }}{% if r.estimated %} · {{ 'income is an average'|tr(locale) }}{% endif %}{% if r.reserved_bills %} · {{ '{amount} already covered by reserves'|tr(locale, amount=r.reserved_bills|money) }}{% endif %}{% if r.kept_apart_bills %} · {{ '{amount} paid from money kept apart'|tr(locale, amount=r.kept_apart_bills|money) }}{% endif %}</small></span><b class="{{ 'neg' if r.net < 0 else 'pos' }}">{{ r.net|money(True) }}</b></div>{% endfor %}</div>
   {% endcall %}
-  {% if has_accounts %}{{ other('What if?'|tr(locale), '/plan/scenarios?return_to=%2Fplan') }}{% endif %}
-  {% if cash.inputs %}{{ other(('1 balance or price to update' if cash.inputs == 1 else '{n} balances or prices to update')|tr(locale, n=cash.inputs), '/plan/inputs?return_to=%2Fplan') }}{% endif %}
+  {% if has_accounts %}{{ btn('What if?'|tr(locale), '/plan/scenarios?return_to=%2Fplan', small=True) }}{% endif %}
+  {% if cash.inputs %}<a class="rv-btn is-small" href="/plan/inputs?return_to=%2Fplan" aria-label="{{ ('1 balance or price to update' if cash.inputs == 1 else '{n} balances or prices to update')|tr(locale, n=cash.inputs) }}"><span>{{ '{n} to update'|tr(locale, n=cash.inputs) }}</span></a>{% endif %}</div>
 {% endcall %}{% endif %}
 {% set a = v.aside %}{% call sheet_of('Set aside'|tr(locale), 'g', 2, a.total|money, 'emergencies and goals'|tr(locale), '/plan/reserves', id='aside-heading') %}
   {% if a.fund %}{{ row('Emergency fund'|tr(locale) if a.fund.name == 'Emergency Fund' else a.fund.name, '{x} of {n} months'|tr(locale, x='%.1f'|format(a.months), n=a.target_months) if a.months is not none else 'of {amt}'|tr(locale, amt=a.fund.target|money), value=a.fund.effective_allocated|money, bar=a.fund.progress, lead=icon('jar', 'g'), href='/plan/reserves') }}{% endif %}

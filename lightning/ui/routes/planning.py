@@ -27,6 +27,7 @@ from lightning.planning.service import LOAN_CATEGORY
 from lightning.planning.totals import (LoanTotals, RecurringEntry, RecurringTotals, a_month, budget_effect,
                                        reserve_effect)
 
+from lightning.workflows.month_bills import month_bills
 from .. import charts, keynotes, kpis, visuals, status as page_status
 from ..answers import afford_account_answer as _afford_account_answer, afford_answer as _afford_answer, paying_accounts as _paying_accounts
 from ..expected import expected_by_payday
@@ -262,10 +263,6 @@ async def recurring_page(request: Request):
     health = c.health.at(day)
     monthly_out = health.bills_a_month
     fixed = health.fixed_costs_to_income
-    fixed_tiles = [_ratio_tile(fixed, fmt_date(day),
-                               f"{fmt(fixed.part, 0)} a month of {fmt(fixed.whole or ZERO, 0)} income · bills, subscriptions and loans",
-                               "Set your income categories to measure it" if fixed.part else "No bills, subscriptions or loans yet",
-                               "#recurring-list")]
     monthly_in = totals.income_a_month
     # IV-12Q4: each row of the one list carries its share bar and its month (worked out in planning/totals.py).
     shares = totals.share_bars()
@@ -279,7 +276,7 @@ async def recurring_page(request: Request):
                              for r in rows if not r["item"].is_income])
     return render(request, "planning/recurring.html", tabs=TABS, plan_tab="recurring", rows=rows, stopped=stopped,
                   answer=page_status.recurring(monthly_out, fixed.whole),
-                  bill_bars=bill_bars, fixed_tiles=fixed_tiles,
+                  bill_bars=bill_bars,
                   recurring_kpis=kpis.recurring(
                       monthly_out=monthly_out, fixed=fixed, limit=c.health.limit_values().get(fixed.key),
                       band=c.health.band(fixed.key, fixed.percent) if fixed.percent is not None else None,
@@ -288,7 +285,7 @@ async def recurring_page(request: Request):
                   suggestions=c.planning.suggestions(day), dismissed=c.planning.dismissed_suggestions(),
                   subscriptions_per_year=subscriptions,
                   monthly_out=monthly_out, monthly_in=monthly_in, labels=labels, as_of=fmt_date(day),
-                  loans_a_month=health.loans_a_month, every_month=health.fixed_a_month)
+                  this_month=month_bills(c, month_of(day), day, budget_only=False))
 
 
 UPCOMING_GROUPS = {"bills": "Bills", "instalments": "Instalments", "gameya": "Gam'eya", "income": "Income"}

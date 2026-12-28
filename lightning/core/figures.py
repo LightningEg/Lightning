@@ -204,14 +204,14 @@ _TABLE = [
      "\"!\" that says why.", "Base budget + Carryover"),
     ("spent", "Spent", "What you spent, on the date it counts. Money that pays an expense back lowers that expense's own "
      "month, whenever it arrives; Money out and Net flow stay on the day the money moved."),
-    ("left_in_plan", "Left in plan", "What is left of the plan; the Month report and All categories show the same month "
+    ("left_in_plan", "Left in plan", "What is left of the plan; the Month report and Budget show the same month "
      "figure, and a negative one reads \"Over plan\". Categories outside the budget are in neither.", "Planned − Spent"),
     ("everyday_plan", "Everyday plan", "Planned less the bills and loan payments scheduled in planned categories: "
      "the plan's money for everyday spending, never below zero when the bills are more than the plan. Planned always "
      "names the whole plan, bills included (IT-7BB).",
      "Planned − Bills inside the plan"),
     ("everyday_left", "Left in limits", "The plan's remaining money after unpaid planned bills and loans, "
-     "floored at zero this month. Other months use Left in plan. It leads All categories on the phone and "
+     "floored at zero this month. Other months use Left in plan. It leads Budget on the phone and "
      "stands beside Left in plan on the PC (owner, 2026-11-09); a day of it is Home's Everyday money."),
     ("plan_leaves_to_save", "Plan leaves to save", "What this month's plan leaves of average monthly income.",
      "Average monthly income − Planned"),

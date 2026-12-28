@@ -5,7 +5,7 @@
 {% from "partials/everyday_budget.html" import at, kept, three with context %}
 {% set s = screen %}
 {% block title %}{{ 'Budget'|tr(locale) }}{% endblock %}
-{% block heading %}{{ page_title(('All categories' if pc_pages else 'Budget')|tr(locale), status, s.month|month(locale)) }}{% endblock %}
+{% block heading %}{{ page_title('Budget'|tr(locale), status, s.month|month(locale)) }}{% endblock %}
 {% block content %}
 {% set names = {'USUAL': 'My usual', 'PERCENT': '% of income', 'FIXED': 'Fixed amount'} %}
 {% macro amount(p) %}<b class="fig">{{ p.amount|money }}</b>{% endmacro %}

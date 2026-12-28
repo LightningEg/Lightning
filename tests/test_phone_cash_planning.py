@@ -95,14 +95,14 @@ def test_every_row_keeps_its_pay_sheet_link(c, week):
     for name in ("Landlord", "Streaming", "Internet"):
         assert re.search(r'(?s)<a class="rv-row[^"]*" href="/plan/items/\d+/pay\?[^"]+" data-popup-open>(?:(?!</a>).)*<bdi>' + name, html), name
     behind = week.get("/money/bills?return_to=/plan").text   # every payment, and its way back
-    assert "Gym" in behind and 'class="phone-back" href="/plan"' in behind and 'href="/plan/upcoming' in behind
+    assert "Gym" in behind and 'class="phone-back" href="/plan"' in behind and 'href="/plan/upcoming' in behind and 'href="/plan/recurring"' in behind
 
 
 def test_the_deeper_sections_stay_and_safe_to_spend_lives_on_home(c, week):
     html = week.get("/plan").text
-    for marker in ('id="plan-forecast"', 'id="plan-next"', 'id="aside-heading"', "Can I afford it?", "What if?", 'href="/plan/recurring"'):
+    for marker in ('id="plan-forecast"', 'id="plan-next"', 'id="aside-heading"', "Can I afford it?", "What if?", 'id="budget-heading"'):
         assert marker in html, marker
-    assert html.index('id="plan-next"') < html.index('id="plan-forecast"') < html.index('id="aside-heading"')
+    assert html.index('id="plan-next"') < html.index('id="budget-heading"') < html.index('id="plan-forecast"') < html.index('id="aside-heading"')
     # What you owe lives on Money, the purchase question on the what-if page.
     assert "What is promised" not in html and 'id="afford-h"' not in html
 

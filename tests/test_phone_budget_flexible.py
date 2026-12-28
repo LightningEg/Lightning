@@ -64,7 +64,7 @@ def test_fixed_costs_are_one_row_and_no_category_row_is_a_bill_or_loan(mohab):
     s = screen.build(c, date(2026, 10, 12), "2026-10")
     view = c.budgets.month_view("2026-10", schedule=c.schedules.view())
     fixed = {l.category_id for sec in view.sections for l in sec.lines if l.from_loans or l.from_bills}
-    assert s.fixed_count > 0 and s.fixed_planned > 0
+    assert s.bills.total > 0
     assert not fixed & {r.category_id for r in s.categories}
     assert [r.left for r in s.categories] == sorted(r.left for r in s.categories)   # least left first
     assert len(s.attention) <= screen.ATTENTION
@@ -84,7 +84,7 @@ def test_the_page_renders_in_the_phone_and_never_a_pc_template(mohab):
     app = create_app(mohab)
     mount_phone(app)
     page = TestClient(app).get("/budget/flexible").text
-    assert ">Limits<" in page and "Fixed bills and savings" in page
+    assert ">Limits<" in page and ">Bills<" in page
     assert "<input" not in page.split('id="cats-heading"', 1)[1].split("</section>", 1)[0]
     assert TestClient(app).get("/budget/flexible?month=garbage").status_code == 200
 
@@ -205,7 +205,7 @@ def test_the_biggest_day_opens_its_payments(c, setup, monkeypatch):
 
 def test_the_personal_card_rows_add_up_to_its_header(mohab):
     """BV-12AP (r43 U2): the card lists each category's everyday part, so its rows add up to Everyday plan and
-    Everyday spending, the figures its header names; a category that is all bills is left to Fixed bills and savings."""
+    Everyday spending, the figures its header names; a category that is all bills is left to Bills."""
     day = date(2026, 10, 12)
     s = screen.build(mohab, day, "2026-10")
     rows = list(s.attention) + list(s.categories)

@@ -73,12 +73,12 @@ def test_plan_s_cash_ahead_is_one_sheet_whose_months_open_as_another(phone):
     assert "What is promised" not in html and "What you owe" not in html
 
 
-def test_recurring_leads_with_the_list_and_links_the_fixed_costs_ratio_to_financial_health(phone):
+def test_recurring_leads_with_the_months_bills_and_links_to_financial_health(phone):
     html = phone.get("/plan/recurring").text
     rows = html[html.index('id="recurring-list"'):html.index('class="phone-tabbar"')]
     assert not re.search(r"\d\.00\b", _text(rows))  # rows drop ".00" (C10)
-    # IV-11X (r52 F7): the ratio is the hero's line, a link to Financial health, not a card alone at the end
-    assert re.search(r'<a class="phone-hero-link" href="/financial-health">\d+\.\d% of your income', html)
+    # The hero is the month's one bills total (owner, 2026-12-28); Financial health, which holds the ratio, is a row below
+    assert "Bills this month" in html and 'href="/financial-health"' in rows
     assert 'id="recurring-totals"' not in html
     assert "<table" not in html and "plan-figure" not in html
 
