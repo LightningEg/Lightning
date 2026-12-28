@@ -355,6 +355,10 @@ html.phone .rv-page .main.phone-content:not(#_) { padding:0 0 calc(84px + env(sa
 .rv-inner.phone-body:not(#_) { background:linear-gradient(var(--t0), var(--t1) 200px) var(--t1); }
 html.phone .rv-inner .main.phone-content:not(#_) { position:relative; isolation:isolate; align-content:start; overflow:clip; box-sizing:border-box; min-height:calc(100dvh - 60px); padding:0 0 calc(84px + env(safe-area-inset-bottom)); background:none; }
 .rv-inner .phone-content > * { margin-inline:24px; } .rv-inner .phone-content > :is(.card, .overview-block, .adrift):not(#_) { width:auto; max-width:none; } .rv-inner .phone-content > :is(.phone-header, .targets, .section-bar) { margin-inline:0; }
+/* Money's sheets on a page below it (Accounts, a certificate): edge to edge, in the page's own ink. */
+.rv-inner .phone-content > .rv-stack:not(#_):not(#_) { margin:14px 0 0; --c-ink:var(--ink0); --c-ink-2:var(--ink02); --c-muted:var(--mut0); --rv-ink:var(--ink0); --rv-ink2:var(--ink02); --rv-muted:var(--mut0); --v2-good:var(--good0); --v2-bad:var(--bad0); --rv-good:var(--good0); --rv-bad:var(--bad0); color:var(--rv-ink); }
+.rv-inner .phone-reg-list > .rv-other:not(#_):not(#_) { width:auto; margin:6px 24px 12px; }
+.rv-inner .phone-page-actions > .btn > svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
 .rv-inner .phone-header > :not(.phone-hero) { margin-inline:24px; } .rv-inner .targets > .phone-note { margin-inline:24px; }
 /* It wears its section's deep sky, as the main pages do (owner, 2026-12-23), all the way down to the first sheet, so every
    word on it is one tone and the small figures keep a soft green (in) and rose (out). Whatever has a surface of its own

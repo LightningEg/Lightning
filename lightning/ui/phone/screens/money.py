@@ -10,7 +10,9 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from lightning.core.dates import fmt_date
+from lightning.core.figures import label
 from lightning.core.money import fmt
+from lightning.reporting.account_figures import in_own_currency
 from lightning.reporting.period_compare import total as total_of
 from lightning.deposits.gameya import installment_date
 from lightning.investments.owned import counts_as_invested
@@ -176,7 +178,7 @@ def _owe(c, position, day: date) -> tuple[Part, str]:
             continue
         ends.append(p["last_date"] or "")
         rows.append(Line(item.name, left, "{n} of {total} paid", {"n": p["paid"], "total": p["total"]}, "/plan/loans?return_to=/money", "bill", category_id=item.category_id,
-                         share=p["paid"] / p["total"] * 100 if p["total"] else None))  # not money: payments made
+                         share=float(p["paid_amount"] / p["total_amount"] * 100) if p["total_amount"] else None))  # not money: the bar What you owe draws
     for account, terms in c.gameya.circles():
         owed = -c.reporting.account_value(account.id, day)
         if owed <= ZERO:
@@ -215,19 +217,102 @@ def build(c, day: date) -> MoneyScreen:
 
 
 @dataclass(frozen=True)
+class AccountGroup:
+    """Accounts that belong together on the Accounts page, under Money's own names; ``total`` is its rows added up."""
+    key: str
+    name: str
+    kind: str                          # the sheet's colour
+    total: Decimal
+    rows: tuple[Line, ...]
+    more: tuple[Line, ...] = ()        # past five, behind "N more"
+    more_total: Decimal = ZERO
+    note: str = ""
+    words: dict = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
 class AccountsPage:
     rows: tuple[AccountRow, ...]       # every balance, largest first
+    groups: tuple[AccountGroup, ...]   # the same accounts, what you own of each, as Money groups them
     total: Decimal
     held_for_others: Decimal
     left_out: LeftOut | None = None
 
 
+def _account_line(c, account, row: AccountRow, day: date) -> Line:
+    """One account as its owner sees it: what they own of it, and one note (whose the rest is, its own currency, its kind)."""
+    kind = row.type
+    if kind == "GAMEYA" and (terms := c.gameya.find(account.id)):
+        paid, total = c.gameya.progress(account.id, day).paid, terms.members
+        return Line(row.name, abs(row.balance), "{n} of {total} paid", {"n": paid, "total": total},
+                    f"/gameya/{row.id}?return_to=%2Fmoney%2Faccounts", kind=kind, institution=row.institution)
+    held = c.reporting.custody_value_by_account(day).get(row.id, ZERO)
+    note, words, native = row.kind, {}, ""
+    if held:
+        note, words = "{amt} more is held for others", {"amt": fmt(held, 0)}
+    elif row.native_cash is not None:   # no rate or price: its own cash, never a 0
+        native = f"{fmt(row.native_cash, 0)} {row.currency}"
+    elif row.currency != c.reporting.base_currency:
+        whole = in_own_currency(row.balance, c.reporting.valuer.fx(row.currency, fmt_date(day)))
+        native = f"{fmt(whole, 0)} {row.currency}" if whole is not None else ""
+    elif kind == "OTHER_ASSET":
+        note = "Your price"
+    return Line(row.name, row.balance if row.native_cash is not None else c.reporting.owned_account_value(row.id, day), note, words,
+                f"/accounts/{row.id}", kind=kind, institution=row.institution, native=native)
+
+
+def _account_groups(c, rows: list[AccountRow], position, day: date) -> tuple[AccountGroup, ...]:
+    """Money's own parts, account by account: the cash you can spend first (the figure Money's Cash and banks opened), then
+    where you invest, what else is yours, and the circles you owe."""
+    accounts = {a.id: a for a in c.accounts.list()}
+    found: dict[str, list[Line]] = {"cash": [], "investing": [], "also": [], "owe": []}
+    for row in rows:
+        account = accounts[row.id]
+        kind = account.account_type.value
+        key = ("cash" if kind in ("CASH", "BANK") and account.counts_as_spendable(c.reporting.base_currency)
+               else "investing" if kind in ("BROKERAGE", "DEPOSIT", "PHYSICAL_ASSET")
+               else "owe" if kind == "GAMEYA" and row.balance < ZERO else "also")
+        found[key].append(_account_line(c, account, row, day))
+    groups = []
+    for key, name, colour in (("cash", "Cash and banks", "b"), ("investing", "Investing", "b"), ("also", "Also yours", "g"), ("owe", "You owe", "p")):
+        lines = sorted(found[key], key=lambda r: (-r.value, r.name.casefold()))
+        if not lines:
+            continue
+        total, note, words = c.reporting.balances_total([r.value for r in lines]), "", {}
+        if key == "investing":   # why it is more than Money's Invested: the cash that waits at a broker
+            waiting = c.reporting.balances_total([r["value"] for r in c.reporting.owned_brokerage_cash_by_account(day) if r["value"]])
+            if waiting and c.reporting.balances_total([position.invested, waiting]) == total:
+                note, words = "{a} invested, {b} cash", {"a": fmt(position.invested, 0), "b": fmt(waiting, 0)}
+        elif key == "also":
+            note = "not in Safe to spend"
+        cut = len(lines) if len(lines) <= LISTED + 1 else LISTED  # not money: a count
+        groups.append(AccountGroup(key, name, colour, total, tuple(lines[:cut]), tuple(lines[cut:]),
+                                   c.reporting.balances_total([r.value for r in lines[cut:]]), note, words))
+    return tuple(groups)
+
+
 def accounts_page(c, day: date) -> AccountsPage:
-    """Every balance (the page behind Money's "N more"): the list is the balances themselves, no fields."""
+    """Every balance (the page behind Money's Cash and banks), in Money's own groups: balances only, no fields."""
     rows = _balances(c, day)
     position = c.position.at(day)
-    return AccountsPage(tuple(rows), c.reporting.balances_total([r.balance for r in rows]), position.held_for_others,
-                        _left_out(rows, position))
+    return AccountsPage(tuple(rows), _account_groups(c, rows, position, day), c.reporting.balances_total([r.balance for r in rows]),
+                        position.held_for_others, _left_out(rows, position))
+
+
+@dataclass(frozen=True)
+class OwePage:
+    """The lead of What you owe (/plan/loans on the phone): Money's figure, and the parts it adds up from."""
+    total: Decimal
+    until: str
+    parts: tuple[tuple[str, Decimal], ...]
+
+
+def owe_page(c, day: date) -> OwePage:
+    position = c.position.at(day)
+    _, until = _owe(c, position, day)
+    parts = (("Loans", position.loans_still_to_pay), ("Gam'eya", position.gameya_still_to_pay),
+             (label("bills_due"), position.bills_due), ("You owe people", position.you_owe_people))
+    return OwePage(position.what_you_owe, until, tuple(p for p in parts if p[1]))
 
 
 @dataclass(frozen=True)

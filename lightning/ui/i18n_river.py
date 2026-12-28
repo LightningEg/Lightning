@@ -95,4 +95,8 @@ RIVER_AR = {
     # Home's groups of what waits (owner, 2026-12-27)
     'Worth a look': 'محتاجة تبص عليها', 'Payments to sort': 'عمليات تترتب', 'Payments that repeat': 'دفعات بتتكرر', 'Used up': 'خلص',
     '1 idea can wait': 'اقتراح واحد ممكن يستنى', '{n} ideas can wait': '{n} اقتراحات ممكن تستنى',
+    # Accounts in groups, What you owe, an account's last payments and a certificate (owner, 2026-12-28)
+    'Investing': 'الاستثمار', '{a} invested, {b} cash': '{a} مستثمرين، و{b} كاش', 'Until {month}': 'لحد {month}',
+    'All payments, search and filters': 'كل العمليات والبحث والتصفية', 'Open certificate': 'افتح الشهادة', 'Open certificates': 'افتح الشهادات',
+    'Your certificate': 'شهادتك', 'Next interest': 'العائد الجاي', 'You put in': 'حطيت فيها',
 }

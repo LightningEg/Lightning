@@ -1,19 +1,20 @@
-{# Loans on the phone (3AY16): what you still owe leads, naming the gam'eya it leaves out, then each loan as a row that
+{# Loans on the phone (3AY16): What you owe leads (Money's figure, owner 2026-12-28) with its parts, then each loan as a row that
    opens its sheet (paid, still to pay, next and last payment, Mark paid, Pay early, Edit), the gam'eya circles, and the
    debt ratios folded into one How your debt compares row (IV-11T, r52 P5: the loans first). #}
 {% extends "base.html" %}
 {% from "partials/charts.html" import rate %}
 {% from "phone/partials/sheet.html" import sheet with context %}
 {% block title %}Loans · Plan{% endblock %}
-{% block heading %}{% if lead %}<section class="phone-hero" aria-labelledby="lead-heading"><div id="lead-heading" class="phone-hero-label" role="heading" aria-level="2">{{ lead.label }}</div>
-<div class="phone-lead">{{ lead.value|money }} <small>{{ base }}</small></div><p class="phone-hero-line">{% if lead.compare.figure %}<b>{{ lead.compare.figure }}</b> {% endif %}<span>{{ lead.compare.text }}</span></p>{% if gameya_owed %}
-<p class="phone-hero-line">{{ "Your gam'eya is not in this: {amt} still to pay."|tr(locale, amt=gameya_owed|money(False, 0)) }}</p>{% endif %}</section>{% endif %}{% endblock %}
+{% block phone_title %}{{ fig.what_you_owe.label }}{% endblock %}
+{% block heading %}{% if owe.total %}<section class="phone-hero" aria-labelledby="lead-heading"><div id="lead-heading" class="phone-hero-label" role="heading" aria-level="2">{{ fig.what_you_owe.label }}</div>
+<div class="phone-lead" data-fig="what_you_owe">{{ owe.total|money }} <small>{{ base }}</small></div>{% if owe.until %}<p class="phone-hero-line">{{ 'Until {month}'|tr(locale, month=owe.until[:7]|month_name(locale) ~ ' ' ~ owe.until[:4]) }}</p>{% endif %}
+{% if owe.parts|length > 1 %}<div class="phone-wells">{% for name, value in owe.parts %}<div class="phone-well"><span>{{ name|tr(locale) }}</span><b><bdi class="fig">{{ value|money }}</bdi></b></div>{% endfor %}</div>{% endif %}</section>{% endif %}{% endblock %}
 {% block content %}
 
 <section class="phone-section is-rose" aria-labelledby="loans-list">
   <header class="phone-section-head"><span class="phone-head-tile" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18M7 6h1v4M16.71 13.88l.7.71-2.82 2.82"/></svg></span><span class="phone-head-text"><h2 id="loans-list">{{ 'Loans'|tr(locale) }}</h2></span></header>
   {% if loans %}<div class="phone-rows">{% for l in loans %}{% set i = l.item %}{% set pr = l.progress %}
-    {% set row %}<span class="phone-loan-row"><span class="phone-loan-top"><span class="phone-txn-av is-out" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9L18 10l-2.7-3.6A2 2 0 0 0 13.7 6H7.3a2 2 0 0 0-1.6.8L3 10.5V16c0 .6.4 1 1 1h2M7 17h8"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg></span><span class="phone-acct-text"><b>{{ i.name }}</b><small>{{ '{paid} of {total} paid'|tr(locale, paid=pr.paid, total=pr.total) }}{% if pr.due %} · {{ pr.due|length }} {{ 'Due'|tr(locale) }}{% endif %}</small></span><b class="phone-loan-left"><bdi class="fig">{{ pr.still_to_pay|money(False, 0) }}</bdi><small>{{ 'left'|tr(locale) }}</small></b></span>
+    {% set row %}<span class="phone-loan-row"><span class="phone-loan-top"><span class="phone-txn-av is-out" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="{{ category_mark(i.category_id) if i.category_id else 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3' }}"/></svg></span><span class="phone-acct-text"><b>{{ i.name }}</b><small>{{ '{paid} of {total} paid'|tr(locale, paid=pr.paid, total=pr.total) }}{% if pr.due %} · {{ pr.due|length }} {{ 'Due'|tr(locale) }}{% endif %}</small></span><b class="phone-loan-left"><bdi class="fig">{{ pr.still_to_pay|money(False, 0) }}</bdi><small>{{ 'left'|tr(locale) }}</small></b></span>
       <span class="phone-plan-bar is-loan" aria-hidden="true"><i style="width:{{ '%.1f'|format(l.meter.width) }}%"></i></span>
       <span class="phone-loan-ends"><small>{{ '{pct}% paid'|tr(locale, pct=l.meter.width|round|int) }}</small><small>{% if pr.next %}{{ 'Next {amt} on {date}'|tr(locale, amt=pr.next.still_owed|money(False, 0), date=pr.next.due_date|day_label(locale)) }}{% else %}{{ 'Paid off'|tr(locale) }}{% endif %}</small></span></span>{% endset %}
     {% call sheet(i.name, row) %}

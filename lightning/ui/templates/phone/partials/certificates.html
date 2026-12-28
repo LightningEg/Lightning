@@ -1,0 +1,13 @@
+{# An account that holds only certificates (IV-12BC; owner, 2026-12-28): one certificate says its rate, its end, its next
+   interest and what was put in; several are a row each. #}
+{% from "partials/river.html" import sheet_of, row with context %}
+<div class="rv-stack">
+{% if certificate_rows|length == 1 %}{% set cert = certificate_rows[0] %}
+{% call sheet_of('Your certificate'|tr(locale), 'b', 2, cert.rate, 'until {date}'|tr(locale, date=cert.maturity|day(locale)), cert.href, id='certificate-rows-h') %}
+  {% if cert.next %}{{ row('Next interest'|tr(locale), cert.next.date|day(locale), value=cert.next.amount|money(True, 0)) }}{% endif %}
+  {{ row('You put in'|tr(locale), value=cert.principal|money(False, 0), last=True) }}
+{% endcall %}
+{% else %}{% call sheet_of('Your certificates'|tr(locale), 'b', 2, id='certificate-rows-h') %}
+  {% for cert in certificate_rows %}{{ row(cert.name, cert.rate ~ ' · ' ~ 'until {date}'|tr(locale, date=cert.maturity|day(locale)), value=cert.principal|money(False, 0), href=cert.href, last=loop.last) }}{% endfor %}
+{% endcall %}{% endif %}
+</div>

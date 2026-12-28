@@ -60,6 +60,8 @@ DETOURS = {
     "Planner": ("Invest new money",),                              # the page's first button (V2)
     "Prices": ("Update prices",),
     "Zakat": ("Money", "Zakat"),                                  # Money's places, when Zakat is on
+    "Transactions": ("Money", "Every payment and transfer"),       # Money's More: Activity lists them
+    "View CDs": ("Open certificates",),                            # an account of certificates, in the phone's words
     "Set a plan for September 2026": ("/budget?month=2026-09",),  # the budget that sets itself is ready to keep (owner, 2026-12-26)
     "Open gam'eya": (),                                            # Money's gam'eya row opens the circle itself (IV-11Z, r57)
 }
@@ -226,9 +228,13 @@ class PhoneMohab(Mohab):
     def transaction_id(self, account, party):
         """The phone's list: each row opens its sheet; the newest comes first."""
         screen = self.b.go("Accounts", account)  # the Overview leads with transactions now (C11.1)
-        for href, body in re.findall(r'(?s)<a class="phone-txn" href="([^"]+)"[^>]*>(.*?)</a>', screen.html):
-            if party in html.unescape(body):
-                return re.search(r"/transactions/(\d+)", href).group(1)
+        while True:
+            for href, body in re.findall(r'(?s)<a class="phone-txn" href="([^"]+)"[^>]*>(.*?)</a>', screen.html):
+                if party in html.unescape(body):
+                    return re.search(r"/transactions/(\d+)", href).group(1)
+            if not screen.shows("All payments, search and filters"):   # the account opens on its last five
+                break
+            screen = self.b.click("All payments, search and filters")
         raise AssertionError(f"No row for {party} in {account}")
 
     def fix_amount(self, account, party, amount):

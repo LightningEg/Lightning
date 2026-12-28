@@ -1,22 +1,24 @@
-{# Every balance (IV-3AY10; polished 2026-11-25): In your accounts leads in the hero card, then every account as a row
-   with its tile, then what you do from here. A row opens the account. #}
+{# Every balance (IV-3AY10; in groups since 2026-12-28, owner): In your accounts leads, then Money's own groups, the cash
+   it was opened from first. A row opens the account; Held for others and From SMS have their homes on Money and Add. #}
 {% extends "base.html" %}
-{% from "partials/macros.html" import inst_tile, account_worth with context %}
+{% from "partials/macros.html" import inst_tile with context %}
+{% from "phone/partials/sheet.html" import sheet with context %}
+{% from "partials/river.html" import sheet_of, row, nothing, chev with context %}
 {% block title %}Accounts{% endblock %}
 {% block phone_back %}<a class="phone-back" href="/money"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Money'|tr(locale) }}</span></a><span class="phone-appbar-title">{{ 'Accounts'|tr(locale) }}</span>{% endblock %}
 {% block heading %}<section class="phone-hero" aria-labelledby="accounts-lead"><div class="phone-hero-label"><span id="accounts-lead" role="heading" aria-level="2">{{ fig.in_your_accounts.label }}</span>{% from "phone/partials/tip.html" import left_out_tip with context %}{{ left_out_tip(page.left_out) }}</div>
 <div class="phone-lead" data-fig="in_your_accounts">{{ page.total|money }} <small>{{ base }}</small></div>
 <p class="phone-hero-line">{{ ('Across 1 account' if page.rows|length == 1 else 'Across {n} accounts')|tr(locale, n=page.rows|length) }}{% if page.held_for_others %} · {{ 'Includes {amt} held for others.'|tr(locale, amt=page.held_for_others|money) }}{% endif %}</p></section>{% endblock %}
+{% block top_actions %}<a class="btn" data-popup-open href="/accounts/new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{ 'Add an account'|tr(locale) }}</a>{% endblock %}
+{% macro line(r, last=False) -%}
+{{ row(r.name, r.native or (r.note|tr(locale, **r.words) if r.note else ''), value=r.value|money, href=r.href, last=last, lead=inst_tile(r.institution, kind=r.kind)) }}
+{%- endmacro %}
 {% block content %}
-<section class="phone-section" aria-label="{{ 'Accounts'|tr(locale) }}">
-  <div class="phone-rows">{% for a in page.rows %}<a class="phone-row phone-acct-row" href="{{ ('/gameya/' ~ a.id ~ '?return_to=%2Fmoney%2Faccounts') if a.type == 'GAMEYA' else ('/accounts/' ~ a.id) }}"><span class="phone-acct-tile">{{ inst_tile(a.institution, kind=a.type) }}</span><span class="phone-acct-text"><b>{{ a.name }}</b><small>{{ a.kind|tr(locale) }}</small></span><b>{{ account_worth(a) }} {{ chevron() }}</b></a>{% else %}<p class="phone-note">{{ 'No accounts yet.'|tr(locale) }}</p>{% endfor %}</div>
-</section>
-<section class="phone-section" aria-label="{{ 'More'|tr(locale) }}">
-  <div class="phone-rows">
-    <a class="phone-row phone-acct-row" href="/accounts/new"><span class="phone-txn-av is-flat" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="phone-acct-text"><b>{{ 'Add account'|tr(locale) }}</b></span><b>{{ chevron() }}</b></a>
-    <a class="phone-row phone-acct-row" href="/money-from-others?return_to=%2Fmoney%2Faccounts"><span class="phone-txn-av is-flat" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span class="phone-acct-text"><b>{{ 'Held for others'|tr(locale) }}</b></span><b>{{ chevron() }}</b></a>
-    <a class="phone-row phone-acct-row" href="/sms"><span class="phone-txn-av is-flat" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><span class="phone-acct-text"><b>{{ 'From SMS'|tr(locale) }}</b></span><b>{{ chevron() }}</b></a>
-    <a class="phone-row phone-acct-row" href="/transactions/deleted"><span class="phone-txn-av is-flat" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></span><span class="phone-acct-text"><b>{{ 'Deleted transactions'|tr(locale) }}</b></span><b>{{ chevron() }}</b></a>
-  </div>
-</section>
+<div class="rv-stack">
+{% for g in page.groups %}{% call sheet_of(g.name|tr(locale), g.kind, 1 if loop.first else 2, g.total|money, g.note|tr(locale, **g.words) if g.note else '', id=g.key ~ '-heading') %}
+  {% for r in g.rows %}{{ line(r, loop.last and not g.more) }}{% endfor %}
+  {% if g.more %}{% set face %}<span>{{ '{n} more'|tr(locale, n=g.more|length) }}</span><span class="rv-v"><bdi class="fig">{{ g.more_total|money }}</bdi></span><i class="rv-go" aria-hidden="true">{{ chev() }}</i>{% endset %}
+  {% call sheet(g.name|tr(locale), face, 'rv-other') %}{% for r in g.more %}{{ line(r, loop.last) }}{% endfor %}{% endcall %}{% endif %}
+{% endcall %}{% else %}{% call sheet_of('Start here'|tr(locale), 'b', 1, id='start-heading') %}{{ nothing('No accounts yet.'|tr(locale), 'money') }}{% endcall %}{% endfor %}
+</div>
 {% endblock %}
