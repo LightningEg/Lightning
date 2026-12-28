@@ -2,6 +2,92 @@
 
 What changed in each version, in plain words. Generated from `ai/changelog/` by `python tools/release_notes.py`; do not edit by hand. The full detail for each version is in the same folder.
 
+## 3.2.0 · 2026-12-29
+
+**Capture**
+
+- A bank message now asks for its category with icons and a search, like Add, and Arabic amounts show Arabic digits.
+- The phone's import review now says how many rows are ready in Arabic, and "1 needs you" reads correctly.
+- Egyptian funds now get their prices from the fund regulator and the fund managers' association, each with its own date, and Lightning asks you when a price does not look right.
+- A damaged or password-locked file is now refused with a clear message instead of an error page.
+- Bank statements that write dates as 20261201, a dash for no amount, or DR and CR after an amount can be imported.
+- Bank messages about a card used abroad, a cancelled payment, an evening time or a shop called Duty Free are read correctly.
+- A new profile starts with 45 ready payees, from Carrefour and Uber to Vodafone and Netflix, each with its usual category; rename, change or delete any of them.
+- Lists show the five you use most, and Other opens the rest: payees, categories, accounts, banks and what you own. Search still finds everything.
+- Voice entry now understands «ألف ونص»، «باكو»، «خمستلاف» and pounds with piastres, and still asks when an amount is unclear.
+- Add is a calmer popup with large keys and a search in every list, and its new Invest tab records a buy, sale, dividend, interest or split from what you own.
+
+**Plan**
+
+- Plan now shows this month's budget, your bills come to one total on every page, and Cash ahead starts with its lowest day.
+- Your phone budget is now one amount that sets itself, from your usual, a share of your income or a fixed amount, with bills kept apart.
+- You can change your budget, or one category, for this month only, and type over any amount in the split Lightning filled for you.
+- On the computer, too, you set your budget once and it renews itself, with how it splits, what is left and what moved on one page.
+- Target allocation on the phone shows one amount and a bar for each risk level, with a switch for selling or only adding new money.
+- A bill in another currency keeps the app working when its exchange rate is old, and a small "!" beside the amount shows the rate and its date.
+- A bill whose name is close to a saved payee's can be paid, and so can a broker's fee and interest.
+
+**Understand**
+
+- On the phone, Spending shows your everyday money and your bills apart, so rent no longer hides everything else; one tap opens the bills.
+- On the phone, Spending's charts fill their box, and a payee, Compare and the Calendar are shorter and easier to read.
+- What changed in your investments is now its own page with three charts: why you gained or lost, which investments did it, and how the start of the month became the end.
+- Target allocation's amounts now add up: move what it says between the levels and every level lands on its target.
+- A bank payment and the gold, certificate or shares it bought are no longer counted twice: To do asks if they are the same one.
+- Saving gold, a certificate or a sale asks "Is this the same payment?" when a bank message already recorded that money, so it is never counted twice.
+- On the phone, Spending answers five questions without scrolling: swipe or tap Where, Pace, Days, Who and Months, and press and hold the line to read any day against last month.
+- Spending now shows your last six months side by side, with what you spend in a usual month.
+- A category shows its last six months, and every category and everyone you paid can be opened in one tap.
+- Tapping Stocks, Gold or Funds in Money opens only that kind.
+- A category's page now says everything you spent and counts every payment, and its monthly average skips the months before you started.
+
+**Own**
+
+- InstaPay is no longer in the list of banks and wallets, because it moves money and holds none; bank messages about it are still read.
+- What changed now measures only what you invested, so its percentage and totals match Investments and Money, and the investment pages are shorter with the answer first.
+- Accounts are grouped the way Money groups them, What you owe opens on the same total, and an account shows its last five payments first.
+- A purchase, sale or move dated before a stock split you already recorded now changes the units you hold correctly.
+- You can move any number of shares to another broker, and record a split, even when the cost does not divide evenly or a payee has a similar name.
+- The fund list has 18 more Egyptian funds, and savings funds start as low risk instead of being counted as shares.
+- A certificate the bank let you cash in early can be recorded, even if you never typed its earliest withdrawal date.
+
+**Protect**
+
+- On the phone, the fingerprint is asked for by itself when Lightning opens or has locked by itself; the password box and Open stay in reach with the keyboard open.
+- Updating prices now asks for every market's prices, every currency and gold, the same for everyone, so no price site can tell what you own. Rates for the Gulf currencies arrive again too.
+- Back and Close can no longer be pointed at another website by a crafted link.
+- A name with { } in it no longer stops Home from opening.
+
+**Everywhere**
+
+- Moving all your data through Excel now works when an entry is older than its account.
+
+**Feel**
+
+- On the PC, Spending shows everyday money and your bills side by side, Budget shows the same bills total as the phone, and the first Home shows the money you entered.
+- The first Home shows the money you just entered, your bank is picked by its logo, and Settings is shorter with a search on top.
+- Home on the phone is shorter: what waits for you is grouped, and Safe to spend opens on its answer.
+- The list of categories or payees no longer opens off the bottom of the screen.
+- The Lightning logo at the top of the phone's pages no longer has a pale light behind it.
+- Lightning opens on the river: a boat sails in while the app loads, then login rises over it, blue by day and at sunset in the evening, and Home wears the same sky.
+- Messages now sit above the tabs instead of over them, each one has an X, and a small boat sails while the app works.
+- On the phone, pressing Home or any other tab opens it in one press from any page, and asks first if you typed something you have not saved.
+- On Android from Google Play, trying a night theme now takes you to its Buy button.
+- Trying a theme on the phone now shows a small message, with a Buy button that opens Google Play.
+- When an exchange rate is missing, Home now takes you straight to where you type it.
+- Banks, wallets and shops now show their own current, clearer logos.
+- Search now finds every page, action and category by its Arabic name, and answers questions like «المطاعم الشهر اللي فات».
+- The Arabic now reads the way people in Egypt speak, with one word for each thing.
+- On an Arabic phone the search icon sits on the right side, and the bank message example reads in order.
+- Home shows what is in your accounts beside Safe to spend, and your latest payments moved up, with a small mark on each one a bank message recorded.
+- On the phone, Until payday and Coming up share one box: swipe or tap a name to change, and press and hold the line to read any day.
+- "Can I afford it?" is now a popup: type the amount and read yes or no with what you keep, right beside Safe to spend on Home.
+- On the phone, a popup is no longer covered by the cards behind it, and an error on Can I afford it? can be read.
+
+**Build**
+
+- Old finished audit reports, their screenshots and the out-of-date handbook are cleared out of the repository.
+
 ## 3.1.0 · 2026-12-24
 
 **Capture**
