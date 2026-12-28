@@ -25,7 +25,7 @@ RIVER_AR = {
     'Until payday': 'لحد القبض', 'payday today': 'القبض النهارده', 'payday tomorrow': 'القبض بكرة', 'payday in {n} days': 'القبض بعد {n} يوم',
     'until {sa}': 'لحد {sa}', 'for the next {n} days': 'للـ{n} يوم الجايين', '{currency} a day': '{currency} في اليوم', '{amt} a day': '{amt} في اليوم',
     'after what is promised over the next 3 months': 'بعد اللي محجوز لـ3 شهور جايين', 'More is promised than your free cash holds.': "اللي محجوز أكتر من الكاش المتاح.",
-    'Over your safe money': 'عدّيت المتاح للصرف', 'You are almost set': 'قربت تخلّص', 'of {n} steps done': 'من {n} خطوات خلصت', 'Start here': 'ابدأ من هنا',
+    'Over your safe money': 'عدّيت المتاح للصرف', 'You are almost set': 'قربت تخلّص', 'Start here': 'ابدأ من هنا',
     'Left this month': 'الباقي الشهر ده', 'spent today': 'اتصرف النهارده', 'spent this month': 'اتصرف الشهر ده', '{amt} more than an even pace': '{amt} أكتر من المعدّل الثابت',
     'See it in Plan': 'شوفها في الخطة', 'No payments yet.': 'مفيش دفعات لسه.',
     # Spending, The month and All categories

@@ -16,7 +16,6 @@ from lightning.core.plural import counted
 
 from lightning.budgeting.domain import INCOME_FROM_RECURRING
 from lightning.budgeting.period import budget_period, category_pace, over_matters
-from lightning.planning.domain import KIND_LABELS, PaymentStatus
 from lightning.planning.health import PlanCheck
 
 from .. import charts, keynotes, kpis, status as page_status
@@ -29,6 +28,7 @@ from ..budget_exclusions import exclusion_context
 from ..everyday_budget import chosen, one_category
 from ..date_text import day_text, month_name
 from lightning.workflows import everyday_budget
+from lightning.workflows.month_bills import month_bills
 from lightning.workflows.review import cover_from, ReviewInbox
 
 router = APIRouter(prefix="/budget")
@@ -169,7 +169,7 @@ def _page(request: Request, month: str, values: dict | None = None, error: str =
     income_in_changes = bool(changes and any(item["href"].startswith("/budget/raise") for item in changes))
     if changes is not None and not income_in_changes:
         raise_offer = None
-    kpi_cards, pace, plan_bills, everyday = [], None, [], None
+    kpi_cards, pace, bills, everyday = [], None, None, None
     if period.key == "month" and has_plan:
         everyday = c.forecaster.everyday(month, today())
         left_note = keynotes.per_day_everyday(everyday)  # one daily figure on the phone and the PC (BV-12A)
@@ -183,7 +183,7 @@ def _page(request: Request, month: str, values: dict | None = None, error: str =
                                       funded_elsewhere=funding_adjustment_total > ZERO)
         if everyday.day and everyday.everyday_plan > 0:
             pace = charts.pace(everyday.by_day, everyday.everyday_plan, everyday.days_in_month, everyday.last_month_by_day)
-        plan_bills = _plan_bills(c, everyday)
+        bills = month_bills(c, month, today())  # the one bills total, as the phone's Budget shows it
     elif period.key != "month":
         kpi_cards = kpis.budget_period(period_actual, period_budgeted,
                                        [(key, c.budgets.plan_summary(key, schedule=c.schedules.view())["left"], parse_month(key)[1] < today())
@@ -214,7 +214,7 @@ def _page(request: Request, month: str, values: dict | None = None, error: str =
     payday = budget_step(c) if period.key == "month" and month == month_of(today()) else None
     current = period.key == "month" and month == month_of(today()) and has_plan
     return render(request, "budget.html", payday=payday, unspent=unspent_goes(view) if current else None,
-                  **(afford_on_budget(c, request) if current else {}), work_claims=c.reimbursements.work_period(period.start, period.end), notes=notes, meter_active=meter_active, meter_rest=meter_rest, kpi_cards=kpi_cards, pace=pace, plan_bills=plan_bills, everyday=everyday,
+                  **(afford_on_budget(c, request) if current else {}), work_claims=c.reimbursements.work_period(period.start, period.end), notes=notes, meter_active=meter_active, meter_rest=meter_rest, kpi_cards=kpi_cards, pace=pace, bills=bills, everyday=everyday,
                   lead=lead, pace_card=pace_card, needs=needs, status=status,
                   raise_in_card=bool(needs and needs[-1]["href"].startswith("/budget/raise")) or any(k["key"] == "saves" for k in kpi_cards) or income_in_changes,
                   changes=changes,
@@ -247,20 +247,6 @@ def _page(request: Request, month: str, values: dict | None = None, error: str =
                   **exclusion_context(c), outside_ids=c.budgets.one_off_ids(),
                   effective_month=month, previous_month=neighbours(month)[0],
                   previous_bridge=c.budgets.month_view(neighbours(month)[0], schedule=c.schedules.view()))
-
-
-def _plan_bills(c, everyday) -> list[dict]:
-    """The bills and loan payments in the month's plan, late first, then due, then paid: each once, with Mark paid."""
-    day = today()
-    rows = []
-    for p in everyday.payments:
-        late = p.days_late(day) if p.outstanding else 0
-        rows.append({"name": p.item.name, "due": p.due_date, "kind": KIND_LABELS.get(p.item.kind, ""),
-                     "amount": c.planning.amount_in_base(p, p.still_owed, day) if p.outstanding else p.paid_base,
-                     "state": "paid" if p.status == PaymentStatus.PAID else "late" if late else "due", "late": late,
-                     "pay": f"/plan/items/{p.item.id}/pay?due={p.due_date}&back=%2Fbudget" if p.outstanding else ""})
-    rows.sort(key=lambda r: ({"late": 0, "due": 1, "paid": 2}[r["state"]], r["due"]))
-    return rows
 
 
 @router.post("/tracking")
@@ -812,7 +798,7 @@ def _everyday_month(request: Request, month: str) -> Response:
     pace = (charts.pace(e.by_day, e.everyday_plan, e.days_in_month, e.last_month_by_day)
             if e.day and e.everyday_plan > 0 else None)
     return render(request, "budget_flexible.html", month=month, this_month=month_of(day), previous_month=neighbours(month)[0],
-                  period_start=first.isoformat(), period_end=last.isoformat(), base=c.reporting.base_currency, e=e,
+                  period_start=first.isoformat(), period_end=last.isoformat(), base=c.reporting.base_currency, e=e, bills=month_bills(c, month, day),
                   used=min(e.everyday_used_percent or 0, 100), news=news, fresh=fresh, limits=limits, rest=rest, pace=pace,
                   back_to=everyday_budget.for_this_month(c, month) if e.current else None,
                   changes=ReviewInbox(c).changes(day) if e.current else None,

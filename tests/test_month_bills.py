@@ -81,3 +81,22 @@ def test_the_small_buttons_do_not_borrow_the_pc_header_tools():
     assert 'class="rv-links"' in (ui / "templates/phone/planning/plan.html").read_text(encoding="utf-8")
     assert "rv-tools" not in (ui / "static/river.css").read_text(encoding="utf-8")
     assert "rv-links" not in (ui / "static/river-pc.css").read_text(encoding="utf-8")
+
+
+def test_the_pc_first_day_leads_with_the_money(tmp_path, monkeypatch):
+    """Home after setup answers with Cash and banks on the PC too, never a count of steps (owner, 2026-12-28)."""
+    from fastapi.testclient import TestClient
+    from lightning.ui.pc import mount_pc
+    from lightning.ui.web import create_app
+    from tests.screens import said
+    monkeypatch.setenv("LIGHTNING_TODAY", "2026-10-04")
+    from tests.test_swipe_box import build
+    c = build(tmp_path / "t.db")
+    try:
+        c.account_flows.open_account("Bank", "BANK", "2026-09-01", "20000")
+        app = create_app(c)
+        mount_pc(app)
+        home = said(TestClient(app).get("/").text)
+        assert re.search(r"Cash and banks</p>.{0,400}20,000", home, re.S) and "Two quick things left" in home and "steps done" not in home
+    finally:
+        c.db.close()
