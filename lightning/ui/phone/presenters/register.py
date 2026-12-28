@@ -87,7 +87,7 @@ def present(request, c, context: dict) -> dict:
     kind = context["chosen_kind"]
     unsorted = context["unsorted_ids"] if kind == "unsorted" else c.reporting.register_unsorted(account_id, date_from, date_to)
     rows = context["rows"]
-    asked = set(request.query_params) - {"msg", "return_to", "back"}  # any choice, even All time, is the whole register
+    asked = set(request.query_params) - {"msg", "return_to", "back"}  # not money: query keys; any choice, even All time, is the whole register
     brief = bool(account_id) and not asked
     edges = set()
     if rows and context["page_number"] > 1:
