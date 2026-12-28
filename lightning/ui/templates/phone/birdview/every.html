@@ -12,8 +12,8 @@
 {% set count = rows|length %}{% set page = '/birdview/expenses/' ~ ('categories' if by == 'category' else 'payees') %}
 {% set here_url = request.url.path ~ ('?' ~ request.url.query if request.url.query else '') %}
 <header class="rv-head is-plain">
-  <div class="rv-deep"><div class="rv-top"><p class="rv-label" role="heading" aria-level="2">{{ fig.spent.label }}</p>{{ period_control(page, period, month, this_month, date_from, date_to, '') }}</div></div>
-  <div class="rv-fall">{{ hero(spent|money, base, 'spent') }}
+  <div class="rv-deep"><div class="rv-top"><p class="rv-label" role="heading" aria-level="2">{{ ('Everyday' if part == 'everyday' else 'Bills and loans' if locale == 'ar' else 'Bills')|tr(locale) if part else fig.spent.label }}</p>{{ period_control(page, period, month, this_month, date_from, date_to, '', part=part) }}</div></div>
+  <div class="rv-fall">{{ hero(spent|money, base, '' if part else 'spent') }}
   <p class="rv-say">{{ (('1 category' if count == 1 else '{n} categories') if by == 'category' else ('1 name' if count == 1 else '{n} names'))|tr(locale, n=count) }}</p></div>
 </header>
 <div class="rv-stack">

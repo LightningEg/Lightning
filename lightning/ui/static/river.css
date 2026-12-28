@@ -566,5 +566,10 @@ html.phone .phone-body .phone-sheet-x + :is(.phone-sheet-title, h2):not(#_):not(
 .rv-card:has(.rv-read) > .rv-h:has(> .rv-seg) .rv-h-text { grid-area:1 / 1; } .rv-card:has(.rv-read) > .rv-h > .rv-seg:not(#_) { visibility:hidden; }
 .rv-card > .rv-h:has(> .rv-seg) small:not(#_):not(.x_) { font-size:13.5px !important; font-weight:600; color:var(--rv-ink2); }
 .rv-card > .rv-tree { flex:1 1 auto; height:auto; min-height:230px; } .rv-card > .rv-months { flex:1 1 auto; height:auto; min-height:176px; margin-bottom:12px; }
+/* Spending's two parts (owner, 2026-12-28): Everyday | Bills, each with its figure, under Spent. */
+.rv-fall > .rv-seg.rv-halves:not(#_) { gap:4px; margin:12px 0 2px; } .rv-halves > a:not(#_):not(.x_) { flex:1 1 0; min-width:0; gap:1px; padding:8px 6px 9px; }
+.rv-halves small:not(#_):not(.x_) { font:600 13.5px/1.25 var(--body) !important; /* a small on the phone is 12px !important */ color:inherit; } .rv-halves b { font:800 20px/1.2 var(--body); letter-spacing:-.02em; }
+[dir="rtl"] .rv-halves b { letter-spacing:0; }
+@media (max-width:340px) { .rv-swipe > .rv-seg > button:not(#_):not(.x_) { padding:0 3px; font-size:13px; } .rv-card .rv-tile:not(#_) { padding-inline:8px 5px; } .rv-card .rv-tile b { font-size:13px; letter-spacing:-.03em; } }
 /* The Calendar page wears Days' own tiles; the day being read is ringed. */
 .rv-inner .cal-day.is-chosen:not(#_) { box-shadow:0 0 0 2.5px var(--rv-card), 0 0 0 5px var(--rv-nile); }

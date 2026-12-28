@@ -12,6 +12,7 @@ from lightning.core.money import fmt
 from lightning.reporting.period_compare import total as total_of
 from lightning.reporting.spending import (against, average, beside, change, change_percent, months_spent, partial_months, rest_of,
                                           usual_for)
+from lightning.reporting.spending_parts import split
 from lightning.ui import charts, river, spending_page, visuals
 
 
@@ -30,6 +31,9 @@ def _compare(label: str, now: Decimal, then: Decimal | None, first, last) -> dic
 
 
 PHONE_CATEGORIES = 4  # four biggest, then Other (guideline A16)
+
+
+BILLS_SHOWN = 5
 
 
 TREE = (342, 230)      # not money: the tile picture's box in px
@@ -70,19 +74,33 @@ def month(request, c, boxed: bool = False) -> dict:
                 more_query=urlencode(request.query_params), base=c.reporting.base_currency, error=f["error"], partial=bool(partial_months(first, last)))
 
 
+def parts_of(request, c, first, last) -> dict | None:
+    """Everyday money and bills apart (owner, 2026-12-28): which one is open, both figures and what each is read from.
+    None when all of the period's spending is one kind, as nothing is hidden then."""
+    parts = split(c.reporting, c.schedules.view().bill_payments())
+    sums = {name: part.total(first, last) for name, part in parts.items()}
+    if min(sums.values()) <= 0:
+        return None
+    shown = "bills" if request.query_params.get("part") == "bills" else "everyday"
+    return {"shown": shown, "everyday": sums["everyday"], "bills": sums["bills"], "of": parts[shown]}
+
+
 def every(request, c, by: str) -> dict:
     """Every category, or every payee, of the period: what "Other" and "22 more names" stand for, each one a tap from its
-    own page (owner, 2026-12-24). Against the period before, over the same days."""
+    own page (owner, 2026-12-24). Against the period before, over the same days. ``part`` in the address keeps the list to
+    the everyday money or the bills it was opened from."""
     f = spending_page.facts(c, request.query_params)
     selected, first, last = f["selected"], f["first"], f["last"]
     before = (f["prior_from"], f["prior_to"]) if f["prior"] else None
     start = c.reporting.first_activity_date()
     if before and (start is None or start > fmt_date(before[1])):
         before = None   # nothing was recorded then: not a rise from zero
+    parts = parts_of(request, c, first, last) if request.query_params.get("part") else None
+    source = parts["of"] if parts else c.reporting
     if by == "payee":
-        listed = lambda a, b: [(name, name, value) for name, value in c.reporting.spending_by_counterparty(a, b)]  # noqa: E731
+        listed = lambda a, b: [(name, name, value) for name, value in source.spending_by_counterparty(a, b)]  # noqa: E731
     else:
-        listed = lambda a, b: [(g.code, g.label.split(" › ")[-1], g.value) for g in c.reporting.spending_by_category(a, b, depth=2)]  # noqa: E731
+        listed = lambda a, b: [(g.code, g.label.split(" › ")[-1], g.value) for g in source.spending_by_category(a, b, depth=2)]  # noqa: E731
     rows = beside(listed(first, last), {key: value for key, _, value in listed(*before)} if before else None)
     one_month = selected.key == "month"
     month, dates = last.strftime("%Y-%m"), urlencode({"date_from": fmt_date(first), "date_to": fmt_date(last)})
@@ -92,19 +110,19 @@ def every(request, c, by: str) -> dict:
         else:
             r["category_id"] = c.categories.get_by_code(r["key"]).id
             r["href"] = f"/budget/category/{r['category_id']}/sheet?month={month}" if one_month else f"/transactions?category_id={r['category_id']}&{dates}"
-    return dict(by=by, rows=rows, spent=f["flow"].spent, period=selected.key, month=month, this_month=month_of(today()),
+    return dict(by=by, rows=rows, part=parts["shown"] if parts else "", spent=parts[parts["shown"]] if parts else f["flow"].spent, period=selected.key, month=month, this_month=month_of(today()),
                 date_from=fmt_date(first), date_to=fmt_date(last), base=c.reporting.base_currency, error=f["error"],
                 before=fmt_date(before[0])[:7] if before and one_month else "", compared=bool(before),
                 same_days=before[1].day if before and one_month and partial_months(first, last) else 0)
 
 
-def swipe_box(c, first, last, code_filter: str, versus: bool) -> dict | None:
+def swipe_box(c, first, last, code_filter: str, versus: bool, source) -> dict | None:
     """The charts that share Where it went's sheet on the phone (guideline C07.4, owner 2026-12-24): against last month,
     day by day, who got it and month by month, each only when it has something to say. A category's own page has no Who:
-    a payee's figure there would be all they got, not the category's part of it."""
-    calendar = visuals.day_calendars(c, first, last, code_filter)
-    payees = [] if code_filter else c.reporting.spending_by_counterparty(first, last)
-    months = months_spent(c.reporting, last.strftime("%Y-%m"), code_filter)
+    a payee's figure there would be all they got, not the category's part of it. ``source`` is the spending they read: everyday money, or all of it."""
+    calendar = visuals.day_calendars(c, first, last, code_filter, reporting=source)
+    payees = [] if code_filter else source.spending_by_counterparty(first, last)
+    months = months_spent(source, last.strftime("%Y-%m"), code_filter)
     cards = [("where-heading", "Where", "p"), *([("against-heading", "Pace", "p")] if versus else []),
              *([("days-heading", "Days", "p")] if calendar["spend_days"] else []), *([("who-heading", "Who", "p")] if payees else []),
              *([("months-heading", "Months", "p")] if months else [])]
@@ -114,15 +132,23 @@ def swipe_box(c, first, last, code_filter: str, versus: bool) -> dict | None:
             "payees_rest": total_of(v for _, v in payees[PHONE_CATEGORIES:]), "months": months}
 
 
+def _bills(paid: list[tuple]) -> dict:
+    """The five biggest bills, then how many are left and what they add up to."""
+    return {"rows": paid[:BILLS_SHOWN], "count": len(paid), "rest": total_of(value for _, value in paid[BILLS_SHOWN:])}
+
+
 def build(request, c, boxed: bool = False) -> dict:
     """Spending on the phone (3AN12): the lead (spent against the same days usually), the four biggest categories then
     Other as rows, then one row "More analysis" whose sheet loads the heat map, the money-flow diagrams, the small
     multiples and the month grid when it opens. A month with nothing spent yet offers last month (3AN9). ``boxed`` is the
-    phone: a month's charts share one swipe box; the PC has room for them as sheets."""
+    phone: a month's charts share one swipe box; the PC has room for them as sheets. The phone also keeps bills apart, so
+    rent does not hide everything else (owner, 2026-12-28): the charts read everyday money, one tap lists the bills."""
     f = spending_page.facts(c, request.query_params)
     selected, first, last, total, prior_total = f["selected"], f["first"], f["last"], f["spending_total"], f["prior_spending"]
     prior_label, category_filter, category_code = f["prior_label"], f["category_filter"], f["category_code"]
-    analysis = visuals.expense_analysis(c, first, last, category_code)
+    parts = parts_of(request, c, first, last) if boxed and not category_filter else None
+    source = parts["of"] if parts else c.reporting
+    analysis = visuals.expense_analysis(c, first, last, category_code, reporting=source)
     months, usual = analysis["months_in"], analysis.get("usual_out")
     partial = partial_months(first, last)
     compare = [_compare("Against the same days in earlier months" if partial else
@@ -130,7 +156,7 @@ def build(request, c, boxed: bool = False) -> dict:
                         total, usual_for(usual, months) if usual is not None else None, first, last),
                _compare(f"Against {prior_label}" if prior_label else "Against the period before", total, prior_total,
                         first, last)]
-    if compare[0]["text"] == compare[1]["text"]:  # IV-11R (r50 F8): the usual month is last month; say it once, by name
+    if parts or compare[0]["text"] == compare[1]["text"]:  # IV-11R (r50 F8): the usual month is last month; say it once, by name; a part's usual is not the total's
         compare = compare[1:]
     query = (f"category_id={category_filter}&" if category_filter else "") + f"date_from={fmt_date(first)}&date_to={fmt_date(last)}"
     named = [r for r in analysis["rows"] if not r.get("others")]
@@ -138,8 +164,8 @@ def build(request, c, boxed: bool = False) -> dict:
     rest_value, rest_share = rest_of(rest)
     other = ({"name": "Other", "value": rest_value, "share": rest_share,
               "href": f"/transactions?{query}" if category_filter else "/birdview/expenses/categories?" + urlencode(
-                  {k: v for k, v in request.query_params.items() if v and k in ("period", "month", "date_from", "date_to")}
-                  or {"period": "month", "month": last.strftime("%Y-%m")})} if rest else None)
+                  ({k: v for k, v in request.query_params.items() if v and k in ("period", "month", "date_from", "date_to")}
+                   or {"period": "month", "month": last.strftime("%Y-%m")}) | ({"part": "everyday"} if parts else {}))} if rest else None)
     earlier = None
     if total == 0 and selected.key == "month" and not category_filter:
         start = (first - timedelta(days=1)).replace(day=1)  # not money
@@ -150,7 +176,8 @@ def build(request, c, boxed: bool = False) -> dict:
     this = month_of(today())
     one_month = selected.key == "month"
     usual = request.query_params.get("against") == "usual"
-    versus = against(c.reporting, first, last, usual, category_code, top=2 if boxed else 3) if one_month and total else None
+    versus = against(source, first, last, usual, category_code, top=2 if boxed else 3) if one_month and total else None
+    said = against(c.reporting, first, last, usual) if parts and versus else versus  # the line under Spent is about all of it
     lines = river.series({"now": versus["now"], "then": versus["then"]}) if versus else None
     # What a finger on the line reads: each day so far, spent by then and what the other month had spent by then.
     reads = [{"x": x, "y": y, "date": f"{last:%Y-%m}-{day:02d}", "now": now, "then": then} for day, ((x, y), now, then)
@@ -166,9 +193,10 @@ def build(request, c, boxed: bool = False) -> dict:
     left = limits(c, today()) if current else None
     from lightning.workflows.everyday_budget import ready_card
     return dict(limits=left, ready=ready_card(c, today()) if current and left is None else None,
-                  tiles=charts.treemap(tiles, TREE[0], TREE[1]) if tiles else [], tree=TREE, versus=versus, usual=usual,
+                  tiles=charts.treemap(tiles, TREE[0], TREE[1]) if tiles else [], tree=TREE, versus=versus, said=said, usual=usual, halves=parts,
+                  bills=_bills(parts["of"].spending_by_counterparty(first, last)) if parts and parts["shown"] == "bills" else None,
                   lines=lines, reads=reads,
-                  box=swipe_box(c, first, last, category_code, bool(versus and lines)) if boxed and one_month and tiles else None,
+                  box=swipe_box(c, first, last, category_code, bool(versus and lines), source) if boxed and one_month and tiles else None,
                   period=selected.key, month=last.strftime("%Y-%m"),
                   this_month=this, date_from=fmt_date(first), date_to=fmt_date(last),
                   custom_from=request.query_params.get("date_from", ""), custom_to=request.query_params.get("date_to", ""),

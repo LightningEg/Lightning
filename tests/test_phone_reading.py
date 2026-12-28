@@ -16,7 +16,7 @@ from lightning.runtime.http import Credentials
 from test_profile_app import create, token
 from tests.screens import said
 
-NAMES = ("Lightning", "EGP", "Microbus", "Carrefour", "ACME", "Landlord", "Toyota Finance", "Mom")  # the brand, the currency and names the sample typed
+NAMES = ("Lightning", "EGP", "Microbus", "Carrefour", "ACME", "Landlord", "Toyota Finance", "Mom", "Seoudi", "Fitness Time Gym")  # the brand, the currency and names the sample typed
 
 
 @pytest.fixture(scope="module")

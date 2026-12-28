@@ -302,13 +302,15 @@ def heat_steps(amounts: list[Decimal]) -> list[int]:
     return [_step(amount, ranked) for amount in amounts]
 
 
-def day_calendars(c, first: date, last: date, code_filter: str = "", months: int = 12) -> dict:
+def day_calendars(c, first: date, last: date, code_filter: str = "", months: int = 12, reporting=None) -> dict:
     """Calendar heatmaps for the period, one small month per calendar month (the last ``months`` of a
     longer period): money out per day in rose steps, and net cash flow per day, green kept and rose
-    short. Steps are by rank among the period's own days, so a rent day doesn't wash out the rest."""
-    first_record = c.reporting.first_activity_date()
+    short. Steps are by rank among the period's own days, so a rent day doesn't wash out the rest.
+    ``reporting`` is a part of the spending to draw instead of all of it."""
+    reporting = reporting or c.reporting
+    first_record = reporting.first_activity_date()
     first = max(first, parse_date(first_record)) if first_record else first  # nothing to show before it
-    flows = c.reporting.flows_by_date(first, last, "day", code_filter)
+    flows = reporting.flows_by_date(first, last, "day", code_filter)
     month_starts = []
     cursor = last.replace(day=1)
     while cursor >= first.replace(day=1) and len(month_starts) < months:
@@ -344,7 +346,7 @@ def day_calendars(c, first: date, last: date, code_filter: str = "", months: int
     spend_days = [(k, v) for k, v in spend.items() if v > 0]
     busiest = max(spend_days, key=lambda kv: kv[1]) if spend_days else None
     days_in = (last - shown_from).days + 1
-    monthly_flows = c.reporting.flows_by_date(first, last, "month", code_filter)
+    monthly_flows = reporting.flows_by_date(first, last, "month", code_filter)
     monthly = [{"key": key, "spend": values["spending"], "net": values["net"]}
                for key, values in sorted(monthly_flows.items())]
     return {"months": cal, "weekdays": [WEEKDAYS[i] for i in order], "single": len(cal) == 1,
@@ -403,10 +405,11 @@ def _range_marks(low, high, median, now) -> dict | None:
 
 
 def expense_analysis(c, first: date, last: date, code_filter: str = "", history: int = 12,
-                     floor_share: Decimal = Decimal(1), top: int = 4) -> dict:
+                     floor_share: Decimal = Decimal(1), top: int = 4, reporting=None) -> dict:
     """Expense analysis in five questions, big items only: the figures come from
-    `reporting.spending.spending_profile`; this only shapes them into charts."""
-    profile = spending_profile(c.reporting, first, last, code_filter, history, floor_share, top)
+    `reporting.spending.spending_profile`; this only shapes them into charts. ``reporting`` is a part of the
+    spending (``reporting.spending_parts``) to draw instead of all of it."""
+    profile = spending_profile(reporting or c.reporting, first, last, code_filter, history, floor_share, top)
     rows, keys, months_in = profile["rows"], profile["history_keys"], profile["months_in"]
     one_month = fmt_date(first)[:7] == fmt_date(last)[:7]
     for r in rows:
