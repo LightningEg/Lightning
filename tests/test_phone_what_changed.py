@@ -169,8 +169,8 @@ def test_prices_shows_five_then_other_and_opens_the_one_you_came_for(sample):
     c = sample.services
     page = sample.get("/investments/prices").text
     first, rest = page.split('class="phone-price-form"', 1)[1].split('<details class="rv-more"', 1)
-    assert first.count('class="rv-row') == 5 and "QQQM" in first and "Other · 6" in _text(rest)
-    assert "Set at purchase" not in page   # a certificate has no price to type
+    assert first.count('class="rv-row') == 5 and "QQQM" in first and "Other · 7" in _text(rest)
+    assert "Set at purchase" not in first and _text(rest).count("Set at purchase") == 1   # the certificate, last, has no price to type
     for asset in c.investments.in_use():
         if asset.code == "STK:FWRY":
             opened = sample.get("/investments/prices", params={"asset": asset.id}).text
