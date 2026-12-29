@@ -75,9 +75,11 @@ def schema_version(db: Database) -> int:
     return inspect_schema(db).current_version
 
 
-def verify_copy(path: str | Path, key: bytes, profile_id: str, *, schema: int | None = None) -> int:
+def verify_copy(path: str | Path, key: bytes, profile_id: str, *, schema: int | None = None,
+                older: bool = False) -> int:
     """Open read-only and check pages, integrity, foreign keys, the profile's ID and the schema. Returns the
-    schema version. Raises CopyRejected with a reason the owner can act on."""
+    schema version. `older` also takes a copy an earlier Lightning made: whoever opens it to write upgrades it, after
+    a backup. Raises CopyRejected with a reason the owner can act on."""
     db = Database(path, key=key, read_only=True)
     try:
         try:
@@ -85,7 +87,7 @@ def verify_copy(path: str | Path, key: bytes, profile_id: str, *, schema: int | 
             inspection = inspect_schema(db)
         except Exception as exc:  # noqa: BLE001 - any failure to open or check is a rejection
             raise CopyRejected("The copy is damaged or was not made with this profile's key.") from exc
-        if inspection.pending:
+        if inspection.pending and not older:
             raise CopyRejected("The copy was made by an older Lightning. Update both devices to the same version.")
         if schema is not None and inspection.current_version != schema:
             raise CopyRejected("The two devices run different Lightning versions. Update both to the same one.")

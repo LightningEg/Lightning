@@ -165,13 +165,17 @@ def register(app, screens: BorrowScreens) -> None:
                     notice = "The phone took your records back. This copy is kept here, read only."
                 else:
                     node.reopen()
-            elif state is BorrowerState.RETURNING:
+            if node.model.state is BorrowerState.RETURNING or (
+                    node.model.state is BorrowerState.BORROWING
+                    and await asyncio.to_thread(node.made_before_update, key)):  # it goes home as it is; the home upgrades it
                 result = await asyncio.to_thread(devices.hand_back_or_seal, node, key)
                 if result in ("accepted", "handed_back"):
                     return page(request, "choose", notice=f"{found.name} is home on {found.home_name}. Open it "
                                                           "again to borrow it.", profiles=discover_profiles(session.root),
                                 borrowed=devices.borrowed())
                 notice = "The phone has not taken your records back yet. This copy is read only until it does."
+            elif state is BorrowerState.SEALED:
+                pass  # reopened above, or taken back and only read
             elif state is BorrowerState.NEEDS_REPAIR and form.get("start_over") == "yes":
                 kept = await asyncio.to_thread(node.start_over)
                 link = devices.link(node)
