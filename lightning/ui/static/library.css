@@ -1,4 +1,4 @@
-/* The library (templates/phone/settings/themes.html): its cards, the worlds they open into and the thank-you.
+/* The library (templates/partials/library_page.html): its cards, the worlds they open into and the thank-you.
    Colours are the tokens of library_worlds.json, set on a card by the page and on the river by library.js as the finger
    moves. Written for both directions: logical sides, and a mirrored drawing in Arabic, as river.css does. */
 html.lx-page, html.lx-page body.lx { height:100%; margin:0; padding:0; overflow:hidden; background:var(--surface); overscroll-behavior:none; }

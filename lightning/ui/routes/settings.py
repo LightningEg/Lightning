@@ -408,7 +408,7 @@ async def library_page(request: Request):
         return redirect("/settings/themes", _unlocked_words(request, theme) if theme else message)
     mine = owned()
     rows = shelves(today(), mine, play["play_offers"], play["play_pending"])
-    return render(request, "phone/settings/themes.html", **play, shelves=rows, worlds=worlds(),
+    return render(request, "settings/themes.html", **play, shelves=rows, worlds=worlds(),
                   got=query.get("got") if query.get("got") in mine else "",
                   open_item=next((i["id"] for k in rows for i in k["items"] if i["id"] == query.get("item")), ""),
                   play_back=bool(query.get("play")), display_name=container(request).settings.get("display_name") or "")

@@ -1,4 +1,4 @@
-/* The library: its cards, the river they open into, the way Home and the thank-you (templates/phone/settings/themes.html).
+/* The library: its cards, the river they open into, the way Home and the thank-you (templates/partials/library_page.html).
    Everything drawn is worked out from where the finger is, frame by frame, from the colours of library_worlds.json.
    Prices, licences and what may be worn are the server's; this only shows them and posts the choice. */
 (() => {
