@@ -114,6 +114,7 @@ def test_pc_upgrade_migrates_only_the_separate_copy(tmp_path, monkeypatch):
     next_version = migrator.BUNDLED_LATEST_VERSION + 1
     (migrations / f"{next_version:04d}_upgrade_probe.sql").write_text("CREATE TABLE upgrade_probe(id INTEGER);")
     monkeypatch.setattr(migrator, "MIGRATIONS_DIR", migrations)
+    monkeypatch.setattr(migrator, "BUNDLED_LATEST_VERSION", next_version)
     root = tmp_path / "profiles"
     session = ProfileSession(root)
     session.open_borrowed(pair.pc, KEY, name="Budget", writable=True)
