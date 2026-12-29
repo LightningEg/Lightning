@@ -17,7 +17,7 @@
   </fieldset>
   <details class="ask-ai-row" data-ask-question><summary>{{ mark('message') }}<span>{{ 'Add your own question'|tr(locale) }}</span>{{ mark('plus') }}</summary>
     <textarea name="question" rows="2" maxlength="800" aria-label="{{ 'Your question'|tr(locale) }}"></textarea></details>
-  <label class="ask-ai-row">{{ mark('lock') }}<span>{{ 'Hide payees and notes'|tr(locale) }}<small class="is-on">{{ 'Only category, date and amount'|tr(locale) }}</small><small class="is-off">{{ 'Anyone with the file can read them'|tr(locale) }}</small></span><span class="switch"><input type="checkbox" role="switch" name="hide" value="1" checked></span></label>
+  <label class="ask-ai-row">{{ mark('lock') }}<span>{{ 'Hide payees and notes'|tr(locale) }}<small class="ask-ai-hidden">{{ 'Only category, date and amount'|tr(locale) }}</small><small class="ask-ai-shown">{{ 'Anyone with the file can read them'|tr(locale) }}</small></span><span class="switch"><input type="checkbox" role="switch" name="hide" value="1" checked></span></label>
   <div class="ask-ai-actions">{% if phone %}<button class="btn primary" type="button" data-ask-share>{{ 'Share the file'|tr(locale) }}</button><button class="btn" type="button" data-ask-save>{{ 'Save it instead'|tr(locale) }}</button>{% else %}<button class="btn primary" type="button" data-ask-save>{{ 'Save the file'|tr(locale) }}</button><button class="btn" type="button" data-ask-copy>{{ 'Copy the line to paste'|tr(locale) }}</button>{% endif %}</div>
   <p class="small muted" role="status" aria-live="polite" data-ask-status></p>
 </form>
