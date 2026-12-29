@@ -130,6 +130,7 @@ def load_story(c, key: str, as_of: date | None = None) -> dict:
                             "EXP.PERSONAL.FOOD", "EXP.PERSONAL.UTILITIES", "EXP.PERSONAL.SHOPPING",
                             "EXP.INVEST.INTEREST"))
     category = {code: c.categories.get_by_code(code).id for code in used_categories}
+    payee = c.transactions.own_name  # the story's names look alike, and there is nobody to ask which is which
     with c.db.transaction():
         account_name = {"amr": "NBE Current Account", "abdelrahman": "CIB Current Account",
                         "menna": "AlexBank Current Account", "fatma": "Banque Misr Current Account"}[key]
@@ -151,23 +152,23 @@ def load_story(c, key: str, as_of: date | None = None) -> dict:
             if income and income_date and income_date <= day:
                 c.transactions.record_inflow(fmt_date(income_date), bank.id, str(income),
                                              category[story.get("income_category", "EXP.WORK.SALARY")],
-                                             counterparty=(story.get("income_counterparties", [])[month - 1]
-                                                           if story.get("income_counterparties") else
-                                                           story.get("income_counterparty", "Salary or client payment")))
+                                             counterparty=payee(story.get("income_counterparties", [])[month - 1]
+                                                                if story.get("income_counterparties") else
+                                                                story.get("income_counterparty", "Salary or client payment")))
                 posted += 1
             extra = story["extra"][month - 1]
             extra_date = date(2026, month, 15)
             if extra and extra_date <= day:
                 c.transactions.record_inflow(fmt_date(extra_date), bank.id, str(extra),
                                              category[story.get("extra_category", "EXP.WORK.BUSINESS")],
-                                             counterparty=story.get("extra_counterparty", "Side project"))
+                                             counterparty=payee(story.get("extra_counterparty", "Side project")))
                 posted += 1
             for category_code, counterparty, amounts, day_of_month in story["expenses"]:
                 when = date(2026, month, day_of_month)
                 amount = amounts[month - 1]
                 if amount and when <= day:
                     c.transactions.record_outflow(fmt_date(when), bank.id, str(amount), category[category_code],
-                                                  counterparty=counterparty)
+                                                  counterparty=payee(counterparty))
                     posted += 1
             invest_date = date(2026, month, 25)
             if brokerage is not None and equity_fund is not None and invest_date <= day:
