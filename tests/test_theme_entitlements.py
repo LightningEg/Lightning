@@ -174,7 +174,7 @@ def test_settings_tries_saves_only_owned_and_unlocks(c, store, monkeypatch):
     client = TestClient(create_app(c))
     assert client.post('/settings/theme', data={'theme': 'papyrus'}).status_code == 402, "try it, but not keep it"
     assert c.settings.get('appearance_theme') != 'papyrus'
-    page = client.get('/settings').text
+    page = client.get('/settings/themes').text
     assert 'Unlock a theme you bought' in page and 'action="/settings/theme/unlock"' in page
     assert '<meta name="lightning-owned" content="">' in page
     assert 'unlock-theme' not in page and 'data-theme-prices' in page
@@ -182,7 +182,7 @@ def test_settings_tries_saves_only_owned_and_unlocks(c, store, monkeypatch):
     done = client.post('/settings/theme/unlock', data={'code': 'abcd1234abcd1234abcd1234abcd1234'}, follow_redirects=False)
     assert done.status_code in (302, 303)
     assert c.settings.get('appearance_theme') == 'papyrus'
-    page = client.get('/settings').text
+    page = client.get('/settings/themes').text
     assert '<meta name="lightning-theme" content="papyrus">' in page
     assert '<meta name="lightning-owned" content="papyrus">' in page
     assert client.post('/settings/theme', data={'theme': 'papyrus'}).status_code == 204
@@ -263,9 +263,9 @@ def test_the_marketplace_link_has_one_source_and_follows_the_language(c, store):
     from lightning.desktop.window import _store_link
     from lightning.ui.web import create_app
     client = TestClient(create_app(c))
-    assert 'href="https://lightningeg.com/marketplace.html?from=app#themes"' in client.get('/settings').text
+    assert 'href="https://lightningeg.com/marketplace.html?from=app#themes"' in client.get('/settings/themes').text
     c.settings.set('locale', 'ar')
-    page = client.get('/settings').text
+    page = client.get('/settings/themes').text
     assert 'data-marketplace="https://lightningeg.com/ar/marketplace.html"' in page
     assert 'href="https://lightningeg.com/ar/marketplace.html?from=app#themes"' in page
     for locale in ('en', 'ar'):
@@ -328,7 +328,7 @@ def test_settings_links_the_profile_on_the_pc_but_never_in_the_play_build(c, lin
     from lightning.ui.web import create_app
     app = create_app(c)
     client = TestClient(app)
-    page = client.get('/settings').text
+    page = client.get('/settings/themes').text
     assert 'action="/settings/theme/link"' in page and 'Add this profile to your website account' in page
     monkeypatch.setattr(entitlements, "urlopen", linker())
     done = client.post('/settings/theme/link', data={'code': 'abcd1234abcd1234abcd1234abcd1234'.upper()[:8] + '-ABCD1234-ABCD1234-ABCD1234'}, follow_redirects=True)

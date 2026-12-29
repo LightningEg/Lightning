@@ -41,7 +41,7 @@ from lightning.planning.position import whole_bridge_parts
 from lightning.workflows import live_prices
 from lightning.transactions.figures import day_nets, group_value_updates
 from lightning.ui import charts, sections
-from lightning.ui.themes import theme_id
+from lightning.ui.themes import theme_id, theme_name
 from lightning.ui.entitlements import marketplace_url, owned as owned_themes, store_themes
 from lightning.ui.i18n import BROWSER_UI, _COUNTED, counted, localize_html, localized_figures, translate, translate_template
 from lightning.ui.i18n_onboarding import drawn
@@ -647,6 +647,7 @@ def static_url(name: str) -> str:
 
 
 templates.env.globals["static_url"] = static_url
+templates.env.globals["theme_name"] = theme_name
 
 
 # The browser half of the Arabic table, served once as a cached script instead of inside every Arabic page (3AC).
