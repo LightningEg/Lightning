@@ -116,13 +116,21 @@ public final class BillingBridge {
     public static boolean buy(String productId, String profileId) {
         Activity activity = MainActivity.current;
         ProductDetails item = products.get(productId);
-        if (activity == null || item == null || client == null || !client.isReady()) return false;
+        if (activity == null || item == null) return false;
+        BillingClient billing;
+        try {
+            billing = ready(activity);  // Play drops an idle connection: connect again instead of refusing Buy
+        } catch (InterruptedException stopped) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+        if (!billing.isReady()) return false;
         BillingFlowParams params = BillingFlowParams.newBuilder()
                 .setProductDetailsParamsList(Collections.singletonList(
                         BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(item).build()))
                 .setObfuscatedProfileId(profileId)
                 .build();
-        activity.runOnUiThread(() -> client.launchBillingFlow(activity, params));
+        activity.runOnUiThread(() -> billing.launchBillingFlow(activity, params));
         return true;
     }
 
