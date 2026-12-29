@@ -345,7 +345,7 @@ def test_a_settings_row_keeps_its_name_whole_beside_a_long_value(phone):
     page.goto(phone.origin + "/settings")
     broken = page.evaluate("""() => [...document.querySelectorAll("[data-settings] .phone-row")].filter((row) => {
         const value = row.querySelector(":scope > b:not(.phone-row-pick)"), name = row.querySelector(":scope > span:not(.phone-txn-av)");
-        if (!value || !row.getClientRects().length) return false;
+        if (!value || value.querySelector("bdi") || !row.getClientRects().length) return false;  // a code or a version stays short
         value.prepend("Royal Obsidian & Gold ");
         const words = name.textContent.trim().split(/\\s+/), lines = Math.round(name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight));
         return lines > words.length || row.scrollWidth > row.clientWidth + 1;
