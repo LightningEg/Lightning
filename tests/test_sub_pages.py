@@ -97,9 +97,9 @@ def test_the_more_menu_opens_inside_the_screen(phone_page, name):  # noqa: F811
     page.click(".phone-more-menu > summary")
     box = page.locator(".phone-more-menu > div").bounding_box()
     assert box["x"] >= 0 and box["x"] + box["width"] <= 390
-    for link in ("Select", "Views"):
-        assert page.locator(".phone-more-menu > div").get_by_text(link, exact=True).count() == 1
-    page.locator(".phone-more-menu > div").get_by_text("Views", exact=True).click()
+    assert page.locator(".phone-more-menu").get_by_text("Edit account", exact=True).is_visible()   # its last row, with no scrolling
+    page.goto(page.url.split("?")[0] + "?preset=all_time")
+    page.get_by_role("link", name="Views", exact=True).click()
     assert page.locator("#phone-views > .phone-period-panel").is_visible()
 
 

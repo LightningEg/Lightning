@@ -876,7 +876,7 @@ async def edit_account(request: Request, account_id: int):
         if opening_txn else "",
     }
     values["original_opening_balance"] = values["opening_balance"]
-    return render(request, "accounts/form.html", **_form_context(request, values, account=a))
+    return render(request, "accounts/form.html", depends=c.linked.account(a.id), **_form_context(request, values, account=a))
 
 
 @router.post("/{account_id:int}/edit")

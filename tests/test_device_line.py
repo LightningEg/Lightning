@@ -126,6 +126,7 @@ def test_popup_success_preserves_phone_undo_as_well_as_device_action(c, setup, b
         page.evaluate('sessionStorage.setItem("lightning-popup-success", "Saved from popup")')
         page.reload()
         assert page.locator('.device-line form[action="/sync/hand-back"]').is_visible()
+        assert page.locator('.phone-flash > span:not(.say-mark)').inner_text() == 'Saved from popup'   # beside the tick, not inside it
         undo = page.locator('form[action="/history/undo"] button')
         assert undo.is_visible()
         with page.expect_navigation(wait_until="domcontentloaded"):
