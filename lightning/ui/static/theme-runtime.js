@@ -184,7 +184,10 @@
     if (!root.classList || !root.classList.contains('phone') || !document.querySelector) return;
     const bar = document.querySelector('.phone-appbar');
     if (!bar) return;
-    const parse = value => (value.match(/[\d.]+/g) || []).map(Number);
+    const parse = value => {
+      const n = (value.match(/[\d.]+/g) || []).map(Number);
+      return value.startsWith('color(srgb') ? n.map((x, i) => (i < 3 ? x * 255 : x)) : n;  // what color-mix() computes to
+    };
     const over = (top, under) => {
       const a = top.length > 3 ? top[3] : 1;
       return [0, 1, 2].map(i => Math.round(top[i] * a + under[i] * (1 - a)));
@@ -200,6 +203,10 @@
   window.addEventListener('lightning:themechange', () => soon(syncStatusBar));
   if (dark && dark.addEventListener) dark.addEventListener('change', () => soon(syncStatusBar));
   window.addEventListener('load', syncStatusBar);
+  document.addEventListener('transitionend', event => {  // with reduced motion the bar turns a frame late
+    if (event.target.matches?.('.phone-appbar') && event.propertyName === 'background-color') syncStatusBar();
+  });
+  document.addEventListener('lightning:page', () => soon(syncStatusBar));  // a tab swapped in: its section has its own sky
   syncStatusBar();
   // Pointer light (cards hover "light"): the card under the pointer gets --lt-x/--lt-y; CSS draws the light.
   document.addEventListener('pointermove', event => {
