@@ -23,6 +23,7 @@
     current = button;
     describedBy = button.getAttribute("aria-describedby");
     tip.textContent = button.dataset.tip;
+    (button.closest("dialog[open]") || document.body).append(tip);  // an open dialog covers everything outside it
     button.setAttribute("aria-describedby", [describedBy, tip.id].filter(Boolean).join(" "));
     tip.hidden = false;
     const box = button.getBoundingClientRect();

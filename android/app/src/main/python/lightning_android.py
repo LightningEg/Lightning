@@ -2,8 +2,8 @@
 
 Profiles live in app-private storage (`files/Lightning`), sync records beside them (`files/appdata`, where the
 optional fingerprint slots also sit, in `biometric/`, and the stay-signed-in slots in `stay/`, outside every profile
-folder); all are
-excluded from Google backup and device transfer (res/xml/data_extraction_rules.xml). The server keeps running
+folder); none of
+these is in Google backup or device transfer, which take only `files/google-backup` (res/xml/data_extraction_rules.xml). The server keeps running
 while the process lives, so reopening the app does not ask for a new launch link."""
 import os
 import secrets
@@ -57,11 +57,17 @@ def _start(files_dir):
         from lightning.runtime.outside_copy import OutsideCopy
         outside = None if folder is None else OutsideCopy(folder, files / "outside-copy",
                                                           files / "appdata" / "outside-copy.json")
+        google = AndroidGoogleBackup.create()
+        if google is not None:
+            from lightning.runtime.google_copy import GoogleCopy
+            from lightning.security.four_numbers import HiddenKeys
+            google = GoogleCopy(google, files / "google-backup", files / "google-copy", files / "appdata" / "google-copy.json")
+            google.bring_back(files / "Lightning", HiddenKeys(files / "appdata" / "recovery"))
         # BT-11AE: a minute for the first answer, as a low-end phone's first start can be slow.
         _host = Host(lambda credentials: profile_app(credentials, files / "Lightning", devices=_devices, phone=True,
                                                      sms=AndroidSms.create(), biometric=fingerprint,
                                                      stay=stay, files=saver,
-                                                     recents=AndroidRecents.create(), outside=outside,
+                                                     recents=AndroidRecents.create(), outside=outside, google=google,
                                                      billing=AndroidBilling.create())).start(timeout=60)
     return _entry_url(_host)
 
@@ -229,6 +235,34 @@ class AndroidBackupFolder:
 
     def delete(self, name):
         return bool(self.bridge.delete(str(name)))
+
+
+class AndroidGoogleBackup:
+    """`lightning.runtime.google_copy.GoogleBridge` over the Java `GoogleBackupBridge`: what the nightly backup noted."""
+
+    def __init__(self, bridge):
+        self.bridge = bridge
+
+    @classmethod
+    def create(cls):
+        """None off the phone, and on Android 8 or older, whose backup is not end-to-end encrypted."""
+        try:
+            from java import jclass
+        except ImportError:
+            return None
+        bridge = jclass("org.lightning.app.GoogleBackupBridge")
+        return cls(bridge) if bool(bridge.available()) else None
+
+    def last(self):
+        from datetime import datetime
+        at = int(self.bridge.last())
+        if not at:
+            return "", ""
+        taken = datetime.fromtimestamp(at / 1000)
+        return f"{taken:%Y-%m-%d}", f"{taken:%H:%M}"
+
+    def too_big(self):
+        return bool(self.bridge.tooBig())
 
 
 class AndroidBiometric:

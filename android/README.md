@@ -116,8 +116,8 @@ the phone's page size. A 4 KB-page phone shows alignment only; loading on a 16 K
 
 **Milestone 1: the Lightning app (2026-10-06, Claude).** The launcher now opens Lightning itself (`org.lightning.app`,
 `MainActivity`): the same profile app as Windows, served on 127.0.0.1 to the locked-down WebView of 04c, with
-profiles in app-private storage that Google backup and phone-to-phone transfer exclude
-(`res/xml/data_extraction_rules.xml`). Python's side is `src/main/python/lightning_android.py`. The phone listens for
+profiles in app-private storage that Google backup and phone-to-phone transfer exclude; since 3.3 they take one folder
+of locked copies, `files/google-backup` (`res/xml/data_extraction_rules.xml`, `GoogleBackupAgent.java`). Python's side is `src/main/python/lightning_android.py`. The phone listens for
 its paired PC on port 47513; while the ledger is lent or a pairing is open and the app is in the background,
 `SyncService` keeps it listening with a notification (Android limits this to about six hours a day). The 04a–04c
 checks remain as `ProbeActivity`, off the home screen. The layout is still the PC's (milestone 2 brings Part C).

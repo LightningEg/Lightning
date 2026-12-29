@@ -95,6 +95,7 @@ def write_profile_file(paths: ProfilePaths, key: bytes, out: str | Path, *, db: 
     try:
         try:
             schema_version = inspect_schema(source).current_version
+            journal = _journal_config(source)
             snapshot(source, staged)
         finally:
             if own:
@@ -107,6 +108,7 @@ def write_profile_file(paths: ProfilePaths, key: bytes, out: str | Path, *, db: 
             "name": name,
             "schema_version": schema_version,
             "created": _today(),
+            "journal": journal,   # placing this file without a password still knows a journal book is for review only
             "sha256": {_KEYS: hashlib.sha256(keys).hexdigest(), _DATABASE: _sha256(staged)},
         }, sort_keys=True).encode("utf-8")
         descriptor = os.open(partial, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
@@ -132,6 +134,14 @@ def write_profile_file(paths: ProfilePaths, key: bytes, out: str | Path, *, db: 
     finally:
         staged.unlink(missing_ok=True)
         partial.unlink(missing_ok=True)
+
+
+def _journal_config(db: Database) -> dict | None:
+    """Which synchronized book this is (random ids only), or None for an ordinary one."""
+    if not db.has_table("journal_meta"):
+        return None
+    config = json.loads(db.scalar("SELECT config FROM journal_meta WHERE id=1"))
+    return {name: config.get(name) for name in ("profile", "generation", "device")} if isinstance(config, dict) else {}
 
 
 def _checked_members(archive: zipfile.ZipFile) -> dict[str, zipfile.ZipInfo]:
@@ -198,15 +208,9 @@ def _write_review_marker(paths: ProfilePaths, config: dict) -> None:
         os.fsync(handle.fileno())
 
 
-def read_profile_file(path: str | Path, password: str, root: str | Path) -> OpenedProfile:
-    """Check a profile file and publish it under ``root`` as a new profile folder, never over an existing one.
-
-    Nothing is created unless the password opens the key file and the database verifies; a failure leaves
-    no new folder.
-    """
-    from .restore import EncryptedBackupRestorer
-
-    path, root = Path(path), Path(root)
+def _unpack(path: Path, staging: Path, check) -> tuple[dict, dict, Path]:
+    """The manifest, the key file and the database of a checked profile file, the database written into ``staging``.
+    ``check(document)`` runs before anything is written."""
     try:
         if path.is_symlink() or not path.is_file():
             raise ProfileError(NOT_A_PROFILE_FILE)
@@ -215,52 +219,98 @@ def read_profile_file(path: str | Path, password: str, root: str | Path) -> Open
         archive = zipfile.ZipFile(path)
     except (OSError, zipfile.BadZipFile) as exc:
         raise ProfileError(NOT_A_PROFILE_FILE) from exc
+    with archive:
+        try:
+            members = _checked_members(archive)
+            manifest = _manifest(_small(archive, members[_MANIFEST]))
+            keys = _small(archive, members[_KEYS])
+            if hashlib.sha256(keys).hexdigest() != manifest["sha256"][_KEYS]:
+                raise ProfileError(DAMAGED)
+            try:
+                document = json.loads(keys)
+                validate_key_file(document)
+            except ValueError as exc:
+                raise ProfileError(DAMAGED) from exc
+            check(document)
+            staging.mkdir(mode=0o700)
+            candidate = staging / _DATABASE
+            digest, size = hashlib.sha256(), 0
+            descriptor = os.open(candidate, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            with os.fdopen(descriptor, "wb") as target, archive.open(members[_DATABASE]) as source:
+                for block in iter(lambda: source.read(_BLOCK), b""):
+                    size += len(block)
+                    if size > MAX_BYTES:
+                        raise ProfileError(TOO_LARGE)
+                    digest.update(block)
+                    target.write(block)
+                target.flush()
+                os.fsync(target.fileno())
+            if digest.hexdigest() != manifest["sha256"][_DATABASE]:
+                raise ProfileError(DAMAGED)
+        except (zipfile.BadZipFile, EOFError, NotImplementedError, RuntimeError) as exc:
+            raise ProfileError(DAMAGED) from exc
+    return manifest, document, candidate
+
+
+def _publish(manifest: dict, document: dict, candidate: Path, root: Path, journal: dict | None) -> OpenedProfile:
+    """A new profile folder from checked parts; a failure leaves none."""
+    paths = create_profile(_free_name(manifest["name"].strip(), root), root=root)
+    paths.prepare()  # exclusive: a folder that exists is never reused
+    try:
+        publish_keys(paths, document, replace=False)
+        if journal is not None:
+            _write_review_marker(paths, journal)
+        publish_new(candidate, paths.db_path)
+        _fsync_directory(paths.data_dir)
+    except BaseException:
+        shutil.rmtree(paths.data_dir, ignore_errors=True)
+        raise
+    return OpenedProfile(paths, paths.profile.name, journal is not None)
+
+
+def place_profile_file(path: str | Path, root: str | Path) -> tuple[OpenedProfile, dict]:
+    """Put a profile file back as a locked profile, without its password: the first unlock checks and upgrades the
+    book, as after an app update. Returns the profile and its key file. For Google's copy (`google_copy.py`)."""
+    root = Path(root)
     root.mkdir(parents=True, exist_ok=True)
     staging = root / f".open-profile-file-{secrets.token_hex(12)}"
-    created: Path | None = None
     try:
-        with archive:
-            try:
-                members = _checked_members(archive)
-                manifest = _manifest(_small(archive, members[_MANIFEST]))
-                keys = _small(archive, members[_KEYS])
-                if hashlib.sha256(keys).hexdigest() != manifest["sha256"][_KEYS]:
-                    raise ProfileError(DAMAGED)
-                try:
-                    document = json.loads(keys)
-                    validate_key_file(document)
-                except ValueError as exc:
-                    raise ProfileError(DAMAGED) from exc
-                try:
-                    key = unwrap_key(document, password)
-                except ValueError as exc:
-                    raise ProfileError(WRONG_PASSWORD) from exc
-                staging.mkdir(mode=0o700)
-                candidate = staging / _DATABASE
-                digest, size = hashlib.sha256(), 0
-                descriptor = os.open(candidate, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-                with os.fdopen(descriptor, "wb") as target, archive.open(members[_DATABASE]) as source:
-                    for block in iter(lambda: source.read(_BLOCK), b""):
-                        size += len(block)
-                        if size > MAX_BYTES:
-                            raise ProfileError(TOO_LARGE)
-                        digest.update(block)
-                        target.write(block)
-                    target.flush()
-                    os.fsync(target.fileno())
-                if digest.hexdigest() != manifest["sha256"][_DATABASE]:
-                    raise ProfileError(DAMAGED)
-            except (zipfile.BadZipFile, EOFError, NotImplementedError, RuntimeError) as exc:
-                raise ProfileError(DAMAGED) from exc
+        manifest, document, candidate = _unpack(Path(path), staging, lambda document: None)
+        journal = manifest.get("journal")
+        return _publish(manifest, document, candidate, root, journal if isinstance(journal, dict) else None), document
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
+
+
+def read_profile_file(path: str | Path, password: str, root: str | Path) -> OpenedProfile:
+    """Check a profile file and publish it under ``root`` as a new profile folder, never over an existing one.
+
+    Nothing is created unless the password opens the key file and the database verifies; a failure leaves
+    no new folder.
+    """
+    from .restore import EncryptedBackupRestorer
+
+    root, opened = Path(root), []
+
+    def check(document):
+        try:
+            opened.append(unwrap_key(document, password))
+        except ValueError as exc:
+            raise ProfileError(WRONG_PASSWORD) from exc
+
+    root.mkdir(parents=True, exist_ok=True)
+    staging = root / f".open-profile-file-{secrets.token_hex(12)}"
+    try:
+        manifest, document, candidate = _unpack(Path(path), staging, check)
+        key = opened[0]
         try:
             EncryptedBackupRestorer._verify_file(candidate, key)
             probe = Database(candidate, key=key, read_only=True)
             try:
-                journal = probe.has_table("journal_meta")
-                config = json.loads(probe.scalar("SELECT config FROM journal_meta WHERE id=1")) if journal else {}
+                journal = _journal_config(probe)
             finally:
                 probe.close()
-            if not journal:
+            if journal is None:
                 # A review copy stays byte-for-byte what its home saved; an ordinary book is brought up to date.
                 EncryptedBackupRestorer._migrate_candidate(candidate, key)
                 EncryptedBackupRestorer._verify_file(candidate, key)
@@ -268,18 +318,6 @@ def read_profile_file(path: str | Path, password: str, root: str | Path) -> Open
             raise
         except Exception as exc:
             raise ProfileError(UNREADABLE_DATABASE) from exc
-        name = _free_name(manifest["name"].strip(), root)
-        paths = create_profile(name, root=root)
-        paths.prepare()  # exclusive: a folder that exists is never reused
-        created = paths.data_dir
-        publish_keys(paths, document, replace=False)
-        if journal:
-            _write_review_marker(paths, config if isinstance(config, dict) else {})
-        publish_new(candidate, paths.db_path)
-        _fsync_directory(paths.data_dir)
-        created = None
-        return OpenedProfile(paths, paths.profile.name, journal)
+        return _publish(manifest, document, candidate, root, journal)
     finally:
         shutil.rmtree(staging, ignore_errors=True)
-        if created is not None:
-            shutil.rmtree(created, ignore_errors=True)

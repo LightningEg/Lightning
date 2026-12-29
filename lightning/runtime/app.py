@@ -127,16 +127,22 @@ class SessionGate:
     def outside_row(self, path: str):
         """For the phone's Settings › Backup: None when the phone cannot keep a copy outside the app, else its
         status (BT-2AI3). Loading Settings or Home is also when a due copy is written, at most once a day."""
-        outside = getattr(self, "outside", None)
-        if outside is None or path not in ("/", "/home", "/settings") or self.session.container is None:
+        return self._kept_row(getattr(self, "outside", None), path)
+
+    def google_row(self, path: str):
+        """The same for the copy Google's phone backup takes (3.3, `lightning.runtime.google_copy`)."""
+        return self._kept_row(getattr(self, "google", None), path)
+
+    def _kept_row(self, keeper, path: str):
+        if keeper is None or path not in ("/", "/home", "/settings") or self.session.container is None:
             return None
         try:
-            if self.outside_task is None or self.outside_task.done():
-                job = outside.reserve(self.session)
+            if self.outside_task is None or self.outside_task.done():   # one copy at a time; the other waits for the next page
+                job = keeper.reserve(self.session)
                 if job:
-                    self.outside_task = asyncio.create_task(self._outside_copy(job, self.session.paths))
+                    self.outside_task = asyncio.create_task(self._outside_copy(keeper, job, self.session.paths))
             profile = self.session.paths.profile if self.session.paths is not None else None
-            return outside.status(profile.profile_id if profile is not None else "") if path == "/settings" else None
+            return keeper.status(profile.profile_id if profile is not None else "") if path == "/settings" else None
         except Exception:  # noqa: BLE001 - a bridge that cannot answer offers no row
             return None
 
@@ -172,7 +178,7 @@ class SessionGate:
                 with suppress(Exception):   # tried again when Home is opened next
                     await asyncio.to_thread(copy, self.session.container.db.copy_key())
 
-    async def _outside_copy(self, job, paths):
+    async def _outside_copy(self, keeper, job, paths):
         from .profile_file import write_profile_file
 
         try:
@@ -181,13 +187,13 @@ class SessionGate:
             # connection; Android folder writes then proceed without the session lock.
             async with self.mutex:
                 if self.session.paths is not paths or self.session.container is None:
-                    self.outside.retry()
+                    keeper.retry()
                     return
                 key = self.session.container.db.copy_key()
-                saved = await asyncio.to_thread(write_profile_file, paths, key, self.outside.staging)
-            await asyncio.to_thread(self.outside.deliver, job, saved)
+                saved = await asyncio.to_thread(write_profile_file, paths, key, keeper.staging)
+            await asyncio.to_thread(keeper.deliver, job, saved)
         except Exception as error:
-            self.outside.failed(error)
+            keeper.failed(error)
 
     async def change_role(self, role) -> None:
         """Change the open profile's role between requests, never during one (multi-device task 06)."""
@@ -286,6 +292,7 @@ class SessionGate:
                                                  no_way_back=self.no_way_back(request.url.path),
                                                   recents_row=self.recents_row(request.url.path),
                                                   outside_row=self.outside_row(request.url.path) if scope["method"] == "GET" else None,
+                                                  google_row=self.google_row(request.url.path) if scope["method"] == "GET" else None,
                                                   borrowed_from=self.session.borrowed_home if self.session.borrowed is not None else None,
                                                   secure_profiles=True, goes_back=(
                                                       self.session.journal is None and self.session.borrowed is None
@@ -324,7 +331,7 @@ class SessionGate:
 
 def profile_app(credentials: Credentials, root: Path | str | None = None, devices: Devices | None = None,
                 *, phone: bool = False, sms=None, biometric=None, stay=None, files=None, updates=None, recents=None,
-                billing=None, outside=None):
+                billing=None, outside=None, google=None):
     """`phone`: the Android app, whose pages use the phone frame and screens (guideline Part C). `sms`: where
     bank messages come from on that phone (`lightning.sms_imports.SmsSource`), or None. `biometric`: the phone's
     optional fingerprint unlock (`lightning.security.biometric.FingerprintUnlock`), or None: never on a PC.
@@ -334,7 +341,8 @@ def profile_app(credentials: Credentials, root: Path | str | None = None, device
     `recents`: the phone's "Hide in recent apps" switch (`hidden()`, `set_hidden(bool)`; NF-11B6), or None.
     `billing`: Google Play Billing in the Play build (`lightning.ui.play_store.PlayBilling`), or None: the GitHub APK and
     the PC sell themes on the website instead. `outside`: the phone's copy outside the app
-    (`lightning.runtime.outside_copy.OutsideCopy`; BT-2AI3), or None."""
+    (`lightning.runtime.outside_copy.OutsideCopy`; BT-2AI3), or None. `google`: the copy Android's own Google backup takes
+    (`lightning.runtime.google_copy.GoogleCopy`), or None."""
     configure_memory_only_import_uploads()
     session = ProfileSession(root)
     session.borrowed_home = ""
@@ -375,6 +383,7 @@ def profile_app(credentials: Credentials, root: Path | str | None = None, device
     gate.fingerprint = fingerprint
     gate.recents = recents if phone else None
     gate.outside = outside if phone else None
+    gate.google = google if phone else None
     # Stay signed in (owner, 2026-11-01): the phone opens the profile by itself until Lock, and never locks for idling.
     kept = stay if phone else None
 
@@ -538,6 +547,16 @@ def profile_app(credentials: Credentials, root: Path | str | None = None, device
                 gate.outside.stop()
             else:
                 gate.outside.choose()
+        return RedirectResponse("/settings" if session.container else "/profiles", 303)
+
+    @app.post("/profiles/google-copy")
+    async def google_copy(request: Request):
+        """Settings › Backups › In your Google backup (3.3): on by default; off empties what Google may take."""
+        if gate.google is not None:
+            form = await request.form()
+            if gate.outside_task is not None and not gate.outside_task.done():
+                return PlainTextResponse("A backup is in progress. Try again when it finishes.", status_code=409)
+            gate.google.turn("1" in form.getlist("on"))
         return RedirectResponse("/settings" if session.container else "/profiles", 303)
 
     register_device_screens(app, DeviceScreens(session, devices, gate, page))
