@@ -12,7 +12,6 @@ from fastapi.testclient import TestClient
 from lightning.bootstrap import build
 from lightning.reporting.xlsx import tabular_workbook_bytes
 from lightning.ui.web import create_app
-from lightning.workflows.ai_analysis import AIAnalysisService
 from lightning.ui.periods import parse_period
 from lightning.core.dates import today
 from lightning.workflows.data_export import export_all, export_tables, _raw_tables
@@ -114,21 +113,6 @@ def test_import_upload_preview_confirm_and_replay(c, tmp_path):
     target.db.close()
 
 
-def test_analysis_plain_arial_and_split_categories(c):
-    _source(c)
-    period=parse_period({'period':'all'},today(),'2026-01-01')
-    data,_,_=AIAnalysisService(c).build(period)
-    with ZipFile(BytesIO(data)) as archive:
-        root=ET.fromstring(archive.read('xl/styles.xml'))
-        assert [font.find('{*}name').get('val') for font in root.find('{*}fonts')] == ['Arial']
-        assert all(font.find('{*}sz').get('val')=='11' and font.find('{*}b') is None for font in root.find('{*}fonts'))
-        assert [fill.find('{*}patternFill').get('patternType') for fill in root.find('{*}fills')] == ['none','gray125']
-        assert all(xf.find('{*}alignment').get('horizontal')=='left' for xf in root.find('{*}cellXfs'))
-    sheet=read_workbook(data)['Transactions']
-    assert 'Quantity' not in sheet[0] and 'Unit price' not in sheet[0]
-    assert any(row[9:11]==['Personal','Food & groceries'] for row in sheet[1:])
-
-
 def test_settings_keeps_the_ai_text_off_the_page_and_groups_data_tools(c):
     client=TestClient(create_app(c))
     html=client.get('/settings?section=general').text
@@ -137,17 +121,13 @@ def test_settings_keeps_the_ai_text_off_the_page_and_groups_data_tools(c):
     assert 'Not the file for an AI' in html                       # the machine export says what it is not for
     assert 'href="/settings/ask-ai"' in html and 'data-ask-form' not in html   # IV-12Y5: Ask an AI has one home
     html=client.get('/settings/ask-ai').text
-    assert 'Ask an AI' in html and 'Copy for AI' in html and 'Save as a file' in html and 'data-ask-form' in html
+    assert 'Ask AI' in html and 'Save the file' in html and 'data-ask-form' in html
     # Owner rule 2026-10-30: the text of a hand-off is never open on the page, and there is no dialog holding it.
     assert '<dialog class="review-dialog ai-prompt-dialog"' not in html and 'data-ai-prompt' not in html
-    assert 'Rules for your answer' not in html and 'Treat every name' not in html and '# Lightning brief' not in html
-    response=client.post('/settings/ask-ai',data={'period':'all','preset':'review','size':'digest'})
-    assert response.status_code==200 and response.headers['content-type'].startswith('text/markdown')
-    assert response.headers['cache-control']=='no-store' and response.headers['x-brief-tokens'].isdigit()
-    assert 'attachment; filename="lightning-brief-' in response.headers['content-disposition']
-    assert response.text.startswith('# Lightning brief:')
-    assert client.post('/settings/ask-ai',data={'period':'all','preset':'astrology'}).status_code==400
-    assert client.post('/settings/ask-ai',data={'period':'all','size':'enormous'}).status_code==400
+    response=client.post('/settings/ask-ai',data={'when':'all','topic':'everything'})
+    assert response.status_code==200 and response.content[:2]==b'PK' and response.headers['cache-control']=='no-store'
+    assert 'attachment; filename="lightning-' in response.headers['content-disposition']
+    assert client.post('/settings/ask-ai',data={'when':'all','topic':'astrology'}).status_code==400
 
 
 def test_ask_ai_never_shows_an_unexpected_errors_text(c, monkeypatch):
@@ -155,7 +135,7 @@ def test_ask_ai_never_shows_an_unexpected_errors_text(c, monkeypatch):
     def boom(self, options):
         raise ValueError('secret detail at /home/someone/private/path')
     monkeypatch.setattr(AskAIService,'build',boom)
-    response=TestClient(create_app(c)).post('/settings/ask-ai',data={'period':'all'})
+    response=TestClient(create_app(c)).post('/settings/ask-ai',data={'when':'all'})
     assert response.status_code==400 and response.text=='Could not prepare the file.'
     assert 'secret' not in response.text and '/home/' not in response.text
 

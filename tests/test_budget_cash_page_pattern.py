@@ -79,11 +79,11 @@ def test_carryover_off_offers_to_turn_it_on(client):
 
 
 def test_budget_asks_ai_from_the_header_and_keeps_the_unassigned_row_in_the_lead(client):
-    """12Q5 (r32 U8), then owner 2026-11-28: the AI hand-off is the header's Ask AI button (set to Check my budget), not a
+    """12Q5 (r32 U8), then owner 2026-11-28: the AI hand-off is the header's Ask AI button (set to Budget), not a
     prompt in More actions; Not yet given a job sits under the Lead's answer."""
     c, http = client
     page = http.get("/budget?month=2026-10").text
-    assert page.count("data-ask-open") == 1 and '<option value="budget" selected>' in page
+    assert page.count("data-ask-open") == 1 and 'name="other" value="budget" checked' in page
     assert "data-ai-copy" not in page and 'class="ai-line"' not in page
     lead = page[page.index('class="card lead-card lead-hero"'):]
     lead = lead[:lead.index("</section>")]

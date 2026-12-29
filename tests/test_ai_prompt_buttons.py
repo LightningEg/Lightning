@@ -114,7 +114,7 @@ def test_spending_and_budget_hand_over_through_the_header_ask_ai_button_not_a_se
     client = TestClient(create_app(sample))
     for url, preset in (("/birdview/expenses?period=month&month=2026-09", "spending"), ("/budget?month=2026-10", "budget")):
         page = client.get(url).text
-        assert "data-ask-open" in page and f'<option value="{preset}" selected>' in page
+        assert "data-ask-open" in page and f'value="{preset}" checked' in page
         assert "I want to understand my spending from" not in page and "here is what its words mean" not in page
 
 
