@@ -303,11 +303,14 @@ templates.env.filters["units"] = _units
 
 
 def _units_of(value, unit: str) -> str:
-    """A quantity with its unit exactly as typed: 75 shares, 1 piece, 12.5 grams."""
+    """A quantity with its unit: 75 shares, 1 share, 12.5 gram. Only the app's own words for a share and a fund's unit
+    take an "s"; a unit the person typed stays exactly as typed."""
     if value is None:
         return ""
     unit = (unit or "").strip()
-    return f"{_units(value)} {unit}".strip()  # the unit as the person typed it: never add an "s" to it
+    if unit in ("share", "unit") and Decimal(value) != 1:
+        unit += "s"
+    return f"{_units(value)} {unit}".strip()
 
 
 templates.env.filters["units_of"] = _units_of

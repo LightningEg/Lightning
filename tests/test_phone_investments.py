@@ -17,6 +17,7 @@ from lightning.core.dates import today
 from lightning.ui.phone.presenters.investments import _phone_verdict, _signed_percent
 from lightning.ui.periods import Period
 from lightning.ui.phone.screens import invest
+from lightning.investments.views import whole_shares
 
 from test_profile_app import create, token
 from tests.screens import said
@@ -86,7 +87,7 @@ def test_what_you_hold_lists_the_biggest_then_the_rest_as_one_figure(phone):
     row = r'<a class="rv-row[^"]*"[^>]*href="(/investments/holding/[^"]+|/accounts/[^"]+)"'
     short = section(phone.get("/investments").text)
     assert 1 <= len(re.findall(row, short)) <= invest.SHOWN
-    assert re.search(r'<small class="is-(good|bad)">[+−][\d,]+</small>', short)  # what it gained since you bought, under its value
+    assert re.search(r'<small class="is-(good|bad)"><bdi>[+−][\d,]+</bdi> · <bdi dir="ltr">[+−][\d.]+%</bdi></small>', short)  # what it gained since you bought, under its value
     more = re.search(r'<a class="rv-other[^"]*"[^>]*href="(/investments\?[^"]*holdings=all)"', short)
     assert more and "more" in short
     full = phone.get(html_lib.unescape(more.group(1))).text
@@ -94,8 +95,18 @@ def test_what_you_hold_lists_the_biggest_then_the_rest_as_one_figure(phone):
     count = int(re.search(r"(\d+) holdings", full).group(1))
     assert len(re.findall(row, listed)) == count > invest.SHOWN
     assert ">By kind<" in full and ">By place<" in full
+    shares = [int(n) for n in re.findall(r"<small>(\d+)% of total", listed)]
+    assert len(shares) == listed.count('class="rv-h"') and sum(shares) == 100   # every group says its share (owner, 2026-12-29)
     by_place = phone.get("/investments", params={"holdings": "all", "view": "account"}).text
     assert len(re.findall(row, by_place.split('class="rv-stack"', 1)[1])) == count
+
+
+def test_shares_of_the_total_always_add_up_to_100():
+    d = lambda *values: [Decimal(v) for v in values]  # noqa: E731
+    assert whole_shares(d(1, 1, 1)) == [34, 33, 33]
+    assert whole_shares(d(99900, 60, 40)) == [100, 0, 0]
+    assert whole_shares(d(300, -50, 100)) == [75, None, 25]   # a circle you still owe has no share
+    assert whole_shares([]) == [] and whole_shares(d(0, 0)) == [None, None]
 
 
 def test_its_other_pages_are_one_tap_away(phone):
