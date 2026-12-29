@@ -4,7 +4,7 @@ from decimal import Decimal as D
 import pytest
 from fastapi.testclient import TestClient
 
-from lightning.investments.report import saved_and_invested, investing_rate
+from lightning.investments.report import income_split, saved_and_invested, investing_rate
 from lightning.reporting.service import CashFlow
 from lightning.ui.web import create_app
 
@@ -29,6 +29,19 @@ def test_savings_picture(income, spend, added, state, saved, excess):
     assert 'invested' not in bar['cells']
     assert bar['saved_amount'] >= 0 and bar['overspent_amount'] >= 0
     assert bar['displayed_rate'] is None if not D(income) else bar['displayed_rate'] >= 0
+
+
+@pytest.mark.parametrize('income,spend,added,split', [
+    ('1000','100','860',(86,4,10)), ('1000','333','334',(33,34,33)),
+    ('100','60','150',(40,0,60)),    # more invested than kept: the rest came from earlier savings
+    ('100','60','-20',(0,40,60)),    # took money out of investments
+    ('100','100','50',None), ('100','125','0',None), ('0','25','0',None), ('0','0','0',None),
+    ('100','-5','0',None),           # refunds beat spending
+])
+def test_what_came_in_splits_into_parts_of_100(income, spend, added, split):
+    flow = CashFlow('', '', D(income), D(0), D(0), D(spend), D(0), D(0), D(0))
+    parts = income_split(flow, D(added))
+    assert (parts and (parts['invested'], parts['cash'], parts['spent'])) == split
 
 
 @pytest.mark.parametrize('income,spend', [('100','60'), ('100','125'), ('100','350'), ('100','100'), ('0','25'), ('0','0')])

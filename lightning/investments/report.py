@@ -250,6 +250,16 @@ def investing_rate(money_added: Decimal, net_flow: Decimal) -> Decimal | None:
     return min(max(money_added, ZERO), net_flow) / net_flow * 100
 
 
+def income_split(flow, money_added: Decimal) -> dict | None:
+    """Where each 100 that came in went: ``invested``, ``cash`` (kept, not invested) and ``spent``, whole percentages of
+    Money in that always add up to 100 (owner, 2026-12-29). None when nothing was kept, or the rate says nothing."""
+    if flow.inflows <= ZERO or flow.net <= ZERO or flow.rate_says_nothing:
+        return None
+    kept = round(flow.savings_rate)
+    invested = min(round(flow.invested_from_net(money_added) / flow.inflows * 100), kept)
+    return {"invested": invested, "cash": kept - invested, "spent": 100 - kept}
+
+
 def saved_and_invested(flow, money_added: Decimal) -> dict:
     """Signed financial rates with a bounded, nonnegative savings/overspending picture."""
     inflow = flow.inflows
@@ -265,6 +275,7 @@ def saved_and_invested(flow, money_added: Decimal) -> dict:
            "overspent_amount": excess, "state": state, "displayed_rate": displayed_rate,
            "excess_rate": excess / inflow * 100 if inflow > ZERO else None}
     return {"saved": flow.savings_rate, "invested": investing_rate(money_added, flow.net),
+            "split": income_split(flow, money_added),
             "saved_cells": saved_cells, "bar": bar, "money_in": inflow,
             "net": flow.net, "money_added": money_added}
 

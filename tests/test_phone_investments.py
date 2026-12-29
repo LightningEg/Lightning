@@ -54,14 +54,17 @@ def test_the_answer_leads_and_the_four_questions_follow_in_order(phone):
     assert "<table" not in html
 
 
-def test_the_two_rates_are_one_small_line_that_agrees_with_reports(phone):
-    """Owner, 2026-12-23: saving and investing "with a % but make sure it doesnot take a lot of space"."""
-    head = phone.get("/investments").text.split('class="rv-head"', 1)[1].split("</header>", 1)[0]
-    line = re.search(r'<p class="rv-rate">(.*?)</p>', head, re.S)
-    if line is None:   # nothing saved this month: no line, never a 0%
-        return
-    assert head.count('class="rv-rate"') == 1 and re.fullmatch(r"\d+", re.search(r'data-fig="savings_rate">.*?<b class="fig">(\d+)%', line.group(1)).group(1))
-    assert len(re.findall(r"\d+%", line.group(1))) <= 2
+def test_what_came_in_is_one_bar_that_adds_up_to_100(phone):
+    """Owner, 2026-12-29: two rates of different bases side by side confused; one bar shares what came in."""
+    for path in ("/investments", "/birdview/expenses/month"):
+        for params in ({}, {"period": "ytd"}):
+            head = phone.get(path, params=params).text.split('class="rv-head', 1)[1].split("</header>", 1)[0]
+            assert "Invested of that" not in head and 'data-fig="savings_rate"' not in head
+            if 'class="rv-went"' not in head:   # nothing kept in the period: no bar, never a 0%
+                continue
+            words = head.split('class="rv-went"', 1)[1].split("</ul>", 1)[0]
+            assert sum(int(n) for n in re.findall(r'<b class="fig">(\d+)%', words)) == 100
+            assert "Of what came in so far" in words
 
 
 @pytest.mark.parametrize("period, when", [("ytd", "this year"), ("all", "since your first record")])

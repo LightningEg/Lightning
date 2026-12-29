@@ -65,6 +65,12 @@
 {% macro other(label, href, value=none, popup=False) -%}
 <a class="rv-other" href="{{ href }}"{% if popup %} data-popup-open{% endif %}><span>{{ label }}</span>{% if value is not none %}<span class="rv-v"><bdi class="fig">{{ value }}</bdi></span>{% endif %}<i class="rv-go" aria-hidden="true">{{ chev() }}</i></a>
 {%- endmacro %}
+{# Where what came in went: one bar whose parts add up to 100 (owner, 2026-12-29). `split` is income_split's; nothing kept, no bar. #}
+{% macro income_bar(split, so_far=False) -%}
+{% if split %}<div class="rv-went" data-fig="income_split"><p>{{ 'Of what came in so far'|tr(locale) if so_far else fig.income_split.label }}</p>
+<div class="rv-went-bar" aria-hidden="true">{% for key in ('invested', 'cash', 'spent') if split[key] %}<i class="is-{{ key }}" style="flex-grow:{{ split[key] }}"></i>{% endfor %}</div>
+<ul>{% for key, text in [('invested', 'Invested {n}'), ('cash', 'Cash {n}'), ('spent', 'Spent {n}')] if split[key] or key == 'invested' %}<li class="is-{{ key }}">{{ text|tr(locale, n='@@')|e|replace('@@', '<b class="fig">'|safe ~ split[key] ~ '%</b>'|safe) }}</li>{% endfor %}</ul></div>{% endif %}
+{%- endmacro %}
 {% macro btn(label, href, main=False, icon_name='', popup=False, small=False) -%}
 <a class="rv-btn{{ ' is-main' if main }}{{ ' is-small' if small }}" href="{{ href }}"{% if popup %} data-popup-open{% endif %}>{% if icon_name %}{{ ic(icon_name) }}{% endif %}<span>{{ label }}</span></a>
 {%- endmacro %}
