@@ -320,6 +320,9 @@ def test_a_theme_is_tried_from_the_library_on_every_page_until_it_is_taken_off(p
     page.click(".lx-card[data-item=cotton]")
     page.wait_for_selector(".lx-river:not([hidden])")
     assert "Cotton" in page.locator(".lx-name h2").all_inner_texts() and page.is_visible("[data-main]")
+    page.evaluate("document.documentElement.dataset.theme = 'cotton'")
+    assert page.evaluate("getComputedStyle(document.querySelector('.lx-card[data-item=nile] .rv-scene')).visibility") == "visible", \
+        "a worn Cotton hides Home's scene, never another card's"
     page.click("[data-second]")
     page.wait_for_url("**/home")
     assert theme() == "cotton" and page.inner_text(".trying-bar span") == "Trying Cotton"
