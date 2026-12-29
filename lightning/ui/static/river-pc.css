@@ -53,7 +53,7 @@ html .rv-pc:not(#_) { background:var(--rv-page); color:var(--rv-ink); }
 .rv-wide .rv-h h2:not(#_) { font-size:27px; } .rv-wide .rv-row:not(#_) { transition:background .12s ease; }
 .rv-wide :is(a.rv-row, a.rv-other, .rv-s a.phone-txn, summary.rv-row, summary.rv-other):hover .rv-t b, .rv-wide a.phone-txn:hover b:first-child { text-decoration:underline; text-underline-offset:3px; text-decoration-thickness:1.5px; }
 .rv-wide :is(.rv-pill, .rv-btn, .rv-go):not(#_):hover { filter:brightness(.97); } .rv-wide .rv-btns { grid-template-columns:repeat(auto-fit, minmax(0, max-content)); }
-.rv-wide .rv-plot { --ch:170px; } .rv-wide .rv-tree { height:280px; }
+.rv-wide .rv-plot { --ch:170px; } .rv-wide .rv-tree { min-height:280px; }
 
 /* 3. A row's sheet is a dialog in the middle of the window. */
 .rv-pc .phone-sheet-row { margin:0; } .rv-pc .phone-sheet-row > summary:not(#_) { list-style:none; cursor:pointer; } .rv-pc .phone-sheet-row > summary::-webkit-details-marker { display:none; } .rv-wide .main summary:not(#_):not(.x_)::after { content:none; }

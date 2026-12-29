@@ -351,3 +351,22 @@ def test_a_settings_row_keeps_its_name_whole_beside_a_long_value(phone):
         return lines > words.length || row.scrollWidth > row.clientWidth + 1;
     }).map((row) => row.textContent.trim())""")
     assert broken == []
+
+
+@pytest.mark.parametrize("upper, lower", [((.87, .13), (.7, .23, .07)), ((.54, .46), (.82, .14, .04)), ((.999, .001), (.98, .01, .01))])
+def test_where_it_went_keeps_every_name_and_amount_whole(phone, upper, lower):
+    """One huge category, tiny ones, long names and seven digits on a narrow phone: no box is a sliver or cuts a word."""
+    page = phone.page
+    page.set_viewport_size({"width": 320, "height": 640})
+    page.goto(phone.origin + "/birdview/expenses?period=month&month=2026-09")
+    boxes = page.evaluate("""(wide) => { const boxes = [...document.querySelectorAll(".rv-tree .rv-tile")], tree = document.querySelector(".rv-tree").getBoundingClientRect();
+        const names = ["Rent, housing and maintenance", "Groceries", "Transport and petrol", "Gifts and donations", "Other"];
+        boxes.forEach((box, i) => { box.style.setProperty("--box", wide[i]); box.querySelector("b").textContent = names[i];
+            box.querySelector(".fig").textContent = i ? "4,380" : "1,214,500"; });
+        return boxes.map((box) => { const at = box.getBoundingClientRect(), name = box.querySelector("b"), words = name.firstChild, one = document.createRange();
+            const split = [...words.textContent.matchAll(/\\S+/g)].some((word) => { one.setStart(words, word.index); one.setEnd(words, word.index + word[0].length); return one.getClientRects().length > 1; });
+            return { wide: at.width, high: at.height, split, inside: at.right <= tree.right + 1 && at.left >= tree.left - 1
+                && [name, box.querySelector(".fig")].every((part) => { const r = part.getBoundingClientRect(); return r.left >= at.left && r.right <= at.right && r.top >= at.top && r.bottom <= at.bottom; }) }; }); }""",
+        [*upper, *lower])
+    assert len(boxes) == 5 and all(b["wide"] >= 70 and b["high"] >= 78 and b["inside"] and not b["split"] for b in boxes), boxes
+    assert boxes[0]["wide"] > boxes[1]["wide"] and boxes[2]["wide"] > boxes[4]["wide"]
