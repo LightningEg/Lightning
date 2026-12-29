@@ -313,6 +313,21 @@ def snowfall():
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 195 160">' + "".join(dot([(x, y) for x, y, s in flakes if s == w], "#fff", w) for w in (1.6, 2.4, 3.4)) + "</svg>"
 
 
+def flake():
+    """The Add button: a six-pointed snowflake (never four arms, which read as a cross) on blue ice, the plus in its heart."""
+    at = lambda x, y, r, a: f"{x + math.cos(math.radians(a)) * r:.1f} {y + math.sin(math.radians(a)) * r:.1f}"
+    arms = ""
+    for a in range(30, 390, 60):
+        arms += f"M{at(60, 60, 18, a)}L{at(60, 60, 50, a)}"
+        arms += "".join(f"M{at(60, 60, r, a)}l{at(0, 0, l, a + t)}" for r, l in ((31, 9), (40, 8)) for t in (-60, 60))
+    heart = "M" + "L".join(at(60, 60, 20, a) for a in range(30, 390, 60)) + "Z"
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" stroke-linecap="round" stroke-linejoin="round"><defs><radialGradient id="g" cy=".42" r=".62">'
+            '<stop stop-color="#1D6FAE"/><stop offset=".62" stop-color="#2A86C4"/><stop offset="1" stop-color="#7FD0F0"/></radialGradient></defs>'
+            '<circle cx="60" cy="60" r="60" fill="url(#g)"/><circle cx="60" cy="60" r="57" stroke="#DDF6FF" stroke-width="3.5"/>'
+            f'<path d="{arms}" stroke="#fff" stroke-width="4"/><path d="{heart}" stroke="#fff" stroke-width="3" fill="#fff"/>'
+            '<path d="M60 50V70M50 60H70" stroke="#0F5590" stroke-width="6"/></svg>')
+
+
 def save(files):
     """Each drawing at three pixels to a point, the sharpest a phone's screen shows."""
     from PIL import Image
@@ -333,7 +348,7 @@ def save(files):
 
 def main():
     head = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 330">'
-    files = {"garland": garland(), "drift": drift(), "string": string(), "snowfall": snowfall()}
+    files = {"garland": garland(), "drift": drift(), "string": string(), "snowfall": snowfall(), "add": flake()}
     for name, (art, lights, *front) in scenes().items():
         files[name] = f'{head}{art}{lights.draw()}{"".join(front)}</svg>'
         files[f"{name}-lights"] = f"{head}{lights.draw(1)}{lights.draw(1)}</svg>"

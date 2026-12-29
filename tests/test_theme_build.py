@@ -265,7 +265,7 @@ class ThemeBuildTests(unittest.TestCase):
 
     def test_christmas_gives_every_section_of_the_phone_its_own_scene(self):
         """Owner, 2026-12-29: Christmas looked too much like the normal app. Its pictures are fetched only while it is worn,
-        every one exists, the words on each sky read at 4.5:1 or better, and Add keeps its plain round button."""
+        every one exists, the words on each sky read at 4.5:1 or better, and Add is the snowflake that carries its plus."""
         css = (builder.STATIC / 'christmas.css').read_text()
         pictures = set(re.findall(r'url\("([^"]+)"\)', css))
         self.assertTrue(all((builder.STATIC / name).is_file() for name in pictures), pictures)
@@ -276,7 +276,7 @@ class ThemeBuildTests(unittest.TestCase):
             self.assertIn(f'--x-scene:url("cosmetics/assets/christmas/scenes/{sky}.webp")', rule)
             for tone in re.findall(r'--t[01]:(#\w{6})', rule):
                 self.assertGreaterEqual(builder.contrast('#FFFFFF', tone), 7)
-        self.assertNotIn('phone-add-disc', css)
+        self.assertRegex(css, r'\.phone-add-disc[^{]*\{ background:#1D6FAE url\("cosmetics/assets/christmas/scenes/add\.webp"\)')
         self.assertIn('animation:none !important', css[css.index('prefers-reduced-motion'):])
         scenes = (ROOT / 'lightning/ui/templates/partials/river_scenes.html').read_text()
         self.assertEqual(scenes.count('class="z-boat"'), 5)  # the phone's five drawings keep their boat

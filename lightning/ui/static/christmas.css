@@ -31,9 +31,11 @@
   /* 4. Snow lies along every sheet. */
   & .rv-s::after, & .rv-inner :is(.phone-section, .phone-profile-card):not(.phone-section .phone-section):not(#_)::after { content:""; position:absolute; z-index:0; inset:-2px 0 auto; height:36px; background:url("cosmetics/assets/christmas/scenes/drift.webp") 0 0 / 100% 100% no-repeat; pointer-events:none; }
 
-  /* 5. The bottom bar: lights along its edge. Add stays the plain round button (owner, 2026-12-29: no bauble). */
+  /* 5. The bottom bar: lights along its edge, and Add is a snowflake on blue ice with the plus in its heart (owner, 2026-12-29). */
   & .phone-tabbar::before { content:""; position:absolute; inset:-1px 0 auto; height:16px; background:url("cosmetics/assets/christmas/scenes/string.webp") 50% 0 / 78px 16px repeat-x; pointer-events:none; }
   & .phone-tabbar [aria-current="page"] { box-shadow:none; }
+  & .phone-add-disc:not(#_):not(.x_) { background:#1D6FAE url("cosmetics/assets/christmas/scenes/add.webp") 50% / 100% 100% no-repeat; box-shadow:0 0 0 5px var(--rv-card), 0 6px 16px 2px rgba(60, 160, 220, .45); }
+  & .phone-add-disc svg { visibility:hidden; }
 }
 @keyframes x-twinkle { from { opacity:0; } to { opacity:1; } }
 @keyframes x-fall { to { transform:translateY(160px); } }
