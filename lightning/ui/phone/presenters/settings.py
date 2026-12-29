@@ -2,7 +2,6 @@
 newest backup, and the figure on each Your setup row (IV-11V), which the shared page does not work out."""
 from __future__ import annotations
 
-from datetime import datetime
 
 from lightning.core.dates import fmt_date, today
 
@@ -10,12 +9,8 @@ from lightning.core.dates import fmt_date, today
 def present(request, c, context: dict) -> dict:
     session = getattr(request.app.state, "profile_session", None)
     name = (getattr(session, "name", "") or "").strip()
-    try:
-        newest = max(path.stat().st_mtime for path in c.backup_files())
-        last = datetime.fromtimestamp(newest).date().isoformat()
-    except (ValueError, OSError):
-        last = ""
-    base = {"profile_name": name, "last_backup_day": last, "display_name": c.settings.get("display_name") or ""}
+    last, clock = c.last_backup_at()
+    base = {"profile_name": name, "last_backup_day": last, "last_backup_time": clock, "display_name": c.settings.get("display_name") or ""}
     if context.get("section", "general") not in ("", "general"):
         if context.get("section") == "currencies":   # IV-11AN2: a currency's row names the accounts that hold it
             held: dict[str, list[str]] = {}

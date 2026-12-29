@@ -6,10 +6,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1{{ ', viewport-fit=cover' if on_phone }}">
   <meta name="color-scheme" content="light">
   {% if mode == 'checking' %}<meta http-equiv="refresh" content="1">{% endif %}
-  <title>{% if mode == 'choose' %}{{ 'Your profiles'|tr(locale) }}{% elif mode == 'removed' %}{{ 'Recently removed'|tr(locale) }}{% elif mode == 'send' %}{{ 'Move a profile'|tr(locale) }}{% elif mode == 'unlock' %}{{ 'Unlock your profile'|tr(locale) }}{% elif mode == 'recover' %}{{ 'Reset your password'|tr(locale) }}{% elif mode == 'restore' %}{{ 'Restore a backup'|tr(locale) }}{% elif mode == 'open-file' %}{{ 'Open a profile file'|tr(locale) }}{% elif mode == 'resume-restore' %}{{ 'Repair an interrupted restore'|tr(locale) }}{% elif mode == 'repair-restore' %}{{ 'Restore needs checking'|tr(locale) }}{% elif mode == 'manage' %}{{ 'Profile settings'|tr(locale) }}{% elif mode == 'devices' %}{{ 'Devices'|tr(locale) }}{% elif mode in ['connect', 'connecting'] %}{{ 'Connect to your phone'|tr(locale) }}{% elif mode == 'borrowed' %}{{ 'Open from your phone'|tr(locale) }}{% elif mode == 'receive' %}{{ 'Bring a profile from your PC'|tr(locale) }}{% elif mode == 'checking' %}{{ 'One moment'|tr(locale) }}{% else %}{{ 'Profiles'|tr(locale) }}{% endif %} · Lightning</title>
+  <title>{% if mode == 'choose' %}{{ 'Your profiles'|tr(locale) }}{% elif mode == 'removed' %}{{ 'Recently removed'|tr(locale) }}{% elif mode == 'send' %}{{ 'Move a profile'|tr(locale) }}{% elif mode == 'unlock' %}{{ 'Unlock your profile'|tr(locale) }}{% elif mode == 'recover' %}{{ 'Reset your password'|tr(locale) }}{% elif mode == 'restore' %}{{ 'Restore a backup'|tr(locale) }}{% elif mode == 'open-file' %}{{ 'Open a profile file'|tr(locale) }}{% elif mode == 'resume-restore' %}{{ 'Repair an interrupted restore'|tr(locale) }}{% elif mode == 'repair-restore' %}{{ 'Restore needs checking'|tr(locale) }}{% elif mode == 'manage' %}{{ 'Profile settings'|tr(locale) }}{% elif mode == 'devices' %}{{ 'Devices'|tr(locale) }}{% elif mode in ['connect', 'connecting'] %}{{ 'Connect to your phone'|tr(locale) }}{% elif mode in ['back', 'back-days'] %}{{ 'Go back to an earlier day'|tr(locale) }}{% elif mode == 'borrowed' %}{{ 'Open from your phone'|tr(locale) }}{% elif mode == 'receive' %}{{ 'Bring a profile from your PC'|tr(locale) }}{% elif mode == 'checking' %}{{ 'One moment'|tr(locale) }}{% else %}{{ 'Profiles'|tr(locale) }}{% endif %} · Lightning</title>
   <link rel="icon" type="image/svg+xml" href="/static/lightning-mark.svg">
   <link rel="stylesheet" href="/static/fonts/fonts.css?v=2">
-  {% set start = mode == 'choose' %}{% set gate = mode in ['choose', 'unlock', 'recover', 'connecting'] %}{# the login screens wear Home's sky (gate.css) #}
+  {% set start = mode == 'choose' %}{% set gate = mode in ['choose', 'unlock', 'recover', 'connecting', 'back', 'back-days'] %}{# the login screens wear Home's sky (gate.css) #}
   {% if gate %}<meta name="theme-color" content="{{ '#10264F' if evening_sky() else '#0A54A4' }}">
   <link rel="stylesheet" href="{{ static_url('river.css') }}">{% endif %}
   <link rel="stylesheet" href="/static/profiles{{ '.rtl' if locale == 'ar' else '' }}.css?v=11">{% if gate %}
@@ -66,6 +66,11 @@
           <p>{{ 'A restore stopped partway. Lightning reads what it left and takes the one safe step: a restore that had not changed your profile yet is undone; one that had started is finished. If neither is certain, the profile stays locked and every file is kept.'|tr(locale) }}</p>
         {% elif mode == 'devices' %}
           <h1 id="page-title">{{ 'Devices'|tr(locale) }}</h1>
+        {% elif mode in ['back', 'back-days'] %}
+          {% if stuck and not stuck.copy %}<h1 id="page-title">{{ 'Your records did not open'|tr(locale) }}</h1>
+          {% elif stuck %}<h1 id="page-title">{{ 'Your records are safe'|tr(locale) }}</h1>
+          {% else %}<h1 id="page-title">{{ 'Go back to an earlier day'|tr(locale) }}</h1>{% endif %}
+          {% if stuck %}<p>{{ {'damaged': 'Their file is damaged', 'update': 'The update did not finish'}.get(stuck.reason, 'They did not open this time')|tr(locale) }}</p>{% endif %}
         {% elif mode == 'connecting' %}
           <h1 id="page-title">{{ 'Connect to your phone'|tr(locale) }}</h1>
           <p>{{ 'Tap Yes on the phone.'|tr(locale) }}</p>
@@ -89,8 +94,8 @@
       {% if finish_setup and selected and mode == 'unlock' %}<p><a class="text-link" href="/profiles/journal/setup?db={{ selected|urlencode }}">{{ 'استكمال إعداد التعديل من الأجهزة' if locale == 'ar' else 'Finish device editing setup' }}</a></p>{% endif %}
       {% if restore_repair and selected and mode in ['unlock', 'restore'] %}<p><a class="text-link" href="/profiles/restore/resume?db={{ selected|urlencode }}">{{ 'Repair the interrupted restore →'|tr(locale) }}</a></p>{% endif %}
       {% if notice %}<div class="alert alert-notice" role="status">{{ notice|tr(locale) }}</div>{% endif %}
-      {% if mode == 'devices' %}<p><a class="text-link" href="/profiles">{{ '← Back to profile settings'|tr(locale) }}</a></p>{% elif mode not in ['choose', 'manage', 'checking', 'connecting'] %}<p><a class="text-link" href="/profiles">{{ '← Back to profiles'|tr(locale) }}</a></p>{% endif %}
-      {% if selected and not on_phone %}<p class="selected-database">{{ 'Selected database:'|tr(locale) }} <code>{{ selected }}</code></p>{% endif %}
+      {% if mode == 'devices' %}<p><a class="text-link" href="/profiles">{{ '← Back to profile settings'|tr(locale) }}</a></p>{% elif mode not in ['choose', 'manage', 'checking', 'connecting', 'back', 'back-days'] %}<p><a class="text-link" href="/profiles">{{ '← Back to profiles'|tr(locale) }}</a></p>{% endif %}
+      {% if selected and not on_phone and mode not in ['back', 'back-days'] %}<p class="selected-database">{{ 'Selected database:'|tr(locale) }} <code>{{ selected }}</code></p>{% endif %}
 
       {% if mode == 'removed' %}
         {% include "partials/removed_list.html" %}
@@ -291,6 +296,24 @@
           {% set find_route = 'move' %}{% set find_mode = 'move' %}
           {% include "partials/find_phone.html" %}
           <p><a class="text-link" href="/profiles">{{ 'Back'|tr(locale) }}</a></p>
+        </section>
+
+      {% elif mode == 'back' %}
+        <section class="panel way-back" aria-labelledby="way-back-heading">
+          {% if copy %}<h2 id="way-back-heading">{{ 'Go back to {when}'|tr(locale, when=copy|moment(locale, true)) }}</h2>
+          <p>{{ {'update': 'Just before the update', 'back': 'Before you went back'}.get(copy.kind, 'Your last good copy' if stuck else 'What you added after it stays in Backups')|tr(locale) }}</p>
+          <form method="post" action="/profiles/back"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="copy" value="{{ copy.name }}"><button class="button button-primary" type="submit">{{ 'Go back'|tr(locale) }}</button></form>
+          <div class="start-links"><a class="gate-soft" href="/profiles/back/days">{{ 'Pick another day'|tr(locale) }}</a>{% if not stuck %}<a class="gate-soft" href="/settings">{{ 'Cancel'|tr(locale) }}</a>{% endif %}</div>
+          {% else %}<h2 id="way-back-heading">{{ 'No copy here opens'|tr(locale) }}</h2>
+          <a class="button button-primary" href="/profiles/unlock?db={{ selected|urlencode }}">{{ 'Try again'|tr(locale) }}</a>
+          <div class="start-links"><a class="gate-soft" href="/profiles/open-file">{{ 'Open a profile file'|tr(locale) }}</a>{% if copies %}<a class="gate-soft" href="/profiles/back/days">{{ 'Pick another day'|tr(locale) }}</a>{% endif %}</div>{% endif %}
+        </section>
+
+      {% elif mode == 'back-days' %}
+        <section class="panel way-back" aria-labelledby="way-back-heading">
+          <h2 id="way-back-heading">{{ ('Pick a day' if copies else 'No copies yet')|tr(locale) }}</h2>
+          {% if copies %}<div class="way-back-days">{% for item in copies %}<a href="/profiles/back?copy={{ item.name|urlencode }}"><b>{{ item|moment(locale) }}</b>{% if item.kind %}<span>{{ {'update': 'Before the update', 'back': 'Before you went back'}[item.kind]|tr(locale) }}</span>{% endif %}</a>{% endfor %}</div>{% endif %}
+          <div class="start-links"><a class="gate-soft" href="{{ '/profiles/back' if stuck else '/settings' }}">{{ ('Back' if stuck else 'Cancel')|tr(locale) }}</a></div>
         </section>
 
       {% elif mode == 'connecting' %}
