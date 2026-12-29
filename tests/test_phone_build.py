@@ -342,7 +342,9 @@ def test_the_phones_settings_name_the_build_a_screenshot_came_from(tmp_path, mon
     with TestClient(app, base_url=cfg.origin, headers={"Origin": cfg.origin}) as phone:
         phone.get("/__launch", params={"code": cfg.launch_code})
         create(phone)
-        assert f"v{name}" in phone.get("/settings").text
+        row = phone.get("/settings").text  # Settings names the version alone; Licences keeps the build for support
+        assert '<bdi dir="ltr">v2.0.0</bdi>' in row and name not in row
+        assert f"v{name}" in phone.get("/settings/licences").text
 
     apk = _apk(tmp_path / "named.apk", extra_app=("lightning/build_identity.txt",))
     assert build.carried_identity(apk) == "x"  # _archive writes "x" into every file

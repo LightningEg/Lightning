@@ -76,7 +76,7 @@
 
 <section class="phone-section" aria-label="{{ 'About Lightning'|tr(locale) }}" data-settings>
   <div class="phone-rows is-list">
-    <button type="button" class="phone-row has-chip" data-sheet-open="about-sheet" data-find="{{ ('Read the privacy notice'|tr(locale)) ~ ' ' ~ ('Glossary'|tr(locale)) ~ ' ' ~ ('Licences'|tr(locale)) ~ ' ' ~ ('Lightning version'|tr(locale)) }}">{{ chip('<path d="M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>') }}<span>{{ 'About Lightning'|tr(locale) }}</span><b><bdi dir="ltr">v{{ app_version }}</bdi>{{ chevron() }}</b></button>
+    <button type="button" class="phone-row has-chip" data-sheet-open="about-sheet" data-find="{{ ('Read the privacy notice'|tr(locale)) ~ ' ' ~ ('Glossary'|tr(locale)) ~ ' ' ~ ('Licences'|tr(locale)) ~ ' ' ~ ('Lightning version'|tr(locale)) }}">{{ chip('<path d="M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>') }}<span>{{ 'About Lightning'|tr(locale) }}</span><b><bdi dir="ltr">v{{ app_version.split("-")[0] }}</bdi>{{ chevron() }}</b></button>
     {# Delete your data (C11.3): the row opens the question (owner, 2026-12-23); there is nothing to delete without a profile (the sample). #}
   {% if request.state.secure_profiles|default(false) %}<button type="button" class="phone-row has-chip is-delete" id="delete-heading" data-sheet-open="delete-sheet">{{ chip('<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>') }}<span>{{ 'Delete your data'|tr(locale) }}</span><b>{{ chevron() }}</b></button>{% endif %}
   </div>
