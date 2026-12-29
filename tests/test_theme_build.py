@@ -1,6 +1,7 @@
 """Build contract checks, also runnable through unittest."""
 import importlib.util
 import json
+import re
 import shutil
 import subprocess
 import tempfile
@@ -261,6 +262,24 @@ class ThemeBuildTests(unittest.TestCase):
         self.assertIn('html[data-m-header-finish="garland"] :is(.pc-welcome-scene, .phone-welcome-scene) .season { display: inline; }', materials)
         self.assertIn('.phone-welcome-scene .season-wide { display: none; }', materials)
         self.assertNotIn('.season', materials[materials.index('@media (prefers-reduced-motion: reduce)'):])  # it never moves
+
+    def test_christmas_gives_every_section_of_the_phone_its_own_scene(self):
+        """Owner, 2026-12-29: Christmas looked too much like the normal app. Its pictures are fetched only while it is worn,
+        every one exists, the words on each sky read at 4.5:1 or better, and Add keeps its plain round button."""
+        css = (builder.STATIC / 'christmas.css').read_text()
+        pictures = set(re.findall(r'url\("([^"]+)"\)', css))
+        self.assertTrue(all((builder.STATIC / name).is_file() for name in pictures), pictures)
+        made = {f'cosmetics/assets/christmas/scenes/{f.name}' for f in (builder.STATIC / 'cosmetics/assets/christmas/scenes').iterdir()}
+        self.assertEqual(pictures, made)
+        for sky in ('home', 'spend', 'plan', 'money', 'inv'):
+            rule = re.search(rf'& \.rv-sky-{sky} {{([^}}]+)}}', css).group(1)
+            self.assertIn(f'--x-scene:url("cosmetics/assets/christmas/scenes/{sky}.webp")', rule)
+            for tone in re.findall(r'--t[01]:(#\w{6})', rule):
+                self.assertGreaterEqual(builder.contrast('#FFFFFF', tone), 7)
+        self.assertNotIn('phone-add-disc', css)
+        self.assertIn('animation:none !important', css[css.index('prefers-reduced-motion'):])
+        scenes = (ROOT / 'lightning/ui/templates/partials/river_scenes.html').read_text()
+        self.assertEqual(scenes.count('class="z-boat"'), 5)  # the phone's five drawings keep their boat
 
     def test_opened_rows_sit_on_their_card_in_every_theme(self):
         """2026-12-22: Bills due opened white on white on every dark theme."""

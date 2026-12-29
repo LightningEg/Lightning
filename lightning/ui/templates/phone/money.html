@@ -15,7 +15,7 @@
 {% block content %}
 {% set s = screen %}
 {% if not s.has_accounts %}
-<header class="rv-head"><div class="rv-deep"><p class="rv-label" role="heading" aria-level="2">{{ fig.net_worth.label }}</p></div><div class="rv-fall"><p class="rv-hero-words">{{ 'Everything you have, in one figure.'|tr(locale) }}</p><div class="rv-ground">{{ river_scene('fields') }}</div></div></header>
+<header class="rv-head"><div class="rv-deep"><p class="rv-label" role="heading" aria-level="2">{{ fig.net_worth.label }}</p></div><div class="rv-fall"><p class="rv-hero-words">{{ 'Everything you have, in one figure.'|tr(locale) }}</p><div class="rv-ground">{{ river_scene('fields') }}<i class="rv-snow" aria-hidden="true"></i></div></div></header>
 <div class="rv-stack">{% call sheet_of('Start here'|tr(locale), 'b', 1, id='start-heading') %}{{ nothing('No accounts yet.'|tr(locale), 'money') }}<div class="rv-btns">{{ btn('Add an account'|tr(locale), '/accounts/new', main=True, popup=True) }}</div>{% endcall %}</div>
 {% else %}
 {% macro line(r, kind, last=False) -%}
@@ -33,7 +33,7 @@
   <div class="rv-fall">{{ hero(s.net_worth|money, base, 'net_worth') }}
   {% if s.since_start is not none %}<p class="rv-say"><b><bdi class="fig">{{ s.since_start|money(True) }}</bdi></b> {{ 'this month'|tr(locale) }}</p>{% endif %}
   <div class="rv-pills">{% if s.invested.total %}{{ pill('{amt} invested'|tr(locale, amt=s.invested.total|money), '/investments', True) }}{% endif %}{{ pill('Add an account'|tr(locale), '/accounts/new', icon_name='plus', popup=True) }}</div>
-  <div class="rv-ground">{{ river_scene('fields') }}</div></div>
+  <div class="rv-ground">{{ river_scene('fields') }}<i class="rv-snow" aria-hidden="true"></i></div></div>
 </header>
 <div class="rv-stack">
 {% if s.cash.rows %}{% call sheet_of('Cash and banks'|tr(locale), 'b', 1, s.cash.total|money, href='/money/accounts', id='cash-heading') %}

@@ -16,7 +16,7 @@
 {% block heading %}<h1>{{ 'Plan'|tr(locale) }}</h1>{% endblock %}
 {% block content %}
 {% if empty_profile or not v2 %}
-<header class="rv-head"><div class="rv-deep"><p class="rv-label" role="heading" aria-level="2">{{ 'Plan'|tr(locale) }}</p></div><div class="rv-fall"><p class="rv-hero-words">{{ 'See what is coming before it comes.'|tr(locale) }}</p><div class="rv-ground">{{ river_scene('trip') }}</div></div></header>
+<header class="rv-head"><div class="rv-deep"><p class="rv-label" role="heading" aria-level="2">{{ 'Plan'|tr(locale) }}</p></div><div class="rv-fall"><p class="rv-hero-words">{{ 'See what is coming before it comes.'|tr(locale) }}</p><div class="rv-ground">{{ river_scene('trip') }}<i class="rv-snow" aria-hidden="true"></i></div></div></header>
 <div class="rv-stack">{% call sheet_of('Start here'|tr(locale), 'b', 1, id='start-heading') %}{{ nothing('Add an account first, then your salary and bills.'|tr(locale), 'plan') }}<div class="rv-btns">{{ btn('Add an account'|tr(locale), '/accounts/new', main=True, popup=True) }}</div>{% endcall %}</div>
 {% else %}
 {% set f = forecast %}{% set p = plan %}{% set v = v2 %}{% set coming = v.ahead %}
@@ -26,7 +26,7 @@
   <div class="rv-fall">{% if none_due %}<p class="rv-hero-words">{{ ('Nothing before payday' if cash.until else 'Nothing planned' if not has_items else 'Nothing is due')|tr(locale) }}</p>{% else %}{{ hero(cash.due|money, base, 'payments_before_next_income') }}{% endif %}
   <p class="rv-say">{% if not has_items and cash.safe >= 0 %}{{ 'Add your salary and bills, and see where your cash is heading.'|tr(locale) }}{% elif not cash.covered %}<b>{{ '{amt} short.'|tr(locale, amt=(-cash.keep)|money) }}</b> {{ 'Your free cash does not cover them.'|tr(locale) }}{% elif cash.safe < 0 %}<b>{{ '{amt} short of your plan.'|tr(locale, amt=(-cash.safe)|money) }}</b>{% elif none_due %}{% if v.next %}{{ 'Next: {name}, {date}.'|tr(locale, name=v.next.name, date=v.next.date|day(locale)) }}{% endif %}{% else %}{{ ('1 payment. It is covered.' if cash.bill_count == 1 else '{n} payments. They are covered.')|tr(locale, n=cash.bill_count) }}{% endif %}{% if cash.late_total %} <b>{{ '{amt} late.'|tr(locale, amt=cash.late_total|money) }}</b>{% endif %}</p>
   <div class="rv-pills">{% if (not cash.covered and cash.budget_can_cover_gap) or (cash.covered and cash.safe < 0) %}{{ pill('Adjust limits'|tr(locale), '/budget', True) }}{% endif %}{{ pill('Add a bill'|tr(locale) if has_income else 'Add your salary'|tr(locale), '/plan/items/new?kind=' ~ ('BILL' if has_income else 'INCOME'), icon_name='plus', popup=True) }}{{ pill('Can I afford it?'|tr(locale), '/plan/afford', popup=True) }}</div>
-  <div class="rv-ground">{{ river_scene('trip') }}</div></div>
+  <div class="rv-ground">{{ river_scene('trip') }}<i class="rv-snow" aria-hidden="true"></i></div></div>
 </header>
 <div class="rv-stack">
 {% if afford or afford_error %}{% call sheet_of('Can I afford it?'|tr(locale), 'b', 1, id='afford-h') %}

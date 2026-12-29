@@ -1,0 +1,42 @@
+/* Christmas on the phone: every section has its own scene, a garland hangs under the app bar, snow lies on the sheets and
+   lights run along the bottom bar. The pictures come from tools/build_christmas.py and are fetched only while it is worn. */
+:root:is([data-theme="christmas"], [data-theme="christmas-night"]).phone {
+  /* 1. The sky: five deep colours, one per section, each falling to a candlelit horizon. */
+  & [class*="rv-sky-"] { --gl:#FFE9BC; --rv-dawn:200px; }
+  & .rv-sky-home { --t0:#0B3329; --t1:#14493A; --h1:#2C6B57; --h2:#5A9079; --h3:#A9BF98; --h4:#F0DDA6; --h5:#FBE3AE; --x-scene:url("cosmetics/assets/christmas/scenes/home.webp"); --x-lights:url("cosmetics/assets/christmas/scenes/home-lights.webp"); }
+  & .rv-sky-spend { --t0:#6A1023; --t1:#86192E; --h1:#A83746; --h2:#CB6A66; --h3:#EBA98C; --h4:#FFD6A0; --h5:#FFE0AE; --x-scene:url("cosmetics/assets/christmas/scenes/spend.webp"); --x-lights:url("cosmetics/assets/christmas/scenes/spend-lights.webp"); }
+  & .rv-sky-plan { --t0:#102554; --t1:#1C3B79; --h1:#3660A4; --h2:#6A93C8; --h3:#AEC8DF; --h4:#F0E0BE; --h5:#FBE3AE; --x-scene:url("cosmetics/assets/christmas/scenes/plan.webp"); --x-lights:url("cosmetics/assets/christmas/scenes/plan-lights.webp"); }
+  & .rv-sky-money { --t0:#66290F; --t1:#853C18; --h1:#A85B2B; --h2:#CC8848; --h3:#E0B57C; --h4:#FCDCA2; --h5:#FFE5B4; --x-scene:url("cosmetics/assets/christmas/scenes/money.webp"); --x-lights:url("cosmetics/assets/christmas/scenes/money-lights.webp"); }
+  & .rv-sky-inv { --t0:#2B1D55; --t1:#402C74; --h1:#654A94; --h2:#9A78AC; --h3:#D0A5AE; --h4:#FBCF9C; --h5:#FFDDA4; --x-scene:url("cosmetics/assets/christmas/scenes/inv.webp"); --x-lights:url("cosmetics/assets/christmas/scenes/inv-lights.webp"); }
+
+  /* 2. The scene stands on the water the page's own boat sails on; half its bulbs fade in and out over it. */
+  & .rv-ground { position:relative; z-index:0; } & .rv-fall > .rv-ground:not(:first-child):not(#_) { margin-top:2px; }
+  & .rv-ground::before, & .rv-ground::after { content:""; position:absolute; z-index:-1; inset:auto 0 0; aspect-ratio:390 / 330; background:var(--x-scene) 0 0 / 100% 100% no-repeat; pointer-events:none; }
+  & .rv-ground::after { background-image:var(--x-lights); animation:x-twinkle 3.6s ease-in-out infinite alternate; }
+  &[dir="rtl"] .rv-ground:not(:has(.is-route))::before, &[dir="rtl"] .rv-ground:not(:has(.is-route))::after { transform:scaleX(-1); }
+  & .rv-ground .z-own { display:none; }
+  & .rv-ground .z-gl rect { opacity:.55; }
+  & .z-dress { display:inline; }
+  & .rv-page.rv-sky-home .rv-pills.has-safe + .rv-ground:not(#_):not(.x_) { margin-top:-30px; }
+  & .rv-ground > .rv-snow { display:block; position:absolute; z-index:1; inset:auto 0 0; height:200px; overflow:hidden; pointer-events:none; -webkit-mask:linear-gradient(transparent, #000 60px); mask:linear-gradient(transparent, #000 60px); }
+  & .rv-snow::before { content:""; position:absolute; inset:-160px 0 0; background:url("cosmetics/assets/christmas/scenes/snowfall.webp") 0 0 / 195px 160px; animation:x-fall 14s linear infinite; }
+
+  /* 3. The garland under the app bar, on every page. */
+  & .phone-appbar::before { display:none; }
+  & .phone-appbar:not(#_) { background-image:none; }
+  & .phone-appbar::after { content:""; position:absolute; inset:calc(100% - 5px) 0 auto; height:30px; background:url("cosmetics/assets/christmas/scenes/garland.webp") calc(50% + 65px) 0 / 130px 30px repeat-x; pointer-events:none; }
+  & .rv-head > .rv-deep:first-child { padding-top:22px; }
+  & .rv-inner .main.phone-content:not(#_) { padding-top:34px; }
+
+  /* 4. Snow lies along every sheet. */
+  & .rv-s::after, & .rv-inner :is(.phone-section, .phone-profile-card):not(.phone-section .phone-section):not(#_)::after { content:""; position:absolute; z-index:0; inset:-2px 0 auto; height:36px; background:url("cosmetics/assets/christmas/scenes/drift.webp") 0 0 / 100% 100% no-repeat; pointer-events:none; }
+
+  /* 5. The bottom bar: lights along its edge. Add stays the plain round button (owner, 2026-12-29: no bauble). */
+  & .phone-tabbar::before { content:""; position:absolute; inset:-1px 0 auto; height:16px; background:url("cosmetics/assets/christmas/scenes/string.webp") 50% 0 / 78px 16px repeat-x; pointer-events:none; }
+  & .phone-tabbar [aria-current="page"] { box-shadow:none; }
+}
+@keyframes x-twinkle { from { opacity:0; } to { opacity:1; } }
+@keyframes x-fall { to { transform:translateY(160px); } }
+.z-dress path { stroke-linecap:round; } .z-dress .z-line { fill:none; stroke:#7A5A33; stroke-width:1.500; }
+.z-dress .z-red { fill:none; stroke:#E5484D; stroke-width:9; } .z-dress .z-candle { fill:none; stroke:#FFC24D; stroke-width:9; }
+@media (prefers-reduced-motion:reduce) { html .rv-ground::after, html .rv-snow::before { animation:none !important; } }

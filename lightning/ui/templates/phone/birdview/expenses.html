@@ -54,7 +54,7 @@
   {% elif total and compare and period != 'month' %}<p class="rv-say">{{ compare[-1].label|tr(locale) }} <b>{{ compare[-1].text|tr(locale) }}</b></p>{% endif %}
   {% if category_filter %}<p class="rv-pills">{{ pill('All spending'|tr(locale), '/birdview/expenses?' ~ span) }}</p>{% endif %}
   {% if halves and phone_mode() %}<nav class="rv-seg rv-halves" aria-label="{{ 'What to show'|tr(locale) }}">{% for key, name in (('everyday', 'Everyday'|tr(locale)), ('bills', bills_)) %}<a href="/birdview/expenses?{{ span ~ ('&part=bills' if key == 'bills') }}"{% if halves.shown == key %} aria-current="true"{% endif %}><small>{{ name }}</small><b><bdi class="fig">{{ halves[key]|money }}</bdi></b></a>{% endfor %}</nav>{% endif %}
-  <div class="rv-ground">{{ river_scene('cairo') }}</div></div>
+  <div class="rv-ground">{{ river_scene('cairo') }}<i class="rv-snow" aria-hidden="true"></i></div></div>
 </header>
 <div class="rv-stack">
 {% if error %}<div class="flash error">{{ error|tr(locale) }}</div>{% endif %}
