@@ -82,8 +82,13 @@ def cheap_key_locks(request, monkeypatch):
 
 @pytest.fixture(autouse=True)
 def nearby_on_this_machine(monkeypatch):
-    """The PC's phone search (NF-4M) asks only this machine and briefly: the suite never broadcasts to the network."""
+    """The PC's phone search (NF-4M) asks only this machine and briefly: the suite never broadcasts to the network.
+    It asks on a port of its own, so a phone pairing in a test that runs beside this one never answers it."""
+    import socket
     from lightning.sync import nearby
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+        probe.bind(("127.0.0.1", 0))
+        monkeypatch.setattr(nearby, "NEARBY_PORT", probe.getsockname()[1])
     monkeypatch.setattr(nearby, "destinations", lambda: ["127.0.0.1"])
     monkeypatch.setattr(nearby, "SEARCH_SECONDS", 0.15)
 

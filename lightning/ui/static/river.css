@@ -594,3 +594,8 @@ html.phone .phone-content .phone-sheet-summary.has-chip > span:not(.phone-txn-av
 .sample-warn:not(#_) { display:flex; align-items:center; gap:10px; margin:0 0 6px; padding:12px 14px; border-radius:16px; background:color-mix(in srgb, var(--rose) 12%, var(--rv-card)); font-size:14px; line-height:1.4; } .sample-warn .info-tip { flex:none; }
 form.sample-row:not(#_) { margin:0; padding:0; border:0; background:none; box-shadow:none; } form.sample-row > button.phone-row:not(#_) { width:100%; border:0; background:none; box-shadow:none; color:inherit; font:inherit; text-align:start; cursor:pointer; }
 .rv-btns:has(> .rv-btn:only-of-type) .rv-btn:not(#_) { white-space:nowrap; }
+
+/* Connecting a PC (3.3): the number both screens show, on the phone's Devices page and on the PC's glass sheet. */
+.pair-number { display:block; margin:10px 0 4px; color:var(--rv-ink, var(--c-ink)); font:800 76px/1 var(--display); font-variant-numeric:tabular-nums; }
+.pair-answer { display:grid; gap:10px; width:100%; margin-top:14px; }
+.pair-wait { text-align:center; } .pair-wait form { margin:14px 0 0; } .pair-wait h2:not(#_) { margin:0; }

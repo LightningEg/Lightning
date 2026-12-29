@@ -159,7 +159,7 @@ def test_settings_on_the_phone_leads_to_pairing_sms_and_the_profile(phone):
     # IV-11V: Settings' pages come back to Settings, so each link names it
     assert 'href="/profiles/devices?return_to=%2Fsettings"' in html and 'href="/sms?return_to=%2Fsettings"' in html and 'href="/profiles?return_to=%2Fsettings"' in html
     assert '<table' not in html and 'phone-row' in html  # Settings itself is rows, not a stacked table (IV-11M8, mockup v2.0: phone rows)
-    assert "Pair a PC" in phone.get("/profiles/devices").text
+    assert "Connect a PC" in phone.get("/profiles/devices").text
 
 
 def test_one_navigation_the_app_bar_title_is_plain_text_and_every_old_menu_page_is_still_reachable(phone):

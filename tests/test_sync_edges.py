@@ -12,7 +12,7 @@ from lightning.sync.domain import Accepted, BorrowActivated, ReturnStatus, Statu
 from lightning.sync.identity import load_or_create
 from lightning.sync.service import LinkDown, require_space
 from lightning.sync.state import BorrowerState, HomeState, ProtocolError
-from lightning.sync.transport import link_to_home, pair as pair_with
+from lightning.sync.transport import link_to_home
 
 from test_sync_lend import KEY, Pair
 from test_sync_transport import Phone, join
@@ -80,14 +80,14 @@ def test_a_cancelled_request_is_never_granted_and_cancelling_again_is_safe(pair)
     assert pair.pc.borrow(pair.link, KEY).epoch == grant.epoch + 1
 
 
-def test_a_pairing_code_older_than_ten_minutes_is_refused_and_no_pc_is_saved(phone, tmp_path, monkeypatch):
+def test_a_pairing_older_than_ten_minutes_is_refused_and_no_pc_is_saved(phone, tmp_path, monkeypatch):
     pending = phone.open_pairing()
     later = transport.time.monotonic
     monkeypatch.setattr(transport, "time",
                         types.SimpleNamespace(monotonic=lambda: later() + transport.PAIRING_MINUTES * 60))
     pc_id = load_or_create(tmp_path / "pc", "Office PC")
-    error = refused("PAIRING_FAILED", pair_with, phone.endpoint, pending.code, pc_id)
-    assert str(error) == "Open Pair a PC on the phone again and type the digits it shows."
+    error = refused("PAIRING_FAILED", transport.pair, phone.endpoint, pc_id, on_number=lambda number: None)
+    assert str(error) == "On the phone, open Your PC and tap Connect a PC again."
     assert pc_id.device_id not in phone.pair.home.model.paired_devices
     assert phone.pair.home.store.peer(pc_id.device_id) is None
     assert pending.paired_name == ""

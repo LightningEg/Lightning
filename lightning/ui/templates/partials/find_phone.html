@@ -1,4 +1,4 @@
-{# The device with a pairing screen open is found by itself and only its two digits are typed (NF-4M, BT-4O: the search
+{# The device with a pairing screen open is found by itself: connecting types nothing (3.3), a move types its two digits (NF-4M, BT-4O: the search
    goes on while this page is open). Needs: find_route ("connect", "move" or "send": /profiles/<route> takes the form), find_mode ("pair"
    or "move"), phones, csrf, pc_name, address, error, endpoint, phone_name; for "send" also find_db, keep, send_name. #}
 <div data-nearby="/profiles/nearby?{{ {'route': find_route, 'mode': find_mode, 'db': find_db|default(''), 'keep': keep|default('')}|urlencode }}">{% include "partials/find_list.html" %}</div>
@@ -7,14 +7,14 @@
     <li>{{ 'Put both devices on the same Wi-Fi, not a guest one, and keep Lightning open on both.'|tr(locale) }}</li>
     <li>{{ 'If Windows asks about Lightning and your network, choose Allow. A VPN can hide devices: pause it.'|tr(locale) }}</li>
   </ul>
-  <p>{{ 'Or type the address the other device shows under its digits.'|tr(locale) }}</p>
+  <p>{{ ('Or type the address the phone shows.' if find_route == 'connect' else 'Or type the address the other device shows under its digits.')|tr(locale) }}</p>
   <form method="post" action="/profiles/{{ find_route }}" class="form-stack" data-busy-form>
     <input type="hidden" name="csrf" value="{{ csrf }}">
     {% if find_route == 'send' %}<input type="hidden" name="db" value="{{ find_db }}"><input type="hidden" name="keep" value="{{ keep }}">{% endif %}
     <div class="field"><label for="phone-address">{{ 'Its address'|tr(locale) }}</label><input id="phone-address" name="address" type="text" required value="{{ address|default('') }}" placeholder="192.168.1.20:47513" autocomplete="off" spellcheck="false" dir="ltr">{% if address|default('') and address.endswith('.') %}<small>{{ 'Finish with the last part of the address.'|tr(locale) }}</small>{% endif %}</div>
-    <div class="field"><label for="pair-code">{{ 'Its two digits'|tr(locale) }}</label><input id="pair-code" name="code" type="text" inputmode="numeric" maxlength="3" required autocomplete="one-time-code" dir="ltr"></div>
+    {% if find_route != 'connect' %}<div class="field"><label for="pair-code">{{ 'Its two digits'|tr(locale) }}</label><input id="pair-code" name="code" type="text" inputmode="numeric" maxlength="3" required autocomplete="one-time-code" dir="ltr"></div>{% endif %}
     {% if find_route == 'send' %}<div class="field"><label for="send-password">{{ 'Password for {name}'|tr(locale, name=('⁨' ~ send_name|default('') ~ '⁩') if locale == 'ar' else send_name|default('')) }}</label><input id="send-password" name="password" type="password" required autocomplete="current-password"></div>{% endif %}
-    <div class="field"><label for="pc-name">{{ ("This phone’s name" if request.state.phone|default(false) else "This PC’s name")|tr(locale) }}</label><input id="pc-name" name="pc_name" type="text" required maxlength="60" value="{{ pc_name|default('') }}" autocomplete="off"></div>
+    {% if find_route != 'connect' %}<div class="field"><label for="pc-name">{{ ("This phone’s name" if request.state.phone|default(false) else "This PC’s name")|tr(locale) }}</label><input id="pc-name" name="pc_name" type="text" required maxlength="60" value="{{ pc_name|default('') }}" autocomplete="off"></div>{% endif %}
     <div class="form-actions"><button class="button button-secondary" type="submit">{{ ('Move' if find_mode == 'move' else 'Connect')|tr(locale) }}</button></div>
   </form>
 </details>

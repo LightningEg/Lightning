@@ -9,12 +9,13 @@ from dataclasses import dataclass
 from typing import Any, Callable
 
 from starlette.requests import Request
-from starlette.responses import RedirectResponse
+from starlette.responses import JSONResponse, RedirectResponse
 
 from lightning.sync.state import ProtocolError
 
 from . import homes
 from .devices import move_to_phone, open_move
+from .joining import Joining
 from .paths import discover_profiles
 from .session import AttemptGuard, ProfileError
 
@@ -33,7 +34,7 @@ class BorrowScreens:
 
 def _target(form, mode: str) -> tuple[str, dict]:
     """Where to connect: the phone the search found, or the address typed instead, and what to show again on an error
-    (the same phone, so new digits can be typed without searching again)."""
+    (the same phone, so it can be tried again without searching)."""
     endpoint, address = str(form.get("endpoint", "")).strip(), str(form.get("address", "")).strip()
     phone_name = " ".join(str(form.get("phone_name", "")).split())[:60]
     if endpoint:
@@ -64,42 +65,55 @@ def register(app, screens: BorrowScreens) -> None:
     async def connect_page(request: Request):
         if session.container:
             return RedirectResponse("/profiles", 303)
-        import socket as _socket
         from lightning.sync.nearby import address_prefix
         phones, address = await asyncio.gather(screens.nearby.first("pair"), asyncio.to_thread(address_prefix))
-        return page(request, "connect", pc_name=_socket.gethostname()[:60] or "This PC", phones=phones,
-                    address=address)
+        return page(request, "connect", phones=phones, address=address)
 
     @app.post("/profiles/connect")
     async def connect(request: Request):
-        from lightning.sync.passkey import normalize_passkey
-        from lightning.sync.service import LinkDown
-        from lightning.runtime.paths import borrowed_profile
-        from lightning.sync.control import Peer
-        from lightning.sync.transport import join_home, pair
+        from .start_screens import this_name
         if session.container:
             return RedirectResponse("/profiles", 303)
         form = await request.form()
-        code = str(form.get("code", ""))
-        pc_name = " ".join(str(form.get("pc_name", "")).split())[:60]
-        values = dict(pc_name=pc_name, phones=[])
         try:
             address, shown = _target(form, "pair")
-            values.update(shown)
-            code = normalize_passkey(code)
-            if not pc_name:
-                raise ValueError("Name this PC, so the phone can show it.")
-            identity = devices.identity(pc_name)
-            paired = await asyncio.to_thread(pair, address, code, identity)
-            homes.follow(devices, paired.reply.profile_id, paired.reply.home_id)
-            homes.remember(devices, Peer(paired.reply.home_id, paired.reply.home_name, paired.public_key, address,
-                                         paired.fingerprint))
-            node = await asyncio.to_thread(join_home, paired, endpoint=address, identity=identity,
-                                          borrowed_profile=borrowed_profile, root=devices.root)
-        except (ProfileError, ValueError, LinkDown, ProtocolError) as exc:
-            return page(request, "connect", error=str(exc), status=400, **values)
-        return page(request, "connected", digits=paired.digits, profile_name=paired.reply.profile_name,
-                    home_name=paired.reply.home_name, profile_id=node.model.profile_id)
+        except ValueError as exc:
+            return page(request, "connect", error=str(exc), status=400, phones=[])
+        if devices.joining is not None:
+            devices.joining.stop()
+        name = shown["phones"][0]["name"] if shown["phones"] else ""
+        joining = devices.joining = Joining(devices, address, name,
+                                            this_name(devices, bool(getattr(request.state, "phone", False)))).start()
+        await asyncio.to_thread(joining.settle, 8)
+        if joining.state == "failed":
+            devices.joining = None
+            return page(request, "connect", error=joining.error, status=400, **shown)
+        return RedirectResponse("/profiles/connect/wait", 303)
+
+    @app.get("/profiles/connect/wait")
+    async def connecting(request: Request):
+        """The number, until the person taps Yes on the phone; start.js asks for this page again and follows it on."""
+        joining = devices.joining
+        if session.container or joining is None:
+            return RedirectResponse("/profiles", 303)
+        if joining.state == "waiting":
+            return page(request, "connecting", joining=joining)
+        devices.joining = None
+        if joining.state == "connected":
+            return RedirectResponse(f"/profiles/borrowed?id={joining.profile_id}", 303)
+        return page(request, "connect", error=joining.error, status=400, phones=[])
+
+    @app.get("/profiles/connect/state")
+    async def connecting_state(request: Request):
+        joining = devices.joining
+        return JSONResponse({"state": joining.state if joining is not None else "gone"}, headers={"Cache-Control": "no-store"})
+
+    @app.post("/profiles/connect/stop")
+    async def stop_connecting(request: Request):
+        if devices.joining is not None:
+            devices.joining.stop()
+            devices.joining = None
+        return RedirectResponse("/profiles/connect", 303)
 
     @app.get("/profiles/borrowed")
     async def borrowed_page(request: Request):
@@ -210,6 +224,9 @@ def register(app, screens: BorrowScreens) -> None:
         pending = devices.desk.pending if devices.desk is not None else None
         if pending is not None and pending.receive is None:
             pending = None
+        if pending is None and not session.container and any(
+                item["mode"] == "pair" for item in await screens.nearby.first("pair")):
+            return RedirectResponse("/profiles/connect", 303)  # a phone nearby is waiting for exactly this
         return page(request, "receive", pending=pending, arrived=devices.arrived(),
                     address=devices.address() if devices.server is not None else "",
                     phone_name=devices.identity().name if devices.has_identity() else "My phone")

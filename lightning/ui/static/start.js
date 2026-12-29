@@ -72,6 +72,15 @@
   toast?.querySelector('[data-toast-close]')?.addEventListener('click', () => toast.remove());
   if (toast) setTimeout(() => { if (!toast.matches(':focus-within, :hover')) toast.remove(); }, 12000);
 
+  // This PC waits for the Yes on the phone: once it is answered, the same address leads on.
+  const joining = document.querySelector('[data-joining]');
+  if (joining) setInterval(async () => {
+    try {
+      const response = await fetch(joining.dataset.joining, {credentials: 'same-origin', cache: 'no-store'});
+      if (response.ok && !response.redirected && (await response.json()).state !== 'waiting') window.location.reload();
+    } catch (_) { /* the next look tries again */ }
+  }, 700);
+
   // The search goes on while a find screen is open. What is being typed is never replaced.
   const near = document.querySelector('[data-nearby]');
   if (!near) return;

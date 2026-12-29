@@ -4,6 +4,7 @@ the profile screens' `page` only through `DeviceScreens`; the routes that reopen
 `app.state.container` on the `app` they are registered on."""
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 from typing import Any, Callable
 
@@ -84,10 +85,10 @@ def register(app, screens: DeviceScreens) -> None:
     async def open_pairing(request: Request):
         if (refused := home_only()) is not None:
             return refused
-        form = await request.form()
-        name = " ".join(str(form.get("phone_name", "")).split())[:60]
-        if not name:
-            return device_page(request, error="Name this phone, so the PC can show it.", status=400)
+        name = devices.identity().name if devices.has_identity() else ""
+        if name in ("", "This device"):  # what the PC shows; nobody is asked to make one up
+            from lightning.ui.i18n import translate
+            name = translate("{name}’s phone", session.container.settings.get("locale") or "en", name=session.name)[:60]
         try:
             node = devices.home_node(session.paths) or devices.enable_home(session, name)
             devices.identity(name)
@@ -116,6 +117,20 @@ def register(app, screens: DeviceScreens) -> None:
             return device_page(request, error=str(exc), status=400)
         return device_page(request, notice="This copy is your records again and opens for editing. Pair your PC "
                                            "again; its copy from before stays on it, read only.")
+
+    @app.post("/profiles/devices/answer")
+    async def answer_pairing(request: Request):
+        """Yes, connect or Not mine, for the question that was on the screen."""
+        if (refused := home_only()) is not None:
+            return refused
+        form = await request.form()
+        if devices.desk is not None and devices.desk.answer(str(form.get("asked", "")), form.get("yes") == "yes"):
+            pending = devices.desk.pending
+            for _ in range(40):  # the next page already says Paired with it
+                if pending is None or pending.paired_name or not pending.busy:
+                    break
+                await asyncio.sleep(0.05)
+        return RedirectResponse("/profiles/devices", 303)
 
     @app.post("/profiles/devices/stop-pairing")
     async def stop_pairing(request: Request):
