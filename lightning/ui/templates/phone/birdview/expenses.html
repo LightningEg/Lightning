@@ -7,7 +7,7 @@
    period keeps Spent and Where it went. The screen (phone/screens/spending.py) works out nothing; the services do. #}
 {% extends "base.html" %}{% set hide_global_error = true %}{# the page prints it itself, once #}
 {% from "partials/macros.html" import period_control with context %}
-{% from "partials/river.html" import hero, pill, sheet_of, swipe_open, swipe_close, row, other as more_row, nothing, icon, btn, ic, limit_row, against_chart, months_chart with context %}
+{% from "partials/river.html" import hero, pill, sheet_of, swipe_open, swipe_close, row, other as more_row, nothing, icon, btn, ic, limit_row, against_chart, months_chart, chev with context %}
 {% from "partials/charts.html" import day_calendar %}
 {% from "partials/river_scenes.html" import river_scene %}
 {% block title %}Spending{% endblock %}
@@ -39,6 +39,10 @@
   {% for r in versus.changes %}{{ row(r.name, '{was} before'|tr(locale, was=r.then|money), value=('+' if r.diff > 0 else '−') ~ r.diff|abs|money, tone='good' if r.diff < 0 else '', lead=icon(category_mark(r.category_id) if r.category_id is defined else 'tag', 'g' if r.diff < 0 else 'p'), last=loop.last and not versus.others) }}{% endfor %}
   {% if versus.others %}{{ more_row(('1 more category' if versus.others == 1 else '{n} more categories')|tr(locale, n=versus.others), '/birdview/expenses/categories?' ~ span ~ part_, ('+' if versus.rest > 0 else '−' if versus.rest < 0 else '') ~ versus.rest|abs|money) }}{% endif %}
 {% endcall %}{% endmacro %}
+{# Days, four ways (owner, 2026-12-29): the switches show one, the other three keep the card's height. #}
+{% macro days_view(name, note, figure) %}<div class="rv-days-view" data-days-view="{{ name }}"{% if name != 'usual day' %} inert{% endif %}><header class="rv-h is-said"><div class="rv-h-text"><small>{{ note }}</small></div>{% if figure is not none %}<span class="rv-fig"><bdi class="fig">{{ figure|money }}</bdi></span>{% endif %}</header>{{ caller() }}</div>{% endmacro %}
+{% macro span_text(w) %}{{ w.start|day_range(w.end, locale) }}{% endmacro %}
+{% macro week_bars(d, kind) %}{% set top = d.top[kind] or 1 %}<div class="rv-weeks">{% for w in d.weeks %}{% set v = w.usual if kind == 'usual' else w.spent %}<a href="/transactions?date_from={{ w.start }}&amp;date_to={{ w.end }}"><span>{{ span_text(w) }}{% if w.days < 7 %}<small>{{ '{n} of 7 days'|tr(locale, n=w.days) }}</small>{% endif %}</span><b><bdi class="fig">{{ v|money }}</bdi></b><i style="--w:{{ '%.1f'|format([w.usual / top * 100, 0]|max) }}%{% if kind == 'all' %};--o:{{ '%.1f'|format([w.one_off / top * 100, 0]|max) }}%{% endif %}">{% if d.usual_week %}<u style="--at:{{ '%.1f'|format(d.usual_week / top * 100) }}%"></u>{% endif %}</i></a>{% endfor %}</div>{% endmacro %}
 {% macro bills_sheet(strength, figure=none) %}{% call sheet_of(bills_, 'p', strength, figure, note=('1 bill' if bills.count == 1 else '{n} bills')|tr(locale, n=bills.count), id='bills-heading') %}
   {% for name, value in bills.rows %}{{ row('No name'|tr(locale) if name == 'No counterparty' else name, value=value|money, bar=value / bills.rows[0][1] * 100, lead=icon('bill', 'p'), href='/analysis/payee?' ~ {'name': name}|urlencode ~ '&return_to=' ~ here_url|urlencode, last=loop.last and bills.count <= bills.rows|length) }}{% endfor %}
   {% if bills.count > bills.rows|length %}{{ more_row(('1 more bill' if bills.count - bills.rows|length == 1 else '{n} more bills')|tr(locale, n=bills.count - bills.rows|length), '/birdview/expenses/payees?' ~ span ~ '&part=bills', bills.rest|money) }}{% endif %}
@@ -59,8 +63,15 @@
 {% elif box %}{{ swipe_open(box.cards, 1) }}
 {{ where(True) }}
 {% if versus and lines %}{{ against(True) }}{% endif %}
-{% if box.calendar.spend_days %}{% call sheet_of('Day by day'|tr(locale), 'p', figure=box.calendar.busiest[1]|money, note='most on {sa}'|tr(locale, sa=box.calendar.busiest[0]|day(locale)), id='days-heading', card=True, said=True) %}
-  {{ day_calendar(box.calendar, 'spend') }}
+{% if box.days %}{% set d = box.days %}{% call sheet_of('', 'p', id='days-heading', card=True) %}<h2 class="sr-only" id="days-heading">{{ 'Day by day'|tr(locale) }}</h2>
+  <div class="rv-days-by" data-days="usual day">{% for group, picks in (('What to show', (('usual', 'Usual'), ('all', 'All'))), ('Days or weeks', (('day', 'Days'), ('week', 'Weeks')))) %}<div class="rv-seg" role="group" aria-label="{{ group|tr(locale) }}">{% for pick, name in picks %}<button type="button" data-days-pick="{{ pick }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ name|tr(locale) }}</button>{% endfor %}</div>{% endfor %}</div>
+  <div class="rv-days">
+  {% call days_view('usual day', 'a usual day'|tr(locale), d.usual_day) %}{{ day_calendar(d.usual, 'spend') }}{% endcall %}
+  {% call days_view('all day', 'most on {sa}'|tr(locale, sa=d.calendar.busiest[0]|day(locale)), d.calendar.busiest[1]) %}{{ day_calendar(d.calendar, 'spend') }}{% endcall %}
+  {% if d.usual_week is none %}{% call days_view('usual week', 'Your usual'|tr(locale), none) %}{{ week_bars(d, 'usual') }}{% endcall %}{% else %}{% call days_view('usual week', 'a usual week'|tr(locale), d.usual_week) %}{{ week_bars(d, 'usual') }}{% endcall %}{% endif %}
+  {% call days_view('all week', 'most in {sa}'|tr(locale, sa=span_text(d.most_week)), d.most_week.spent) %}{{ week_bars(d, 'all') }}{% endcall %}
+  </div>
+  <a class="rv-other rv-once" href="{{ d.once_href }}" data-popup-open><s aria-hidden="true"></s><span>{{ 'One-off'|tr(locale) }}</span><span class="rv-v"><bdi class="fig">{{ d.once|money }}</bdi></span><i class="rv-go" aria-hidden="true">{{ chev() }}</i></a>
   {% for tab in here.section.tabs if tab.key == 'calendar' %}{{ more_row(tab.label|tr(locale), tab.href ~ '?month=' ~ month) }}{% endfor %}
 {% endcall %}{% endif %}
 {% if box.payees %}{% call sheet_of('Who got it'|tr(locale), 'p', note=('1 name' if box.payee_count == 1 else '{n} names')|tr(locale, n=box.payee_count), id='who-heading', card=True, said=True) %}

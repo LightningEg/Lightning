@@ -8,6 +8,8 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.routing import APIRoute
 from starlette.routing import Match
 
+from lightning.core.dates import month_of, today
+from lightning.core.errors import LightningError
 from lightning.ui.inside import is_inside
 from lightning.ui.web import container, redirect, render
 
@@ -278,6 +280,16 @@ def phone_router() -> APIRouter:
     async def spending(request: Request):
         from lightning.ui.phone.screens import spending as screen
         return render_phone(request, "phone/birdview/expenses.html", **screen.build(request, container(request), boxed=True))
+
+    @router.get("/spending/one-offs")
+    async def spending_one_offs(request: Request):
+        """A month's one-offs, to put a wrong guess right with one tap (owner, 2026-12-29)."""
+        from lightning.ui.phone.screens import spending as screen
+        try:
+            seen = screen.one_offs(container(request), str(request.query_params.get("month") or month_of(today())))
+        except LightningError as exc:
+            return redirect("/birdview/expenses", exc.message)
+        return render_phone(request, "phone/birdview/one_offs.html", **seen)
 
     @router.get("/birdview/expenses/month")
     async def spending_month(request: Request):

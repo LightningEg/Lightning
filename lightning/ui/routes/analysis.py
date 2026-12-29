@@ -21,7 +21,7 @@ from lightning.core.figures import FIGURES
 from lightning.reporting.period_compare import CompareTotals, biggest_changes, compare_rows, item_trend, short_trend
 
 from .. import kpis, visuals
-from ..web import container, render
+from ..web import container, redirect, render, settled_save
 
 router = APIRouter()
 
@@ -280,6 +280,20 @@ async def reports_page(request: Request):
                          tone="hold", kind="days", href="")
     return render(request, "analysis/reports.html", presets=presets, cards=[age_card, *cards], views=views,
                   base=c.base_currency, fmt_date=fmt_date, age=age)
+
+
+@router.post("/spending/one-off")
+async def say_one_off(request: Request):
+    """One purchase is a one-off, or it is usual after all; Spending's Days follows (owner, 2026-12-29)."""
+    c, form = container(request), await request.form()
+    month = str(form.get("month", ""))
+    back = "/birdview/expenses?" + urlencode({"period": "month", "month": month if re.fullmatch(r"\d{4}-\d{2}", month) else month_of(today())})
+    try:
+        with settled_save(request, c):
+            c.one_offs.set_purchase(int(str(form.get("transaction_id", ""))), form.get("one_off") == "1")
+    except (ValueError, LightningError) as exc:
+        return redirect(back, exc.message if isinstance(exc, LightningError) else "Choose a valid transaction.")
+    return redirect(back)
 
 
 @router.get("/spending/calendar")

@@ -42,6 +42,28 @@
     if (last > 0) { go(last); name(last); } else keep(names[0].dataset.card);
   };
 
+  // Days (owner, 2026-12-29): usual or all, by day or by week. All four are on the page; the switches show one.
+  const DAYS = "lightning-days";
+  const setUpDays = (bar) => {
+    const card = bar.closest(".rv-card"), picks = [...bar.querySelectorAll("[data-days-pick]")];
+    const views = [...card.querySelectorAll("[data-days-view]")];
+    const show = (name) => {
+      const parts = name.split(" ");
+      bar.dataset.days = name;
+      picks.forEach((pick) => pick.setAttribute("aria-pressed", String(parts.includes(pick.dataset.daysPick))));
+      views.forEach((view) => { view.inert = view.dataset.daysView !== name; });
+      card.classList.toggle("is-all", parts[0] === "all");
+    };
+    picks.forEach((pick) => pick.addEventListener("click", () => {
+      const [what, by] = bar.dataset.days.split(" "), chosen = pick.dataset.daysPick;
+      const name = ["usual", "all"].includes(chosen) ? `${chosen} ${by}` : `${what} ${chosen}`;
+      show(name);
+      try { sessionStorage.setItem(DAYS, name); } catch (_) { /* private mode */ }
+    }));
+    const last = recall(DAYS);
+    if (views.some((view) => view.dataset.daysView === last)) show(last);
+  };
+
   let reading = null;    // the line being read: how to put its card back
   const stop = () => { reading?.(); reading = null; };
   const setUpLine = (chart) => {
@@ -95,10 +117,12 @@
 
   const setUp = () => {
     const back = shown === location.pathname || recall(BACK_TO) === location.pathname + location.search
-      || history.state?.lightningScroll !== undefined;
+      || history.state?.lightningScroll !== undefined
+      || (!shown && performance.getEntriesByType("navigation")[0]?.type === "reload");   // a sheet that saved over it
     shown = location.pathname;
     reading = null;
     document.querySelectorAll(".rv-swipe:not([data-ready])").forEach((box) => { box.dataset.ready = "1"; setUpBox(box, back); });
+    document.querySelectorAll("[data-days]:not([data-ready])").forEach((bar) => { bar.dataset.ready = "1"; setUpDays(bar); });
     document.querySelectorAll(".rv-c[data-read]:not([data-ready])").forEach((chart) => { chart.dataset.ready = "1"; setUpLine(chart); });
   };
   setUp();

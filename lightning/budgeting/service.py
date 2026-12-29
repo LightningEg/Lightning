@@ -575,6 +575,10 @@ class BudgetService:
         ``budget_outside_plan``; funding (workflows.budget_funding) takes them off monthly-plan spending."""
         return frozenset(int(row["transaction_id"]) for row in self.db.all("SELECT transaction_id FROM budget_outside_plan"))
 
+    def counted_purchase_ids(self) -> frozenset[int]:
+        """Big purchases the person said to count in the usual again (Budget, One-time purchases)."""
+        return self.one.counted_ids()
+
     def set_outside_plan(self, transaction_id: int, outside: bool) -> bool:
         """It was a one-off (NF-12AR1, owner 2026-12-03): keep one expense outside its month's plan and the averages,
         or count it in both again. Spending and cash flow count it either way. Returns whether anything changed."""

@@ -1,0 +1,15 @@
+{# A month's one-offs (owner, 2026-12-29), opened from Spending's Days: what was left out of the usual, then the biggest
+   usual purchases. One tap moves a purchase to the other side, and later ones like it follow. #}
+{% extends "base.html" %}
+{% block title %}{{ 'One-off'|tr(locale) }}{% endblock %}
+{% block heading %}{% endblock %}
+{% block content %}
+{% macro line(p, now, last) %}<form method="post" action="/spending/one-off" class="rv-row{{ ' is-last' if last }}"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="transaction_id" value="{{ p.transaction_id }}"><input type="hidden" name="one_off" value="{{ '0' if now else '1' }}"><span class="rv-t"><b><bdi>{{ p.name or 'No name'|tr(locale) }}</bdi></b><small>{{ p.category|tr(locale) }}{{ '، ' if locale == 'ar' else ', ' }}{{ p.date|day(locale) }}</small></span><span class="rv-v"><bdi class="fig">{{ p.amount|money }}</bdi></span><button class="rv-btn is-small">{{ ('It’s usual' if now else 'One-off')|tr(locale) }}</button></form>{% endmacro %}
+<h2 data-popup-title id="app-popup-title" class="rv-choice-title">{{ 'One-off'|tr(locale) }}</h2>
+<p class="phone-note">{{ month|month(locale) }} · <bdi class="fig">{{ total|money }}</bdi></p>
+<div class="rv-once-list">
+{% for p in once %}{{ line(p, True, loop.last and not once_rest) }}{% endfor %}
+{% if once_rest %}<details class="rv-more"><summary class="rv-other"><span>{{ 'Other'|tr(locale) }}</span><span class="rv-v"><bdi class="fig">{{ once_rest|sum(attribute='amount')|money }}</bdi></span><i class="rv-go" aria-hidden="true">{{ chevron() }}</i></summary>{% for p in once_rest %}{{ line(p, True, loop.last) }}{% endfor %}</details>{% endif %}
+{% if usual %}<h3>{{ 'Biggest usual'|tr(locale) }}</h3>{% for p in usual %}{{ line(p, False, loop.last) }}{% endfor %}{% endif %}
+</div>
+{% endblock %}

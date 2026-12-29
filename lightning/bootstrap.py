@@ -13,6 +13,7 @@ from lightning.accounts.service import AccountService
 from lightning.assets.service import AssetService
 from lightning.accounts.property import PropertyService
 from lightning.budgeting.service import BudgetService
+from lightning.budgeting.one_offs import OneOffService
 from lightning.planning.forecast import CashForecaster
 from lightning.planning.freshness import FreshnessService
 from lightning.planning.health import HealthService
@@ -87,6 +88,7 @@ class Container:
     dated_entries: DatedEntries
     paybacks: PayBacks
     budgets: BudgetService
+    one_offs: OneOffService
     investments: InvestmentService
     deposits: DepositService
     gameya: GameyaService
@@ -330,6 +332,7 @@ def build(db_path: str | Path | None = None, backup_on_start: bool = False, *,
         physical_items=physical_items,
         dated_entries=DatedEntries(db, transactions, budgets, reimbursements),
         budgets=budgets,
+        one_offs=OneOffService(db, reporting, budgets),
         investments=investments,
         deposits=deposits,
         gameya=gameya,

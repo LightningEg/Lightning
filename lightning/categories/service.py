@@ -375,7 +375,7 @@ class CategoryService:
         if category.is_root or category.is_system or category.depth < 2:
             raise ValidationError("Top-level activity categories cannot be deleted.")
         # Any record that refers to it (history, budgets, rules, plans, reserves, children...) keeps it archived.
-        references = self.db.referenced("categories", category_id) or category.code in FOUND_BY_CODE
+        references = self.db.referenced("categories", category_id, ignore=("one_off_answers",)) or category.code in FOUND_BY_CODE
         with self.db.transaction():
             if references:
                 for item in [category, *self.descendants(category_id)]:
