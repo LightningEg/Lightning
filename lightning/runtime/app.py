@@ -110,6 +110,7 @@ class SessionGate:
     """
     def __init__(self, app, session: ProfileSession):
         self.app, self.session = app, session
+        session.copy_after_page = True
         self.mutex = _Alone()
         self.outside_task = self.daily_task = None
         self.copied = ("", "")   # the profile and the day whose copy is known to be there
@@ -178,14 +179,16 @@ class SessionGate:
             return None
 
     def daily_copy(self, path: str) -> None:
-        """A profile that stays open for days still gets its copy each day (3.3): opening Home makes the one that is due,
-        after the page. A profile that is opened gets it then (`bootstrap.build`)."""
+        """The day's copy, made after a page so that nobody waits for it: the first page of a profile just opened, whichever
+        it is, and Home when a profile stays open for days (3.3)."""
         session = self.session
-        if (path not in ("/", "/home") or session.container is None or session.journal is not None or session.borrowed is not None
+        first = session.copy_waiting and not path.startswith(("/profiles", "/sync/", "/__"))
+        if (not (first or path in ("/", "/home")) or session.container is None or session.journal is not None or session.borrowed is not None
                 or not session.role.writable or session.paths is None or session.paths.profile is None
                 or (self.daily_task is not None and not self.daily_task.done())):
             return
         from lightning.database.backup import _today, backed_up_today
+        session.copy_waiting = False
         due = (str(session.paths.db_path), _today())
         if self.copied == due:
             return
