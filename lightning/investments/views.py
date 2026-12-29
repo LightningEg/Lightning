@@ -27,6 +27,20 @@ def parse_view(text: str | None) -> str:
     return text if text in VIEWS else "class"
 
 
+def whole_shares(values: list[Decimal]) -> list[int | None]:
+    """Each value's share of their total in whole percentages that add up to exactly 100: every share is rounded down,
+    then the largest remainders take what is left. A value below zero (a circle you still owe) has no share."""
+    total = sum((v for v in values if v > ZERO), ZERO)
+    if not total:
+        return [None for _ in values]
+    exact = [v / total * 100 if v > ZERO else None for v in values]
+    out = [None if x is None else int(x) for x in exact]
+    left = 100 - sum(x for x in out if x is not None)
+    for i in sorted((i for i, x in enumerate(exact) if x is not None), key=lambda i: out[i] - exact[i])[:left]:
+        out[i] += 1
+    return out
+
+
 def make_group(name: str, rows: list[dict], holdings_total: Decimal) -> dict:
     group = {"name": name, "value": ZERO, "cost": ZERO, "gain": ZERO, "invested": ZERO, "rows": rows}
     for r in rows:

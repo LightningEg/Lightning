@@ -29,7 +29,7 @@
 {# A sheet: its title and figure in its colour, then what the caller draws. `said`: the swipe box's strip already says the
    title (C07.4), so only a screen reader hears it, and the note leads. #}
 {% set RV_BANKS = [('M0 62C60 34 128 80 206 54S326 4 390 24V130H0z', 'M0 92C76 66 150 104 236 80S340 42 390 56V130H0z'), ('M0 30C54 12 110 58 190 58S330 26 390 60V130H0z', 'M0 66C70 48 142 92 220 88S342 66 390 92V130H0z'), ('M0 52C80 74 120 22 200 34S330 74 390 40V130H0z', 'M0 86C84 102 146 60 226 70S346 100 390 74V130H0z')] %}
-{% macro bank_art(title) -%}{% set bank = RV_BANKS[title|length % 3] %}<svg class="rv-art" viewBox="0 0 390 130" preserveAspectRatio="none" aria-hidden="true"><path d="{{ bank[0] }}"/><path d="{{ bank[1] }}"/></svg>{%- endmacro %}
+{% macro bank_art(title) -%}{% set bank = RV_BANKS[title|length % 3] %}<svg class="rv-art" viewBox="0 0 390 130" preserveAspectRatio="none" aria-hidden="true"><path d="{{ bank[0]|replace('V130', 'V116') }}"/><path d="{{ bank[1] }}"/></svg>{%- endmacro %}
 {% macro sheet_of(title, kind='g', strength=2, figure=none, note='', href='', tone='', key='', id='', popup=False, help='', extra='', card=False, said=False) -%}
 {%- set hid = id or 'rv-' ~ (title|lower|replace(' ', '-')|replace("'", '')|replace('’', '')) -%}
 {% if card %}<div class="rv-card rv-{{ kind }}" role="group" data-kind="{{ kind }}" aria-labelledby="{{ hid }}">
@@ -162,7 +162,7 @@
 {# One whole as a bar of its parts, biggest first, with their names under it. #}
 {% macro share_bar(rows, label='') -%}
 <div class="rv-parts" role="img" aria-label="{{ label }}">{% for r in rows %}<i style="--w:{{ '%.1f'|format(r.share) }}%;--c:{{ r.colour }}"></i>{% endfor %}</div>
-<ul class="rv-names">{% for r in rows[:4] %}<li><i style="--c:{{ r.colour }}" aria-hidden="true"></i>{{ r.name|tr(locale) }} {{ '%.0f'|format(r.share) }}%</li>{% endfor %}{% if rows|length > 4 %}<li>{{ 'Other'|tr(locale) }}</li>{% endif %}</ul>
+<ul class="rv-names">{% for r in rows[:4] %}<li><i style="--c:{{ r.colour }}" aria-hidden="true"></i>{{ r.name|tr(locale) }} {{ '%.0f'|format(r.share if r.said is none or r.said is undefined else r.said) }}%</li>{% endfor %}{% if rows|length > 4 %}<li>{{ 'Other'|tr(locale) }}</li>{% endif %}</ul>
 {%- endmacro %}
 {# One line over months (lightning/ui/river.trend), its last point marked. #}
 {% macro line_chart(t, start, end, label='', height=140) -%}

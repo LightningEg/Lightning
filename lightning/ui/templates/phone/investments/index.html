@@ -12,11 +12,19 @@
 {% block sky %}inv{% endblock %}
 {% block section_tabs %}{% endblock %}
 {% block heading %}<h1>{{ 'Investments'|tr(locale) }}</h1>{% endblock %}
+{# What a holding gained since you bought it, then that gain as a share of everything paid for it; no known cost, no percentage. #}
+{% macro gained(r) -%}
+<bdi>{{ r.gain|money(True) }}</bdi>{% if r.gain_pct is not none %} · <bdi dir="ltr">{{ r.gain_pct|signed_pct }}%</bdi>{% endif %}
+{%- endmacro %}
 {% macro holding(r, last=False) -%}
 {% set h = r.h %}
 {{ row(r.label, r.kind|tr(locale) if r.balance else r.units|units_of(h.unit), value=r.value|money if r.value is not none else 'No price'|tr(locale), words=r.value is none, last=last,
-   sub=r.gain|money(True) if r.gain and (r.priced or not r.balance) else '', sub_tone='good' if r.gain and r.gain > 0 else 'bad',
+   sub=gained(r) if r.gain and (r.priced or not r.balance) else '', sub_tone='good' if r.gain and r.gain > 0 else 'bad',
    lead=solid(r.icon, r.colour), href=('/accounts/' ~ r.account_id) if r.balance else ('/investments/holding/' ~ h.asset_id ~ '?account=' ~ h.account_id ~ '&date=' ~ period.end_text ~ '&start=' ~ period.start_text)) }}
+{%- endmacro %}
+{# A group's share of everything held, then what it gained since you bought (owner, 2026-12-29). #}
+{% macro group_note(g) -%}
+{% if g.share is not none %}{{ '{n}% of total'|tr(locale, n=g.share) if g.share else 'Under 1% of total'|tr(locale) }}{% endif %}{% if g.gain %}{{ ' · ' if g.share is not none }}{{ g.gain|money(True) }}{% endif %}
 {%- endmacro %}
 {% block content %}
 {% set ph = invest_phone %}
@@ -36,7 +44,7 @@
   <div class="rv-fall">{{ hero(ph.worth|money, lens.code, 'invested') }}<p class="rv-say">{{ ('1 holding' if ph.count == 1 else '{n} holdings')|tr(locale, n=ph.count) }}</p>
   <div class="rv-pills">{{ pill('Add investment'|tr(locale), '/investments/add', True, 'plus', popup=True) }}</div>
   <div class="rv-seg" role="group" aria-label="{{ 'Group holdings'|tr(locale) }}">{% for key, text in [('class', 'By kind'), ('account', 'By place')] %}<a href="{{ ph.view_links[key] }}"{% if key == view %} aria-current="true"{% endif %}>{{ text|tr(locale) }}</a>{% endfor %}</div></div></header>
-<div class="rv-stack">{% for g in ph.groups %}{% call sheet_of(g.name|tr(locale), 'b', 1 if loop.first else 2 if loop.index < 4 else 3, g.value|money, ('{amt} gained'|tr(locale, amt=g.gain|money(True))) if g.gain > 0 else '', id='group-' ~ loop.index) %}{% for r in g.rows %}{{ holding(r, loop.last) }}{% endfor %}{% endcall %}{% endfor %}</div>
+<div class="rv-stack">{% for g in ph.groups %}{% call sheet_of(g.name|tr(locale), 'b', 1 if loop.first else 2 if loop.index < 4 else 3, g.value|money, group_note(g), id='group-' ~ loop.index) %}{% for r in g.rows %}{{ holding(r, loop.last) }}{% endfor %}{% endcall %}{% endfor %}</div>
 {% else %}
 {% set past = period.end_text != today %}
 <header class="rv-head">
