@@ -10,7 +10,7 @@ summary:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
 .phone .phone-row>b { flex-shrink:0; white-space:nowrap; }
 .phone .phone-kpi { min-width:0; }
 .phone .phone-kpi-value { white-space:nowrap; }
-.phone .phone-reg-step,.phone .phone-reg-bar .phone-more-menu>summary { min-width:44px; min-height:44px; }
+.phone .phone-reg-step { min-width:44px; min-height:44px; }
 .phone .phone-invest-seg a,.phone .phone-invest-chip,.phone .phone-reg-quiet .phone-quiet { min-height:44px; }
 html:not(.phone) .main .overview-wealth-card { background:var(--theme-card,var(--surface)); }
 html:not(.phone) .main .overview-wealth-card>.overview-split { background:none; }

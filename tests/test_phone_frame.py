@@ -80,7 +80,7 @@ def test_budget_cash_and_investments_have_phone_designs(phone, path, marker):
 def test_an_account_is_a_day_list_and_the_sheet_saves(phone):
     page = phone.get("/accounts/1").text
     assert "<table" not in page and 'class="phone-day"' in page and 'class="phone-tab phone-add" href="/accounts/1/transaction/new' in page  # C08, C05.2
-    assert 'type="checkbox"' not in page  # no checkbox column
+    assert 'name="txn_ids"' not in page and page.count('type="checkbox"') == 1  # no checkbox column; the one is the menu's switch
     sheet = phone.get("/accounts/1/transaction/new").text
     assert 'inputmode="decimal"' in sheet and 'type="date"' in sheet and 'class="btn primary phone-save"' in sheet
     assert "Cancel" not in sheet  # C12: no two buttons side by side; back or swipe closes the sheet
@@ -344,7 +344,7 @@ def test_phone_recurring_suggestion_keeps_dismissal_in_more_actions(phone):
     html = phone.get('/plan/recurring').text
     assert 'class="phone-suggest-actions"' in html
     actions = html.split('class="phone-suggest-actions"', 1)[1].split('</details>', 1)[0]
-    assert 'Track</a>' in actions and 'class="action-menu phone-more-menu"' in actions
+    assert 'Track</a>' in actions and 'class="phone-sheet-row phone-more-menu"' in actions
     assert '/not-recurring' in actions and 'Not recurring' in actions
 
 

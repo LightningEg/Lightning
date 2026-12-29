@@ -247,7 +247,6 @@ body.popup-open { overflow: hidden; }
 .action-menu>div {position:absolute;right:0;top:calc(100% + 5px);z-index:calc(var(--z-sticky) + 10);min-width:195px;padding:5px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:var(--shadow)}
 .action-menu>div>a,.action-menu>div form button {display:block;width:100%;padding:8px 10px;text-align:left;color:var(--text);background:none;border:0;border-radius:7px;font:inherit;font-size:13px;cursor:pointer}
 .action-menu>div>a:hover,.action-menu>div form button:hover {background:var(--surface-2)}
-.action-menu>div form button.danger-text {color:var(--neg)}
 @media(max-width:760px) {
 .action-menu>div {right:auto;left:0}
 }

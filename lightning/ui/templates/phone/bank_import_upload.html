@@ -33,5 +33,6 @@
   {% set row %}{{ row_icon('edit', 'plain') }}<span>{{ 'Arabic letters look wrong?'|tr(locale) }}</span><b>{{ chevron() }}</b>{% endset %}
   {% call sheet('Arabic letters look wrong?'|tr(locale), row, id='file-text') %}<div class="phone-form"><div class="field"><label for="csv-encoding">{{ 'CSV encoding'|tr(locale) }}</label><select id="csv-encoding" name="encoding" form="statement-form" data-native>
 <option value="auto">{{ 'Automatic (Unicode or Windows Arabic)'|tr(locale) }}</option><option value="cp1256">{{ 'Windows Arabic'|tr(locale) }}</option><option value="cp1252">{{ 'Windows Western'|tr(locale) }}</option><option value="utf-8-sig">UTF-8</option><option value="utf-16">UTF-16</option><option value="utf-16-le">UTF-16 LE</option><option value="utf-16-be">UTF-16 BE</option></select></div></div>{% endcall %}
+  {% if account.account_type.value == 'BROKERAGE' %}<a class="phone-row" href="/accounts/{{ account.id }}/broker-import">{{ row_icon('invest') }}<span>{{ 'Import an Interactive Brokers statement'|tr(locale) }}</span><b>{{ chevron() }}</b></a>{% endif %}
 </div>
 {% endblock %}

@@ -1,0 +1,22 @@
+{# The ⋯ of a phone page: one sheet, like every other, never a floating list (owner, 2026-12-29). What you do comes first;
+   what stays set sits under Settings. A row leads with its icon and ends with an arrow or a switch. Import with context. #}
+{% from "phone/partials/sheet.html" import sheet_x with context %}
+{% from "partials/rows.html" import row_icon with context %}
+{% macro menu(title) -%}
+<details class="phone-sheet-row phone-more-menu"><summary aria-label="{{ 'More actions'|tr(locale) }}">⋯</summary>
+  <div class="phone-sheet-panel" role="dialog" aria-label="{{ title }}"><span class="phone-grabber" aria-hidden="true"></span>
+    {% if phone_mode() %}{{ sheet_x() }}{% endif %}<h2 class="phone-sheet-title">{{ title }}</h2>
+    {{ caller() }}
+    {% if not phone_mode() %}<button type="button" class="btn phone-save" data-sheet-close>{{ 'Done'|tr(locale) }}</button>{% endif %}
+  </div></details>
+{%- endmacro %}
+{% macro menu_link(icon, label, href, attrs='') -%}
+<a class="phone-row has-chip" href="{{ href }}" {{ attrs|safe }}>{{ row_icon(icon) }}<span>{{ label }}</span><b>{{ chevron() }}</b></a>
+{%- endmacro %}
+{% macro menu_post(icon, label, action, tone='info') -%}
+<form method="post" action="{{ action }}" class="phone-menu-post"><button class="phone-row has-chip">{{ row_icon(icon, tone) }}<span>{{ label }}</span></button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
+{%- endmacro %}
+{# A setting: a tap on its switch saves it. `off` is sent when the box is empty. #}
+{% macro menu_switch(id, icon, label, action, name, on, off, checked, tip='') -%}
+<form method="post" action="{{ action }}" class="phone-row has-chip">{{ row_icon(icon) }}<span><label for="{{ id }}">{{ label }}</label>{% if tip %} <button type="button" class="info-tip" data-tip="{{ tip }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button>{% endif %}</span><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><input type="hidden" name="{{ name }}" value="{{ off }}"><b><label class="switch"><input id="{{ id }}" type="checkbox" name="{{ name }}" value="{{ on }}" {{ 'checked' if checked }} data-autosubmit><span class="sr-only">{{ label }}</span></label><noscript><button class="btn small">{{ 'Save'|tr(locale) }}</button></noscript></b></form>
+{%- endmacro %}

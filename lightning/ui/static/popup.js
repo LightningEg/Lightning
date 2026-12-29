@@ -419,7 +419,7 @@ function initPopup() {
     }
     flash.hidden = false;
     // Phone notices carry Undo beside their message; retain that action.
-    const message = flash.matches(".phone-flash") ? flash.querySelector(":scope > span") : flash;
+    const message = flash.matches(".phone-flash") ? flash.querySelector(":scope > span:not(.say-mark)") : flash;
     (message || flash).textContent = success;
     initFlashMessages(flash, true);
   }
