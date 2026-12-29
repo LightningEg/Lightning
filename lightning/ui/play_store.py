@@ -28,6 +28,7 @@ class PlayDesk:
     keeps what came back, on the page's own thread. A round starts when a profile opens, so a purchase is confirmed to
     Google (who refunds an unconfirmed one after 3 days) without anybody opening Settings."""
     FRESH = 60  # seconds an answer is good for; coming back from Play's sheet always asks again
+    SETTLE = 600  # seconds after which any page asks again: a cash payment may finish, or a lost connection return, later
 
     def __init__(self, billing: PlayBilling):
         self.billing = billing
@@ -57,9 +58,13 @@ class PlayDesk:
             self._thread.join(seconds)
 
     def tend(self) -> None:
-        """Every page of an open profile: keep what came back, and ask once for a profile not asked about yet."""
+        """Every page of an open profile: keep what came back, and ask for a profile not asked about yet, or not lately.
+        Asking once per start left a payment that finished later unconfirmed until Settings was opened, and Google
+        refunds it after 3 days."""
         profile = profile_id()
-        if profile and profile != self.profile:
+        old = self.answered_at is not None and time.monotonic() - self.answered_at >= self.SETTLE  # not money
+        if profile and (profile != self.profile or old):
+            self.collect()
             self.ask()
         else:
             self.collect()
