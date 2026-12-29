@@ -51,7 +51,7 @@ def warm(env: Environment, names=MAIN) -> int:
         except jinja2.TemplateError:
             seen.discard(name)
             continue
-        waiting += [found for found in _NAMED.findall(source) if found not in seen]
+        waiting.extend(found for found in _NAMED.findall(source) if found not in seen)
         time.sleep(.002)   # the page someone is waiting for goes first
     return len(seen)
 
