@@ -85,6 +85,11 @@ def test_a_unit_the_person_typed_is_never_pluralised():
     assert _units_of(3, "gram") == "3 gram" and _units_of(3, "piece") == "3 piece" and _units_of(1, "piece") == "1 piece"
 
 
+def test_the_apps_own_units_agree_with_their_number():
+    from lightning.ui.web import _units_of
+    assert [_units_of(n, "share") for n in (1, 111)] == ["1 share", "111 shares"] and _units_of("12.5", "unit") == "12.5 units"
+
+
 def test_the_browser_agrees_counts_like_the_server():
     """3BC4: lightning-t.js ports _agree_counts; the Node test runs it with a small Arabic table."""
     import shutil

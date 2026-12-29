@@ -22,6 +22,7 @@ GAIN_MONTHS = 10
 KINDS = (("cert", "Certificates", "#00907F", "cert"), ("gold", "Gold", "#B9831F", "gold"), ("stock", "Stocks", "#08744A", "up"),
          ("fund", "Funds", "#3FA372", "cloud"), ("circle", "Gam'eya", "#3A78B8", "people"), ("silver", "Silver", "#6F8794", "gold"),
          ("rest", "Other", "#6F8794", "dot"))
+FUND_ICONS = {"FUND.EQUITY": "up", "FUND.GOLD": "gold"}  # what a fund buys, on the funds' own colour (owner, 2026-12-29)
 KIND_OF_CLASS = {"DEPOSIT": "cert", "GOLD": "gold", "STOCK": "stock", "FUND": "fund", "GAMEYA": "circle", "SILVER": "silver"}
 LEVELS = {"Low risk": ("#00907F", "cert"), "Medium risk": ("#B9831F", "gold"), "High risk": ("#08744A", "up")}
 
@@ -43,8 +44,9 @@ def kinds(c, position) -> list[dict]:
 
 
 def shares(rows: list[dict], whole) -> list[dict]:
-    """Each row with its share of ``whole`` in percent: the length of its piece of a bar."""
-    return [dict(r, share=float(r["value"] / whole * 100) if whole else 0.0) for r in rows]  # not money: lengths
+    """Each row with its share of ``whole`` in percent, the length of its piece of a bar, and ``said``, the whole number beside it."""
+    said = views.whole_shares([r["value"] for r in rows])
+    return [dict(r, share=float(r["value"] / whole * 100) if whole else 0.0, said=n) for r, n in zip(rows, said)]  # not money: lengths
 
 
 def mix(plan: dict) -> dict | None:
@@ -94,6 +96,7 @@ def build(c, period, context: dict, expanded: bool, kind: str = "") -> dict:
         rows = [r for r in g["rows"] if place(r) not in outside]
         for r in rows:
             _, r["colour"], r["icon"] = look[kind_key(code.get(place(r), ""))]
+            r["icon"] = FUND_ICONS.get(code.get(place(r), ""), r["icon"])
             r["label"] = c.assets.get_asset(r["h"].asset_id).short_name if r["h"] else r["name"]
         if rows:
             groups.append(views.make_group(g["name"], rows, worth))
@@ -102,6 +105,8 @@ def build(c, period, context: dict, expanded: bool, kind: str = "") -> dict:
         for r in (r for g in groups for r in g["rows"]):
             keyed.setdefault(look[kind_key(code.get(place(r), ""))][0], []).append(r)
         groups = sorted((views.make_group(name, rows, worth) for name, rows in keyed.items()), key=lambda g: (-g["value"], g["name"]))
+    for g, share in zip(groups, views.whole_shares([g["value"] for g in groups])):
+        g["share"] = share
     rows = sorted((r for g in groups for r in g["rows"]), key=lambda r: (r["value"] is None, -(r["value"] or ZERO), r["h"].asset_name if r["h"] else r["name"]))
     gained = c.reporting.balances_total([g["gain"] for g in groups])
     certificates = {(r["account_id"], r["asset_id"]) for r in context["investment_report"].get("holdings", []) if r.get("certificate")}
@@ -112,7 +117,7 @@ def build(c, period, context: dict, expanded: bool, kind: str = "") -> dict:
     goal = c.settings.get("investment_monthly_goal")
     return {"worth": worth, "groups": groups if expanded else [], "rows": rows[:SHOWN], "more": rows[SHOWN:], "count": len(rows),
             "more_total": c.reporting.balances_total([r["value"] or ZERO for r in rows[SHOWN:]]), "kinds": by_kind,
-            "only": only, "only_share": next((r["share"] for r in by_kind if r["key"] == kind), None),
+            "only": only, "only_share": next((r["said"] for r in by_kind if r["key"] == kind), None),
             "mix": None if expanded or only else mix(target_plan(c)), "gained": gained,
             "line": None if expanded or only else gain_line(c, period.end, gained, certificates), "brokers": at,
             "brokers_total": c.reporting.balances_total([b["value"] for b in at]),
