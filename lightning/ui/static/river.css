@@ -141,7 +141,7 @@
 /* The drawing: every fill is a token of the sky it stands in. */
 .z-land { fill:var(--land); } .z-land-l { fill:none; stroke:var(--land); stroke-width:7; stroke-linecap:round; } .z-mid path { fill:var(--mid); } .z-far path { fill:var(--far); } .z-far2 { fill:var(--far2); }
 .z-orb { fill:var(--orb); } .z-halo circle { fill:var(--halo); opacity:.34; } .z-gl rect { fill:var(--gl); opacity:.75; } .z-star circle { fill:#fff; opacity:.85; }
-.z-star, .z-moon, .z-season { display:none; }
+.z-star, .z-moon, .z-season, .z-dress, .rv-snow { display:none; }
 :root:is([data-theme="nile"], [data-theme="christmas-night"], [data-theme="dendera-night"]) .z-halo circle { opacity:.13; }
 :root:is([data-theme="nile"], [data-theme="christmas-night"], [data-theme="dendera-night"]) .z-star, :root:is([data-theme="nile"], [data-theme="dendera-night"]) .z-moon { display:inline; }
 :root:is([data-theme="nile"], [data-theme="christmas-night"], [data-theme="dendera-night"]) .z-sun, :root:is([data-theme="christmas"], [data-theme="christmas-night"]) .z-sun { display:none; }
