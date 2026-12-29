@@ -42,28 +42,13 @@
     const status = document.querySelector('[data-theme-status]');
     if (status) status.textContent = tr(text);
   }
-  // "Trying Christmas for this session." with Buy, which is the theme's own Buy button in the list below.
+  // A paid theme being tried says so, opens the unlock panel and points "See prices" at that theme (an id from the
+  // registry only). The PC's: on the phone, the library sells and Google Play's payments policy keeps the code apart.
   function sayTrying(id) {
-    const offered = document.querySelector('[data-play-offer]');
-    if (!window.lightningToast) {
-      say(offered ? 'Trying it for this session. Buy it below to keep it.' : 'Trying it for this session. Unlock it below to keep it.');
-      return;
-    }
-    const meta = themes.find(theme => theme.id === id) || {};
-    const item = themes.find(theme => theme.id === (meta.item || meta.id)) || meta;  // a night version is its day theme's purchase
-    const form = document.querySelector('[data-play-offer="' + item.id + '"] form');
-    const words = window.lightningT ? window.lightningT('Trying {name} for this session.', { name: tr(item.name) })
-      : 'Trying ' + item.name + ' for this session.';
-    say(words, form ? 'Buy' : '', () => form.requestSubmit());
-  }
-  // A theme being tried opens the unlock panel and points "See prices" at that theme (an id from the registry only).
-  // In the Play build its Buy row is shown instead, and the code field stays closed (Play's payments policy, r64).
-  function showUnlock(id) {
+    say('Trying it for this session. Unlock it below to keep it.');
     const meta = themes.find(theme => theme.id === id);
-    const offer = meta && document.querySelector('[data-play-offer="' + (meta.item || meta.id) + '"]');  // a night version is sold as its day theme
-    if (offer && offer.scrollIntoView) { offer.scrollIntoView({ block: 'center', behavior: still() ? 'auto' : 'smooth' }); return; }
     const details = document.querySelector('details.theme-unlock');
-    if (!meta || !details || document.querySelector('[data-play-box]')) return;  // Play still answering: never the code field
+    if (!meta || !details) return;
     details.open = true;
     const link = details.querySelector('[data-theme-prices]');
     // The page's own marketplace address, in its language, comes from the server (entitlements.marketplace_url).
@@ -75,6 +60,7 @@
     root.dataset.theme = next;
     const meta = themes.find(theme => theme.id === next) || {};
     wearMaterials(meta);
+    if (persist) { stopTrying(); trying = null; }
     if (persist && changed) unveil();
     let saved = true;
     // Without a profile (theme workbench) the browser is the store. With one, the profile database is, and the
@@ -100,7 +86,7 @@
         if (version === writeVersion) say('Theme saved.');
       }).catch(error => {
         if (version !== writeVersion) return;
-        if (error && error.trying) { sayTrying(next); showUnlock(next); }
+        if (error && error.trying) sayTrying(next);
         else say('Theme applied for this session; could not save on this device.');
         window.dispatchEvent(new CustomEvent('lightning:themechange', { detail: { id: next, saved: false } }));
       });
@@ -109,7 +95,29 @@
     window.dispatchEvent(new CustomEvent('lightning:themechange', { detail: { id: next, saved } }));
     return { id: next, saved };
   }
-  apply(profile ? profile.content : read(), false);
+  // The library's "Try it first" (library.js) names a theme for this session: every page wears it, with a bar to buy it or
+  // take it off, until then. Nothing is saved, and a theme bought meanwhile is worn from the profile as usual.
+  const TRYING = 'lightning_trying';
+  const stopTrying = () => { try { sessionStorage.removeItem(TRYING); } catch (_) { /* nothing kept */ } };
+  let trying = null;
+  try { trying = profile && window.sessionStorage ? sessionStorage.getItem(TRYING) : null; } catch (_) { /* private mode */ }
+  const tried = themes.find(theme => theme.id === trying);
+  if (trying && (!tried || !tried.paid || owned(tried.item || tried.id))) { stopTrying(); trying = null; }
+  apply(trying || (profile ? profile.content : read()), false);
+  function tryingBar() {
+    if (!trying || root.classList.contains('lx-page')) return;
+    const item = themes.find(theme => theme.id === (tried.item || tried.id)) || tried;  // a night version is its day theme's purchase
+    const bar = document.createElement('div');
+    bar.className = 'trying-bar'; bar.setAttribute('role', 'status');
+    const words = document.createElement('span'), buy = document.createElement('a'), off = document.createElement('button');
+    words.textContent = window.lightningT ? window.lightningT('Trying {name}', { name: tr(item.name) }) : 'Trying ' + item.name;
+    buy.href = '/settings/themes?item=' + encodeURIComponent(item.id); buy.textContent = tr('Buy');
+    off.type = 'button'; off.textContent = '\u00d7'; off.setAttribute('aria-label', tr('Stop trying'));
+    off.addEventListener('click', () => { stopTrying(); trying = null; bar.remove(); apply(profile.content, false); wearForScheme(); });
+    bar.append(words, buy, off);
+    document.body.append(bar);
+  }
+  document.addEventListener('DOMContentLoaded', tryingBar);
   window.LightningTheme = Object.freeze({ set: apply, list: () => themes.map(theme => ({ ...theme })) });
   // Another tab changed the theme. A paid theme follows only where this profile owns it, so a theme kept in
   // one profile never shows up unlicensed in another profile's open tab.
@@ -153,6 +161,7 @@
   const dark = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
   let dayTheme = root.dataset.theme;
   function wearForScheme() {
+    if (trying) return;
     const night = twin(dayTheme);
     if (!night) return;
     const mode = nightMode();

@@ -1,0 +1,86 @@
+{# The library (owner, 2026-12-29): a gallery of cards, each a small window onto its item's world; a tap opens the window
+   until it is the page, and a swipe sails to the next one. A page of its own, without the tab bar: ‹ comes back to
+   Settings, and phone-nav.js loads it whole. What is sold and how is lightning/ui/library.py; the drawings are
+   partials/library_world.html; library.js moves them. #}
+{% from "partials/library_world.html" import library_world, library_boat with context %}
+{% set session = request.state.session_token|default('') %}
+{% set play = play_offers is not none %}
+{% macro back(label) %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span class="sr-only">{{ label|tr(locale) }}</span>{% endmacro %}
+<!doctype html>
+<html lang="{{ 'ar-EG' if locale == 'ar' else 'en' }}" dir="{{ 'rtl' if locale == 'ar' else 'ltr' }}" class="phone lx-page">
+<head>
+  {% include "partials/theme_head.html" %}
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a54a4">
+  {% if request.state.secure_profiles|default(false) %}<meta name="lightning-session" content="{{ session }}">{% endif %}
+  <title>{{ 'Library'|tr(locale) }} · Lightning</title>
+  <link rel="icon" type="image/svg+xml" href="/static/lightning-mark.svg">
+  <link rel="stylesheet" href="{{ static_url('fonts/fonts.css') }}">
+  <link rel="stylesheet" href="{{ phone_css_src }}">
+  <link rel="stylesheet" href="{{ static_url('library.css') }}">
+</head>
+<body class="phone-body lx" data-csrf="{{ session }}">
+<main class="lx-frame">
+  <div class="lx-library" id="lx-library">
+    <header class="lx-head"><a class="lx-back" href="/settings">{{ back('Settings') }}</a><h1>{{ 'Library'|tr(locale) }}</h1>
+      <p>{{ 'Everyone gets all of Lightning. What you pick here keeps it going.'|tr(locale) }}</p></header>
+    {% if msg %}<p class="lx-note" role="status">{{ msg|tr(locale) }}</p>
+    {% elif play and not play_offers and not play_waiting and shelves|map(attribute='items')|sum(start=[])|rejectattr('owned')|list %}<p class="lx-note" role="status">{{ 'Google Play is not answering. Try again in a moment.'|tr(locale) }}</p>{% endif %}
+    {% if shelves|length > 1 %}<div class="lx-kinds" role="tablist" aria-label="{{ 'Library'|tr(locale) }}">{% for kind in shelves %}<button type="button" role="tab" id="lx-tab-{{ kind.key }}" aria-controls="lx-kind-{{ kind.key }}" aria-selected="{{ 'true' if loop.first else 'false' }}">{{ kind.name|tr(locale) }}</button>{% endfor %}</div>{% endif %}
+    {% for kind in shelves %}<section class="lx-cards" id="lx-kind-{{ kind.key }}" aria-label="{{ kind.name|tr(locale) }}"{% if not loop.first %} hidden{% endif %}>
+      {% for item in kind['items'] %}{% set look = worlds[item.id] %}<button type="button" class="lx-card" data-item="{{ item.id }}" style="{% for k, v in look.items() %}--{{ k }}:{{ v }};{% endfor %}"><span class="lx-window" aria-hidden="true"></span><span class="lx-tag"><b>{{ item.name|tr(locale) }}</b><small><bdi data-has>{{ ('Wearing' if app_theme == item.id else 'You have it')|tr(locale) if item.owned else 'Payment pending'|tr(locale) if item.pending else item.price }}</bdi>{% if item.until %}<span class="lx-until">{{ item.until|tr(locale) }}</span>{% endif %}</small></span></button>{% endfor %}
+    </section>{% endfor %}
+    {% if app_theme != 'lightning-default' %}<button type="button" class="lx-original" data-original>{{ 'Back to Original'|tr(locale) }}</button>{% endif %}
+    <details class="lx-code theme-unlock">
+      <summary>{{ 'Unlock a theme you bought'|tr(locale) }}</summary>
+      {% if not play %}<ol class="theme-unlock-steps">
+        <li>{{ 'Buy it on lightningeg.com.'|tr(locale) }} <a class="pill-link" data-theme-prices data-marketplace="{{ marketplace }}" href="{{ marketplace }}?from=app#themes" target="_blank" rel="noopener">{{ 'See prices'|tr(locale) }}</a></li>
+        <li>{{ 'On your account page, press Get app code.'|tr(locale) }}</li>
+        <li>{{ "Paste it here. Do this once: your profile’s other devices unlock by themselves."|tr(locale) }}</li>
+      </ol>{% endif %}
+      <form method="post" action="/settings/theme/unlock" class="theme-unlock-form">
+        <span class="lx-label"><label for="unlock-code">{{ ('Unlock code' if play else 'Code from your account page')|tr(locale) }}</label><button type="button" class="info-tip" data-tip="{{ ('Have an unlock code? Paste it here. Your profile’s other devices unlock by themselves.' if play else 'Your other profiles unlock free, each with its own code, up to 5.')|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button></span>
+        <input id="unlock-code" name="code" autocomplete="off" spellcheck="false" dir="ltr" maxlength="64" required placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX">
+        <input type="hidden" name="__session" value="{{ session }}">
+        <button class="btn primary">{{ 'Unlock'|tr(locale) }}</button>
+      </form>
+      {% if not play %}<form method="post" action="/settings/theme/link" class="theme-unlock-form" data-link-profile>{# NF-10H6: never in the Play build #}
+        <span class="lx-label"><label for="link-code">{{ 'Add this profile to your website account'|tr(locale) }}</label><button type="button" class="info-tip" data-tip="{{ 'Bought a theme on Google Play? On your account page, press Link the app and paste the code here. The website then shows the theme as Owned and gives codes for your other profiles.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button></span>
+        <input id="link-code" name="code" autocomplete="off" spellcheck="false" dir="ltr" maxlength="64" required placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX">
+        <input type="hidden" name="__session" value="{{ session }}">
+        <button class="btn">{{ 'Link'|tr(locale) }}</button>
+      </form>{% elif shelves|map(attribute='items')|sum(start=[])|rejectattr('owned')|list %}<p class="lx-once">{{ 'Bought once on Google Play: every profile on this Google account wears it.'|tr(locale) }}</p>{% endif %}
+    </details>
+  </div>
+
+  <div class="lx-river" id="lx-river" hidden>
+    <div class="lx-sky"></div>
+    <div class="lx-world" id="lx-world" aria-hidden="true">{{ library_world() }}</div>
+    <div class="lx-sheet"></div>
+    <p class="lx-why">{{ 'Everyone gets all of Lightning. Themes keep it going.'|tr(locale) }}</p>
+    <div class="lx-swipe" id="lx-swipe" tabindex="0" role="group" aria-label="{{ 'Themes'|tr(locale) }}"></div>
+    <div class="lx-bar"><button type="button" class="lx-back" data-close>{{ back('Library') }}</button><button type="button" class="lx-night" data-night><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span class="sr-only"></span></button></div>
+    <div class="lx-do">
+      <form method="post" action="/settings/theme/buy" id="lx-buy"><input type="hidden" name="theme"><input type="hidden" name="__session" value="{{ session }}"><button class="lx-main" data-main></button></form>
+      <div class="lx-row"><button type="button" class="lx-second" data-second></button><div class="lx-dots" id="lx-dots"></div></div>
+    </div>
+  </div>
+
+  {% if got %}<div class="lx-thanks" id="lx-thanks" role="dialog" aria-modal="true" aria-labelledby="lx-thanks-title">
+    {{ library_boat() }}<canvas aria-hidden="true"></canvas>
+    <svg class="lx-mark" viewBox="0 0 200 280" aria-hidden="true"><path id="lx-leaf" d="M100 10C100 3 94-1 88 2.5L50 22C19 37.5 0 66 0 105V196C0 221 20 231 41 219L100 190Z" fill="#0B6DD6"/><path d="M0 138.5 100 90V190L41 219C20 231 0 221 0 196Z" fill="#3A93EB"/><g transform="rotate(180 100 140)"><path d="M100 10C100 3 94-1 88 2.5L50 22C19 37.5 0 66 0 105V196C0 221 20 231 41 219L100 190Z" fill="#14A874"/><path d="M0 138.5 100 90V190L41 219C20 231 0 221 0 196Z" fill="#4CC593"/></g></svg>
+    <div class="lx-say"><h2 id="lx-thanks-title">{{ 'Thank you, {name}.'|tr(locale, name=display_name) if display_name else 'Thank you.'|tr(locale) }}</h2><p>{{ 'You just helped keep Lightning going, for everyone.'|tr(locale) }}</p><a class="lx-main" href="/" data-home>{{ 'Open my Home'|tr(locale) }}</a></div>
+  </div>{% endif %}
+  <div class="lx-wash" id="lx-wash" aria-hidden="true" hidden></div>
+</main>
+{% set ns = namespace(items=[]) %}{% for kind in shelves %}{% for item in kind['items'] %}{% set ns.items = ns.items + [dict(item, name=item.name|tr(locale), line=item.line|tr(locale), until=item.until|tr(locale) if item.until else '')] %}{% endfor %}{% endfor %}
+<script nonce="{{ request.state.csp_nonce|default('') }}" type="application/json" id="lx-data">{{ {'items': ns.items, 'worlds': worlds, 'open': open_item, 'got': got, 'play': play, 'waiting': play_waiting, 'back': play_back,
+  'worn': app_theme, 'night': follow_night,
+  'words': {'get': 'Get {name}'|tr(locale), 'web': 'Get it on our website'|tr(locale), 'try': 'Try it first'|tr(locale), 'mine': 'You’re wearing {name}'|tr(locale), 'wear': 'Wear {name}'|tr(locale),
+    'pending': 'Payment pending'|tr(locale), 'asking': 'Asking Google Play…'|tr(locale), 'again': 'Try again'|tr(locale), 'original': 'Back to Original'|tr(locale), 'night': 'Night version'|tr(locale), 'day': 'Day version'|tr(locale)}}|tojson }}</script>
+<script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('info-tips.js') }}"></script>
+<script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('library.js') }}"></script>
+{% if request.state.secure_profiles|default(false) %}<script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('session.js') }}"></script>{% endif %}
+</body>
+</html>
