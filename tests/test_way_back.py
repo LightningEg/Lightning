@@ -182,3 +182,18 @@ def test_when_reads_as_people_say_it(monkeypatch):
     assert say("2026-12-29", "21:40") == "Today, 9:40\u00a0PM" and say("2026-12-29", "21:40", inside=True) == "9:40\u00a0PM"
     assert say("2026-12-28", "00:05", inside=True) == "yesterday, 12:05\u00a0AM" and say("2026-11-08", "12:00") == "8 Nov, 12:00\u00a0PM"
     assert say("2026-12-29", "21:40", "ar").endswith("٩:٤٠\u00a0م") and say("2026-11-08") == "8 Nov"
+
+
+@pytest.mark.parametrize("first", ["/", "/transactions"])
+def test_opening_a_profile_does_not_wait_for_the_days_copy(app, monkeypatch, first):
+    live = app.session.paths.db_path
+    folder = app.session.paths.backups_dir
+    app.client.portal.call(app.session.close)
+    monkeypatch.setattr(backups, "_today", lambda: "2099-01-02")
+    page = app.client.get("/profiles")
+    opened = app.client.post("/profiles/unlock", data={"csrf": token(page.text), "db": str(live), "password": PASSWORD},
+                             follow_redirects=False)
+    assert opened.status_code == 303 and app.session.container is not None
+    assert not backups.backed_up_today(folder, live)   # nobody waited for it
+    assert app.client.get(first).status_code == 200
+    app.wait_for_copy()                                # and the first page, whichever it is, brings it

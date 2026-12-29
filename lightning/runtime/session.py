@@ -287,6 +287,8 @@ class ProfileSession:
         self.borrowed = None                  # the BorrowerNode of an open borrowed profile, else None
         self.journal = None
         self.enrollment = None
+        self.copy_after_page = False          # the app's gate makes the day's copy after the first page, not while someone waits
+        self.copy_waiting = False             # this opening left the day's copy to the gate
         self.way_back = None                  # records that did not open, waiting for "Go back" (lightning.runtime.way_back)
 
     def licence_profile_id(self) -> str | None:
@@ -534,8 +536,11 @@ class ProfileSession:
                 raise
             return
         if role.writable:
-            # _verify just checked this file: the start backup (at most one a day) checks only its copy (2J).
-            container = build(paths.db_path, key=key, backup_dir=paths.backups_dir, backup_on_start=True,
+            # _verify just checked this file: the start backup (at most one a day) checks only its copy (2J). In the app it
+            # follows the first page (`SessionGate.daily_copy`); the copy before an upgrade is always made here, first.
+            later = self.copy_after_page and paths.profile is not None
+            self.copy_waiting = later
+            container = build(paths.db_path, key=key, backup_dir=paths.backups_dir, backup_on_start=not later,
                               source_verified=True)
         else:
             try:
