@@ -154,28 +154,30 @@ short description or graphics; "free" is said once, in the full description.
 
 ### What's new (500 characters a language)
 
-For 3.2.0, the first update on Play since 2.5.0. Paste it as it is, language tags included.
+For 3.3.0. It covers 3.2.0 too, so it reads right as the first update on Play since 2.5.0. Paste it as it is, language tags included.
 
 ```text
 <en-US>
 • A new look: every page opens on its answer
-• A budget that sets itself, from what you usually spend, your income or a fixed amount
-• Spending shows everyday money and bills apart, so rent no longer hides the rest
-• The microphone waits through your pauses and knows more amounts and shops
-• Bank messages are quicker to check, one after the other
-• More Egyptian funds, each price with its date
-• Everything that needs you is in one list
-• More natural Arabic, and clearer bank and shop logos
+• A budget that sets itself, and everyday money apart from bills
+• Faster checking of bank messages, and better voice entry
+• Connect your PC: same number on both, tap Yes
+• Forgot your password? Four numbers you pick
+• A locked copy in your phone's Google backup, and one button back to a good copy
+• Ask AI: one Excel file with your question inside
+• A theme library: try a look before you pick it
+• More Egyptian funds, more natural Arabic
 </en-US>
 <ar>
 • شكل جديد: كل صفحة بتبدأ بالإجابة
-• ميزانية بتتظبط لوحدها: على قد صرفك المعتاد، أو نسبة من دخلك، أو مبلغ ثابت
-• مصروف كل يوم لوحده والفواتير لوحدها، فالإيجار مبقاش يغطي على الباقي
-• الميكروفون بيستناك لو سكتّ شوية، وبيفهم مبالغ ومحلات أكتر
-• رسايل البنك بتراجعها أسرع، واحدة ورا التانية
-• صناديق مصرية أكتر، وكل سعر بتاريخه
-• كل اللي محتاجك في قايمة واحدة
-• عربي زي ما بنتكلم، ولوجوهات أوضح للبنوك والمحلات
+• ميزانية بتتظبط لوحدها، ومصروف كل يوم بعيد عن الفواتير
+• رسايل البنك بتراجعها أسرع، والميكروفون بيفهمك أكتر
+• اربط الكمبيوتر: نفس الرقم على الاتنين، ودوس أيوه
+• نسيت كلمة السر؟ أربع أرقام إنت اللي بتختارهم
+• نسخة مقفولة في نسخة جوجل بتاعة موبايلك، وزرار واحد يرجّعك لنسخة سليمة
+• اسأل الـ AI: ملف Excel واحد وسؤالك جواه
+• مكتبة أشكال تجرّبها وتلبسها
+• صناديق مصرية أكتر، وعربي زي ما بنتكلم
 </ar>
 ```
 
@@ -211,7 +213,8 @@ PRIVATE BY DESIGN
 • Your records stay in an encrypted profile on your phone. Lightning never receives them.
 • Optional fingerprint unlock. Amounts can be hidden in the recent-apps view.
 • Pair the Lightning app on your Windows PC over your own Wi-Fi and use the same records on both.
-• Backups you keep, and four numbers you pick for the day you forget your password.
+• Automatic backups, and a locked copy in your phone's own Google backup that neither Google nor Lightning can read. You can switch it off.
+• Four numbers you pick, for the day you forget your password.
 
 FREE TO USE
 Every feature is free: no trial, no subscription, no paid feature. Optional themes change how the app looks and support its development.
@@ -255,7 +258,8 @@ Questions or ideas: hello@lightningeg.com
 • بياناتك بتفضل في بروفايل متشفّر على موبايلك، ولايتنينج عمره ما بيستلمها.
 • افتح بالبصمة لو حبيت، وتقدر تخبّي المبالغ في شاشة التطبيقات الأخيرة.
 • اربط موبايلك بتطبيق لايتنينج على الكمبيوتر (ويندوز) على الواي فاي بتاعك، واستخدم نفس السجل على الاتنين.
-• نسخ احتياطية معاك إنت، ومفتاح استرجاع لو نسيت كلمة السر.
+• نسخ احتياطية لوحدها، ونسخة مقفولة في نسخة جوجل بتاعة موبايلك، لا جوجل ولا لايتنينج يقدروا يقروها. وتقدر تقفلها.
+• أربع أرقام إنت اللي بتختارهم، لو نسيت كلمة السر.
 
 ببلاش
 كل المميزات ببلاش: من غير فترة تجربة ولا اشتراك ولا ميزة بفلوس. فيه أشكال اختيارية بفلوس بتغيّر شكل التطبيق وبتدعم تطويره.

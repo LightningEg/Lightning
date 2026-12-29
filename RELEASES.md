@@ -2,6 +2,33 @@
 
 What changed in each version, in plain words. Generated from `ai/changelog/` by `python tools/release_notes.py`; do not edit by hand. The full detail for each version is in the same folder.
 
+## 3.3.0 · 2026-12-29
+
+**Understand**
+
+- Ask AI now asks what about and when, then gives you one Excel file with your question already inside. On the phone you share it straight to your AI app; payees and notes stay out unless you switch them on.
+
+**Protect**
+
+- On Android, your phone's own Google backup can keep a locked copy of your records, so a new phone says Welcome back and your 4 numbers open them. A switch in Backups turns it off.
+- Forgot your password? Type the four numbers you picked, on your own device, and choose a new one. There is no long recovery key to write down any more.
+- If an update or a damaged file ever stops your records from opening, one button takes you back to your last good copy, and Backups lets you go back to an earlier day.
+- A good backup now restores even when your current file is damaged.
+- Updating Lightning while your PC has your records no longer locks you out: both devices open, and the PC's changes come home to the phone.
+
+**Everywhere**
+
+- Connect your PC to your phone without typing anything: the same number shows on both, and you tap Yes on the phone.
+
+**Feel**
+
+- On the phone, themes have a library of their own: tap a card to step into its world, try it on your Home, and get a thank-you when you buy.
+- The theme library is on the PC too, and Papyrus and Cotton now have their own river on the phone's Home.
+
+**Reach**
+
+- A theme paid for with a slow payment on Google Play now unlocks by itself, without opening Settings.
+
 ## 3.2.0 · 2026-12-29
 
 **Capture**
