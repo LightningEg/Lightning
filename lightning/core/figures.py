@@ -290,6 +290,11 @@ _TABLE = [
     ("spent_day_to_day", "Spent day to day",
      "Everyday money on Spending: all of Spent that is not a bill. Its charts read this one, so rent does not hide "
      "the rest (owner, 2026-12-28).", "Spent − Spent on bills"),
+    ("usual_day", "A usual day",
+     "What a day usually takes: spending day to day with one-offs left out, over the days of the period so far."),
+    ("usual_week", "A usual week",
+     "The average of the last eight whole weeks (Saturday to Friday) before the first one shown, one-offs left out. A "
+     "week that crosses the month's end is counted whole; the running one says how many of its days have passed."),
     ("left_to_pay_in_month", "Left to pay", "What the month's bills, subscriptions, loan payments and gam'eya "
      "instalments still ask, late ones included, in your profile currency (Upcoming)."),
     ("already_paid_in_month", "Already paid", "What of the month's bills, subscriptions, loan payments and gam'eya "
@@ -426,6 +431,8 @@ _SOURCES = {
     "everyday_spending": (BOTH, "lightning.planning.domain.EverydayBudget.everyday_spent"),
     "spent_on_bills": (BOTH, "lightning.reporting.spending_parts.split"),
     "spent_day_to_day": (BOTH, "lightning.reporting.spending_parts.split"),
+    "usual_day": (BOTH, "lightning.reporting.spending_weeks.average_day"),
+    "usual_week": (BOTH, "lightning.reporting.spending_weeks.weeks"),
     "left_to_pay_in_month": (PLAN, "lightning.planning.calendar.PaymentMonth.left_to_pay"),
     "already_paid_in_month": (PLAN, "lightning.planning.calendar.PaymentMonth.already_paid"),
     "payments_before_next_income": (PLAN, "lightning.planning.domain.CashForecast.due_before_payday"),

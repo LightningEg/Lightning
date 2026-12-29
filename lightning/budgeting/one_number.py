@@ -176,7 +176,7 @@ class OneNumber:
         transaction_id, month = int(transaction_id), month_of(today())
         if not self.db.scalar("SELECT 1 FROM transactions WHERE id=?", (transaction_id,)):
             raise NotFoundError("That transaction no longer exists.")
-        if bool(counted) == (transaction_id in self._counted()):
+        if bool(counted) == (transaction_id in self.counted_ids()):
             return False
         before = self.usual(month, schedule=schedule) if self.rule(month) else None
         with self.db.transaction(undo_label="Budget changes"):
@@ -352,7 +352,7 @@ class OneNumber:
             seen.setdefault(cid, set()).add(key)
             purchases[(txn, cid)] = purchases.get((txn, cid), ZERO) + amount
         everything = sum(totals.values(), ZERO)
-        counted = self._counted()
+        counted = self.counted_ids()
         found = []
         for (txn, cid), amount in purchases.items():
             if amount < ONE_TIME_FLOOR or amount * 2 <= totals[cid]:
@@ -517,7 +517,7 @@ class OneNumber:
         return {cid: min(amount, after[cid]) for cid, amount in now.items() if cid in after}
 
     @request_cached
-    def _counted(self) -> frozenset[int]:
+    def counted_ids(self) -> frozenset[int]:
         return frozenset(row["transaction_id"] for row in self.db.all("SELECT transaction_id FROM budget_counted_purchases"))
 
     @staticmethod

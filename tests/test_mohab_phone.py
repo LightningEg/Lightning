@@ -282,6 +282,11 @@ def test_a_refund_and_a_later_budget_work_on_the_phone(mohab):
     assert mohab.b.client.get("/budget?month=2027-04").status_code == 200
 
 
+def test_days_show_what_he_usually_spends_apart_from_one_offs(mohab):
+    # Owner, 2026-12-29: one big day hid the usual ones, and a month's last week looked cheap because it was short.
+    assert mohab.answers["where"].shows("Usual All Days Weeks", "a usual day", "a usual week", "One-off")
+
+
 def test_money_back_is_linked_to_the_expense_it_pays_back(mohab):
     assert mohab.notes["repayment_review"].shows("Transportation, not paid back", "Uber")
     linked = mohab.notes["claim_linked"]
