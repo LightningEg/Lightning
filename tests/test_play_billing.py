@@ -324,6 +324,28 @@ def test_a_purchase_is_confirmed_when_the_profile_opens(tmp_path, monkeypatch):
         browser.__exit__(None, None, None)
 
 
+def test_a_payment_that_finishes_later_is_confirmed_without_settings(tmp_path, monkeypatch):
+    """A cash payment stays pending for hours. The app asked Play once per start, so it stayed unconfirmed."""
+    monkeypatch.setenv("LIGHTNING_LICENSE_DIR", str(tmp_path / "licences"))
+    asked, play = _bought(monkeypatch)
+    play.list[0]["state"] = "pending"
+    play.go.set()
+    browser = _phone(tmp_path, play)
+    try:
+        settings(browser)
+        play.list[0]["state"] = "purchased"
+        browser.get("/")
+        _desk(browser).wait()
+        assert asked == [], "not on every page"
+        _desk(browser).answered_at -= play_store.PlayDesk.SETTLE
+        browser.get("/")
+        _desk(browser).wait()
+        browser.get("/")
+        assert len(asked) == 1 and "papyrus for" in (tmp_path / "licences" / "licenses.json").read_text()
+    finally:
+        browser.__exit__(None, None, None)
+
+
 def test_a_refunded_purchase_is_said_once_and_settings_still_opens(tmp_path, monkeypatch):
     """Play keeps reporting a purchase the store refuses. Settings answered each load with a redirect to itself."""
     asked, play = _bought(monkeypatch, "This purchase was refunded or cancelled.")
