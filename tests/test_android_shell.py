@@ -134,6 +134,10 @@ def test_the_status_and_navigation_bars_wear_the_page_colours():
     finished = MAIN[MAIN.index('public void onPageFinished'):]
     assert finished.index('readBarColours(view)') < finished.index('hideTrouble')
     assert 'evaluateJavascript(SystemBars.READ' in MAIN
+    # Owner, 2026-12-29: with three buttons Android veiled the strip in blue. And a sheet changes the foot with no load.
+    assert 'SDK_INT >= 29) window.setNavigationBarContrastEnforced(false)' in bars
+    for reader in ('public boolean dispatchTouchEvent', 'public void doUpdateVisitedHistory', 'protected void onStart()'):
+        assert 'readBarColoursSoon()' in MAIN[MAIN.index(reader):][:400], reader
 
 
 def test_the_app_does_not_close_when_android_takes_its_parts_away():

@@ -97,11 +97,25 @@ public final class MainActivity extends Activity {
     private void readBarColours(WebView view) {
         if (systemBars == null) return;
         view.evaluateJavascript(SystemBars.READ, systemBars::fromPage);
-        view.postDelayed(() -> {
-            if (view.getUrl() != null && ours(Uri.parse(view.getUrl()))) {
-                view.evaluateJavascript(SystemBars.READ, systemBars::fromPage);
-            }
-        }, 300);
+        readBarColoursSoon();
+    }
+
+    private final Runnable barColours = () -> {
+        if (web == null || systemBars == null || web.getUrl() == null || !ours(Uri.parse(web.getUrl()))) return;
+        web.evaluateJavascript(SystemBars.READ, systemBars::fromPage);
+    };
+
+    /** A sheet, a tab or a theme changes the screen's foot without loading a page: read once it has settled. */
+    private void readBarColoursSoon() {
+        if (web == null) return;
+        web.removeCallbacks(barColours);
+        web.postDelayed(barColours, 300);
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent event) {
+        if (event.getActionMasked() == android.view.MotionEvent.ACTION_UP) readBarColoursSoon();
+        return super.dispatchTouchEvent(event);
     }
 
     private boolean ours(Uri uri) {
@@ -310,6 +324,12 @@ public final class MainActivity extends Activity {
             @Override
             public void onPageCommitVisible(WebView view, String visibleUrl) {
                 letOpeningGo();
+            }
+
+            /** Back closes a sheet or returns to a page without a tap or a load. */
+            @Override
+            public void doUpdateVisitedHistory(WebView view, String visitedUrl, boolean isReload) {
+                readBarColoursSoon();
             }
 
             @Override
@@ -657,6 +677,7 @@ public final class MainActivity extends Activity {
     protected void onStart() {
         super.onStart();
         inFront = true;
+        readBarColoursSoon();  // the phone may have turned to night while Lightning was behind
         if (serverReady) checkServer("back in front");
         SyncService.stop(this);  // BT-11AE: a stop the service runs after its own start, never stopService's race
         ReminderJobService.cancel(this);  // the window polls reminders itself while it is open
