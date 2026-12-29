@@ -25,7 +25,7 @@ _NAMED = re.compile(r"""["']([\w/.-]+\.html)["']""")
 def keep(env: Environment, root: str | Path, build: str) -> None:
     """Read and write compiled templates in `root`, apart for each build of the app; an older build's are deleted."""
     root = Path(root)
-    folder = root / hashlib.sha256(f"{build} {jinja2.__version__}".encode()).hexdigest()[:16]
+    folder = root / hashlib.sha256(f"{build} {jinja2.__version__}".encode()).hexdigest()[:16]  # not money: a path
     try:
         for old in root.iterdir() if root.is_dir() else ():
             if old != folder:
