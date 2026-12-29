@@ -193,6 +193,7 @@ ARABIC_UI = {
     'Who': 'مين',
     'Plan left': 'المتبقي من الخطة',
     'Usual categories': 'الفئات المعتادة',
+    'Only an expense category can be usual or one-off.': 'فئة المصاريف بس هي اللي ينفع تبقى معتادة أو مرة واحدة.',
     'Other…': 'غيرها…',
     'Paste SMS': 'الصق رسالة',
     'Which category?': 'أنهي فئة؟',
