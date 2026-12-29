@@ -129,3 +129,39 @@ def test_the_newest_backup_can_leave_the_phone(tmp_path):
         name, media, data = saver.offers[-1]
         assert re.fullmatch(r"Home-\d{4}-\d{2}-\d{2}\.lightning", name) and data  # the profile file (BT-2AI5)
         assert b"SQLite format 3" not in data               # the copy stays encrypted: never a plain database
+
+
+def test_on_the_phone_ask_ai_copies_the_words_and_save_asks_where(tmp_path):
+    """Copy and Save asked for the same attachment, so the app took both as a file to keep: Copy put nothing on the
+    clipboard, said Copied, and opened "Save to"."""
+    from browser_support import require_chromium
+    executable = require_chromium()
+    from playwright.sync_api import sync_playwright
+    saver = Saver()
+    with opened(tmp_path, saver=saver) as browser, sync_playwright() as p:
+        chrome = p.chromium.launch(executable_path=executable, args=["--no-sandbox"])
+        page = chrome.new_page(viewport={"width": 390, "height": 844})
+
+        def serve(route):
+            asked = route.request
+            answer = browser.request(asked.method, asked.url, content=asked.post_data_buffer, headers={
+                k: v for k, v in asked.headers.items() if k in ("content-type", "x-requested-with", "referer")})
+            route.fulfill(status=answer.status_code, headers=dict(answer.headers) | {"content-encoding": "identity"},
+                          body=answer.content)
+
+        page.route("**/*", serve)
+        page.add_init_script("Object.defineProperty(navigator, 'clipboard', {value: "
+                             "{writeText: async text => { window.copied = text; }}})")
+        page.goto("http://127.0.0.1:9872/settings/ask-ai")
+        status = page.locator("[data-ask-status]")
+        page.locator("[data-ask-copy]").click()
+        status.filter(has_text="Copied.").wait_for()
+        assert page.evaluate("window.copied").startswith("# Lightning brief:")
+        assert "About 0 tokens" not in status.inner_text() and saver.offers == []
+        page.locator("[data-ask-save]").click()
+        status.filter(has_text="Choose where to save lightning-brief-").wait_for()
+        name, _, data = saver.offers[-1]
+        assert len(saver.offers) == 1 and name.endswith(".md") and data.startswith(b"# Lightning brief:")
+        chrome.close()
+    from lightning.ui.i18n import BROWSER_UI
+    assert "{name}" in BROWSER_UI["Choose where to save {name}."]  # the page says it, so its Arabic must reach the page
