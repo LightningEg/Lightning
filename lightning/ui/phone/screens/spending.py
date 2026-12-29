@@ -13,7 +13,7 @@ from lightning.reporting.period_compare import total as total_of
 from lightning.reporting.spending import (against, average, beside, change, change_percent, months_spent, partial_months, rest_of,
                                           usual_for)
 from lightning.reporting.spending_parts import split
-from lightning.ui import charts, river, spending_page, visuals
+from lightning.ui import river, spending_page, visuals
 
 
 def _compare(label: str, now: Decimal, then: Decimal | None, first, last) -> dict:
@@ -36,7 +36,21 @@ PHONE_CATEGORIES = 4  # four biggest, then Other (guideline A16)
 BILLS_SHOWN = 5
 
 
-TREE = (342, 230)      # not money: the tile picture's box in px
+def box_rows(tiles: list[dict]) -> list[dict]:
+    """Where it went's boxes in two rows, the two biggest over the rest: a box is as wide as its share of its row and a
+    row as tall as its share of the money. The page widens a box to its longest word and the upper row keeps between half
+    and 62% of the height, so a tiny category is never a sliver (owner, 2026-12-29)."""
+    rows = [row for row in (tiles[:2], tiles[2:]) if row]
+    whole = total_of(t["value"] for t in tiles)
+    out = []
+    for row in rows:
+        part = total_of(t["value"] for t in row)
+        out.append({"part": float(part / whole) if whole else 1.0,  # not money: a box's size
+                    "tiles": [dict(t, wide=float(t["value"] / part) if part else 1.0) for t in row]})  # not money: a box's size
+    if len(out) == 2:
+        out[0]["part"] = min(max(out[0]["part"], 0.5), 0.62)
+        out[1]["part"] = 1 - out[0]["part"]  # not money: a box's size
+    return out
 
 
 def limits(c, day) -> dict | None:
@@ -196,7 +210,7 @@ def build(request, c, boxed: bool = False) -> dict:
     left = limits(c, today()) if current else None
     from lightning.workflows.everyday_budget import ready_card
     return dict(limits=left, ready=ready_card(c, today()) if current and left is None else None,
-                  tiles=charts.treemap(tiles, TREE[0], TREE[1]) if tiles else [], tree=TREE, versus=versus, said=said, usual=usual, halves=parts,
+                  boxes=box_rows(tiles), versus=versus, said=said, usual=usual, halves=parts,
                   bills=_bills(parts["paid"].spending_by_counterparty(first, last)) if parts and (not boxed or parts["shown"] == "bills") else None,
                   lines=lines, reads=reads,
                   box=swipe_box(c, first, last, category_code, bool(versus and lines), source) if boxed and one_month and tiles else None,
