@@ -12,7 +12,7 @@ html.phone .add-sheet .add-form:not(#_) { display:flex; flex-direction:column; g
 
 /* The sheet itself: one height, so nothing jumps as the lower half changes. */
 html.phone .phone-body #app-popup:has(.add-sheet):not(#_) { max-height:none; padding:0; overflow:hidden; border:0; border-radius:36px 36px 0 0; background:var(--rv-card); box-shadow:0 -20px 60px -20px #04122a66; }
-html.phone .phone-body #app-popup:has(.add-sheet) .app-popup-frame:not(#_):not(#_) { position:relative; padding:0; max-height:none; overflow:hidden; background:none; }
+html.phone .phone-body #app-popup:has(.add-sheet) .app-popup-frame:not(#_):not(#_) { position:relative; padding:0; border-bottom:0; max-height:none; overflow:hidden; background:none; }
 html.phone #app-popup:has(.add-sheet) .phone-grabber:not(#_) { position:absolute; inset:9px 0 auto; z-index:2; margin:0 auto; }
 html.phone #app-popup:has(.add-sheet) .app-popup-close:not(#_) { position:absolute; inset-block-start:17px; inset-inline:auto 10px; z-index:3; width:44px; height:44px; min-height:0; margin:0; border:0; background:none; box-shadow:none; color:var(--rv-ink2); }
 #app-popup .add-sheet .add-form:not(#_) { height:min(calc(var(--vv-h, 100vh) - 48px), 800px); }
@@ -74,7 +74,8 @@ html.phone .add-sheet .add-chosen:not(#_) { margin-inline:-5px; }
 .add-sheet:not([data-stage="own"], [data-stage="act"], [data-stage="new"]) :is(.add-ask, .add-chosen):not(#_) { display:none !important; }
 
 /* The wave, and what it carries. */
-.add-sea { position:relative; flex:1; min-height:0; display:flex; flex-direction:column; margin-top:4px; padding:0 16px calc(14px + env(safe-area-inset-bottom)); }
+@property --foot { syntax:"<color>"; inherits:false; initial-value:transparent; } /* what Android's own strip below wears (SystemBars.java) */
+.add-sea { --foot:var(--deep); position:relative; flex:1; min-height:0; display:flex; flex-direction:column; margin-top:4px; padding:0 16px calc(14px + env(safe-area-inset-bottom)); }
 .phone-content > .add-sheet .add-sea { margin-inline:-24px; padding-inline:24px; padding-block-end:96px; }
 /* Opened as a page, the tab bar stays: Save waits above it. */
 .phone-content > .add-sheet .add-foot:not(#_) { position:fixed; inset-inline:0; bottom:calc(76px + env(safe-area-inset-bottom)); z-index:1; margin:0; padding:8px 24px 28px; background:var(--deep); }

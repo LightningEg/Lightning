@@ -19,16 +19,28 @@ import java.util.regex.Pattern;
  * behind both bars, so the strips show the window's background: this paints the top strip in the page's app bar colour
  * (the theme-color tag theme-runtime.js keeps in step with the worn theme) and the bottom strip in the tab bar's, and
  * sets dark icons on a light strip and light icons on a dark one, so the clock, battery and notifications stay readable
- * in every theme. Before API 35 the same colours go to the window's own bar colours.
+ * in every theme. Before API 35 the same colours go to the window's own bar colours. With three buttons (not gestures)
+ * Android also lays its own veil over the bottom strip, 80% of the window's first colour, unless told not to: that made
+ * the strip mid blue under a white tab bar (owner, 2026-12-29).
  */
 final class SystemBars {
     static final int START = 0xFFF5F8F7;  // the app's own background, before any page has loaded
 
-    /** Read from the page: the theme-color tag, the tab bar's background and the page's, joined by "|". */
-    static final String READ = "(function(){var m=document.querySelector('meta[name=theme-color]');"
-            + "var t=document.querySelector('.phone-tabbar');var b=document.body;"
-            + "var s=function(e){return e?getComputedStyle(e).backgroundColor:'';};"
-            + "return (m?m.content:'')+'|'+s(t)+'|'+s(b);})()";
+    /** Read from the page: the theme-color tag, what stands at the screen's foot, and the page's ground, joined by "|".
+     *  The foot is the tab bar; where it is hidden or absent (a sheet, login, a full-page form), the fixed panel there,
+     *  or the colour a drawn panel names for its foot (--foot, phone-add.css). */
+    static final String READ = "(function(){var d=document,m=d.querySelector('meta[name=theme-color]'),"
+            + "t=d.querySelector('.phone-tabbar'),"
+            + "plain=function(v){var n=/^color\\(srgb ([\\d.]+) ([\\d.]+) ([\\d.]+)\\)$/.exec(v);"
+            + "return n?'rgb('+[n[1],n[2],n[3]].map(function(x){return Math.round(x*255);}).join(', ')+')':v;},"
+            + "ground=function(e){return plain(getComputedStyle(e).backgroundColor);},"
+            + "solid=function(v){return /^rgb\\(/.test(v);},"
+            + "foot=t&&t.getClientRects().length?ground(t):'';"
+            + "for(var e=foot?null:d.elementFromPoint(innerWidth/2,innerHeight-2);e&&e!==d.body&&!foot;e=e.parentElement){"
+            + "var s=getComputedStyle(e),own=plain(s.getPropertyValue('--foot').trim());"
+            + "if(solid(own))foot=own;else if(s.position==='fixed'&&solid(ground(e)))foot=ground(e);}"
+            + "var page=solid(ground(d.body))?ground(d.body):ground(d.documentElement);"
+            + "return (m?m.content:'')+'|'+foot+'|'+page;})()";
 
     private static final Pattern NUMBER = Pattern.compile("[\\d.]+");
 
@@ -81,6 +93,7 @@ final class SystemBars {
         window.getDecorView();  // makes the window's view if it does not exist yet
         boolean lightTop = light(top);
         boolean lightBottom = light(bottom);
+        if (Build.VERSION.SDK_INT >= 29) window.setNavigationBarContrastEnforced(false);  // no veil: the icons are set below
         if (Build.VERSION.SDK_INT < 35) {
             window.setStatusBarColor(top);
             window.setNavigationBarColor(bottom);
@@ -155,7 +168,7 @@ final class SystemBars {
         @Override
         public void draw(Canvas canvas) {
             Rect b = getBounds();
-            paint.setColor(START);
+            paint.setColor(bottom);  // the sides too: held sideways, the three buttons stand there
             canvas.drawRect(b, paint);
             paint.setColor(top);
             canvas.drawRect(b.left, b.top, b.right, b.top + topInset, paint);

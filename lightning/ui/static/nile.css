@@ -19,6 +19,7 @@
 .was-1 { fill: var(--a1); } .was-2 { fill: var(--a2); } .was-3 { fill: var(--a3); } .was-w { fill: var(--b1); }
 .nile-page.is-sailing, .is-sailing .nile-panel::before { animation: nile-deep 1.1s ease-in-out both; } @keyframes nile-deep { from { background-color: var(--b2); } }
 
+@property --foot { syntax:"<color>"; inherits:false; initial-value:transparent; } .nile-page { --foot:var(--w2); } /* what Android's own strip below wears */
 .nile-body { margin: 0; background: #EEF7FA; }
 .nile-page { position: relative; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; overflow: hidden; background: var(--w2); color: var(--fg); }
 .nile { position: relative; flex: 1 1 0; min-height: 168px; overflow: hidden; background: var(--s1); }
