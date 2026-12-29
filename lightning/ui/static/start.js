@@ -18,17 +18,19 @@
     if (open && !phone) card.querySelector('input[type=password]')?.focus();
   }));
 
-  // Opening a profile takes a second or two: the working boat sails at the top from the press until the next page is here
-  // (guideline A10.6). It says so at once, since opening is never quick. A refused password is a new page, without it.
+  // Opening a profile takes a second or two: on the phone the working boat sails at the top from the press until
+  // the next page is here (guideline C02.7). It says so at once, since opening is never quick. A refused password is a new page, without it.
   const working = document.querySelector('[data-gate-working]');
   const sail = on => {
     if (!working) return;
     working.closest('.gate').classList.toggle('is-opening', on);
-    working.replaceChildren(...(on ? [sayMark('working'), working.dataset.gateWorking] : []));
+    const said = document.createElement('span');   // for a screen reader; the eye gets the boat alone
+    said.className = 'start-sr'; said.textContent = working.dataset.gateWorking;
+    working.replaceChildren(...(on ? [sayMark('working'), said] : []));
   };
   const OPENS = /^\/profiles\/(unlock|unlock\/fingerprint|borrowed|recover|welcome)$/;
   const opening = () => {
-    document.activeElement?.blur();   // the phone's keyboard goes, and the bar it covered is back
+    if (phone) document.activeElement?.blur();   // the phone's keyboard goes, and the bar it covered is back
     sail(true);
     setTimeout(sail, 20000, false);   // a page that never comes: with the button, in app.js
   };

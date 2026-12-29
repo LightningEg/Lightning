@@ -120,7 +120,7 @@ def test_the_boat_sails_at_the_top_corner_from_the_press_until_the_answer(tmp_pa
             press = """word => { document.querySelector('.start-field input').value = word;
                        document.querySelector('.start-open .button-primary').click();
                        const sign = document.querySelector('.gate-working'), box = sign.getBoundingClientRect();
-                       return {boat: !!sign.querySelector('.say-boat'), says: sign.textContent, left: box.left, right: box.right, top: box.top,
+                       return {boat: !!sign.querySelector('.say-boat'), says: sign.textContent, seen: sign.querySelector('.start-sr').offsetWidth, left: box.left, right: box.right, top: box.top,
                                wide: document.documentElement.scrollWidth, language: document.querySelector('.gate-language').offsetWidth} }"""
             for language, word in (("en", "Opening…"), ("ar", "بيفتح…")):
                 page.goto(host.origin + "/profiles")
@@ -129,7 +129,7 @@ def test_the_boat_sails_at_the_top_corner_from_the_press_until_the_answer(tmp_pa
                     page.wait_for_selector("html[dir=rtl]")
                 assert not page.is_visible(".gate-working")
                 sign = page.evaluate(press, "not the password")
-                assert sign["boat"] and sign["says"] == word and 0 <= sign["top"] < 60, sign
+                assert sign["boat"] and sign["says"] == word and sign["seen"] <= 1 and 0 <= sign["top"] < 60, sign
                 assert 300 < sign["right"] <= 320 if language == "en" else 0 <= sign["left"] < 20, sign
                 assert sign["language"] == 0 and sign["wide"] <= 320, sign
                 page.wait_for_selector(".start-error")   # refused: the page is itself again
