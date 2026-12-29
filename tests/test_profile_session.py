@@ -14,24 +14,18 @@ from lightning.runtime.session import ProfileError, ProfileSession, write_slot
 
 PASSWORD = "a correct long passphrase"
 NEW_PASSWORD = "another correct long passphrase"
-QUESTION = "What was the name of your first school?"
-ANSWER = "El Orman"
+FOUR = "4071"
 
 
 def created(tmp_path):
     session = ProfileSession(tmp_path / "Documents" / "Lightning")
-    pending = session.prepare("Home", PASSWORD, PASSWORD, QUESTION, ANSWER)
-    session.confirm(session.pending.recovery)
+    pending = session.create("Home", PASSWORD, PASSWORD, "4071")
     return session, pending
 
 
 def test_setup_is_explicit_and_encrypted_and_reopens(tmp_path):
     session = ProfileSession(tmp_path / "profiles")
-    pending = session.prepare("Home", PASSWORD, PASSWORD, QUESTION, ANSWER)
-    assert not session.root.exists()
-    with pytest.raises(ProfileError, match="recovery key shown"):
-        session.confirm("")
-    session.confirm(session.pending.recovery)
+    session.create("Home", PASSWORD, PASSWORD, FOUR)
     path = session.paths.db_path
     session.container.settings.set("test_marker", "private data")
     with pytest.raises(InstanceAlreadyRunning):
@@ -56,10 +50,10 @@ def test_recovery_preserves_database_and_rejects_wrong_key(tmp_path):
     session.close()
     before_db, before_slot = path.read_bytes(), slot.read_bytes()
     with pytest.raises(ProfileError):
-        session.recover(str(path), "bad key", ANSWER, NEW_PASSWORD, NEW_PASSWORD)
+        session.recover(str(path), "4072", NEW_PASSWORD, NEW_PASSWORD)
     assert slot.read_bytes() == before_slot
     session.retry_at = 0
-    session.recover(str(path), pending.recovery, ANSWER, NEW_PASSWORD, NEW_PASSWORD)
+    session.recover(str(path), FOUR, NEW_PASSWORD, NEW_PASSWORD)
     assert path.read_bytes() == before_db
     assert slot.read_bytes() != before_slot
     with pytest.raises(ProfileError, match="incorrect"):
@@ -74,9 +68,9 @@ def test_missing_slot_recovers_and_changes_password(tmp_path):
     path, slot = session.paths.db_path, session.paths.keys_path
     session.close()
     slot.unlink()
-    session.recover(str(path), pending.recovery, ANSWER, PASSWORD, PASSWORD)
+    session.recover(str(path), FOUR, PASSWORD, PASSWORD)
     session.unlock(str(path), PASSWORD)
-    session.change_password(ANSWER, NEW_PASSWORD, NEW_PASSWORD)
+    session.change_password(FOUR, NEW_PASSWORD, NEW_PASSWORD)
     session.close()
     session.unlock(str(path), NEW_PASSWORD)
     session.close()
@@ -86,8 +80,7 @@ def test_profiles_stay_separate_and_do_not_overwrite(tmp_path):
     session, first = created(tmp_path)
     first_path = session.paths.db_path
     session.close()
-    second = session.prepare("Home", NEW_PASSWORD, NEW_PASSWORD, QUESTION, ANSWER)
-    session.confirm(session.pending.recovery)
+    second = session.create("Home", NEW_PASSWORD, NEW_PASSWORD, "4071")
     assert first_path != session.paths.db_path
     assert len(discover_profiles(session.root)) == 2
     assert first.paths.profile.sequence == 1
@@ -112,13 +105,7 @@ def test_plaintext_and_backups_not_opened_as_live_profiles(tmp_path):
         session.unlock(str(snapshot), PASSWORD)
 
 
-def test_pending_expires_and_slot_publication_is_non_destructive(tmp_path):
-    session = ProfileSession(tmp_path / "profiles")
-    pending = session.prepare("Home", PASSWORD, PASSWORD, QUESTION, ANSWER)
-    pending.expires = 0
-    with pytest.raises(ProfileError, match="expired"):
-        session.confirm(session.pending.recovery)
-    assert not session.root.exists()
+def test_slot_publication_is_non_destructive(tmp_path):
     slot = tmp_path / "keys.json"
     write_slot(slot, {"old": True})
     with pytest.raises(FileExistsError):
@@ -130,17 +117,18 @@ def test_pending_expires_and_slot_publication_is_non_destructive(tmp_path):
 def test_failed_setup_is_not_discovered_or_reused(tmp_path, monkeypatch):
     from lightning.runtime import session as module
     session = ProfileSession(tmp_path / "profiles")
-    pending = session.prepare("Home", PASSWORD, PASSWORD, QUESTION, ANSWER)
+    real = module.build
     def fail(*args, **kwargs):
         raise RuntimeError("synthetic disk failure")
     monkeypatch.setattr(module, "build", fail)
     with pytest.raises(RuntimeError):
-        session.confirm(session.pending.recovery)
+        session.create("Home", PASSWORD, PASSWORD, FOUR)
     assert not discover_profiles(session.root)
-    assert pending.paths.keys_path.exists()
-    with InstanceLock(pending.paths.lock_path):
+    [keys] = [path for path in session.root.rglob("keys.json") if path.parent.name != "backups"]
+    with InstanceLock(keys.with_name("instance.lock")):
         pass
-    next_pending = session.prepare("Home", PASSWORD, PASSWORD, QUESTION, ANSWER)
+    monkeypatch.setattr(module, "build", real)
+    next_pending = session.create("Home", PASSWORD, PASSWORD, "4071")
     assert next_pending.paths.profile.sequence == 2
 
 

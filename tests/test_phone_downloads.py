@@ -9,7 +9,7 @@ from lightning.runtime.http import Credentials
 from lightning.runtime.phone_files import attachment_name
 
 PASSWORD = "a correct long passphrase"
-SECRET = {"question": "What was the name of your first school?", "answer": "El Orman"}
+SECRET = {"four": "4071"}
 
 
 class Saver:
@@ -40,10 +40,8 @@ def opened(tmp_path, *, phone=True, saver=None):
 
 
 def _created(browser):
-    page = browser.post("/profiles/new", data={"csrf": token(browser.get("/profiles/new").text, "csrf"), "name": "Home",
+    browser.post("/profiles/new", data={"csrf": token(browser.get("/profiles/new").text, "csrf"), "name": "Home",
                                                "currency": "EGP", "password": PASSWORD, "confirm": PASSWORD, **SECRET})
-    recovery = re.search(r'aria-label="Recovery key">([0-9-]+)<', page.text).group(1)
-    browser.post("/profiles/confirm", data={"csrf": token(page.text, "csrf"), "recovery": recovery})
     return browser
 
 

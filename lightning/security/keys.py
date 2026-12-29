@@ -4,7 +4,8 @@ Owner decision 2026-10-05 (Architecture › Desktop app and encrypted profiles):
 
 - The database and its backups use only the data key: 32 random bytes nobody types.
 - Lock 1 wraps the data key with the password. Lock 2 wraps it with the 12-digit recovery key and the
-  security answer together, so a found key alone opens nothing. Both are slow Argon2id checks.
+  security answer together, so a found key alone opens nothing. Both are slow Argon2id checks. Since 2026-12-29 the
+  app keeps the 12 digits hidden on the device and four numbers the person picks are the answer (`four_numbers.py`).
 - The answer and recovery checks are HMACs under the data key: they confirm a second proof once the
   profile is open, and give nothing to someone guessing from copied files.
 
@@ -64,13 +65,6 @@ _DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "0123456789"
 # Arabic spelling variants that people write either way: alef forms, taa marbuta, alef maqsura.
 _ARABIC_VARIANTS = str.maketrans({"أ": "ا", "إ": "ا", "آ": "ا", "ٱ": "ا", "ة": "ه", "ى": "ي"})
 _ARABIC_MARKS = re.compile("[ؐ-ًؚ-ٰٟۖ-ۭـ]")  # tashkeel and tatweel
-
-SUGGESTED_QUESTIONS = (
-    "What was the name of your first school?",
-    "In which city did your parents meet?",
-    "What was the name of your first pet?",
-    "What is the name of the street you grew up on?",
-)
 
 
 # ------------------------------------------------------------------ the data key and its identity
@@ -240,11 +234,13 @@ def _check(key: bytes, domain: bytes, value: str) -> str:
 # ------------------------------------------------------------------ the key file
 def create_key_file(key: bytes, password: str, recovery_key: str, question: str, answer: str) -> dict[str, Any]:
     """Both locks, the question and the checks for a data key."""
+    return {"version": 2, "key_id": key_id(key), "password": wrap_key(key, password),
+            **_recovery_part(key, recovery_key, question, answer)}
+
+
+def _recovery_part(key: bytes, recovery_key: str, question: str, answer: str) -> dict[str, Any]:
     question = clean_question(question)
     return {
-        "version": 2,
-        "key_id": key_id(key),
-        "password": wrap_key(key, password),
         "recovery": _lock(key, _recovery_secret(recovery_key, answer), "recovery",
                           RECOVERY_MEMORY_KIB, RECOVERY_ITERATIONS, question.encode("utf-8")),
         "question": question,
@@ -315,23 +311,9 @@ def with_password(document: dict[str, Any], key: bytes, password: str) -> dict[s
     return {**document, "password": wrap_key(key, password)}
 
 
-def with_question(document: dict[str, Any], key: bytes, recovery_key: str, question: str,
-                  answer: str) -> dict[str, Any]:
-    """A new question and answer. Lock 2 needs the recovery key to be rebuilt, so it must be the right one."""
-    if proof_kind(document, key, recovery_key) != "recovery":
-        raise ValueError("That is not this profile's recovery key.")
-    question = clean_question(question)
-    return {**document, "question": question,
-            "recovery": _lock(key, _recovery_secret(recovery_key, answer), "recovery",
-                              RECOVERY_MEMORY_KIB, RECOVERY_ITERATIONS, question.encode("utf-8")),
-            "answer_check": _check(key, _ANSWER_CHECK_DOMAIN, normalize_answer(answer))}
-
-
-def with_recovery_key(document: dict[str, Any], key: bytes, answer: str, recovery_key: str) -> dict[str, Any]:
-    """A new recovery key. Lock 2 needs the answer to be rebuilt, so it must be the right one."""
-    if proof_kind(document, key, answer) != "answer":
-        raise ValueError("That is not the answer to this profile's security question.")
-    return {**document,
-            "recovery": _lock(key, _recovery_secret(recovery_key, answer), "recovery",
-                              RECOVERY_MEMORY_KIB, RECOVERY_ITERATIONS, document["question"].encode("utf-8")),
-            "recovery_check": _check(key, _RECOVERY_CHECK_DOMAIN, normalize_recovery_key(recovery_key))}
+def with_recovery(document: dict[str, Any], key: bytes, recovery_key: str, question: str, answer: str) -> dict[str, Any]:
+    """A new lock 2 with its checks. The caller has proved the password (`ProfileSession.set_four`)."""
+    validate_key_file(document)
+    if not hmac.compare_digest(key_id(key), document["key_id"]):
+        raise ValueError("The key file belongs to a different key.")
+    return {**document, **_recovery_part(key, recovery_key, question, answer)}

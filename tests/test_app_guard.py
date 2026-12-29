@@ -78,8 +78,7 @@ def test_two_instances_get_different_cookie_names_and_one_cookie_does_not_open_t
 def test_opening_a_profile_another_process_holds_says_so_and_the_holder_keeps_working(tmp_path):
     root = tmp_path / "Documents" / "Lightning"
     holder = ProfileSession(root)
-    holder.prepare("Home", PASSWORD, PASSWORD, "What was the name of your first school?", "El Orman")
-    holder.confirm(holder.pending.recovery)
+    holder.create("Home", PASSWORD, PASSWORD, "4071")
     other = ProfileSession(root)
     with pytest.raises(ProfileError) as refused:
         other.unlock(str(holder.paths.db_path), PASSWORD)

@@ -1,0 +1,4 @@
+{# Four numbers in four boxes (owner, 2026-12-29): one real field, so typing, pasting and a screen reader see one thing.
+   four.js draws each digit in its box; without a script it is a plain field. #}
+{% macro four_field(label, auto=false) %}<label class="four" data-four dir="ltr"><input name="four" type="text" inputmode="numeric" pattern="[0-9٠-٩۰-۹]{4}" minlength="4" maxlength="4" required autocomplete="off" aria-label="{{ label }}"{% if auto %} autofocus{% endif %}>{% for _ in range(4) %}<i aria-hidden="true"></i>{% endfor %}</label>{% endmacro %}
+{% macro four_warning(state) %}{{ 'If you forget your password, only your written key and answer open this profile. Pick 4 numbers instead.' if state == 'question' else 'If you forget your password, nothing on this device can set a new one. Pick your 4 numbers here.' }}{% endmacro %}

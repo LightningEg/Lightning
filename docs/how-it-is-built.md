@@ -34,7 +34,7 @@ flowchart LR
 
 ## Security
 
-- The database has a random key, locked by your password, and separately by a recovery key plus a security answer.
+- The database has a random key, locked by your password, and separately by four numbers you pick plus a hidden key that stays on your device.
 - Losing the password and one of the other two means the data cannot be recovered.
 - The app locks after 15 idle minutes, unless you chose to stay signed in on the phone.
 - A copied database is unreadable without its key file. Nothing protects an unlocked device from malware.

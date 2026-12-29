@@ -6,7 +6,7 @@ import os
 import re
 import secrets
 import time
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -16,12 +16,12 @@ from lightning.database.currencies import CurrencyRegistry
 from lightning.database.seed import CASH_ASSETS
 from lightning.database.migrator import inspect_schema, migrate
 from lightning.database.snapshot import snapshot, verify_connection
-from lightning.security.keys import (clean_question, create_key_file, key_id, new_data_key, new_recovery_key,
-                                     normalize_answer, normalize_recovery_key, open_with_recovery, proof_kind,
-                                     unwrap_key, validate_key_file, with_password, with_question, with_recovery_key)
+from lightning.security.four_numbers import QUESTION as FOUR_QUESTION, HiddenKeys, is_four, pick_four
+from lightning.security.keys import (create_key_file, key_id, new_data_key, new_recovery_key, open_with_recovery,
+                                     proof_kind, unwrap_key, validate_key_file, with_password, with_recovery)
 
 from .instance import InstanceAlreadyRunning, InstanceLock
-from .paths import ProfilePaths, choose_data_root, create_profile, is_journal_profile, resolve_profile
+from .paths import ProfilePaths, app_data_root, choose_data_root, create_profile, is_journal_profile, resolve_profile
 from lightning.ui.entitlements import use_folder as use_licence_folder, use_profile as use_licence_profile
 from .roles import SessionRole
 
@@ -195,14 +195,11 @@ def _fill_prices(container: Container) -> None:
 
 
 @dataclass
-class PendingProfile:
+class NewProfile:
+    """What `create` made. `recovery` is the hidden half; no screen shows it."""
     paths: ProfilePaths
     recovery: str
     key: bytes
-    slot: dict          # the whole key file: both locks, the question and the checks
-    base_currency: str
-    expires: float
-    legacy_source: Path | None = None   # an old plaintext database to bring in (IT-2C2); opened read only, never changed
 
 
 LEGACY_REFUSED = "This file is not an old Lightning database. Nothing was changed."
@@ -266,27 +263,18 @@ def check_legacy_database(source: Path) -> Path:
     return source
 
 
-@dataclass
-class PendingRecoveryKey:
-    recovery: str
-    base: dict          # the key file it replaces; publishing refuses if that changed meanwhile
-    key_file: dict
-    expires: float
-
-
 class ProfileSession:
     """All methods are called on the ASGI owning thread under the request gate."""
 
-    def __init__(self, root: str | Path | None = None):
+    def __init__(self, root: str | Path | None = None, hidden: str | Path | None = None):
         self.root = choose_data_root(root)
+        self.hidden = HiddenKeys(hidden if hidden is not None else app_data_root() / "recovery")
         use_licence_folder(self.root / "cosmetics")  # paid theme licences live beside the profiles, not in one
         use_licence_profile(self.licence_profile_id, self.licence_settings)  # and each is worn only by the profile it names
         self.container: Container | None = None
         self.role = SessionRole.HOME
         self.paths: ProfilePaths | None = None
         self.lock: InstanceLock | None = None
-        self.pending: PendingProfile | None = None
-        self.pending_recovery: PendingRecoveryKey | None = None
         self.token = secrets.token_urlsafe(32)
         self.csrf = secrets.token_urlsafe(32)
         self.retry_at = 0.0
@@ -325,8 +313,10 @@ class ProfileSession:
         if self.container is not None:
             raise ProfileError("Lock the current profile before choosing another one.")
 
-    def prepare(self, name: str, password: str, confirm: str, question: str, answer: str,
-                currency: str = "EGP", legacy_source: Path | None = None) -> PendingProfile:
+    def create(self, name: str, password: str, confirm: str, four: str, currency: str = "EGP",
+               legacy_source: Path | None = None) -> NewProfile:
+        """Make the profile and open it. `legacy_source` is an old plaintext database to bring in (IT-2C2): opened
+        read only, never changed."""
         self._locked()
         validate_password(password, confirm)
         if legacy_source is not None:
@@ -337,44 +327,26 @@ class ProfileSession:
         if not re.fullmatch(r"[A-Z]{3}", currency) or currency not in PROFILE_CURRENCIES:
             raise ProfileError("Choose a currency from the list.")
         try:
-            question, _ = clean_question(question), normalize_answer(answer)
+            four = pick_four(four)
         except ValueError as exc:
             raise _readable(exc) from exc
         paths = create_profile(name, root=self.root)
         key, recovery = new_data_key(), new_recovery_key()
-        self.pending = PendingProfile(paths, recovery, key, create_key_file(key, password, recovery, question, answer),
-                                      currency, time.monotonic() + 900, legacy_source)
-        # Invalidate confirmation forms from any older setup tab. Otherwise a
-        # user could acknowledge key A while the pending database uses key B.
-        self.csrf = secrets.token_urlsafe(32)
-        return self.pending
-
-    def confirm(self, typed_recovery: str) -> None:
-        """Create the profile once its recovery key is typed back, so a copying mistake shows now."""
-        self._locked()
-        pending = self.pending
-        if pending is None or time.monotonic() >= pending.expires:
-            self.pending = None
-            raise ProfileError("Setup expired. Create the profile again.")
-        try:
-            typed = normalize_recovery_key(typed_recovery)
-        except ValueError:
-            typed = ""
-        if not secrets.compare_digest(typed, normalize_recovery_key(pending.recovery)):
-            raise ProfileError("That is not the recovery key shown. Check what you wrote down and type it again.")
-        paths = pending.paths
+        document = create_key_file(key, password, recovery, FOUR_QUESTION, four)
         paths.prepare()  # Exclusive directory; never reuse a failed or existing profile.
         lock = InstanceLock(paths.lock_path).acquire()
         candidate = paths.db_path.with_suffix(".partial")
         container = None
         try:
-            publish_keys(paths, pending.slot, replace=False)
-            if pending.legacy_source is not None:
+            with suppress(ProfileError):   # a device that cannot seal still gets its profile; Settings then shows "!"
+                self._hide(document, recovery)
+            publish_keys(paths, document, replace=False)
+            if legacy_source is not None:
                 # The old database's encrypted copy becomes the candidate; migrations then run on the copy only.
                 from lightning.database.staging import stage_database
-                staged = stage_database(pending.legacy_source, paths.data_dir, destination_key=pending.key)
+                staged = stage_database(legacy_source, paths.data_dir, destination_key=key)
                 os.replace(staged.path, candidate)
-            container = build(candidate, key=pending.key, backup_dir=paths.backups_dir)
+            container = build(candidate, key=key, backup_dir=paths.backups_dir)
             verify_connection(container.db.conn, encrypted=True)
             container.db.close()
             container = None
@@ -387,19 +359,24 @@ class ProfileSession:
                     os.fsync(directory)
                 finally:
                     os.close(directory)
-            container = build(paths.db_path, key=pending.key, backup_dir=paths.backups_dir)
-            if pending.legacy_source is None:  # brought-in data keeps its own currency
-                CurrencyRegistry(container.db).register(pending.base_currency)
-                container.set_profile_currency(pending.base_currency)
+            container = build(paths.db_path, key=key, backup_dir=paths.backups_dir)
+            if legacy_source is None:  # brought-in data keeps its own currency
+                CurrencyRegistry(container.db).register(currency)
+                container.set_profile_currency(currency)
             self._activate(paths, lock, container)
         except BaseException:
+            # Failed directories remain as recognizable recovery evidence.
             if container is not None:
                 container.db.close()
             lock.close()
             raise
-        finally:
-            # Failed directories remain as recognizable recovery evidence.
-            self.pending = None
+        return NewProfile(paths, recovery, key)
+
+    def _hide(self, document: dict, recovery: str) -> None:
+        try:
+            self.hidden.put(document, recovery)
+        except (OSError, ValueError) as exc:
+            raise ProfileError("This device could not keep your 4 numbers safe. Nothing was changed. Restart it and try again.") from exc
 
     def _activate(self, paths: ProfilePaths, lock: InstanceLock, container: Container,
                   role: SessionRole = SessionRole.HOME, *, journal=None) -> None:
@@ -412,7 +389,7 @@ class ProfileSession:
             _fill_prices(container)
         self.token = secrets.token_urlsafe(32)
         self.csrf = secrets.token_urlsafe(32)
-        self.pending = self.way_back = None
+        self.way_back = None
         self.retry_at = 0.0
         self.last_activity = time.monotonic()
 
@@ -451,18 +428,17 @@ class ProfileSession:
     def attempts(paths: ProfilePaths) -> AttemptGuard:
         return AttemptGuard(paths.keys_path.with_name("attempts.json"))
 
-    def current_question(self) -> str:
-        if self.paths is None:
-            return ""
-        try:
-            return read_keys(self.paths)["question"]
-        except ProfileError:
-            return ""
-
-    def question(self, selected: str) -> str:
-        """The security question shown on the recovery page (it is not secret)."""
-        paths = self._select(selected)
-        return read_keys(paths)["question"]
+    def recovery_state(self, selected: str = "") -> tuple[str, str]:
+        """How this profile is opened without its password, and an older profile's question (it is not secret):
+        "four" numbers; "elsewhere", the four without their hidden half, picked on another device; or "question", a
+        profile made before the four numbers, with a written 12-digit key. The open profile when none is named."""
+        paths = self._select(selected) if selected else self.paths
+        if paths is None:
+            return "", ""
+        document = read_keys(paths)
+        if not is_four(document):
+            return "question", document["question"]
+        return ("four" if self.hidden.get(document) else "elsewhere"), ""
 
     def unlock(self, selected: str, password: str, *, role: SessionRole = SessionRole.HOME) -> None:
         """Open a profile. A reader opens a real read-only connection with no startup writes (no backup,
@@ -600,6 +576,7 @@ class ProfileSession:
             attempts = self.attempts(paths)
             attempts.check()
             document = read_keys(paths)
+            recovery = self._hidden_half(document, recovery)
             try:
                 key = unwrap_key(document, password)
                 recovered = open_with_recovery(document, recovery, answer)
@@ -607,7 +584,8 @@ class ProfileSession:
                     raise ValueError("key mismatch")
             except ValueError as error:
                 attempts.failed()
-                raise ProfileError("Check your password, recovery key and security answer.") from error
+                raise ProfileError("Check your password and your 4 numbers." if is_four(document) else
+                                   "Check your password, recovery key and security answer.") from error
             attempts.succeeded()
             if container is None or container.db.read_only:
                 if container is not None:
@@ -779,8 +757,17 @@ class ProfileSession:
         finally:
             db.close()
 
-    def recover(self, selected: str, recovery: str, answer: str, password: str, confirm: str) -> None:
-        """Forgot the password: the recovery key and the security answer together set a new one."""
+    def _hidden_half(self, document: dict, recovery: str) -> str:
+        """The 12 digits: this device's for four numbers, or what the person typed for an older profile."""
+        if not is_four(document):
+            return recovery
+        found = self.hidden.get(document)
+        if found is None:
+            raise ProfileError("Your 4 numbers work only on the device where you picked them.")
+        return found
+
+    def recover(self, selected: str, answer: str, password: str, confirm: str, recovery: str = "") -> None:
+        """Forgot the password: the four numbers set a new one. An older profile's answer needs its recovery key too."""
         validate_password(password, confirm)
         paths = self._select(selected)
         attempts = self.attempts(paths)
@@ -788,23 +775,24 @@ class ProfileSession:
         lock = self._acquire(paths)
         try:
             document = read_keys(paths)
+            recovery = self._hidden_half(document, recovery)
             try:
                 key = open_with_recovery(document, recovery, answer)
             except ValueError as exc:
                 attempts.failed()
-                raise ProfileError("The recovery key and answer do not open this profile. Check both and try again.") from exc
+                raise ProfileError("Those are not your 4 numbers." if is_four(document) else "The recovery key and answer do not open this profile. Check both and try again.") from exc
             try:
                 self._verify(paths, key)
             except Exception as exc:
-                raise ProfileError("The recovery key opened the key file, but the database needs repair or a newer app.") from exc
+                raise ProfileError("That is right, but the database needs repair or a newer app.") from exc
             attempts.succeeded()
             publish_keys(paths, with_password(document, key, password))
         finally:
             lock.close()
 
     # ------------------------------------------------------------ changes while the profile is open
-    # Owner decision 2026-10-05: an unlocked profile counts as the password, so each change asks for one
-    # more proof. Any two of password, recovery key and answer can always restore the third.
+    # Owner decision 2026-10-05: an unlocked profile counts as the password, so a new password asks for one more
+    # proof. New four numbers ask for the password itself (2026-12-29).
     def _open_key_file(self) -> tuple[dict, bytes, AttemptGuard]:
         if self.paths is None or self.container is None:
             raise ProfileError("Unlock a profile first.")
@@ -812,24 +800,34 @@ class ProfileSession:
         attempts.check()
         return read_keys(self.paths), self.container.db.copy_key(), attempts
 
-    def _prove(self, document: dict, key: bytes, attempts: AttemptGuard, proof: str, *accepted: str) -> str:
+    def change_password(self, proof: str, password: str, confirm: str) -> None:
+        """New password: the open profile plus the four numbers, or an older profile's answer or recovery key."""
+        validate_password(password, confirm)
+        document, key, attempts = self._open_key_file()
         try:
             kind = proof_kind(document, key, proof)
         except ValueError as exc:
             raise _readable(exc) from exc
-        if kind not in accepted:
+        if kind is None:
             attempts.failed()
-            names = " or ".join({"answer": "your security answer", "recovery": "your recovery key"}[k] for k in accepted)
-            raise ProfileError(f"That is not {names}.")
+            raise ProfileError("Those are not your 4 numbers." if is_four(document) else
+                               "That is not your security answer or your recovery key.")
         attempts.succeeded()
-        return kind
-
-    def change_password(self, proof: str, password: str, confirm: str) -> None:
-        """New password: the open profile plus the security answer or the recovery key."""
-        validate_password(password, confirm)
-        document, key, attempts = self._open_key_file()
-        self._prove(document, key, attempts, proof, "answer", "recovery")
         publish_keys(self.paths, with_password(document, key, password))
+
+    def set_four(self, password: str, four: str) -> None:
+        """New four numbers, with a new hidden half on this device. An older profile's question and written key stop
+        working; so do the four on any other device that holds a copy of this profile's key file."""
+        try:
+            four = pick_four(four)
+        except ValueError as exc:
+            raise _readable(exc) from exc
+        key = self.prove_password(password)
+        old, recovery = read_keys(self.paths), new_recovery_key()
+        document = with_recovery(old, key, recovery, FOUR_QUESTION, four)
+        self._hide(document, recovery)      # first, so the published lock always has its other half
+        publish_keys(self.paths, document)
+        self.hidden.drop(old)
 
     def prove_password(self, password: str) -> bytes:
         """The password typed again by the person with the profile open (fresh proof before fingerprint unlock is
@@ -844,42 +842,6 @@ class ProfileSession:
             raise ProfileError("The password is incorrect.")
         attempts.succeeded()
         return key
-
-    def change_question(self, recovery: str, question: str, answer: str) -> None:
-        """New security question: the open profile plus the recovery key (the old answer may be forgotten)."""
-        document, key, attempts = self._open_key_file()
-        self._prove(document, key, attempts, recovery, "recovery")
-        try:
-            updated = with_question(document, key, recovery, question, answer)
-        except ValueError as exc:
-            raise _readable(exc) from exc
-        publish_keys(self.paths, updated)
-
-    def prepare_recovery_key(self, answer: str) -> PendingRecoveryKey:
-        """A new recovery key: the open profile plus the answer. It replaces the old one only once typed back."""
-        document, key, attempts = self._open_key_file()
-        self._prove(document, key, attempts, answer, "answer")
-        recovery = new_recovery_key()
-        self.pending_recovery = PendingRecoveryKey(recovery, document, with_recovery_key(document, key, answer, recovery),
-                                                   time.monotonic() + 900)
-        return self.pending_recovery
-
-    def confirm_recovery_key(self, typed_recovery: str) -> None:
-        pending = self.pending_recovery
-        if self.paths is None or pending is None or time.monotonic() >= pending.expires:
-            self.pending_recovery = None
-            raise ProfileError("This new recovery key expired. Ask for a new one.")
-        try:
-            typed = normalize_recovery_key(typed_recovery)
-        except ValueError:
-            typed = ""
-        if not secrets.compare_digest(typed, normalize_recovery_key(pending.recovery)):
-            raise ProfileError("That is not the recovery key shown. Check what you wrote down and type it again.")
-        if read_keys(self.paths) != pending.base:
-            self.pending_recovery = None
-            raise ProfileError("The profile's keys changed meanwhile. Ask for a new recovery key.")
-        publish_keys(self.paths, pending.key_file)
-        self.pending_recovery = None
 
     def set_mode(self, mode: str) -> None:
         """For sync (multiple devices): "home" writable, "reader" read-only, "closed" no connection at all
@@ -946,7 +908,7 @@ class ProfileSession:
         if self.lock is not None:
             self.lock.close()
             self.lock = None
-        self.pending = self.way_back = None
+        self.way_back = None
         self.pending_recovery = None
         self.token = secrets.token_urlsafe(32)
         self.csrf = secrets.token_urlsafe(32)

@@ -1,6 +1,6 @@
 {% from "partials/chevron.html" import chevron with context %}{% from "partials/rows.html" import row_icon with context %}
 <!doctype html>
-{% set on_phone = request.state.phone|default(false) %}<html lang="{{ 'ar-EG' if locale == 'ar' else 'en' }}" dir="{{ 'rtl' if locale == 'ar' else 'ltr' }}" data-week-start="{{ week_start }}"{% if on_phone %} class="phone"{% endif %}>
+{% set on_phone = request.state.phone|default(false) %}{% from "partials/four_field.html" import four_field, four_warning %}<html lang="{{ 'ar-EG' if locale == 'ar' else 'en' }}" dir="{{ 'rtl' if locale == 'ar' else 'ltr' }}" data-week-start="{{ week_start }}"{% if on_phone %} class="phone"{% endif %}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1{{ ', viewport-fit=cover' if on_phone }}">
@@ -12,7 +12,7 @@
   {% set start = mode == 'choose' %}{% set gate = mode in ['choose', 'unlock', 'recover', 'connecting', 'back', 'back-days'] %}{# the login screens wear Home's sky (gate.css) #}
   {% if gate %}<meta name="theme-color" content="{{ '#10264F' if evening_sky() else '#0A54A4' }}">
   <link rel="stylesheet" href="{{ static_url('river.css') }}">{% endif %}
-  <link rel="stylesheet" href="/static/profiles{{ '.rtl' if locale == 'ar' else '' }}.css?v=11">{% if gate %}
+  <link rel="stylesheet" href="{{ static_url('profiles.rtl.css' if locale == 'ar' else 'profiles.css') }}">{% if gate %}
   <link rel="stylesheet" href="{{ static_url('gate.css') }}">{% endif %}
 </head>
 <body{% if gate %} class="gate-body rv-sky-home{{ ' is-evening' if evening_sky() }}{{ ' is-arriving' if arriving }}"{% endif %}>
@@ -53,8 +53,12 @@
           <h1 id="page-title">{{ 'Unlock your profile'|tr(locale) }}</h1>
           <p>{{ 'Enter the password for this profile to open its financial data.'|tr(locale) }}</p>
         {% elif mode == 'recover' %}
-          <h1 id="page-title">{{ 'Reset your password'|tr(locale) }}</h1>
-          <p>{{ 'Your recovery key and security answer together set a new password.'|tr(locale) }}</p>
+          {% if recovery_state == 'four' %}<h1 id="page-title">{{ 'Forgot it?'|tr(locale) }} <bdi>{{ 'Type your 4'|tr(locale) }}</bdi></h1>
+          <p>{{ 'The four you picked, on this device'|tr(locale) }}</p>
+          {% elif recovery_state == 'elsewhere' %}<h1 id="page-title">{{ 'Your 4 numbers are on your other device'|tr(locale) }}</h1>
+          <p>{{ 'They open this profile only where you picked them.'|tr(locale) }}</p>
+          {% else %}<h1 id="page-title">{{ 'Reset your password'|tr(locale) }}</h1>
+          <p>{{ 'Your recovery key and security answer together set a new password.'|tr(locale) }}</p>{% endif %}
         {% elif mode == 'restore' %}
           <h1 id="page-title">{{ 'Restore a backup'|tr(locale) }}</h1>
           <p>{{ 'Return this profile to a saved copy. Later edits will not appear in the restored profile. Lightning keeps the current database for recovery.'|tr(locale) }}</p>
@@ -85,7 +89,7 @@
           <p>Your PC handed your records back. Lightning is checking its copy; this page opens {{ active_name }} by itself in a few seconds.</p>
         {% elif mode == 'manage' %}
           <h1 id="page-title">{{ 'Profile settings'|tr(locale) }}</h1>
-          {% if not on_phone or is_borrowed %}<p>{{ 'Because this profile is open, each change needs one more proof: your security answer or your recovery key.'|tr(locale) }}</p>{% endif %}
+          {% if not on_phone or is_borrowed %}<p>{{ 'Because this profile is open, each change needs one more proof.'|tr(locale) }}</p>{% endif %}
         {% endif %}
       </section>
       {% if gate %}</div>{{ gate_art() }}<section class="gate-sheet{{ ' rv-s rv-g rv-1' if on_phone }}">{% if on_phone %}{{ bank_art('') }}{% endif %}{% endif %}
@@ -95,7 +99,7 @@
       {% if restore_repair and selected and mode in ['unlock', 'restore'] %}<p><a class="text-link" href="/profiles/restore/resume?db={{ selected|urlencode }}">{{ 'Repair the interrupted restore →'|tr(locale) }}</a></p>{% endif %}
       {% if notice %}<div class="alert alert-notice" role="status">{{ notice|tr(locale) }}</div>{% endif %}
       {% if mode == 'devices' %}<p><a class="text-link" href="/profiles">{{ '← Back to profile settings'|tr(locale) }}</a></p>{% elif mode not in ['choose', 'manage', 'checking', 'connecting', 'back', 'back-days'] %}<p><a class="text-link" href="/profiles">{{ '← Back to profiles'|tr(locale) }}</a></p>{% endif %}
-      {% if selected and not on_phone and mode not in ['back', 'back-days'] %}<p class="selected-database">{{ 'Selected database:'|tr(locale) }} <code>{{ selected }}</code></p>{% endif %}
+      {% if selected and not on_phone and mode not in ['back', 'back-days', 'recover'] %}<p class="selected-database">{{ 'Selected database:'|tr(locale) }} <code>{{ selected }}</code></p>{% endif %}
 
       {% if mode == 'removed' %}
         {% include "partials/removed_list.html" %}
@@ -129,7 +133,16 @@
           </form>
         </section>{% endif %}
 
-      {% elif mode == 'recover' %}
+      {% elif mode == 'recover' and recovery_state == 'four' %}
+        <form method="post" action="/profiles/recover" class="form-stack">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="hidden" name="db" value="{{ selected }}">
+          {{ four_field('Your 4 numbers'|tr(locale), auto=true) }}
+          <div class="field"><input name="password" type="password" required autocomplete="new-password" aria-label="{{ 'New password'|tr(locale) }}" placeholder="{{ 'New password'|tr(locale) }}"></div>
+          <div class="form-actions"><button class="button button-primary" type="submit">{{ 'Open'|tr(locale) }}</button></div>
+        </form>
+
+      {% elif mode == 'recover' and recovery_state == 'question' %}
         <section class="panel form-panel" aria-labelledby="recover-heading">
           <h2 id="recover-heading">{{ 'Verify and reset'|tr(locale) }}</h2>
           <p>{{ 'Recovery verifies this database and resets its password only. It does not alter your financial data.'|tr(locale) }}</p>
@@ -400,48 +413,25 @@
           <p>{{ "Your phone or another PC becomes this profile’s home. You choose whether this PC can still open it."|tr(locale) }}</p>
           <p><a class="button button-secondary" href="/profiles/move">{{ "Find the device"|tr(locale) }}</a></p>
         </section>{% endif %}
-        {% if new_recovery %}
-        <section class="panel form-panel" aria-labelledby="new-key-heading">
-          <h2 id="new-key-heading">{{ "Your new recovery key"|tr(locale) }}</h2>
-          <p class="key-warning">{{ "Write it down. The old key keeps working until you save this one."|tr(locale) }}</p>
-          <div class="recovery-value" aria-label="New recovery key">{{ new_recovery }}</div>
-          <form method="post" action="/profiles/recovery-key/confirm" class="form-stack">
-            <input type="hidden" name="csrf" value="{{ csrf }}">
-            <div class="form-actions"><button class="button button-primary" type="submit">{{ "I saved it, use the new key"|tr(locale) }}</button></div>
-          </form>
-        </section>
-        {% endif %}
-        {% if on_phone %}<div class="v2-sub"><h2>{{ 'Password and recovery'|tr(locale) }}</h2><p>{{ 'Each change asks for your security answer or your recovery key.'|tr(locale) }}</p></div><section class="panel v2-rows">{% endif %}
-        {% if on_phone %}<details class="v2-fold" id="password"{{ ' open' if request.url.path == '/profiles/password' and error }}><summary class="v2-row">{{ row_icon('lock', 'good') }}<span><b id="password-heading">{{ "Change password"|tr(locale) }}</b></span>{{ chevron() }}</summary>{% else %}<section class="panel form-panel" aria-labelledby="password-heading">
-          <h2 id="password-heading">{{ "Change password"|tr(locale) }}</h2>{% endif %}
+        <section class="panel form-panel" aria-labelledby="password-heading">
+          <h2 id="password-heading">{{ "Change password"|tr(locale) }}</h2>
           <form method="post" action="/profiles/password" class="form-stack">
             <input type="hidden" name="csrf" value="{{ csrf }}">
-            <div class="field"><label for="password-proof">{{ "Your security answer or recovery key"|tr(locale) }}</label><input id="password-proof" name="proof" type="text" required autocomplete="off" spellcheck="false">{% if question %}<small>{{ 'Your question: {question}'|tr(locale, question=question) }}</small>{% endif %}</div>
+            <div class="field"><label for="password-proof">{{ ("Your security answer or recovery key" if recovery_state == 'question' else "Your 4 numbers")|tr(locale) }}</label><input id="password-proof" name="proof" type="text" required autocomplete="off" spellcheck="false">{% if question %}<small>{{ 'Your question: {question}'|tr(locale, question=question) }}</small>{% endif %}</div>
             <div class="field"><label for="changed-password">{{ 'New password'|tr(locale) }}</label><input id="changed-password" name="password" type="password" required autocomplete="new-password" data-strength="changed-strength"><small id="changed-strength" class="strength" aria-live="polite">{{ "Any length works. Longer is safer."|tr(locale) }}</small></div>
             <div class="field"><label for="changed-confirm">{{ 'Confirm new password'|tr(locale) }}</label><input id="changed-confirm" name="confirm" type="password" required autocomplete="new-password"></div>
             <div class="form-actions"><button class="button button-primary" type="submit">{{ "Change password"|tr(locale) }}</button></div>
           </form>
-        {% if on_phone %}</details>{% else %}</section>{% endif %}
-        {% if on_phone %}<details class="v2-fold" id="question"{{ ' open' if request.url.path == '/profiles/question' and error }}><summary class="v2-row">{{ row_icon('question', 'good') }}<span><b id="question-heading">{{ "Change security question"|tr(locale) }}</b><small>{{ "In case you forgot the answer"|tr(locale) }}</small></span>{{ chevron() }}</summary>{% else %}<section class="panel form-panel" aria-labelledby="question-heading">
-          <h2 id="question-heading">{{ "Change security question"|tr(locale) }}</h2>{% endif %}
-          <form method="post" action="/profiles/question" class="form-stack">
+        </section>
+        <section class="panel form-panel" id="four" aria-labelledby="four-heading">
+          <h2 id="four-heading">{{ "Your 4 numbers"|tr(locale) }} {% if recovery_state != 'four' %}<button type="button" class="info-tip is-warn" data-tip="{{ four_warning(recovery_state)|tr(locale) }}" aria-label="{{ four_warning(recovery_state)|tr(locale) }}">!</button>{% endif %}</h2>
+          <form method="post" action="/profiles/four" class="form-stack">
             <input type="hidden" name="csrf" value="{{ csrf }}">
-            <div class="field"><label for="question-proof">{{ 'Your recovery key'|tr(locale) }}</label><input id="question-proof" name="recovery" type="text" inputmode="numeric" required autocomplete="off" spellcheck="false"><small>{{ "The old answer is not needed, in case you forgot it."|tr(locale) }}</small></div>
-            {% set question = "" %}{% include "_security_question.html" %}
-            <div class="form-actions"><button class="button button-primary" type="submit">{{ "Change question"|tr(locale) }}</button></div>
+            <div class="field"><label for="four-password">{{ 'Current password'|tr(locale) }}</label><input id="four-password" name="password" type="password" required autocomplete="current-password"></div>
+            <div class="field"><span class="field-label" aria-hidden="true">{{ 'New 4 numbers'|tr(locale) }}</span>{{ four_field('New 4 numbers'|tr(locale)) }}</div>
+            <div class="form-actions"><button class="button button-secondary" type="submit">{{ "Save"|tr(locale) }}</button></div>
           </form>
-        {% if on_phone %}</details>{% else %}</section>{% endif %}
-        {% if on_phone %}<details class="v2-fold" id="new-recovery"{{ ' open' if request.url.path == '/profiles/recovery-key' and error }}><summary class="v2-row">{{ row_icon('key', 'good') }}<span><b id="new-recovery-heading">{{ "New recovery key"|tr(locale) }}</b><small>{{ "If you lost the old one"|tr(locale) }}</small></span>{{ chevron() }}</summary>{% else %}<section class="panel form-panel" aria-labelledby="new-recovery-heading">
-          <h2 id="new-recovery-heading">{{ "New recovery key"|tr(locale) }}</h2>{% endif %}
-          <p>{{ "Lost your recovery key? Make a new one while you still know your password and answer."|tr(locale) }}</p>
-          <form method="post" action="/profiles/recovery-key" class="form-stack">
-            <input type="hidden" name="csrf" value="{{ csrf }}">
-            <div class="field"><label for="new-key-answer">{{ "Your security answer"|tr(locale) }}</label><input id="new-key-answer" name="answer" type="text" required autocomplete="off" spellcheck="false"></div>
-            <div class="form-actions"><button class="button button-secondary" type="submit">{{ "Make a new recovery key"|tr(locale) }}</button></div>
-          </form>
-        {% if on_phone %}</details>{% else %}</section>{% endif %}
-        {% if on_phone %}</section>
-        <form method="post" action="/profiles/lock"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="button button-secondary v2-lock" type="submit">{{ 'Lock Lightning'|tr(locale) }}</button></form>{% endif %}
+        </section>
       {% endif %}
       {% endif %}
     {{ '</section>'|safe if gate else '</div>'|safe }}
@@ -457,6 +447,7 @@
   <script nonce="{{ request.state.csp_nonce|default('') }}">document.querySelectorAll("[data-locale-auto]").forEach(control=>control.addEventListener("change",()=>control.form?.requestSubmit()));</script>
   <script src="{{ static_url('app.js') }}" defer></script>
   <script src="{{ static_url('info-tips.js') }}" defer></script>
+  <script src="{{ static_url('four.js') }}" defer></script>
   <script src="/static/session.js?v=4" defer></script>
   <script src="{{ static_url('start.js') }}" defer></script>
 </body>

@@ -81,6 +81,15 @@ def cheap_key_locks(request, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def hidden_keys_stay_in_the_test(tmp_path_factory, monkeypatch):
+    """A session with no folder of its own keeps the hidden half of the four numbers in the app's data folder; a test
+    never writes there."""
+    from lightning.runtime import session
+    folder = tmp_path_factory.getbasetemp() / "app-data"
+    monkeypatch.setattr(session, "app_data_root", lambda: folder)
+
+
+@pytest.fixture(autouse=True)
 def nearby_on_this_machine(monkeypatch):
     """The PC's phone search (NF-4M) asks only this machine and briefly: the suite never broadcasts to the network.
     It asks on a port of its own, so a phone pairing in a test that runs beside this one never answers it."""

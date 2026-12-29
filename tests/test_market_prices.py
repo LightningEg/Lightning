@@ -293,8 +293,7 @@ def test_opening_a_profile_fills_but_a_reader_does_not(tmp_path, monkeypatch):
     calls = []
     monkeypatch.setattr(market_prices, "fill_if_due", lambda c, on: calls.append(c.db.read_only))
     session = ProfileSession(tmp_path / "Documents" / "Lightning")
-    session.prepare("Home", "pw", "pw", "Which school?", "El Orman")
-    session.confirm(session.pending.recovery)
+    session.create("Home", "pw", "pw", "4071")
     path = str(session.paths.db_path)
     session.close()
     session.unlock(path, "pw", role=SessionRole.READER)

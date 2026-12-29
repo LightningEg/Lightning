@@ -17,8 +17,7 @@ from lightning.sync.journal.backups import create, restore_copy
 
 
 PASSWORD = "a correct long passphrase"
-ANSWER = "El Orman"
-RECOVERY = "the recovery key shown during profile setup"
+ANSWER = "4071"
 
 
 @pytest.fixture(autouse=True)
@@ -30,21 +29,19 @@ def inexpensive_owner_wraps(monkeypatch):
 
 def _profile(tmp_path):
     session = ProfileSession(tmp_path / "Documents" / "Lightning")
-    session.prepare("Home", PASSWORD, PASSWORD, "Which school?", ANSWER)
-    recovery = session.pending.recovery
-    session.confirm(recovery)
+    session.create("Home", PASSWORD, PASSWORD, ANSWER)
     # Cutover starts from a non-empty, ordinary household ledger.
     account = session.container.account_flows.open_account(
         "Current", "BANK", "2026-09-01", "10000", institution="CIB")
     path, account_id = session.paths.db_path, account.id
     session.close()
-    return session, path, recovery, account_id
+    return session, path, account_id
 
 
 def test_encrypted_existing_profile_cutover_saves_and_reopens_through_session(tmp_path):
-    session, path, recovery, account_id = _profile(tmp_path)
+    session, path, account_id = _profile(tmp_path)
     session.unlock(str(path), PASSWORD)
-    session.enable_journal(PASSWORD, recovery, ANSWER)
+    session.enable_journal(PASSWORD, "", ANSWER)
     assert session.journal is not None
     assert session.container.db.scalar("SELECT COUNT(*) FROM accounts WHERE id=?", (account_id,)) == 1
 
@@ -62,9 +59,9 @@ def test_encrypted_existing_profile_cutover_saves_and_reopens_through_session(tm
 
 
 def test_current_schema_replica_unlock_does_not_start_upgrade(tmp_path):
-    session, path, recovery, _ = _profile(tmp_path)
+    session, path, _ = _profile(tmp_path)
     session.unlock(str(path), PASSWORD)
-    session.enable_journal(PASSWORD, recovery, ANSWER)
+    session.enable_journal(PASSWORD, "", ANSWER)
     config = json.loads(session.container.db.scalar("SELECT config FROM journal_meta WHERE id=1"))
     config["role"] = "replica"
     with session.container.db.transaction():
@@ -79,9 +76,9 @@ def test_current_schema_replica_unlock_does_not_start_upgrade(tmp_path):
 
 
 def test_restored_journal_copy_unlocks_as_read_only_quarantine(tmp_path):
-    session, path, recovery, _ = _profile(tmp_path)
+    session, path, _ = _profile(tmp_path)
     session.unlock(str(path), PASSWORD)
-    session.enable_journal(PASSWORD, recovery, ANSWER)
+    session.enable_journal(PASSWORD, "", ANSWER)
     package = tmp_path / "device-backup.db"
     wire = create(session.journal.device, package, key_document=read_keys(session.paths),
                   owner_document=session.journal.owner_document)

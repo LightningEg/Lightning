@@ -308,3 +308,12 @@ html.phone .start-toast { right: 16px; width: calc(100% - 32px); max-width: none
 html.phone .info-tip { width: 28px; height: 28px; }
 .info-tooltip { position: fixed; z-index: 1000; width: 260px; max-width: calc(100vw - 24px); box-sizing: border-box; padding: 10px 12px; border-radius: 12px; background: #0D2A47; color: #fff; font-size: 13px; font-weight: 500; line-height: 1.45; text-align: start; overflow-wrap: anywhere; }
 .info-tooltip[hidden] { display: none; }
+
+/* Four numbers in four boxes (partials/four_field.html, four.js): the field lies unseen over the boxes it fills. */
+.four { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; max-width: 320px; }
+.four input:not(#_) { grid-column: 1 / -1; width: 100%; height: 60px; padding: 0 18px; border: 0; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px var(--line); color: var(--ink); font: 800 26px/1 "Bricolage Grotesque", "Readex Pro", sans-serif; letter-spacing: .4em; }
+.four i { display: none; }
+.four.is-drawn i { display: grid; place-items: center; height: 60px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px var(--line); color: var(--ink); font: 800 26px/1 "Bricolage Grotesque", "Readex Pro", sans-serif; }
+.four.is-drawn input:not(#_) { position: absolute; inset: 0; z-index: 1; opacity: 0; background: none; letter-spacing: 0; }
+.form-panel .four:not(#_) :is(input, i) { background: #CDEBDA; box-shadow: none; }
+.four.is-drawn:focus-within .is-next:not(#_) { box-shadow: 0 0 0 3px var(--meadow); }

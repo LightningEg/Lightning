@@ -18,8 +18,8 @@ from lightning.planning.domain import PlanKind
 from lightning.ui.i18n import translate
 from lightning.ui.web import container, redirect, settled_save
 
-STEPS = ("account", "salary", "cash", "phone")   # setup steps 5 to 8 (1 to 4 are the profile and its key)
-TOTAL = 8
+STEPS = ("account", "salary", "cash", "phone")   # setup steps 4 to 7 (1 to 3 are the profile)
+TOTAL = 7
 OPEN, DONE = "open", "done"
 KEY = "phone_start"
 PENDING_SALARY = "phone_start_salary"   # a salary paid in cash waits here until the cash step makes the wallet
@@ -82,7 +82,7 @@ def _salary_accounts(c):
 def _page(request: Request, step: str, status_code: int = 200, **context):
     from lightning.ui.phone.router import render_phone
     from lightning.samples.tour import scenes
-    n = STEPS.index(step) + 5  # not money: steps
+    n = STEPS.index(step) + 4  # not money: steps
     back = f"/start/{STEPS[STEPS.index(step) - 1]}" if step != STEPS[0] else ""  # not money: steps
     return render_phone(request, f"phone/start/{step}.html", status_code, step=step, n=n, total=TOTAL, back=back,
                         stop=step, sky="day", before=RIVER[n - 5], after=RIVER[n - 3], tour=scenes(),  # not money: steps

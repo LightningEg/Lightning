@@ -72,9 +72,9 @@ def require_chromium() -> str:
     return executable
 
 
-def fill_new_profile(page, name: str, password: str, answer: str = "Dummy") -> None:
+def fill_new_profile(page, name: str, password: str, four: str = "4071") -> None:
     """Fill the profile form at /profiles/new and submit it. It is three short steps, name, password and
-    security question, with Continue between them (r62 O2, IV-11AU). Leaves the page on the recovery key."""
+    four numbers, with Continue between them (IV-11AU). Leaves the page in the new, open profile."""
     def next_step():
         button = page.locator("[data-step]:not([hidden]) [data-step-next]")
         if button.count():
@@ -84,10 +84,6 @@ def fill_new_profile(page, name: str, password: str, answer: str = "Dummy") -> N
     page.fill("input[name=password]", password)
     page.fill("input[name=confirm]", password)
     next_step()
-    if page.locator("select[name=question]").count():
-        page.select_option("select[name=question]", index=1)
-    else:
-        page.fill("input[name=question]", "Dummy question?")
-    page.fill("input[name=answer]", answer)
+    page.fill("input[name=four]", four)
     page.click("form[action='/profiles/new'] button[type=submit]")
-    page.wait_for_selector("#recovery-text")  # making the keys takes a moment, longer on a busy machine
+    page.wait_for_url(lambda url: "/profiles/new" not in url)  # making the keys takes a moment, longer on a busy machine

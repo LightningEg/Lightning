@@ -99,11 +99,9 @@ def run_profile_checks() -> dict[str, bool]:
     )), "profile_setup": False, "profile_reopen": False, "profile_recovery": False,
               "finance_routes": False, "profile_backup": False}
     with TemporaryDirectory(prefix="lightning-profile-check-") as folder:
-        session = ProfileSession(Path(folder) / "Profiles")
+        session = ProfileSession(Path(folder) / "Profiles", hidden=Path(folder) / "recovery")
         try:
-            pending = session.prepare("Synthetic household", "temporary synthetic password", "temporary synthetic password",
-                                      "Synthetic question?", "Synthetic answer")
-            session.confirm(pending.recovery)
+            session.create("Synthetic household", "temporary synthetic password", "temporary synthetic password", "4071")
             path = session.paths.db_path
             session.container.settings.set("profile_check", "synthetic marker")
             checks["profile_setup"] = path.is_file() and b"synthetic marker" not in path.read_bytes()
@@ -116,8 +114,7 @@ def run_profile_checks() -> dict[str, bool]:
             checks["profile_reopen"] = session.container.settings.get("profile_check") == "synthetic marker"
             checks["profile_backup"] = bool(session.container.backup_files())
             session.close()
-            session.recover(str(path), pending.recovery, "synthetic ANSWER", "recovered synthetic password",
-                            "recovered synthetic password")
+            session.recover(str(path), "4071", "recovered synthetic password", "recovered synthetic password")
             session.unlock(str(path), "recovered synthetic password")
             checks["profile_recovery"] = session.container.settings.get("profile_check") == "synthetic marker"
         finally:

@@ -204,8 +204,7 @@ def create_profile(pg, origin: str, password: str) -> None:
     pg.goto(origin + "/profiles/new")
     from tests.browser_support import fill_new_profile
     fill_new_profile(pg, "Mohab", password)
-    pg.click("form[action='/profiles/confirm'] button[type=submit]")
-    if "Welcome" not in pg.title() and pg.url.endswith("/profiles/confirm"):
+    if pg.locator(".alert-error").count():
         raise SystemExit("profile not created: is sqlcipher3 installed?")
 
 

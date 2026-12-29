@@ -6,7 +6,7 @@ from lightning.runtime.app import profile_app
 from lightning.runtime.http import Credentials, MAX_BODY
 
 PASSWORD = "a correct long passphrase"
-SECRET = {"question": "What was the name of your first school?", "answer": "El Orman"}
+SECRET = {"four": "4071"}
 
 
 def token(text, name="csrf"):
@@ -21,21 +21,13 @@ def start(tmp_path):
     return TestClient(app, base_url=cfg.origin, headers={"Origin": cfg.origin}), app, cfg
 
 
-def recovery_shown(text):
-    return re.search(r'aria-label="Recovery key">([0-9-]+)<', text).group(1)
-
-
 def create(browser, name="Home", currency="EGP", setup=False):
-    """A new profile, ready to use. On the phone a new profile goes on to setup's steps 3 to 6 (IV-11N2); they are
-    finished here unless ``setup`` keeps the response on step 3."""
+    """A new profile, ready to use. On the phone a new profile goes on to setup's steps 4 to 7 (IV-11N2); they are
+    finished here unless ``setup`` keeps the response on step 4."""
     page = browser.get("/profiles/new")
     csrf = token(page.text)
-    page = browser.post("/profiles/new", data={"csrf": csrf, "name": name, "currency": currency,
-                                                "password": PASSWORD, "confirm": PASSWORD, **SECRET})
-    assert page.status_code == 200, page.text
-    assert "Save your recovery key" in page.text
-    csrf = token(page.text)
-    response = browser.post("/profiles/confirm", data={"csrf": csrf, "recovery": recovery_shown(page.text)})
+    response = browser.post("/profiles/new", data={"csrf": csrf, "name": name, "currency": currency,
+                                                   "password": PASSWORD, "confirm": PASSWORD, **SECRET})
     assert response.status_code == 200, response.text
     if response.url.path == "/profiles/ready":  # morning on the river, then Home (IV-11AU)
         response = browser.get("/")
@@ -120,10 +112,9 @@ def test_creating_a_profile_twice_opens_it_not_an_error(tmp_path):
     with browser:
         browser.get("/__launch", params={"code": cfg.launch_code})
         form = {"csrf": token(browser.get("/profiles/new").text), "name": "Mohab", "password": PASSWORD, "confirm": PASSWORD,
-                "question": "First school?", "answer": "Cairo"}
-        key = {"csrf": token(browser.post("/profiles/new", data=form).text)}
-        assert browser.post("/profiles/confirm", data=key, follow_redirects=False).status_code == 303
-        again = browser.post("/profiles/confirm", data=key, follow_redirects=False)
+                **SECRET}
+        assert browser.post("/profiles/new", data=form, follow_redirects=False).status_code == 303
+        again = browser.post("/profiles/new", data=form, follow_redirects=False)
         assert again.status_code == 303 and again.headers["location"] == "/" and app.session.container is not None
 
 
@@ -321,19 +312,6 @@ def test_finance_templates_include_form_tokens_and_no_inline_handlers():
                 assert expected in form or (expected == 'name="csrf"' and "{{ hidden(row) }}" in form and expected in source), path
 
 
-def test_setup_confirmation_cannot_acknowledge_another_tabs_key(tmp_path):
-    browser, app, cfg = start(tmp_path)
-    with browser:
-        browser.get("/__launch", params={"code": cfg.launch_code})
-        csrf = token(browser.get("/profiles/new").text)
-        first = browser.post("/profiles/new", data={"csrf": csrf, "name": "A", "password": PASSWORD, "confirm": PASSWORD, **SECRET})
-        first_token = token(first.text)
-        second = browser.post("/profiles/new", data={"csrf": first_token, "name": "B", "password": PASSWORD, "confirm": PASSWORD, **SECRET})
-        assert token(second.text) != first_token
-        assert browser.post("/profiles/confirm", data={"csrf": first_token, "recovery": recovery_shown(first.text)}).status_code == 403
-        assert not app.session.root.exists()
-
-
 def test_idle_lock_closes_database_and_health_does_not_extend_session(tmp_path):
     import time
     browser, app, cfg = start(tmp_path)
@@ -359,8 +337,7 @@ def test_lock_drains_request_and_rejects_queued_old_generation(tmp_path):
         cfg = Credentials("http://127.0.0.1:9876")
         app = profile_app(cfg, tmp_path / "profiles")
         session = app.session
-        session.prepare("Home", PASSWORD, PASSWORD, SECRET["question"], SECRET["answer"])
-        session.confirm(session.pending.recovery)
+        session.create("Home", PASSWORD, PASSWORD, "4071")
         entered, release = asyncio.Event(), asyncio.Event()
         writes = []
         inner = app.app.app

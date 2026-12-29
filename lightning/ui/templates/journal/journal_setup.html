@@ -7,9 +7,10 @@
 <form method="post" action="/profiles/journal/setup" class="form-stack">
 <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="db" value="{{ selected }}">
 <div class="field"><label for="journal-password">{{ 'كلمة السر الحالية' if locale == 'ar' else 'Current password' }}</label><input id="journal-password" name="password" type="password" autocomplete="current-password" required></div>
-<div class="field"><label for="journal-recovery">{{ 'مفتاح الاسترجاع الحالي' if locale == 'ar' else 'Current recovery key' }}</label><input id="journal-recovery" name="recovery" type="password" autocomplete="off" required></div>
+{% if four %}<div class="field"><label for="journal-answer">{{ 'الأربع أرقام بتوعك' if locale == 'ar' else 'Your 4 numbers' }}</label><input id="journal-answer" name="answer" type="text" inputmode="numeric" maxlength="4" autocomplete="off" required></div>
+{% else %}<div class="field"><label for="journal-recovery">{{ 'مفتاح الاسترجاع الحالي' if locale == 'ar' else 'Current recovery key' }}</label><input id="journal-recovery" name="recovery" type="password" autocomplete="off" required></div>
 <div class="field"><label for="journal-answer">{{ 'إجابة سؤال الأمان' if locale == 'ar' else 'Security answer' }}</label><input id="journal-answer" name="answer" type="password" autocomplete="off" required></div>
-<label><input type="checkbox" name="confirmed" value="yes" required> {{ 'كتبت مفتاح الاسترجاع في مكان آمن' if locale == 'ar' else 'My recovery key is written down somewhere safe' }}</label>
+<label><input type="checkbox" name="confirmed" value="yes" required> {{ 'كتبت مفتاح الاسترجاع في مكان آمن' if locale == 'ar' else 'My recovery key is written down somewhere safe' }}</label>{% endif %}
 <label><input type="checkbox" name="retain_stranded" value="yes"> {{ 'مش قادر أرجّع النسخة اللي على جهازي التاني. سيبها على جنب للمقارنة بعدين، وكمّل من هنا.' if locale == 'ar' else 'I can’t get the copy on my other device back. Keep it aside to compare later, and continue from here.' }}</label>
 <button class="button button-primary">{{ 'شغّلها' if locale == 'ar' else 'Turn it on' }}</button><a class="button button-secondary" href="/profiles">{{ 'رجوع' if locale == 'ar' else 'Back' }}</a>
 </form></section></div></main></body></html>

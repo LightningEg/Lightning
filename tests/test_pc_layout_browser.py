@@ -2,7 +2,6 @@
 not scroll sideways, and no chart writes two end labels on top of each other."""
 from __future__ import annotations
 
-import re
 
 import pytest
 from tests.browser_support import require_chromium, chromium_executable, fill_new_profile
@@ -44,10 +43,6 @@ def pc_page(tmp_path_factory):
             page.goto(host.launch_url)
             page.goto(host.origin + "/profiles/new")
             fill_new_profile(page, "Layout", "a dummy pc password")
-            recovery = re.search(r"\d{4}-\d{4}-\d{4}", page.content()).group(0)
-            if page.locator("form[action='/profiles/confirm'] input[name=recovery][type=text]").count():
-                page.fill("input[name=recovery]", recovery)
-            page.click("form[action='/profiles/confirm'] button[type=submit]")
             page.goto(host.origin + "/")
             page.evaluate("""async () => {
               const token = document.querySelector('meta[name=lightning-session]').content;

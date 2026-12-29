@@ -1,4 +1,4 @@
-"""IV-11N, IV-11AU: the phone's first launch. Welcome, the five scenes, setup's steps 5 to 8 after the profile and its
+"""IV-11N, IV-11AU: the phone's first launch. Welcome, the five scenes, setup's steps 4 to 7 after the profile and its
 recovery key, and Home's first day that follows (owner decisions, 2026-11-20). Dummy data only."""
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from lightning.runtime.http import Credentials
 from lightning.samples.tour import COIN, cards
 from lightning.ui.i18n import ARABIC_UI, translate
 from lightning.ui.i18n_onboarding import DRAWN
-from test_profile_app import PASSWORD, SECRET, create, recovery_shown, token
+from test_profile_app import PASSWORD, SECRET, create, token
 
 D = Decimal
 
@@ -36,13 +36,11 @@ def ask(client, app, read):
 
 
 def create_in(client, locale):
-    """Create a profile in English, then turn to ``locale`` on Welcome's cookie just before the key is confirmed."""
+    """Create a profile in English, then turn to ``locale`` on Welcome's cookie just before it is made."""
     page = client.get("/profiles/new")
-    page = client.post("/profiles/new", data={"csrf": token(page.text), "name": "Home", "currency": "EGP",
-                                              "password": PASSWORD, "confirm": PASSWORD, **SECRET})
-    key = recovery_shown(page.text)
     client.cookies.set("lightning_ui_locale", locale)
-    return client.post("/profiles/confirm", data={"csrf": token(page.text), "recovery": key})
+    return client.post("/profiles/new", data={"csrf": token(page.text), "name": "Home", "currency": "EGP",
+                                              "password": PASSWORD, "confirm": PASSWORD, **SECRET})
 
 
 def said(page) -> str:
@@ -150,13 +148,13 @@ def test_every_scene_before_the_profile_reads_in_arabic(phone, path):
     assert not english, english
 
 
-# ---------------------------------------------------------------- setup's steps 5 to 8 (11N2, 11AU)
+# ---------------------------------------------------------------- setup's steps 4 to 7 (11N2, 11AU)
 
 def test_a_new_phone_profile_goes_on_to_its_first_account(phone):
     client, app = phone
     page = create(client, setup=True)
     assert page.url.path == "/start/account"
-    assert "5 of 8" in page.text and "Where does your money land?" in said(page)
+    assert "4 of 7" in page.text and "Where does your money land?" in said(page)
     assert ask(client, app, lambda c: c.settings.get("phone_start")) == "open"
 
 
@@ -165,7 +163,7 @@ def test_the_whole_setup_bank_salary_cash_then_home(phone):
     page = create(client, setup=True)
     page = post(client, "/start/account", page, account_type="BANK", institution="CIB", name="",
                 opening_balance="18,500")
-    assert page.url.path == "/start/salary" and "6 of 8" in page.text
+    assert page.url.path == "/start/salary" and "5 of 7" in page.text
     bank = ask(client, app, lambda c: next(a for a in c.accounts.list() if a.account_type.value == "BANK"))
     assert bank.institution == "CIB" and bank.name.startswith("CIB")
     page = post(client, "/start/salary", page, amount="30,000", payday="25", account_id=str(bank.id))
@@ -173,7 +171,7 @@ def test_the_whole_setup_bank_salary_cash_then_home(phone):
     income = ask(client, app, lambda c: c.planning.items((PlanKind.INCOME,)))
     assert len(income) == 1 and income[0].account_id == bank.id
     page = post(client, "/start/cash", page, opening_balance="2,000")
-    assert page.url.path == "/start/phone" and "8 of 8" in page.text
+    assert page.url.path == "/start/phone" and "7 of 7" in page.text
     wallet = ask(client, app, lambda c: next(a for a in c.accounts.list() if a.cash_at_hand))
     assert wallet.name == "Cash wallet"
     page = post(client, "/start/finish", page)
@@ -211,7 +209,7 @@ def test_a_bad_amount_keeps_the_step_and_says_why(phone):
     page = create(client, setup=True)
     page = post(client, "/start/skip", page, step="account")
     page = post(client, "/start/salary", page, amount="lots", payday="40", account_id="cash")
-    assert page.status_code == 400 and "6 of 8" in page.text
+    assert page.status_code == 400 and "5 of 7" in page.text
 
 
 def test_a_sample_instead_ends_setup(phone):
