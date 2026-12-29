@@ -44,8 +44,8 @@ publishes it as a new profile (a journal profile as a read-only review copy), an
 `lightning/runtime/profile_screens.py`), which takes a `.lightning` file and its password, adds the book as a new
 profile and opens it; Arabic included. On Android the WebView's `onShowFileChooser` (`MainActivity.java`, ~222) shows
 the system picker. 2AI3 is built: phone Settings › Backup has "Keep a copy outside the app" (`lightning/runtime/outside_copy.py`,
-`BackupFolderBridge.java`): a folder chosen once gets a profile file a day and keeps the newest three. The manifest still
-has `allowBackup="false"` (owner decision, unchanged). Saving by hand goes through the system "Save to" screen
+`BackupFolderBridge.java`): a folder chosen once gets a profile file a day and keeps the newest three. Since 3.3
+(owner, 2026-12-29) Google's phone backup also takes the newest locked copy, on by default (`runtime/google_copy.py`). Saving by hand goes through the system "Save to" screen
 (`FileBridge.java`, files up to 64 MB: `phone_files.MAX_FILE_BYTES`). Left: 2AI4 (waits on 4A4) and the owner's 2AI6.
 Known limits: the request guard holds an upload in memory before the route sees it (Architecture › Profile file); a
 profile whose name is not ASCII is offered as `Lightning-profile-<date>.lightning`; a journal review copy saved by an

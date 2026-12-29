@@ -56,15 +56,16 @@ class HiddenKeys:
         self.folder, self._protector = Path(folder), protector
 
     @staticmethod
-    def _name(document: dict) -> str:
+    def name(document: dict) -> str:
+        """The file's name; `GoogleBackupAgent.java` carries it to a new phone under the same one."""
         lock = hashlib.sha256(document["recovery"]["salt"].encode("ascii")).hexdigest()[:16]
         return f"{document['key_id']}-{lock}"
 
     def _path(self, document: dict) -> Path:
-        return self.folder / f"{self._name(document)}.json"
+        return self.folder / f"{self.name(document)}.json"
 
     def _binding(self, document: dict) -> bytes:
-        return f"lightning/hidden-recovery/v1:{self._name(document)}".encode("ascii")
+        return f"lightning/hidden-recovery/v1:{self.name(document)}".encode("ascii")
 
     def put(self, document: dict, recovery: str) -> None:
         """Seal the digits for `document`'s lock 2, and prove they read back before anything relies on them."""

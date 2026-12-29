@@ -1,19 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The ledger, its keys and its lending records never leave the phone through Google backup or a phone-to-phone
-     transfer: a restored copy elsewhere would be a second writer (plan section 11, storage gates). -->
+<!-- Android 12 and later. Google's backup takes one folder, files/google-backup (3.3, owner 2026-12-29;
+     lightning/runtime/google_copy.py), and only when it is encrypted with the phone's screen lock. The live ledger, its
+     keys and its lending records never leave: a restored copy of those would be a second writer. -->
 <data-extraction-rules>
-    <cloud-backup>
-        <exclude domain="root" path="." />
-        <exclude domain="file" path="." />
-        <exclude domain="database" path="." />
-        <exclude domain="sharedpref" path="." />
-        <exclude domain="external" path="." />
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <include domain="file" path="google-backup/" />
     </cloud-backup>
     <device-transfer>
-        <exclude domain="root" path="." />
-        <exclude domain="file" path="." />
-        <exclude domain="database" path="." />
-        <exclude domain="sharedpref" path="." />
-        <exclude domain="external" path="." />
+        <include domain="file" path="google-backup/" />
     </device-transfer>
 </data-extraction-rules>

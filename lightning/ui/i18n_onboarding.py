@@ -105,6 +105,16 @@ ONBOARDING = {
     'Your 4 numbers': 'الأربع أرقام بتوعك',
     'They set a new password if you forget yours, on this device only. Anywhere else they open nothing.': 'لو نسيت كلمة السر بيعملولك واحدة جديدة، على الجهاز ده بس. في أي مكان تاني مش بيفتحوا حاجة.',
     'Forgot it?': 'نسيتها؟',
+    # A new phone, and the copy in Google's backup (3.3)
+    'Welcome back': 'أهلاً بيك تاني',
+    'Your records are here': 'حساباتك كلها هنا',
+    'Open my records': 'افتح حساباتي',
+    'Use my password': 'استخدم كلمة السر',
+    'In your Google backup': 'في نسخة جوجل بتاعتك',
+    "Android copies your records about once a night, on Wi-Fi. They are locked with your phone's screen lock, so Google and Lightning cannot read them.":
+        'أندرويد بياخد نسخة من حساباتك كل ليلة تقريباً على الواي فاي. مقفولة بقفل شاشة موبايلك، فلا جوجل ولا لايتنينج يقدروا يقروها.',
+    "Your records are too big for Google's backup. Keep a copy in a folder instead.": 'حساباتك أكبر من اللي نسخة جوجل بتشيله. خلّي نسخة في مجلد بدلها.',
+    'Open this profile with its password.': 'افتح البروفايل ده بكلمة السر.',
     'Type your 4': 'اكتب الأربعة بتوعك',
     'The four you picked, on this device': 'الأربع أرقام اللي اخترتهم على الجهاز ده',
     'Your 4 numbers are on your other device': 'الأربع أرقام بتوعك على جهازك التاني',

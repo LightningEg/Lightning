@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 9 to 11: the same one folder, only when encrypted with the phone's screen lock. Android 8 and older
+     do not know requireFlags; there GoogleBackupAgent gives nothing. -->
+<full-backup-content>
+    <include domain="file" path="google-backup/" requireFlags="clientSideEncryption" />
+</full-backup-content>

@@ -211,11 +211,17 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
             await asyncio.to_thread(removed.sweep, devices, Path(session.root))
             homes.finish_moves(devices)
             found = discover_profiles(session.root)
+            google = screens.gate.google
+            if google is not None:
+                google.keep_only({info.profile_id for info in found})   # a removed profile leaves Google's backup too
             before = session.way_back
             if not root_value and await open_kept(found):
                 return RedirectResponse("/", 303)
             if session.way_back is not before and session.way_back is not None:
                 return RedirectResponse("/profiles/back", 303)   # signed in on this phone, and the records did not open
+            back = google.welcome() if google is not None and "all" not in request.query_params else ""
+            if back and known_recovery(back)[0] == "four":
+                return page(request, "welcome", selected=back, name=next((info.shown for info in found if str(info.db_path) == back), ""))
             return page(request, "choose", profiles=found, removed_key=request.query_params.get("removed", ""),
                         legacy_found=[str(path) for path in legacy_databases()])
         except (OSError, ValueError):
@@ -494,6 +500,19 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
             if session.journal is None:
                 devices.after_unlock(session.paths)
         return await action(request, "recover", operation, selected=selected, question=question, recovery_state=state)
+
+    @app.post("/profiles/welcome")
+    async def welcome_back(request: Request):
+        """A new phone, where Android put Google's copy back: the four numbers open it."""
+        form = await request.form()
+        selected = str(form.get("db", ""))
+        role = SessionRole.READER if devices.role_for(selected) == "reader" else SessionRole.HOME
+
+        def operation():
+            session.unlock_with_four(selected, str(form.get("four", "")), role=role)
+            if session.journal is None:
+                devices.after_unlock(session.paths)
+        return await action(request, "welcome", operation, selected=selected, name=str(form.get("name", ""))[:200])
 
     @app.post("/profiles/password")
     async def password(request: Request):

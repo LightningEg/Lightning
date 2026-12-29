@@ -180,6 +180,7 @@ public final class MainActivity extends Activity {
         BiometricBridge.activity = this;
         FileBridge.activity = this;
         BackupFolderBridge.activity = this;
+        GoogleBackupBridge.app = getApplicationContext();
         takeShare(getIntent());
         queueReminder(getIntent());
         addShortcuts();

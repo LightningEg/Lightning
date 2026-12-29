@@ -770,25 +770,42 @@ class ProfileSession:
         """Forgot the password: the four numbers set a new one. An older profile's answer needs its recovery key too."""
         validate_password(password, confirm)
         paths = self._select(selected)
-        attempts = self.attempts(paths)
-        attempts.check()
         lock = self._acquire(paths)
         try:
-            document = read_keys(paths)
-            recovery = self._hidden_half(document, recovery)
-            try:
-                key = open_with_recovery(document, recovery, answer)
-            except ValueError as exc:
-                attempts.failed()
-                raise ProfileError("Those are not your 4 numbers." if is_four(document) else "The recovery key and answer do not open this profile. Check both and try again.") from exc
-            try:
-                self._verify(paths, key)
-            except Exception as exc:
-                raise ProfileError("That is right, but the database needs repair or a newer app.") from exc
-            attempts.succeeded()
+            document, key = self._proved_by_recovery(paths, answer, recovery)
             publish_keys(paths, with_password(document, key, password))
         finally:
             lock.close()
+
+    def unlock_with_four(self, selected: str, four: str, *, role: SessionRole = SessionRole.HOME) -> None:
+        """A profile that came back on a new phone opens with the four numbers alone; its password stays as it was."""
+        paths = self._select(selected)
+        if not is_four(read_keys(paths)):
+            raise ProfileError("Open this profile with its password.")
+        lock = self._acquire(paths)
+        try:
+            _, key = self._proved_by_recovery(paths, four, "")
+        finally:
+            lock.close()
+        self.unlock_with_key(selected, key, role=role)
+
+    def _proved_by_recovery(self, paths: ProfilePaths, answer: str, recovery: str) -> tuple[dict, bytes]:
+        """The key file and the data key that the four numbers (or an older profile's answer and key) open."""
+        attempts = self.attempts(paths)
+        attempts.check()
+        document = read_keys(paths)
+        recovery = self._hidden_half(document, recovery)
+        try:
+            key = open_with_recovery(document, recovery, answer)
+        except ValueError as exc:
+            attempts.failed()
+            raise ProfileError("Those are not your 4 numbers." if is_four(document) else "The recovery key and answer do not open this profile. Check both and try again.") from exc
+        try:
+            self._verify(paths, key)
+        except Exception as exc:
+            raise ProfileError("That is right, but the database needs repair or a newer app.") from exc
+        attempts.succeeded()
+        return document, key
 
     # ------------------------------------------------------------ changes while the profile is open
     # Owner decision 2026-10-05: an unlocked profile counts as the password, so a new password asks for one more
