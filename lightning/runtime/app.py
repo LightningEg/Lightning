@@ -220,7 +220,7 @@ class SessionGate:
     def no_way_back(self, path: str) -> bool:
         """For Settings: a forgotten password could not be replaced on this device, so its row wears a "!"."""
         session = self.session
-        if path != "/settings" or session.container is None or session.borrowed is not None:
+        if path != "/settings" or session.container is None or session.borrowed is not None or session.paths is None:
             return False
         try:
             return session.recovery_state()[0] != "four"
