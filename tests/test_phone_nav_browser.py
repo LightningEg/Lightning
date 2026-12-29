@@ -288,3 +288,66 @@ def test_a_tab_asks_before_it_drops_what_was_typed(phone):
     page.click("dialog.ask-dialog [data-ask='yes']")
     _at(page, "/")
     assert phone.errors == []
+
+
+def _tap_low(page, selector):
+    """Bring the control to the middle of the screen, tap it, and say where the page was and is, and how far it can go."""
+    page.locator(selector).first.wait_for()
+    place = page.evaluate("""(s) => { document.querySelector(s).scrollIntoView({ block: "center", behavior: "instant" });
+        return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(scrollY)))); }""", selector)
+    assert place > 60, (selector, place)
+    page.evaluate("document.querySelector('main').dataset.old = '1'")
+    page.locator(selector).first.click()
+    page.wait_for_function("() => !document.querySelector('main[data-old]') && !document.querySelector('main[aria-busy]')")
+    page.wait_for_timeout(80)
+    now, most = page.evaluate("[scrollY, document.documentElement.scrollHeight - innerHeight]")
+    return place, now, most
+
+
+@pytest.mark.parametrize("path, control", [
+    ("/birdview/expenses?period=month&month=2026-09", ".rv-card .rv-seg a:not([aria-current])"),   # Last month | Your usual
+    ("/spending/compare?period=month&month=2026-09", ".rv-other[href*='all=1']"),                  # the rest of the list
+    ("/plan/reserves", "a[href='/plan/reserves?edit=emergency']"),                                  # a field to change
+])
+def test_a_control_leaves_the_page_where_it_was(phone, path, control):
+    page = phone.page
+    page.set_viewport_size({"width": 360, "height": 560})
+    page.goto(phone.origin + path)
+    if "birdview" in path:
+        page.click("[data-card='against-heading']")
+        page.wait_for_timeout(500)
+    place, now, most = _tap_low(page, control)
+    assert abs(now - min(place, most)) <= 2, (place, now, most)
+    if "birdview" in path:   # the chosen one again: nothing moves
+        page.click(".rv-card .rv-seg a[aria-current]")
+        page.wait_for_timeout(150)
+        assert abs(page.evaluate("scrollY") - now) <= 2
+    assert not phone.errors
+
+
+@pytest.mark.parametrize("path, link", [
+    ("/settings", "a[href='/settings?section=currencies']"),            # another section at the same path
+    ("/investments", ".rv-other[href*='holdings=all']"),                # everything you hold
+    ("/accounts/1?preset=all_time", ".phone-more-link"),                # the next page of a list
+    ("/birdview/expenses?period=month&month=2026-09", ".rv-other[href^='/birdview/expenses/month']"),
+])
+def test_a_new_page_still_opens_at_its_top(phone, path, link):
+    page = phone.page
+    page.set_viewport_size({"width": 360, "height": 560})
+    page.goto(phone.origin + path)
+    _, now, _ = _tap_low(page, link)
+    assert now == 0 and not phone.errors
+
+
+def test_a_settings_row_keeps_its_name_whole_beside_a_long_value(phone):
+    page = phone.page
+    page.set_viewport_size({"width": 320, "height": 640})
+    page.goto(phone.origin + "/settings")
+    broken = page.evaluate("""() => [...document.querySelectorAll("[data-settings] .phone-row")].filter((row) => {
+        const value = row.querySelector(":scope > b:not(.phone-row-pick)"), name = row.querySelector(":scope > span:not(.phone-txn-av)");
+        if (!value || !row.getClientRects().length) return false;
+        value.prepend("Royal Obsidian & Gold ");
+        const words = name.textContent.trim().split(/\\s+/), lines = Math.round(name.getBoundingClientRect().height / parseFloat(getComputedStyle(name).lineHeight));
+        return lines > words.length || row.scrollWidth > row.clientWidth + 1;
+    }).map((row) => row.textContent.trim())""")
+    assert broken == []
