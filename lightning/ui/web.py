@@ -751,16 +751,16 @@ def settled_save(request, c, **transaction_options):
 
 
 class RequestCache:
-    """Each request computes a repeated figure once (``lightning.core.memo``); a write empties it."""
+    """A repeated figure is computed once, across requests too (``lightning.core.memo``); a write empties it."""
 
     def __init__(self, app, state):
         self.app, self.state = app, state
 
     async def __call__(self, scope, receive, send):
         current = getattr(self.state, "container", None) if scope["type"] == "http" else None
-        if current is None:
+        if current is None or scope.get("path", "").startswith("/static/"):
             return await self.app(scope, receive, send)
-        with request_cache(current.db):
+        with request_cache(current.db, kept=True):
             root = scope.get("path", "").strip("/").split("/")[0]
             # Every write is one undoable action (2H), except Undo/Redo themselves, the demo and sample loaders
             # (they fill an empty profile) and exports (they only read).

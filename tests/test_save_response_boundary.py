@@ -41,7 +41,7 @@ def exercise(fail=False, read_only=False, journal=False, status=303, write=True)
     path = ROOT / 'lightning/ui/web.py'
     tree = ast.parse(path.read_text(encoding='utf-8'))
     node = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == 'RequestCache')
-    namespace = dict(request_cache=lambda db: nullcontext(), NOT_USER_ACTIONS=set(),
+    namespace = dict(request_cache=lambda db, **_: nullcontext(), NOT_USER_ACTIONS=set(),
                      ACTION_LABELS={}, today=lambda: '2026-11-03')
     module = ModuleType('lightning.undo')
     module.user_action = lambda label: nullcontext()

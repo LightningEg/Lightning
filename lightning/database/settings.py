@@ -15,7 +15,7 @@ DEFAULTS = {
 }
 
 
-@request_cached  # the memo lives for one request and any write clears it
+@request_cached  # any write clears the memo
 def _stored_settings(db: Database) -> Mapping[str, str]:
     return MappingProxyType({row["key"]: row["value"] for row in db.all("SELECT key, value FROM settings")})
 

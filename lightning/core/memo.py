@@ -1,13 +1,17 @@
 """Request-scoped memo for pure read functions.
 
 A page often asks for the same figure many times (the Overview's position at several dates, the same
-month's spending for every budget line). Inside ``request_cache(db)`` a function decorated with
-``@request_cached`` computes each distinct call once; outside it, nothing is cached and every call
-reads the database as before.
+month's spending for every budget line), and moving between tabs asks for the same figures again though
+nothing was recorded in between. Inside ``request_cache(db)`` a function decorated with ``@request_cached``
+computes each distinct call once; outside it, nothing is cached and every call reads the database as before.
+
+The app's requests pass ``kept=True``: the figures stay with the open connection from one request to the next,
+so on a phone a tab opened again does not read the whole ledger again. Without it the memo lives for one block.
 
 The memo can never serve a figure older than the database it was read from:
-- it lives for one request only;
 - any write on the connection (SQLite ``total_changes``) empties it;
+- between requests, so does a write by another connection (``PRAGMA data_version``) and a new day;
+- closing the connection (locking the profile) drops it, so no figure outlives the open profile;
 - nothing is cached or served while a transaction is open, so a rolled-back write leaves nothing behind;
 - nothing is cached once its connection is closed (the profile reopened during the request, as sync's take back
   does), so the page reads the reopened ledger directly.
@@ -25,23 +29,38 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any
 
+from .dates import today
+
+KEPT_AT_MOST = 20_000   # figures kept between requests; browsing many periods starts afresh past it
+
 
 class _Scope:
-    __slots__ = ("db", "stamp", "values")
+    __slots__ = ("db", "stamp", "values", "seen")
 
     def __init__(self, db: Any):
         self.db = db
-        self.stamp: int | None = None
+        self.stamp: tuple | None = None
         self.values: dict = {}
+        self.seen: tuple | None = None
 
-    def usable(self) -> int | None:
-        """The connection's change count when the memo may be used now, else None."""
+    def begin(self) -> None:
+        """A new request on kept figures: empty them if another connection wrote, or the day changed."""
+        if getattr(self.db, "closed", False):
+            return
+        conn = self.db.conn
+        seen = (conn, conn.execute("PRAGMA data_version").fetchone()[0], today())
+        if seen != self.seen or len(self.values) > KEPT_AT_MOST:
+            self.values.clear()
+            self.seen = seen
+
+    def usable(self) -> tuple | None:
+        """The connection and its change count when the memo may be used now, else None."""
         if getattr(self.db, "closed", False):
             return None
         conn = self.db.conn
         if conn.in_transaction:
             return None
-        changes = conn.total_changes
+        changes = (conn, conn.total_changes)
         if changes != self.stamp:
             self.values.clear()
             self.stamp = changes
@@ -52,9 +71,16 @@ _SCOPE: ContextVar[_Scope | None] = ContextVar("lightning_request_cache", defaul
 
 
 @contextmanager
-def request_cache(db: Any) -> Iterator[None]:
-    """Memoize decorated reads against ``db`` until the block ends."""
-    token = _SCOPE.set(_Scope(db))
+def request_cache(db: Any, *, kept: bool = False) -> Iterator[None]:
+    """Memoize decorated reads against ``db`` until the block ends, or with ``kept`` until something changes."""
+    if kept:
+        scope = db.figures
+        if scope is None:
+            scope = db.figures = _Scope(db)
+        scope.begin()
+    else:
+        scope = _Scope(db)
+    token = _SCOPE.set(scope)
     try:
         yield
     finally:

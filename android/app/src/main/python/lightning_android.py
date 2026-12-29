@@ -45,8 +45,12 @@ def _start(files_dir):
         from lightning.runtime.http import Host
 
         from lightning.security.biometric import FingerprintUnlock
+        from lightning.ui import compiled_pages
+        from lightning.ui.web import build_version, templates
 
         files = Path(files_dir)
+        compiled_pages.keep(templates.env, files / "compiled-pages", build_version())
+        compiled_pages.warm_behind(templates.env)
         # NF-3AU4: the closed-app schedule lives in the app's files dir, where ClosedReminderJobService reads it.
         os.environ.setdefault("LIGHTNING_REMINDER_SCHEDULE", str(files / "reminder-schedule.json"))
         _devices = Devices(files / "appdata")

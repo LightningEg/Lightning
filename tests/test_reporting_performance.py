@@ -260,6 +260,7 @@ def test_main_tabs_read_each_figure_once_and_show_the_same_pages_as_without_the_
                 conn.set_trace_callback(_statements.append)
                 return conn
 
+            c.db.figures = None  # as after a save: nothing kept from the page before
             monkeypatch.setattr(type(c.db), "conn", property(traced))
             response = browser.get(path)
             monkeypatch.setattr(type(c.db), "conn", property(original_conn))
@@ -268,7 +269,7 @@ def test_main_tabs_read_each_figure_once_and_show_the_same_pages_as_without_the_
             assert response.status_code == 200, path
             assert reads <= budget, f"{path} ran {reads} SELECT statements (budget {budget})"
             cached[path] = nonce.sub("", response.text)
-        monkeypatch.setattr(web, "request_cache", lambda _db: contextlib.nullcontext())
+        monkeypatch.setattr(web, "request_cache", lambda _db, **_: contextlib.nullcontext())
         for path in PAGE_READ_BUDGET:
             assert nonce.sub("", browser.get(path).text) == cached[path], f"{path} differs without the cache"
 
@@ -313,6 +314,7 @@ def test_the_phone_tabs_stay_within_their_reads_and_match_the_pages_without_the_
                 conn.set_trace_callback(_statements.append)
                 return conn
 
+            c.db.figures = None
             monkeypatch.setattr(type(c.db), "conn", property(traced))
             response = phone.get(path)
             monkeypatch.setattr(type(c.db), "conn", property(original_conn))
@@ -321,7 +323,7 @@ def test_the_phone_tabs_stay_within_their_reads_and_match_the_pages_without_the_
             assert response.status_code == 200, path
             assert reads <= budget, f"phone {path} ran {reads} SELECT statements (budget {budget})"
             cached[path] = nonce.sub("", response.text)
-        monkeypatch.setattr(web, "request_cache", lambda _db: contextlib.nullcontext())
+        monkeypatch.setattr(web, "request_cache", lambda _db, **_: contextlib.nullcontext())
         for path in PHONE_READ_BUDGET:
             assert nonce.sub("", phone.get(path).text) == cached[path], f"phone {path} differs without the cache"
 
@@ -525,6 +527,7 @@ def test_a_page_works_out_the_work_claims_and_each_month_of_the_plan_once(c, mon
         for path, reads in (("/birdview/expenses", 2), ("/budget", 5), ("/plan/reserves", 5)):
             browser.get(path)
             plans.clear(), claims.clear()
+            c.db.figures = None
             assert browser.get(path).status_code == 200
             assert len(claims) <= reads, (path, len(claims))
     assert max(plans.values()) <= 4, plans.most_common(3)  # Reserves, the last page

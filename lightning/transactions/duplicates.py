@@ -15,6 +15,7 @@ from datetime import date, datetime, timedelta
 
 from lightning.core.dates import parse_date
 from lightning.core.errors import LightningError
+from lightning.core.memo import request_cached
 from lightning.core.money import to_decimal, to_e6
 
 WINDOW_DAYS = 3          # a bank posts a card payment a day or two after it was typed in by hand
@@ -48,15 +49,20 @@ def pair_key(a: int, b: int) -> str:
     return f"{low}-{high}"
 
 
-def possible_duplicates(c, since: date, until: date, limit: int = 10) -> list[tuple[int, int]]:
-    """Pairs (keep, drop), the entry recorded first kept, newest pairs first. Only pairs MergeService would merge."""
-    from .merge import MergeService
-    rows = c.db.all(
+@request_cached
+def _entries(db, since: date, until: date) -> list:
+    return db.all(
         "SELECT t.id, t.date, t.source, COALESCE((SELECT MIN(b.batch_id) FROM bank_import_rows b WHERE b.transaction_id=t.id), 0) AS batch, t.created_at, le.account_id, le.asset_id, le.quantity_e6, le.effect, COALESCE(le.owner_id, 0) AS owner, "
         "fa.is_cash, t.type, a.account_type FROM transactions t JOIN ledger_entries le ON le.transaction_id=t.id "
         "JOIN financial_assets fa ON fa.id=le.asset_id JOIN accounts a ON a.id=le.account_id "
         "WHERE t.status<>'VOID' AND t.type IN ('IN','OUT','TRF','BUY','SEL') AND t.date BETWEEN ? AND ? ORDER BY t.id",
         (since.isoformat(), until.isoformat()))
+
+
+def possible_duplicates(c, since: date, until: date, limit: int = 10) -> list[tuple[int, int]]:
+    """Pairs (keep, drop), the entry recorded first kept, newest pairs first. Only pairs MergeService would merge."""
+    from .merge import MergeService
+    rows = _entries(c.db, since, until)
     lines: dict[int, list] = {}
     dated: dict[int, str] = {}
     cash: dict[int, bool] = {}

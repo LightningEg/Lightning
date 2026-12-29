@@ -21,12 +21,12 @@ Measure first, change the one worst thing, measure again. Never read a service f
 3. **Pick the worst offender** by queries first (queries scale with data; milliseconds on a fast disk hide them). A query repeated N times with different parameters is a loop to batch; the same text with the same
    parameters is a missing memo.
 4. **Fix with the existing tools, smallest first:**
-   - **Per-request memo:** decorate a pure read with `@request_cached` from `lightning/core/memo.py`. It lasts for one request and is cleared by any database write; it is off inside a transaction and outside a request.
+   - **Per-request memo:** decorate a pure read with `@request_cached` from `lightning/core/memo.py`. It is kept until any database write, a new day or locking the profile, across requests too (a tab opened again on a phone); it is off inside a transaction and outside a request.
      Arguments must be hashable. Add `deep=True` if callers might edit the returned object. Settings are already memoised through `raw_setting` in `lightning/database/settings.py`: read settings through it, not with a raw `SELECT`.
    - **Batch the lookup:** replace "one query per row" with one `WHERE id IN (...)` or one join, as `tests/test_reporting_performance.py` shows for asset metadata.
    - **Pure function cache:** `functools.lru_cache` for pure, hashable-in/immutable-out functions (see `parse_month` in `lightning/core/dates.py`).
    - **Index** only if a single query is slow by itself (check with `EXPLAIN QUERY PLAN`), and only through a numbered migration.
-   Never cache across requests, and never cache a figure that a write in the same request can change without the memo being cleared.
+   Never keep figures between requests any other way, never cache a read of something outside the database (a file, the network, the hour), and never cache a figure that a write in the same request can change without the memo being cleared.
 5. **Prove nothing changed.** The page's text must be identical before and after: fetch it before, change, fetch after, compare (strip session tokens). Add a test that counts queries (copy the pattern in
    `tests/test_reporting_performance.py::test_main_tabs_read_each_figure_once_and_show_the_same_pages_as_without_the_cache`). Run the suite and Mohab.
 6. **Record:** one Release-note and Detail trailer with the before and after numbers (queries and milliseconds), one branch per fix, merge.
