@@ -316,3 +316,16 @@ def test_a_failed_start_offers_try_again_and_keeps_the_details_behind_the_mark()
                   "لايتنينج مفتحش", "جرّب تاني", "إيه اللي حصل", "ابعتهولنا", "انسخ"):
         assert f'"{words}"' in problem, words
     assert "CrashLog.send(activity, details)" in problem
+
+
+def test_a_shared_file_can_be_read_only_by_the_app_the_person_picked():
+    """Ask AI's file: a private provider that serves the one file under a random address, read only."""
+    manifest = (JAVA.parents[3] / 'AndroidManifest.xml').read_text()
+    provider = manifest.split('<provider', 1)[1].split('/>', 1)[0]
+    assert 'android:name=".ShareFiles"' in provider and 'android:exported="false"' in provider
+    assert 'android:grantUriPermissions="true"' in provider and manifest.count('<provider') == 1
+    shared = (JAVA / 'ShareFiles.java').read_text()
+    assert 'new SecureRandom()' in shared and 'MODE_READ_ONLY' in shared and '!"r".equals(mode)' in shared
+    files = (JAVA / 'FileBridge.java').read_text()
+    share = files[files.index('public static boolean share('):files.index('/** Only a file Lightning')]
+    assert '!outgoing(current, file)' in share and 'FLAG_GRANT_READ_URI_PERMISSION' in share and 'WRITE' not in share

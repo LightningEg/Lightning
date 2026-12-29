@@ -1627,75 +1627,50 @@ def test_a_big_difference_from_the_bank_is_reviewed_not_adjusted(mohab):
     assert review.startswith("/accounts/1?date_from=2027-09-01&date_to=2027-09-30&return_to=/accounts/1/reconcile")
 
 
-def test_settings_prepares_one_owned_ai_analysis_workbook(mohab):
+def test_ask_ai_gives_one_file_of_mohabs_year_that_agrees_with_the_reports(mohab):
+    """The file an AI tool gets says what the reports say, for every topic, and hides payees and notes unless asked."""
     from io import BytesIO
-    from xml.etree import ElementTree as ET
-    from zipfile import ZipFile
+
+    from openpyxl import load_workbook
+
+    from lightning.workflows.ask_ai import TOPICS
 
     screen = mohab.b.go("Settings", "Your data")
-    assert screen.shows("Your data", "Ask an AI") and 'href="/settings/ask-ai"' in screen.html  # IV-12Y5: its one home
+    assert screen.shows("Your data", "Ask AI") and 'href="/settings/ask-ai"' in screen.html  # IV-12Y5: its one home
     screen = mohab.b.open("/settings/ask-ai")
-    assert screen.shows("Ask an AI", "All time", "This year", "Month", "Custom",
-                        "Copy for AI", "Save as a file", "Hide names", "Digest", "Standard", "Full",
-                        "Review my period", "Where did the money go", "Check my budget",
-                        "What changed my net worth", "My own question", "Export for AI analysis")
-    screen = mohab.b.submit(button="All time", action=r"/settings/ask-ai$")
-    assert screen.shows("2026-07-01 to 2027-09-30", "transactions")
-    assert "Rules for your answer" not in screen.html and "data-ai-prompt" not in screen.html
-    form = screen.form(button="Export for AI analysis", action=r"/settings/ai-analysis")
-    response = mohab.b.client.post(form.action, data=form.fields)
-    assert response.status_code == 200
-    assert response.headers["content-type"].startswith("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-    assert 'filename="lightning-analysis-2026-07-01-to-2027-09-30.xlsx"' in response.headers["content-disposition"]
-    with ZipFile(BytesIO(response.content)) as workbook:
-        xml = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
-        root = ET.fromstring(workbook.read("xl/workbook.xml"))
-        assert [sheet.attrib["name"] for sheet in root.findall(f".//{{{xml}}}sheet")] == [
-            "Summary", "Transactions", "Investment history", "Categories"]
-        transaction_sheet = ET.fromstring(workbook.read("xl/worksheets/sheet2.xml"))
-        roles = {row.findall(f"{{{xml}}}c")[12].find(f"{{{xml}}}is/{{{xml}}}t").text
-                 for row in transaction_sheet.findall(f".//{{{xml}}}row")[1:]
-                 if len(row.findall(f"{{{xml}}}c")) > 6}
-        assert {"transfer", "refund", "investment contribution", "investment sale", "dividend",
-                "ownership change", "expense paid externally"} <= roles
+    assert screen.shows("Ask AI", "What about?", "Spending", "Investments", "Accounts", "Everything", "When?", "All",
+                        "Add your own question", "Hide payees and notes", "Save the file")
 
+    def book(topic, **more):
+        asked = {"topic": "other", "other": topic} if topic in ("budget", "payday", "own") else {"topic": topic}
+        answer = mohab.b.client.post("/settings/ask-ai", data={
+            "__session": "", "when": "all", "question": "Can I buy a car?", **asked, **more})
+        assert answer.status_code == 200, (topic, answer.text[:200])
+        return {sheet.title: list(sheet.iter_rows(values_only=True)) for sheet in load_workbook(BytesIO(answer.content))}
 
-def test_ask_ai_brief_of_mohabs_year_agrees_with_the_reports_in_every_preset_and_size(mohab):
-    """7W: the file a person pastes into an AI tool says what the reports say, in every preset and size, and hides names on request."""
-    from lightning.workflows.ask_ai import PRESETS, SIZES, money
+    def column(rows, name):
+        at = next(i for i, title in enumerate(rows[0]) if str(title).startswith(name))
+        return [Decimal(str(row[at])) for row in rows[1:] if row[at] is not None]
 
-    mohab.b.open("/settings/ask-ai")
-    screen = mohab.b.submit(button="All time", action=r"/settings/ask-ai$")
-    form = screen.form(button="Export for AI analysis", action=r"/settings/ai-analysis")
+    def near(a, b):
+        return abs(a - b) <= Decimal("0.05")                # each row is kept to the piastre
+
     flow = mohab.c.reporting.cash_flow("2026-07-01", "2027-09-30")
-    sizes = {}
-    for preset in PRESETS:
-        for size in SIZES:
-            response = mohab.b.client.post("/settings/ask-ai", data={**form.fields, "preset": preset, "size": size})
-            assert response.status_code == 200, (preset, size, response.text[:200])
-            text = response.text
-            assert f"## Your task: {PRESETS[preset][0]}" in text
-            assert f"| Money in | {money(flow.inflows)} |" in text and f"| Net flow | {money(flow.net)} |" in text
-            bridge = mohab.c.reporting.bridge("2026-07-01", "2027-09-30")
-            assert f"(unexplained difference: {money(bridge.difference)})" in text and bridge.difference == 0
-            assert text.count("```") in (0, 2) and "Rules for your answer" in text
-            sizes[(preset, size)] = int(response.headers["x-brief-tokens"])
-    for preset in PRESETS:
-        assert sizes[(preset, "digest")] < sizes[(preset, "standard")] <= sizes[(preset, "full")]
-    # A year of real use stays a size an AI tool can take in one go; the full brief is what to watch.
-    assert sizes[("review", "digest")] < 5_000 and sizes[("review", "standard")] < 20_000
-    masked = mohab.b.client.post("/settings/ask-ai", data={**form.fields, "preset": "spending", "size": "full", "hide_names": "1"}).text
-    plain_text = mohab.b.client.post("/settings/ask-ai", data={**form.fields, "preset": "spending", "size": "full"}).text
-    # The biggest spenders are named in the brief; every real name in the rows (payees, employers, accounts) is gone when hidden.
-    top = [name for name, _ in mohab.c.reporting.spending_by_counterparty("2026-07-01", "2027-09-30")[:3]]
-    assert top and all(name in plain_text for name in top)
+    books = {topic: book(topic, hide="1") for topic in TOPICS}
+    every = books["everything"]
+    said = {row[0]: Decimal(str(row[1])) for row in every["Totals to check"][1:] if isinstance(row[1], (int, float))}
+    assert said["Money in"] == flow.inflows and said["Spent"] == flow.spent
+    assert near(sum(column(every["Payments"], "Spent")), flow.spent) and near(sum(column(every["Income"], "Money in")), flow.inflows)
+    assert near(said["Net worth"], mohab.c.reporting.net_worth("2027-09-30").total)
+    assert not any(column(every["Accounts"], "Not explained"))
+    # Hidden: no payee, account or note of his is anywhere in any file; shown: they are.
     lines = mohab.c.reporting.q.ai_analysis_lines("2026-07-01", "2027-09-30")
     categories = " ".join(mohab.c.categories.display_name(item.id) for item in mohab.c.categories.tree())
     real = {name for line in lines for name in (line["counterparty"], line["account_name"])
             if name and len(name) > 3 and name not in categories}      # a category name stays: it is the person's own word
-    assert real
-    assert not sorted(name for name in real if name in masked), "a real name survived hide names"
-    assert "Payee 1" in masked and "Names are replaced by labels" in masked
+    hidden = {str(cell) for topic in books.values() for rows in topic.values() for row in rows for cell in row}
+    shown = {str(cell) for rows in book("everything").values() for row in rows for cell in row}
+    assert real and not real & hidden and len(real & shown) > len(real) / 2
 
 
 # ------------------------------------------------------------------ the same number on every tab, for every period

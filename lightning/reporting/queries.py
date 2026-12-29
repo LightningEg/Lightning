@@ -215,17 +215,6 @@ class ReportQueries:
             "ORDER BY le.date,t.id,le.line_no", (date_from,date_to))
         return [dict(row) for row in rows]
 
-    def ai_analysis_counts(self, date_from: str, date_to: str) -> tuple[int, int, set[int]]:
-        row = self.db.one(
-            "SELECT COUNT(*) AS lines,COUNT(DISTINCT t.id) AS transactions "
-            "FROM ledger_entries le JOIN transactions t ON t.id=le.transaction_id AND t.status='POSTED' "
-            "WHERE le.date BETWEEN ? AND ? AND le.owner_id IS NULL", (date_from,date_to))
-        category_ids = {int(item["category_id"]) for item in self.db.all(
-            "SELECT DISTINCT le.category_id FROM ledger_entries le JOIN transactions t "
-            "ON t.id=le.transaction_id AND t.status='POSTED' WHERE le.date BETWEEN ? AND ? "
-            "AND le.owner_id IS NULL AND le.category_id IS NOT NULL", (date_from,date_to))}
-        return int(row["transactions"] or 0), int(row["lines"] or 0), category_ids
-
     def account_quantity(self, account_id: int, as_of: str | None = None, before: str | None = None) -> int:
         quantities = self.account_quantities(as_of, before)
         return quantities.get(account_id, 0)

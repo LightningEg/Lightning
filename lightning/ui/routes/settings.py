@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from urllib.parse import quote
+
 from fastapi import APIRouter, Request
 from fastapi import Response
 
@@ -11,13 +13,12 @@ from lightning.budgeting.domain import INCOME_BASIS_FROM, INCOME_FROM_RECURRING,
 from lightning.core.dates import today, wall_now
 
 from ..sections import PC_SECTIONS, SECTIONS
-from .. import status as page_status
+from .. import ask_ai
+from ..i18n import translate
 from ..web import build_version, container, redirect, render, settled_save
 from lightning.categories.domain import Movement, CategoryFamily
 from lightning.core.dates import month_of
-from lightning.workflows.ai_analysis import AIAnalysisService
-from lightning.workflows.ask_ai import PRESETS, SIZES, AskAIService, AskOptions
-from ..periods import parse_period
+from lightning.workflows.ask_ai import AskAIService, AskOptions
 
 router = APIRouter(prefix="/settings")
 
@@ -486,55 +487,31 @@ async def save_locale(request: Request):
 
 @router.get("/ask-ai")
 async def ask_ai_page(request: Request):
-    """Ask an AI, in one place (IV-12Y5): the period, the question, then Copy or Save. Pages that hand a question
-    over link here with their own period."""
-    c = container(request)
-    try:
-        ai_period = parse_period(request.query_params, today(), c.reporting.first_activity_date())
-    except LightningError:
-        ai_period = parse_period({}, today(), c.reporting.first_activity_date())
-    ai_preview = AIAnalysisService(c).preview(ai_period)
-    return render(request, "settings/ask_ai.html", ai_period=ai_period, ai_preview=ai_preview, ai_presets=PRESETS,
-                  ai_sizes=SIZES, ai_month=month_of(ai_period.end), current_month=month_of(today()),
-                  answer=page_status.count(ai_preview["transactions"], "1 transaction in these dates.",
-                                           "{n} transactions in these dates.", "No transactions in these dates."))
+    """Ask AI's home in Settings: the same choices as the window on every analysis tab."""
+    locale = container(request).settings.get("locale") or "en"
+    return render(request, "settings/ask_ai.html", asking=ask_ai.window(request.query_params, today(), locale))
 
 
 @router.post("/ask-ai")
-async def ask_ai(request: Request):
-    """The brief for an AI tool, built here from this profile's own figures. The page copies or saves it; nothing is sent."""
+async def prepare_ask_ai(request: Request):
+    """The Excel file for an AI tool, built here from this profile's own figures. The page saves it, or on the phone hands
+    it to the app the person picks (X-Lightning-Share, runtime/phone_files.py); Lightning sends it nowhere."""
     c = container(request)
+    locale = c.settings.get("locale") or "en"
     try:
         form = await request.form()
-        period = parse_period(form, today(), c.reporting.first_activity_date())
-        brief = AskAIService(c).build(AskOptions(
-            period, preset=str(form.get("preset", "review")), size=str(form.get("size", "standard")),
-            hide_names=str(form.get("hide_names", "")) == "1", question=str(form.get("question", ""))))
+        built = AskAIService(c).build(AskOptions(
+            ask_ai.period_of(form, today(), c.reporting.first_activity_date()), topic=ask_ai.topic_of(form),
+            hide=str(form.get("hide", "")) == "1", question=str(form.get("question", "")), locale=locale,
+            say=lambda text: translate(text, locale)))
     except LightningError as exc:                      # written for the person: a bad choice or an unreadable period
-        return Response(exc.message, status_code=400, media_type="text/plain; charset=utf-8")
+        return Response(translate(exc.message, locale), status_code=400, media_type="text/plain; charset=utf-8")
     except ValueError:                                 # anything else is not a message for a page: say so plainly, keep the detail out
-        return Response("Could not prepare the file.", status_code=400, media_type="text/plain; charset=utf-8")
-    # To copy or share, the page needs the words: as an attachment the phone's app would take them as a file to save.
-    kind = "inline" if form.get("as") == "text" else "attachment"
-    return Response(brief.text, media_type="text/markdown; charset=utf-8",
-                    headers={"Content-Disposition": f'{kind}; filename="{brief.filename}"', "Cache-Control": "no-store",
-                             "X-Brief-Tokens": str(brief.tokens), "X-Brief-Rows": str(brief.rows_shown),
-                             "X-Brief-Rows-Total": str(brief.rows_total)})
-
-
-@router.post("/ai-analysis")
-async def prepare_ai_analysis(request: Request):
-    c = container(request)
-    try:
-        form = await request.form()
-        period = parse_period(form, today(), c.reporting.first_activity_date())
-        content, filename, _ = AIAnalysisService(c).build(period)
-    except (LightningError, ValueError) as exc:
-        message = exc.message if isinstance(exc, LightningError) else str(exc)
-        return Response(message, status_code=400, media_type="text/plain; charset=utf-8")
-    return Response(content, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    headers={"Content-Disposition": f'attachment; filename="{filename}"',
-                             "Cache-Control": "no-store"})
+        return Response(translate("Could not prepare the file.", locale), status_code=400, media_type="text/plain; charset=utf-8")
+    headers = {"Content-Disposition": f'attachment; filename="{built.filename}"', "Cache-Control": "no-store"}
+    if form.get("as") == "share":
+        headers["X-Lightning-Share"] = quote(built.line)
+    return Response(built.data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers=headers)
 
 
 @router.post("/liquidation-factor/{asset_class_id:int}")

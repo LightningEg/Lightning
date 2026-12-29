@@ -2,6 +2,24 @@
 only shows in some states, and confirmations and errors. Shapes such as {amt} and {date}: see ``i18n._shape``."""
 
 PLAIN_AR = {
+    # Ask AI: the window (partials/ask_ai.html)
+    'What about?': 'عن إيه؟',
+    'When?': 'إمتى؟',
+    'Add your own question': 'ضيف سؤالك',
+    'Your question': 'سؤالك',
+    'Hide payees and notes': 'اخفي الأسماء والملاحظات',
+    'Only category, date and amount': 'الفئة والتاريخ والمبلغ بس',
+    'Anyone with the file can read them': 'أي حد معاه الملف يقدر يقراها',
+    'Share the file': 'ابعت الملف',
+    'Save it instead': 'احفظه بدل كده',
+    'Save the file': 'احفظ الملف',
+    'Copy the line to paste': 'انسخ السطر اللي هتلصقه',
+    'One line to paste': 'سطر واحد تلصقه',
+    'If it asks what you want, paste. The line is already copied.': 'لو سألك عايز إيه، الصق. السطر اتنسخ خلاص.',
+    'Copy the line again': 'انسخ السطر تاني',
+    'One Excel file with your question inside.': 'ملف إكسل واحد وسؤالك جواه.',
+    'Choose what the file is about.': 'اختار الملف عن إيه.',
+    'Write your question first.': 'اكتب سؤالك الأول.',
     # Check an account against the bank
     '{name} matches your bank on {date}.': '{name} مطابق للبنك يوم {date}.',
     'Lightning is {amt} below your bank, within the {amt2} that counts as small (1% of the balance, at least 100).':

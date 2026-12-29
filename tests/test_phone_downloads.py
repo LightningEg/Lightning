@@ -13,8 +13,12 @@ SECRET = {"question": "What was the name of your first school?", "answer": "El O
 
 
 class Saver:
-    def __init__(self, accept=True):
-        self.offers, self.accept = [], accept
+    def __init__(self, accept=True, share=True):
+        self.offers, self.shares, self.accept, self.can_share = [], [], accept, share
+
+    def share(self, name, media_type, data, text):
+        self.shares.append((name, media_type, data, text))
+        return self.can_share
 
     def offer(self, name, media_type, data):
         self.offers.append((name, media_type, data))
@@ -57,8 +61,8 @@ def test_a_phone_download_is_offered_for_saving_and_the_page_comes_back(tmp_path
         name, media, data = saver.offers[-1]
         assert name.endswith(".xlsx") or name.endswith(".csv")
         assert data and media and "attachment" not in header(answer, "content-disposition")
-        # A page's own fetch (the AI workbook) gets an empty answer that names the file.
-        fetched = browser.post("/settings/ai-analysis", data={"__session": session, "period": "ytd"},
+        # A page's own fetch (Ask AI's file) gets an empty answer that names the file.
+        fetched = browser.post("/settings/ask-ai", data={"__session": session, "topic": "everything", "when": "all"},
                                headers={"X-Requested-With": "fetch"})
         assert fetched.status_code == 204 and header(fetched, "x-lightning-offered").endswith(".xlsx")
         assert saver.offers[-1][0].endswith(".xlsx") and saver.offers[-1][2][:2] == b"PK"
@@ -104,6 +108,9 @@ def test_the_android_adapter_hands_over_a_private_file_and_cleans_up(tmp_path, m
             self.calls.append((path, name, media, Path(path).read_bytes()))
             return self.answer
 
+        def share(self, path, name, media, text):
+            return self.offer(path, name, media) and bool(text)
+
     folder = tmp_path / "outgoing"
     folder.mkdir()
     (folder / "left-by-a-closed-app").write_bytes(b"old")
@@ -112,8 +119,9 @@ def test_the_android_adapter_hands_over_a_private_file_and_cleans_up(tmp_path, m
     assert taken.offer("a.csv", "text/csv", b"1,2") is True
     path, name, media, data = taken.bridge.calls[0]
     assert Path(path).parent == folder and (name, media, data) == ("a.csv", "text/csv", b"1,2")
+    assert taken.share("a.xlsx", "x/y", b"PK", "Answer it") is True and Path(taken.bridge.calls[1][0]).read_bytes() == b"PK"
     refused = lightning_android.AndroidFiles(Bridge(False), folder)
-    assert refused.offer("b.csv", "text/csv", b"3") is False and list(folder.iterdir()) == []
+    assert refused.offer("b.csv", "text/csv", b"3") is False and refused.share("b.csv", "text/csv", b"3", "x") is False and list(folder.iterdir()) == []
     assert lightning_android.AndroidFiles.create(folder) is None  # off the phone: no bridge
 
 
@@ -131,12 +139,27 @@ def test_the_newest_backup_can_leave_the_phone(tmp_path):
         assert b"SQLite format 3" not in data               # the copy stays encrypted: never a plain database
 
 
-def test_on_the_phone_ask_ai_copies_the_words_and_save_asks_where(tmp_path):
-    """Copy and Save asked for the same attachment, so the app took both as a file to keep: Copy put nothing on the
-    clipboard, said Copied, and opened "Save to"."""
+def test_ask_ai_opens_the_share_screen_and_falls_back_to_saving(tmp_path):
+    from lightning.workflows.ask_ai_words import PASTE_LINE
+    for can_share in (True, False):
+        saver = Saver(share=can_share)
+        with opened(tmp_path / str(can_share), saver=saver) as browser:
+            session = token(browser.get("/settings").text, "__session")
+            answer = browser.post("/settings/ask-ai", data={"__session": session, "topic": "everything", "when": "all", "as": "share"},
+                                  headers={"X-Requested-With": "fetch"})
+            assert answer.status_code == 204 and not answer.content
+            name, media, data, line = saver.shares[-1]
+            assert name.endswith(".xlsx") and "spreadsheetml" in media and data[:2] == b"PK" and line == PASTE_LINE["en"]
+            assert header(answer, "x-lightning-shared" if can_share else "x-lightning-offered") == name
+            assert len(saver.offers) == (0 if can_share else 1)
+
+
+def test_on_the_phone_share_copies_the_line_and_save_asks_where(tmp_path):
     from browser_support import require_chromium
     executable = require_chromium()
     from playwright.sync_api import sync_playwright
+
+    from lightning.workflows.ask_ai_words import PASTE_LINE
     saver = Saver()
     with opened(tmp_path, saver=saver) as browser, sync_playwright() as p:
         chrome = p.chromium.launch(executable_path=executable, args=["--no-sandbox"])
@@ -153,15 +176,20 @@ def test_on_the_phone_ask_ai_copies_the_words_and_save_asks_where(tmp_path):
         page.add_init_script("Object.defineProperty(navigator, 'clipboard', {value: "
                              "{writeText: async text => { window.copied = text; }}})")
         page.goto("http://127.0.0.1:9872/settings/ask-ai")
-        status = page.locator("[data-ask-status]")
-        page.locator("[data-ask-copy]").click()
-        status.filter(has_text="Copied.").wait_for()
-        assert page.evaluate("window.copied").startswith("# Lightning brief:")
-        assert "About 0 tokens" not in status.inner_text() and saver.offers == []
+        page.locator("[data-ask-share]").click()
+        page.get_by_role("heading", name="One line to paste").wait_for()
+        assert page.evaluate("window.copied") == PASTE_LINE["en"] and len(saver.shares) == 1 and saver.offers == []
+        page.locator("[data-ask-done]").click()
         page.locator("[data-ask-save]").click()
-        status.filter(has_text="Choose where to save lightning-brief-").wait_for()
-        name, _, data = saver.offers[-1]
-        assert len(saver.offers) == 1 and name.endswith(".md") and data.startswith(b"# Lightning brief:")
+        page.locator("form [data-ask-status]").filter(has_text="Choose where to save lightning-").wait_for()
+        assert len(saver.offers) == 1 and saver.offers[0][2][:2] == b"PK"
+        # My own question asks for the words first, and says so.
+        page.locator("[name=topic][value=other]").check(force=True)
+        page.locator("[name=other][value=own]").check(force=True)
+        assert page.locator("[name=question]").is_visible()
+        page.locator("[data-ask-save]").click()
+        page.locator("form [data-ask-status]").filter(has_text="Write your question first.").wait_for()
         chrome.close()
     from lightning.ui.i18n import BROWSER_UI
-    assert "{name}" in BROWSER_UI["Choose where to save {name}."]  # the page says it, so its Arabic must reach the page
+    for said in ("Choose where to save {name}.", "Saved {name}.", "Copied."):   # the page says them, so their Arabic must reach it
+        assert said in BROWSER_UI

@@ -40,7 +40,7 @@ html .rv-pc:not(#_) { background:var(--rv-page); color:var(--rv-ink); }
 .rv-wide .rv-top { justify-content:flex-start; gap:22px; } .rv-wide .rv-pill:not(#_) { padding-inline:18px; font-size:15px; }
 .rv-wide .rv-pills.has-cash:not(#_) { flex-wrap:nowrap; gap:26px; width:max-content; max-width:100%; padding-block:11px; padding-inline:24px 11px; } .rv-wide .rv-pills.has-cash > *:not(#_):not(.x_):not(.y_) { flex:none; margin:0; }
 .rv-tools { position:absolute; inset-block-start:26px; inset-inline-end:44px; z-index:3; display:flex; gap:8px; } .rv-tools:empty { display:none; } .rv-tools form { margin:0; }
-.rv-tools :is(.btn, summary, button):not(#_):not(.ask-ai-panel *) { min-height:44px; border:0; border-radius:22px; background:var(--rv-glass); color:var(--rv-ink); box-shadow:none; } .rv-tools .icon-btn:not(#_) { width:44px; }
+.rv-tools :is(.btn, summary, button):not(#_):not(.ask-ai-dialog *) { min-height:44px; border:0; border-radius:22px; background:var(--rv-glass); color:var(--rv-ink); box-shadow:none; } .rv-tools .icon-btn:not(#_) { width:44px; }
 
 .rv-wide .rv-stack { display:flow-root; max-width:1560px; margin:-44px auto 0; padding:0 24px; }
 .rv-wide .rv-s:not(#_) { width:100%; box-sizing:border-box; margin:0 0 16px; padding:26px 28px; border-radius:36px; box-shadow:inset 0 2.5px 0 var(--e), var(--rv-lift); }
