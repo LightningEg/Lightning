@@ -14,6 +14,10 @@ html:has(> .gate-body):not(#_) { background:#fff; }
 .gate .gate-language { order:0; margin:0; flex:none; }
 .gate :is(.gate-language button, .gate-chip):not(#_) { display:grid; place-items:center; min-width:44px; min-height:44px; height:44px; border:0; border-radius:22px; background:#ffffff24; color:#fff; font:700 15px/1.2 var(--body); cursor:pointer; }
 .gate .gate-language button:not(#_) { padding:0 14px; } .gate :is(.gate-language button, .gate-chip):not(#_):hover { background:#ffffff38; }
+/* Opening a profile on the phone: the working boat (river.css, .say-mark), bigger and alone, in the place of the bar's buttons. */
+.gate-working { display:none; flex:none; align-items:center; height:44px; padding-inline:8px; --say-up:#9BE8C8; --say-on:#fff; }
+.gate-working .say-mark svg { width:58px; height:47px; }
+.is-opening .gate-working { display:flex; } .is-opening .gate-bar > :is(.gate-language, .gate-chip):not(#_) { display:none; }
 .gate-hello { padding:6px 20px 0; color:#fff; }
 .gate-hello h1 { margin:0; color:inherit; font:700 30px/1.15 var(--display); letter-spacing:-.03em; text-wrap:balance; overflow-wrap:anywhere; } [dir="rtl"] .gate-hello h1 { line-height:1.35; }
 .gate-hello h1 bdi { font-weight:800; color:var(--rv-name); }
