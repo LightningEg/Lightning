@@ -203,7 +203,6 @@ def test_the_github_apk_and_the_pc_keep_the_website(tmp_path):
     try:
         page = settings(browser)
         assert "See prices" in page and "lightningeg.com/marketplace" in page and not shown(page)["play"]
-        assert "marketplace" in shown(page)["site"], "its button opens the website"
     finally:
         browser.__exit__(None, None, None)
 

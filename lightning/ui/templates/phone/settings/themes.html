@@ -76,7 +76,7 @@
 </main>
 {% set ns = namespace(items=[]) %}{% for kind in shelves %}{% for item in kind['items'] %}{% set ns.items = ns.items + [dict(item, name=item.name|tr(locale), line=item.line|tr(locale), until=item.until|tr(locale) if item.until else '')] %}{% endfor %}{% endfor %}
 <script nonce="{{ request.state.csp_nonce|default('') }}" type="application/json" id="lx-data">{{ {'items': ns.items, 'worlds': worlds, 'open': open_item, 'got': got, 'play': play, 'waiting': play_waiting, 'back': play_back,
-  'worn': app_theme, 'night': follow_night, 'site': '' if play else marketplace,
+  'worn': app_theme, 'night': follow_night,
   'words': {'get': 'Get {name}'|tr(locale), 'web': 'Get it on our website'|tr(locale), 'try': 'Try it first'|tr(locale), 'mine': 'You’re wearing {name}'|tr(locale), 'wear': 'Wear {name}'|tr(locale),
     'pending': 'Payment pending'|tr(locale), 'asking': 'Asking Google Play…'|tr(locale), 'again': 'Try again'|tr(locale), 'original': 'Back to Original'|tr(locale), 'night': 'Night version'|tr(locale), 'day': 'Day version'|tr(locale)}}|tojson }}</script>
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('info-tips.js') }}"></script>

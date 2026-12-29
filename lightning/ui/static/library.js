@@ -146,11 +146,10 @@
       return copy;
     });
     view.replaceChildren(...parts);
-    view.querySelectorAll("[id]").forEach((node) => {  // the water's gradient takes this card's colours, not the first one's
+    view.querySelectorAll("linearGradient[id]").forEach((node) => {  // the water's gradient takes this card's colours, not the first one's
       const old = node.id;
       node.id = `${old}-${item.id}`;
       view.querySelectorAll(`[fill="url(#${old})"]`).forEach((user) => user.setAttribute("fill", `url(#${node.id})`));
-      view.querySelectorAll(`[href="#${old}"]`).forEach((user) => user.setAttribute("href", `#${node.id}`));
     });
     const scene = $(".rv-scene", view);
     if (scene && wide) scene.style.cssText = "width:104%;margin-left:-52%";
@@ -219,9 +218,8 @@
     if (state === "owned") keep(item.id, !!wanted[current], item.night);
     else if (state === "again") location.replace("/settings/themes?play=1");
     else if (state === "web") {
-      const link = document.createElement("a");
-      link.href = `${data.site}?item=${encodeURIComponent(item.id)}&from=app#themes`; link.target = "_blank"; link.rel = "noopener";
-      document.body.append(link); link.click(); link.remove();
+      const link = $("[data-theme-prices]");  // the page's own link to the website, at this theme
+      link.search = new URLSearchParams({ item: item.id, from: "app" }).toString(); link.click();
     }
   });
   second.addEventListener("click", () => {
