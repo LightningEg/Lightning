@@ -31,12 +31,18 @@
     const buttons = [...form.querySelectorAll('[data-ask-copy],[data-ask-save],[data-ask-share]')];
     const say = (text) => { status.textContent = text; };
 
-    async function prepare() {
+    // To copy or share, the page asks for the words alone; to save, for a file, which the phone's app takes itself and
+    // asks where to keep (runtime/phone_files.py), leaving this page an empty answer that names it.
+    async function prepare(asText) {
       say(t('Preparing…'));
       buttons.forEach((b) => { b.disabled = true; });
       try {
-        const response = await fetch(form.action, { method: 'POST', body: new URLSearchParams(new FormData(form)), headers: { 'X-Requested-With': 'fetch' } });
+        const fields = new URLSearchParams(new FormData(form));
+        if (asText) fields.set('as', 'text');
+        const response = await fetch(form.action, { method: 'POST', body: fields, headers: { 'X-Requested-With': 'fetch' } });
         if (!response.ok) throw new Error(await response.text());
+        const offered = response.headers.get('X-Lightning-Offered');
+        if (offered) return { offered: true, name: decodeURIComponent(offered) };
         const disposition = response.headers.get('Content-Disposition') || '';
         return {
           text: await response.text(),
@@ -50,24 +56,28 @@
       }
     }
 
+    async function saveFile(done) {
+      const brief = await prepare(false);
+      if (brief.offered) { say(t('Choose where to save {name}.', brief)); return; }
+      save(brief);
+      say(t(done, brief));
+    }
+
     form.querySelector('[data-ask-copy]')?.addEventListener('click', async () => {
       try {
-        const brief = await prepare();
+        const brief = await prepare(true);
         try {
           await copy(brief.text);
           say(t('Copied. About {tokens} tokens, {shown} of {total} rows. Paste it into your AI tool.', brief));
         } catch (_) {
-          save(brief);
-          say(t('Copying was blocked, so the file was saved instead: {name}.', brief));
+          await saveFile('Copying was blocked, so the file was saved instead: {name}.');
         }
       } catch (error) { say(t(error.message || 'Could not prepare the file.')); }
     });
 
     form.querySelector('[data-ask-save]')?.addEventListener('click', async () => {
       try {
-        const brief = await prepare();
-        save(brief);
-        say(t('Saved {name}. About {tokens} tokens, {shown} of {total} rows.', brief));
+        await saveFile('Saved {name}. About {tokens} tokens, {shown} of {total} rows.');
       } catch (error) { say(t(error.message || 'Could not prepare the file.')); }
     });
 
@@ -77,7 +87,7 @@
       share.hidden = false;
       share.addEventListener('click', async () => {
         try {
-          const brief = await prepare();
+          const brief = await prepare(true);
           await navigator.share({ title: brief.name, text: brief.text });
           say(t('Shared. Paste or send it in your AI app.'));
         } catch (error) {

@@ -486,8 +486,10 @@ async def ask_ai(request: Request):
         return Response(exc.message, status_code=400, media_type="text/plain; charset=utf-8")
     except ValueError:                                 # anything else is not a message for a page: say so plainly, keep the detail out
         return Response("Could not prepare the file.", status_code=400, media_type="text/plain; charset=utf-8")
+    # To copy or share, the page needs the words: as an attachment the phone's app would take them as a file to save.
+    kind = "inline" if form.get("as") == "text" else "attachment"
     return Response(brief.text, media_type="text/markdown; charset=utf-8",
-                    headers={"Content-Disposition": f'attachment; filename="{brief.filename}"', "Cache-Control": "no-store",
+                    headers={"Content-Disposition": f'{kind}; filename="{brief.filename}"', "Cache-Control": "no-store",
                              "X-Brief-Tokens": str(brief.tokens), "X-Brief-Rows": str(brief.rows_shown),
                              "X-Brief-Rows-Total": str(brief.rows_total)})
 

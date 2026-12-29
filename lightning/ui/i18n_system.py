@@ -1444,7 +1444,6 @@ ROUTES = {
     "This is not an active ownership entry.": "ده مش حركة ملكية شغّال.",
     "This is not an ownership entry.": "ده مش حركة ملكية.",
     "Saved {name}. Ownership is updated.": "اتحفظ {name}. الملكية اتحدّثت.",
-    "Choose where to save {name}.": "اختار تحفظ {name} فين.",
     "You owe the circle": "عليك للجمعية",
     "{when} is before this account opened on {opened}. Check the date, then press Save again to keep it.": "{when} قبل ما الحساب ده يتفتح في {opened}. راجع التاريخ، وبعدين دوس حفظ تاني عشان يتحفظ زي ما كتبته.",
     "Choose a valid reserve action.": "اختار إجراء صحيح للمبلغ المحجوز.",
