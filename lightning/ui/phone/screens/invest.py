@@ -116,4 +116,4 @@ def build(c, period, context: dict, expanded: bool, kind: str = "") -> dict:
             "mix": None if expanded or only else mix(target_plan(c)), "gained": gained,
             "line": None if expanded or only else gain_line(c, period.end, gained, certificates), "brokers": at,
             "brokers_total": c.reporting.balances_total([b["value"] for b in at]),
-            "goal": Decimal(goal) if goal else None, "expanded": expanded, "saved": context["waffle"]["saved"], "invested": context["waffle"]["invested"]}
+            "goal": Decimal(goal) if goal else None, "expanded": expanded, "split": context["waffle"]["split"]}

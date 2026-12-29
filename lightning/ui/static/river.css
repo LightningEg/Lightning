@@ -213,7 +213,11 @@
 .rv-seg { display:flex; gap:4px; margin:4px 0 14px; padding:4px; border-radius:26px; background:var(--rv-well); }
 .rv-seg > :is(a, button):not(#_) { flex:1 1 auto; display:grid; place-items:center; min-height:44px; padding:0 8px; border:0; border-radius:22px; background:none; color:var(--rv-ink); font:700 14px/1.2 var(--body); text-align:center; text-decoration:none; }
 .rv-seg > :is([aria-current], [aria-pressed="true"]):not(#_) { background:var(--rv-nile); color:var(--rv-on); }
-.rv-rate { display:flex; align-items:center; gap:8px 18px; flex-wrap:wrap; margin:0; padding:12px 0 2px; font:600 14px/1.35 var(--body); color:inherit; } .rv-rate b { font-weight:800; color:inherit; }
+.rv-went { max-width:520px; padding:12px 0 2px; font:600 14px/1.35 var(--body); --rv-spent:#0A2442; } .rv-went p { margin:0 0 7px; color:inherit; }
+.rv-went-bar { display:flex; gap:2px; height:10px; border-radius:5px; overflow:hidden; } .rv-went-bar i { flex:1 1 0; min-width:3px; background:var(--part); }
+.rv-went ul { display:flex; flex-wrap:wrap; gap:4px 16px; margin:0; padding:8px 0 0; list-style:none; } .rv-went li { display:inline-flex; align-items:center; gap:6px; } .rv-went li::before { content:""; width:9px; height:9px; border-radius:50%; background:var(--part); } .rv-went b { font-weight:800; color:inherit; }
+.rv-went .is-invested { --part:#fff; } .rv-went .is-cash { --part:#8FE3BF; } .rv-went .is-spent { --part:var(--rv-spent); }
+:root:is([data-theme="nile"], [data-theme="christmas-night"], [data-theme="dendera-night"]) .rv-went { --rv-spent:#ffffff4d; }
 .rv-empty { display:grid; justify-items:center; gap:8px; padding:26px 10px 8px; color:var(--rv-ink2); text-align:center; font-weight:600; }
 .rv-empty .rv-i { width:64px; height:64px; } .rv-empty .rv-i svg { width:28px; height:28px; }
 .rv-boxes { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; margin:4px 0 8px; }

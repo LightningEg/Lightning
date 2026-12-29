@@ -73,10 +73,10 @@ def limits(c, day) -> dict | None:
 
 
 def month(request, c, boxed: bool = False) -> dict:
-    """The month (V2): what came in, what was kept of it and where the rest went; the savings and investing rates in one
-    line; day by day; who got it. Any period the page's control offers. ``boxed`` is the phone, where one month's days and
+    """The month (V2): what came in, what was kept of it and where the rest went; what was invested, kept as cash and spent as
+    one bar; day by day; who got it. Any period the page's control offers. ``boxed`` is the phone, where one month's days and
     names are already in Spending's swipe box: they are not drawn again (owner, 2026-12-28)."""
-    from lightning.investments.report import investing_rate, investment_period
+    from lightning.investments.report import income_split, investment_period
     f = spending_page.facts(c, request.query_params)
     selected, first, last, flow = f["selected"], f["first"], f["last"], f["flow"]
     analysis = visuals.expense_analysis(c, first, last)
@@ -86,7 +86,7 @@ def month(request, c, boxed: bool = False) -> dict:
     if flow.net > 0:
         parts.insert(0, {"name": "Kept", "value": flow.net, "kept": True})
     return dict(again=not (boxed and selected.key == "month"), period=selected.key, month=last.strftime("%Y-%m"), this_month=month_of(today()), date_from=fmt_date(first), date_to=fmt_date(last),
-                flow=flow, saved=None if flow.rate_says_nothing else flow.savings_rate, invested=investing_rate(added, flow.net),
+                flow=flow, split=income_split(flow, added), so_far=last >= today(),
                 ways=river.flow(parts), calendar=visuals.day_calendars(c, first, last), payees=payees[:3], payee_count=len(payees), payees_rest=total_of(v for _, v in payees[3:]),
                 more_query=urlencode(request.query_params), base=c.reporting.base_currency, error=f["error"], partial=bool(partial_months(first, last)))
 

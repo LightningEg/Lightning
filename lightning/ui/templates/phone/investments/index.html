@@ -1,12 +1,12 @@
 {# Investments (V2, owner 2026-12-23: "look at investment again"). Worth today on Giza, with this period's result and one
-   small line for the savings and investing rates; then the four questions in order: Your mix (against its targets, and the
+   bar for where what came in went (owner, 2026-12-29); then the four questions in order: Your mix (against its targets, and the
    level furthest off first), What you gained (since you bought; what changed in the period is its own page, one tap away), What you hold
    (by kind, the biggest three) and your brokers. ?holdings=all is everything you hold, by kind or by place; ?kind=stock is that kind alone.
    Investing only: a flat or a car is Money's Also yours. Figures: phone/screens/invest.py. #}
 {% extends "base.html" %}
 {% from "partials/macros.html" import period_control, inst_tile with context %}
 {% from "phone/partials/tip.html" import tip with context %}
-{% from "partials/river.html" import hero, pill, sheet_of, swipe_open, swipe_close, row, other, nothing, icon, solid, btn, chev, ic, rings, share_bar, line_chart with context %}
+{% from "partials/river.html" import hero, income_bar, pill, sheet_of, swipe_open, swipe_close, row, other, nothing, icon, solid, btn, chev, ic, rings, share_bar, line_chart with context %}
 {% from "partials/river_scenes.html" import river_scene %}
 {% block title %}Investments{% endblock %}
 {% block sky %}inv{% endblock %}
@@ -43,7 +43,7 @@
   <div class="rv-deep"><div class="rv-top"><p class="rv-label" id="lead-heading" role="heading" aria-level="2">{{ 'Worth on {sa}'|tr(locale, sa=period.end_text|day(locale)) if past else 'Worth today'|tr(locale) }}</p>{{ period_control('/investments', period.key, period.start_text[:7], this_month, period.start_text, period.end_text) }}</div></div>
   <div class="rv-fall">{{ hero(ph.worth|money, lens.code, 'invested') }}
   {% if ph.verdict %}<p class="rv-say"><b>{{ ph.verdict.text }}</b></p>{% elif result_gap %}<p class="rv-say"><a href="{{ result_gap.href }}">{{ result_gap.action|tr(locale, **result_gap['values']) }} {{ result_gap.text|tr(locale) }}</a></p>{% else %}<p class="rv-say">{{ 'No change this month yet'|tr(locale) if period.key == 'month' and not past else 'No change'|tr(locale) }}</p>{% endif %}
-  {% if ph.saved is not none and ph.saved > 0 %}<p class="rv-rate"><span data-fig="savings_rate">{{ fig.savings_rate.label }} <b class="fig">{{ ph.saved|round|int }}%</b></span>{% if ph.invested is not none %}<span data-fig="investing_rate">{{ 'Invested of that'|tr(locale) }} <b class="fig">{{ ph.invested|round|int }}%</b></span>{% endif %}</p>{% endif %}
+  {{ income_bar(ph.split, not past) }}
   <div class="rv-pills">{{ pill('Invest {amt}'|tr(locale, amt=ph.goal|money) if ph.goal else 'Invest new money'|tr(locale), '/investments/planner', True, 'plus') }}{{ pill('Update prices'|tr(locale), '/investments/prices') }}</div>
   <div class="rv-ground">{{ river_scene('giza') }}<i class="rv-snow" aria-hidden="true"></i></div></div>
 </header>

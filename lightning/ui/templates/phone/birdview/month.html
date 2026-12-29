@@ -1,10 +1,10 @@
-{# The month (V2, owner's mockup 2026-12-23), behind Spending: what came in and what became of it, drawn once; the savings
-   and investing rates as one line (owner, 2026-12-23: "with a %, not a lot of space"); day by day; who got it; and the
+{# The month (V2, owner's mockup 2026-12-23), behind Spending: what came in and what became of it, drawn once; what was
+   invested, kept as cash and spent as one bar (owner, 2026-12-29); day by day; who got it; and the
    rest of the analysis, loaded when it opens. #}
 {% extends "base.html" %}{% set hide_global_error = true %}
 {% from "partials/macros.html" import period_control with context %}
 {% from "partials/charts.html" import day_calendar %}
-{% from "partials/river.html" import hero, sheet_of, row, other as more_row, nothing, icon, flow_chart, ic, chev with context %}
+{% from "partials/river.html" import hero, income_bar, sheet_of, row, other as more_row, nothing, icon, flow_chart, ic, chev with context %}
 {% block title %}The month{% endblock %}
 {% block sky %}spend{% endblock %}
 {% block section_tabs %}{% endblock %}
@@ -16,7 +16,7 @@
   <div class="rv-deep"><div class="rv-top"><p class="rv-label" role="heading" aria-level="2">{{ ('Kept' if flow.net >= 0 else 'Spent more than came in')|tr(locale) }}</p>{{ period_control("/birdview/expenses/month", period, month, this_month, date_from, date_to, '') }}</div></div>
   <div class="rv-fall">{{ hero(flow.net|abs|money, base, 'net_flow') }}
   <p class="rv-say">{{ 'from {amt} that came in'|tr(locale, amt=flow.inflows|money) if flow.inflows > 0 else 'nothing came in'|tr(locale) }}</p>
-  {% if saved is not none and saved > 0 %}<p class="rv-rate"><span data-fig="savings_rate">{{ fig.savings_rate.label }} <b class="fig">{{ saved|round|int }}%</b></span>{% if invested is not none %}<span data-fig="investing_rate">{{ 'Invested of that'|tr(locale) }} <b class="fig">{{ invested|round|int }}%</b></span>{% endif %}</p>{% endif %}</div>
+  {{ income_bar(split, so_far) }}</div>
 </header>
 <div class="rv-stack">
 {% if ways %}{% call sheet_of('What became of it'|tr(locale), 'g', 1, id='flow-heading') %}{{ flow_chart(ways) }}{% endcall %}{% endif %}
