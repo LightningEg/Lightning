@@ -203,9 +203,41 @@ def test_select_value_updates_views_and_activity_are_still_there(month):
     assert 'href="#phone-views" data-open-sheet' in page and 'class="phone-reg-quiet"' not in page
     selecting = phone.get("/transactions?month=2026-09&select=1").text
     assert 'id="phone-merge-selected"' in selecting and 'id="phone-bulk"' in selecting and "Done" in selecting
-    # The account's page keeps its own ⋯, now with Review activity in it.
-    cib = accounts["cib"].id
-    assert 'href="/activity"' in phone.get(f"/accounts/{cib}").text
+    # An account's ⋯ is about the account; Select and Views stand over its whole list, one tap from the last five (owner, 2026-12-29).
+    path = f"/accounts/{accounts['cib'].id}"
+    brief = phone.get(path).text
+    menu = brief.split('phone-more-menu"', 1)[1].split("</details>", 1)[0]
+    assert "/transactions/deleted" not in menu and "/activity" not in menu and "select=1" not in brief and 'id="phone-views"' not in brief
+    assert f'href="{path}?preset=all_time"' in brief
+    whole = phone.get(f"{path}?preset=all_time").text
+    assert "select=1" in whole and 'href="#phone-views" data-open-sheet' in whole and 'id="phone-views"' in whole
+
+
+def test_the_account_menu_is_one_sheet_with_its_settings_as_switches(month):
+    """Actions first, then Settings; a switch saves by itself, and Deactivate waits at the foot of Edit account (owner, 2026-12-29)."""
+    c, accounts, _ = month
+    phone, broker = _phone(c), accounts["thndr"].id
+    def menu(account=broker):
+        return phone.get(f"/accounts/{account}").text.split('phone-more-menu"', 1)[1].split("</details>", 1)[0]
+    page = menu()
+    order = ["/import", "/reconcile", "/ownership/new", ">Settings<", 'id="count-cash"', 'id="oldest-first"', "/edit"]
+    assert [page.index(item) for item in order] == sorted(page.index(item) for item in order)
+    assert "deactivate" not in page and "broker-import" not in page
+    assert "oldest-first" not in menu(accounts["cib"].id) and "/convert" in menu(accounts["cib"].id)
+    # The switch sends "no" from its hidden field, and its own value after it when it is on: the last one counts.
+    session = re.search(r'name="__session" value="([^"]*)"', page).group(1)
+    checked = lambda name: re.search(rf'id="{name}"[^>]*checked', menu())
+    assert not checked("count-cash") and not checked("oldest-first")
+    phone.post(f"/accounts/{broker}/spendable", data={"__session": session, "spendable": ["no", "yes"]})
+    phone.post(f"/accounts/{broker}/cost-method", data={"__session": session, "method": ["average", "fifo"]})
+    assert checked("count-cash") and checked("oldest-first") and c.accounts.get(broker).cost_method == "fifo"
+    phone.post(f"/accounts/{broker}/spendable", data={"__session": session, "spendable": "no"})
+    phone.post(f"/accounts/{broker}/cost-method", data={"__session": session, "method": "average"})
+    assert not checked("count-cash") and not checked("oldest-first")
+    assert f"/accounts/{broker}/deactivate" in phone.get(f"/accounts/{broker}/edit").text
+    assert f"/accounts/{broker}/broker-import" in phone.get(f"/accounts/{broker}/import").text
+    c.account_flows.deactivate(broker)
+    assert f"/accounts/{broker}/reactivate" in menu() and "deactivate" not in phone.get(f"/accounts/{broker}/edit").text
 
 
 def test_value_updates_stay_reachable(c, setup):
@@ -214,8 +246,10 @@ def test_value_updates_stay_reachable(c, setup):
     c.investments.add_holding(account.id, asset.id, "10", "1000", "2026-09-01")
     c.assets.set_price(asset.id, "2026-09-30", "110")
     assert c.reevaluations.process_date("2026-09-30", "MONTH_END")
-    page = _phone(c).get(f"/accounts/{account.id}").text
-    assert "Show value updates (1)" in page
+    phone = _phone(c)
+    assert f"/accounts/{account.id}?preset=all_time" in phone.get(f"/accounts/{account.id}").text
+    page = phone.get(f"/accounts/{account.id}?preset=all_time").text
+    assert "Show value updates (1)" in page and 'href="#phone-views" data-open-sheet' in page
 
 
 def test_the_pc_register_is_unchanged_without_kind(month):

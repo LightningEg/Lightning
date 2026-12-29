@@ -13,7 +13,7 @@
     if (!link) return;
     event.preventDefault();
     const sheet = document.querySelector(link.getAttribute("href"));
-    const menu = link.closest("details.action-menu");
+    const menu = link.closest("details.phone-more-menu");
     if (menu) menu.open = false;
     if (sheet) sheet.open = true;
   });

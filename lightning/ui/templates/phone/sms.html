@@ -3,6 +3,7 @@
    under it (its sheet has Undo), and pasting, how payments are saved and the history are behind ⋯. With nothing to check,
    Paste leads. The PC's page is sms.html; both read lightning/ui/routes/sms.py. #}
 {% extends "base.html" %}
+{% from "phone/partials/menu.html" import menu, menu_link with context %}
 {% from "phone/partials/sheet.html" import sheet with context %}
 {% block title %}{{ 'From SMS'|tr(locale) }}{% endblock %}
 {# IV-11X (r53 F6): Back goes to the page that opened it (Settings, Add, Home), else Money #}
@@ -31,7 +32,7 @@
 {% if error %}<p class="flash error" role="alert">{{ error|tr(locale) }}</p>{% endif %}
 <div class="sms-list-head">
   {% if items %}<h2 id="check-heading">{{ '{n} to check'|tr(locale, n=items|length) }}</h2>{% else %}<h2>{{ 'Nothing to check'|tr(locale) }}</h2>{% endif %}
-  <details class="action-menu phone-more-menu"><summary aria-label="{{ 'More actions'|tr(locale) }}">⋯</summary><div>{% if items %}<a href="#sms-paste" data-open-sheet>{{ 'Paste messages'|tr(locale) }}</a>{% endif %}<a href="#sms-saving-sheet" data-open-sheet>{{ 'Save by itself'|tr(locale) }}</a>{% if sms_counts and sms_counts.total %}<a href="#sms-history" data-open-sheet>{{ 'SMS history'|tr(locale) }}</a>{% endif %}</div></details>
+  {% call menu('From SMS'|tr(locale)) %}<div class="phone-rows is-list">{% if items %}{{ menu_link('plus', 'Paste messages'|tr(locale), '#sms-paste', 'data-open-sheet') }}{% endif %}{{ menu_link('spark', 'Save by itself'|tr(locale), '#sms-saving-sheet', 'data-open-sheet') }}{% if sms_counts and sms_counts.total %}{{ menu_link('clock', 'SMS history'|tr(locale), '#sms-history', 'data-open-sheet') }}{% endif %}</div>{% endcall %}
 </div>
 {% if items %}
 <section class="phone-txn-rows sms-list" aria-labelledby="check-heading">

@@ -1,6 +1,7 @@
 {# Add or edit an account on the phone (3AY17): one column; opening balance and more in their sections. #}
 {% extends "base.html" %}
 {% from "partials/macros.html" import field, date_field with context %}
+{% from "partials/linked.html" import deactivate_warning with context %}
 {% block title %}{{ ('Edit account' if account else 'New account')|tr(locale) }}{% endblock %}
 {% block heading %}<h1>{{ ('Edit account' if account else 'Add an account')|tr(locale) }}</h1>{% endblock %}
 {% block content %}
@@ -59,4 +60,5 @@
     <a class="btn phone-save" href="{{ '/accounts/' ~ account.id if account else '/accounts' }}">{{ 'Cancel'|tr(locale) }}</a>
   </div>
 <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>
+{% if account and account.active %}<form method="post" action="/accounts/{{ account.id }}/deactivate" class="phone-form" data-native-submit{% if depends and depends.count %} data-confirm-delete="{{ deactivate_warning(depends) }}"{% endif %}><button class="btn danger phone-save">{{ 'Deactivate'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form>{% endif %}
 {% endblock %}
