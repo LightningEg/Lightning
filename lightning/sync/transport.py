@@ -6,10 +6,10 @@ challenge; a paired PC answers with `Authenticate`, its signature over the chall
 sees, so a relay or a replayed answer fails. Then one request, one answer (plus the ledger bytes after
 `Checkpoint` or `ReturnBegin`), and the connection closes.
 
-Pairing is the one request without a signature: the phone shows two digits and the PC proves it has them, bit by
-bit, in passkey-entry rounds bound to the certificate it sees (`identity.transcript`, `passkey`); the phone proves
-the same back, and its reply is sealed with the key both sides then share, before the PC trusts the data key in it.
-A failed or broken try gives the phone new digits.
+Pairing is the one request without a signature: both screens show the same number, worked out from the certificate the
+PC sees (`identity.transcript`, `passkey`), and the phone answers only after its person tapped Yes; the reply is sealed
+with the key both sides then share. Moving a profile types two digits instead, proven bit by bit in passkey-entry
+rounds; a failed or broken try gives new digits.
 
 Bounded everywhere: 16 KB per message, the declared file size, 30 s per read, four connections at once.
 Nothing about the ledger is logged.
@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import secrets
+import select
 import socket
 import ssl
 import threading
@@ -31,8 +32,8 @@ from .domain import (MAX_MESSAGE_BYTES, Accepted, Authenticate, BorrowActivated,
                      PairRequest, Prefetch,
                      Received, Released, ReleaseHome, ReturnBegin, ReturnStatus, Status, StatusReply, decode_message, encode_message)
 from .identity import DEFAULT_PORT, DeviceIdentity, certificate_key, transcript, verify_signature
-from .passkey import (V2_MARKER, PasskeyMismatch, new_passkey, normalize_passkey, run_initiator, run_responder,
-                      seal)
+from .passkey import (COMPARE_MARKER, V2_MARKER, PasskeyMismatch, compare_initiator, compare_responder, new_passkey,
+                      normalize_passkey, run_initiator, run_responder, seal)
 from .service import HomeNode, LinkDown, copy_stream
 from .state import ProtocolError
 
@@ -44,6 +45,7 @@ MAX_PER_ADDRESS = 4      # one device on the Wi-Fi cannot take every slot (revie
 PAIRING_TOTAL = 20       # failed tries from all devices before pairing closes (review S2)
 PAIRING_MINUTES = 10
 PAIRING_TRIES = 3
+ANSWER_SECONDS = 120     # how long the phone's question waits for Yes or Not mine
 
 
 def _digest(text: str) -> str:
@@ -119,6 +121,16 @@ def _send_file(stream, source: BinaryIO, size: int) -> None:
 # ==================================================================== the phone: pairing desk and server
 
 @dataclass
+class Asking:
+    """The question on the phone: is this the PC in front of you?"""
+    name: str
+    number: str
+    id: str = field(default_factory=lambda: secrets.token_hex(8))  # a tap answers the question it was shown with
+    yes: bool = False
+    done: threading.Event = field(default_factory=threading.Event)
+
+
+@dataclass
 class PendingPairing:
     node: HomeNode | None      # None while the phone waits for a PC to move a profile here
     code: str                  # the two digits the phone shows; new ones after every failed try
@@ -130,6 +142,7 @@ class PendingPairing:
     busy: bool = False         # a try is under way (the rounds, or a move's file arriving)
     paired_name: str = ""      # set when a PC paired: what the phone shows
     digits: str = ""
+    asking: Asking | None = None  # a PC waits for the person's Yes
     receive: Callable | None = None  # for a move: stores the ledger, returns (home_id, lineage_id)
 
 
@@ -156,19 +169,49 @@ class PairingDesk:
 
     def close(self) -> None:
         with self._lock:
-            self.pending = None
+            pending, self.pending = self.pending, None
+        if pending is not None and pending.asking is not None:
+            pending.asking.done.set()  # the PC that waits hears No at once
 
-    def _begin(self, pending: PendingPairing | None, marker: str, address: str = "") -> str:
+    def answer(self, asked: str, yes: bool) -> bool:
+        """The person's tap. It counts only for the question it was shown with, never for a later one."""
+        with self._lock:
+            asking = self.pending.asking if self.pending is not None else None
+            if asking is None or asking.done.is_set() or not secrets.compare_digest(asking.id, asked):
+                return False
+            asking.yes = yes
+            asking.done.set()
+            return True
+
+    def _ask(self, pending: PendingPairing, name: str, number: str, address: str, waiting: Callable[[], bool]) -> None:
+        """Show the question and wait for the person. Anything but their Yes refuses this PC."""
+        asking = Asking(name, number)
+        with self._lock:
+            pending.asking = asking
+        until = min(time.monotonic() + ANSWER_SECONDS, pending.expires)
+        while not asking.done.wait(0.25) and time.monotonic() < until and waiting():
+            pass
+        with self._lock:
+            answered, yes = asking.done.is_set(), asking.yes and self.pending is pending
+            asking.done.set()
+            pending.asking = None
+            if yes:
+                return
+            pending.busy = False
+            self._wrong(pending, address)
+        raise ProtocolError("PAIRING_FAILED", "The phone said this is not its PC. Nothing was shared." if answered else
+                            "Nobody tapped Yes on the phone. Try again.")
+
+    def _begin(self, pending: PendingPairing | None, marker: str, address: str = "", *, expected: str = V2_MARKER) -> str:
         """Under the lock: may this PC try now? Returns the digits for this try and marks the desk busy."""
-        if marker != V2_MARKER:
+        if marker != expected:
             raise ProtocolError("PAIRING_FAILED", "Update Lightning on this PC to the phone's version, then pair again.")
         if pending is None or pending.paired_name or time.monotonic() >= pending.expires:
-            raise ProtocolError("PAIRING_FAILED", "Open Pair a PC on the phone again and type the digits it shows.")
+            raise ProtocolError("PAIRING_FAILED", "On the phone, open Your PC and tap Connect a PC again.")
         if pending.busy:
             raise ProtocolError("PAIRING_FAILED", "The phone is pairing another device. Try again in a moment.")
         if pending.misses.get(address, 0) >= PAIRING_TRIES:
-            raise ProtocolError("PAIRING_FAILED", "Three tries from this PC did not match. Open Pair a PC on the "
-                                "phone again.")
+            raise ProtocolError("PAIRING_FAILED", "Three tries from this PC did not match. On the phone, start again.")
         pending.busy = True
         return pending.code
 
@@ -221,7 +264,10 @@ class PairingDesk:
         self.on_paired(Peer(request.device_id, request.device_name, request.public_key, "", ""))
 
     def handle(self, request: PairRequest, home_fingerprint: str, address: str = "", *,
-               send: Callable = lambda message: None, receive: Callable = lambda: None) -> PairReply:
+               send: Callable = lambda message: None, receive: Callable = lambda: None,
+               waiting: Callable[[], bool] = lambda: True) -> PairReply:
+        """Show the number both sides worked out, and answer once the person tapped Yes. `waiting()` says whether the
+        PC is still there."""
         from .control import Peer
         with self._lock:
             pending = self.pending
@@ -230,20 +276,30 @@ class PairingDesk:
                                     "On the PC, unlock that profile and choose Profile settings, Move to your phone.")
             if pending is not None and pending.node.bridge.key() is None:
                 raise ProtocolError("UNLOCK_NEEDED", "Unlock Lightning on your phone.")
-            passkey = self._begin(pending, request.proof, address)
+            self._begin(pending, request.proof, address, expected=COMPARE_MARKER)
         data = transcript(request.pairing_id, home_fingerprint, request.device_id, request.public_key)
-        key = self._rounds(pending, passkey, data, send, receive, address)
+        data += b"\n" + _digest(request.device_name).encode("ascii")  # the name on the phone's question is the PC's own
+        try:
+            number, key = compare_responder(send, receive, data)
+        except BaseException as error:
+            with self._lock:
+                pending.busy = False
+                self._wrong(pending, address)
+            if isinstance(error, PasskeyMismatch):
+                raise ProtocolError("PAIRING_FAILED", "The connection was changed on the way. Try again.") from None
+            raise
+        self._ask(pending, request.device_name, number, address, waiting)
         with self._lock:
             pending.busy = False
             if self.pending is not pending or pending.paired_name:
-                raise ProtocolError("PAIRING_FAILED", "Open Pair a PC on the phone again and type the digits it shows.")
+                raise ProtocolError("PAIRING_FAILED", "On the phone, open Your PC and tap Connect a PC again.")
             node = pending.node
             if node.bridge.key() is None:
                 raise ProtocolError("UNLOCK_NEEDED", "Unlock Lightning on your phone.")
             node.pair(Peer(request.device_id, request.device_name, request.public_key, "", ""))
             self._tell(request)
             home = node.model
-            pending.paired_name, pending.digits = request.device_name, passkey
+            pending.paired_name, pending.digits = request.device_name, number
             key_file = (node.live.parent / "keys.json").read_text(encoding="utf-8")
             reply_data = data + f"\n{home.profile_id}\n{_digest(key_file)}".encode("ascii")
             return PairReply(request.pairing_id, home.profile_id, pending.profile_name, home.home_id,
@@ -400,7 +456,8 @@ class HomeServer:
         stream.settimeout(TIMEOUT)
         rounds = dict(send=lambda message: send_message(stream, message), receive=lambda: receive_message(stream))
         if isinstance(first, PairRequest):
-            send_message(stream, self.desk.handle(first, self.identity.fingerprint, address, **rounds))
+            send_message(stream, self.desk.handle(first, self.identity.fingerprint, address, **rounds,
+                                                  waiting=lambda: _silent(stream)))
             return
         if isinstance(first, MoveBegin):
             send_message(stream, self.desk.handle_move(first, self.identity.fingerprint, _SocketFile(stream),
@@ -458,6 +515,14 @@ class HomeServer:
         data = move_transcript(request, self.identity.fingerprint)
         send_message(stream, MoveDone(request.pairing_id, home_id, self.identity.name, lineage_id,
                                       _known_proof(data, home_id, lineage_id)))
+
+
+def _silent(stream) -> bool:
+    """The PC says nothing while the phone asks: anything to read is its goodbye."""
+    try:
+        return not stream.pending() and not select.select([stream], [], [], 0)[0]
+    except (OSError, ValueError):
+        return False
 
 
 def _known_proof(data: bytes, home_id: str, lineage_id: str) -> str:
@@ -530,29 +595,46 @@ def _passkey_rounds(stream, passkey: str, data: bytes) -> bytes:
                             "digits: type those.") from None
 
 
-def pair(endpoint: str, code: str, identity: DeviceIdentity) -> Paired:
-    """Pair this PC with the phone that shows the two digits `code`. The data key in the reply is trusted only
-    after every round proved both sides hold the same digits for the same certificate."""
-    code = normalize_passkey(code)
+def pair(endpoint: str, identity: DeviceIdentity, *, on_number: Callable[[str], None] = lambda number: None,
+         stopped: Callable[[], bool] = lambda: False) -> Paired:
+    """Pair this PC with the phone at `endpoint`. `on_number` gets the number to show beside the phone's; this returns
+    once the person tapped Yes there. `stopped()` gives up the wait."""
+    import uuid
     stream = _open(endpoint)
     try:
         certificate = stream.getpeercert(binary_form=True)
         fingerprint = hashlib.sha256(certificate).hexdigest()
         _answer(stream, Hello)
-        import uuid
         pairing_id = str(uuid.uuid4())
         data = transcript(pairing_id, fingerprint, identity.device_id, identity.public_key)
-        send_message(stream, PairRequest(pairing_id, identity.device_id, identity.name, identity.public_key, V2_MARKER))
-        key = _passkey_rounds(stream, code, data)
+        data += b"\n" + _digest(identity.name).encode("ascii")
+        send_message(stream, PairRequest(pairing_id, identity.device_id, identity.name, identity.public_key, COMPARE_MARKER))
+
+        def receive():
+            message = receive_message(stream)
+            if isinstance(message, Error):
+                raise ProtocolError(message.code, message.message)
+            return message
+        try:
+            number, key = compare_initiator(lambda message: send_message(stream, message), receive, data)
+        except PasskeyMismatch:
+            raise ProtocolError("PAIRING_FAILED", "The phone gave an unexpected answer.") from None
+        on_number(number)
+        until = time.monotonic() + ANSWER_SECONDS + 10
+        while not stream.pending() and not select.select([stream], [], [], 0.25)[0]:
+            if stopped():
+                raise ProtocolError("PAIRING_FAILED", "Stopped. Nothing was shared.")
+            if time.monotonic() >= until:
+                raise LinkDown("The phone did not answer. Try again.")
         reply = _answer(stream, PairReply)
     except (OSError, ConnectionError) as exc:
-        raise LinkDown("The connection to the phone dropped. Try again with the digits it shows.") from exc
+        raise LinkDown("The connection to the phone dropped. Try again.") from exc
     finally:
         stream.close()
     reply_data = data + f"\n{reply.profile_id}\n{_digest(reply.key_file)}".encode("ascii")
     if reply.pairing_id != pairing_id or not secrets.compare_digest(seal(key, "phone", reply_data), reply.proof):
-        raise ProtocolError("PAIRING_FAILED", "The device that answered is not the phone showing these digits.")
-    return Paired(reply, fingerprint, code, certificate_key(certificate))
+        raise ProtocolError("PAIRING_FAILED", "The device that answered is not the phone showing this number.")
+    return Paired(reply, fingerprint, number, certificate_key(certificate))
 
 
 @dataclass(frozen=True)

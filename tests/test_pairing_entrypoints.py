@@ -72,8 +72,8 @@ def test_old_connect_address_keeps_manual_form_secondary_and_errors_visible(devi
     assert ('/profiles/journal/join', 'text-link', ()) in parsed.links
     assert 'class="find-looking"' in page.text and 'Search again' not in page.text  # it keeps looking by itself; there is no Search again to press (BT-4O)
     assert ('/profiles/connect', (False,)) in parsed.forms  # the typed address, folded away
-    assert 'name="address"' in page.text and 'name="code"' in page.text
-    refused = client.post('/profiles/connect', data={'csrf': token(page.text), 'address': '', 'code': '', 'pc_name': 'PC'})
+    assert 'name="address"' in page.text and 'name="code"' not in page.text
+    refused = client.post('/profiles/connect', data={'csrf': token(page.text), 'address': ''})
     assert refused.status_code == 400 and "Choose a device the search found" in refused.text
     assert ('/profiles/connect', (True,)) in Links(refused.text).forms
     assert app.session.journal is None
@@ -84,10 +84,11 @@ def test_manual_fallback_prefills_this_network_but_keeps_the_submitted_address(d
     monkeypatch.setattr('lightning.sync.nearby._own_addresses', lambda: ['192.168.42.9'])
     page = client.get('/profiles/connect')
     assert 'name="address" type="text" required value="192.168.42."' in page.text
+    monkeypatch.setattr('lightning.sync.transport.CONNECT_TIMEOUT', 0.2)
     refused = client.post('/profiles/connect', data={
-        'csrf': token(page.text), 'address': '192.168.99.8:47513', 'code': '', 'pc_name': 'PC'})
+        'csrf': token(page.text), 'address': '192.168.99.8:1'})
     assert refused.status_code == 400
-    assert 'value="192.168.99.8:47513"' in refused.text
+    assert 'value="192.168.99.8:1"' in refused.text
 
 
 @pytest.mark.parametrize('locale', ['en', 'ar'])
@@ -117,7 +118,7 @@ def test_pending_pairing_and_damaged_record_keep_the_existing_flow(device, monke
     page = client.get('/profiles/devices')
     pending = client.post('/profiles/devices/pair', data={'csrf': token(page.text), 'phone_name': 'Phone'})
     assert pending.status_code == 200
-    assert re.search(r'aria-label="Pairing digits"[^>]*>(?:<strong[^>]*>)?\d{2}<', pending.text)
+    assert 'data-refresh-seconds' in pending.text and '/profiles/devices/stop-pairing' in pending.text
     assert not any(link[0] == '/profiles/journal/setup' for link in Links(pending.text).links)
     monkeypatch.setattr(devices, 'lending_state', lambda paths: 'damaged')
     damaged = client.get('/profiles/devices')
@@ -128,21 +129,15 @@ def test_pending_pairing_and_damaged_record_keep_the_existing_flow(device, monke
 
 
 def test_lent_profile_keeps_recovery_without_offering_conversion(device, tmp_path):
-    from test_devices_app import app_for
+    from test_devices_app import app_for, connect
     from test_profile_app import PASSWORD
 
     home, app, devices, _ = device
     create(home)
-    pc, pc_app, cfg, _ = app_for(tmp_path, 'other-pc', 9877)
+    pc, pc_app, cfg, pc_devices = app_for(tmp_path, 'other-pc', 9877)
     with pc:
         pc.get('/__launch', params={'code': cfg.launch_code})
-        page = home.get('/profiles/devices')
-        pairing = home.post('/profiles/devices/pair', data={'csrf': token(page.text), 'phone_name': 'Home'})
-        code = re.search(r'aria-label="Pairing digits"[^>]*>(?:<strong[^>]*>)?(\d{2})<', pairing.text).group(1)
-        connect = pc.get('/profiles/connect')
-        paired = pc.post('/profiles/connect', data={'csrf': token(connect.text), 'address': f'127.0.0.1:{devices.server.port}',
-                                                    'code': code, 'pc_name': 'Other PC'})
-        assert paired.status_code == 200
+        connect(home, pc, devices, pc_devices, phone_name='Home', pc_name='Other PC')
         listing = pc.get('/profiles').text
         profile = re.search(r'name="id" value="([0-9a-f-]{36})"', listing).group(1)
         opening = pc.get('/profiles/borrowed', params={'id': profile})

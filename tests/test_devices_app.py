@@ -3,6 +3,7 @@
 The phone pairs a PC, the PC borrows the ledger, edits it while the phone only reads, and hands it back; then
 the phone goes away and the PC keeps its changes sealed."""
 import re
+import time
 
 from fastapi.testclient import TestClient
 
@@ -32,6 +33,44 @@ def add_account(browser, name):
 DIGITS = re.compile(r'aria-label="Pairing digits"[^>]*>(?:<strong[^>]*>)?(\d{2})<')
 
 
+NUMBER = re.compile(r'class="(?:pair-number|recovery-value)"[^>]*aria-label="The number on both"[^>]*>(\d{2})<')
+
+
+def ask_phone(phone, pc, phone_devices, pc_devices, *, phone_name="My phone", pc_name="Office PC", **form):
+    """The PC asks to connect: both screens show one number, and the phone waits for its person."""
+    phone_devices.identity(phone_name)
+    pc_devices.identity(pc_name)
+    phone.post("/profiles/devices/pair", data={"csrf": token(phone.get("/profiles/devices").text)})
+    form = form or {"address": f"127.0.0.1:{phone_devices.server.port}"}
+    page = pc.post("/profiles/connect", data={"csrf": token(pc.get("/profiles/connect").text), **form})
+    assert page.url.path == "/profiles/connect/wait", page.text[-1500:]
+    for _ in range(100):
+        asking = phone.get("/profiles/devices").text
+        if NUMBER.search(asking):
+            break
+        time.sleep(0.05)
+    assert NUMBER.search(asking).group(1) == NUMBER.search(page.text).group(1)
+    assert f"{pc_name} wants to connect" in asking
+    return asking
+
+
+def answer(phone, pc, asking, yes=True):
+    """The person's tap, and where the PC lands."""
+    after = phone.post("/profiles/devices/answer", data={"csrf": token(asking), "yes": "yes" if yes else "no",
+                                                         "asked": re.search(r'name="asked" value="([0-9a-f]+)"', asking).group(1)})
+    for _ in range(100):
+        if pc.get("/profiles/connect/state").json()["state"] != "waiting":
+            break
+        time.sleep(0.05)
+    return after, pc.get("/profiles/connect/wait")
+
+
+def connect(phone, pc, phone_devices, pc_devices, **names):
+    after, page = answer(phone, pc, ask_phone(phone, pc, phone_devices, pc_devices, **names))
+    assert page.url.path == "/profiles/borrowed", page.text[-1500:]
+    return after, page
+
+
 def test_pair_borrow_edit_hand_back_and_seal_through_the_screens(tmp_path, monkeypatch):
     phone, phone_app, phone_cfg, phone_devices = app_for(tmp_path, "phone", 9871)
     pc, pc_app, pc_cfg, pc_devices = app_for(tmp_path, "pc", 9872)
@@ -41,24 +80,23 @@ def test_pair_borrow_edit_hand_back_and_seal_through_the_screens(tmp_path, monke
         create(phone, "Mohab")
         assert add_account(phone, "Phone wallet").status_code == 200
 
-        # The phone shows two digits; the PC finds the phone by itself and asks only for them (NF-4M).
+        # The PC finds the phone by itself, both show one number, and Yes on the phone connects them (3.3): nothing is typed.
         from lightning.sync import nearby
         page = phone.get("/profiles/devices")
-        assert "Pair a PC" in page.text
+        assert "Connect a PC" in page.text and 'name="phone_name"' not in page.text
         assert pc.get("/profiles/connect").text.count('name="endpoint"') == 0  # no phone is pairing yet
-        phone.post("/profiles/devices/pair", data={"csrf": token(page.text), "phone_name": "My phone"})
-        page = phone.get("/profiles/devices")
-        code = DIGITS.search(page.text).group(1)
-        assert 'data-refresh-seconds="3"' in page.text  # new digits after a wrong try show without a tap
+        phone_devices.identity("My phone")
+        page = phone.post("/profiles/devices/pair", data={"csrf": token(page.text)})
+        assert 'data-refresh-seconds="2"' in page.text  # the question shows without a tap
         monkeypatch.setattr(nearby, "NEARBY_PORT", phone_devices.nearby.port)
         page = pc.get("/profiles/connect")
-        assert "The two digits on My phone" in page.text
+        assert "My phone" in page.text and 'name="code"' not in page.text
+        assert pc.get("/profiles/receive").url.path == "/profiles/connect"  # From another device leads here too
         endpoint = re.search(r'name="endpoint" value="([^"]+)"', page.text).group(1)
         assert endpoint == f"127.0.0.1:{phone_devices.server.port}"
-        page = pc.post("/profiles/connect", data={"csrf": token(page.text), "endpoint": endpoint, "phone_name": "My phone",
-                                                  "code": code, "pc_name": "Office PC"})
-        assert "Connected to My phone" in page.text, page.text[-2000:]
-        assert "Paired with Office PC" in phone.get("/profiles/devices").text
+        after, page = answer(phone, pc, ask_phone(phone, pc, phone_devices, pc_devices, endpoint=endpoint, phone_name="My phone"))
+        assert "Paired with Office PC" in after.text
+        assert page.url.path == "/profiles/borrowed" and 'type="password"' in page.text
 
         # The PC borrows: it edits, the phone reads.
         listing = pc.get("/profiles").text
@@ -115,19 +153,26 @@ def test_pair_borrow_edit_hand_back_and_seal_through_the_screens(tmp_path, monke
         assert "Your PC copy is ready" in copied.text
 
 
-def test_wrong_pc_password_and_wrong_code_are_explained(tmp_path):
+def test_not_mine_and_an_old_question_connect_nothing(tmp_path):
     phone, phone_app, phone_cfg, phone_devices = app_for(tmp_path, "phone", 9873)
     pc, pc_app, pc_cfg, pc_devices = app_for(tmp_path, "pc", 9874)
     with phone, pc:
         phone.get("/__launch", params={"code": phone_cfg.launch_code})
         pc.get("/__launch", params={"code": pc_cfg.launch_code})
         create(phone, "Mohab")
-        page = phone.get("/profiles/devices")
-        phone.post("/profiles/devices/pair", data={"csrf": token(page.text), "phone_name": "My phone"})
-        address = f"127.0.0.1:{phone_devices.server.port}"
-        page = pc.get("/profiles/connect")
-        shown = DIGITS.search(phone.get("/profiles/devices").text).group(1)
-        wrong = pc.post("/profiles/connect", data={"csrf": token(page.text), "address": address,
-                                                   "code": f"{(int(shown) + 1) % 100:02d}", "pc_name": "Office PC"})
-        assert wrong.status_code == 400 and "not the ones on the phone" in wrong.text
-        assert 'value="' + address + '"' in wrong.text  # the address stays typed for the next try
+        asking = ask_phone(phone, pc, phone_devices, pc_devices)
+        after, page = answer(phone, pc, asking, yes=False)
+        assert page.status_code == 400 and "not its PC" in page.text
+        assert "Now open Lightning on the PC" in after.text or "Now open Lightning on the other PC" in after.text
+        # A second PC asks: a Yes meant for the first question does not answer this one.
+        again = ask_phone(phone, pc, phone_devices, pc_devices)
+        old = re.search(r'name="asked" value="([0-9a-f]+)"', asking).group(1)
+        phone.post("/profiles/devices/answer", data={"csrf": token(again), "yes": "yes", "asked": old})
+        assert pc.get("/profiles/connect/state").json()["state"] == "waiting"
+        pc.post("/profiles/connect/stop", data={"csrf": token(pc.get("/profiles/connect/wait").text)})
+        for _ in range(100):
+            if phone_devices.desk.pending.asking is None:
+                break
+            time.sleep(0.05)
+        assert phone_devices.desk.pending.asking is None and not phone_devices.desk.pending.paired_name
+        assert not pc_devices.borrowed()
