@@ -31,7 +31,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from lightning import DISPLAY_VERSION
 from lightning.bootstrap import Container
 from lightning.core.dates import WEEK_STARTS, fmt_date, month_of, today
-from lightning.ui.date_text import day_text, human_dates, month_chip, month_name, month_short, month_text, range_text, weekday_text
+from lightning.ui.date_text import day_text, human_dates, moment_text, month_chip, month_name, month_short, month_text, range_text, weekday_text
 from lightning.ui.inside import is_inside
 from lightning.core.errors import LightningError, MissingRateError, NotFoundError, ValidationError
 from lightning.core.figures import FIGURES
@@ -264,6 +264,8 @@ def _with_landscape(html, scene):
 
 
 templates.env.filters["with_landscape"] = _with_landscape
+templates.env.filters["moment_at"] = lambda day, time, locale=None: moment_text(day, time, _locale(locale))
+templates.env.filters["moment"] = lambda copy, locale=None, inside=False: moment_text(copy.day, copy.time, _locale(locale), inside=inside)
 templates.env.filters["weekday"] = lambda value, locale=None: weekday_text(value, _locale(locale))
 templates.env.filters["month"] = lambda value, locale=None: month_text(value, _locale(locale))
 templates.env.filters["month_name"] = lambda value, locale=None: month_name(value, _locale(locale))

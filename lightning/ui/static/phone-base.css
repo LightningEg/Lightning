@@ -1990,8 +1990,6 @@ table.figures tfoot th { border-top: 1px solid var(--line); }
 .settings-control .settings-status:empty { display:none; }
 .settings-status { color: var(--muted); font-size: 13px; min-width: 0; }
 .settings-facts .code { word-break: break-all; }
-.settings-more { display: inline; }
-.settings-more summary { display: inline; cursor: pointer; text-decoration: underline; }
 .settings-advanced > summary { cursor: pointer; list-style: none; }
 .settings-advanced > summary::-webkit-details-marker { display: none; }
 .settings-advanced:not([open]) { padding-block: 14px; }

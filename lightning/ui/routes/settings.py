@@ -185,7 +185,7 @@ async def settings_page(request: Request):
     play = _play_context(request) if section in ("", "general") else {"play_offers": None, "play_pending": [], "play_waiting": False}
     if news := _play_news(request) if section in ("", "general") else "":
         return redirect("/settings", news)
-    return render(request, "settings/index.html", **_update_context(request), **play, db_path=c.db.path, backups=[b.name for b in backups], backup_count=len(c.backup_files()), plan=plan,
+    return render(request, "settings/index.html", **_update_context(request), **play, db_path=c.db.path, backups=[b.name for b in backups], last_backup=c.last_backup_at(), backup_count=len(c.backup_files()), plan=plan,
                   classes=c.assets.list_classes(), assets=c.assets.list_assets(), factor_rows=factor_rows, factor_groups=factor_groups,
                   section=request.query_params.get("section", "general"), return_to=return_to,
                   budget_return_to=f"/settings?section=budget&return_to={return_to}",
