@@ -129,7 +129,22 @@
     try { history.replaceState({ ...(history.state || {}), lightningScroll: scrolled }, ""); } catch (error) { /* full */ }
   };
 
-  const swap = async (url, { push = true, scroll = 0, keep = true } = {}) => {
+  // A control changes the page you are on (Last month | Your usual, a filter, a month, Edit): the page stays where it is.
+  // A row, a heading or "3 more" opens another page even when only its query differs, and so do another page of a list
+  // and another Settings section: those start at the top, as any new page does.
+  const OPENS = ".phone-back, .phone-row, .rv-row, .rv-other, .rv-h-text, .rv-pill, .plan-tab";
+  const OPENS_BY = ["page", "section"];
+  const OPENS_HERE = ["all", "edit"];   // the rest of a list, or a field to change, under the finger
+  const staysOn = (url, node) => {
+    if (node.closest(".pocket-tabs")) return true;   // each pocket of a broker has its own address
+    if (url.pathname !== location.pathname) return false;
+    const now = new URLSearchParams(location.search);
+    if (OPENS_BY.some((name) => (now.get(name) || "") !== (url.searchParams.get(name) || ""))) return false;
+    if (OPENS_HERE.some((name) => (now.get(name) || "") !== (url.searchParams.get(name) || ""))) return true;
+    return !node.matches(OPENS) || Boolean(node.closest("[role=dialog]"));   // a period in its sheet is a row, and a control
+  };
+
+  const swap = async (url, { push = true, scroll = 0, keep = true, stay = false } = {}) => {
     pending?.abort();
     const ask = new AbortController();
     pending = ask;
@@ -161,9 +176,11 @@
     if (frameKey(doc) !== frame || !run || watching
         || parts.some(([, next]) => next.matches(LOADS_WHOLE) || next.querySelector(LOADS_WHOLE))) {
       busy?.removeAttribute("aria-busy");
+      if (stay) window.lightningRememberPlace?.();   // app.js opens the same address where it was
       loadWhole(address.href);
       return;
     }
+    if (stay) scroll = scrolled;   // now, not at the tap: the finger may have scrolled on while the page came
     if (push) {
       if (keep) keepScroll();
       history.pushState({ lightningSwap: true }, "", address.href);
@@ -230,6 +247,7 @@
     const link = event.target.closest?.("a[href]");
     if (!link || !inFrame(link) || link.target || link.hasAttribute("download") || link.matches("[data-popup-open], [data-no-swap]")) return;
     const url = new URL(link.href, location.href);
+    if (sameDocument(url) && url.hash && link.getAttribute("aria-current") === "true") { event.preventDefault(); return; }   // already chosen
     if (!canSwap(url) || (sameDocument(url) && url.hash)) return;
     event.preventDefault();
     if (link.closest(".phone-tabbar")) {   // a slot: its own top, its stack cleared (3AY4)
@@ -239,7 +257,7 @@
       return;
     }
     if (link.matches(".phone-back")) backTo(url);
-    swap(url.href);
+    swap(url.href, { stay: staysOn(url, link) });
   });
 
   // A tab is asked for as the finger lands (about 100 ms before the tap ends); the tab bar never scrolls, so a touch
@@ -265,7 +283,7 @@
     if (submitter?.name) data.append(submitter.name, submitter.value);
     url.search = new URLSearchParams([...data].filter(([, value]) => typeof value === "string")).toString();
     event.preventDefault();
-    swap(url.href);
+    swap(url.href, { stay: staysOn(url, form) });
   });
 
   // Back and forward (the phone's back gesture too) return to a swapped page by swapping again. A sheet's own
