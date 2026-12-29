@@ -724,7 +724,7 @@ class ProfileSession:
             paths, key, was_open = self._select(self.way_back.db_path), self.way_back.key, False
         else:
             self.way_back = None
-            raise ProfileError("Unlock this profile first.")
+            raise ProfileError("Unlock a profile first.")
         if was_open:
             self.close()
         try:

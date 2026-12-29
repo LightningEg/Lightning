@@ -2441,6 +2441,7 @@ DEVICES.update({
     "Go back to an earlier day": "ارجع ليوم قبل كده",
     "Go back to {when}": "ارجع لنسخة {when}",
     "Your records are safe": "بياناتك في أمان",
+    "These records are on more than one device, so they cannot go back here.": "السجلات دي على أكتر من جهاز، فمينفعش ترجع من هنا.",
     "Your records did not open": "بياناتك ما فتحتش",
     "Your records are back": "بياناتك رجعت",
     "Their file is damaged": "الملف بتاعها حصل فيه تلف",
