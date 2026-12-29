@@ -104,4 +104,7 @@ RIVER_AR = {
     '{a} already has enough.': '{a} فيه كفاية.',
     '{a} and {b} already have enough.': '{a} و{b} فيهم كفاية.', 'enough already': 'فيه كفاية', 'How much': 'كام', 'Worth': 'قيمته',
     'You paid {amt}': 'دفعت {amt}', 'tap one to type a new price': 'دوس على واحد تكتب سعره', 'Or the total value': 'أو القيمة كلها',
+    # Usual and one-off on Spending's Days (owner, 2026-12-29)
+    'Weeks': 'الأسابيع', 'Usual or one-off': 'معتاد ولا مرة واحدة', 'Days or weeks': 'أيام ولا أسابيع', 'a usual day': 'اليوم المعتاد', 'a usual week': 'الأسبوع المعتاد', 'most in {sa}': 'أكتر أسبوع {sa}',
+    '{n} of 7 days': '{n} من ٧ أيام', 'It’s usual': 'ده معتاد', 'Biggest usual': 'أكبر المعتاد', 'Its spending is': 'مصاريفها', 'Auto': 'تلقائي',
 }

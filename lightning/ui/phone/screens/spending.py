@@ -7,12 +7,13 @@ from datetime import timedelta
 from decimal import Decimal
 from urllib.parse import urlencode
 
-from lightning.core.dates import fmt_date, month_of, today
+from lightning.core.dates import fmt_date, month_of, parse_date, parse_month, today
 from lightning.core.money import fmt
 from lightning.reporting.period_compare import total as total_of
 from lightning.reporting.spending import (against, average, beside, change, change_percent, months_spent, partial_months, rest_of,
                                           usual_for)
 from lightning.reporting.spending_parts import split
+from lightning.reporting.spending_weeks import average_day, first_day, week_start, weeks
 from lightning.ui import river, spending_page, visuals
 
 
@@ -34,6 +35,8 @@ PHONE_CATEGORIES = 4  # four biggest, then Other (guideline A16)
 
 
 BILLS_SHOWN = 5
+ONCE_SHOWN = 5      # five, then Other opens the rest (owner, 2026-12-24)
+BIGGEST_USUAL = 3   # what could still be a one-off, in the same sheet
 
 
 def box_rows(tiles: list[dict]) -> list[dict]:
@@ -131,6 +134,46 @@ def every(request, c, by: str) -> dict:
                 same_days=before[1].day if before and one_month and partial_months(first, last) else 0)
 
 
+def days_card(c, first, last, code_filter: str, source, calendar: dict) -> dict:
+    """Days four ways (owner, 2026-12-29): the usual spending or all of it, by day or by week. All four are drawn at once
+    and phone-charts.js shows one. A one-off is marked on its day in both, and one row opens this month's list."""
+    paid = c.schedules.view().bill_payments()
+    since = c.reporting.first_activity_date()
+    since = parse_date(since) if since else None
+    reads_from, reads_to = first_day(first), min(week_start(last) + timedelta(days=6), today())  # not money: dates
+    until = max(last, reads_to)
+    usual = c.one_offs.usual(source, reads_from, until, paid)
+    shown, week = weeks(source.flows_by_date(reads_from, reads_to, "day", code_filter),
+                        usual.flows_by_date(reads_from, reads_to, "day", code_filter), first, last, today(), since)
+    begins = max(first, since) if since else first
+    counted = {(line["transaction_id"], line["category_id"]) for line in source.spending_lines(first, last)
+               if not code_filter or c.categories.get(line["category_id"]).code.startswith(code_filter)}
+    once = [p for p in c.one_offs.purchases(reads_from, until, paid) if p.one_off and (p.transaction_id, p.category_id) in counted]
+    of_usual = visuals.day_calendars(c, first, last, code_filter, reporting=usual)
+    marked = {p.date for p in once}
+    for cal in (calendar, of_usual):
+        for day in (d for m in cal["months"] for w in m["weeks"] for d in w if d):
+            day["once"] = day["date"] in marked
+    return {"calendar": calendar, "usual": of_usual, "weeks": shown, "usual_week": week,
+            "usual_day": average_day(usual.flows_by_date(first, last, "day", code_filter), begins, last),
+            "most_week": max(shown, key=lambda w: w.spent),
+            "top": {"usual": max(week or 0, *(w.usual for w in shown)), "all": max(week or 0, *(w.spent for w in shown))},
+            "once": total_of(p.amount for p in once), "once_href": f"/spending/one-offs?month={last:%Y-%m}"}
+
+
+def one_offs(c, month: str) -> dict:
+    """This month's one-offs and its biggest usual purchases, each one tap from the other list."""
+    first, last = parse_month(month)
+    every = c.one_offs.purchases(first, min(last, today()), c.schedules.view().bill_payments())
+    rows = {True: [], False: []}
+    for p in every:
+        rows[p.one_off].append({"transaction_id": p.transaction_id, "name": p.name, "date": p.date, "amount": p.amount,
+                                "category": c.categories.get(p.category_id).name})
+    once = rows[True]
+    return {"month": month, "once": once[:ONCE_SHOWN], "once_rest": once[ONCE_SHOWN:], "usual": rows[False][:BIGGEST_USUAL],
+            "total": total_of(p["amount"] for p in once)}
+
+
 def swipe_box(c, first, last, code_filter: str, versus: bool, source) -> dict | None:
     """The charts that share Where it went's sheet on the phone (guideline C07.4, owner 2026-12-24): against last month,
     day by day, who got it and month by month, each only when it has something to say. A category's own page has no Who:
@@ -143,7 +186,8 @@ def swipe_box(c, first, last, code_filter: str, versus: bool, source) -> dict | 
              *([("months-heading", "Months", "p")] if months else [])]
     if len(cards) < 2:
         return None
-    return {"cards": cards, "calendar": calendar, "payees": payees[:PHONE_CATEGORIES], "payee_count": len(payees),
+    return {"cards": cards, "calendar": calendar,
+            "days": days_card(c, first, last, code_filter, source, calendar) if calendar["spend_days"] else None, "payees": payees[:PHONE_CATEGORIES], "payee_count": len(payees),
             "payees_rest": total_of(v for _, v in payees[PHONE_CATEGORIES:]), "months": months}
 
 

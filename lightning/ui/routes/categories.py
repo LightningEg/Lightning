@@ -18,7 +18,7 @@ async def list_categories(request: Request):
     category_count = sum(len(rows) for _, rows in table)  # not money
     return render(request, "categories/list.html", table=table, category_count=category_count, archived=c.categories.archived(),
                   show_archived=show_archived, recurring=c.budgets.recurring_income_ids(),
-                  one_offs=c.budgets.one_off_ids(with_children=False), root=c.categories.get_by_code("EXP"))
+                  one_offs=c.budgets.one_off_ids(with_children=False), kinds=c.one_offs.category_answers(), root=c.categories.get_by_code("EXP"))
 
 
 @router.post("/{category_id:int}/row")
@@ -46,6 +46,8 @@ async def save_category_row(request: Request, category_id: int):
                 c.budgets.set_recurring_income(cat.id, form.get("recurring") == "1")
             if cat.direction.value in ("OUT", "BOTH"):
                 c.budgets.set_one_off(cat.id, form.get("one_off") == "1")
+                if "spending_kind" in form:  # Spending's Days: usual, one-off, or Lightning decides (the phone's sheet asks)
+                    c.one_offs.set_category(cat.id, {"usual": False, "one-off": True}.get(str(form["spending_kind"])))
     except LightningError as exc:
         if request.headers.get("X-Requested-With") == "fetch":
             return Response(exc.message, status_code=400, media_type="text/plain")

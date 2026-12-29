@@ -7,7 +7,8 @@ from .spec import AMOUNT, DATE, FLAG, INT, LONG, MONTH, RATE, TEXT, Command, cho
 
 TABLES = ("planned_items", "planned_payments", "reopened_payment_matches", "loan_extra_payments", "installment_purchases", "budgets",
           "budget_carryover", "budget_carryover_resets", "cash_funding", "budget_estimate_dates", "budget_estimate_exclusions",
-          "budget_outside_plan", "budget_rules", "budget_rule_limits", "budget_month_choices", "budget_counted_purchases")
+          "budget_outside_plan", "budget_rules", "budget_rule_limits", "budget_month_choices", "budget_counted_purchases",
+          "one_off_answers")
 
 PLAN = dict(kind=choice("BILL", "SUBSCRIPTION", "INCOME", "LOAN"), name=TEXT, amount=AMOUNT,
             frequency=choice("ONCE", "WEEKLY", "MONTHLY", "QUARTERLY", "YEARLY"), interval_count=INT, start_date=DATE,
@@ -122,6 +123,10 @@ COMMANDS = {
         month=MONTH, category_id=ref("categories"), raise_it=FLAG), target=CATEGORY),
     "budgets.set_purchase_counted": Command("budgets.set_purchase_counted", dict(
         transaction_id=ref("transactions"), counted=FLAG), target=("transactions", "transaction_id")),
+    "one_offs.set_purchase": Command("one_offs.set_purchase", dict(
+        transaction_id=ref("transactions"), one_off=FLAG), target=("transactions", "transaction_id")),
+    "one_offs.set_category": Command("one_offs.set_category", dict(
+        category_id=ref("categories"), one_off=optional(FLAG)), target=CATEGORY),
     "budgets.restore_rows": Command("budgets.restore_rows", dict(category_ids=listof(ref("categories")), rows=BUDGET_ROW)),
     "funding.apply": Command("funding.apply", dict(
         fingerprint=TEXT, amounts=items(category=ref("categories"), amount=TEXT),
