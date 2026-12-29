@@ -394,7 +394,7 @@ class HomeNode:
             try:
                 if not candidate.exists() or sha256_file(candidate) != pending.candidate_sha256:
                     raise CopyRejected("The returned copy is missing or changed on this phone.")
-                verify_copy(candidate, key, home.profile_id, schema=home.compatibility.ledger_schema)
+                verify_copy(candidate, key, home.profile_id, older=True)  # lent before an update: this home upgrades it
             except CopyRejected:
                 self.store.home(lambda h: h.mark_needs_repair())
                 raise
@@ -421,7 +421,7 @@ class HomeNode:
                         live_name=self.live.name, candidate_name=candidate.name,
                         previous_name=f"{self.live.stem}.before-{pending.return_id}.db",
                         operation_gate=self._offline(),
-                        verify_database=lambda name: verify_copy(self.live.parent / name, key, home.profile_id),
+                        verify_database=lambda name: verify_copy(self.live.parent / name, key, home.profile_id, older=True),
                         activate=lambda checkpoint, name: None)
             except PromotionBlocked:
                 if self.store.unresolved_promotion() is None:  # refused before it began: never retry (review L11)
@@ -440,7 +440,7 @@ class HomeNode:
                 with promotion_files(self.live.parent) as files:
                     CandidatePromotionService(files, self.store).recover(
                         live_name=self.live.name, operation_gate=self._offline(),
-                        verify_database=lambda name: verify_copy(self.live.parent / name, key, profile_id),
+                        verify_database=lambda name: verify_copy(self.live.parent / name, key, profile_id, older=True),
                         activate=lambda checkpoint, name: None)
             self.accept_pending()
 
@@ -617,6 +617,11 @@ class BorrowerNode:
                 os.replace(working, kept)
             self.store.borrower(lambda m: m.start_over())
             return kept
+
+    def made_before_update(self, key: bytes) -> bool:
+        """This device was updated while it held the records: the working copy is still the earlier Lightning's."""
+        with self._lock:
+            return verify_copy(self.paths.working_path, key, self.model.profile_id, older=True) < BUNDLED_LATEST_VERSION
 
     def reopen(self) -> None:
         """Opening Lightning again before the sealed copy went home: keep editing."""

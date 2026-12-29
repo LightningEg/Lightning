@@ -103,7 +103,6 @@ def test_pc_upgrade_migrates_only_the_separate_copy(tmp_path, monkeypatch):
     import shutil
     from lightning.database import migrator
     from lightning.runtime.session import ProfileSession
-    from lightning.sync.copies import CopyRejected
 
     pair = Pair(tmp_path)
     pair.pc.fetch(pair.link, KEY)
@@ -117,8 +116,9 @@ def test_pc_upgrade_migrates_only_the_separate_copy(tmp_path, monkeypatch):
     monkeypatch.setattr(migrator, "MIGRATIONS_DIR", migrations)
     root = tmp_path / "profiles"
     session = ProfileSession(root)
-    with pytest.raises(CopyRejected, match="older Lightning"):
-        session.open_borrowed(pair.pc, KEY, name="Budget", writable=True)
+    session.open_borrowed(pair.pc, KEY, name="Budget", writable=True)
+    assert not session.role.writable and session.container.db.has_table("upgrade_probe")  # read from an upgraded copy
+    session.close()
     saved = pc_copy.duplicate(pair.pc, "Budget", root, KEY, DOCUMENT)
     assert pair.pc.paths.working_path.read_bytes() == before
     db = Database(saved.db_path, key=KEY, read_only=True)

@@ -14,8 +14,8 @@ from lightning.bootstrap import Container, ReadOnlyCopyError, build
 from lightning.database.connection import Database
 from lightning.database.currencies import CurrencyRegistry
 from lightning.database.seed import CASH_ASSETS
-from lightning.database.migrator import inspect_schema
-from lightning.database.snapshot import verify_connection
+from lightning.database.migrator import inspect_schema, migrate
+from lightning.database.snapshot import snapshot, verify_connection
 from lightning.security.keys import (clean_question, create_key_file, key_id, new_data_key, new_recovery_key,
                                      normalize_answer, normalize_recovery_key, open_with_recovery, proof_kind,
                                      unwrap_key, validate_key_file, with_password, with_question, with_recovery_key)
@@ -202,6 +202,43 @@ class PendingProfile:
 
 
 LEGACY_REFUSED = "This file is not an old Lightning database. Nothing was changed."
+
+
+def _reading_copy(db_path: Path) -> Path:
+    return db_path.with_name(f".{db_path.stem}.reading.db")
+
+
+def _drop_reading_copy(db_path: Path) -> None:
+    copy = _reading_copy(db_path)
+    for path in (copy, *(Path(str(copy) + suffix) for suffix in ("-journal", "-wal", "-shm"))):
+        path.unlink(missing_ok=True)
+
+
+def build_reader(db_path: Path, key: bytes, *, journal: bool = False) -> Container:
+    """Open a ledger to read. One made by an older Lightning (this device updated while its records were lent) is read
+    from an upgraded encrypted copy beside it: the file itself is not touched, so what the other device hands back, or
+    an unfinished hand-back, still finds it as it was."""
+    _drop_reading_copy(db_path)
+    source = Database(db_path, key=key, read_only=True)
+    try:
+        if journal or not inspect_schema(source).pending:
+            copy = None
+        else:
+            copy = snapshot(source, _reading_copy(db_path))
+    finally:
+        source.close()
+    if copy is None:
+        return build(db_path, key=key, read_only=True, experimental_journal=journal)
+    try:
+        upgraded = Database(copy, key=key)
+        try:
+            migrate(upgraded)
+        finally:
+            upgraded.close()
+        return build(copy, key=key, read_only=True)
+    except BaseException:
+        _drop_reading_copy(db_path)
+        raise
 
 
 def check_legacy_database(source: Path) -> Path:
@@ -504,7 +541,7 @@ class ProfileSession:
                               source_verified=True)
         else:
             try:
-                container = build(paths.db_path, key=key, read_only=True, experimental_journal=is_journal)
+                container = build_reader(paths.db_path, key, journal=is_journal)
             except ReadOnlyCopyError as exc:
                 raise ProfileError(str(exc)) from exc
         self._activate(paths, lock, container, role)
@@ -613,7 +650,7 @@ class ProfileSession:
         self.container.db.close()
         self.container = None
         try:
-            container = build(self.paths.db_path, key=key, read_only=not role.writable)
+            container = build(self.paths.db_path, key=key) if role.writable else build_reader(self.paths.db_path, key)
         except BaseException:
             self.close()
             raise
@@ -806,11 +843,12 @@ class ProfileSession:
         if self.container is not None:
             self.container.db.close()
             self.container = None
+        _drop_reading_copy(self.paths.db_path)
         if mode == "closed":
             return
         role = SessionRole.HOME if mode == "home" else SessionRole.READER
         try:
-            container = build(self.paths.db_path, key=key, read_only=not role.writable)
+            container = build(self.paths.db_path, key=key) if role.writable else build_reader(self.paths.db_path, key)
         except BaseException:
             self.close()
             raise
@@ -831,10 +869,10 @@ class ProfileSession:
         try:
             from lightning.sync.copies import verify_copy
             from lightning.database.migrator import BUNDLED_LATEST_VERSION
-            verify_copy(paths.working_path, key, node.model.profile_id, schema=BUNDLED_LATEST_VERSION)
-            role = SessionRole.BORROWER if writable else SessionRole.READER
-            container = build(paths.working_path, key=key, backup_dir=profile_paths.backups_dir,
-                              read_only=not writable)
+            older = verify_copy(paths.working_path, key, node.model.profile_id, older=True) < BUNDLED_LATEST_VERSION
+            role = SessionRole.BORROWER if writable and not older else SessionRole.READER
+            container = build(paths.working_path, key=key, backup_dir=profile_paths.backups_dir) \
+                if role.writable else build_reader(paths.working_path, key)
             self._activate(profile_paths, lock, container, role)
             self.label, self.borrowed = name, node
         except BaseException:
@@ -848,6 +886,8 @@ class ProfileSession:
             self.journal = None
         if self.container is not None:
             self.container.db.close()
+        if self.paths is not None:
+            _drop_reading_copy(self.paths.db_path)
         self.container = None
         self.role = SessionRole.HOME
         self.sync_key = None
