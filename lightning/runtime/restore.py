@@ -279,6 +279,31 @@ class EncryptedBackupRestorer:
             db.close()
         cls._require_clean_database_file(path)
 
+    @classmethod
+    def _live_is_damaged(cls, path: Path, key: bytes) -> bool:
+        """The file is whole on disk but SQLCipher cannot read it, or its checks fail. A file that cannot be read from
+        the disk at all is not called damaged: the restore stops, as before."""
+        cls._require_clean_database_file(path)
+        cls._digest(path)
+        db = Database(path, key=key, read_only=True)
+        try:
+            verify_connection(db.conn, encrypted=True)
+            return not db.has_table("schema_migrations")
+        except (db.driver.DatabaseError, ValueError):
+            return True
+        finally:
+            db.close()
+
+    @classmethod
+    def _verify_kept(cls, path: Path, key: bytes, manifest: RestoreManifest) -> None:
+        """A file the restore keeps opens and passes its checks. One exception: a live file that was already damaged is
+        kept byte for byte (its record gives the kept copy the live file's own hash, which a snapshot never has), and
+        its bytes are all there is to check."""
+        if manifest.pre_restore_sha256 == manifest.old_sha256 and cls._digest(path) == manifest.old_sha256:
+            cls._require_clean_database_file(path)
+            return
+        cls._verify_file(path, key)
+
     @staticmethod
     def _restore_journal_paths(paths: ProfilePaths) -> tuple[Path, ...]:
         return tuple(paths.data_dir.glob(".lightning-restore-*.sqlite"))
@@ -465,7 +490,7 @@ class EncryptedBackupRestorer:
                         raise ProfileError("The selected source backup no longer matches its manifest.")
                 if key is not None:
                     cls._verify_file(source_copy, key)
-                    cls._verify_file(pre_restore, key)
+                    cls._verify_kept(pre_restore, key, manifest)
             except Exception as exc:
                 raise ProfileError("A retained restore backup is missing, unsafe, or corrupt.") from exc
             previous = paths.data_dir / journal.previous_name
@@ -478,7 +503,7 @@ class EncryptedBackupRestorer:
                 raise ProfileError("The retained pre-restore checkpoint is missing or does not match its journal.")
             if key is not None:
                 try:
-                    cls._verify_file(previous, key)
+                    cls._verify_kept(previous, key, manifest)
                 except Exception as exc:
                     raise ProfileError("The retained pre-restore checkpoint cannot be verified.") from exc
             journals[marker_id] = journal
@@ -583,15 +608,27 @@ class EncryptedBackupRestorer:
 
             # Preserve the current live contents, including any committed WAL
             # snapshot semantics. keep=0 is intentional: no retention pruning.
-            current = Database(paths.db_path, key=key, read_only=True)
-            try:
-                saved = backup(current, paths.backups_dir, keep=0, pre_upgrade=True)
-            finally:
-                current.close()
-            if saved is None:
-                raise ProfileError("Could not create a verified pre-restore backup; restore was cancelled.")
-            saved_hash = self._digest(saved)
-            self._verify_file(saved, key)
+            if self._live_is_damaged(paths.db_path, key):
+                # No snapshot can be read from it, and that is why it is being replaced: keep its bytes as they are.
+                saved = paths.backups_dir / f".lightning-damaged-{operation_id}.db"
+                with paths.db_path.open("rb") as reader, saved.open("xb") as writer:
+                    shutil.copyfileobj(reader, writer, 1024 * 1024)
+                    writer.flush()
+                    os.fsync(writer.fileno())
+                _fsync_folder(paths.backups_dir)
+                saved_hash = self._digest(saved)
+                if saved_hash != intent.live_sha256:
+                    raise ProfileError("Could not create a verified pre-restore backup; restore was cancelled.")
+            else:
+                current = Database(paths.db_path, key=key, read_only=True)
+                try:
+                    saved = backup(current, paths.backups_dir, keep=0, pre_upgrade=True)
+                finally:
+                    current.close()
+                if saved is None:
+                    raise ProfileError("Could not create a verified pre-restore backup; restore was cancelled.")
+                saved_hash = self._digest(saved)
+                self._verify_file(saved, key)
 
             staged = stage_database(source, paths.data_dir, destination_key=key, source_key=key)
             candidate = staged.path
@@ -671,7 +708,7 @@ class EncryptedBackupRestorer:
             try:
                 service = CandidatePromotionService(file_ops, store)
                 def verify(name: str) -> None:
-                    self._verify_file(paths.data_dir / name, key)
+                    self._verify_kept(paths.data_dir / name, key, manifest)
 
                 def mark_ready(_checkpoint: str, live_name: str) -> None:
                     # P4 is durable; P5 records readiness while the UI remains
@@ -813,7 +850,7 @@ class EncryptedBackupRestorer:
                     self._require_clean_database_file(path)
                     if self._digest(path) != expected:
                         raise ProfileError("A protected restore file does not match its manifest.")
-                    self._verify_file(path, key)
+                    self._verify_kept(path, key, manifest)
                 original_source = paths.backups_dir / manifest.source_backup_name
                 if original_source.exists() or original_source.is_symlink():
                     self._require_clean_database_file(original_source)
@@ -833,7 +870,7 @@ class EncryptedBackupRestorer:
             def verify(name: str) -> None:
                 if not _manifest_name(name):
                     raise ProfileError("Promotion journal contains an unsafe file name.")
-                self._verify_file(paths.data_dir / name, key)
+                self._verify_kept(paths.data_dir / name, key, manifest)
 
             def remain_locked(_checkpoint: str, live_name: str) -> None:
                 self._verify_file(paths.data_dir / live_name, key)
@@ -858,7 +895,7 @@ class EncryptedBackupRestorer:
                     self._require_clean_database_file(path)
                     if self._digest(path) != expected:
                         raise ProfileError("Restore recovery evidence changed; profile remains locked.")
-                    self._verify_file(path, key)
+                    self._verify_kept(path, key, manifest)
                 if (original_source.exists() or original_source.is_symlink()) and self._digest(original_source) != manifest.source_sha256:
                     raise ProfileError("The selected backup changed during restore recovery; profile remains locked.")
                 self._write_restore_manifest(marker, replace(manifest, state="COMPLETE"),
@@ -1012,7 +1049,7 @@ class EncryptedBackupRestorer:
             self._require_clean_database_file(paths.db_path)
             if self._digest(paths.db_path) != manifest.old_sha256:
                 raise ProfileError("changed")
-            self._verify_file(paths.db_path, key)
+            self._verify_kept(paths.db_path, key, manifest)
         except Exception as exc:
             raise ProfileError("The profile changed after the restore began, so it cannot be undone safely. "
                                "It stays locked and every file was kept.") from exc
