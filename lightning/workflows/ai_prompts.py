@@ -1,7 +1,7 @@
 """Prompts for an AI tool that carry Lightning's own context (plan item 7V).
 
 Each builder returns plain text from names, categories and words only: never an amount, a balance or a note. A person who
-wants the numbers uses Ask an AI in Settings, which builds a brief from the Python services. The pages hand a prompt over
+wants the numbers uses Ask AI, which builds one Excel file from the Python services. The pages hand a prompt over
 with ``partials/ai_prompt.html`` (Copy and Edit; the text is never open on the page).
 """
 

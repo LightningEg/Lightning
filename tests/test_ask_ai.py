@@ -105,7 +105,7 @@ def test_investments_agree_with_the_portfolio(c, household):
     held = c.investments.portfolio("2026-09-30").positions[0]
     assert Decimal(str(column(book["Holdings"], "Worth")[0])) == held.value == Decimal("1100")
     assert added(column(book["Investments by month"], "Gain")[:-1]) == totals(book)["Investment gain"] == Decimal("120")
-    assert column(book["Buys, sales and payouts"], "What")[:2] == ["Buy", "Interest or dividend"]
+    assert column(book["Buys, sales and payouts"], "Action")[:2] == ["Buy", "Payout"]
 
 
 # ---------------------------------------------------------------------------- the question
