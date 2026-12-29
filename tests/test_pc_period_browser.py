@@ -72,12 +72,15 @@ def test_pc_period_track_submits_months_and_custom_ranges(c, monkeypatch):
                 control.locator('[data-month-shift="-1"]').click()
                 assert 'period=month' in page.url and 'month=2026-09' in page.url
                 c.settings.set('locale', 'en')
-                page.goto(host.origin + '/settings/ask-ai?period=custom&date_from=2026-07&date_to=2026-09')
-                ai = page.locator('#export-for-ai .site-period-control')
-                assert ai.get_attribute('data-period-auto-apply') is not None
-                ai.locator('[name=date_from]').click()
+                page.goto(host.origin + '/birdview/expenses?period=custom&date_from=2026-07&date_to=2026-09')
+                page.locator('[data-ask-open]').click()                # a month picked inside a window, which sits above the page
+                asked = page.locator('dialog[data-ask-ai]')
+                asked.locator('[name=date_from]').click()
+                page.keyboard.press('Escape')                          # closes the picker, not the window under it
+                assert page.locator('.month-popup').count() == 0 and asked.is_visible()
+                asked.locator('[name=date_from]').click()
                 page.locator('.month-popup [data-value="2026-08"]').click()
-                assert 'period=custom' in page.url and 'date_from=2026-08' in page.url and 'date_to=2026-09' in page.url
+                assert asked.locator('[name=date_from]').input_value() == '2026-08' and asked.is_visible()
                 assert not errors
     finally:
         host.stop()

@@ -190,10 +190,17 @@ class AndroidFiles:
         return cls(jclass("org.lightning.app.FileBridge"), folder)
 
     def offer(self, name, media_type, data):
+        return self._hand_over(data, lambda path: self.bridge.offer(path, str(name), str(media_type)))
+
+    def share(self, name, media_type, data, text):
+        """Android's share screen for the file and one line of text; Java keeps the file until the next share."""
+        return self._hand_over(data, lambda path: self.bridge.share(path, str(name), str(media_type), str(text)))
+
+    def _hand_over(self, data, give):
         import secrets
         path = self.folder / secrets.token_hex(16)
         path.write_bytes(data)
-        if bool(self.bridge.offer(str(path), str(name), str(media_type))):
+        if bool(give(str(path))):
             return True
         path.unlink(missing_ok=True)
         return False

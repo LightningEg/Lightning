@@ -1,6 +1,7 @@
 package org.lightning.app;
 
 import android.app.Activity;
+import android.content.ClipData;
 import android.content.Intent;
 import android.net.Uri;
 import android.widget.Toast;
@@ -26,14 +27,8 @@ public final class FileBridge {
     /** Show "Save to" for a file in `outgoing/`; false when there is no screen to show it on. */
     public static boolean offer(String path, String name, String mimeType) {
         Activity current = activity;
-        if (current == null) return false;
         File file = new File(path);
-        File folder = new File(current.getFilesDir(), "outgoing");
-        try {
-            if (!folder.getCanonicalPath().equals(file.getCanonicalFile().getParent()) || !file.isFile()) return false;
-        } catch (IOException e) {
-            return false;
-        }
+        if (current == null || !outgoing(current, file)) return false;
         current.runOnUiThread(() -> {
             synchronized (FileBridge.class) {
                 if (waiting != null) waiting.delete();  // a newer download replaces one still waiting
@@ -49,6 +44,37 @@ public final class FileBridge {
             }
         });
         return true;
+    }
+
+    /** Hand a file in `outgoing/` and one line of text to the app the person picks on Android's share screen (Ask AI).
+     *  Android does not say when that app has read it, so the file stays until the next share or start. */
+    public static boolean share(String path, String name, String mimeType, String text) {
+        Activity current = activity;
+        File file = new File(path);
+        if (current == null || !outgoing(current, file)) return false;
+        Uri address = ShareFiles.offer(current.getPackageName(), file, name, mimeType);
+        Intent send = new Intent(Intent.ACTION_SEND).setType(mimeType)
+                .putExtra(Intent.EXTRA_STREAM, address).putExtra(Intent.EXTRA_TEXT, text)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        send.setClipData(ClipData.newRawUri(name, address));  // what the read permission is granted through
+        current.runOnUiThread(() -> {
+            try {
+                current.startActivity(Intent.createChooser(send, null));
+            } catch (RuntimeException e) {
+                CrashLog.record(current, Thread.currentThread(), e, "Recovered: share");
+            }
+        });
+        return true;
+    }
+
+    /** Only a file Lightning itself just wrote into its private `outgoing/` folder ever leaves. */
+    private static boolean outgoing(Activity current, File file) {
+        File folder = new File(current.getFilesDir(), "outgoing");
+        try {
+            return folder.getCanonicalPath().equals(file.getCanonicalFile().getParent()) && file.isFile();
+        } catch (IOException e) {
+            return false;
+        }
     }
 
     /** The "Save to" answer: copy the waiting file there, or just forget it; say which in the app's language. */

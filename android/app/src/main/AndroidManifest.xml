@@ -49,6 +49,9 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
+        <!-- Ask AI's file for the app the person picks on the share screen, and for no other (ShareFiles). -->
+        <provider android:name=".ShareFiles" android:authorities="${applicationId}.share"
+            android:exported="false" android:grantUriPermissions="true" />
         <service android:name=".SyncService" android:exported="false" android:foregroundServiceType="dataSync" />
         <service android:name=".JournalSyncJobService" android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
