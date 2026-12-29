@@ -834,6 +834,7 @@ class BudgetService:
             node = self.categories.get(node).parent_id
         return None
 
+    @request_cached
     def suggested_plan(self, month: str) -> dict[int, Decimal]:
         """Return stable, rounded suggestions for categories with recent spending."""
         parse_month(month)
@@ -969,6 +970,7 @@ class BudgetService:
         rows.sort(key=lambda row: (by_id[row.category_id].sort_order, row.category_name.casefold()))
         return BudgetFillProposal(month, source, tuple(rows))
 
+    @request_cached
     def _fill_changes(self, month: str, *, schedule: ScheduleView) -> BudgetFillProposal:
         """NF-12AI (#635): Fill's default view, only what would change this month. Bills scheduled above a limit you
         set, and an average for a category with history: new where there is no limit (ticked), beside your limit where

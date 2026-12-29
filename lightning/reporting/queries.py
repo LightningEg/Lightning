@@ -353,6 +353,7 @@ class ReportQueries:
             f"SELECT t.id, SUM(CASE WHEN {CATEGORISED} THEN le.amount_base_e6 END) AS flow_e6 "
             f"FROM ledger_entries le {POSTED} WHERE {where} GROUP BY le.account_id, t.id", tuple(params))
 
+    @request_cached(deep=True)  # Home's latest entries
     def statement_lines(self, account_id: int | None, date_from: str, date_to: str,
                         limit: int = -1, offset: int = 0, one_transfer_row: bool = False) -> list[dict]:
         """Posted cash lines for one account (or every account when account_id is None) — the register.
@@ -420,6 +421,7 @@ class ReportQueries:
         return (f"SELECT SUM(le.quantity_e6) AS q FROM ledger_entries le {POSTED}"
                 f" WHERE {where}{self._STATEMENT_GROUP}"), params
 
+    @request_cached
     def statement_count(self, account_id: int | None, date_from: str, date_to: str, one_transfer_row: bool = False) -> int:
         """How many register rows statement_lines would return."""
         grouped, params = self._statement_groups(account_id, date_from, date_to, one_transfer_row)

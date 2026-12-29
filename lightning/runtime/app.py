@@ -71,6 +71,37 @@ def _form_file_limit(path: str) -> int:
     return 1 if path in (MARKET_IMPORT_PATH, PRICE_CSV_PATH, PROFILE_FILE_PATH) or path in WORKBOOK_PATHS else 0
 
 
+class _Alone:
+    """The gate's lock for whatever may change or close the profile: it waits for a running copy and for the page under
+    way. A page that only reads takes `pages` alone, so tabs open while a copy is written (3.3.0 made them wait
+    seconds on a phone). Always in this order, copy then page, so the two can never wait for each other."""
+
+    def __init__(self):
+        self.copy, self.pages = asyncio.Lock(), asyncio.Lock()
+
+    async def acquire(self) -> bool:
+        await self.copy.acquire()
+        try:
+            await self.pages.acquire()
+        except BaseException:   # cancelled while waiting
+            self.copy.release()
+            raise
+        return True
+
+    def release(self) -> None:
+        self.pages.release()
+        self.copy.release()
+
+    def locked(self) -> bool:
+        return self.pages.locked()
+
+    async def __aenter__(self):
+        await self.acquire()
+
+    async def __aexit__(self, *_):
+        self.release()
+
+
 class SessionGate:
     """Serialize entire requests, including awaits, with lifecycle transitions.
 
@@ -79,7 +110,7 @@ class SessionGate:
     """
     def __init__(self, app, session: ProfileSession):
         self.app, self.session = app, session
-        self.mutex = asyncio.Lock()
+        self.mutex = _Alone()
         self.outside_task = self.daily_task = None
         self.copied = ("", "")   # the profile and the day whose copy is known to be there
 
@@ -173,23 +204,38 @@ class SessionGate:
                 backup(db, paths.backups_dir)
             finally:
                 db.close()
-        async with self.mutex:   # after the page that asked
-            if self.session.paths is paths and self.session.container is not None:
+        async with self.mutex.copy:   # nothing is saved or closed meanwhile, and pages still open
+            key = await self._copy_key(paths)
+            if key is not None:
                 with suppress(Exception):   # tried again when Home is opened next
-                    await asyncio.to_thread(copy, self.session.container.db.copy_key())
+                    await asyncio.to_thread(copy, key)
+
+    async def _copy_key(self, paths) -> bytes | None:
+        """The open profile's key for a copy's own connection, once the page that asked is sent; None when it closed."""
+        async with self.mutex.pages:
+            if self.session.paths is not paths or self.session.container is None:
+                return None
+            return self.session.container.db.copy_key()
+
+    def _only_reads(self, scope) -> bool:
+        """A page of the open profile, which may be drawn while a copy is written. Everything else waits for the copy:
+        saves, the profile's own screens, and a borrowed or synchronized profile."""
+        session, path = self.session, scope.get("path", "")
+        return (scope["method"] in ("GET", "HEAD") and path != "/profiles" and not path.startswith(("/profiles/", "/sync/", "/__"))
+                and session.container is not None and session.borrowed is None and session.journal is None)
 
     async def _outside_copy(self, keeper, job, paths):
         from .profile_file import write_profile_file
 
         try:
-            # The initiating request finishes before this job takes the mutex.
+            # The initiating request finishes before this job reads the key.
             # Only the snapshot needs the open profile. Use a worker-owned SQLCipher
-            # connection; Android folder writes then proceed without the session lock.
-            async with self.mutex:
-                if self.session.paths is not paths or self.session.container is None:
+            # connection; pages stay open, and Android folder writes then proceed without any lock.
+            async with self.mutex.copy:
+                key = await self._copy_key(paths)
+                if key is None:
                     keeper.retry()
                     return
-                key = self.session.container.db.copy_key()
                 saved = await asyncio.to_thread(write_profile_file, paths, key, keeper.staging)
             await asyncio.to_thread(keeper.deliver, job, saved)
         except Exception as error:
@@ -243,7 +289,7 @@ class SessionGate:
             # behind a slow page, so a phone's page paints while its numbers are still being worked out.
             scope.setdefault("state", {}).update(phone=getattr(self, "phone", False))
             return await self.app(scope, receive, send)
-        async with self.mutex:
+        async with self.mutex.pages if self._only_reads(scope) else self.mutex:
             request = Request(scope)
             profile_route = request.url.path == "/profiles" or request.url.path.startswith("/profiles/")
             public = profile_route or request.url.path.startswith("/static/")
