@@ -101,3 +101,40 @@ def test_password_open_and_fingerprint_stay_in_view_with_the_keyboard_open(tmp_p
                     return document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2).closest('button') !== null }""")
     finally:
         host.stop()
+
+
+def test_the_boat_sails_at_the_top_corner_from_the_press_until_the_answer(tmp_path):
+    chromium = require_chromium()
+    from playwright.sync_api import sync_playwright
+    host = Host(lambda c: profile_app(c, tmp_path / "docs", devices=Devices(tmp_path / "app", port=0), phone=True)).start()
+    try:
+        with sync_playwright() as p, p.chromium.launch(executable_path=chromium, args=["--no-sandbox"]) as browser:
+            page = browser.new_page(viewport={"width": 320, "height": 640}, is_mobile=True, has_touch=True)
+            page.goto(host.launch_url)
+            page.goto(host.origin + "/profiles/new")
+            fill_new_profile(page, "Mohab", PASSWORD)
+            page.goto(host.origin + "/profiles")
+            page.evaluate("""async () => { const csrf = document.querySelector('input[name=csrf]').value;
+                              await fetch('/profiles/lock', {method:'POST', body:new URLSearchParams({csrf})}) }""")
+            # Pressed and read in one breath: the sign is there at once, before any answer can be.
+            press = """word => { document.querySelector('.start-field input').value = word;
+                       document.querySelector('.start-open .button-primary').click();
+                       const sign = document.querySelector('.gate-working'), box = sign.getBoundingClientRect();
+                       return {boat: !!sign.querySelector('.say-boat'), says: sign.textContent, left: box.left, right: box.right, top: box.top,
+                               wide: document.documentElement.scrollWidth, language: document.querySelector('.gate-language').offsetWidth} }"""
+            for language, word in (("en", "Opening…"), ("ar", "بيفتح…")):
+                page.goto(host.origin + "/profiles")
+                if language == "ar":
+                    page.click(".gate-language button")
+                    page.wait_for_selector("html[dir=rtl]")
+                assert not page.is_visible(".gate-working")
+                sign = page.evaluate(press, "not the password")
+                assert sign["boat"] and sign["says"] == word and 0 <= sign["top"] < 60, sign
+                assert 300 < sign["right"] <= 320 if language == "en" else 0 <= sign["left"] < 20, sign
+                assert sign["language"] == 0 and sign["wide"] <= 320, sign
+                page.wait_for_selector(".start-error")   # refused: the page is itself again
+                assert not page.is_visible(".gate-working") and page.is_visible(".gate-language")
+            page.evaluate(press, PASSWORD)
+            page.wait_for_url(host.origin + "/start/account")
+    finally:
+        host.stop()
