@@ -55,7 +55,7 @@ def test_one_card_for_you_and_the_version_once(phone):
     card = page[page.index('class="phone-profile-card"'):page.index("</section>", page.index('class="phone-profile-card"'))]
     assert 'action="/settings/name"' in card and "Change name" in card
     assert "phone-name-label" not in page  # the separate name card is gone
-    version = re.search(r"About Lightning ([\d.]+)", _text(page)).group(1)
+    version = re.search(r"About Lightning (v[\d.]+)", _text(page)).group(1)
     assert _text(page).count(version) == 1 and version not in _text(card)
 
 
