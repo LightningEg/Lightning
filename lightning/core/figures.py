@@ -184,6 +184,8 @@ _TABLE = [
      "for a partial period. It needs three of them."),
     ("investing_rate", "Investing rate", "The share of what you kept (net flow) that you moved into investments. "
      "Money from earlier savings does not count, so it is never more than 100%.", "Money added ÷ Net flow"),
+    ("income_split", "Of what came in", "Where each 100 that came in went: invested, kept as cash, and spent. Whole percentages "
+     "of money in that add up to 100. Money invested beyond what you kept came from earlier savings and is not counted."),
     ("kept_as_cash", "Kept as cash", "The part of what you kept (net flow) that you did not move into investments; "
      "the last band of the money flow chart. Money added beyond what you kept came from earlier savings, so it "
      "is never below zero.", "Net flow − Money added"),
@@ -391,6 +393,7 @@ _SOURCES = {
     "typical_move": (LEDGER, "lightning.investments.journey.holding_history"),
     "fall_from_high": (LEDGER, "lightning.investments.journey.holding_history"),
     "investing_rate": (LEDGER, f"{INV}.investing_rate"),
+    "income_split": (LEDGER, f"{INV}.income_split"),
     "kept_as_cash": (LEDGER, f"{CF}.kept_as_cash"),
     "average_monthly_income": (LEDGER, "lightning.budgeting.service.BudgetService.income_average"),
     "average_monthly_spending": (LEDGER, "lightning.budgeting.service.BudgetService.spending_average"),

@@ -57,7 +57,7 @@ RIVER_AR = {
     '{n}%, no target': '{n}٪، من غير هدف', '{n}%, target {t}%': '{n}٪، والهدف {t}٪', 'Set targets': 'حدّد أهدافك', 'You have': 'عندك',
     'What you gained': 'كسبت كام', 'since you bought': 'من يوم ما اشتريت', 'What you had gained, end of each month': 'كنت كسبان كام، آخر كل شهر', 'What changed this month?': 'إيه اللي اتغيّر الشهر ده؟', 'What changed?': 'إيه اللي اتغيّر؟',
     'What you hold': 'عندك إيه', 'Everything you hold': 'كل اللي عندك', 'By kind': 'بالنوع', 'By place': 'بالمكان', '{amt} gained': 'كسبت {amt}', 'At your brokers': "عند السماسرة بتوعك", 'with the cash in them': 'مع الكاش اللي فيهم', 'with the cash in it': 'مع الكاش اللي فيها',
-    '{amt} in cash': '{amt} كاش', 'No cash in it': 'مفيش كاش فيها', 'No price': 'من غير سعر', 'No change this month yet': 'مفيش تغيير الشهر ده لسه', 'Invested of that': 'اتستثمر منهم',
+    '{amt} in cash': '{amt} كاش', 'No cash in it': 'مفيش كاش فيها', 'No price': 'من غير سعر', 'No change this month yet': 'مفيش تغيير الشهر ده لسه', 'Of what came in so far': 'من اللي دخل لحد دلوقتي', 'Of what came in': 'من اللي دخل', 'Cash {n}': 'كاش {n}',
     'Invest {amt}': 'استثمر {amt}', 'Invest new money': 'استثمر فلوس جديدة', 'Worth on {sa}': 'قيمتها يوم {sa}',
     'Gold, a certificate, shares or a fund: add the first one.': 'دهب، شهادة، أسهم أو صندوق: ضيف أول واحد.', 'See what your savings are worth, and what they gain.': 'اعرف مدخراتك تساوي كام وبتكسب كام.',
     # What changed
