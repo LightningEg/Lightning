@@ -105,7 +105,7 @@
   if (trying && (!tried || !tried.paid || owned(tried.item || tried.id))) { stopTrying(); trying = null; }
   apply(trying || (profile ? profile.content : read()), false);
   function tryingBar() {
-    if (!trying || !root.classList.contains('phone') || root.classList.contains('lx-page')) return;
+    if (!trying || root.classList.contains('lx-page')) return;
     const item = themes.find(theme => theme.id === (tried.item || tried.id)) || tried;  // a night version is its day theme's purchase
     const bar = document.createElement('div');
     bar.className = 'trying-bar'; bar.setAttribute('role', 'status');

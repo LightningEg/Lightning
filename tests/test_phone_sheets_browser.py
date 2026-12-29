@@ -324,7 +324,7 @@ def test_a_theme_is_tried_from_the_library_on_every_page_until_it_is_taken_off(p
     assert page.evaluate("getComputedStyle(document.querySelector('.lx-card[data-item=nile] .rv-scene')).visibility") == "visible", \
         "a worn Cotton hides Home's scene, never another card's"
     page.click("[data-second]")
-    page.wait_for_url("**/home")
+    page.wait_for_url(lambda url: "/settings" not in url)
     assert theme() == "cotton" and page.inner_text(".trying-bar span") == "Trying Cotton"
     bar, disc = page.evaluate("""() => ['.trying-bar', '.phone-add-disc'].map(s => { const b = document.querySelector(s).getBoundingClientRect();
       return {left: b.left, right: b.right, top: b.top, bottom: b.bottom}; })""")

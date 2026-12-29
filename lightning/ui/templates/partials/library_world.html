@@ -5,9 +5,43 @@
 {% macro library_boat() -%}
 <svg class="lx-boat" viewBox="-80 -165 160 190" aria-hidden="true"><g class="z-bob"><path d="M6-10V-92M66-22-40-155" stroke="#7A5A33" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M58-32-36-150Q-66-88-60-32 0-24 58-32Z" fill="#fff"/><g transform="translate(-42 -96) scale(0.17)"><g class="z-mark"><path d="M100 10C100 3 94-1 88 2.5L50 22C19 37.5 0 66 0 105V196C0 221 20 231 41 219L100 190Z" fill="#0B6DD6"/><path d="M0 138.5 100 90V190L41 219C20 231 0 221 0 196Z" fill="#3A93EB"/><g transform="rotate(180 100 140)"><path d="M100 10C100 3 94-1 88 2.5L50 22C19 37.5 0 66 0 105V196C0 221 20 231 41 219L100 190Z" fill="#14A874"/><path d="M0 138.5 100 90V190L41 219C20 231 0 221 0 196Z" fill="#4CC593"/></g></g></g><path d="M66-22-40-155" stroke="#7A5A33" stroke-width="4" stroke-linecap="round"/><path d="M-62-32Q0-24 60-31" stroke="#7A5A33" stroke-width="2.5" fill="none"/><path d="M-68-19Q0 0 70-24L52 8Q0 18-48 8Z" fill="#8A5A33"/><path d="M-68-19Q0 0 70-24L67-18Q0 6-64-13Z" fill="#FFF3D6"/></g></svg>
 {%- endmacro %}
+{% macro papyrus_world() -%}
+{% set lotus %}<path pathLength="1" d="M0 40C-10 10-6-30 0-60C6-30 10 10 0 40Z"/><path pathLength="1" d="M0 40C-24 18-34-14-30-46C-14-24-4 6 0 40Z"/><path pathLength="1" d="M0 40C24 18 34-14 30-46C14-24 4 6 0 40Z"/><path pathLength="1" d="M0 40C-38 28-58 2-66-26C-40-14-16 10 0 40Z"/><path pathLength="1" d="M0 40C38 28 58 2 66-26C40-14 16 10 0 40Z"/>{% endset %}
+<svg class="lx-ros" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200" fill="none" stroke="currentColor" stroke-width=".6">
+
+  <ellipse pathLength="1" rx="92" ry="30" transform="rotate(0)"/>
+  <ellipse pathLength="1" rx="92" ry="30" transform="rotate(15)"/>
+  <ellipse pathLength="1" rx="92" ry="30" transform="rotate(30)"/>
+  <ellipse pathLength="1" rx="92" ry="30" transform="rotate(45)"/>
+  <ellipse pathLength="1" rx="92" ry="30" transform="rotate(60)"/>
+  <ellipse pathLength="1" rx="92" ry="30" transform="rotate(75)"/>
+  <ellipse pathLength="1" rx="92" ry="30" transform="rotate(90)"/>
+  <ellipse pathLength="1" rx="92" ry="30" transform="rotate(105)"/>
+  <ellipse pathLength="1" rx="92" ry="30" transform="rotate(120)"/>
+  <ellipse pathLength="1" rx="92" ry="30" transform="rotate(135)"/>
+  <ellipse pathLength="1" rx="92" ry="30" transform="rotate(150)"/>
+  <ellipse pathLength="1" rx="92" ry="30" transform="rotate(165)"/>
+  <circle pathLength="1" r="96"/>
+  <circle pathLength="1" r="60"/>
+  <circle pathLength="1" r="18"/>
+  <ellipse pathLength="1" rx="46" ry="14" transform="rotate(0)"/>
+  <ellipse pathLength="1" rx="46" ry="14" transform="rotate(30)"/>
+  <ellipse pathLength="1" rx="46" ry="14" transform="rotate(60)"/>
+  <ellipse pathLength="1" rx="46" ry="14" transform="rotate(90)"/>
+  <ellipse pathLength="1" rx="46" ry="14" transform="rotate(120)"/>
+  <ellipse pathLength="1" rx="46" ry="14" transform="rotate(150)"/>
+</svg>
+<svg class="lx-wave" viewBox="0 0 780 74" preserveAspectRatio="none"><path fill="var(--f1)" d="M0 22q48-18 97 0t98 0 97 0 98 0 97 0 98 0 97 0 98 0V74H0z"/></svg><svg class="lx-lot lx-a" viewBox="-70 -64 140 108">{{ lotus }}</svg><svg class="lx-lot lx-d" viewBox="-70 -64 140 108">{{ lotus }}</svg><svg class="lx-lot lx-c" viewBox="-70 -64 140 108">{{ lotus }}</svg><svg class="lx-wave" style="height:46px;animation-duration:11s" viewBox="0 0 780 46" preserveAspectRatio="none"><path fill="var(--f2)" stroke="#e6b450" stroke-opacity=".5" d="M-2 14q48-14 97 0t98 0 97 0 98 0 97 0 98 0 97 0 100 0V50H-2z"/></svg>
+{%- endmacro %}
+{% macro cotton_world() -%}
+<div class="lx-weave"></div><div class="lx-sun"></div><svg class="lx-wave" style="height:92px" viewBox="0 0 780 92" preserveAspectRatio="none"><path fill="var(--f3)" d="M0 40Q100-14 200 26T420 30 620 22 780 36V92H0z"/></svg><svg class="lx-stem" viewBox="0 0 190 230"><g fill="none" stroke="#7a5a3c" stroke-width="4" stroke-linecap="round"><path d="M34 230Q44 150 74 88M50 176Q92 150 118 146M60 130Q40 104 26 98"/></g><g id="lx-boll"><path d="M74 92q-30-4-34-28 14 2 22 10-4-18 12-34 16 16 12 34 8-8 22-10-4 24-34 28z" fill="#a8401c"/><path d="M74 82c-16 6-32-6-28-22-10-14 6-30 20-24 6-14 26-10 28 2 14 0 20 16 10 26 0 16-16 24-30 18z" fill="#fff"/><path d="M58 50q8 8 6 22M90 48q-8 10-6 24" stroke="#eadbcd" stroke-width="3" fill="none" stroke-linecap="round"/></g><use href="#lx-boll" transform="translate(74 92) scale(.78)"/><use href="#lx-boll" transform="translate(-26 46) scale(.68)"/></svg><svg class="lx-wave" style="height:58px;animation-duration:12s" viewBox="0 0 780 58" preserveAspectRatio="none"><path fill="var(--f2)" d="M0 26Q90-8 190 18T390 16 590 20 780 14V58H0z"/><path fill="none" stroke="#a8401c" stroke-width="1.5" stroke-dasharray="7 6" d="M0 38Q90 4 190 30T390 28 590 32 780 26"/></svg>
+{%- endmacro %}
+{# The phone's Home in Papyrus and Cotton: river.css shows the one that is worn, in place of Home's own scene. #}
+{% macro library_ground() -%}
+<div class="lx-ground is-papyrus" aria-hidden="true">{{ papyrus_world() }}{{ library_boat() }}</div><div class="lx-ground is-cotton" aria-hidden="true">{{ cotton_world() }}{{ library_boat() }}</div>
+{%- endmacro %}
 {% macro library_world() -%}
 {% from "partials/river_scenes.html" import river_scene with context %}
-{% set lotus %}<path pathLength="1" d="M0 40C-10 10-6-30 0-60C6-30 10 10 0 40Z"/><path pathLength="1" d="M0 40C-24 18-34-14-30-46C-14-24-4 6 0 40Z"/><path pathLength="1" d="M0 40C24 18 34-14 30-46C14-24 4 6 0 40Z"/><path pathLength="1" d="M0 40C-38 28-58 2-66-26C-40-14-16 10 0 40Z"/><path pathLength="1" d="M0 40C38 28 58 2 66-26C40-14 16 10 0 40Z"/>{% endset %}
 <div class="lx-lay" data-lay="zodiac"><svg class="lx-zod" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200" fill="none" stroke="currentColor" stroke-width=".6">
 
   <circle r="97"/>
@@ -114,32 +148,8 @@
 </svg>
 </div>
 <div class="lx-lay" data-lay="river">{{ river_scene('nile', phone=true) }}</div>
-<div class="lx-lay" data-lay="papyrus"><svg class="lx-ros" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200" fill="none" stroke="currentColor" stroke-width=".6">
-
-  <ellipse pathLength="1" rx="92" ry="30" transform="rotate(0)"/>
-  <ellipse pathLength="1" rx="92" ry="30" transform="rotate(15)"/>
-  <ellipse pathLength="1" rx="92" ry="30" transform="rotate(30)"/>
-  <ellipse pathLength="1" rx="92" ry="30" transform="rotate(45)"/>
-  <ellipse pathLength="1" rx="92" ry="30" transform="rotate(60)"/>
-  <ellipse pathLength="1" rx="92" ry="30" transform="rotate(75)"/>
-  <ellipse pathLength="1" rx="92" ry="30" transform="rotate(90)"/>
-  <ellipse pathLength="1" rx="92" ry="30" transform="rotate(105)"/>
-  <ellipse pathLength="1" rx="92" ry="30" transform="rotate(120)"/>
-  <ellipse pathLength="1" rx="92" ry="30" transform="rotate(135)"/>
-  <ellipse pathLength="1" rx="92" ry="30" transform="rotate(150)"/>
-  <ellipse pathLength="1" rx="92" ry="30" transform="rotate(165)"/>
-  <circle pathLength="1" r="96"/>
-  <circle pathLength="1" r="60"/>
-  <circle pathLength="1" r="18"/>
-  <ellipse pathLength="1" rx="46" ry="14" transform="rotate(0)"/>
-  <ellipse pathLength="1" rx="46" ry="14" transform="rotate(30)"/>
-  <ellipse pathLength="1" rx="46" ry="14" transform="rotate(60)"/>
-  <ellipse pathLength="1" rx="46" ry="14" transform="rotate(90)"/>
-  <ellipse pathLength="1" rx="46" ry="14" transform="rotate(120)"/>
-  <ellipse pathLength="1" rx="46" ry="14" transform="rotate(150)"/>
-</svg>
-<svg class="lx-wave" viewBox="0 0 780 74" preserveAspectRatio="none"><path fill="var(--f1)" d="M0 22q48-18 97 0t98 0 97 0 98 0 97 0 98 0 97 0 98 0V74H0z"/></svg><svg class="lx-lot lx-a" viewBox="-70 -64 140 108">{{ lotus }}</svg><svg class="lx-lot lx-d" viewBox="-70 -64 140 108">{{ lotus }}</svg><svg class="lx-lot lx-c" viewBox="-70 -64 140 108">{{ lotus }}</svg><svg class="lx-wave" style="height:46px;animation-duration:11s" viewBox="0 0 780 46" preserveAspectRatio="none"><path fill="var(--f2)" stroke="#e6b450" stroke-opacity=".5" d="M-2 14q48-14 97 0t98 0 97 0 98 0 97 0 98 0 97 0 100 0V50H-2z"/></svg></div>
-<div class="lx-lay lx-cotton" data-lay="cotton"><div class="lx-weave"></div><div class="lx-sun"></div><svg class="lx-wave" style="height:92px" viewBox="0 0 780 92" preserveAspectRatio="none"><path fill="var(--f3)" d="M0 40Q100-14 200 26T420 30 620 22 780 36V92H0z"/></svg><svg class="lx-stem" viewBox="0 0 190 230"><g fill="none" stroke="#7a5a3c" stroke-width="4" stroke-linecap="round"><path d="M34 230Q44 150 74 88M50 176Q92 150 118 146M60 130Q40 104 26 98"/></g><g id="lx-boll"><path d="M74 92q-30-4-34-28 14 2 22 10-4-18 12-34 16 16 12 34 8-8 22-10-4 24-34 28z" fill="#a8401c"/><path d="M74 82c-16 6-32-6-28-22-10-14 6-30 20-24 6-14 26-10 28 2 14 0 20 16 10 26 0 16-16 24-30 18z" fill="#fff"/><path d="M58 50q8 8 6 22M90 48q-8 10-6 24" stroke="#eadbcd" stroke-width="3" fill="none" stroke-linecap="round"/></g><use href="#lx-boll" transform="translate(74 92) scale(.78)"/><use href="#lx-boll" transform="translate(-26 46) scale(.68)"/></svg><svg class="lx-wave" style="height:58px;animation-duration:12s" viewBox="0 0 780 58" preserveAspectRatio="none"><path fill="var(--f2)" d="M0 26Q90-8 190 18T390 16 590 20 780 14V58H0z"/><path fill="none" stroke="#a8401c" stroke-width="1.5" stroke-dasharray="7 6" d="M0 38Q90 4 190 30T390 28 590 32 780 26"/></svg></div>
+<div class="lx-lay" data-lay="papyrus">{{ papyrus_world() }}</div>
+<div class="lx-lay lx-cotton" data-lay="cotton">{{ cotton_world() }}</div>
 {{ library_boat() }}
 <svg class="lx-wave" style="height:16px" viewBox="0 0 780 16" preserveAspectRatio="none"><path fill="var(--w2)" fill-opacity=".85" d="M0 8q48-9 97 0t98 0 97 0 98 0 97 0 98 0 97 0 98 0V16H0z"/></svg>
 <div class="lx-lay lx-snow" data-lay="snow"></div><div class="lx-lay" data-lay="garland"><svg class="lx-gar" aria-hidden="true" viewBox="0 0 384 16"><g transform="translate(0 0)">

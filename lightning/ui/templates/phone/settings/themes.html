@@ -70,7 +70,7 @@
   {% if got %}<div class="lx-thanks" id="lx-thanks" role="dialog" aria-modal="true" aria-labelledby="lx-thanks-title">
     {{ library_boat() }}<canvas aria-hidden="true"></canvas>
     <svg class="lx-mark" viewBox="0 0 200 280" aria-hidden="true"><path id="lx-leaf" d="M100 10C100 3 94-1 88 2.5L50 22C19 37.5 0 66 0 105V196C0 221 20 231 41 219L100 190Z" fill="#0B6DD6"/><path d="M0 138.5 100 90V190L41 219C20 231 0 221 0 196Z" fill="#3A93EB"/><g transform="rotate(180 100 140)"><path d="M100 10C100 3 94-1 88 2.5L50 22C19 37.5 0 66 0 105V196C0 221 20 231 41 219L100 190Z" fill="#14A874"/><path d="M0 138.5 100 90V190L41 219C20 231 0 221 0 196Z" fill="#4CC593"/></g></svg>
-    <div class="lx-say"><h2 id="lx-thanks-title">{{ 'Thank you, {name}.'|tr(locale, name=display_name) if display_name else 'Thank you.'|tr(locale) }}</h2><p>{{ 'You just helped keep Lightning going, for everyone.'|tr(locale) }}</p><a class="lx-main" href="/home" data-home>{{ 'Open my Home'|tr(locale) }}</a></div>
+    <div class="lx-say"><h2 id="lx-thanks-title">{{ 'Thank you, {name}.'|tr(locale, name=display_name) if display_name else 'Thank you.'|tr(locale) }}</h2><p>{{ 'You just helped keep Lightning going, for everyone.'|tr(locale) }}</p><a class="lx-main" href="/" data-home>{{ 'Open my Home'|tr(locale) }}</a></div>
   </div>{% endif %}
   <div class="lx-wash" id="lx-wash" aria-hidden="true" hidden></div>
 </main>

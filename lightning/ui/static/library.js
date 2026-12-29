@@ -114,7 +114,7 @@
     if (at !== current) { current = at; label(); }
     ask();
   }, { passive: true });
-  swipe.addEventListener("keydown", (event) => {
+  river.addEventListener("keydown", (event) => {
     const step = { ArrowRight: side, ArrowLeft: -side }[event.key];
     if (step) { event.preventDefault(); goTo(Math.max(0, Math.min(items.length - 1, current + step))); }
   });
@@ -198,7 +198,7 @@
     run(700, (x) => {
       const y = h * (1 - x) * 1.1 - h * .05, a = 34 * Math.sin(Math.PI * x);
       wash.style.clipPath = `path("M0 ${y + a}C${w * .25} ${y - a} ${w * .45} ${y - a} ${w * .6} ${y}S${w * .9} ${y + a} ${w} ${y - a}V${h}H0Z")`;
-    }, () => { wash.style.clipPath = ""; location.assign("/home"); });
+    }, () => { wash.style.clipPath = ""; location.assign("/"); });
   }
   let busy = false;
   async function keep(theme, isNight, hasNight) {

@@ -251,6 +251,7 @@ ARABIC_UI = {
     'Your other profiles unlock free, each with its own code, up to 5.': 'باقي بروفايلاتك بتتفتح ببلاش، كل واحد بكوده، لحد ٥.',
     '{name} is unlocked for this profile and its other devices.': '{name} اتفتحت للبروفايل ده ولكل أجهزته.',
     'Library': 'المكتبة',
+    'Open the library': 'افتح المكتبة',
     'Themes': 'الأشكال',
     'Everyone gets all of Lightning. What you pick here keeps it going.': 'لايتنينج كله متاح للكل. واللي تختاره من هنا بيخليه يكمّل.',
     'Everyone gets all of Lightning. Themes keep it going.': 'لايتنينج كله متاح للكل. والأشكال بتخليه يكمّل.',

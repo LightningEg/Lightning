@@ -9,37 +9,12 @@
 {# Settings audit 2026-10-28: a list of rows (name, one-line hint, control), not a wide card per button. #}
 <section class="card settings-list" aria-labelledby="theme-heading">
   <h2 id="theme-heading">{{ ('Appearance and region' if section == 'general' else 'Appearance and language')|tr(locale) }}</h2>
-  <div class="settings-row"><div><label for="app-theme">{{ 'Theme'|tr(locale) }}</label></div>
-    <div class="settings-control"><select id="app-theme" data-theme-select aria-describedby="theme-status"></select><span id="theme-status" class="settings-status" data-theme-status role="status"></span></div></div>
+  <div class="settings-row"><div><span class="settings-name">{{ 'Theme'|tr(locale) }}</span></div><div class="settings-control"><b>{{ theme_name(app_theme)|tr(locale) }}</b><a class="btn small" href="/settings/themes">{{ 'Open the library'|tr(locale) }}</a><span class="settings-status" data-theme-status role="status"></span></div></div>
   <div class="settings-row" data-theme-night hidden><div><label for="theme-night">{{ 'Night version'|tr(locale) }}</label></div>
     <div class="settings-control"><select id="theme-night"><option value="day">{{ 'Day'|tr(locale) }}</option><option value="night">{{ 'Night'|tr(locale) }}</option><option value="follow">{{ 'Follow this computer'|tr(locale) }}</option></select></div></div>
   {% if section == 'general' %}<div class="settings-row"><div><label for="ui-locale">{{ 'Language'|tr(locale) }}</label></div>
     <form method="post" action="/settings/locale" class="settings-control"><select id="ui-locale" name="locale" data-locale-auto><option value="en" {{ 'selected' if locale == 'en' }}>{{ 'English'|tr(locale) }}</option><option value="ar" {{ 'selected' if locale == 'ar' }}>{{ 'العربية'|tr(locale) }}</option></select><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form></div>{% endif %}
   {% if section == 'general' %}<div class="settings-row"><div><span class="settings-name">{{ 'Base currency'|tr(locale) }}</span></div><div class="settings-control"><b dir="ltr">{{ base }}</b><a class="btn small" href="/settings?section=currencies">{{ 'Manage currencies'|tr(locale) }}</a></div></div>{% endif %}
-  {% set paid = store_themes() %}{% if paid %}
-  <details class="theme-unlock">
-    <summary>{{ 'Unlock a theme you bought'|tr(locale) }}</summary>
-    {% if play_offers is none %}<ol class="theme-unlock-steps">
-      <li>{{ 'Buy it on lightningeg.com.'|tr(locale) }} <a class="pill-link" data-theme-prices data-marketplace="{{ marketplace }}" href="{{ marketplace }}?from=app#themes" target="_blank" rel="noopener">{{ 'See prices'|tr(locale) }}</a></li>
-      <li>{{ 'On your account page, press Get app code.'|tr(locale) }}</li>
-      <li>{{ "Paste it here. Do this once: your profile’s other devices unlock by themselves."|tr(locale) }}</li>
-    </ol>
-   <button type="button" class="info-tip" data-tip="{{ 'Your other profiles unlock free, each with its own code, up to 5.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button>{% else %}<button type="button" class="info-tip" data-tip='{{ "Have an unlock code? Paste it here. Your profile’s other devices unlock by themselves."|tr(locale) }}' aria-label="{{ 'More about this'|tr(locale) }}">?</button>{% endif %}
-    {% set mine = paid|selectattr('owned')|map(attribute='name')|list %}{% if mine %}<p>{{ 'Yours on this profile:'|tr(locale) }} {% for n in mine %}<b>{{ n|tr(locale) }}</b>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
-    <form method="post" action="/settings/theme/unlock" class="theme-unlock-form">
-      <label for="unlock-code">{{ ('Code from your account page' if play_offers is none else 'Unlock code')|tr(locale) }}</label>
-      <input id="unlock-code" name="code" autocomplete="off" spellcheck="false" dir="ltr" maxlength="64" required placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX">
-      <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
-      <button class="btn primary">{{ 'Unlock'|tr(locale) }}</button>
-    </form>
-    {% if play_offers is none %}<form method="post" action="/settings/theme/link" class="theme-unlock-form" data-link-profile>{# NF-10H6: never in the Play build #}
-      <label for="link-code">{{ 'Add this profile to your website account'|tr(locale) }}</label>
-      <small class="muted">{{ 'Bought a theme on Google Play? On your account page, press Link the app and paste the code here. The website then shows the theme as Owned and gives codes for your other profiles.'|tr(locale) }}</small>
-      <input id="link-code" name="code" autocomplete="off" spellcheck="false" dir="ltr" maxlength="64" required placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX">
-      <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
-      <button class="btn">{{ 'Link'|tr(locale) }}</button>
-    </form>{% endif %}
-  </details>{% endif %}
 </section>
 {% endset %}{% if section != 'general' %}{{ appearance }}{% endif %}{% endif %}
 {% if section == 'general' %}<div class="data-settings">{% endif %}
