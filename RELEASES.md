@@ -2,6 +2,30 @@
 
 What changed in each version, in plain words. Generated from `ai/changelog/` by `python tools/release_notes.py`; do not edit by hand. The full detail for each version is in the same folder.
 
+## 3.4.0 · 2026-12-29
+
+**Understand**
+
+- Your holdings now show each group's share of the total, and each holding's gain as a percentage beside the amount.
+- Investments and the month now show one bar of what came in: how much you invested, kept as cash and spent, adding up to 100%.
+- Spending › Days shows what you usually spend apart from one-offs, day by day or in whole weeks, and one tap puts a wrong guess right.
+- The boxes of where your money went are now easy to read, however small a category is.
+
+**Protect**
+
+- The first opening of the day is quicker: the daily backup copy is now made just after Home appears.
+
+**Feel**
+
+- On Android, the strip with your phone's back and home buttons now matches the app's bar above it.
+- The Christmas theme now dresses the whole phone: a new scene and colour for every section, a garland, snow on the cards and lights along the bottom bar.
+- In the Christmas theme the Add button is now an icy snowflake.
+- The three-dots menu on the phone is now one clear sheet: what you can do first, then settings with switches.
+- On the phone, a little boat sails at the top while your profile opens, so you can see it is working.
+- Menna's sample story on the welcome screen opens again instead of saying it could not be added.
+- Moving between Home, Spending, Plan and Money is much faster on a phone, and pages open while a backup copy is being written.
+- Tapping a switch, a filter or a month no longer throws the page back to the top.
+
 ## 3.3.0 · 2026-12-29
 
 **Understand**
