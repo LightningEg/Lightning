@@ -186,7 +186,7 @@ def stop():
         if _host is None:
             raise RuntimeError("the server was not running")
         host, session = _host, _host.app.session
-        unlocked = any(_paths.backups_dir.iterdir())  # unlocking as home takes a backup first
+        unlocked = session.container is not None
         started = time.perf_counter()
         host.stop()
         _host = None

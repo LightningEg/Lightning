@@ -182,7 +182,7 @@ class SessionGate:
         """The day's copy, made after a page so that nobody waits for it: the first page of a profile just opened, whichever
         it is, and Home when a profile stays open for days (3.3)."""
         session = self.session
-        first = session.copy_waiting and not path.startswith(("/profiles", "/sync/", "/__"))
+        first = getattr(session, "copy_waiting", False) and not path.startswith(("/profiles", "/sync/", "/__"))
         if (not (first or path in ("/", "/home")) or session.container is None or session.journal is not None or session.borrowed is not None
                 or not session.role.writable or session.paths is None or session.paths.profile is None
                 or (self.daily_task is not None and not self.daily_task.done())):
@@ -509,8 +509,9 @@ def profile_app(credentials: Credentials, root: Path | str | None = None, device
             expiry.cancel()
             with suppress(asyncio.CancelledError):
                 await expiry
-            if gate.outside_task is not None:
-                await gate.outside_task
+            for copy in (gate.outside_task, gate.daily_task):   # a copy being written is finished, never cut
+                if copy is not None:
+                    await copy
             borrowed, return_key = session.borrowed, session.sync_key
             session.close()
             app.state.container = None

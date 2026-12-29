@@ -8,6 +8,7 @@ import pytest
 from starlette.testclient import TestClient
 
 from lightning.demo import build_demo
+from lightning.samples.profiles import STORY_PROFILES, WELCOME_SAMPLES
 from lightning.ui import charts, keynotes
 from lightning.ui.web import create_app
 
@@ -478,6 +479,18 @@ def test_the_welcome_page_offers_four_sample_boxes_and_nothing_else(c):
     assert 'action="/demo"' not in page and "Just looking?" not in page and "abdelrahman" not in page
     assert "/samples/mohab-2026/" not in page  # no CSV download links
     assert "Samples fill this profile" in page or "--demo" in page
+
+
+@pytest.mark.parametrize("locale", ["en", "ar"])
+@pytest.mark.parametrize("story", WELCOME_SAMPLES)
+def test_each_story_on_the_welcome_page_loads_into_an_empty_profile(c, story, locale):
+    """Menna's stopped at "Alexandria landlord", taken for the saved "Alexandria design studio", and nothing was added."""
+    c.settings.set("locale", locale)
+    saved = TestClient(create_app(c), base_url="http://127.0.0.1").post(f"/sample/{story}", follow_redirects=False)
+    assert saved.status_code == 303 and "could%20not" not in saved.headers["location"]
+    assert len(c.accounts.list()) == 1
+    names = {row["counterparty"] for row in c.reporting.spending_lines("2026-01-01", "2026-12-31")}
+    assert {name for _, name, _, _ in STORY_PROFILES[story]["expenses"]} >= names and len(names) > 5
 
 
 def test_the_demo_has_a_gameya_circle_the_pot_of_which_is_already_taken(demo):
