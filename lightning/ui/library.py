@@ -38,7 +38,7 @@ class Kind:
 
 KINDS = (
     Kind("themes", "Themes", (
-        Item("christmas", "river", "Snow on the Nile.", date(2027, 1, 19), "Until 19 January"),
+        Item("christmas", "christmas", "Snow on the Nile.", date(2027, 1, 19), "Until 19 January"),
         Item("dendera", "river", "The temple ceiling, in its own colours."),
         Item("papyrus", "papyrus", "Gold lines on deep lapis blue."),
         Item("cotton", "cotton", "Warm Egyptian cotton, easy on the eyes."),

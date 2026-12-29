@@ -53,11 +53,11 @@
     for (const key of keys) put(`--${key}`, `rgb(${mix(from[key], to[key], WHOLE.has(key) ? +(between > .5) : between).map(Math.round)})`);
     const dark = (id) => near(id) * (night[indexOf(id)] || 0);
     const papyrus = drawn("papyrus"), cotton = drawn("cotton");
-    put("--season", near("christmas")); put("--moon", clamp(near("nile") + dark("dendera")));
+    put("--moon", clamp(near("nile") + dark("dendera")));
     put("--sun", clamp(near("dendera") - dark("dendera"))); put("--stars", clamp(near("nile") + dark("dendera") + dark("christmas")));
     put("--draw", 1 - clamp(papyrus * 1.15 - .15)); put("--spin", `${(place - Math.max(0, indexOf("papyrus"))) * 50}deg`);
     put("--bx", width * (.06 + .58 * (last ? place / last : .5)));
-    show("river", drawn("river")); show("papyrus", clamp(papyrus * 1.4)); show("cotton", clamp(cotton * 1.4));
+    show("river", drawn("river")); show("papyrus", clamp(papyrus * 1.4)); show("cotton", clamp(cotton * 1.4)); show("christmas", drawn("christmas"));
     show("zodiac", near("dendera")); show("snow", near("christmas")); show("garland", near("christmas"));
   }
   let asked = 0;
@@ -138,7 +138,7 @@
     const wide = w > card.parentElement.clientWidth * .6, scale = wide ? .86 : .6;
     if (item.night && wanted[indexOf(item.id)]) wear(card, worlds[`${item.id}-night`]);
     view.style.cssText = `width:${w / scale}px;height:${h / scale}px;transform:scale(${scale})`;
-    const at = { season: +(item.id === "christmas"), moon: +(item.id === "nile"), sun: +(item.id === "dendera"), stars: +(item.id === "nile"), draw: 0, spin: "0deg", bx: w / scale * (wide ? .36 : .32), fall: `${h / scale + 20}px` };
+    const at = { moon: +(item.id === "nile"), sun: +(item.id === "dendera"), stars: +(item.id === "nile"), draw: 0, spin: "0deg", bx: w / scale * (wide ? .36 : .32), fall: `${h / scale + 20}px` };
     for (const key in at) card.style.setProperty(`--${key}`, at[key]);
     const parts = [item.id === "dendera" && layers.zodiac, layers[item.world], item.id === "christmas" && layers.snow, $(":scope > .lx-boat", world), $(":scope > .lx-wave", world)].filter(Boolean).map((node) => {
       const copy = node.cloneNode(true);

@@ -129,8 +129,10 @@ def test_popup_success_preserves_phone_undo_as_well_as_device_action(c, setup, b
         assert page.locator('.phone-flash > span:not(.say-mark)').inner_text() == 'Saved from popup'   # beside the tick, not inside it
         undo = page.locator('form[action="/history/undo"] button')
         assert undo.is_visible()
-        with page.expect_navigation(wait_until="domcontentloaded"):
+        # Wait for the undo's own answer, not any navigation: the page also takes ?msg out of its address, which counts as one.
+        with page.expect_response(lambda r: r.url.endswith("/history/undo")) as answer:
             undo.click()
+        assert "undone" in answer.value.headers["location"]
         assert c.transactions.get(txn.id).notes == 'original'
         assert c.reporting.account_balance(bank.id) == 49990
         page.close()
