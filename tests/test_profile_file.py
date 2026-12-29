@@ -12,7 +12,7 @@ from lightning.runtime.profile_file import read_profile_file, write_profile_file
 from lightning.runtime.session import ProfileError, ProfileSession
 
 PASSWORD = "a correct long passphrase"
-ANSWER = "El Orman"
+ANSWER = "4071"
 
 
 @pytest.fixture(autouse=True)
@@ -25,16 +25,14 @@ def inexpensive_owner_wraps(monkeypatch):
 def _book(root, *, journal=False):
     """A dummy profile with two accounts; returns the saved profile file and what it should hold."""
     session = ProfileSession(root)
-    session.prepare("Home", PASSWORD, PASSWORD, "Which school?", ANSWER)
-    recovery = session.pending.recovery
-    session.confirm(recovery)
+    session.create("Home", PASSWORD, PASSWORD, ANSWER)
     session.container.account_flows.open_account("Current", "BANK", "2026-09-01", "10000", institution="CIB")
     session.container.account_flows.open_account("Wallet", "CASH", "2026-09-01", "350.25")
     if journal:
         path = session.paths.db_path
         session.close()
         session.unlock(str(path), PASSWORD)
-        session.enable_journal(PASSWORD, recovery, ANSWER)
+        session.enable_journal(PASSWORD, "", ANSWER)
     # A journal profile's own connection refuses ATTACH, so its snapshot runs on a second, read-only one.
     saved = write_profile_file(session.paths, session.container.db.copy_key(), root.parent / "out",
                                db=None if journal else session.container.db)
@@ -307,8 +305,7 @@ def _outside(tmp_path, folder):
 
 def _open_session(root):
     session = ProfileSession(root)
-    session.prepare("Home", PASSWORD, PASSWORD, "Which school?", ANSWER)
-    session.confirm(session.pending.recovery)
+    session.create("Home", PASSWORD, PASSWORD, "4071")
     session.container.account_flows.open_account("Current", "BANK", "2026-09-01", "10000", institution="CIB")
     return session
 

@@ -11,8 +11,7 @@ PASSWORD = "a correct long passphrase"
 
 def _profile(tmp_path):
     session = ProfileSession(tmp_path / "Documents" / "Lightning")
-    session.prepare("Home", PASSWORD, PASSWORD, "What was the name of your first school?", "El Orman")
-    session.confirm(session.pending.recovery)
+    session.create("Home", PASSWORD, PASSWORD, "4071")
     path, folder = session.paths.db_path, session.paths.backups_dir
     session.close()
     session.folder = folder

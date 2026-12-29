@@ -6,7 +6,7 @@ import pytest
 
 from lightning.security import create_key_file, key_id, new_data_key, new_recovery_key, open_with_recovery, unwrap_key, wrap_key
 from lightning.security.keys import (normalize_answer, normalize_recovery_key, proof_kind, suggest_password,
-                                     validate_key_file, with_password, with_question, with_recovery_key)
+                                     validate_key_file, with_password, with_recovery)
 from lightning.security.selfcheck import run_checks
 
 QUESTION = "What was the name of your first school?"
@@ -79,17 +79,15 @@ def test_changes_keep_the_same_data_key():
     key, recovery, document = _key_file()
     changed = with_password(document, key, "x")
     assert unwrap_key(changed, "x") == key and open_with_recovery(changed, recovery, "El Orman") == key
-    changed = with_question(document, key, recovery, "Where did you grow up?", "Heliopolis")
-    assert open_with_recovery(changed, recovery, "heliopolis") == key and changed["question"] == "Where did you grow up?"
-    with pytest.raises(ValueError):
-        with_question(document, key, "0000-0000-0000", "Where?", "Here")
     fresh = new_recovery_key()
-    changed = with_recovery_key(document, key, "El Orman", fresh)
-    assert open_with_recovery(changed, fresh, "El Orman") == key
+    changed = with_recovery(document, key, fresh, "Where did you grow up?", "Heliopolis")
+    assert open_with_recovery(changed, fresh, "heliopolis") == key and changed["question"] == "Where did you grow up?"
+    assert changed["password"] == document["password"]
+    for old_key, answer in ((recovery, "El Orman"), (recovery, "Heliopolis"), (fresh, "El Orman")):
+        with pytest.raises(ValueError):
+            open_with_recovery(changed, old_key, answer)
     with pytest.raises(ValueError):
-        open_with_recovery(changed, recovery, "El Orman")
-    with pytest.raises(ValueError):
-        with_recovery_key(document, key, "wrong answer", fresh)
+        with_recovery(document, new_data_key(), fresh, "Where?", "Here")
 
 
 def test_suggested_passwords_are_four_words():

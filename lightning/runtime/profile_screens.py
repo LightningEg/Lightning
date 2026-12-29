@@ -15,7 +15,7 @@ from starlette.responses import RedirectResponse
 
 from lightning.database.backup import list_backups
 from lightning.database.seed import CASH_ASSETS
-from lightning.security.keys import SUGGESTED_QUESTIONS, suggest_password
+from lightning.security.keys import suggest_password
 from lightning.ui.entitlements import use_folder as use_licence_folder
 from lightning.ui.i18n import BROWSER_UI, localize_html
 from lightning.ui.web import templates
@@ -33,8 +33,8 @@ def could_not_finish(exc: Exception) -> str:
 
 SKIES = {"hello": "night", "vault": "late", "pay": "late", "sort": "first", "safe": "dawn", "build": "rise"}
 TOUR_SEEN = "lightning_tour_seen"  # Start fresh shows the tutorial until this device has seen it (owner, 2026-12-23)
-PROFILE_STEPS = 4   # the profile's name, password and question, then its recovery key
-SETUP_STEPS = 8     # the phone goes on: first account, salary, cash wallet, this phone (ui/phone/start.py)
+PROFILE_STEPS = 3   # the profile's name, its password and the four numbers
+SETUP_STEPS = 7     # the phone goes on: first account, salary, cash wallet, this phone (ui/phone/start.py)
 LEGACY_GONE = "That old database is no longer there. Go back to profiles and choose again."
 
 
@@ -93,8 +93,6 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
         total = SETUP_STEPS if on_phone else PROFILE_STEPS
         if mode == "setup":
             return "setup", "name", "/profiles" if on_phone else "/profiles?begin=1", 1, total
-        if mode == "recovery-key":
-            return "key", "key", "", PROFILE_STEPS, total
         if mode == "choose" and not any(values[k] for k in ("profiles", "borrowed", "backups", "legacy_found", "removed_count")):
             # The PC's three ways in come after its first screen; a folder choice or an error lands on them.
             if not on_phone and (values["error"] or "begin" in request.query_params or "root" in request.query_params):
@@ -115,9 +113,9 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
         values = dict(mode=mode, csrf=session.csrf, error=error, root=str(session.root), borrowed=[],
                       journal_enabled=session.journal is not None,
                       is_borrowed=session.borrowed is not None, writable=session.role.writable,
-                      profiles=[], backups=[], evidence=[], restore_repair=False, finish_setup=False, selected="", backup="", name="", recovery="",
-                      active_name=session.name, notice="", suggestion="", chosen_password="",
-                      questions=SUGGESTED_QUESTIONS, question="", new_recovery="", locale=locale,
+                      profiles=[], backups=[], evidence=[], restore_repair=False, finish_setup=False, selected="", backup="", name="",
+                      active_name=session.name, notice="", suggestion="",
+                      question="", recovery_state="", locale=locale,
                       profile_currencies=CASH_ASSETS, currency="EGP", legacy="", legacy_found=[],
                       arabic_translations=BROWSER_UI if locale == "ar" else {})
         if mode == "choose":
@@ -129,7 +127,7 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
         if mode == "setup" and not context.get("suggestion"):
             values["suggestion"] = suggest_password()
         if mode == "manage":
-            values["question"] = session.current_question()
+            values["recovery_state"], values["question"] = known_recovery()
             values["borrowed_id"] = session.borrowed.model.profile_id if session.borrowed else ""
         if mode == "unlock":
             values["fingerprint"] = fingerprint_offered(str(context.get("selected", "")))
@@ -162,7 +160,7 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
             return river(request, *scene, status=status, **values)
         if mode == "manage" and getattr(request.state, "phone", False) and session.container is not None and session.borrowed is None:
             from lightning.ui import web   # inside the phone's own frame, with its way back (owner, 2026-12-28)
-            keys = ("csrf", "error", "notice", "question", "questions", "new_recovery", "journal_enabled")
+            keys = ("csrf", "error", "notice", "question", "recovery_state", "journal_enabled")
             return web.render(request, "phone/password.html", status, **{key: values[key] for key in keys})
         return shown(request, "profiles.html", locale, status, values)
 
@@ -278,13 +276,20 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
         currency = str(form.get("currency", "EGP"))
         legacy = str(form.get("legacy", ""))
         def operation():
-            pending = session.prepare(str(form.get("name", "")), password, confirm,
-                                      str(form.get("question", "")), str(form.get("answer", "")), currency,
-                                      legacy_source=legacy_choice(legacy))
-            return page(request, "recovery-key", recovery=pending.recovery, name=pending.paths.profile.shown, owner=str(form.get("name", "")).strip(),
-                        chosen_password=chosen)  # r62 O3: no file path; the key is the one thing on this page
+            source = legacy_choice(legacy)
+            session.create(str(form.get("name", "")), password, confirm, str(form.get("four", "")), currency, source)
+            if source is not None:   # an imported old file opens as it is
+                return None
+            if getattr(request.state, "phone", False):   # IV-11N2: the phone goes on to setup's first account
+                return RedirectResponse("/start", 303)
+            # The PC's new profile speaks the language chosen on its first screen, as the phone's does (/start).
+            if request.cookies.get("lightning_ui_locale") == "ar":
+                from lightning.workflows.save import settled_write
+                with settled_write(session.container):
+                    session.container.settings.set("locale", "ar")
+            return RedirectResponse("/profiles/ready", 303)
         return await action(request, "setup", operation, name=str(form.get("name", "")), suggestion=suggestion,
-                            question=str(form.get("question", "")), currency=currency, legacy=legacy)
+                            currency=currency, legacy=legacy)
 
     @app.get("/profiles/ready")
     async def ready(request: Request):
@@ -292,28 +297,6 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
         if session.container is None:
             return RedirectResponse("/profiles", 303)
         return river(request, "ready", "ready", name=session.name)
-
-    @app.post("/profiles/confirm")
-    async def confirm(request: Request):
-        if session.pending is None:
-            return page(request, "setup", error="Setup expired. Create the profile again.", status=400)
-        pending = session.pending
-        # Owner, 2026-10-06: the key is shown once and confirmed with a press, not typed back.
-        def operation():
-            session.confirm(pending.recovery)
-            # IV-11N2: on the phone a new profile goes on to setup's step 3; an imported old file opens as it is.
-            if getattr(request.state, "phone", False) and pending.legacy_source is None:
-                return RedirectResponse("/start", 303)
-            if pending.legacy_source is not None:
-                return None
-            # The PC's new profile speaks the language chosen on its first screen, as the phone's does (/start).
-            if request.cookies.get("lightning_ui_locale") == "ar":
-                from lightning.workflows.save import settled_write
-                with settled_write(session.container):
-                    session.container.settings.set("locale", "ar")
-            return RedirectResponse("/profiles/ready", 303)
-        return await action(request, "recovery-key", operation,
-                            recovery=pending.recovery, name=pending.paths.profile.shown if pending.paths.profile else "")
 
     @app.get("/profiles/open-file")
     async def open_file_page(request: Request):
@@ -358,11 +341,6 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
             if session.journal is None:
                 devices.after_unlock(session.paths)
         return await action(request, "open-file", operation)
-
-    @app.post("/profiles/cancel")
-    async def cancel(request: Request):
-        session.pending = None
-        return RedirectResponse("/profiles", 303)
 
     @app.get("/profiles/unlock")
     async def unlock_page(request: Request):
@@ -485,62 +463,54 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
             return fingerprint_page(request, notice="Fingerprint unlock is on. Your password still works.")
         return fingerprint_page(request, status=400, error=ENROL_MESSAGES[outcome])
 
-    def known_question(selected: str) -> str:
+    def known_recovery(selected: str = "") -> tuple[str, str]:
         try:
-            return session.question(selected)
+            return session.recovery_state(selected)
         except (ProfileError, OSError, ValueError):
-            return ""
+            return "", ""
 
     @app.get("/profiles/recover")
     async def recover_page(request: Request):
         if session.container:
             return RedirectResponse("/profiles", 303)
         selected = request.query_params.get("db", "")
-        question = known_question(selected)
-        return page(request, "recover", selected=selected, question=question,
-                    error="" if question else "This profile's key file is missing or damaged, so it cannot be recovered here.")
+        state, question = known_recovery(selected)
+        return page(request, "recover", selected=selected, question=question, recovery_state=state,
+                    error="" if state else "This profile's key file is missing or damaged, so it cannot be recovered here.")
 
     @app.post("/profiles/recover")
     async def recover(request: Request):
+        """The four numbers and a new password, which then opens the profile. An older profile types its written key,
+        its answer and the password twice."""
         form = await request.form()
-        selected = str(form.get("db", ""))
+        selected, password = str(form.get("db", "")), str(form.get("password", ""))
+        state, question = known_recovery(selected)
+        four = state != "question"
+        role = SessionRole.READER if devices.role_for(selected) == "reader" else SessionRole.HOME
         def operation():
-            session.recover(selected, str(form.get("recovery", "")), str(form.get("answer", "")),
-                            str(form.get("password", "")), str(form.get("confirm", "")))
-            return page(request, "unlock", selected=selected, notice="Password reset. Unlock with your new password.")
-        return await action(request, "recover", operation, selected=selected, question=known_question(selected))
+            session.recover(selected, str(form.get("four" if four else "answer", "")), password,
+                            password if four else str(form.get("confirm", "")), recovery=str(form.get("recovery", "")))
+            session.unlock(selected, password, role=role)
+            if session.journal is None:
+                devices.after_unlock(session.paths)
+        return await action(request, "recover", operation, selected=selected, question=question, recovery_state=state)
 
     @app.post("/profiles/password")
     async def password(request: Request):
         form = await request.form()
         def operation():
             session.change_password(str(form.get("proof", "")), str(form.get("password", "")), str(form.get("confirm", "")))
-            return page(request, "manage", notice="Password changed. Your recovery key and security question are unchanged.")
+            return page(request, "manage", notice="Password changed.")
         return await action(request, "manage", operation)
 
-    @app.post("/profiles/question")
-    async def question(request: Request):
+    @app.post("/profiles/four")
+    async def four_numbers(request: Request):
+        """Settings › Password › Your 4 numbers: new ones, with the password as proof."""
         form = await request.form()
         def operation():
-            session.change_question(str(form.get("recovery", "")), str(form.get("question", "")), str(form.get("answer", "")))
-            return page(request, "manage", notice="Security question changed. Your password and recovery key are unchanged.")
+            session.set_four(str(form.get("password", "")), str(form.get("four", "")))
+            return page(request, "manage", notice="Your 4 numbers are set. They work on this device.")
         return await action(request, "manage", operation)
-
-    @app.post("/profiles/recovery-key")
-    async def recovery_key(request: Request):
-        form = await request.form()
-        def operation():
-            pending = session.prepare_recovery_key(str(form.get("answer", "")))
-            return page(request, "manage", new_recovery=pending.recovery)
-        return await action(request, "manage", operation)
-
-    @app.post("/profiles/recovery-key/confirm")
-    async def confirm_recovery_key(request: Request):
-        pending = session.pending_recovery
-        def operation():
-            session.confirm_recovery_key(pending.recovery if pending else "")
-            return page(request, "manage", notice="New recovery key saved. The old one no longer works.")
-        return await action(request, "manage", operation, new_recovery=pending.recovery if pending else "")
 
     screens.page, screens.action = page, action
     screens.fingerprint_possible, screens.fingerprint_page = fingerprint_possible, fingerprint_page

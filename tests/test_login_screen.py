@@ -73,10 +73,6 @@ def test_password_open_and_fingerprint_stay_in_view_with_the_keyboard_open(tmp_p
             page.goto(host.launch_url)
             page.goto(host.origin + "/profiles/new")
             fill_new_profile(page, "Mohab", PASSWORD)
-            typed = page.locator("form[action='/profiles/confirm'] input[name=recovery][type=text]")
-            if typed.count():
-                typed.fill(re.search(r"\d{4}-\d{4}-\d{4}", page.content()).group(0))
-            page.click("form[action='/profiles/confirm'] button[type=submit]")
             send = """async ([to, more]) => { const csrf = document.querySelector('input[name=csrf]').value;
                       await fetch(to, {method:'POST', body:new URLSearchParams({csrf, ...more})}) }"""
             page.goto(host.origin + "/profiles/fingerprint")

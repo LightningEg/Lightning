@@ -250,7 +250,7 @@ def test_changing_the_password_keeps_fingerprint_unlock_working(phone):
     turn_on(browser)
     keys_path = app.session.paths.keys_path  # the key file is rewritten by the change; the data key is not
     before = json.loads(unlock.store.path(profile_id).read_text())
-    changed = browser.post("/profiles/password", data={"csrf": token(browser.get("/profiles").text), "proof": SECRET["answer"],
+    changed = browser.post("/profiles/password", data={"csrf": token(browser.get("/profiles").text), "proof": SECRET["four"],
                                                          "password": NEW_PASSWORD, "confirm": NEW_PASSWORD})
     assert "Password changed" in changed.text
     assert json.loads(unlock.store.path(profile_id).read_text()) == before and keys_path.exists()
@@ -267,8 +267,7 @@ def test_changing_the_password_keeps_fingerprint_unlock_working(phone):
 def test_unlock_with_key_takes_the_same_checks_as_a_password(tmp_path, monkeypatch):
     from lightning.runtime.restore import EncryptedBackupRestorer
     session = ProfileSession(tmp_path / "profiles")
-    session.prepare("Home", PASSWORD, PASSWORD, "What was the name of your first school?", "El Orman")
-    session.confirm(session.pending.recovery)
+    session.create("Home", PASSWORD, PASSWORD, "4071")
     key, db = session.container.db.copy_key(), str(session.paths.db_path)
     session.close()
 

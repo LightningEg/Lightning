@@ -13,6 +13,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, PlainTextResponse, RedirectResponse, Response
 
 from lightning.core.limits import MAX_WORKSHEET_REQUEST_BYTES, MAX_STATEMENT_UPLOAD_FILES
+from lightning.security.four_numbers import HiddenKeys
 from lightning.ui.web import create_app
 
 from .http import (MARKET_IMPORT_PATH, PRICE_CSV_PATH, MAX_IMPORT_CONFIRM_BODY, MAX_IMPORT_CONFIRM_FIELDS, MAX_MARKET_IMPORT_BODY,
@@ -28,7 +29,7 @@ from .roles import READ_ONLY_REFUSAL
 
 READ_ONLY_PATH = "/__read-only"
 # Where the phone draws Settings › Password, the refused forms included: its rows ask the phone about the fingerprint and Recents.
-PASSWORD_PAGES = ("/profiles", "/profiles/password", "/profiles/question", "/profiles/recovery-key", "/profiles/recovery-key/confirm")
+PASSWORD_PAGES = ("/profiles", "/profiles/password", "/profiles/four")
 from .session import CannotOpen, ProfileError, ProfileSession
 from .way_back_screens import register as register_way_back
 
@@ -216,6 +217,16 @@ class SessionGate:
             return ""
         return "on" if fingerprint.enabled(session.paths.profile.profile_id) else "off"
 
+    def no_way_back(self, path: str) -> bool:
+        """For Settings: a forgotten password could not be replaced on this device, so its row wears a "!"."""
+        session = self.session
+        if path != "/settings" or session.container is None or session.borrowed is not None or session.paths is None:
+            return False
+        try:
+            return session.recovery_state()[0] != "four"
+        except (ProfileError, OSError, ValueError):
+            return True
+
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
@@ -260,7 +271,7 @@ class SessionGate:
                         selected = str(form.get("db", ""))
                 except Exception:
                     valid = False
-                if (not valid and request.url.path in ("/profiles/unlock", "/profiles/confirm")
+                if (not valid and request.url.path in ("/profiles/unlock", "/profiles/new")
                         and self.session.container is not None):
                     # The unlock form, or a new profile's last step, sent twice (Enter and a click, or a slow phone's
                     # second tap): the first opened the profile and renewed the token. Open the app (2AC, BT-12BA).
@@ -272,6 +283,7 @@ class SessionGate:
                     return await PlainTextResponse("This form expired. Reload the page and try again.", 403)(scope, receive, send)
             line, device_action, device_values = self.device_line()
             scope.setdefault("state", {}).update(fingerprint_row=self.fingerprint_row(request.url.path),
+                                                 no_way_back=self.no_way_back(request.url.path),
                                                   recents_row=self.recents_row(request.url.path),
                                                   outside_row=self.outside_row(request.url.path) if scope["method"] == "GET" else None,
                                                   borrowed_from=self.session.borrowed_home if self.session.borrowed is not None else None,
@@ -350,6 +362,7 @@ def profile_app(credentials: Credentials, root: Path | str | None = None, device
     else:
         gate = SessionGate(app, session)
     devices = devices if devices is not None else Devices()
+    session.hidden = HiddenKeys(devices.root / "recovery")   # beside this device's other private files, never in a profile
     app.include_router(journal_setup_router(session, devices))
     gate.devices = devices
     gate.phone = phone
@@ -418,8 +431,6 @@ def profile_app(credentials: Credentials, root: Path | str | None = None, device
         while True:
             await asyncio.sleep(1)
             async with gate.mutex:
-                if session.pending and time.monotonic() >= session.pending.expires:
-                    session.pending = None
                 if (session.container and time.monotonic() - session.last_activity >= session.idle_seconds
                         and not kept_on()):
                     borrowed, return_key = session.borrowed, session.sync_key

@@ -14,11 +14,18 @@ _views = Jinja2Templates(directory=str(Path(__file__).parents[1] / "ui" / "templ
 def journal_setup_router(session, devices):
     router = APIRouter()
 
+    def is_four_profile(selected):
+        """Four numbers and a hidden key need no written key here (lightning.security.four_numbers)."""
+        try:
+            return session.recovery_state("" if session.container is not None else selected)[0] in ("four", "elsewhere")
+        except (ProfileError, OSError, ValueError):
+            return False
+
     def render(request, *, error="", selected=""):
         locale = request.cookies.get("lightning_ui_locale", "en")
         return _views.TemplateResponse(request=request, name="journal/journal_setup.html", context=dict(
             locale=locale if locale in ("en", "ar") else "en", csrf=session.csrf,
-            selected=selected, error=error, name=session.name))
+            selected=selected, error=error, name=session.name, four=is_four_profile(selected)))
 
     @router.get("/profiles/journal/setup")
     async def setup(request: Request):
@@ -31,7 +38,7 @@ def journal_setup_router(session, devices):
         form = await request.form(max_files=0, max_fields=10)
         selected = str(form.get("db", ""))
         try:
-            if form.get("confirmed") != "yes":
+            if not is_four_profile(selected) and form.get("confirmed") != "yes":
                 raise ProfileError("Confirm that you saved your recovery key before enabling device editing.")
             paths = session.paths
             if paths is None:

@@ -1,8 +1,9 @@
-{# Your profile: a name, a password and a question, one at a time in one form that is posted once (IV-11AU). Without a
+{# Your profile: a name, a password and four numbers, one at a time in one form that is posted once (IV-11AU). Without a
    script all three show at once and the form still works. #}
 {% extends "onboarding/base.html" %}
+{% from "partials/four_field.html" import four_field %}
 {% block name %}{{ 'Create a profile'|tr(locale) }}{% endblock %}
-{% block scene %}{{ nile('name', before='build' if on_phone else 'start', after='pass', name=name) }}{{ nile('pass', 'name', 'ask', name=name, hidden=true) }}{{ nile('ask', 'pass', 'key', name=name, hidden=true) }}{% endblock %}
+{% block scene %}{{ nile('name', before='build' if on_phone else 'start', after='pass', name=name) }}{{ nile('pass', 'name', 'key', name=name, hidden=true) }}{{ nile('key', 'pass', 'account' if on_phone else 'ready', name=name, hidden=true) }}{% endblock %}
 {% block corner %}{{ language() }}{% endblock %}
 {% block panel %}
 <form method="post" action="/profiles/new" data-setup-steps>
@@ -28,19 +29,19 @@
     </div>
     <div class="nile-actions" data-stepping><button type="button" class="nile-go" data-step-next>{{ 'Continue'|tr(locale) }}</button></div>
   </div>
-  <div data-step="ask">
-    <h2 class="nile-title">{{ words('A question only you can answer'|tr(locale)) }}</h2>
-    <div class="nile-form">
-      <div class="nile-chips" data-stepping>{% for short in ['First school', 'Where my parents met', 'First pet', 'Street I grew up on'] %}<button type="button" class="nile-chip" data-question="{{ questions[loop.index0]|tr(locale) }}" aria-pressed="false">{{ short|tr(locale) }}</button>{% endfor %}</div>
-      <input class="nile-well" id="security-question" name="question" type="text" value="{{ question }}" required autocomplete="off" maxlength="200" aria-label="{{ 'Security question'|tr(locale) }}" placeholder="{{ 'Or type your own question'|tr(locale) }}">
-      <input class="nile-big" id="security-answer" name="answer" type="text" required autocomplete="off" spellcheck="false" maxlength="200" aria-label="{{ 'Your answer'|tr(locale) }}" placeholder="{{ 'Your answer'|tr(locale) }}">
-    </div>
+  <div data-step="key">
+    <h2 class="nile-title">{{ words('Pick 4 numbers to get back in'|tr(locale)) }}</h2>
+    <p>{{ 'For the day you forget your password.'|tr(locale) }} {{ ask('sheet-four', 'Your 4 numbers') }}</p>
+    <div class="nile-form">{{ four_field('Your 4 numbers'|tr(locale)) }}</div>
     <div class="nile-actions"><button class="nile-go" type="submit">{{ 'Continue'|tr(locale) }}</button></div>
   </div>
 </form>
 {{ safe_sheet() }}
+<div class="nile-sheet" id="sheet-four" popover role="dialog" aria-labelledby="sheet-four-title"><h2 id="sheet-four-title">{{ 'Your 4 numbers'|tr(locale) }}</h2>
+  <p>{{ 'They set a new password if you forget yours, on this device only. Anywhere else they open nothing.'|tr(locale) }}</p>{{ got_it('sheet-four') }}</div>
 {% endblock %}
 {% block scripts %}{% if arabic_ui_src %}<script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ arabic_ui_src }}"></script>
   <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('lightning-t.js') }}"></script>{% endif %}
   <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('app.js') }}" defer></script>
-  <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('session.js') }}" defer></script>{% endblock %}
+  <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('session.js') }}" defer></script>
+  <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('four.js') }}" defer></script>{% endblock %}

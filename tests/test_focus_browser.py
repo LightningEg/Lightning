@@ -1,5 +1,4 @@
 """IV-3BF1: keyboard focus is visible on PC pages and the profile gate, including High Contrast."""
-import re
 
 import pytest
 
@@ -24,10 +23,6 @@ def focus_page(tmp_path_factory):
                 page.goto(host.launch_url)
                 page.goto(host.origin + "/profiles/new")
                 fill_new_profile(page, "Focus", "dummy focus password")
-                recovery = re.search(r"\d{4}-\d{4}-\d{4}", page.content()).group(0)
-                if page.locator("input[name=recovery][type=text]").count():
-                    page.fill("input[name=recovery]", recovery)
-                page.click("form[action='/profiles/confirm'] button[type=submit]")
                 page.goto(host.origin + "/")
                 page.evaluate("""async () => {
                   const token = document.querySelector('meta[name=lightning-session]').content;

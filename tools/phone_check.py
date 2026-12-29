@@ -7,7 +7,6 @@ sideways or be clipped past the viewport. Starts the phone app on a dummy profil
 """
 from __future__ import annotations
 
-import re
 import shutil
 import sys
 import tempfile
@@ -122,10 +121,6 @@ def run(shots: Path | None = None, *, arabic: bool = False, theme: str = "", onl
                 page.goto(host.launch_url)
                 page.goto(host.origin + "/profiles/new")
                 fill_new_profile(page, "Mohab", "a dummy phone password")
-                key = re.search(r"\d{4}-\d{4}-\d{4}", page.content()).group(0)
-                if page.locator("form[action='/profiles/confirm'] input[name=recovery][type=text]").count():
-                    page.fill("input[name=recovery]", key)
-                page.click("form[action='/profiles/confirm'] button[type=submit]")
                 page.goto(host.origin + "/")
                 page.evaluate("""async () => { const t = document.querySelector('meta[name=lightning-session]').content;
                     await fetch('/demo', {method: 'POST', body: new URLSearchParams({__session: t})}); }""")

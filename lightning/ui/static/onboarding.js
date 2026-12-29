@@ -3,7 +3,7 @@
 (() => {
   "use strict";
   const page = document.currentScript.parentElement;
-  const ROUTE = ["hello", "vault", "pay", "sort", "safe", "build", "start", "name", "pass", "ask", "key", "account", "salary", "cash", "phone", "ready"];
+  const ROUTE = ["hello", "vault", "pay", "sort", "safe", "build", "start", "name", "pass", "key", "account", "salary", "cash", "phone", "ready"];
   const SAIL = ["is-sailing", "is-forward", "is-backward", "is-near"];
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const remember = (stop, sky) => { try { sessionStorage.setItem("lightning-river", `${stop} ${sky}`); } catch { /* no memory, no sailing */ } };
@@ -91,24 +91,9 @@
         if (ready()) show(at + 1);
       });
       back?.addEventListener("click", (event) => { if (at) { event.preventDefault(); show(at - 1); } });
-      const question = $("#security-question"), chips = all("[data-question]", form);
-      const mark = () => chips.forEach((chip) => chip.setAttribute("aria-pressed", String(chip.dataset.question === question.value)));
-      chips.forEach((chip) => chip.addEventListener("click", () => { question.value = chip.dataset.question; question.setCustomValidity(""); mark(); $("#security-answer").focus(); }));
-      question.addEventListener("input", mark);
       words.addEventListener("change", build);
-      mark(); build(); show(0);
+      build(); show(0);
     }
-
-    // The recovery key: copy, save or print it.
-    const key = () => $("#recovery-text").textContent.trim(), copy = $("[data-copy-key]");
-    copy?.addEventListener("click", async () => { try { await navigator.clipboard.writeText(key()); copy.textContent = copy.dataset.done; } catch { /* it stays on the screen to write down */ } });
-    $("[data-print-key]")?.addEventListener("click", () => window.print());
-    $("[data-save-key]")?.addEventListener("click", () => {
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(new Blob([`${key()}\n`], { type: "text/plain" }));
-      link.download = "lightning-recovery-key.txt";
-      document.body.append(link); link.click(); link.remove();
-    });
 
     // The bank on the quay takes the name you tap.
     const bank = $("[data-bank]"), sign = $(".nile .bank"), own = sign?.textContent;

@@ -1,6 +1,6 @@
 """r62 (owner, 2026-12-05), IV-11AD and IV-11AU (owner, 2026-12-23): onboarding on the PC sails down the Nile. No profile
 yet opens the river at night with one promise, Get started and Skip to setup; the three ways in come next. The profile is
-made in three short steps, name, password (the suggested words are one switch) and security question. The recovery key
+made in three short steps, name, password (the suggested words are one switch) and four numbers. The recovery key
 has Copy and Print and no file path. After it comes the morning with your name, then the first home, which greets you by
 name over the scene, with the three steps to your first answer and the account kinds as tiles."""
 from __future__ import annotations
@@ -48,29 +48,17 @@ def test_the_tour_on_the_pc_goes_on_to_the_three_ways_in(tmp_path):
 def test_the_profile_is_three_short_steps_with_the_password_as_a_switch(tmp_path):
     with _start(tmp_path) as browser:
         html = browser.get("/profiles/new").text
-        assert re.findall(r'data-step="(\w+)"', html) == ["name", "pass", "ask"]
+        assert re.findall(r'data-step="(\w+)"', html) == ["name", "pass", "key"]
         assert re.search(r'name="use_suggestion" value="yes" data-use-suggestion>.*?<b class="suggestion-words" dir="ltr">\w+ \w+ \w+ \w+</b>', html)
         form = html[html.index("<form method=\"post\" action=\"/profiles/new\""):]
         assert form[:form.index("</form>")].count('type="submit"') == 1  # posted once; Continue only moves between steps
 
 
-def test_the_recovery_key_shows_no_file_path(tmp_path):
-    with _start(tmp_path) as browser:
-        csrf = _csrf(browser.get("/profiles/new").text)
-        html = browser.post("/profiles/new", data={"csrf": csrf, "name": "Mohab", "currency": "EGP", "password": PASSWORD,
-                                                   "confirm": PASSWORD, "question": "First school?", "answer": "Dummy"}).text
-        assert re.search(r'<div class="nile-key" id="recovery-text" aria-label="Recovery key">\d{4}-\d{4}-\d{4}</div>', html)
-        assert "data-copy-key" in html and "data-print-key" in html
-        assert "Will create" not in html and ".db" not in html and "Back to profiles" not in html
-
-
 def test_the_first_home_greets_you_with_three_steps_and_tiles(tmp_path):
     with _start(tmp_path) as browser:
         csrf = _csrf(browser.get("/profiles/new").text)
-        page = browser.post("/profiles/new", data={"csrf": csrf, "name": "Mohab", "currency": "EGP", "password": PASSWORD,
-                                                   "confirm": PASSWORD, "question": "First school?", "answer": "Dummy"})
-        key = re.search(r'aria-label="Recovery key">([0-9-]+)<', page.text).group(1)
-        ready = browser.post("/profiles/confirm", data={"csrf": _csrf(page.text), "recovery": key})
+        ready = browser.post("/profiles/new", data={"csrf": csrf, "name": "Mohab", "currency": "EGP", "password": PASSWORD,
+                                                   "confirm": PASSWORD, "four": "4071"})
         assert ready.url.path == "/profiles/ready" and "Ready, <bdi>Mohab</bdi>." in ready.text
         html = browser.get("/").text
         assert "pc-welcome-scene is-" in html and re.search(r'<p class="page-hello">Good (morning|afternoon|evening), <b><bdi>Mohab</bdi></b></p>', html)
@@ -84,9 +72,7 @@ def test_arabic_chosen_on_the_first_screen_stays_in_the_new_profile(tmp_path):
     """The PC's new profile opened in English whatever its first screen had shown (found 2026-12-24)."""
     with _start(tmp_path) as browser:
         browser.cookies.set("lightning_ui_locale", "ar")
-        page = browser.post("/profiles/new", data={"csrf": _csrf(browser.get("/profiles/new").text), "name": "Mohab",
+        browser.post("/profiles/new", data={"csrf": _csrf(browser.get("/profiles/new").text), "name": "Mohab",
                                                    "currency": "EGP", "password": PASSWORD, "confirm": PASSWORD,
-                                                   "question": "First school?", "answer": "Dummy"})
-        key = re.search(r'id="recovery-text"[^>]*>([0-9-]+)<', page.text).group(1)
-        browser.post("/profiles/confirm", data={"csrf": _csrf(page.text), "recovery": key})
+                                                   "four": "4071"})
         assert '<html lang="ar-EG" dir="rtl"' in browser.get("/").text

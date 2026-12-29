@@ -45,7 +45,7 @@ flowchart TD
   F --> G --> H[Serve; idle lock at 15 min]
 ```
 
-Forgot password: recovery key **and** security-question answer set a new one. Losing the password and one other secret loses the data.
+Forgot password: the four numbers you picked set a new one, on your own device. Losing the password and the four numbers loses the data.
 
 ## WF-6 Edit on two devices (edit journal)
 

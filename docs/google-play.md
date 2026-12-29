@@ -210,7 +210,7 @@ PRIVATE BY DESIGN
 • Your records stay in an encrypted profile on your phone. Lightning never receives them.
 • Optional fingerprint unlock. Amounts can be hidden in the recent-apps view.
 • Pair the Lightning app on your Windows PC over your own Wi-Fi and use the same records on both.
-• Backups you keep, and a recovery key if you forget your password.
+• Backups you keep, and four numbers you pick for the day you forget your password.
 
 FREE TO USE
 Every feature is free: no trial, no subscription, no paid feature. Optional themes change how the app looks and support its development.

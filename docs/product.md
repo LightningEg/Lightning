@@ -25,7 +25,7 @@ record on your own phone or PC.
 | **Understand** | Accounts, spending, net worth, investment returns, reports and exports |
 | **Plan** | Budgets, money set aside, bills, salary, loans, a cash forecast and safe to spend |
 | **Own** | Certificates, gam'eya, physical gold, shares and funds, foreign currency, a zakat estimate |
-| **Protect** | A password, a recovery key, encrypted backups, and fingerprint unlock on the phone |
+| **Protect** | A password, four numbers to get back in, encrypted backups, and fingerprint unlock on the phone |
 
 ## Promises
 

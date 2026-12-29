@@ -155,10 +155,6 @@ def audit():
                 page.goto(host.origin + "/profiles/new")
                 result = {"/profiles/new": _collect(page)}
                 fill_new_profile(page, "Mohab", "a dummy audit password")
-                key = re.search(r"\d{4}-\d{4}-\d{4}", page.content()).group(0)
-                if page.locator("form[action='/profiles/confirm'] input[name=recovery][type=text]").count():
-                    page.fill("input[name=recovery]", key)
-                page.click("form[action='/profiles/confirm'] button[type=submit]")
                 page.goto(host.origin + "/")
                 result["/welcome"] = _collect(page)
                 result["first_account_surface"] = page.locator('.first-account-choices').evaluate(

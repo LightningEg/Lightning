@@ -16,8 +16,6 @@ from lightning.runtime.http import Credentials
 from lightning.runtime.session import ProfileError, ProfileSession
 
 PASSWORD = "a correct long passphrase"
-QUESTION = "What was the name of your first school?"
-ANSWER = "El Orman"
 BALANCES = "SELECT account_id, SUM(amount_e6) FROM ledger_entries GROUP BY account_id ORDER BY account_id"
 
 
@@ -46,8 +44,7 @@ def test_old_data_becomes_an_encrypted_profile_and_the_old_file_is_unchanged(tmp
     source, (count, balances) = old_database(tmp_path)
     before = digest(source)
     session = ProfileSession(tmp_path / "profiles")
-    session.prepare("Home", PASSWORD, PASSWORD, QUESTION, ANSWER, legacy_source=source)
-    session.confirm(session.pending.recovery)
+    session.create("Home", PASSWORD, PASSWORD, "4071", legacy_source=source)
     db_path = session.paths.db_path
     conn = session.container.db.conn
     assert conn.execute("SELECT COUNT(*) FROM transactions").fetchone()[0] == count
@@ -67,23 +64,20 @@ def test_a_file_that_is_not_lightning_is_refused(tmp_path):
     session = ProfileSession(tmp_path / "profiles")
     for path in (other, text, tmp_path / "missing.db"):
         with pytest.raises(ProfileError, match="not an old Lightning database"):
-            session.prepare("Home", PASSWORD, PASSWORD, QUESTION, ANSWER, legacy_source=path)
-    assert session.pending is None
+            session.create("Home", PASSWORD, PASSWORD, "4071", legacy_source=path)
+    assert not session.root.exists()
 
 
 def test_a_failed_import_publishes_no_profile(tmp_path, monkeypatch):
     source, _facts = old_database(tmp_path)
     before = digest(source)
     session = ProfileSession(tmp_path / "profiles")
-    session.prepare("Home", PASSWORD, PASSWORD, QUESTION, ANSWER, legacy_source=source)
-    paths = session.pending.paths
-
     def broken(*_args, **_kwargs):
         raise OSError("disk full")
     monkeypatch.setattr("lightning.database.staging.export_snapshot", broken)
     with pytest.raises(OSError):
-        session.confirm(session.pending.recovery)
-    assert not paths.db_path.exists() and session.container is None
+        session.create("Home", PASSWORD, PASSWORD, "4071", legacy_source=source)
+    assert not list(session.root.rglob("*.db")) and session.container is None
     assert digest(source) == before
 
 
@@ -107,15 +101,12 @@ def test_the_chooser_offers_the_old_data_by_index_and_refuses_a_bad_index(tmp_pa
     assert 'name="legacy" value="0"' in page.text and 'name="currency"' not in page.text
     refused = browser.post("/profiles/new", data={"csrf": _token(page.text), "name": "Home", "legacy": "9",
                                                   "password": PASSWORD, "confirm": PASSWORD,
-                                                  "question": QUESTION, "answer": ANSWER})
+                                                  "four": "4071"})
     assert refused.status_code == 400
     page = browser.post("/profiles/new", data={"csrf": _token(refused.text), "name": "Home", "legacy": "0",
                                                "password": PASSWORD, "confirm": PASSWORD,
-                                               "question": QUESTION, "answer": ANSWER})
+                                               "four": "4071"})
     assert page.status_code == 200, page.text
-    recovery = re.search(r'aria-label="Recovery key">([0-9-]+)<', page.text).group(1)
-    done = browser.post("/profiles/confirm", data={"csrf": _token(page.text), "recovery": recovery})
-    assert done.status_code == 200
     assert app.session.container is not None and app.session.paths.db_path.read_bytes()[:16] != b"SQLite format 3\x00"
     browser.__exit__(None, None, None)
 
