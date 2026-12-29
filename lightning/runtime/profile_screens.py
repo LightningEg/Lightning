@@ -22,7 +22,13 @@ from lightning.ui.web import templates
 
 from .paths import choose_data_root, discover_profiles, legacy_database_candidates, listed_profile
 from .roles import SessionRole
-from .session import ProfileError, RestoreNeedsRepair
+from .session import CannotOpen, ProfileError, RestoreNeedsRepair
+
+
+def could_not_finish(exc: Exception) -> str:
+    """Never render native exception strings (paths, SQL, secrets); the error's kind alone helps a report."""
+    return ("The operation could not finish. Your existing database was not replaced. Check the folder permissions, "
+            f"available space and app version ({type(exc).__name__}).")
 
 
 SKIES = {"hello": "night", "vault": "late", "pay": "late", "sort": "first", "safe": "dawn", "build": "rise"}
@@ -180,15 +186,14 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
             result = operation()
             app.state.container = session.container
             return result or RedirectResponse("/" if session.container else "/profiles", 303)
+        except CannotOpen:
+            return RedirectResponse("/profiles/back", 303)
         except ProfileError as exc:
             return page(request, mode, error=str(exc), status=400,
                         restore_repair=isinstance(exc, RestoreNeedsRepair),
                         finish_setup=not str(exc).startswith(("The password is incorrect", "Too many wrong tries")), **context)
         except Exception as exc:
-            # Never render native exception strings (paths, SQL, secrets); the error's kind alone helps a report.
-            return page(request, mode, error="The operation could not finish. Your existing database was not "
-                        f"replaced. Check the folder permissions, available space and app version ({type(exc).__name__}).",
-                        status=400, finish_setup=True, **context)
+            return page(request, mode, error=could_not_finish(exc), status=400, finish_setup=True, **context)
 
     @app.get("/profiles")
     async def profiles(request: Request):
@@ -208,8 +213,11 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
             await asyncio.to_thread(removed.sweep, devices, Path(session.root))
             homes.finish_moves(devices)
             found = discover_profiles(session.root)
+            before = session.way_back
             if not root_value and await open_kept(found):
                 return RedirectResponse("/", 303)
+            if session.way_back is not before and session.way_back is not None:
+                return RedirectResponse("/profiles/back", 303)   # signed in on this phone, and the records did not open
             return page(request, "choose", profiles=found, removed_key=request.query_params.get("removed", ""),
                         legacy_found=[str(path) for path in legacy_databases()])
         except (OSError, ValueError):
@@ -376,12 +384,16 @@ def register(app, screens: ProfileScreens) -> ProfileScreens:
         if form.get("from") == "start":  # the start page's own card: a refusal shows there, unless it needs a repair
             try:
                 operation()
+            except CannotOpen:
+                return RedirectResponse("/profiles/back", 303)
             except RestoreNeedsRepair as exc:
                 return page(request, "unlock", error=str(exc), status=400, selected=selected, restore_repair=True, finish_setup=True)
             except ProfileError as exc:
                 if str(exc).startswith(("The password is incorrect", "Too many wrong tries")):
                     return page(request, "choose", error=str(exc), status=400, selected_db=selected)
                 return page(request, "unlock", error=str(exc), status=400, selected=selected, finish_setup=True)
+            except Exception as exc:
+                return page(request, "unlock", error=could_not_finish(exc), status=400, selected=selected)
             app.state.container = session.container
             return RedirectResponse("/", 303)
         return await action(request, "unlock", operation, selected=selected)

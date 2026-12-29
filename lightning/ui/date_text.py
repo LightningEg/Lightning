@@ -82,6 +82,27 @@ def day_text(value, locale: str = "en", today: date | None = None) -> str:
     return _digits(text, locale)
 
 
+def clock_text(value: str, locale: str = "en") -> str:
+    """9:40 PM for 21:40, ٩:٤٠ م in Arabic. Text that is not a time comes back as it is."""
+    hour, colon, minute = str(value).partition(":")
+    if not colon or not hour.isdigit() or not minute.isdigit():
+        return str(value)
+    late, twelve = int(hour) >= 12, int(hour) % 12 or 12
+    half = ("م" if late else "ص") if _arabic(locale) else ("PM" if late else "AM")
+    return _digits(f"{twelve}:{minute}\u00a0{half}", locale)
+
+
+def moment_text(day: str, time: str = "", locale: str = "en", *, inside: bool = False) -> str:
+    """Today, 9:12 AM; 8 Nov, 9:12 AM. `inside` a sentence, today is its time alone and yesterday is not capital."""
+    clock = clock_text(time, locale) if time else ""
+    words = day_text(day, locale)
+    if inside and clock and _as_date(day) == _today():
+        return clock
+    if inside and _as_date(day) == _today() - timedelta(days=1):  # not money: dates and text
+        words = words.lower()
+    return (words + ("، " if _arabic(locale) else ", ") + clock) if clock else words  # not money: dates and text
+
+
 def month_text(value, locale: str = "en") -> str:
     """November 2026 for 2026-11 (or any day in it)."""
     month = _as_month(value)

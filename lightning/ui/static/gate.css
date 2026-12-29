@@ -100,3 +100,8 @@ html:has(> .gate-body):not(#_) { background:#fff; }
 @keyframes gate-let-go { from { opacity:1; } }
 @keyframes gate-show { from { opacity:0; } }
 @keyframes gate-rise { from { transform:translateY(70%); } }
+
+/* The way back (3.3): one button to the newest good copy, or the days to pick from. */
+.way-back > p { margin:-6px 0 16px; color:var(--rv-ink2); } .way-back .button { display:flex; align-items:center; justify-content:center; width:100%; box-sizing:border-box; text-decoration:none; }
+.way-back-days { max-height:min(52vh, 420px); overflow-y:auto; border-radius:18px; background:var(--rv-card); }
+.way-back-days a { display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 12px; padding:15px 16px; color:var(--rv-ink); font-size:15.5px; text-decoration:none; } .way-back-days a + a { border-top:1px solid var(--rv-line); } .way-back-days span { color:var(--rv-ink2); font-size:14px; }

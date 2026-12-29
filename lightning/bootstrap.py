@@ -175,6 +175,16 @@ class Container:
     def backup_now(self) -> Path | None:
         return backup(self.db, self.backup_dir or self.data_dir / "backups")
 
+    def last_backup_at(self) -> tuple[str, str]:
+        """The day and the time (HH:MM), here, of the newest copy; ("", "") when there is none."""
+        try:
+            newest = max(path.stat().st_mtime for path in self.backup_files())
+        except (ValueError, OSError):
+            return "", ""
+        from datetime import datetime
+        day, clock = datetime.fromtimestamp(newest).isoformat().split("T")
+        return day, clock[:5]
+
     def backup_files(self) -> list[Path]:
         folder = self.backup_dir or self.data_dir / "backups"
         current = [entry.path for entry in list_backups(folder, self.db.path)]

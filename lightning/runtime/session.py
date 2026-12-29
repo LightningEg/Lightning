@@ -34,6 +34,10 @@ class RestoreNeedsRepair(ProfileError):
     """An interrupted or unproven restore holds this profile locked (IT-2A4): the screen offers Repair."""
 
 
+class CannotOpen(ProfileError):
+    """The password was right and the records do not open (3.3): `session.way_back` holds the way back to a kept copy."""
+
+
 PROFILE_CURRENCIES = frozenset(code for code, _ in CASH_ASSETS)
 
 
@@ -295,6 +299,7 @@ class ProfileSession:
         self.borrowed = None                  # the BorrowerNode of an open borrowed profile, else None
         self.journal = None
         self.enrollment = None
+        self.way_back = None                  # records that did not open, waiting for "Go back" (lightning.runtime.way_back)
 
     def licence_profile_id(self) -> str | None:
         """The open profile's own stable id, the one a paid-theme licence names; None while none is open or made yet.
@@ -407,7 +412,7 @@ class ProfileSession:
             _fill_prices(container)
         self.token = secrets.token_urlsafe(32)
         self.csrf = secrets.token_urlsafe(32)
-        self.pending = None
+        self.pending = self.way_back = None
         self.retry_at = 0.0
         self.last_activity = time.monotonic()
 
@@ -512,6 +517,23 @@ class ProfileSession:
         from lightning.runtime.restore import EncryptedBackupRestorer
         EncryptedBackupRestorer._clear_unpublished(paths)
         EncryptedBackupRestorer._check_restore_control(paths, key)
+        self.way_back = None
+        try:
+            self._open_checked(paths, lock, document, key, role)
+        except CannotOpen:
+            raise
+        except Exception as exc:
+            # Lent, borrowed and synchronized records never go back on their own: another device has part of them.
+            if not role.writable or paths.profile is None or is_journal_profile(paths.data_dir):
+                raise
+            from . import way_back
+            reason = way_back.why(paths, key, exc)
+            if reason is None or (isinstance(exc, ProfileError) and reason != "damaged"):
+                raise
+            self.way_back = way_back.find(paths, key, reason)
+            raise CannotOpen("Your records did not open.") from exc
+
+    def _open_checked(self, paths: ProfilePaths, lock: InstanceLock, document: dict, key: bytes, role: SessionRole) -> None:
         is_journal = self._verify(paths, key)
         restore_descriptor = paths.db_path.with_name(paths.db_path.name + ".journal-restore.json")
         if restore_descriptor.exists():
@@ -689,6 +711,32 @@ class ProfileSession:
         if is_journal_profile(paths.data_dir):
             raise ProfileError("Choose a signed journal backup. Upgrade checkpoints are retained for explicit repair.")
         EncryptedBackupRestorer(self).restore_backup(selected, backup_path, password)
+
+    def go_back(self, name: str) -> None:
+        """Go back to one kept copy and open it: the records that did not open, or the open profile (3.3). A copy that does
+        not open changes nothing; an open profile then opens again as it was."""
+        from lightning.runtime.restore import EncryptedBackupRestorer
+        if self.container is not None:
+            if self.journal is not None or self.borrowed is not None or not self.role.writable or self.paths.profile is None:
+                raise ProfileError("These records are on more than one device, so they cannot go back here.")
+            paths, key, was_open = self.paths, self.container.db.copy_key(), True
+        elif self.way_back is not None and self.way_back.waiting:
+            paths, key, was_open = self._select(self.way_back.db_path), self.way_back.key, False
+        else:
+            self.way_back = None
+            raise ProfileError("Unlock a profile first.")
+        if was_open:
+            self.close()
+        try:
+            EncryptedBackupRestorer(self).restore_backup(str(paths.db_path), str(paths.backups_dir / name), key=key)
+        except RestoreNeedsRepair:
+            self.way_back = None
+            raise
+        except ProfileError:
+            if was_open:
+                self.unlock_with_key(str(paths.db_path), key)
+            raise
+        self.unlock_with_key(str(paths.db_path), key)
 
     def write_profile_file(self, out: str | Path) -> Path:
         """The open profile as one profile file in the folder `out` (BT-2AI5): the copy a fresh device can open."""
@@ -898,7 +946,7 @@ class ProfileSession:
         if self.lock is not None:
             self.lock.close()
             self.lock = None
-        self.pending = None
+        self.pending = self.way_back = None
         self.pending_recovery = None
         self.token = secrets.token_urlsafe(32)
         self.csrf = secrets.token_urlsafe(32)

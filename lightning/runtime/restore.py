@@ -529,13 +529,15 @@ class EncryptedBackupRestorer:
             if operation_marker not in {path.name for path in cls._restore_marker_paths(paths)}:
                 raise ProfileError("A retained restore checkpoint has no safely completed operation record; this profile is locked for repair.")
 
-    def restore_backup(self, selected: str, backup_path: str, password: str) -> None:
+    def restore_backup(self, selected: str, backup_path: str, password: str = "", *, key: bytes | None = None) -> None:
         """Restore one verified encrypted backup into its existing standalone profile.
 
         The backup and current live database are retained. All staging and
         migration happens on a private candidate before the P0–P5 publication.
+        `key` is the data key of a profile whose password was already proved (`ProfileSession.go_back`).
         """
-        self.session._attempt()
+        if key is None:
+            self.session._attempt()
         self.session._locked()
         paths = self.session._select(selected)
         if paths.profile is None:
@@ -546,10 +548,11 @@ class EncryptedBackupRestorer:
         source_copy_path = None
         manifest_written = False
         try:
-            try:
-                key = unwrap_key(read_slot(paths.keys_path), password)
-            except (ProfileError, ValueError) as exc:
-                raise ProfileError("The profile password could not unlock its encrypted database.") from exc
+            if key is None:
+                try:
+                    key = unwrap_key(read_slot(paths.keys_path), password)
+                except (ProfileError, ValueError) as exc:
+                    raise ProfileError("The profile password could not unlock its encrypted database.") from exc
             self._clear_unpublished(paths)
             self._check_restore_control(paths, key)
             self._require_clean_database_file(paths.db_path)

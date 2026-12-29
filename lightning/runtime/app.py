@@ -29,7 +29,8 @@ from .roles import READ_ONLY_REFUSAL
 READ_ONLY_PATH = "/__read-only"
 # Where the phone draws Settings › Password, the refused forms included: its rows ask the phone about the fingerprint and Recents.
 PASSWORD_PAGES = ("/profiles", "/profiles/password", "/profiles/question", "/profiles/recovery-key", "/profiles/recovery-key/confirm")
-from .session import ProfileError, ProfileSession
+from .session import CannotOpen, ProfileError, ProfileSession
+from .way_back_screens import register as register_way_back
 
 _DEFAULT_FORM_FIELDS = 2_000
 _IMPORT_CONFIRM_FORM_FIELDS = MAX_IMPORT_CONFIRM_FIELDS
@@ -78,7 +79,8 @@ class SessionGate:
     def __init__(self, app, session: ProfileSession):
         self.app, self.session = app, session
         self.mutex = asyncio.Lock()
-        self.outside_task = None
+        self.outside_task = self.daily_task = None
+        self.copied = ("", "")   # the profile and the day whose copy is known to be there
 
     async def set_mode(self, mode: str) -> None:
         """Sync's mode change for the open profile (lightning.runtime.devices.AppBridge), between requests."""
@@ -136,6 +138,38 @@ class SessionGate:
             return outside.status(profile.profile_id if profile is not None else "") if path == "/settings" else None
         except Exception:  # noqa: BLE001 - a bridge that cannot answer offers no row
             return None
+
+    def daily_copy(self, path: str) -> None:
+        """A profile that stays open for days still gets its copy each day (3.3): opening Home makes the one that is due,
+        after the page. A profile that is opened gets it then (`bootstrap.build`)."""
+        session = self.session
+        if (path not in ("/", "/home") or session.container is None or session.journal is not None or session.borrowed is not None
+                or not session.role.writable or session.paths is None or session.paths.profile is None
+                or (self.daily_task is not None and not self.daily_task.done())):
+            return
+        from lightning.database.backup import _today, backed_up_today
+        due = (str(session.paths.db_path), _today())
+        if self.copied == due:
+            return
+        if backed_up_today(session.paths.backups_dir, session.paths.db_path):
+            self.copied = due
+        else:
+            self.daily_task = asyncio.create_task(self._daily_copy(session.paths))
+
+    async def _daily_copy(self, paths):
+        from lightning.database.backup import backup
+        from lightning.database.connection import Database
+
+        def copy(key):
+            db = Database(paths.db_path, key=key, read_only=True)   # this thread's own connection
+            try:
+                backup(db, paths.backups_dir)
+            finally:
+                db.close()
+        async with self.mutex:   # after the page that asked
+            if self.session.paths is paths and self.session.container is not None:
+                with suppress(Exception):   # tried again when Home is opened next
+                    await asyncio.to_thread(copy, self.session.container.db.copy_key())
 
     async def _outside_copy(self, job, paths):
         from .profile_file import write_profile_file
@@ -241,13 +275,17 @@ class SessionGate:
                                                   recents_row=self.recents_row(request.url.path),
                                                   outside_row=self.outside_row(request.url.path) if scope["method"] == "GET" else None,
                                                   borrowed_from=self.session.borrowed_home if self.session.borrowed is not None else None,
-                                                  secure_profiles=True, csrf=self.session.csrf, profile_name=getattr(self.session, "name", ""),
+                                                  secure_profiles=True, goes_back=(
+                                                      self.session.journal is None and self.session.borrowed is None
+                                                      and self.session.role.writable), csrf=self.session.csrf, profile_name=getattr(self.session, "name", ""),
                                                   phone=getattr(self, "phone", False),
                                                   session_token=self.session.token,
                                                   read_only=not self.session.role.writable,
                                                   device_line=line, device_action=device_action,
                                                   device_line_values=device_values)
             self.app.state.container = self.session.container
+            if scope["method"] == "GET":
+                self.daily_copy(request.url.path)
             play = getattr(self.app.state, "play_store", None)
             if play is not None and self.session.container is not None and scope["method"] == "GET":
                 play.tend()  # never waits: Google Play is asked in a thread of its own (BT-12BA)
@@ -368,7 +406,9 @@ def profile_app(credentials: Credentials, root: Path | str | None = None, device
                 session.unlock_with_key(selected, result.key)
                 if session.journal is None:
                     devices.after_unlock(session.paths)
-            except ProfileError:
+            except CannotOpen:
+                return False   # the profile list leads on to the way back
+            except Exception:  # noqa: BLE001 - the password screen says what is wrong
                 continue
             app.state.container = session.container
             return True
@@ -461,6 +501,7 @@ def profile_app(credentials: Credentials, root: Path | str | None = None, device
 
     screens = register_profile_screens(app, ProfileScreens(session, devices, gate, fingerprint, kept, open_kept, keep_signed_in))
     page, action = screens.page, screens.action
+    register_way_back(app, session, devices, page)
     register_restore_screens(app, session, devices, page)
 
     @app.post("/profiles/recents")
