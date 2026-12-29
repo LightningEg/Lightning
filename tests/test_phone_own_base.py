@@ -109,3 +109,36 @@ def test_the_status_bar_takes_the_app_bars_colour_and_follows_a_theme_change(pho
     page.evaluate("""() => { document.querySelector('.phone-appbar').style.background = 'rgb(10, 20, 30)';
         window.dispatchEvent(new CustomEvent('lightning:themechange', {detail: {id: 'x'}})); }""")
     page.wait_for_function("() => document.querySelector('meta[name=theme-color]').content === 'rgb(10, 20, 30)'")
+
+
+def test_androids_own_strip_wears_what_stands_at_the_screens_foot(phone_page):
+    """Owner, 2026-12-29: the strip under the tab bar was blue. What SystemBars.java asks the page for is the colour drawn
+    on the page's last row: the tab bar in a light theme and a dark one, and a sheet's own foot where the tab bar is hidden."""
+    import io
+    import json
+
+    from PIL import Image
+
+    java = (Path(__file__).resolve().parents[1] / 'android/app/src/main/java/org/lightning/app/SystemBars.java').read_text()
+    source = java[java.index('static final String READ = ') + 27:java.index('return (m?m.content')]
+    read = ''.join(json.loads(part) for part in re.findall(r'"(?:[^"\\]|\\.)*"', source)) + "return foot||page;})()"
+    page = phone_page
+
+    def same(where):
+        said = [int(n) for n in re.findall(r'\d+', page.evaluate(read))]
+        shot = Image.open(io.BytesIO(page.screenshot())).convert('RGB')
+        drawn = shot.getpixel((shot.width // 2, shot.height - 2))
+        assert len(said) == 3 and all(abs(a - b) <= 3 for a, b in zip(said, drawn)), (where, said, drawn)
+        return said
+
+    page.emulate_media(reduced_motion='reduce')
+    assert same('tab bar') == [255, 255, 255]
+    page.evaluate("LightningTheme.set('nile')")
+    page.wait_for_timeout(300)
+    assert max(same('tab bar in a dark theme')) < 80
+    page.evaluate("LightningTheme.set('lightning-default')")
+    page.wait_for_timeout(300)
+    page.locator('.phone-tabbar .phone-add').click()
+    page.wait_for_selector('dialog[open] .add-sea')
+    page.wait_for_timeout(500)
+    assert same('the Add sheet') != [255, 255, 255]
