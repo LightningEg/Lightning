@@ -1,101 +1,86 @@
-// Ask AI: the server builds one brief from this profile's own figures; this script copies it, shares it (phone) or saves
-// it. It runs the Settings page's form and the Ask AI window that every analysis tab's header button opens
-// (partials/ask_ai.html). The text is never put on the page, and nothing is sent anywhere but this device's own server.
+// Ask AI: the server builds one Excel file from this profile's own figures, with the question on its first sheet. This
+// script saves it, or on the phone hands it to the app the person picks, and copies the one line to paste if that app
+// asks what to do with the file. It runs the window on every analysis tab and the Settings page (partials/ask_ai.html).
+// Nothing is sent anywhere but this device's own server.
 (() => {
   if (window.lightningAskAI) return;          // a page that includes the script twice loads it once
   window.lightningAskAI = true;
   const t = (text, values) => window.lightningT(text, values);
 
   // The clipboard needs a secure page; where it is missing the text goes through a temporary box that is removed at once.
-  async function copy(text) {
+  async function copy(text, host) {
     if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return; }
     const box = document.createElement('textarea');
     box.value = text; box.setAttribute('aria-hidden', 'true'); box.style.position = 'fixed'; box.style.opacity = '0';
-    document.body.appendChild(box); box.select();
+    host.appendChild(box); box.select();
     try { if (!document.execCommand('copy')) throw new Error('Copy unavailable'); } finally { box.remove(); }
   }
 
-  function save(brief) {
-    const url = URL.createObjectURL(new Blob([brief.text], { type: 'text/markdown;charset=utf-8' }));
+  function download(blob, name) {
+    const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.href = url; link.download = brief.name; link.click();
+    link.href = url; link.download = name; link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   function bind(root) {
     if (root.dataset.askBound) return;          // set up once, even after a save swaps the page in place
-    root.dataset.askBound = '1';
     const form = root.querySelector('[data-ask-form]');
     if (!form) return;
-    const status = root.querySelector('[data-ask-status]');
-    const buttons = [...form.querySelectorAll('[data-ask-copy],[data-ask-save],[data-ask-share]')];
-    const say = (text) => { status.textContent = text; };
+    root.dataset.askBound = '1';
+    const sent = root.querySelector('[data-ask-sent]');
+    const line = form.dataset.line;
+    const buttons = [...form.querySelectorAll('button')];
+    const say = (text) => root.querySelectorAll('[data-ask-status]').forEach((status) => { status.textContent = text; });
 
-    // To copy or share, the page asks for the words alone; to save, for a file, which the phone's app takes itself and
-    // asks where to keep (runtime/phone_files.py), leaving this page an empty answer that names it.
-    async function prepare(asText) {
+    // The person's own question: the row opens and waits for it.
+    const question = form.querySelector('[data-ask-question]');
+    form.querySelectorAll('[name=other], [name=topic]').forEach((choice) => choice.addEventListener('change', () => {
+      say('');
+      const own = form.elements.topic.value === 'other' && form.elements.other.value === 'own';
+      if (own) { question.open = true; question.querySelector('textarea').focus(); }
+    }));
+
+    // How the file left: 'shared' or 'offered' (the phone's app took it) or 'saved' (the browser did).
+    async function prepare(share) {
       say(t('Preparing…'));
       buttons.forEach((b) => { b.disabled = true; });
       try {
         const fields = new URLSearchParams(new FormData(form));
-        if (asText) fields.set('as', 'text');
+        if (share) fields.set('as', 'share');
         const response = await fetch(form.action, { method: 'POST', body: fields, headers: { 'X-Requested-With': 'fetch' } });
         if (!response.ok) throw new Error(await response.text());
+        const shared = response.headers.get('X-Lightning-Shared');
         const offered = response.headers.get('X-Lightning-Offered');
-        if (offered) return { offered: true, name: decodeURIComponent(offered) };
-        const disposition = response.headers.get('Content-Disposition') || '';
-        return {
-          text: await response.text(),
-          name: (disposition.match(/filename="?([^";]+)"?/i) || [])[1] || 'lightning-brief.md',
-          tokens: Number(response.headers.get('X-Brief-Tokens') || 0).toLocaleString('en-US'),
-          shown: response.headers.get('X-Brief-Rows') || '0',
-          total: response.headers.get('X-Brief-Rows-Total') || '0',
-        };
+        if (shared || offered) return { how: shared ? 'shared' : 'offered', name: decodeURIComponent(shared || offered) };
+        const name = ((response.headers.get('Content-Disposition') || '').match(/filename="?([^";]+)"?/i) || [])[1] || 'lightning.xlsx';
+        download(await response.blob(), name);
+        return { how: 'saved', name };
       } finally {
         buttons.forEach((b) => { b.disabled = false; });
       }
     }
 
-    async function saveFile(done) {
-      const brief = await prepare(false);
-      if (brief.offered) { say(t('Choose where to save {name}.', brief)); return; }
-      save(brief);
-      say(t(done, brief));
+    async function run(share) {
+      try {
+        const file = await prepare(share);
+        say(file.how === 'saved' ? t('Saved {name}.', file) : file.how === 'offered' ? t('Choose where to save {name}.', file) : '');
+        if (file.how === 'shared' && sent) { form.hidden = true; sent.hidden = false; sent.querySelector('h3').focus(); }
+      } catch (error) { say(t(error.message || 'Could not prepare the file.')); }
     }
 
-    form.querySelector('[data-ask-copy]')?.addEventListener('click', async () => {
-      try {
-        const brief = await prepare(true);
-        try {
-          await copy(brief.text);
-          say(t('Copied. About {tokens} tokens, {shown} of {total} rows. Paste it into your AI tool.', brief));
-        } catch (_) {
-          await saveFile('Copying was blocked, so the file was saved instead: {name}.');
-        }
-      } catch (error) { say(t(error.message || 'Could not prepare the file.')); }
+    form.addEventListener('submit', (event) => event.preventDefault());
+    form.querySelector('[data-ask-save]')?.addEventListener('click', () => run(false));
+    form.querySelector('[data-ask-share]')?.addEventListener('click', () => {
+      copy(line, form).catch(() => {});         // before the wait: a copy needs the tap that asked for it
+      run(true);
     });
-
-    form.querySelector('[data-ask-save]')?.addEventListener('click', async () => {
-      try {
-        await saveFile('Saved {name}. About {tokens} tokens, {shown} of {total} rows.');
-      } catch (error) { say(t(error.message || 'Could not prepare the file.')); }
-    });
-
-    // Share hands the brief to an AI app on the phone (Android's share sheet); it shows only where the device has one.
-    const share = form.querySelector('[data-ask-share]');
-    if (share && navigator.share) {
-      share.hidden = false;
-      share.addEventListener('click', async () => {
-        try {
-          const brief = await prepare(true);
-          await navigator.share({ title: brief.name, text: brief.text });
-          say(t('Shared. Paste or send it in your AI app.'));
-        } catch (error) {
-          if (error && error.name === 'AbortError') { say(''); return; }
-          say(t(error.message || 'Could not prepare the file.'));
-        }
-      });
-    }
+    root.querySelectorAll('[data-ask-copy]').forEach((button) => button.addEventListener('click', async () => {
+      try { await copy(line, button.parentElement); say(t('Copied.')); } catch (_) { say(t('Copying was blocked. Select the line and copy it.')); }
+    }));
+    const back = () => { say(''); form.hidden = false; if (sent) sent.hidden = true; };
+    root.querySelector('[data-ask-done]')?.addEventListener('click', () => { back(); if (root.matches('dialog')) root.close(); });
+    root.addEventListener('close', back);
   }
 
   function start() {
@@ -104,7 +89,7 @@
       button.dataset.askBound = '1';
       const dialog = button.nextElementSibling;
       if (!dialog || !dialog.matches('dialog[data-ask-ai]')) return;
-      button.addEventListener('click', () => { dialog.showModal(); dialog.querySelector('select')?.focus(); });
+      button.addEventListener('click', () => dialog.showModal());
       dialog.querySelector('[data-ask-close]')?.addEventListener('click', () => dialog.close());
       dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
     });

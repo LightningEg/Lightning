@@ -2733,8 +2733,20 @@ initMonthPickers();
       close();
       input.dispatchEvent(new Event("change", { bubbles: true }));
     });
-    document.body.appendChild(pop);
     const box = anchor.getBoundingClientRect();
+    const dialog = input.closest("dialog[open]");  // a window sits above the page, so its picker lives inside it
+    if (dialog) {
+      dialog.appendChild(pop);
+      const frame = dialog.getBoundingClientRect();
+      const inside = Math.min(box.left - frame.left, dialog.clientWidth - pop.offsetWidth - 12);
+      pop.style.left = `${Math.max(12, inside)}px`;
+      pop.style.top = `${Math.max(12, box.top - frame.top + dialog.scrollTop - pop.offsetHeight - 6)}px`;
+      anchor.setAttribute("aria-expanded", "true");
+      open = { input, pop, anchor };
+      pop.querySelector("button.selected, .month-popup-grid button:not([disabled])")?.focus();
+      return;
+    }
+    document.body.appendChild(pop);
     const left = Math.min(box.left + window.scrollX, window.scrollX + document.documentElement.clientWidth - pop.offsetWidth - 12);
     pop.style.left = `${Math.max(12, left)}px`;
     pop.style.top = `${box.bottom + window.scrollY + 6}px`;
@@ -2766,7 +2778,7 @@ initMonthPickers();
   document.addEventListener("click", (event) => {
     if (open && !open.pop.contains(event.target) && event.target !== open.input && event.target !== open.anchor) close();
   });
-  document.addEventListener("keydown", (event) => { if (event.key === "Escape") close(); });
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape" && open) { event.preventDefault(); close(); } });  // not the window under it
   window.addEventListener("resize", close);
 })();
 

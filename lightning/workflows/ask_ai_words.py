@@ -1,4 +1,4 @@
-"""The words of the Ask AI file (ai_workbook.py), English and Egyptian Arabic: the request on its first sheet, the sheet
+"""The words of the Ask AI file (ask_ai.py), English and Egyptian Arabic: the request on its first sheet, the sheet
 names, headings and labels. One dictionary for each, so the request always names a sheet or a column as the file does."""
 
 from __future__ import annotations
