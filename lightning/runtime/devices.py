@@ -89,6 +89,7 @@ class Devices:
         self.server = None
         self.nearby = None         # answers "is a phone pairing?" while a pairing screen is open (NF-4M)
         self.desk = None
+        self.joining = None        # this PC waiting for the Yes on a phone (lightning.runtime.joining)
         self._lock = threading.RLock()
         self.moving = threading.Lock()  # held while a move renames files, so nothing "repairs" one that is under way
         self.shelf_lock = threading.RLock()  # one change to Recently removed at a time (lightning.runtime.removed)

@@ -6,6 +6,8 @@
 {% block phone_back %}<a class="phone-back" href="/settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Settings'|tr(locale) }}</span></a>{% endblock %}
 {% block heading %}<h1>{{ 'Devices'|tr(locale) }}</h1><p>{{ 'Your PCs borrow your records from this phone'|tr(locale) }}</p>{% endblock %}
 {% from "partials/rows.html" import row_icon with context %}{% from "partials/chevron.html" import chevron %}
+{% macro pair_art() %}<span class="device-pair" aria-hidden="true">{{ row_icon('phone') }}<i>· · ·</i>{{ row_icon('pc') }}</span>{% endmacro %}
+{% macro apart(name) %}{% if locale == 'ar' %}⁨{{ name }}⁩{% else %}{{ name }}{% endif %}{% endmacro %}{# a typed name keeps its own direction #}
 {% block content %}
 {% if error %}<div class="flash error" role="alert">{{ error|tr(locale) }}</div>{% endif %}
 {% if notice %}<div class="flash" role="status">{{ notice|tr(locale) }}</div>{% endif %}
@@ -22,29 +24,36 @@
 </section>
 {% else %}
 {% if pending %}
-<section class="card phone-card" aria-labelledby="pair-heading"{% if not pending.paired_name %} data-refresh-seconds="3"{% endif %}>
-  <h2 id="pair-heading" class="phone-card-title">{% if pending.paired_name %}{{ 'Paired with {name}'|tr(locale, name=pending.paired_name) }}{% else %}{{ 'Pair a PC'|tr(locale) }}{% endif %}</h2>
-  {% if pending.paired_name %}
-  <p class="phone-note">{{ '{name} can now borrow your records. If you do not know it, revoke it below.'|tr(locale, name=pending.paired_name) }}</p>
-  {% else %}
-  <p class="phone-note">{{ 'On the PC: Connect to your phone. When it finds this phone, type these two digits.'|tr(locale) }}</p>
-  <p class="phone-lead" dir="ltr" aria-label="{{ 'Pairing digits'|tr(locale) }}">{{ pending.code }}</p>
-  <p class="phone-note">{{ 'Same Wi-Fi; keep this page open. New digits appear after a wrong try.'|tr(locale) }}</p>
+{% if pending.asking %}
+<section class="phone-section empty-page" aria-labelledby="pair-heading">{{ pair_art() }}
+  <h2 id="pair-heading">{{ '{name} wants to connect'|tr(locale, name=apart(pending.asking.name)) }}</h2>
+  <span class="pair-number" dir="ltr" aria-label="{{ 'The number on both'|tr(locale) }}">{{ pending.asking.number }}</span>
+  <p>{{ 'Same number on the PC?'|tr(locale) }}</p>
+  <form method="post" action="/profiles/devices/answer" class="phone-form pair-answer"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="asked" value="{{ pending.asking.id }}">
+    <button class="btn primary phone-save" type="submit" name="yes" value="yes">{{ 'Yes, connect'|tr(locale) }}</button>
+    <button class="btn phone-save" type="submit" name="yes" value="no">{{ 'Not mine'|tr(locale) }}</button></form>
+</section>
+{% elif pending.paired_name %}
+<section class="phone-section empty-page" aria-labelledby="pair-heading">{{ pair_art() }}
+  <h2 id="pair-heading">{{ 'Paired with {name}'|tr(locale, name=apart(pending.paired_name)) }}</h2>
+  <form method="post" action="/profiles/devices/stop-pairing" class="phone-form pair-answer"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn primary phone-save" type="submit">{{ 'Done'|tr(locale) }}</button></form>
+</section>
+{% else %}
+<section class="phone-section empty-page" aria-labelledby="pair-heading" data-refresh-seconds="2">{{ pair_art() }}
+  <h2 id="pair-heading">{{ 'Now open Lightning on the PC'|tr(locale) }}</h2>
+  <p>{{ 'Choose Bring it from my phone, or From another device. Same Wi-Fi.'|tr(locale) }}</p>
+  <form method="post" action="/profiles/devices/stop-pairing" class="phone-form pair-answer"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn phone-save" type="submit">{{ 'Stop'|tr(locale) }}</button></form>
   <details class="phone-more"><summary>{{ 'The PC does not find this phone?'|tr(locale) }}</summary>
     <div class="phone-rows"><div class="phone-row"><span>{{ 'Phone address'|tr(locale) }}</span><b dir="ltr">{{ address }}</b></div></div>
   </details>
-  {% endif %}
-  <form method="post" action="/profiles/devices/stop-pairing" class="phone-form"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn phone-save" type="submit">{{ 'Done' if pending.paired_name else 'Stop pairing'|tr(locale) }}</button></form>
 </section>
+{% endif %}
 {% else %}
-<section class="phone-section empty-page" aria-labelledby="new-pair-heading"><span class="device-pair" aria-hidden="true">{{ row_icon('phone') }}<i>· · ·</i>{{ row_icon('pc') }}</span>
+<section class="phone-section empty-page" aria-labelledby="new-pair-heading">{{ pair_art() }}
   <h2 id="new-pair-heading">{{ 'Use Lightning on your PC too'|tr(locale) }}</h2>
-  <p>{{ 'Both must be on the same Wi-Fi. The PC finds this phone and you type two digits.'|tr(locale) }} {{ tip('It can then borrow your records, edit them and hand them back. One device edits at a time.'|tr(locale)) }}</p></section>
-<form method="post" action="/profiles/devices/pair" class="phone-section phone-fields"><h2>{{ 'Name this phone'|tr(locale) }}</h2>
-  <input type="hidden" name="csrf" value="{{ csrf }}">
-  <div class="field"><label for="phone-name">{{ 'Your PC shows this name'|tr(locale) }}</label><input id="phone-name" name="phone_name" type="text" required maxlength="60" value="{{ phone_name or 'My phone' }}" autocomplete="off" enterkeyhint="done"></div>
-  <button class="btn primary phone-save" type="submit">{{ 'Pair a PC'|tr(locale) }}</button>
-</form>
+  <p>{{ 'Both must be on the same Wi-Fi.'|tr(locale) }} {{ tip('It can then borrow your records, edit them and hand them back. One device edits at a time.'|tr(locale)) }}</p>
+  <form method="post" action="/profiles/devices/pair" class="phone-form pair-answer"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn primary phone-save" type="submit">{{ 'Connect a PC'|tr(locale) }}</button></form>
+</section>
 {% if not lent_to %}<div class="phone-rows phone-section"><a class="phone-row" href="/profiles/journal/setup">{{ row_icon('swap', 'plain') }}<span>{{ 'Edit on your phone and PC'|tr(locale) }}</span><b>{{ chevron() }}</b></a></div>{% endif %}
 {% endif %}
 {% if peers %}

@@ -1045,11 +1045,9 @@ ARABIC_UI = {
     '{name} is here': '{name} وصل',
     # NF-4M: the PC finds the phone; two digits
     '{name} can now borrow your records. If you do not know it, revoke it below.': '{name} يقدر دلوقتي يستعير السجل ده. لو مش عارفه، ألغِ ربطه تحت.',
-    'On the PC: Connect to your phone. When it finds this phone, type these two digits.': "على الكمبيوتر اختار «اتصل بموبايلك». لما يلاقي الموبايل ده، اكتب الرقمين دول.",
     'Pairing digits': 'رقمين الربط',
     'Same Wi-Fi; keep this page open. New digits appear after a wrong try.': 'نفس الواي فاي، وسيب الصفحة دي مفتوحة. بعد أي محاولة غلط بيظهر رقمين جداد.',
     'The PC does not find this phone?': 'الكمبيوتر مش لاقي الموبايل ده؟',
-    'The PC finds this phone on the same Wi-Fi; you type two digits. It can then borrow your records, edit them and hand them back. One device edits at a time.': "الكمبيوتر بيلاقي الموبايل ده على نفس الواي فاي، وإنت بتكتب رقمين بس. بعدها يقدر يستعير السجل ويعدّله ويرجّعه. جهاز واحد بس بيعدّل في نفس الوقت.",
     'Edit on your phone and PC': 'عدّل من الموبايل والكمبيوتر',
     'On the phone: Profile settings, Devices, Pair a PC. It shows two digits; type them here. The profile then opens here with its own password.': "على الموبايل: إعدادات البروفايل، الأجهزة، اربط كمبيوتر. هيعرض رقمين؛ اكتبهم هنا. بعدها البروفايل بيتفتح هنا بكلمة السر بتاعته.",
     'Using Edit on your phone and PC? Find your phone or PC': 'بتعدّل من الموبايل والكمبيوتر؟ دوّر على موبايلك أو الكمبيوتر',

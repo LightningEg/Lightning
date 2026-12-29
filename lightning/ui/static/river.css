@@ -613,3 +613,8 @@ html:not(.phone) .trying-bar { inset-inline:auto 76px; bottom:14px; min-width:36
 .lx-ground .lx-wave { height:52px !important; } .lx-ground .lx-boat { bottom:10px; width:78px; --bx:150; } .lx-ground .lx-ros { bottom:36px; width:190px; margin-left:-95px; opacity:.55; } .lx-ground .lx-lot { bottom:26px; } .lx-ground .lx-lot.lx-a { width:70px; } .lx-ground .lx-lot.lx-c { width:90px; } .lx-ground .lx-lot.lx-d { width:44px; }
 .lx-ground .lx-sun { bottom:70px; width:96px; height:96px; } .lx-ground .lx-stem { width:128px; } .lx-ground.is-cotton .lx-boat { --bx:190; }
 @media (prefers-reduced-motion:reduce) { .lx-ground * { animation:none !important; } }
+
+/* Connecting a PC (3.3): the number both screens show, on the phone's Devices page and on the PC's glass sheet. */
+.pair-number { display:block; margin:10px 0 4px; color:var(--rv-ink, var(--c-ink)); font:800 76px/1 var(--display); font-variant-numeric:tabular-nums; }
+.pair-answer { display:grid; gap:10px; width:100%; margin-top:14px; }
+.pair-wait { text-align:center; } .pair-wait form { margin:14px 0 0; } .pair-wait h2:not(#_) { margin:0; }

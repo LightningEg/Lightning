@@ -19,10 +19,10 @@ from lightning.sync.service import LinkDown
 from lightning.sync.state import BorrowerState, HomeState, ProtocolError
 from lightning.sync.transport import HomeServer, PairingDesk, pair
 
-from test_devices_app import add_account, app_for
+from test_devices_app import add_account, app_for, connect
 from test_profile_app import PASSWORD, create, token
 from test_sync_lend import KEY, Pair, counterparties
-from test_sync_transport import Phone
+from test_sync_transport import Phone, pair_with
 
 
 def lent_through_the_screens(tmp_path, ports):
@@ -34,12 +34,7 @@ def lent_through_the_screens(tmp_path, ports):
     phone.get("/__launch", params={"code": phone_cfg.launch_code})
     pc.get("/__launch", params={"code": pc_cfg.launch_code})
     create(phone, "Mohab")
-    page = phone.get("/profiles/devices")
-    phone.post("/profiles/devices/pair", data={"csrf": token(page.text), "phone_name": "My phone"})
-    code = re.search(r'aria-label="Pairing digits"[^>]*>(?:<strong[^>]*>)?(\d{2})<', phone.get("/profiles/devices").text).group(1)
-    page = pc.get("/profiles/connect")
-    pc.post("/profiles/connect", data={"csrf": token(page.text), "address": f"127.0.0.1:{phone_devices.server.port}",
-                                       "code": code, "pc_name": "Office PC"})
+    connect(phone, pc, phone_devices, pc_devices)
     profile_id = re.search(r'name="id" value="([0-9a-f-]{36})"', pc.get("/profiles").text).group(1)
     page = pc.get("/profiles/borrowed", params={"id": profile_id})
     opened = pc.post("/profiles/borrowed", data={"csrf": token(page.text), "id": profile_id, "password": PASSWORD})
@@ -291,8 +286,8 @@ def test_wrong_codes_from_another_device_do_not_close_the_owners_code(tmp_path):
             with phone.desk._lock:
                 phone.desk._begin(pending, V2_MARKER, "192.168.1.66")
         assert "Three tries" in str(blocked.value)
-        paired = pair(phone.endpoint, pending.code, load_or_create(tmp_path / "pc", "Office PC"))
-        assert paired.digits == pending.digits  # the owner's PC still pairs, with the digits shown now
+        paired = pair_with(phone, load_or_create(tmp_path / "pc", "Office PC"))
+        assert paired.digits == pending.digits  # the owner's PC still pairs
     finally:
         phone.server.stop()
 

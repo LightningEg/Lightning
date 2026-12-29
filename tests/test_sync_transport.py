@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 import socket
 import ssl
+import threading
+import time
 import uuid
 
 import pytest
@@ -39,11 +41,31 @@ def phone(tmp_path):
     phone.server.stop()
 
 
+def pair_with(phone, identity, *, yes=True, shown=None):
+    """Pair, with the person comparing the two numbers and tapping on the phone."""
+    seen, desk = [], phone.desk
+
+    def person():
+        for _ in range(200):
+            asking = desk.pending.asking if desk.pending is not None else None
+            if asking is not None and seen:
+                assert asking.number == seen[0] and asking.name == identity.name
+                desk.answer(asking.id, yes)
+                return
+            time.sleep(0.02)
+    tap = threading.Thread(target=person)
+    tap.start()
+    try:
+        return pair(phone.endpoint, identity, on_number=seen.append)
+    finally:
+        tap.join(5)
+
+
 def join(phone, tmp_path, name="Office PC"):
     pending = phone.open_pairing()
     pc_id = load_or_create(tmp_path / f"pc-id-{name}", name)
-    assert len(pending.code) == 2 and pending.code.isdigit()  # the phone shows two digits
-    paired = pair(phone.endpoint, pending.code, pc_id)
+    paired = pair_with(phone, pc_id)
+    assert len(paired.digits) == 2 and paired.digits.isdigit()
     assert paired.digits == pending.digits and pending.paired_name == name
     node = join_home(paired, endpoint=phone.endpoint, identity=pc_id, borrowed_profile=borrowed_profile,
                      root=tmp_path / f"pc-data-{name}")
@@ -74,50 +96,76 @@ def test_pair_then_lend_edit_and_hand_back_over_tls(phone, tmp_path):
     assert counterparties(phone.pair.live) == ["PC"]
 
 
-def test_wrong_digits_give_new_digits_and_three_misses_close_this_pc(phone, tmp_path):
+def test_not_mine_shares_nothing_and_three_of_them_close_this_pc(phone, tmp_path):
     pending = phone.open_pairing()
     pc_id = load_or_create(tmp_path / "pc", "Office PC")
-    seen = set()
     for _ in range(3):
-        shown = pending.code
-        seen.add(shown)
-        wrong = f"{(int(shown) + 1) % 100:02d}"
         with pytest.raises(ProtocolError) as refused:
-            pair(phone.endpoint, wrong, pc_id)
-        assert refused.value.code == "PAIRING_FAILED" and "new digits" in str(refused.value)
-        assert not pending.busy  # the next try may start
+            pair_with(phone, pc_id, yes=False)
+        assert refused.value.code == "PAIRING_FAILED" and "Nothing was shared" in str(refused.value)
+        assert not pending.busy and pending.asking is None  # the next try may start
     with pytest.raises(ProtocolError) as closed:
-        pair(phone.endpoint, pending.code, pc_id)  # even the right digits: three misses from this PC
+        pair(phone.endpoint, pc_id)
     assert "Three tries" in str(closed.value)
     assert pc_id.device_id not in phone.pair.home.model.paired_devices
 
 
-def test_a_failed_try_never_reuses_its_digits(phone, tmp_path):
-    pending = phone.open_pairing()
-    pc_id = load_or_create(tmp_path / "pc", "Office PC")
-    before = pending.code
-    with pytest.raises(ProtocolError):
-        pair(phone.endpoint, f"{(int(before) + 1) % 100:02d}", pc_id)
-    # new digits are drawn at random: the same pair comes back one time in a hundred, so retry the draw a few times
-    for _ in range(5):
-        if pending.code != before:
-            break
-        phone.desk._wrong(pending, "elsewhere")
-    assert pending.code != before
-    pair(phone.endpoint, pending.code, pc_id)  # the new digits pair
-    assert pc_id.device_id in phone.pair.home.model.paired_devices
-
-
-def test_code_is_used_once_and_needs_an_unlocked_phone(phone, tmp_path):
-    pending = phone.open_pairing()
+def test_pairing_happens_once_and_needs_an_unlocked_phone(phone, tmp_path):
+    phone.open_pairing()
     phone.pair.bridge.unlocked = False
     with pytest.raises(ProtocolError) as locked:
-        pair(phone.endpoint, pending.code, load_or_create(tmp_path / "a", "A"))
+        pair(phone.endpoint, load_or_create(tmp_path / "a", "A"))
     assert locked.value.code == "UNLOCK_NEEDED"
     phone.pair.bridge.unlocked = True
-    pair(phone.endpoint, pending.code, load_or_create(tmp_path / "b", "B"))
+    pair_with(phone, load_or_create(tmp_path / "b", "B"))
     with pytest.raises(ProtocolError):
-        pair(phone.endpoint, pending.code, load_or_create(tmp_path / "c", "C"))
+        pair(phone.endpoint, load_or_create(tmp_path / "c", "C"))
+
+
+def test_silence_or_a_pc_that_left_ends_the_question(phone, tmp_path, monkeypatch):
+    from lightning.sync import transport
+    pending, known = phone.open_pairing(), phone.pair.home.model.paired_devices
+    monkeypatch.setattr(transport, "ANSWER_SECONDS", 0.6)
+    with pytest.raises(ProtocolError) as silent:
+        pair(phone.endpoint, load_or_create(tmp_path / "a", "A"))
+    assert "Nobody tapped Yes" in str(silent.value)
+    monkeypatch.setattr(transport, "ANSWER_SECONDS", 60)
+    numbers = []
+    with pytest.raises(ProtocolError):
+        pair(phone.endpoint, load_or_create(tmp_path / "b", "B"), on_number=numbers.append, stopped=lambda: bool(numbers))
+    for _ in range(100):
+        if pending.asking is None:
+            break
+        time.sleep(0.05)
+    assert pending.asking is None and not pending.paired_name
+    assert phone.pair.home.model.paired_devices == known
+
+
+def test_a_device_in_the_middle_cannot_choose_the_number():
+    """The PC is bound to its nonce before it sees the phone's, and another certificate gives another number."""
+    from queue import Queue
+    from lightning.sync.domain import PasskeyReveal
+    from lightning.sync.passkey import PasskeyMismatch, compare_initiator, compare_responder
+
+    def run(pc_transcript, phone_transcript, change=lambda message: message):
+        to_phone, to_pc, answers = Queue(), Queue(), {}
+
+        def pc():
+            answers["pc"] = compare_initiator(lambda m: to_phone.put(change(m)), lambda: to_pc.get(timeout=5), pc_transcript)
+        side = threading.Thread(target=pc)
+        side.start()
+        try:
+            answers["phone"] = compare_responder(to_pc.put, lambda: to_phone.get(timeout=5), phone_transcript)
+        finally:
+            side.join(5)
+        return answers["pc"], answers["phone"]
+
+    pc, home = run(b"same", b"same")
+    assert pc == home and len(pc[0]) == 2
+    with pytest.raises(PasskeyMismatch):  # a nonce chosen after the phone's was seen
+        run(b"same", b"same", lambda m: PasskeyReveal(0, "11" * 32) if isinstance(m, PasskeyReveal) else m)
+    with pytest.raises(PasskeyMismatch):  # another certificate in between
+        run(b"one", b"two")
 
 
 def test_another_device_at_the_phones_address_is_refused(phone, tmp_path):
@@ -183,7 +231,7 @@ def test_digits_are_typed_forgivingly():
 
 
 def test_codes_from_the_wrong_screen_say_which_screen_to_use(phone, tmp_path):
-    pending = phone.desk.open_move(lambda message, source: ("", ""), home_name="My phone")
+    phone.desk.open_move(lambda message, source: ("", ""), home_name="My phone")
     with pytest.raises(ProtocolError) as refused:
-        pair(phone.endpoint, pending.code, load_or_create(tmp_path / "pc", "Office PC"))
+        pair(phone.endpoint, load_or_create(tmp_path / "pc", "Office PC"))
     assert "Move to your phone" in str(refused.value)

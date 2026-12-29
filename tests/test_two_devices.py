@@ -34,7 +34,8 @@ from test_mohab_phone import PhoneBrowser, PhoneMohab
 from test_mohab_year import Mohab
 from test_profile_app import PASSWORD, create
 
-CODE = re.compile(r'aria-label="Pairing digits"[^>]*>(?:<strong[^>]*>)?(\d{2})<')  # the two digits (NF-4M)
+CODE = re.compile(r'aria-label="Pairing digits"[^>]*>(?:<strong[^>]*>)?(\d{2})<')  # the two digits of a move (NF-4M)
+NUMBER = re.compile(r'aria-label="The number on both"[^>]*>(\d{2})<')  # the same number on both (3.3)
 
 
 def free_port() -> int:
@@ -141,15 +142,26 @@ def typed_address(shown: screens.Screen) -> str:
 
 
 def pair_phone(phone: Device, pc: Device, pc_name: str) -> screens.Screen:
-    """Phone: Devices › Pair a PC, which shows two digits. PC: Skip to setup › Bring it from my phone › type them."""
+    """Phone: Devices › Connect a PC. PC: Skip to setup › Bring it from my phone. Both show one number; he taps Yes."""
     phone.b.open("/profiles/devices")
-    shown = phone.b.submit({}, button="Pair a PC")
-    code = CODE.search(shown.html).group(1)
+    shown = phone.b.submit({}, button="Connect a PC")
     phone.address = typed_address(shown)
     pc.b.open("/profiles")
     pc.b.click("Skip to setup")            # IV-11AU: the empty PC's first screen
     pc.b.click("Bring it from my phone")   # r62 O1: its tile
-    return pc.b.submit({"address": phone.address, "code": code, "pc_name": pc_name})
+    pc.devices.identity(pc_name)           # else the machine's own name
+    waiting = pc.b.submit({"address": phone.address})
+    number = NUMBER.search(waiting.html).group(1)
+    deadline = time.monotonic() + 5
+    while not (asking := phone.b.open("/profiles/devices")).shows(f"{pc_name} wants to connect"):
+        assert time.monotonic() < deadline, asking.text
+        time.sleep(0.05)
+    assert NUMBER.search(asking.html).group(1) == number
+    phone.b.submit({}, button="Yes, connect")
+    while pc.client.get("/profiles/connect/state").json()["state"] == "waiting":
+        assert time.monotonic() < deadline + 5
+        time.sleep(0.05)
+    return pc.b.open("/profiles/connect/wait")
 
 
 def borrow(pc: Device, password: str = PASSWORD, expect: int = 200) -> screens.Screen:
@@ -402,7 +414,7 @@ def test_7_a_second_pc_waits_its_turn_and_a_wrong_password_borrows_nothing(mohab
     home = Device(tmp_path, "home", 9703, phone=False)
     try:
         connected = pair_phone(phone, home, "Home laptop")
-        assert connected.shows("Connected to My phone") and phone.b.open("/profiles/devices").shows("Paired with Home laptop")
+        assert connected.shows("Borrow it from My phone") and phone.b.open("/profiles/devices").shows("Paired with Home laptop")
         wrong = borrow(home, password="not my password", expect=400)
         assert wrong.shows("The password is incorrect. It is the profile's password, the same as on My phone.")
         busy = borrow(home, expect=400)

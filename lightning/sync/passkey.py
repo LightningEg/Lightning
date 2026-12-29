@@ -14,6 +14,16 @@ Whoever does not know a bit must commit to a guess before learning it, so a devi
 with a chance of one half: about one in a hundred for the whole code, online, and a failed try is seen on both
 screens. The phone shows new digits after every failed or broken try, so what a failed try reveals is never reused.
 Both sides then hold the same key over the transcript, the code and every nonce, and the phone's reply is bound to it.
+
+Connecting a PC to read and edit a profile types nothing (3.3, owner 2026-12-29): both screens show the same number and
+the person taps Yes on the phone, as Bluetooth's numeric comparison does it. The PC commits to its nonce before it sees
+the phone's, so neither side, nor a device in the middle, can steer the number: two different links show the same one
+about once in a hundred tries, and every try needs a person's Yes on the phone.
+
+    PC    -> phone   commit   C = HMAC(N_pc, "compare" | transcript)
+    phone -> PC      reveal   N_ph
+    PC    -> phone   reveal   N_pc        the phone checks C
+    both             number   SHA-256(transcript | N_pc | N_ph) mod 100
 """
 from __future__ import annotations
 
@@ -24,6 +34,7 @@ from typing import Callable
 
 BITS = 7                    # 0..99 fits in seven bits
 V2_MARKER = hashlib.sha256(b"lightning-pair-v2").hexdigest()  # PairRequest/MoveBegin.proof: "I speak passkey entry"
+COMPARE_MARKER = hashlib.sha256(b"lightning-pair-v3-compare").hexdigest()  # PairRequest.proof: "show a number, ask for a Yes"
 _ARABIC = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
 
 
@@ -63,6 +74,35 @@ def session_key(transcript: bytes, passkey: str, nonces: list[bytes]) -> bytes:
 def seal(key: bytes, role: str, data: bytes) -> str:
     """The proof on the phone's reply, under the key both sides now share."""
     return hmac.new(key, role.encode("ascii") + b"\n" + data, hashlib.sha256).hexdigest()
+
+
+def _compared(transcript: bytes, pc_nonce: bytes, phone_nonce: bytes) -> tuple[str, bytes]:
+    """The number both screens show, and the key both sides now share."""
+    number = int.from_bytes(hashlib.sha256(b"\n".join((b"lightning-pair-v3-number", transcript, pc_nonce, phone_nonce))
+                                           ).digest(), "big") % 100
+    return f"{number:02d}", hashlib.sha256(b"\n".join((b"lightning-pair-v3-key", transcript, pc_nonce, phone_nonce))).digest()
+
+
+def compare_initiator(send: Callable, receive: Callable, transcript: bytes) -> tuple[str, bytes]:
+    """The PC: the number to show, and the shared key, which means nothing until the phone's person said Yes."""
+    from .domain import PasskeyCommit, PasskeyReveal
+    mine = secrets.token_bytes(32)
+    send(PasskeyCommit(0, commitment(mine, "compare", transcript, 0, 0)))
+    theirs = _nonce(receive(), 0)
+    send(PasskeyReveal(0, mine.hex()))
+    return _compared(transcript, mine, theirs)
+
+
+def compare_responder(send: Callable, receive: Callable, transcript: bytes) -> tuple[str, bytes]:
+    """The phone: the number to show next to the question."""
+    from .domain import PasskeyReveal
+    mine = secrets.token_bytes(32)
+    theirs_commit = _commit(receive(), 0)
+    send(PasskeyReveal(0, mine.hex()))
+    theirs = _nonce(receive(), 0)
+    if not hmac.compare_digest(commitment(theirs, "compare", transcript, 0, 0), theirs_commit):
+        raise PasskeyMismatch("The number was changed on the way.")
+    return _compared(transcript, theirs, mine)
 
 
 def _nonce(message, index: int) -> bytes:
