@@ -79,11 +79,16 @@ def _desk(browser):
 
 
 def settings(browser):
-    """Settings with Google Play's answer in: the first page never waits for it (BT-12BA)."""
-    browser.get("/settings")
+    """The library (Settings › Theme) with Google Play's answer in: the first page never waits for it (BT-12BA)."""
+    browser.get("/settings/themes")
     if _desk(browser) is not None:
         _desk(browser).wait()
-    return browser.get("/settings").text
+    return browser.get("/settings/themes").text
+
+
+def shown(page):
+    """What the library's page holds for library.js."""
+    return json.loads(re.search(r'<script nonce="[^"]*" type="application/json" id="lx-data">(.*?)</script>', page, re.S).group(1))
 
 
 @pytest.fixture
@@ -181,7 +186,7 @@ def test_the_play_build_shows_plays_price_and_buy_and_no_website(tmp_path, monke
     browser = _phone(tmp_path, play)
     try:
         page = settings(browser)
-        assert "EGP 99.99" in page and 'action="/settings/theme/buy"' in page
+        assert "EGP 99.99" in page and 'action="/settings/theme/buy"' in page and "EGP 200<" in page, "a whole price reads whole"
         assert "marketplace" not in page and "See prices" not in page and "account page" not in page
         outside = {link for link in re.findall(r'href="(https://[^"#?]+)', page)}
         assert outside <= {"https://lightningeg.com/privacy.html"}, f"no website link but the privacy notice: {outside}"
@@ -197,7 +202,8 @@ def test_the_github_apk_and_the_pc_keep_the_website(tmp_path):
     browser = _phone(tmp_path, None)
     try:
         page = settings(browser)
-        assert "See prices" in page and "lightningeg.com/marketplace" in page and "/settings/theme/buy" not in page
+        assert "See prices" in page and "lightningeg.com/marketplace" in page and not shown(page)["play"]
+        assert "marketplace" in shown(page)["site"], "its button opens the website"
     finally:
         browser.__exit__(None, None, None)
 
@@ -243,21 +249,28 @@ def test_a_play_that_does_not_answer_is_said_once(tmp_path):
     browser = _phone(tmp_path, FakePlay(prices={}))
     try:
         page = settings(browser)
-        assert page.count("Google Play is not answering") == 1 and "data-play-offer" not in page
+        assert page.count("Google Play is not answering") == 1 and not any(i["price"] for i in shown(page)["items"])
     finally:
         browser.__exit__(None, None, None)
 
 
-def test_trying_a_theme_in_the_play_build_points_at_buy_not_a_code():
-    """r64 (Play's payments policy): a paid theme being tried shows its Play Buy row; the unlock-code field, which
-    takes website codes, stays closed, and its error names no outside account."""
-    js = (Path(__file__).parents[1] / "lightning/ui/static/theme-runtime.js").read_text(encoding="utf-8")
-    unlock = js[js.index("function showUnlock("):js.index("function apply(")]
-    assert unlock.index("[data-play-offer=") < unlock.index("details.open = true") and "return; }" in unlock
-    assert "'Trying it for this session. Buy it below to keep it.'" in js
+def test_the_code_field_names_no_outside_account():
+    """r64 (Play's payments policy): the unlock-code field takes website codes, and its error names no outside account."""
     source = (Path(__file__).parents[1] / "lightning/ui/entitlements.py").read_text(encoding="utf-8")
     redeem = source[source.index("def redeem("):source.index("def fetch_play(")]
     assert "account page" not in redeem, "the code field's answers name no outside account"
+
+
+def test_the_library_leaves_out_what_google_play_does_not_sell_and_keeps_what_you_have():
+    """A theme switched off in Play has no price, so it is not offered; Christmas ends on 19 January, and whoever has it keeps it."""
+    from datetime import date
+    from lightning.ui.library import shelves
+    ids = lambda *a: [i["id"] for k in shelves(*a) for i in k["items"]]
+    day, later = date(2027, 1, 19), date(2027, 1, 20)
+    assert ids(day, frozenset(), None, []) == ["christmas", "dendera", "papyrus", "cotton", "nile"]
+    assert ids(day, frozenset({"cotton"}), {"papyrus": "EGP 99.99"}, ["nile"]) == ["papyrus", "cotton", "nile"]
+    assert "christmas" not in ids(later, frozenset(), None, []) and "christmas" in ids(later, frozenset({"christmas"}), None, [])
+    assert len(ids(day, frozenset(), {}, [])) == 5, "Play not answering hides nothing"
 
 
 class SlowPlay(FakePlay):
@@ -276,14 +289,14 @@ def test_settings_never_waits_for_google_play(tmp_path):
     play = SlowPlay()
     browser = _phone(tmp_path, play)
     try:
-        page = browser.get("/settings").text
-        assert "data-play-waiting" in page and "Google Play is not answering" not in page, "still asking is not a failure"
+        page = browser.get("/settings/themes").text
+        assert shown(page)["waiting"] and "Google Play is not answering" not in page, "still asking is not a failure"
         assert browser.get("/settings/play").status_code == 204
         play.go.set()
         _desk(browser).wait()
-        part = browser.get("/settings/play")
-        assert part.status_code == 200 and "EGP 99.99" in part.text and "data-play-waiting" not in part.text
-        assert "data-play-waiting" not in browser.get("/settings").text
+        assert browser.get("/settings/play").status_code == 200
+        page = browser.get("/settings/themes").text
+        assert "EGP 99.99" in page and not shown(page)["waiting"]
     finally:
         play.go.set()
         browser.__exit__(None, None, None)
@@ -372,7 +385,7 @@ def test_coming_back_from_plays_sheet_asks_play_again(tmp_path):
         settings(browser)
         play.go.clear()
         play.list, play.result = [{"product": "papyrus", "token": "t-papyrus-123", "state": "pending"}], "ok"
-        assert "data-play-waiting" in browser.get("/settings?play=1").text
+        assert shown(browser.get("/settings?play=1").text)["waiting"], "Google Play's sheet comes back to the library"
         play.go.set()
         _desk(browser).wait()
         assert browser.get("/settings/play?play=1").status_code == 205, "the page loads again to say how it ended"

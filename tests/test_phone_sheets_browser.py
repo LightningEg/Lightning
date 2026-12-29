@@ -307,15 +307,32 @@ def test_a_what_if_error_can_be_read(phone_page):
     assert (high + .05) / (low + .05) >= 4.5, (words, ground)
 
 
-def test_what_trying_a_theme_says_is_a_pop_up_on_the_screen(phone_page):
-    """Owner, 2026-12-25: beside the picker the words ran off the phone; now a pop-up says them, clear of the Add button."""
+def test_a_theme_is_tried_from_the_library_on_every_page_until_it_is_taken_off(phone_page):
+    """Owner, 2026-12-29: a card opens into its theme's world, and Try it first wears it on the real Home. The bar that
+    says so stays on the screen, clear of the Add button, on the next page too, and its × takes the theme off."""
     page, origin = phone_page
+
+    def theme():
+        return page.evaluate("document.documentElement.dataset.theme")
     page.goto(origin + "/settings")
-    page.select_option("#app-theme", "christmas")
-    page.wait_for_selector("#phone-toast:not([hidden])")
-    said, words, box, disc = page.evaluate("""() => { const r = s => { const b = document.querySelector(s).getBoundingClientRect();
-      return {left: b.left, right: b.right, top: b.top, bottom: b.bottom}; };
-      return [document.querySelector('#phone-toast').textContent, document.querySelector('#theme-status').textContent,
-        r('#phone-toast'), r('.phone-add-disc')]; }""")
-    assert said == "Trying Christmas for this session." and words == ""
-    assert 0 <= box["left"] and box["right"] <= 390 and box["bottom"] <= disc["top"], (box, disc)
+    before = theme()
+    page.click("a[href='/settings/themes']")
+    page.click(".lx-card[data-item=cotton]")
+    page.wait_for_selector(".lx-river:not([hidden])")
+    assert "Cotton" in page.locator(".lx-name h2").all_inner_texts() and page.is_visible("[data-main]")
+    page.click("[data-second]")
+    page.wait_for_url("**/home")
+    assert theme() == "cotton" and page.inner_text(".trying-bar span") == "Trying Cotton"
+    bar, disc = page.evaluate("""() => ['.trying-bar', '.phone-add-disc'].map(s => { const b = document.querySelector(s).getBoundingClientRect();
+      return {left: b.left, right: b.right, top: b.top, bottom: b.bottom}; })""")
+    assert 0 <= bar["left"] and bar["right"] <= 390 and bar["bottom"] <= disc["top"], (bar, disc)
+    page.goto(origin + "/plan")
+    assert theme() == "cotton"
+    page.click(".trying-bar button")
+    assert theme() == before and page.locator(".trying-bar").count() == 0
+    page.goto(origin + "/settings/themes")
+    page.click(".lx-card[data-item=nile]")
+    page.wait_for_selector(".lx-river:not([hidden])")
+    page.go_back()
+    page.wait_for_selector(".lx-river", state="hidden")
+    assert page.url.endswith("/settings/themes"), "back closes the world onto its card, not the library"

@@ -102,6 +102,8 @@ async def glossary_page(request: Request):
 @router.get("")
 async def settings_page(request: Request):
     c = container(request)
+    if request.query_params.get("play") and _library(request) != "/settings":  # back from Google Play's sheet
+        return redirect("/settings/themes?play=" + ("done" if request.query_params["play"] == "done" else "1"))  # not money: a link
     # Old addresses for settings that live on their own tab's page now.
     moved = {"investments": "/investments/assets", "reserves": "/plan/reserves", "imports": "/accounts"}
     if request.query_params.get("section") in moved:
@@ -322,9 +324,11 @@ async def unlock_theme(request: Request):
     try:
         theme = redeem(str(form.get("code", "")))
     except UnlockError as exc:
-        return redirect("/settings", str(exc))
+        return redirect(_library(request), str(exc))
     with settled_save(request, container(request)):
         container(request).settings.set("appearance_theme", theme)
+    if _library(request) != "/settings":
+        return redirect(f"{_library(request)}?got={theme}")
     done = ("{name} is unlocked for this profile and its other devices." if shared(theme)
             else "{name} is unlocked on this device.")  # sharing waits for the home, or this profile is read-only
     return redirect("/settings", translate(done, saved_locale(request), name=theme_name(theme)))
@@ -345,8 +349,8 @@ async def link_profile(request: Request):
     try:
         found = link(str(form.get("code", "")))
     except UnlockError as exc:
-        return redirect("/settings", str(exc))
-    return redirect("/settings", "Linked. The themes you bought on Google Play for this profile now show on your website account."
+        return redirect(_library(request), str(exc))
+    return redirect(_library(request), "Linked. The themes you bought on Google Play for this profile now show on your website account."
                     if found else "Linked. A theme you buy on Google Play for this profile will show on your website account.")
 
 
@@ -364,37 +368,72 @@ def _play_context(request: Request) -> dict:
     return {"play_offers": desk.offers(), "play_pending": desk.pending, "play_waiting": desk.waiting}
 
 
-def _play_news(request: Request) -> str:
-    """What a purchase came to, said once: the theme it unlocked (and wears it), or why it did not."""
+def _library(request: Request) -> str:
+    """Where themes are chosen and bought: the library on the phone, Settings on the PC."""
+    return "/settings/themes" if getattr(request.state, "phone", False) else "/settings"
+
+
+def _play_outcome(request: Request) -> tuple[str, str]:
+    """What a purchase came to, once: (the theme it unlocked, now worn; or nothing), and why it did not."""
     desk = getattr(request.app.state, "play_store", None)
     if desk is None or desk.waiting:
-        return ""
-    from ..i18n import translate
-    from ..themes import theme_name
-    from ..web import saved_locale
+        return "", ""
     unlocked, message = desk.take_news()
     result = desk.billing.take_result() if request.query_params.get("play") else ""
     if unlocked:
         with settled_save(request, container(request)):
             container(request).settings.set("appearance_theme", unlocked[0])
-        return translate("{name} is unlocked for this profile and its other devices.", saved_locale(request), name=theme_name(unlocked[0]))
-    return (message
+        return unlocked[0], ""
+    return "", (message
             or ("The payment is not finished yet. It unlocks when Google Play confirms it." if desk.pending and result == "ok" else "")
             or ("Google Play could not finish the purchase. Nothing was charged." if result == "error" else ""))
 
 
+def _unlocked_words(request: Request, theme: str) -> str:
+    from ..i18n import translate
+    from ..themes import theme_name
+    from ..web import saved_locale
+    return translate("{name} is unlocked for this profile and its other devices.", saved_locale(request), name=theme_name(theme))
+
+
+def _play_news(request: Request) -> str:
+    """The same, as the one line Settings says."""
+    theme, message = _play_outcome(request)
+    return _unlocked_words(request, theme) if theme else message
+
+
+@router.get("/themes")
+async def library_page(request: Request):
+    """The library: every theme on a card that opens into its own world, with its price, a try and a thank-you. The
+    phone's; the PC keeps its choice in Settings."""
+    if _library(request) == "/settings":
+        return redirect("/settings")
+    from ..entitlements import owned
+    from ..library import shelves, worlds
+    play = _play_context(request)
+    query = request.query_params
+    theme, message = _play_outcome(request)
+    if theme and query.get("play"):  # bought just now: the thank-you. One brought back by a reinstall is only said
+        return redirect(f"/settings/themes?got={theme}")
+    if theme or message:
+        return redirect("/settings/themes", _unlocked_words(request, theme) if theme else message)
+    mine = owned()
+    rows = shelves(today(), mine, play["play_offers"], play["play_pending"])
+    return render(request, "phone/settings/themes.html", **play, shelves=rows, worlds=worlds(),
+                  got=query.get("got") if query.get("got") in mine else "",
+                  open_item=next((i["id"] for k in rows for i in k["items"] if i["id"] == query.get("item")), ""),
+                  play_back=bool(query.get("play")), display_name=container(request).settings.get("display_name") or "")
+
+
 @router.get("/play")
-async def play_offers_part(request: Request):
-    """The offers part of Settings, once Google Play has answered; 204 while it has not. A purchase that settled has
-    news, so the page loads again to say it and wear the theme."""
+async def play_answer(request: Request):
+    """Whether Google Play has answered, for the library: 204 not yet, 205 with news of a purchase (the page loads again
+    to say it and wear the theme), 200 with prices."""
     desk = getattr(request.app.state, "play_store", None)
     if desk is None or desk.waiting:
         return Response(status_code=204)
     desk.collect()
-    if desk.unlocked or desk.has_message or request.query_params.get("play"):
-        return Response(status_code=205)
-    return render(request, "partials/play_offers.html", play_offers=desk.offers(), play_pending=desk.pending,
-                  play_waiting=False)
+    return Response(status_code=205 if desk.unlocked or desk.has_message or request.query_params.get("play") else 200)
 
 
 @router.post("/theme/buy")
@@ -407,15 +446,15 @@ async def buy_theme(request: Request):
     from ..entitlements import paid_themes, profile_id
     from lightning.sync.copies import ensure_profile_id
     if desk is None or theme not in paid_themes():
-        return redirect("/settings")
+        return redirect(_library(request))
     db = container(request).db
     if db.read_only:
-        return redirect("/settings", "This copy is read-only. Buy on the profile’s home device.")
+        return redirect(_library(request), "This copy is read-only. Buy on the profile’s home device.")
     ensure_profile_id(db)
     profile = profile_id()
     if not profile or not desk.billing.buy(theme, profile):
-        return redirect("/settings", "Google Play is not answering. Try again in a moment.")
-    return redirect("/settings")
+        return redirect(_library(request), "Google Play is not answering. Try again in a moment.")
+    return redirect(f"{_library(request)}?item={theme}" if _library(request) != "/settings" else "/settings")
 
 
 @router.post("/privacy")
