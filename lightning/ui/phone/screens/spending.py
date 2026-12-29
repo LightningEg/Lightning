@@ -196,7 +196,7 @@ def build(request, c, boxed: bool = False) -> dict:
     left = limits(c, today()) if current else None
     from lightning.workflows.everyday_budget import ready_card
     return dict(limits=left, ready=ready_card(c, today()) if current and left is None else None,
-                  tiles=charts.treemap(tiles, TREE[0], TREE[1]) if tiles else [], tree=TREE, versus=versus, said=said, usual=usual, halves=parts,
+                  tiles=tiles if boxed else charts.treemap(tiles, TREE[0], TREE[1]) if tiles else [], tree=TREE, versus=versus, said=said, usual=usual, halves=parts,
                   bills=_bills(parts["paid"].spending_by_counterparty(first, last)) if parts and (not boxed or parts["shown"] == "bills") else None,
                   lines=lines, reads=reads,
                   box=swipe_box(c, first, last, category_code, bool(versus and lines), source) if boxed and one_month and tiles else None,

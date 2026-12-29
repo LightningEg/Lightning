@@ -351,3 +351,20 @@ def test_a_settings_row_keeps_its_name_whole_beside_a_long_value(phone):
         return lines > words.length || row.scrollWidth > row.clientWidth + 1;
     }).map((row) => row.textContent.trim())""")
     assert broken == []
+
+
+@pytest.mark.parametrize("shares", [(.83, .12, .03, .01, .003), (.45, .4, .13, .015, .005), (.2, .2, .2, .2, .2)])
+def test_where_it_went_keeps_every_name_and_amount_whole(phone, shares):
+    """One huge category, tiny ones, long names and seven digits on a narrow phone: no band is a sliver or cuts a word."""
+    page = phone.page
+    page.set_viewport_size({"width": 320, "height": 640})
+    page.goto(phone.origin + "/birdview/expenses?period=month&month=2026-09")
+    bands = page.evaluate("""(shares) => { const bands = [...document.querySelectorAll(".rv-bands > .rv-tile")];
+        const names = ["Rent, housing and maintenance fees", "Groceries", "Transport and petrol", "Gifts and donations", "Other"];
+        bands.forEach((band, i) => { band.style.setProperty("--grow", shares[i]); band.querySelector("b").textContent = names[i];
+            band.querySelector(".fig").textContent = i ? "21,100" : "1,214,500"; });
+        return bands.map((band) => { const box = band.getBoundingClientRect(), parts = [...band.children].map((part) => part.getBoundingClientRect());
+            return { height: box.height, inside: parts.every((part) => part.left >= box.left && part.right <= box.right && part.top >= box.top && part.bottom <= box.bottom),
+                whole: band.querySelector("b").scrollWidth <= band.querySelector("b").clientWidth + 1 }; }); }""", list(shares))
+    assert len(bands) == 5 and all(band["height"] >= 48 and band["inside"] and band["whole"] for band in bands), bands
+    assert bands[0]["height"] >= bands[-1]["height"]
