@@ -27,7 +27,7 @@ def _year(today: date) -> int:
 def window(query, today: date, locale: str, tab: str | None = None) -> dict:
     """What the window shows, set to the tab's own topic and the dates the page's address carries (else the year)."""
     now = month_of(today)
-    before, year = month_of(today.replace(day=1) - timedelta(days=1)), str(_year(today))
+    before, year = month_of(today.replace(day=1) - timedelta(days=1)), str(_year(today))  # not money: dates
     period, month = str(query.get("period", "") or ""), str(query.get("month", "") or "")
     start, end = (str(query.get(key, "") or "")[:7] for key in ("date_from", "date_to"))
     when = "all" if period == "all" else "other" if period == "custom" and start and end else year
