@@ -1,0 +1,12 @@
+{# Update value on the PC (owner, 2026-12-30), a popup from a holding's page: what it is worth now, and the gain that is. The phone does
+   it in Add's Invest sheet; both save through workflows/investment_value.py. #}
+{% extends "base.html" %}
+{% from "partials/macros.html" import page_title with context %}
+{% block title %}{{ 'Update value'|tr(locale) }}{% endblock %}
+{% block heading %}{% if not in_popup %}{{ page_title('Update value'|tr(locale), sub=asset.name) }}{% endif %}{% endblock %}
+{% block content %}
+<section class="app-popup-content category-sheet">
+  {% if in_popup %}<h2 data-popup-title id="app-popup-title">{{ 'Update value'|tr(locale) }}</h2><p class="muted small">{{ asset.name }}</p>{% endif %}
+  {% include "partials/value_form.html" %}
+</section>
+{% endblock %}

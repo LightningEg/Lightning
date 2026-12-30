@@ -37,6 +37,7 @@
     {{ date_field(values, error_field) }}
     {{ field('quantity', 'Units', values, error_field, placeholder='e.g. 100 shares, 12.5 grams', attrs='inputmode="decimal" required class="quantity-input"') }}
   </div>
+  {% if kind == 'sell' and not txn %}<div class="typed-held" data-typed="sell" hidden><p aria-live="polite"><b data-line></b><span data-left></span></p><button type="button" class="btn" data-all>{{ 'Sell all'|tr(locale) }}</button></div>{% endif %}
   <div class="row">
     {{ field('total', trade_currency.labels.total, values, error_field, help='Including fees, unless you tick Fees are extra.', placeholder='e.g. 10,000', attrs='inputmode="decimal" required class="money-input trade-total"') }}
     <div class="field"><label for="trade-unit-price">{{ trade_currency.labels.price }}</label><input type="text" id="trade-unit-price" class="num unit-price-preview" readonly placeholder="Calculated from total ÷ units"></div>

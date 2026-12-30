@@ -1,0 +1,11 @@
+{# Update value opened by its address on a phone (owner, 2026-12-30). The way there is Add's Invest sheet; this is the same form. #}
+{% extends "base.html" %}
+{% block title %}{{ 'Update value'|tr(locale) }}{% endblock %}
+{% block heading %}{% if not in_popup %}<h1>{{ 'Update value'|tr(locale) }}</h1>{% endif %}{% endblock %}
+{% block section_tabs %}{% endblock %}
+{% block content %}
+<section class="app-popup-content phone-section">
+  <h2 data-popup-title id="app-popup-title" class="phone-sheet-title">{{ asset.name }}</h2>
+  {% include "partials/value_form.html" %}
+</section>
+{% endblock %}

@@ -4,6 +4,7 @@ from __future__ import annotations
 from urllib.parse import urlencode
 
 from lightning.accounts.domain import AccountType
+from lightning.core.dates import fmt_date, today
 from lightning.core.money import ZERO
 from lightning.workflows.investment_value import CLOUD
 
@@ -16,6 +17,9 @@ def _add(c, h, asset) -> dict | None:
     key = f"asset:{h.asset_id}@{c.accounts.broker_of(account).id}"
     back = f"/investments/holding/{h.asset_id}?account={h.account_id}"
     return {"href": "/add/invest?" + urlencode({"holding": key, "return_to": back}) + "&happened=",
+            "owner_href": f"/investments/holding/{h.asset_id}/owner/{h.account_id}",
+            "others": [{"name": p["owner"], "units": p["units"]} for p in c.money_from_others.investment_positions(fmt_date(today()))
+                       if (p["account_id"], p["asset_id"]) == (h.account_id, h.asset_id) and p["units"] > ZERO],
             "cloud": c.assets.get_class(asset.asset_class_id).code == CLOUD}
 
 

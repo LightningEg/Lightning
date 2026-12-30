@@ -217,14 +217,14 @@ class MoneyFromOthersService:
             totals[key] = totals.get(key, ZERO) + row["units"]
         return totals
 
-    def investment_history(self, limit: int = 100) -> list[dict]:
-        """Each posted trade's units held for someone, read from the ledger's owner (2G3)."""
+    def investment_history(self, limit: int = 100, owner_id: int | None = None) -> list[dict]:
+        """Each posted trade's units held for someone (for one person with ``owner_id``), read from the ledger's owner (2G3)."""
         rows = self.db.all(
-            "SELECT t.date,p.name owner,le.account_id,le.asset_id,SUM(le.quantity_e6) units_e6,a.name AS account_name,"
+            "SELECT t.id txn_id,t.type,t.date,p.name owner,le.account_id,le.asset_id,SUM(le.quantity_e6) units_e6,a.name AS account_name,"
             "f.name AS asset_name,f.unit,t.ref FROM ledger_entries le "
             "JOIN transactions t ON t.id=le.transaction_id AND t.status='POSTED' "
             "JOIN counterparties p ON p.id=le.owner_id JOIN accounts a ON a.id=le.account_id "
-            "JOIN financial_assets f ON f.id=le.asset_id AND f.is_cash=0 "
+            "JOIN financial_assets f ON f.id=le.asset_id AND f.is_cash=0 WHERE le.owner_id=COALESCE(?,le.owner_id) "
             "GROUP BY t.id,le.account_id,le.asset_id,p.id HAVING SUM(le.quantity_e6)<>0 "
-            "ORDER BY t.date DESC,t.id DESC LIMIT ?", (limit,))
+            "ORDER BY t.date DESC,t.id DESC LIMIT ?", (owner_id, limit))
         return [dict(row) | {"units": from_e6(row["units_e6"])} for row in rows]

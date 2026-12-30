@@ -6,7 +6,7 @@
 {% extends "base.html" %}
 {% from "partials/macros.html" import period_control, inst_tile with context %}
 {% from "phone/partials/tip.html" import tip with context %}
-{% from "partials/river.html" import hero, income_bar, pill, sheet_of, swipe_open, swipe_close, row, other, nothing, icon, solid, btn, chev, ic, rings, share_bar, line_chart with context %}
+{% from "partials/river.html" import hero, income_bar, pill, sheet_of, swipe_open, swipe_close, row, other, nothing, icon, letter, solid, btn, chev, ic, rings, share_bar, line_chart with context %}
 {% from "partials/river_scenes.html" import river_scene %}
 {% block title %}Investments{% endblock %}
 {% block sky %}inv{% endblock %}
@@ -51,6 +51,7 @@
   <div class="rv-deep"><div class="rv-top"><p class="rv-label" id="lead-heading" role="heading" aria-level="2">{{ 'Worth on {sa}'|tr(locale, sa=period.end_text|day(locale)) if past else 'Worth today'|tr(locale) }}</p>{{ period_control('/investments', period.key, period.start_text[:7], this_month, period.start_text, period.end_text) }}</div></div>
   <div class="rv-fall">{{ hero(ph.worth|money, lens.code, 'invested') }}
   {% if ph.verdict %}<p class="rv-say"><b>{{ ph.verdict.text }}</b></p>{% elif result_gap %}<p class="rv-say"><a href="{{ result_gap.href }}">{{ result_gap.action|tr(locale, **result_gap['values']) }} {{ result_gap.text|tr(locale) }}</a></p>{% else %}<p class="rv-say">{{ 'No change this month yet'|tr(locale) if period.key == 'month' and not past else 'No change'|tr(locale) }}</p>{% endif %}
+  {% if ph.ready and not past %}<p class="rv-say"><a href="{{ ph.ready.href }}">{{ '{amt} cash ready in {name}'|tr(locale, amt=ph.ready.value|money, name=ph.ready.name) if ph.ready.name else '{amt} cash ready at your brokers'|tr(locale, amt=ph.ready.value|money) }}{{ chev() }}</a></p>{% endif %}
   {{ income_bar(ph.split, not past) }}
   <div class="rv-pills">{{ pill('Invest {amt}'|tr(locale, amt=ph.goal|money) if ph.goal else 'Invest new money'|tr(locale), '/investments/planner', True, 'plus') }}{{ pill('Update prices'|tr(locale), '/investments/prices') }}</div>
   <div class="rv-ground">{{ river_scene('giza') }}<i class="rv-snow" aria-hidden="true"></i></div></div>
@@ -76,6 +77,10 @@
   {% if ph.more %}{{ other('{n} more'|tr(locale, n=ph.more|length), ph.all_link, ph.more_total|money) }}{% endif %}
   <div class="rv-btns">{{ btn('Add investment'|tr(locale), '/investments/add', icon_name='plus', popup=True) }}</div>
 {% endcall %}
+{% if ph.others and not past %}{% call sheet_of(fig.held_for_others.label, 'b', 3, ph.others.value|money, 'not in your totals'|tr(locale), id='others-heading') %}
+  {% for p in ph.others.rows %}{{ row(p.owner, ('1 holding' if p.holdings|length == 1 else '{n} holdings')|tr(locale, n=p.holdings|length), value=p.value|money, sub=p.gain|money(True) if p.gain else '', sub_tone='good' if p.gain > 0 else 'bad', href='/investments/for/' ~ p.owner_id, lead=letter(p.owner, 'b'), last=loop.last and not ph.others.more) }}{% endfor %}
+  {% if ph.others.more %}{{ other('{n} more'|tr(locale, n=ph.others.more), '/money-from-others', ph.others.more_total|money) }}{% endif %}
+{% endcall %}{% endif %}
 {% if ph.brokers and not past %}{% set one = ph.brokers|length == 1 %}{% call sheet_of(ph.brokers[0].name if one else 'At your brokers'|tr(locale), 'b', 3, ph.brokers_total|money, 'with the cash in it'|tr(locale) if one else 'with the cash in them'|tr(locale), '/accounts/' ~ ph.brokers[0].id if one else '', id='brokers-heading') %}
   {% for b in ph.brokers[:3] %}{{ row(b.name, '{amt} in cash'|tr(locale, amt=b.cash|money) if b.cash else 'No cash in it'|tr(locale), value=b.value|money, href='/accounts/' ~ b.id, lead=inst_tile(b.institution, kind='BROKERAGE'), last=loop.last) }}{% endfor %}
 {% endcall %}{% endif %}

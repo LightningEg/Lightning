@@ -38,7 +38,7 @@ ACTIONS = {
     "cash_interest": {"label": "Interest on cash", "icon": "percent", "figure": "money", "tile": "", "cash": False},
 }
 RECORDED_AS = {"split": "bonus_or_split", "capital": "return_of_capital", "own": "holding", "cash_interest": "interest"}
-FIELDS = ("holding", "happened", "date", "amount", "units", "tax", "fees", "cash_account_id", "broker_id", "into_id", "notes", "whom")
+FIELDS = ("holding", "happened", "date", "amount", "units", "tax", "fees", "cash_account_id", "broker_id", "into_id", "notes", "whom", "for_whom")
 
 
 def _plain(value: Decimal) -> str:
@@ -80,15 +80,16 @@ def money_accounts(c) -> list[dict]:
             for a in c.accounts.list(active_only=True) if a.account_type in (AccountType.BANK, AccountType.CASH, AccountType.CASH_AT_HAND)]
 
 
-def holdings(c) -> list[dict]:
+def holdings(c, whom: int | None = None) -> list[dict]:
     """Each broker's cash that is ready to invest, what you own, biggest first, then what you hold for others. ``actions`` are the ones that fit;
-    ``links`` are the ones that keep their own page (a certificate cashed in, more gold)."""
+    ``links`` are the ones that keep their own page (a certificate cashed in, more gold). For ``whom`` alone: what they hold, then the
+    other investments at your brokers, which they can only buy."""
     day, brokers = today(), _brokers(c)
     others: dict = {}
     for p in c.money_from_others.investment_positions(fmt_date(day)):
         if p["units"] > ZERO:
             others.setdefault((p["account_id"], p["asset_id"]), []).append((p["owner_id"], p["owner"], p["units"]))
-    rows, theirs, cash = [], [], {r["id"]: r["value"] or ZERO for r in c.reporting.owned_brokerage_cash_by_account(day)}
+    rows, theirs, offers, cash = [], [], [], {r["id"]: r["value"] or ZERO for r in c.reporting.owned_brokerage_cash_by_account(day)}
     for h in c.reporting.holdings(day)[0]:
         account = h.account
         if h.asset_code.startswith("CASH:"):
@@ -125,11 +126,16 @@ def holdings(c) -> list[dict]:
             theirs.extend(row | {"key": f"{row['key']}~{owner_id}", "owner": name, "owner_id": owner_id, "units": held, "plain": _plain(held),
                               "value": c.reporting.value_of(asset.id, held, day).value, "rare": [a for a in row["rare"] if a == "split"],
                               "words": f"{row['words']} {name}"} for owner_id, name, held in others.get((account.id, asset.id), ()))
+            if whom and not any(owner_id == whom for owner_id, *_ in others.get((account.id, asset.id), ())):
+                offers.append(row | {"key": f"{row['key']}~{whom}", "owner": c.counterparties.get(whom)["name"], "owner_id": whom, "units": ZERO, "plain": "0",
+                                     "value": ZERO, "actions": ["buy"], "rare": []})
     rows.sort(key=lambda r: (r["value"] is None, -(r["value"] or ZERO), r["short"].casefold()))
     several = {r["asset_id"] for r in rows if sum(r["asset_id"] == other["asset_id"] for other in rows) > 1}  # not money: rows
     for row in rows + theirs:  # not money: the lists
         row["where"] = row["place"] if row["asset_id"] in several else ""
     theirs.sort(key=lambda r: (r["owner"].casefold(), r["value"] is None, -(r["value"] or ZERO)))  # not money: the order
+    if whom:
+        return [r for r in theirs if r["owner_id"] == whom] + sorted(offers, key=lambda r: r["short"].casefold())  # not money: lists joined
     ready, empty = [], []
     for broker in brokers:
         (ready if cash.get(broker.id, ZERO) > ZERO else empty).append({"owner": "", "owner_id": None, "key": f"cash:{broker.id}", "asset_id": 0, "account_id": broker.id, "place": broker.name, "name": broker.name,
@@ -168,12 +174,12 @@ def _new(query: str) -> dict:
     return {"name": query, "href": "/investments/assets/new?" + urlencode({"name": query, "then": "buy"} | ({"class": "FUND.CLOUD"} if cloud else {}))}
 
 
-def find(c, query: str) -> dict:
+def find(c, query: str, whom: str = "") -> dict:
     """What was typed, looked for by ticker, by name in English or Arabic, by its words in any order, or misspelt: ``owned``, the keys
     of what you hold, ``found``, the stocks and funds not owned yet, a ticker first, and ``new``, how to add it when neither has it."""
     if not (query or "").strip():
         return {"owned": [], "found": [], "new": None}
-    rows = holdings(c)
+    rows = holdings(c, _person(c, whom))
     ids = {r["asset_id"] for r in rows}
     offers = _catalogue(c, [a for a in c.assets.investments() if a.id in ids])
     ways = (lambda r, level: search_score(query, r["name"], r["short"], r["mic"], r["words"], level),
@@ -187,6 +193,12 @@ def find(c, query: str) -> dict:
             "new": None if owned or (found and not _cloud(query)) else _new(query.strip())}
 
 
+def _person(c, name: str) -> int | None:
+    """The person Add was opened for, from their page (``whom``)."""
+    party = c.counterparties.resolve(name) if name else None
+    return party["id"] if party else None
+
+
 def chosen(c, key: str) -> dict | None:
     """The holding, or the stock or fund not owned yet, that ``key`` names."""
     if key.startswith("catalog:"):
@@ -194,16 +206,19 @@ def chosen(c, key: str) -> dict | None:
         ids = {h.asset_id for h in c.reporting.holdings(today())[0]}
         return next((_offer(c, i) for i in _catalogue(c, [a for a in c.assets.investments() if a.id in ids])
                      if i["ticker"].casefold() == ticker.casefold() and (i.get("mic") or "").casefold() == mic.casefold()), None)
-    return next((r for r in holdings(c) if r["key"] == key), None)
+    return next((r for r in holdings(c, _whole(key.partition("~")[2])) if r["key"] == key), None)
 
 
 def context(c, values: dict) -> dict:
-    rows = holdings(c)
     key = values.get("holding", "")
+    person = _person(c, values.get("for_whom", ""))
+    rows = holdings(c, person)
+    if person and values.get("happened") == "sell":
+        rows = [r for r in rows if r["units"]]
     picked = next((r for r in rows if r["key"] == key), None) or (chosen(c, key) if key else None)
     cash = money_accounts(c)
     usual = c.transactions.usual_account([a["id"] for a in cash]) if cash else None
-    return {"rows": rows, "picked": picked, "actions": ACTIONS, "money_accounts": cash, "usual_id": usual or "",
+    return {"rows": rows, "for_whom": c.counterparties.get(person)["name"] if person else "", "picked": picked, "actions": ACTIONS, "money_accounts": cash, "usual_id": usual or "",
             "brokers": [{"id": a.id, "name": a.name, "currency": a.currency, "logo": tile(a.institution or a.name)["logo"]} for a in _brokers(c)],
             "owners": c.counterparties.list_people()}
 

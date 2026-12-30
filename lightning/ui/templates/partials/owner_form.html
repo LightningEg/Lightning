@@ -1,0 +1,10 @@
+{# The form of "Whose is it?", the phone's and the PC's. #}
+<form method="post" action="/investments/holding/{{ asset.id }}/owner/{{ account_id }}" class="{{ 'phone-form' if phone_mode() else 'investment-owner-form' }}">
+  <input type="hidden" name="submission" value="{{ new_submission() }}"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
+  {% if error %}<p class="flash error" role="alert">{{ error|tr(locale) }}</p>{% endif %}
+  {% if held|length > 1 %}<label class="field">{{ 'Take units from'|tr(locale) }}<select name="from">{% for h in held %}<option value="{{ h.id or '' }}"{% if values.from == (h.id or '')|string %} selected{% endif %}>{{ h.name or 'You'|tr(locale) }}</option>{% endfor %}</select></label>{% else %}<input type="hidden" name="from" value="{{ held[0].id or '' if held else '' }}">{% endif %}
+  <label class="field">{{ 'They belong to'|tr(locale) }}<input name="to" list="owner-people" value="{{ values.to }}" required autocomplete="off" placeholder="{{ 'Type a name'|tr(locale) }}"><datalist id="owner-people">{% if held and (held|length > 1 or held[0].id) %}<option value="{{ 'You'|tr(locale) }}">{% endif %}{% for p in people %}<option value="{{ p.name }}">{% endfor %}</datalist></label>
+  <label class="field">{{ 'Units'|tr(locale) }}<input name="units" value="{{ values.units }}" inputmode="decimal" autocomplete="off" required placeholder="{{ 'How many?'|tr(locale) }}"></label>
+  <label class="field"><span>{{ 'Since'|tr(locale) }} <button type="button" class="info-tip" data-tip="{{ 'Leave it empty to count them as theirs from the day you bought them. Choose a day for a later gift.'|tr(locale) }}" aria-label="{{ 'More about this'|tr(locale) }}">?</button></span><input name="since" type="date" max="{{ today_iso }}" value="{{ values.since }}"></label>
+  <button class="btn primary{{ ' phone-save' if phone_mode() }}" type="submit">{{ 'Save'|tr(locale) }}</button>
+</form>
