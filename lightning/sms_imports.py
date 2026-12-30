@@ -797,6 +797,23 @@ class SmsImportService:
         """Only count messages that are visible on the SMS screen."""
         return len(self._json(WAITING_KEY, [])), len(self.unread())
 
+    def follow_accounts(self, codes: dict[int, str]) -> None:
+        """Every record was replaced: point what this phone knows about bank messages at the same accounts, by code.
+        ``codes``: {account id: code} before the change. What no longer has an account or a record is let go."""
+        ids = {row["code"]: row["id"] for row in self.db.all("SELECT id, code FROM accounts")}
+        endings = {}
+        for ending, value in self._json(ENDINGS_KEY, {}).items():
+            code = codes.get(int(value), "") if str(value).isdigit() else str(value)
+            if code in ids:
+                endings[ending] = code
+        self.settings.set(ENDINGS_KEY, json.dumps(endings))
+        stated = {str(ids[codes[int(key)]]): value for key, value in self._json(STATED_KEY, {}).items()
+                  if str(key).isdigit() and codes.get(int(key)) in ids}
+        self.settings.set(STATED_KEY, json.dumps(stated))
+        refs = {row["ref"] for row in self.db.all("SELECT ref FROM transactions")}
+        saved = [item for item in self._json(SAVED_KEY, []) if isinstance(item, dict) and item.get("ref") in refs]
+        self.settings.set(SAVED_KEY, json.dumps(saved, ensure_ascii=False))
+
     def reminder_ids(self, on) -> tuple[list[str], list[str], list[str]]:
         """One id a message: to choose an account for, kept unread, and saved this week. Message content stays out."""
         def ids(rows):

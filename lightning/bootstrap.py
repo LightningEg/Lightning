@@ -177,6 +177,10 @@ class Container:
     def backup_now(self) -> Path | None:
         return backup(self.db, self.backup_dir or self.data_dir / "backups")
 
+    def keep_before_replacing(self) -> Path | None:
+        """The copy made before a file replaces every record; never pruned."""
+        return backup(self.db, self.backup_dir or self.data_dir / "backups", before_replacing=True)
+
     def last_backup_at(self) -> tuple[str, str]:
         """The day and the time (HH:MM), here, of the newest copy; ("", "") when there is none."""
         try:

@@ -403,7 +403,7 @@ class ProfileSession:
         if not paths.db_path.is_file() or paths.db_path.stat().st_size == 0:
             raise ProfileError("The selected database does not exist or is empty.")
         # Completed snapshots must never become live databases through the picker.
-        if paths.db_path.parent.name == "backups" or "_backup_" in paths.db_path.stem or "_upgrade_" in paths.db_path.stem:
+        if paths.db_path.parent.name == "backups" or "_backup_" in paths.db_path.stem or "_upgrade_" in paths.db_path.stem or "_replace_" in paths.db_path.stem:
             raise ProfileError("This is a backup. Keep it unchanged; restoring into a new profile is not available yet.")
         with paths.db_path.open("rb") as handle:
             if handle.read(16) == b"SQLite format 3\x00":

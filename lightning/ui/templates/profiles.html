@@ -325,7 +325,7 @@
       {% elif mode == 'back' %}
         <section class="panel way-back" aria-labelledby="way-back-heading">
           {% if copy %}<h2 id="way-back-heading">{{ 'Go back to {when}'|tr(locale, when=copy|moment(locale, true)) }}</h2>
-          <p>{{ {'update': 'Just before the update', 'back': 'Before you went back'}.get(copy.kind, 'Your last good copy' if stuck else 'What you added after it stays in Backups')|tr(locale) }}</p>
+          <p>{{ {'update': 'Just before the update', 'back': 'Before you went back', 'file': 'Before you replaced your records'}.get(copy.kind, 'Your last good copy' if stuck else 'What you added after it stays in Backups')|tr(locale) }}</p>
           <form method="post" action="/profiles/back"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="copy" value="{{ copy.name }}"><button class="button button-primary" type="submit">{{ 'Go back'|tr(locale) }}</button></form>
           <div class="start-links"><a class="gate-soft" href="/profiles/back/days">{{ 'Pick another day'|tr(locale) }}</a>{% if not stuck %}<a class="gate-soft" href="/settings">{{ 'Cancel'|tr(locale) }}</a>{% endif %}</div>
           {% else %}<h2 id="way-back-heading">{{ 'No copy here opens'|tr(locale) }}</h2>
@@ -336,7 +336,7 @@
       {% elif mode == 'back-days' %}
         <section class="panel way-back" aria-labelledby="way-back-heading">
           <h2 id="way-back-heading">{{ ('Pick a day' if copies else 'No copies yet')|tr(locale) }}</h2>
-          {% if copies %}<div class="way-back-days">{% for item in copies %}<a href="/profiles/back?copy={{ item.name|urlencode }}"><b>{{ item|moment(locale) }}</b>{% if item.kind %}<span>{{ {'update': 'Before the update', 'back': 'Before you went back'}[item.kind]|tr(locale) }}</span>{% endif %}</a>{% endfor %}</div>{% endif %}
+          {% if copies %}<div class="way-back-days">{% for item in copies %}<a href="/profiles/back?copy={{ item.name|urlencode }}"><b>{{ item|moment(locale) }}</b>{% if item.kind %}<span>{{ {'update': 'Before the update', 'back': 'Before you went back', 'file': 'Before you replaced your records'}[item.kind]|tr(locale) }}</span>{% endif %}</a>{% endfor %}</div>{% endif %}
           <div class="start-links"><a class="gate-soft" href="{{ '/profiles/back' if stuck else '/settings' }}">{{ ('Back' if stuck else 'Cancel')|tr(locale) }}</a></div>
         </section>
 

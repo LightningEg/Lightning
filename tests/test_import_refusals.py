@@ -109,8 +109,8 @@ def test_a_starter_workbook_needs_only_what_it_uses(ledger):
 
 
 def _said():
-    """Every sentence the two import modules can refuse with, each hole as 7 (IV-3BD2 reads only the app's own errors)."""
-    for name in ("workbook_import.py", "starter_import.py"):
+    """Every sentence the import modules can refuse with, each hole as 7 (IV-3BD2 reads only the app's own errors)."""
+    for name in ("workbook_import.py", "starter_import.py", "replace_records.py"):
         for node in ast.walk(ast.parse((ROOT / name).read_text("utf-8"))):
             if not (isinstance(node, ast.Call) and node.args):
                 continue
