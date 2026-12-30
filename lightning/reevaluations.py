@@ -349,8 +349,9 @@ class ReevaluationService:
         if not found:
             return None
         price, price_date, source = found
-        if self.reporting.assets.get_class(asset.asset_class_id).code == "DEPOSIT.CD":
-            # A CD keeps its recorded principal until redemption; it needs no monthly market quote.
+        if self.reporting.assets.get_class(asset.asset_class_id).code in ("DEPOSIT.CD", "FUND.CLOUD"):
+            # A CD keeps its recorded principal until redemption, and a Cloud's interest is more units at the same
+            # price: neither needs a monthly market quote.
             return price, source
         if source == "COST":
             return None
