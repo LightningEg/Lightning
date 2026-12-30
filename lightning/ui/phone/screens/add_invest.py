@@ -63,12 +63,10 @@ def holdings(c) -> list[dict]:
     """What you own that is an investment, biggest first, then each broker's own cash. ``actions`` are the ones that fit;
     ``links`` are the ones that keep their own page (a certificate cashed in, more gold)."""
     day, brokers = today(), _brokers(c)
-    rows, cash = [], {}
+    rows, cash = [], {r["id"]: r["value"] or ZERO for r in c.reporting.owned_brokerage_cash_by_account(day)}
     for h in c.reporting.holdings(day)[0]:
         account = h.account
         if h.asset_code.startswith("CASH:"):
-            if account.account_type == AccountType.BROKERAGE and not account.parent_id:
-                cash[account.id] = h
             continue
         kind = kind_key(h.asset_class_code)
         if not counts_as_invested(h.asset_class_code) or kind == "circle" or h.quantity <= ZERO:
@@ -78,7 +76,8 @@ def holdings(c) -> list[dict]:
         units = c.investments.holding_for_owner(account.id, asset.id, fmt_date(day), None)
         row = {"key": f"asset:{asset.id}@{place.id}", "asset_id": asset.id, "account_id": place.id, "place": place.name, "name": asset.name,
                "short": asset.name, "kind": kind, "icon": ICONS[kind], "units": units, "unit": asset.unit, "plain": _plain(units),
-               "value": h.value, "currency": asset.currency, "by_price": kind == "fund" and h.price is not None, "actions": [], "rare": [], "links": []}
+               "value": c.reporting.value_of(asset.id, units, day).value if h.value is not None and units != h.quantity else h.value,  # yours alone, as the units beside it
+               "currency": asset.currency, "by_price": kind == "fund" and h.price is not None, "actions": [], "rare": [], "links": []}
         certificate = c.deposits.certificate_for_asset(asset.id) if kind == "cert" else None
         if certificate is not None:
             terms = certificate.terms
@@ -98,10 +97,9 @@ def holdings(c) -> list[dict]:
     for row in rows:
         row["where"] = row["place"] if row["asset_id"] in several else ""
     for broker in brokers:
-        held = cash.get(broker.id)
         rows.append({"key": f"cash:{broker.id}", "asset_id": 0, "account_id": broker.id, "place": broker.name, "name": broker.name,
                      "short": broker.name, "kind": "cash", "icon": "money", "units": None, "unit": "", "plain": "", "where": "",
-                     "value": held.value if held else ZERO, "currency": broker.currency, "by_price": False,
+                     "value": cash.get(broker.id, ZERO), "currency": broker.currency, "by_price": False,
                      "actions": ["fee", "cash_interest"], "rare": [], "links": []})
     return rows
 

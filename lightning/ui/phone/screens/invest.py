@@ -74,9 +74,9 @@ def gain_line(c, day: date, total, certificates: set) -> dict | None:
 
 
 def brokers(c, day: date) -> list[dict]:
-    """Each broker's account: everything in it, and how much of that is cash ready to invest."""
-    cash = {r["id"]: r["value"] for r in c.reporting.owned_cash_kept_apart_by_account(day)}
-    rows = [{"id": a.id, "name": a.name, "institution": a.institution or a.name, "value": c.reporting.account_value(a.id, day),
+    """Each broker's account: everything of yours in it, and how much of that is cash ready to invest."""
+    cash = {r["id"]: r["value"] or ZERO for r in c.reporting.owned_brokerage_cash_by_account(day)}
+    rows = [{"id": a.id, "name": a.name, "institution": a.institution or a.name, "value": c.reporting.owned_account_value(a.id, day),
              "cash": cash.get(a.id, ZERO)} for a in c.accounts.list(active_only=True)
             if a.account_type == AccountType.BROKERAGE and not a.parent_id]
     return sorted((r for r in rows if r["value"]), key=lambda r: (-r["value"], r["name"].casefold()))
