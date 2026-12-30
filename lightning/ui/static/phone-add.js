@@ -523,8 +523,8 @@
       clearTimeout(timer);
       if (!words) { list.querySelectorAll("[data-found]").forEach((row) => row.remove()); shorten(words); return; }
       timer = setTimeout(async () => {
-        let found = [], keys = [];
-        try { ({ found, owned: keys } = await (await fetch(`/add/invest/find?${new URLSearchParams({ q: search.value.trim() })}`, { credentials: "same-origin" })).json()); } catch { /* what you own is still there */ }
+        let found = [], keys = [], fresh = null;
+        try { ({ found, owned: keys, new: fresh } = await (await fetch(`/add/invest/find?${new URLSearchParams({ q: search.value.trim() })}`, { credentials: "same-origin" })).json()); } catch { /* what you own is still there */ }
         if (mine !== looking || !form.isConnected) return;
         owned = keys;
         list.querySelectorAll("[data-found]").forEach((row) => row.remove());
@@ -536,6 +536,13 @@
           row.append(face({ mark: list.dataset[item.kind] }), label);
           last.before(row);
         });
+        if (fresh) {  // nothing has that name: add it as typed
+          const row = document.createElement("a"), label = document.createElement("span");
+          row.href = fresh.href; row.dataset.found = "";
+          label.textContent = list.dataset.add.replace("{name}", fresh.name);
+          row.append(face({ mark: list.dataset.plus }), label);
+          last.before(row);
+        }
         shorten(words, true);
       }, 140);
     };

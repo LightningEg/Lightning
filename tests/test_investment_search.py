@@ -55,10 +55,32 @@ def test_what_you_own_is_found(c, owned, typed, short):
     assert _owned(c, typed) == [short]
 
 
+def _clouds(c, *kept):
+    broker = c.account_flows.open_account("THNDR", "BROKERAGE", "2026-05-01", "90000", institution="THNDR")
+    for name, kind, symbol in kept:
+        c.investments.buy_total("2026-05-05", broker.id, c.assets.create_investment(name, kind, symbol).id, "10", "1000")
+
+
+@pytest.mark.parametrize("typed", ("thndr cloud", "thndr clour", "Cloud THNDR", "ثاندر كلاود"))
+def test_a_cloud_is_found_by_its_broker_and_type_whatever_its_name(c, typed):
+    _clouds(c, ("Travel", "FUND.CLOUD", "TRAVEL"), ("THNDR Cloud M", "FUND.CLOUD", "THNDRM"), ("Savings", "FUND.CLOUD", "CLOUD"),
+            ("Fawry", "STOCK", "FWRY"), ("Azimut Gold", "FUND.GOLD", "AZG"))
+    assert set(_owned(c, typed)) == {"Travel", "THNDR Cloud M", "Savings"}
+
+
+@pytest.mark.parametrize("typed", ("thndr cloud", "thndr clour", "clour", "كلاود"))
+def test_with_no_cloud_yet_the_search_leads_to_making_one(c, typed):
+    _clouds(c, ("Fawry", "STOCK", "FWRY"))
+    answer = add_invest.find(c, typed)
+    assert answer["owned"] == [] and answer["new"]["name"] == typed
+    form = TestClient(create_app(c)).get(answer["new"]["href"]).text
+    assert f'value="{typed}"' in form and re.search(r'value="FUND.CLOUD" selected', form)
+
+
 def test_what_you_do_not_own_is_found_in_either_language(c, owned):
     for typed in ("etel", "Telecom Egypt", "egypt telecom", "telcom egypt", "المصرية للاتصالات"):
         assert add_invest.find(c, typed)["found"][0]["short"] == "ETEL", typed
-    assert add_invest.find(c, "zzzqq") == {"owned": [], "found": []}
+    assert add_invest.find(c, "zzzqq") == {"owned": [], "found": [], "new": {"name": "zzzqq", "href": "/investments/assets/new?name=zzzqq&then=buy"}}
 
 
 def test_the_top_search_opens_the_investment_itself(c, owned):
@@ -104,6 +126,12 @@ def test_the_list_filters_as_an_android_keyboard_composes(c, owned):
                     keyboard.send("Input.imeSetComposition", {"text": typed[:end], "selectionStart": end, "selectionEnd": end})
                 page.wait_for_function(f"([want]) => JSON.stringify(({shown})().slice(0, want.length)) === JSON.stringify(want)", arg=[expected], timeout=5000)
                 keyboard.send("Input.insertText", {"text": typed})
+            page.get_by_text("Add “zzzqq”").tap()
+            page.wait_for_selector("input[name=name]")
+            assert page.input_value("input[name=name]") == "zzzqq"
+            page.fill("#instrument-search", "my cloud")
+            page.locator("#instrument-results button").tap()
+            assert (page.input_value("input[name=name]"), page.input_value("#class_code")) == ("my cloud", "FUND.CLOUD")
             browser.close()
     finally:
         host.stop()
