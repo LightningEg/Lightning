@@ -18,6 +18,12 @@ def _ids(values) -> list[int]:
     return [int(value) for value in values if str(value).isdigit()][:200]
 
 
+def ticked(form) -> list[int]:
+    """The ticked expenses of a form in the order they were ticked (``pays_order``); one it does not name was last."""
+    order = {key: place for place, key in enumerate(_ids(str(form.get("pays_order") or "").split(",")))}
+    return sorted(_ids(form.getlist("pays_back")), key=lambda key: order.get(key, len(order)))
+
+
 def safe_return(value) -> str:
     value = str(value or "")
     return value if value.startswith("/") and value[1:2] not in ("/", "\\") else "/reimbursements"
@@ -46,6 +52,13 @@ def _page(request: Request, payment_id: int, picked=None, error: LightningError 
                   return_to=safe_return(request.query_params.get("return_to")), error=error.message if error else "")
 
 
+@router.get("/{payment_id:int}/choices")
+async def payment_choices(request: Request, payment_id: int):
+    """A saved payment's rows and balance after a tick; the ticks arrive in the order they were made."""
+    preview = container(request).paybacks.payment_preview(payment_id, _ids(request.query_params.getlist("pays_back")))
+    return render(request, "partials/pays_back_choices.html", preview=preview)
+
+
 @router.get("/{payment_id:int}")
 async def payback_page(request: Request, payment_id: int):
     try:
@@ -60,7 +73,7 @@ async def payback_page(request: Request, payment_id: int):
 async def save_payback(request: Request, payment_id: int):
     c = container(request)
     form = await request.form()
-    picked = _ids(form.getlist("pays_back"))
+    picked = ticked(form)
     try:
         if form.get("sent") != "1":
             raise ValidationError("That request was not complete.", "pays_back")

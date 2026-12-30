@@ -1,0 +1,3 @@
+{# What is left of the payment to pick (NF-12BE), beside the button that saves; pays-back.js refreshes it from the server. #}
+{% if preview and preview.amount %}<p class="pays-left{{ ' is-full' if preview.full }}" role="status"><b>{% if preview.full %}{{ 'All {n} matched'|tr(locale, n=preview.amount|amount_role('total')) }}{% else %}{{ '{n} left to pick'|tr(locale, n=preview.remaining|amount_role('total')) }}{% endif %}</b>{% if not preview.full %}<small>{{ 'of {n}'|tr(locale, n=preview.amount|amount_role('total')) }}</small>{% endif %}</p>
+<span class="pays-bar" aria-hidden="true"><i style="width:{{ preview.percent }}%"></i></span>{% endif %}

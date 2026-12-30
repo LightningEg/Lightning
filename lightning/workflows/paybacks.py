@@ -2,8 +2,8 @@
 
 One way to link money back, whatever it is called: a shop's refund, a friend's share, a company's trip money. An
 expense someone still owes you for (an open claim) takes the money as that claim's receipt; any other takes it as a
-refund that names its purchase. One payment can cover several expenses: each takes what it still waits for, oldest
-first, and together they never take more than the payment. A link annotates posted transactions and posts nothing.
+refund that names its purchase. One payment can cover several expenses: each takes what it still waits for, in the
+order they were ticked, and together they never take more than the payment: the last one may count in part. A link annotates posted transactions and posts nothing.
 Only ``refunds`` and ``reimbursements`` write the links; this module chooses which one an expense needs.
 """
 from __future__ import annotations
@@ -18,6 +18,7 @@ from lightning.transactions.refunds import PICK_DAYS, linked_refunds_sql
 
 MAX_CHOICES = 60   # the newest unpaid expenses of the category: more is a search, not a list
 MAX_WAITING = 20
+SHOWN = 5          # the rest wait under Other (owner, 2026-12-24)
 WAITING_DAYS = 366
 _OWNED = ("le.owner_id IS NULL AND a.is_cash=1 AND le.effect='OUTFLOW' AND c.movement='OUTFLOW' AND c.is_system=0 "
           "AND NOT EXISTS (SELECT 1 FROM money_from_others m WHERE m.transaction_id=t.id)")
@@ -62,22 +63,49 @@ class PayBacks:
             if left <= 0:
                 continue
             found.append({"id": int(row["id"]), "date": row["date"], "account": row["account"], "left": from_e6(left),
-                          "who": row["counterparty"] or row["description"] or row["ref"], "chosen": bool(row["chosen"]) or row["id"] in keep,
+                          "who": row["counterparty"] or row["description"] or "", "chosen": bool(row["chosen"]) or row["id"] in keep,
                           "category_id": int(category_id), "claim_id": claim["id"] if owed > 0 else None,
                           "payer": claim["payer_name"] if owed > 0 else None})
         return [*(x for x in found if x["chosen"]), *(x for x in found if not x["chosen"])][:MAX_CHOICES]
 
     def preview(self, category_id: int, on: str, amount=None, picked: list[int] | None = None,
                 payment_id: int | None = None) -> dict:
-        """The choices with the ticked ones (``picked``, or a saved payment's own) and how much of them the payment
-        covers: never more than its amount, the whole of them while no amount is typed yet."""
+        """The choices with the ticked ones (``picked`` in the order they were ticked, or a saved payment's own), the
+        part each one takes and what is left to pick. The parts never add up to more than the payment: a tick that
+        finds nothing left is dropped, and nothing more can be ticked. While no amount is typed yet nothing is limited."""
         rows = self.choices(category_id, on, payment_id)
+        by_id = {row["id"]: row for row in rows}
+        order = self._saved_order(payment_id, by_id) if picked is None else [key for key in dict.fromkeys(picked) if key in by_id]
+        remaining = amount or None
+        chosen = []
+        for row in (by_id[key] for key in order):
+            part = row["left"] if remaining is None else min(row["left"], remaining)
+            if part > 0:
+                row["part"] = part
+                chosen.append(row)
+                remaining = None if remaining is None else remaining - part
+        full = remaining is not None and remaining <= 0
         for row in rows:
-            row["picked"] = row["chosen"] if picked is None else row["id"] in picked
-        chosen = [row for row in rows if row["picked"]]
-        total = sum((row["left"] for row in chosen), ZERO)
-        return {"category": self.categories.get(int(category_id)).name, "rows": rows, "picked": chosen, "amount": amount,
-                "covered": total if not amount else min(total, amount)}
+            row["picked"] = "part" in row
+            row["off"] = full and not row["picked"]
+        covered = sum((row["part"] for row in chosen), ZERO)
+        shown = max(SHOWN, sum(1 for row in rows if row["chosen"]))
+        if len(rows) == shown + 1:
+            shown += 1  # Other never holds a single row
+        return {"category": self.categories.get(int(category_id)).name, "rows": rows[:shown], "other": rows[shown:],
+                "other_picked": any(row["picked"] for row in rows[shown:]), "picked": chosen, "amount": amount,
+                "covered": covered, "remaining": remaining, "full": full,
+                "percent": int(covered * 100 / amount) if amount else 0}
+
+    def _saved_order(self, payment_id, offered: dict) -> list[int]:
+        """A saved payment's expenses as they were ticked: the one it paid only in part was the last."""
+        if payment_id is None:
+            return []
+        rows = [row for row in self.db.all(
+            "SELECT expense_id,live_e6 FROM payback_links WHERE payment_id=? AND expense_id IS NOT NULL ORDER BY before_e6,link_id",
+            (payment_id,)) if row["expense_id"] in offered]
+        return [int(row["expense_id"]) for row in
+                sorted(rows, key=lambda row: row["live_e6"] < to_e6(offered[row["expense_id"]]["left"]))]
 
     def payment_preview(self, payment_id: int, picked: list[int] | None = None) -> dict:
         """``preview`` for a saved payment. With nothing linked yet, the one expense it fits exactly comes ticked."""
@@ -104,10 +132,11 @@ class PayBacks:
 
     def came_back(self) -> list[dict]:
         """Expenses that refunds paid back, the newest first; a claim's money is on its claim."""
-        return [{**dict(row), "amount": from_e6(row["live_e6"]), "who": row["counterparty"] or row["description"] or row["ref"]}
+        return [{**dict(row), "amount": from_e6(row["live_e6"]), "who": row["counterparty"] or row["description"] or ""}
                 for row in self.db.all(
             "SELECT p.payment_id,p.expense_id,p.live_e6,t.date,t.ref,t.counterparty,t.description,m.counterparty payer,"
-            "(SELECT MIN(category_id) FROM ledger_entries le WHERE le.transaction_id=t.id) category_id "
+            "(SELECT MIN(category_id) FROM ledger_entries le WHERE le.transaction_id=t.id) category_id,"
+            "(SELECT c.name FROM categories c WHERE c.id=(SELECT MIN(category_id) FROM ledger_entries le WHERE le.transaction_id=t.id)) category "
             "FROM payback_links p JOIN transactions t ON t.id=p.expense_id JOIN transactions m ON m.id=p.payment_id "
             "WHERE p.kind='refund' AND p.live_e6>0 AND m.status='POSTED' AND t.status='POSTED' ORDER BY m.date DESC,p.link_id DESC LIMIT ?", (MAX_CHOICES,))]
 
@@ -131,8 +160,9 @@ class PayBacks:
 
     # ------------------------------------------------------------------ write
     def set_links(self, payment_id: int, expense_ids: list[int]) -> list[dict]:
-        """Name exactly these expenses as what the payment pays back (none: it names nothing). A kept expense keeps
-        the estimate date chosen for it. Every expense must take something, else the choice is refused whole."""
+        """Name exactly these expenses as what the payment pays back (none: it names nothing), in the order they were
+        ticked: the last may be paid in part. A kept expense keeps the estimate date chosen for it. Every expense must
+        take something, else the choice is refused whole."""
         payment_id = parse_row_id(payment_id, "payment_id")
         wanted = list(dict.fromkeys(parse_row_id(value, "expense_id") for value in expense_ids))
         with self.db.transaction(undo_label="Link money back to its expense"):
@@ -145,7 +175,7 @@ class PayBacks:
                 return []
             left, category_id, day = self.refunds.payment(payment_id)
             offered = {row["id"]: row for row in self.choices(category_id, day, payment_id, keep=wanted)}
-            for expense_id in sorted(wanted, key=lambda key: (offered[key]["date"], key) if key in offered else ("", key)):
+            for expense_id in wanted:
                 expense = offered.get(expense_id)
                 if expense is None:
                     raise ValidationError("Choose an expense in the same category that is not paid back yet.", "pays_back")
