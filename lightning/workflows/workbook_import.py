@@ -442,9 +442,11 @@ def _validate_context(c, sheets, tables):
                 if not matches:
                     raise ValueError(f'{sheet}: {heading} differs from its mapping column. Update the readable and mapping columns together.')
 
-def prepare_import(c, data):
-    """Validate in an isolated in-memory copy; the live profile is never changed by preview."""
-    _unused(c)
+def prepare_import(c, data, *, replacing=False):
+    """Validate in an isolated in-memory copy; the live profile is never changed by preview. ``replacing``: the profile
+    is in use and its records will be replaced (replace_records.py)."""
+    if not replacing:
+        _unused(c)
     sheets, schema = read_workbook(data), _schema(c)
     mapping = {name[:31]: name for name in schema}
     tables, problems = {}, []
@@ -593,10 +595,18 @@ def review_summary(tables):
     return rows
 
 
+def _after_load(c, tables):
+    """What this device remembers about the records that were here and no longer fits the ones that came in."""
+    c.settings.set('market_filled', '')  # the file's prices may be older than the app's: fill them again
+    if tables['transactions'][1] and c.settings.get('first_day_bills') == 'open':
+        c.settings.set('first_day_bills', 'none')  # a history is no first day: Home stops asking for the first bills
+
+
 def confirm_import(c, data):
     tables = prepare_import(c, data)
     with c.db.transaction():
         _unused(c)
         _load(c.db.conn, tables, _schema(c))
+        _after_load(c, tables)
     c.refresh_profile_currency()
     return sum(len(rows) for _, rows in tables.values())

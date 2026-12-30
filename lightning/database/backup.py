@@ -1,4 +1,4 @@
-"""Verified, uniquely named backups; pre-upgrade copies are never pruned."""
+"""Verified, uniquely named backups; copies made before an upgrade or before records are replaced are never pruned."""
 
 from __future__ import annotations
 
@@ -21,7 +21,8 @@ class BackupFile:
     date: str
     sequence: int
     identifier: str
-    pre_upgrade: bool
+    pre_upgrade: bool          # made before a change (an upgrade, going back, replacing records): kept for good
+    replaced: bool = False     # that change was a file loaded over the records
 
 
 def list_backups(folder: str | Path, database: str | Path) -> list[BackupFile]:
@@ -30,13 +31,13 @@ def list_backups(folder: str | Path, database: str | Path) -> list[BackupFile]:
     if not folder.is_dir():
         return []
     pattern = re.compile(re.escape(Path(database).stem) +
-                         r"_(backup|upgrade)_(\d{4}-\d{2}-\d{2})_(\d{3,})_([0-9a-f]{8})(?:_picked)?\.db$")
+                         r"_(backup|upgrade|replace)_(\d{4}-\d{2}-\d{2})_(\d{3,})_([0-9a-f]{8})(?:_picked)?\.db$")
     found = []
     for path in folder.iterdir():
         match = pattern.fullmatch(path.name)
         if match and path.is_file() and not path.is_symlink():
             kind, day, sequence, identifier = match.groups()
-            found.append(BackupFile(path, day, int(sequence), identifier, kind == "upgrade"))
+            found.append(BackupFile(path, day, int(sequence), identifier, kind != "backup", kind == "replace"))
     return sorted(found, key=lambda entry: (entry.date, entry.sequence, entry.path.name), reverse=True)
 
 
@@ -56,7 +57,7 @@ def backed_up_today(folder: str | Path, database: str | Path) -> bool:
 
 
 def backup(db: Database, folder: str | Path, keep: int = 30, *,
-           pre_upgrade: bool = False, verify_source: bool = True) -> Path | None:
+           pre_upgrade: bool = False, before_replacing: bool = False, verify_source: bool = True) -> Path | None:
     """A verified encrypted copy. `verify_source=False` skips the source integrity check only when the caller
     has just verified the same file (an unlock); the copy is always checked."""
     if db.path == ":memory:" or not Path(db.path).exists():
@@ -64,7 +65,7 @@ def backup(db: Database, folder: str | Path, keep: int = 30, *,
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     day = _today()
-    kind = "upgrade" if pre_upgrade else "backup"
+    kind = "replace" if before_replacing else "upgrade" if pre_upgrade else "backup"
     prefix = f"{Path(db.path).stem}_{kind}_{day}_"
     # Count matching partials too: a crashed attempt must not reuse its sequence.
     pattern = re.compile(re.escape(prefix) + r"(\d{3,})_[0-9a-f]{8}\.(?:db|partial)$")

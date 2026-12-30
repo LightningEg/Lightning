@@ -330,4 +330,7 @@ ERRORS_AR = {
     '{a}: parent references form a cycle.': 'شيت {a}: فيه صفوف تابعة لبعض في دايرة.',
     'use a number with at most six decimal places.': 'اكتب رقم فيه لحد ٦ أرقام عشرية.',
     'use a real date written yyyy-mm-dd, for example 2026-03-31.': 'اكتب تاريخ صحيح بالشكل ده: 2026-03-31.',
+    'Your records changed after this review. Upload the file again.': 'سجلاتك اتغيرت بعد المراجعة دي. ارفع الملف تاني.',
+    'Lightning could not save a copy first, so nothing was changed.': 'لايتنينج معرفش يحفظ نسخة الأول، فمفيش حاجة اتغيرت.',
+    'Load this file on the device your records live on.': 'حمّل الملف ده على الجهاز اللي عليه سجلاتك.',
 }

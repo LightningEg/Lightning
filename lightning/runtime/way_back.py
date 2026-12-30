@@ -27,7 +27,7 @@ class Copy:
     name: str
     day: str     # yyyy-mm-dd here
     time: str    # HH:MM here, or "" when the file's own time says nothing (a folder that was moved)
-    kind: str    # "" a day's copy, "update" just before an update, "back" just before going back
+    kind: str    # "" a day's copy, "update" just before an update, "back" just before going back, "file" before a file replaced them
 
 
 @dataclass
@@ -59,7 +59,7 @@ def _copy(entry: BackupFile, went_back: str) -> Copy:
     moment = datetime.fromtimestamp(entry.path.stat().st_mtime)
     named = date.fromisoformat(entry.date)   # the name's day is UTC
     known = abs((moment.date() - named).days) <= 1
-    kind = "" if not entry.pre_upgrade else "back" if entry.path.name in went_back else "update"
+    kind = "" if not entry.pre_upgrade else "file" if entry.replaced else "back" if entry.path.name in went_back else "update"
     return Copy(entry.path.name, moment.date().isoformat() if known else entry.date, moment.strftime("%H:%M") if known else "", kind)
 
 

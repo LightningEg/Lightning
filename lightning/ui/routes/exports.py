@@ -190,16 +190,29 @@ def _full_preview(request, c, data):
     import hashlib
     import secrets
     import time
+    from lightning.workflows import replace_records
     from lightning.workflows.workbook_import import prepare_import, review_summary
     pending = getattr(request.app.state, 'workbook_import_tokens', {})
     pending = {key: value for key, value in pending.items() if value[1] > time.monotonic()}
     request.app.state.workbook_import_tokens = pending
-    tables = prepare_import(c, data)
+    replacing = replace_records.can_replace(c) and not replace_records.unused(c)
+    if replacing and getattr(request.state, 'secure_profiles', False) and not getattr(request.state, 'goes_back', False):
+        raise ValueError('Load this file on the device your records live on.')
+    tables = prepare_import(c, data, replacing=replacing)
+    review = None
+    if replacing:
+        from lightning.bootstrap import build
+        blank = build(':memory:')
+        try:
+            review = replace_records.compare(c, tables, blank)
+        finally:
+            blank.db.close()
     if len(pending) >= 8:
         pending.pop(next(iter(pending)))
     token = secrets.token_urlsafe(32)
-    pending[token] = (hashlib.sha256(data).hexdigest(), time.monotonic() + 900, id(c.db))  # not money: seconds
-    return render(request, 'exports/import.html', preview=review_summary(tables),
+    pending[token] = (hashlib.sha256(data).hexdigest(), time.monotonic() + 900, id(c.db),  # not money: seconds
+                      review.stamp if review else None)
+    return render(request, 'exports/import.html', preview=review_summary(tables), review=review,
                   token=token, payload=base64.b64encode(data).decode('ascii'))
 
 
@@ -225,6 +238,10 @@ async def preview_workbook_import(request: Request):
             saved = pending.pop(token, None)
             if not saved or saved[0] != hashlib.sha256(data).hexdigest() or saved[2] != id(c.db):
                 raise ValueError('The preview expired or the file changed. Upload the workbook again.')
+            if saved[3] is not None:
+                from lightning.workflows.replace_records import replace
+                count, kept = replace(c, data, saved[3])
+                return render(request, 'exports/import.html', imported=count, kept=kept.name)
             count = confirm_import(c, data)
             return render(request, 'exports/import.html', imported=count)
         upload = form.get('workbook')
