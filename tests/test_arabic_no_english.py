@@ -59,7 +59,7 @@ PHONE_PAGES = ("/exports/all", "/plan/purchases/new", "/", "/budget", "/plan", "
 
 # Brand, keyboard keys, data sources and the one prompt meant to be pasted into an AI tool.
 ALLOWED_WORDS = {"Lightning", "Google", "Play", "Ctrl", "Enter", "Esc", "TradingView", "Yahoo", "Finance", "Mubasher", "Nasdaq",
-                 "NYSE", "Arca", "Xetra", "Cboe", "BZX", "Analyze", "Excel", "UCITS", "American", "Thndr"}
+                 "NYSE", "Arca", "Xetra", "Cboe", "BZX", "Analyze", "Excel", "UCITS", "American", "Thndr", "ChatGPT", "Claude", "Gemini"}
 LATIN = re.compile(r"[A-Za-z][A-Za-z']+")
 
 

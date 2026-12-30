@@ -2326,3 +2326,13 @@ html[dir="rtl"] textarea[dir="auto"]:placeholder-shown, html[dir="rtl"] textarea
 .phone .flash.device-line:has(> .flash-close) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
 .phone .flash.device-line > :not(.flash-close) { grid-column: 1; }
 .phone .flash.device-line > .flash-close { position: static; grid-column: 2; grid-row: 1; width: 48px; height: 48px; margin-block: -10px 0; margin-inline: 0 -8px; color: inherit; }
+/* Import your data: copy the prompt, paste it, upload the file; one numbered line each (NF-7AC). */
+.phone-import-steps { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 16px; counter-reset: import-step; }
+.phone-import-steps > li { counter-increment: import-step; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; align-items: start; }
+.phone-import-steps > li::before { content: counter(import-step); display: grid; place-items: center; height: 28px; border-radius: 50%; background: var(--c-track); color: var(--c-ink); font: 700 14px/1 var(--body); }
+html[dir="rtl"] .phone-import-steps > li::before { content: counter(import-step, arabic-indic); }
+.phone-import-steps > li:first-child::before { margin-top: 10px; }
+.phone-import-steps b { display: block; padding-top: 4px; color: var(--c-ink); font-weight: 600; line-height: 1.4; }
+.phone-import-steps .phone-form { margin-top: 12px; }
+.phone-import-steps [data-ai-copy] { width: 100%; min-height: 48px; }
+.phone-import-steps [data-prompt-status]:empty { display: none; }

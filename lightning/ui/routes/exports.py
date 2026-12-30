@@ -9,7 +9,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import Response
 
 from lightning.core.errors import NotFoundError, ValidationError
-from ..web import container, render
+from ..web import container, render, saved_locale
 
 router = APIRouter(prefix="/exports")
 
@@ -148,8 +148,20 @@ async def saved_view(request: Request, view_id: int):
 
 @router.get('/import')
 async def import_workbook_page(request: Request):
-    from lightning.workflows.workbook_import import SETUP_PROMPT
-    return render(request, 'exports/import.html', setup_prompt=SETUP_PROMPT)
+    return _import_page(request)
+
+
+@router.get('/import/copy')
+async def import_copy_page(request: Request):
+    """Only the upload of a complete Lightning workbook, for a new profile; the posts are the same door as above."""
+    return _import_page(request, copy=True)
+
+
+def _import_page(request, **context):
+    from lightning.workflows.ai_prompts import old_records_prompt
+    c = container(request)
+    prompt = old_records_prompt(c.categories.tree(), c.transactions.base_currency, arabic=saved_locale(request) == 'ar')
+    return render(request, 'exports/import.html', old_records=prompt, **context)
 
 
 @router.get('/import/template')
@@ -172,7 +184,7 @@ def _full_preview(request, c, data):
     import hashlib
     import secrets
     import time
-    from lightning.workflows.workbook_import import SETUP_PROMPT, prepare_import, review_summary
+    from lightning.workflows.workbook_import import prepare_import, review_summary
     pending = getattr(request.app.state, 'workbook_import_tokens', {})
     pending = {key: value for key, value in pending.items() if value[1] > time.monotonic()}
     request.app.state.workbook_import_tokens = pending
@@ -181,7 +193,7 @@ def _full_preview(request, c, data):
         pending.pop(next(iter(pending)))
     token = secrets.token_urlsafe(32)
     pending[token] = (hashlib.sha256(data).hexdigest(), time.monotonic() + 900, id(c.db))  # not money: seconds
-    return render(request, 'exports/import.html', setup_prompt=SETUP_PROMPT, preview=review_summary(tables),
+    return render(request, 'exports/import.html', preview=review_summary(tables),
                   token=token, payload=base64.b64encode(data).decode('ascii'))
 
 
@@ -190,7 +202,7 @@ async def preview_workbook_import(request: Request):
     import base64
     import hashlib
     import time
-    from lightning.workflows.workbook_import import MAX_UPLOAD, SETUP_PROMPT, confirm_import, workbook_kind
+    from lightning.workflows.workbook_import import MAX_UPLOAD, confirm_import, workbook_kind
     c = container(request)
     try:
         form = await request.form(max_part_size=MAX_UPLOAD * 2)  # not money: bytes
@@ -208,7 +220,7 @@ async def preview_workbook_import(request: Request):
             if not saved or saved[0] != hashlib.sha256(data).hexdigest() or saved[2] != id(c.db):
                 raise ValueError('The preview expired or the file changed. Upload the workbook again.')
             count = confirm_import(c, data)
-            return render(request, 'exports/import.html', setup_prompt=SETUP_PROMPT, imported=count)
+            return render(request, 'exports/import.html', imported=count)
         upload = form.get('workbook')
         if upload is None or not hasattr(upload, 'read'):
             raise ValueError('Choose an Excel .xlsx workbook.')
@@ -217,8 +229,8 @@ async def preview_workbook_import(request: Request):
             return _starter_preview(request, c, data)
         return _full_preview(request, c, data)
     except ValueError as exc:
-        return render(request, 'exports/import.html', setup_prompt=SETUP_PROMPT, error=str(exc),
-                      problems=getattr(exc, 'shown', []), status_code=400)
+        return _import_page(request, error=str(exc),
+                            problems=getattr(exc, 'shown', []), status_code=400)
 
 
 # ---------------------------------------------------------------- the starter workbook (NF-7AC4)

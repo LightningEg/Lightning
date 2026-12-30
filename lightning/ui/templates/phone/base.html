@@ -93,6 +93,7 @@
 <div id="busy-toast" class="busy-toast" role="status" aria-live="polite" hidden{% if prices_running %} data-watch="/investments/prices/online/status" data-watch-label="Fetching month-end prices…"{% endif %}><span class="busy-text"></span><button type="button" class="flash-close" data-busy-close aria-label="{{ 'Close'|tr(locale) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('arabic-numbers.js') }}"></script>
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('info-tips.js') }}"></script>
+<script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('ai-handoff.js') }}"></script>
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('pays-back.js') }}"></script>
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('app.js') }}"></script>
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('phone-fields.js') }}"></script>

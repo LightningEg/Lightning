@@ -48,8 +48,11 @@ def test_the_import_page_hands_over_the_prompt_as_copy_and_edit_never_open_text(
     assert "Arabic-Indic digits" in page and "Return only the CSV" in page
 
 
-def test_the_workbook_setup_prompt_is_copy_and_edit_too(c):
+def test_the_old_records_prompt_is_one_copy_button_and_its_text_is_never_open(c):
     client = TestClient(create_app(c))
     page = client.get("/exports/import").text
-    assert "data-ai-copy" in page and "data-ai-edit" in page
-    assert "<summary>View setup prompt</summary>" not in page
+    assert "data-ai-copy" in page and "data-ai-edit" not in page
+    assert page.index("<dialog") < page.index("STEP 1: READ, THEN ASK") < page.index("</dialog>")
+    assert "Take out account numbers and names first." in page  # the outside app reads what the person attaches
+    copy = client.get("/exports/import/copy").text
+    assert 'name="workbook"' in copy and "data-ai-copy" not in copy and 'href="/exports/import"' in copy
