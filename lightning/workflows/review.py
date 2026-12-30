@@ -147,6 +147,7 @@ class ReviewInbox:
     def __init__(self, container):
         self.c = container
         self.handled = {"reviewed": 0, "snoozed": 0}
+        self._gone: set[str] | None = None
 
     def items(self, on: date, *, include_handled: bool = False) -> list[dict]:
         """Everything waiting on the user on `on`, most urgent first (priority 0, then 1, then 2)."""
@@ -650,8 +651,11 @@ class ReviewInbox:
     def _parted(self, ids: list[str], make) -> list[dict]:
         """A row that counts several things (NF-12BG): forgetting it forgets the ones waiting now, so what comes later
         is counted alone. ``make`` words a row for the ids it is given; the forgotten ones keep a row to bring back."""
-        gone = forgotten(self.c)
-        rows = []
+        if not ids:
+            return []
+        if self._gone is None:  # read once for the whole list
+            self._gone = forgotten(self.c)
+        gone, rows = self._gone, []
         for own, state in (([i for i in ids if i not in gone], ""), ([i for i in ids if i in gone], "forgotten")):
             if own:
                 rows.append(dict(make(own), parts=tuple(own), **({"review_state": state} if state else {})))
@@ -734,7 +738,7 @@ class ReviewInbox:
 
     def _uncategorized(self) -> list[dict]:
         """Posted activity filed as Unaccounted: an import posted it before anyone chose a category."""
-        found = []
+        found, base = [], self.c.base_currency
         for code, one, many in (("EXP.UNACCOUNTED", "payment has no category", "payments have no category"),
                                 ("INC.UNACCOUNTED", "incoming amount has no category", "incoming amounts have no category")):
             category = self.c.categories.get_by_code(code)
@@ -743,7 +747,7 @@ class ReviewInbox:
                 "SELECT t.id, t.updated_at, SUM(CASE WHEN a.currency=? THEN ABS(l.quantity_e6) ELSE 0 END) "
                 "FROM transactions t JOIN ledger_entries l ON l.transaction_id=t.id "
                 "JOIN accounts a ON a.id=l.account_id WHERE l.category_id=? AND t.status='POSTED' "
-                "GROUP BY t.id ORDER BY t.id", (self.c.base_currency, category.id))
+                "GROUP BY t.id ORDER BY t.id", (base, category.id))
             by_id = {f"txn:{row['id']}": row for row in rows}
 
             def item(ids, by_id=by_id, category=category, code=code, one=one, many=many):
