@@ -159,6 +159,16 @@ class _Book:
         """The investments Lightning counts (a flat or a car is not one of them)."""
         return [row for row in owned.investment_holdings(self.c.position.owned_holdings(day)[0]) if row.quantity > ZERO]
 
+    def payouts_of_holdings(self) -> tuple[Decimal, Decimal]:
+        """What holdings paid in the dates, (after tax withheld, before it): the part Investment gain counts, and its
+        share of the investment income in Money in. The rest of that income came from no holding (a bank's interest)."""
+        after = before = ZERO
+        for day, sign in ((self.end, 1), (self.before, -1)):
+            for held in self.c.investments.portfolio(day).positions:
+                after += sign * held.owned_net_dividends
+                before += sign * held.owned_dividends
+        return after, before
+
     def gained(self, start: str, end: str) -> Decimal:
         classes, _ = results_by_asset(self.c.investments, self.c.money_from_others, self.r, start, end)
         return sum(classes.values(), ZERO)
@@ -383,6 +393,32 @@ class _Book:
         return [(account, value) for account, value in sorted(self.net.by_account, key=lambda pair: -pair[1])
                 if value or account.id in moved]
 
+    def value_on(self, account_id: int, day: str) -> Decimal:
+        return self._once(f"value {account_id} {day}", lambda: self.r.owned_account_value(account_id, day))
+
+    def price_moves(self) -> list[dict]:
+        """The price and rate changes the ledger has not recorded yet, one row an account and month, so the movements add
+        up to every month's balance. Lightning records a month's change once that month is over and every holding has a
+        price near its end; until then the balance is already worked out at the newest price and nothing posted says so.
+        Only an account with a price or a rate gets one: for plain money a difference is a fault, shown as Not explained."""
+        def read():
+            moved: dict[tuple, Decimal] = defaultdict(lambda: ZERO)
+            for row in self.lines():
+                moved[row["account_id"], row["date"][:7]] += row["base"]
+            found = []
+            for account, _ in self._shown_accounts():
+                if account.currency == self.base and all(row["asset_code"].startswith("CASH:") for row in self.account_lines(account.id)):
+                    continue
+                opened = self.value_on(account.id, self.before)
+                for m in self.flows():
+                    closed = self.value_on(account.id, m["date_to"])
+                    change = closed - opened - moved[account.id, m["month"]]
+                    if change.quantize(CENT):
+                        found.append({"date": m["date_to"], "account_id": account.id, "currency": account.currency, "base": change})
+                    opened = closed
+            return found
+        return self._once("price moves", read)
+
     def accounts(self) -> Table:
         """Start, everything that moved it, end. "Not explained" is zero unless something is wrong, and the file says so.
         Only money in the base currency can be proved this way: anything with a price or a rate moves with it."""
@@ -391,12 +427,11 @@ class _Book:
         moved: dict[int, dict] = defaultdict(lambda: defaultdict(lambda: ZERO))
         for row in self.lines():
             moved[row["account_id"]][group[row["what"]]] += row["base"]
+        for row in self.price_moves():
+            moved[row["account_id"]][_PRICES] += row["base"]
         rows = []
         for account, value in self._shown_accounts():
-            first, last = (self.r.owned_account_value(account.id, day) for day in (self.before, self.end))
-            total = sum(moved[account.id].values(), ZERO)
-            if account.currency != self.base or any(not row["asset_code"].startswith("CASH:") for row in self.account_lines(account.id)):
-                moved[account.id][_PRICES] += last - first - total      # a price or rate newer than its last recorded change
+            first, last = (self.value_on(account.id, day) for day in (self.before, self.end))
             parts = [moved[account.id][key] for key in (_OPENING, _INCOME, _SPENDING, _MOVES, _PRICES, _OTHERS)]
             rows.append((self.account(account.id), self.say(account.type_short), account.currency, first, *parts, last,
                          last - first - sum(parts, ZERO), value - last))
@@ -407,7 +442,7 @@ class _Book:
 
     def balances(self) -> Table:
         months, shown = self.flows(), [account for account, _ in self._shown_accounts()]
-        rows = [(self.account(account.id), *(self.r.owned_account_value(account.id, m["date_to"]) for m in months)) for account in shown]
+        rows = [(self.account(account.id), *(self.value_on(account.id, m["date_to"]) for m in months)) for account in shown]
         return self.table("balances", [("account", "text"), *((f"={m['month']}", "money") for m in months)], rows,
                           (self._w("total"), *(sum((row[i] for row in rows), ZERO) for i in range(1, len(months) + 1))))
 
@@ -419,6 +454,11 @@ class _Book:
                     self.account(row["account_id"]), row["base"], row["currency"], from_e6(row["amount_e6"]),
                     "" if cash else self.holding(row["asset_id"]))
             rows.append(kept if self.hide else (*kept, row["counterparty"] or "", self._notes(row)))
+        for row in self.price_moves():
+            kept = (parse_date(row["date"]), row["date"][:7], self._w("kind_price"), "", self.account(row["account_id"]), row["base"],
+                    row["currency"], row["base"] if row["currency"] == self.base else None, "")
+            rows.append(kept if self.hide else (*kept, "", note("price_move", self.lang)))
+        rows.sort(key=lambda row: row[0])
         columns = [("date", "date"), ("month", "text"), ("kind", "text"), ("category", "text"), ("account", "text"), ("amount", "money"),
                    ("currency", "text"), ("own_amount", "exact"), ("holding", "text")]
         return self.table("moves", columns if self.hide else [*columns, ("payee", "text"), ("note", "text")], rows)
@@ -446,7 +486,9 @@ class _Book:
             held = self.holdings_now()
             add("worth", sum((row.value or ZERO for row in held), ZERO))
             add("gain", self.gained(self.before, self.end))
-            add("payouts", flow.investment_inflows)
+            after_tax, before_tax = self.payouts_of_holdings()
+            add("payouts", after_tax)
+            add("other_returns", flow.investment_inflows - before_tax)
         if "accounts" in shown or "months" in shown:
             add("own", self.net.what_you_own)
             add("gameya", self.net.gameya_owed or None)

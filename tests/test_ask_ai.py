@@ -108,6 +108,54 @@ def test_investments_agree_with_the_portfolio(c, household):
     assert column(book["Buys, sales and payouts"], "Action")[:2] == ["Buy", "Payout"]
 
 
+def dated(monkeypatch, year, month, day):
+    from datetime import datetime, timezone
+
+    from lightning.core import dates
+    monkeypatch.setattr(dates, "_local_now", lambda: datetime(year, month, day, 12, tzinfo=timezone.utc))
+
+
+@pytest.mark.parametrize("hide", [True, False])
+@pytest.mark.parametrize("asked", [{"period": "all"}, {"period": "custom", "date_from": "2026-09", "date_to": "2026-10"}])
+def test_the_movements_add_up_to_every_balance_with_months_recorded_waiting_and_running(c, household, monkeypatch, asked, hide):
+    """September's price change is posted; October waits for a dollar rate and November still runs, so neither is. The
+    movements said nothing about those two while the balances already counted them (owner's file, 2026-12-30)."""
+    c.reevaluations.process_due()
+    dated(monkeypatch, 2026, 11, 15)
+    c.assets.set_price(household["stock"].id, "2026-10-30", "130")
+    c.assets.set_price(household["stock"].id, "2026-11-14", "125")
+    c.reevaluations.process_due()
+    assert [row["status"] for row in c.db.all("SELECT status FROM reevaluation_periods ORDER BY date")] == ["POSTED", "POSTED", "PENDING"]
+    book = sheets(build(c, asked=asked, hide=hide))
+    moves, balances, accounts = book["All movements"], book["Balance by month"], book["Accounts"]
+    at = {name: next(i for i, title in enumerate(moves[0]) if title.startswith(name)) for name in ("Month", "Account", "Amount EGP", "Kind")}
+    start = dict(zip(column(accounts, "Account"), column(accounts, "Mine at the start"), strict=True))
+    assert len(balances) > 4
+    for name, *months in balances[1:-1]:
+        for month, balance in zip(balances[0][1:], months, strict=True):
+            moved = added([start[name], *(row[at["Amount EGP"]] for row in moves[1:] if row[at["Account"]] == name and row[at["Month"]] <= month)])
+            assert moved == Decimal(str(balance)).quantize(Decimal("0.01")), (name, month)
+        assert balance == dict(zip(column(accounts, "Account"), column(accounts, "Mine at the end"), strict=True))[name]
+    assert set(column(accounts, "Not explained")) == {0}
+    broker = "Brokerage 1" if hide else "THNDR"
+    changes = {row[at["Month"]]: row[at["Amount EGP"]] for row in moves[1:] if row[at["Account"]] == broker and row[at["Kind"]] == "Price or rate change"}
+    assert changes["2026-10"] == 200 and changes.get("2026-11", -50) == -50
+    assert added(changes.values()) + 20 == added(column(book["Investments by month"], "Gain")[:-1])     # and the dividend
+
+
+def test_interest_from_no_holding_is_kept_apart_from_what_investments_made(c, household):
+    interest = c.categories.get_by_code("EXP.INVEST.INTEREST")
+    c.transactions.record_inflow("2026-09-20", household["bank"].id, "75", interest.id, counterparty="CIB")
+    c.investments.dividend("2026-09-22", household["broker"].id, household["stock"].id, "40", tax="4")
+    book, flow = sheets(build(c)), c.reporting.cash_flow("2026-09-01", "2026-09-30")
+    said = totals(book)
+    assert (said["Interest and dividends from holdings"], said["Interest and returns from no holding"]) == (56, 75)
+    assert said["Interest and dividends from holdings"] == added(column(book["Holdings"], "Interest and dividends")[:-1])
+    assert said["Investment gain"] == 100 + 56                                  # the price, and what the holding paid
+    assert flow.investment_inflows == 60 + 75 and said["Money in"] == flow.inflows == 10000 + 60 + 75
+    assert "Interest and returns from no holding" in {row[0] for row in sheets(build(c, "investments"))["Totals to check"]}
+
+
 # ---------------------------------------------------------------------------- the question
 @pytest.mark.parametrize("lang", ["en", "ar"])
 @pytest.mark.parametrize("topic", [topic for topic in TOPICS if topic != "own"])
