@@ -97,6 +97,9 @@ def test_saving_a_refund_says_what_it_linked_and_undo_leaves_it_waiting(c, shop,
     assert "1 purchase fits exactly" in page.text and "Linked for you" not in page.text and shop.linked(paid) == {}
     c.settings.set("locale", "ar")
     assert "عملية شراء واحدة مظبوطة" in client.get("/reimbursements").text
+    shop.buys("33.1", "44.2", start=20)
+    shop.refund("77.3")
+    assert shop.look() and "مشتريات" in client.get("/reimbursements").text and "purchases" not in client.get("/reimbursements").text.split("<main", 1)[1]
 
 
 def test_money_back_from_before_the_upgrade_is_never_linked_by_itself(monkeypatch, tmp_path):

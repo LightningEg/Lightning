@@ -463,6 +463,7 @@ SENTENCES = {
     "Linked {n} refunds": "اتربط {n} استردادات",
     "Linked for you": "اتربط لوحده",
     "1 purchase fits exactly": "عملية شراء واحدة مظبوطة",
+    "{n} purchases": "{n} مشتريات",
     "{n} purchases add up": "{n} مشتريات مجموعها مظبوط",
     "No exact match": "مفيش مجموع مظبوط",
     "All {n} matched": "الـ {n} اتربطت كلها",

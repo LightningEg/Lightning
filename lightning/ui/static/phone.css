@@ -2122,7 +2122,7 @@ html.phone .phone-content .phone-segment[data-three] { grid-template-columns: re
 .swap-down { display: flex; justify-content: center; } html.phone .swap-down .row-ic { width: 32px; height: 32px; }
 html.phone .phone-content .your-rate:not(#_) { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 14px 0 0; padding: 12px; border-radius: 16px; background: var(--c-well); text-align: center; color: var(--c-ink); }
 .your-rate b { font: 700 18px/1.3 var(--body); font-variant-numeric: tabular-nums; } .your-rate small { color: var(--c-muted); font-size: 13px; }
-.row-act.is-main, html.phone .phone-content .phone-row .row-act.is-main:not(#_) { background: var(--c-nile); color: var(--c-on-nile); border: 0; } button.row-act { min-height: 40px; cursor: pointer; }
+.row-act.is-main, html.phone .phone-content .phone-row .row-act.is-main:not(#_) { background: var(--c-nile); color: var(--c-on-nile); border: 0; } button.row-act { min-height: 40px; border: 0; cursor: pointer; }
 .text-type summary { font-size: 13px; color: var(--c-muted); }
 .check-hero { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center; } .check-hero > p { grid-column: 1 / -1; } html.phone .check-hero > .row-ic { width: 52px; height: 52px; }
 .phone-as-of .row-act { position: relative; } .phone-as-of .row-act input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
