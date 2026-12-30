@@ -282,7 +282,7 @@ ERRORS_AR = {
     'This is a CSV file, not an Excel workbook. Bring it in as a statement.': 'ده ملف CSV مش ملف Excel. هاته على إنه كشف حساب.',
     'This file is for asking an AI app, so Lightning cannot load it. To move your records, use Export everything and choose Excel.': 'الملف ده معمول عشان تسأل بيه تطبيق ذكاء اصطناعي، فلايتنينج مش هيقدر يحمّله. عشان تنقل سجلاتك، صدّر كل حاجة واختار Excel.',
     'Lightning does not know this workbook. Use the prompt in Import your data to turn your records into one it can read.': 'لايتنينج مش عارف الملف ده. استخدم التعليمات اللي في «استورد بياناتك» عشان تحوّل سجلاتك لملف يقدر يقراه.',
-    'A full copy loads only into a new profile, and this one has records or setup answers. Add a new profile, skip its setup questions, then load the file there.': 'النسخة الكاملة بتتحمّل في بروفايل جديد بس، والبروفايل ده فيه سجلات أو إجابات من البداية. ضيف بروفايل جديد، وعدّي أسئلة البداية، وبعدين حمّل الملف هناك.',
+    'A full copy loads only into a new profile. Add one, skip its setup questions, then load the file there.': 'النسخة الكاملة بتتحمّل في بروفايل جديد بس. ضيف واحد، وعدّي أسئلة البداية، وبعدين حمّل الملف هناك.',
     'Choose a valid Excel .xlsx workbook with plain values.': 'اختار ملف Excel سليم (.xlsx) فيه قيم عادية.',
     'Choose a workbook smaller than 16 MB.': 'اختار ملف أصغر من 16 ميجا.',
     'Macros are not supported; save a plain .xlsx workbook.': 'الملف فيه ماكرو، وده مش مدعوم. احفظه كملف .xlsx عادي.',

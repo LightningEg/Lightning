@@ -156,8 +156,7 @@ def _schema(c):
 
 
 # Said when a full copy meets a profile in use: the setup questions count, which nobody guesses.
-NOT_NEW = ('A full copy loads only into a new profile, and this one has records or setup answers. '
-           'Add a new profile, skip its setup questions, then load the file there.')
+NOT_NEW = 'A full copy loads only into a new profile. Add one, skip its setup questions, then load the file there.'
 
 
 def _has_custom_setup(c):
