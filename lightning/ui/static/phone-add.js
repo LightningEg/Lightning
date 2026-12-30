@@ -514,7 +514,7 @@
         return button;
       };
       board.replaceChildren(
-        ...facts.actions.map((name) => tile(name === "buy" && facts.account ? board.dataset.moreBuy : actions[name].label, actions[name].icon, () => act(name))),
+        ...facts.actions.map((name) => tile(name === "buy" && facts.account && facts.plain !== "0" ? board.dataset.moreBuy : actions[name].label, actions[name].icon, () => act(name))),
         ...facts.links.map((link) => tile(link.label, link.icon, link.href)),
         ...facts.rare.map((name) => tile(actions[name].label, actions[name].icon, () => act(name), true)));
       paint();
@@ -522,9 +522,14 @@
     };
     list.addEventListener("click", (event) => {
       const row = event.target.closest("[data-holding]");
-      if (row) { search.blur(); pickHolding(JSON.parse(row.dataset.holding)); }
+      if (!row) return;
+      search.blur();
+      const facts = JSON.parse(row.dataset.holding);
+      pickHolding(facts);
+      if (straight && facts.actions.includes(straight)) act(straight);  // opened by "Buy for" or Sell on a person's page
     });
     /* Five of what you own, then Other opens the rest; what is typed is looked for in all of it. */
+    const straight = field("for_whom").value && !field("holding").value ? field("happened").value : "";
     let opened = false;
     const other = otherTile(0);
     other.addEventListener("click", () => { opened = true; shorten(plain(search.value)); });
@@ -561,7 +566,7 @@
       if (!words) { list.querySelectorAll("[data-found]").forEach((row) => row.remove()); shorten(words); return; }
       timer = setTimeout(async () => {
         let found = [], keys = [], fresh = null;
-        try { ({ found, owned: keys, new: fresh } = await (await fetch(`/add/invest/find?${new URLSearchParams({ q: search.value.trim() })}`, { credentials: "same-origin" })).json()); } catch { /* what you own is still there */ }
+        try { ({ found, owned: keys, new: fresh } = await (await fetch(`/add/invest/find?${new URLSearchParams({ q: search.value.trim(), whom: field("for_whom").value })}`, { credentials: "same-origin" })).json()); } catch { /* what you own is still there */ }
         if (mine !== looking || !form.isConnected) return;
         owned = keys;
         list.querySelectorAll("[data-found]").forEach((row) => row.remove());

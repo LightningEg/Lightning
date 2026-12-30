@@ -16,6 +16,9 @@
 {% macro icon(name, kind='') -%}<span class="rv-i{{ ' rv-' ~ kind if kind }}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="{{ RV_ICONS.get(name, name) }}"/></svg></span>{%- endmacro %}
 {% macro solid(name, colour) -%}<span class="rv-i is-solid" style="--c:{{ colour }}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="{{ RV_ICONS.get(name, name) }}"/></svg></span>{%- endmacro %}
 
+{# A person: the first letter of their name. #}
+{% macro letter(name, kind='') -%}<span class="rv-i{{ ' rv-' ~ kind if kind }}" aria-hidden="true"><b class="rv-letter">{{ name[:1]|upper }}</b></span>{%- endmacro %}
+
 {# The answer. A figure is as large as its own width allows: --em is its width in ems, --unit the letters beside it. #}
 {% macro hero(text, unit='', key='', label_id='') -%}
 {%- set plain = text|replace('\u2066', '')|replace('\u2069', '') -%}

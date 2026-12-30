@@ -318,7 +318,7 @@ def test_investment_history_lists_an_owned_buy_and_sale_from_the_ledger(c):
     sale = _tagged_trade(c, c.investments.sell_total, broker, asset, "2026-02-03", "4", "400", "-4")
     held = next(line.account_id for line in buy.lines if line.asset_id == asset.id)
     found = c.money_from_others.investment_history()
-    keys = {"date", "owner", "account_id", "asset_id", "units_e6", "account_name", "asset_name", "unit", "ref", "units"}
+    keys = {"txn_id", "type", "date", "owner", "account_id", "asset_id", "units_e6", "account_name", "asset_name", "unit", "ref", "units"}
     assert [set(row) for row in found] == [keys, keys]
     assert [(row["date"], row["owner"], row["account_id"], row["asset_id"], row["units"], row["ref"])
             for row in found] == [("2026-02-03", "Dad", held, asset.id, Decimal("-4"), sale.ref),

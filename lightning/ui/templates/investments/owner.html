@@ -1,0 +1,12 @@
+{# Whose is it? on the PC, as a popup from a holding's page. The phone's page has the same form. #}
+{% extends "base.html" %}
+{% from "partials/macros.html" import page_title with context %}
+{% block title %}{{ 'Whose is it?'|tr(locale) }}{% endblock %}
+{% block heading %}{% if not in_popup %}{{ page_title('Whose is it?'|tr(locale), sub=asset.name) }}{% endif %}{% endblock %}
+{% block content %}
+<section class="app-popup-content category-sheet">
+  {% if in_popup %}<h2 data-popup-title id="app-popup-title">{{ 'Whose is it?'|tr(locale) }}</h2><p class="muted small">{{ asset.name }}</p>{% endif %}
+  <div class="compact-list">{% for h in held %}<div class="compact-row"><span>{{ h.name or 'You'|tr(locale) }}</span><b>{{ h.units|units_of(asset.unit) }}</b></div>{% endfor %}</div>
+  {% include "partials/owner_form.html" %}
+</section>
+{% endblock %}

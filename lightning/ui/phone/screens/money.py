@@ -30,6 +30,7 @@ SHOWN = 3
 LISTED = 5   # payments a group of bills shows before Other
 BILLS_HORIZON_DAYS = 60   # BV-11L4: Coming up and Bills read the same window
 TREND_MONTHS = 12
+READY = "Cash, ready to invest"
 
 
 @dataclass(frozen=True)
@@ -123,9 +124,14 @@ def _left_out(rows: list[AccountRow], position) -> LeftOut | None:
 
 
 
-def _part(c, total: Decimal, rows: list[Line], shown: int = SHOWN, bars: bool = True) -> Part:
-    """The biggest rows, each with its length against the biggest; the rest are one figure."""
+def _part(c, total: Decimal, rows: list[Line], shown: int = SHOWN, bars: bool = True, first=None) -> Part:
+    """The biggest rows, each with its length against the biggest; the rest are one figure. A row that ``first`` picks is
+    always among the ones shown."""
     rows = sorted((r for r in rows if r.value), key=lambda r: (-r.value, r.name.casefold()))
+    if first and len(rows) > shown + 1:  # not money: rows. With nothing to hide, the biggest stay first
+        kept = [r for r in rows if first(r)][:shown]
+        kept += [r for r in rows if r not in kept][:shown - len(kept)]  # not money: rows
+        rows = [r for r in rows if r in kept] + [r for r in rows if r not in kept]  # not money: rows
     if len(rows) == shown + 1:  # not money: one name is not worth an Other
         shown += 1  # not money: rows
     top = rows[0].value if rows else ZERO
@@ -158,14 +164,14 @@ def _also(c, position, day: date) -> Part:
     for r in c.reporting.owned_cash_kept_apart_by_account(position.as_of):
         broker = accounts[r["id"]].account_type.value == "BROKERAGE"
         foreign = r["currency"] != c.reporting.base_currency and not broker
-        rows.append(Line(accounts[r["id"]].name, r["value"], "Cash, ready to invest" if broker else "" if foreign else "Kept apart", {}, f"/accounts/{r['id']}",
+        rows.append(Line(accounts[r["id"]].name, r["value"], READY if broker else "" if foreign else "Kept apart", {}, f"/accounts/{r['id']}",
                          "up" if broker else "globe" if foreign else "money", native=f"{fmt(c.reporting.account_balance(r['id'], day), 0)} {r['currency']}" if foreign else ""))
     if position.owed_to_you:
         rows.append(Line("Owed to you", position.owed_to_you, "", {}, "/money-from-others?return_to=/money", "in"))
     rest = position.also_yours_rest([r.value for r in rows])
     if rest:
         rows.append(Line("Other", rest, "", {}, "/money/accounts", "dot"))
-    return _part(c, position.also_yours, rows, bars=False)
+    return _part(c, position.also_yours, rows, bars=False, first=lambda r: r.note == READY)  # cash to invest is never under "n more" (owner, 2026-12-30)
 
 
 def _owe(c, position, day: date) -> tuple[Part, str]:

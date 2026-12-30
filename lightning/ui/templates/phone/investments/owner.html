@@ -1,0 +1,15 @@
+{# Whose is it? (owner, 2026-12-30): who holds this investment, and handing units already recorded to the person they belong to.
+   They keep their cost, no cash moves, and the day is worked out from when that many were held. #}
+{% extends "base.html" %}
+{% from "partials/rows.html" import name_icon with context %}
+{% from "phone/partials/tip.html" import tip with context %}
+{% block title %}{{ 'Whose is it?'|tr(locale) }}{% endblock %}
+{% block heading %}{% if not in_popup %}<h1>{{ 'Whose is it?'|tr(locale) }}</h1>{% endif %}{% endblock %}
+{% block section_tabs %}{% endblock %}
+{% block content %}
+<section class="app-popup-content phone-section">
+  <h2 data-popup-title id="app-popup-title" class="phone-sheet-title">{{ 'Whose is it?'|tr(locale) }}</h2>
+  <div class="phone-rows">{% for h in held %}<div class="phone-row">{{ name_icon(none, h.name or 'You'|tr(locale)) }}<span>{{ h.name or 'You'|tr(locale) }}</span><b><bdi class="fig">{{ h.units|units_of(asset.unit) }}</bdi></b></div>{% endfor %}</div>
+  {% include "partials/owner_form.html" %}
+</section>
+{% endblock %}

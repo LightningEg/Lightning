@@ -130,6 +130,31 @@ def owned_portfolio(reporting, money_from_others, preferences: dict, p, prior, d
         period_distributions=p.owned_dividends - prior.owned_dividends + period_interest)
 
 
+def held_for_others(reporting, investments, money_from_others, day: str) -> list[dict]:
+    """Each person whose investments sit in your accounts, most held first: {owner_id, owner, value, gain, holdings}, a holding
+    being {asset_id, account_id, units, cost, value, gain, gain_pct}. What they paid is their own purchases' (``Lot.owner_id``);
+    a holding with no price of its own has no gain yet. None of it is in what you own."""
+    positions = [p for p in money_from_others.investment_positions(day) if p["units"] > ZERO]
+    if not positions:
+        return []   # nobody: the lots are not read
+    lots = defaultdict(lambda: ZERO)
+    for h in investments.portfolio(day, include_returns=False).open:
+        for lot in h.lots:
+            lots[(h.account_id, h.asset_id, lot.owner_id)] += lot.cost
+    people: dict[int, dict] = {}
+    for p in positions:
+        cost, valued = lots[(p["account_id"], p["asset_id"], p["owner_id"])], reporting.value_of(p["asset_id"], p["units"], day)
+        gain = valued.value - cost if valued.value is not None and cost > ZERO and valued.source != "COST" else None
+        person = people.setdefault(p["owner_id"], {"owner_id": p["owner_id"], "owner": p["owner"], "holdings": []})
+        person["holdings"].append({"asset_id": p["asset_id"], "account_id": p["account_id"], "units": p["units"], "cost": cost, "value": valued.value,
+                                   "gain": gain, "gain_pct": gain / cost * 100 if gain is not None else None})
+    for person in people.values():
+        person["holdings"].sort(key=lambda h: (h["value"] is None, -(h["value"] or ZERO)))
+        person["value"] = sum((h["value"] or ZERO for h in person["holdings"]), ZERO)
+        person["gain"] = sum((h["gain"] or ZERO for h in person["holdings"]), ZERO)
+    return sorted(people.values(), key=lambda p: (-p["value"], p["owner"].casefold()))
+
+
 def target_total(targets: dict) -> Decimal:
     """What the target weights add up to, in percent."""
     return sum(targets.values(), ZERO)

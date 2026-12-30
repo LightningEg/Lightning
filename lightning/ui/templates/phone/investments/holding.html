@@ -27,6 +27,8 @@
   <ul class="rv-names"><li><i style="--c:var(--e)" aria-hidden="true"></i>{{ 'Worth'|tr(locale) }}</li><li><i style="--c:var(--e2)" aria-hidden="true"></i>{{ 'You paid {amt}'|tr(locale, amt=h.cost_basis|money) }}</li></ul>{% endif %}
 {% endcall %}{% endif %}
 {% call sheet_of('', 'n', 3, id='lead-heading') %}
+  {% if held.add %}{% set whose %}{% if held.add.others %}{% if h.quantity %}{{ '{n} yours'|tr(locale, n=h.quantity|units_of('')) }} · {% endif %}{% if held.add.others|length == 1 %}{{ held.add.others[0].units|units_of('') }} {{ held.add.others[0].name }}{% else %}{{ '{n} people'|tr(locale, n=held.add.others|length) }}{% endif %}{% else %}{{ 'All yours'|tr(locale) }}{% endif %}{% endset %}
+  <a class="rv-other" data-popup-open href="{{ held.add.owner_href }}"><span>{{ 'Whose is it?'|tr(locale) }}</span><span class="rv-v is-words">{{ whose }}</span><i class="rv-go" aria-hidden="true">{{ chev() }}</i></a>{% endif %}
   {{ other('Update price'|tr(locale), '/investments/prices?date=' ~ day ~ '&asset=' ~ h.asset_id, price if h.price is not none else none) }}
   {% if j.trades %}{% call sheet('Trades and payouts'|tr(locale), opens('Trades and payouts'|tr(locale), j.trades|length), cls='rv-other', bare=True) %}<div class="phone-rows">{% for t in j.trades %}<div class="phone-row"><span>{{ t.kind|tr(locale) }}<small>{{ t.date }}{% if t.units %} · {{ ('+' if t.units > 0 else '') ~ (t.units|units) }}{% endif %} · {{ 'Held'|tr(locale) }} {{ t.held|units }}</small></span><b><bdi class="fig">{{ t.amount|money }}</bdi></b></div>{% endfor %}</div>{% endcall %}{% endif %}
   {% set moves = (j.up or 0) + (j.down or 0) %}

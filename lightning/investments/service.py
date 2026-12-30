@@ -445,19 +445,60 @@ class InvestmentService:
             if units > held:
                 raise ValidationError(f"{source.label} holds {_num(held)} {asset.unit}(s) of {asset.name}; "
                                       f"you cannot move {_num(units)}.", "units")
-            history = [r for r in self.position_lines(day, source.id) if r["asset_id"] == asset.id and r["owner_id"] is None]
-            pieces = transfer_pieces(history, source.cost_method, units)
-            # A document holds whole piastres; the lots keep their exact share (lots.replay_transfers).
-            cost = _money(sum((n for _, _, n, _ in pieces), ZERO))
-            base_cost = sum((b for _, _, _, b in pieces), ZERO)
-            per_unit = (cost / units).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP)
-            rate = (base_cost / cost).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP) if cost else self._rate(source, date)
+            cost, per_unit, rate = self._leaving(source, asset, units, day, None)
             memo = f"Move {_num(units)} × {asset.code} to {target.label}"
             back = f"Move {_num(units)} × {asset.code} from {source.label}"
             lines = [PostingLine.units(account.id, asset.id, sign * units, sign * cost, Effect.INTERNAL,
                                        per_unit, note, fx_rate=rate)
                      for account, sign, note in ((source, -1, memo), (target, 1, back))]
             return self.transactions.post(DocType.TRF, date, lines, f"Move {asset.name}", asset.name, notes)
+
+    def held_since(self, account_id: int, asset_id: int, units: Decimal, owner_id: int | None = None) -> str | None:
+        """The day from which one owner has held at least ``units`` ever since; None when they hold fewer now."""
+        held, since = ZERO, None
+        for row in self.position_lines(fmt_date(today()), account_id):
+            if row["asset_id"] != asset_id or row["owner_id"] != owner_id:
+                continue
+            held += from_e6(row["quantity_e6"])
+            since = (since or row["date"]) if held >= units else None
+        return since
+
+    def hand_over(self, date: str, account_id: int, asset_id: int, quantity, owner_id: int | None,
+                  from_owner_id: int | None = None, notes: str = "") -> Transaction:
+        """Say whose units already recorded really are: they leave one owner (you by default) and join ``owner_id`` in the
+        same account at the cost they were held at. No cash moves and nothing is gained; it is a move between owners, so
+        the lots are replayed as for a move between brokers (``lots.replay_transfers``)."""
+        account, asset = self._holding_account(account_id), self._investment(asset_id)
+        if account.account_type != AccountType.BROKERAGE:
+            raise ValidationError("Only units in a brokerage account can change owner.", "units")
+        if owner_id == from_owner_id:
+            raise ValidationError("Choose someone else to move the units to.", "owner")
+        names = {None: "you"}
+        for party_id in {owner_id, from_owner_id} - {None}:
+            party = self.db.one("SELECT name FROM counterparties WHERE id=? AND active=1", (party_id,))
+            if party is None:
+                raise ValidationError("Choose an active owner.", "owner")
+            names[party_id] = party["name"]
+        units, day = self._units(asset, quantity), parse_date(date).isoformat()
+        with self.db.transaction():
+            held = self.holding_for_owner(account.id, asset.id, day, from_owner_id)
+            if units > held:
+                raise ValidationError(f"Only {_num(held)} units were held on that date.", "units")
+            cost, per_unit, rate = self._leaving(account, asset, units, day, from_owner_id)
+            memo = f"Move {_num(units)} × {asset.code} from {names[from_owner_id]} to {names[owner_id]}"
+            lines = [replace(PostingLine.units(account.id, asset.id, sign * units, sign * cost, Effect.INTERNAL, per_unit, memo, fx_rate=rate),
+                             owner_id=owner) for owner, sign in ((from_owner_id, -1), (owner_id, 1))]
+            return self.transactions.post(DocType.TRF, date, lines, f"Move {asset.name}", asset.name, notes)
+
+    def _leaving(self, account: Account, asset, units: Decimal, day: str, owner_id: int | None) -> tuple[Decimal, Decimal, Decimal]:
+        """(cost, cost per unit, exchange rate) of the units one owner gives up on ``day``, at their own source lot costs."""
+        history = [r for r in self.position_lines(day, account.id) if r["asset_id"] == asset.id and r["owner_id"] == owner_id]
+        pieces = transfer_pieces(history, account.cost_method, units)
+        # A document holds whole piastres; the lots keep their exact share (lots.replay_transfers).
+        cost = _money(sum((n for _, _, n, _ in pieces), ZERO))
+        base_cost = sum((b for _, _, _, b in pieces), ZERO)
+        return (cost, (cost / units).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP),
+                (base_cost / cost).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP) if cost else self._rate(account, day))
 
     def _brokerage_cash_account(self, account_id, what: str) -> Account:
         account = self.accounts.require_usable(account_id)
@@ -619,7 +660,12 @@ class InvestmentService:
         cashflows: list[tuple[str, Decimal]] = []
         holding_flows: dict[tuple[int, int], list[tuple[str, Decimal]]] = {}
         distributions = {}
-        for line in self.position_lines(day, account_id):
+        lines_held = self.position_lines(day, account_id)
+        owners: dict[int, set] = {}  # a move between owners (hand_over) is no money in or out of the holding
+        for line in lines_held:
+            if line["type"] == "TRF":
+                owners.setdefault(line["txn_id"], set()).add(line["owner_id"])
+        for line in lines_held:
             if line["type"] == "DIV" and line["effect"] == "INTERNAL" and line["is_cash"]:
                 continue  # a reinvested dividend's spend: the units line below carries the purchase
             if line["type"] == "DIV" and line["effect"] != "INTERNAL":
@@ -647,7 +693,8 @@ class InvestmentService:
                 moved_between_brokers = kind == "TRF" and (line["memo"] or "").startswith("Move ")
                 if account_id is not None or not moved_between_brokers:
                     cashflows.append((line["date"], flow))
-                holding_flows.setdefault((line["account_id"], line["asset_id"]), []).append((line["date"], flow))
+                if len(owners.get(line["txn_id"], ())) < 2:
+                    holding_flows.setdefault((line["account_id"], line["asset_id"]), []).append((line["date"], flow))
             # One pool per owner (None is you): a sale by one owner removes units at that owner's own
             # cost, never at a blend of everyone's purchase prices. The lots are built after the loop.
             pools = state.setdefault((line["account_id"], line["asset_id"]), {})
