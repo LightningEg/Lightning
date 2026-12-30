@@ -4,6 +4,7 @@ The run itself needs an Android emulator (`.github/workflows/android-app.yml` â€
 that decide pass or fail.
 """
 import importlib.util
+import os
 from pathlib import Path
 
 import pytest
@@ -57,3 +58,15 @@ def test_monkey_requires_all_events_and_reports_a_crash_or_freeze():
         smoke.check_monkey("Events injected: 9999\n", smoke.MONKEY_EVENTS)
     with pytest.raises(AssertionError, match="crashed or froze"):
         smoke.check_monkey("// NOT RESPONDING\nEvents injected: 10000\n", smoke.MONKEY_EVENTS)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="the emulator run and this stand-in for adb are Linux only")
+def test_a_device_log_with_broken_bytes_is_still_searched(tmp_path, monkeypatch):
+    """The v3.4.0 run on Android 34 stopped at a log byte that is not UTF-8, before it looked for crashes."""
+    fake = tmp_path / "adb"
+    fake.write_bytes(b"#!/bin/sh\nprintf 'noise \\300\\n E AndroidRuntime: FATAL EXCEPTION: main\\n"
+                     b" E AndroidRuntime: Process: com.lightningeg, PID: 7\\n'\n")
+    fake.chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path), prepend=os.pathsep)
+    log = smoke.adb("logcat")
+    assert smoke.problems(log, "com.lightningeg")
