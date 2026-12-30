@@ -277,21 +277,21 @@ Questions or ideas: hello@lightningeg.com
 
 ## In-app products
 
-One managed product per paid theme, under the id the Console holds, which it never renames. Where that differs from the theme id,
-`PLAY_PRODUCTS` (`lightning/ui/entitlements.py`) and `PRODUCTS` (the store's `redeem-play`, in Lightning_website) both name it, and the
-store changes first. Prices (owner, 2026-11-11): one EGP price on Play and the
+One managed product per paid theme, its id the theme's id and `01`, as the Console holds them (owner, 2026-12-30); it never renames
+one. `PLAY_PRODUCTS` (`lightning/ui/entitlements.py`) and `PRODUCTS` (the store's `redeem-play`, in Lightning_website) both list them,
+and the store changes first. On 2026-12-30 the Console held Papyrus, Dendera and Christmas; the Library leaves out Nile and Cotton
+until theirs exist. Prices (owner, 2026-11-11): one EGP price on Play and the
 website (coins at 5 per EGP), Play's 15% fee absorbed.
 
 | Product id | Name | Tier | Play price | Website |
 |---|---|---|---|---|
-| `nile` | Nile | Palette | 60 EGP | 300 coins |
-| `cotton` | Cotton | Textured | 120 EGP | 600 coins |
-| `papyrus` | Papyrus | Animated | 200 EGP | 1,000 coins |
-| `dendera` | Dendera (day and night) | Animated | 200 EGP | 1,000 coins |
+| `nile01` | Nile | Palette | 60 EGP | 300 coins |
+| `cotton01` | Cotton | Textured | 120 EGP | 600 coins |
+| `papyrus01` | Papyrus | Animated | 200 EGP | 1,000 coins |
+| `dendera01` | Dendera (day and night) | Animated | 200 EGP | 1,000 coins |
 | `christmas01` | Christmas (day and night) | Animated | 200 EGP | 1,000 coins |
 
-Christmas is sold as `christmas01`, the id in the Console (owner, 2026-12-30); its theme id stays `christmas`.
-It is a seasonal theme: activate the product on 2026-12-01 and deactivate it after
+Christmas is a seasonal theme: activate the product on 2026-12-01 and deactivate it after
 2027-01-19. A deactivated product has no price, so the app stops offering it; buyers keep it and every later update.
 
 In the Console: Monetize › In-app products › Create product for each row; set the Egypt price by hand (do not let Play

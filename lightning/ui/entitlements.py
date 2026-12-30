@@ -242,14 +242,14 @@ def redeem(code: str, *, opener=None) -> str:
 
 
 PLAY_PACKAGE = "com.lightningeg"  # the Play build's package name (the GitHub APK is org.lightning.app)
-# The products as they are named in Play Console, which never renames one (owner, 2026-12-30). A theme not here is sold
-# under its own id. The store's redeem-play function holds the same list (Lightning_website, handler.mjs PRODUCTS).
-PLAY_PRODUCTS = {"christmas": "christmas01"}
+# The products as they are named in Play Console, which never renames one (owner, 2026-12-30): the theme's id
+# and 01. The store's redeem-play function holds the same list (Lightning_website, handler.mjs PRODUCTS).
+PLAY_PRODUCTS = {"christmas": "christmas01", "dendera": "dendera01", "papyrus": "papyrus01", "cotton": "cotton01", "nile": "nile01"}
 
 
 def play_product(theme: str) -> str:
     """Google Play's product id for a theme."""
-    return PLAY_PRODUCTS.get(theme, theme)
+    return PLAY_PRODUCTS[theme]
 
 
 def fetch_play(theme: str, token: str, profile: str | None, *, opener=None) -> tuple[list[str], dict]:

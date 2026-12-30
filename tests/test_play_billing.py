@@ -30,7 +30,7 @@ PROFILE = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 class FakePlay:
     def __init__(self, purchases=(), prices=None):
         self.bought, self.list, self.result, self.trouble, self.asked = [], list(purchases), "", "QT", 0
-        self.price = {"papyrus": "EGP 99.99", "dendera": "EGP 149.99", "nile": "EGP 79.99", "cotton": "EGP 79.99",
+        self.price = {"papyrus01": "EGP 99.99", "dendera01": "EGP 149.99", "nile01": "EGP 79.99", "cotton01": "EGP 79.99",
                       "christmas01": "EGP 200.00"} \
             if prices is None else prices
 
@@ -163,8 +163,8 @@ def test_buying_opens_the_product_play_console_names(tmp_path):
         page = settings(browser)
         for theme in ("christmas", "nile"):
             browser.post("/settings/theme/buy", data={"theme": theme, "__session": token(page, "__session")})
-        assert [product for product, _ in play.bought] == ["christmas01", entitlements.play_product("nile")]
-        assert len(set(map(entitlements.play_product, entitlements.paid_themes()))) == len(entitlements.paid_themes())
+        assert [product for product, _ in play.bought] == ["christmas01", "nile01"]
+        assert set(entitlements.PLAY_PRODUCTS) == set(entitlements.paid_themes()), "every paid theme has its product"
     finally:
         browser.__exit__(None, None, None)
 
@@ -187,8 +187,8 @@ def test_settle_unlocks_paid_purchases_once_and_waits_for_pending(store, monkeyp
     calls = []
     monkeypatch.setattr(play_store, "fetch_play", lambda product, token, profile: calls.append(product) or entitlements.fetch_play(
         product, token, profile, opener=play_answer(store(product))))
-    play = FakePlay([{"product": "papyrus", "token": "t-papyrus-123", "state": "purchased"},
-                     {"product": "nile", "token": "t-nile-12345", "state": "pending"},
+    play = FakePlay([{"product": "papyrus01", "token": "t-papyrus-123", "state": "purchased"},
+                     {"product": "nile01", "token": "t-nile-12345", "state": "pending"},
                      {"product": "not-a-theme", "token": "t-other-1234", "state": "purchased"}])
     unlocked, pending, messages = settle(play)
     assert unlocked == ["papyrus"] and pending == ["nile"] and messages == [] and calls == ["papyrus"]
@@ -216,7 +216,7 @@ def test_the_play_build_shows_plays_price_and_buy_and_no_website(tmp_path, monke
         assert outside <= {"https://lightningeg.com/privacy.html"}, f"no website link but the privacy notice: {outside}"
         assert "Unlock a theme you bought" in page, "codes still unlock"
         browser.post("/settings/theme/buy", data={"theme": "papyrus", "__session": token(page, "__session")})
-        assert len(play.bought) == 1 and play.bought[0][0] == "papyrus"
+        assert len(play.bought) == 1 and play.bought[0][0] == "papyrus01"
         assert re.fullmatch(r"[0-9a-f-]{36}", play.bought[0][1]), "the purchase carries this profile's id"
     finally:
         browser.__exit__(None, None, None)
@@ -251,7 +251,7 @@ def test_one_purchase_unlocks_a_second_profile_on_the_same_google_account(store,
     monkeypatch.setattr(play_store, "fetch_play", lambda product, token, profile: entitlements.fetch_play(
         product, token, profile, opener=lambda request, timeout: (sent.append(json.loads(request.data)["profile_id"]),
                                                           BytesIO(json.dumps(store(product, profile=second)).encode()))[1]))
-    play = FakePlay([{"product": "papyrus", "token": "t-papyrus-123", "state": "purchased"}])
+    play = FakePlay([{"product": "papyrus01", "token": "t-papyrus-123", "state": "purchased"}])
     assert settle(play)[0] == ["papyrus"] and sent == [second]
     assert entitlements.owned() == frozenset({"papyrus"})
     assert "papyrus" not in desk_offers(play), "no Buy for a theme it wears"
@@ -363,7 +363,7 @@ def _bought(monkeypatch, refused=""):
             raise entitlements.UnlockError(refused)
         return [product], {"payload": f"{product} for {profile}"}
     monkeypatch.setattr(play_store, "fetch_play", fetch)
-    return asked, SlowPlay([{"product": "papyrus", "token": "t-papyrus-123", "state": "purchased"}])
+    return asked, SlowPlay([{"product": "papyrus01", "token": "t-papyrus-123", "state": "purchased"}])
 
 
 def test_a_purchase_is_confirmed_when_the_profile_opens(tmp_path, monkeypatch):
@@ -435,7 +435,7 @@ def test_coming_back_from_plays_sheet_asks_play_again(tmp_path):
     try:
         settings(browser)
         play.go.clear()
-        play.list, play.result = [{"product": "papyrus", "token": "t-papyrus-123", "state": "pending"}], "ok"
+        play.list, play.result = [{"product": "papyrus01", "token": "t-papyrus-123", "state": "pending"}], "ok"
         assert shown(browser.get("/settings?play=1").text)["waiting"], "Google Play's sheet comes back to the library"
         play.go.set()
         _desk(browser).wait()
