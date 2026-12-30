@@ -230,7 +230,7 @@ A sparkline never follows the period. A comparison uses earlier months; a partia
 |---|---|---|---|
 | 11 | Oct | An ordinary month settles itself | Answered |
 | 12 | 10 Oct | ATM withdrawal 2,000 with 25 fee | Answered |
-| 13 | 15 Oct | Returns August's 1,299 purchase | Answered: linked to the purchase it counts in August (NF-12AT); Mohab leaves it unlinked, so October reads −1,299 |
+| 13 | 15 Oct | Returns August's 1,299 purchase | Answered: Lightning finds the purchase by itself and links it (NF-12BF), so it counts in August (NF-12AT) |
 | 14 | 18 Oct | 6,500 repair from the emergency fund | Answered; no refill reminder |
 | 15 | 20 Nov | 300 COMI dividend | Answered |
 | 16 | Dec | Work Uber 1,200 paid back by ACME | Answered |

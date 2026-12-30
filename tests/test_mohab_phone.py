@@ -288,9 +288,7 @@ def test_days_show_what_he_usually_spends_apart_from_one_offs(mohab):
 
 
 def test_money_back_is_linked_to_the_expense_it_pays_back(mohab):
-    assert mohab.notes["repayment_review"].shows("Transportation, not paid back", "Uber")
-    linked = mohab.notes["claim_linked"]
-    assert linked.path.startswith("/reimbursements") and linked.shows("Paid back", "Uber")
+    assert mohab.notes["claim_linked"].shows("Paid back", "Uber", "Linked for you")
 
 
 def test_several_rows_get_one_category_together(mohab):

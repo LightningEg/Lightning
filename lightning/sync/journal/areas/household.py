@@ -1,7 +1,7 @@
 """Household records: saved register views, reimbursement claims and their receipts, refund links and the zakat settings."""
 from .spec import AMOUNT, DATE, FLAG, TEXT, Command, filtered, listof, optional, ref
 
-TABLES = ("saved_views", "reimbursement_claims", "reimbursement_receipts", "refund_links", "zakat_settings")
+TABLES = ("saved_views", "reimbursement_claims", "reimbursement_receipts", "refund_links", "refund_matches", "zakat_settings")
 # The one zakat row exists on every device from the start, so its identity is fixed rather than random.
 NATURAL = {"zakat_settings": ("id",)}
 
