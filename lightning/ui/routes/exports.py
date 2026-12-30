@@ -158,10 +158,11 @@ async def import_copy_page(request: Request):
 
 
 def _import_page(request, **context):
+    from lightning.ui.phone.start import running
     from lightning.workflows.ai_prompts import old_records_prompt
     c = container(request)
     prompt = old_records_prompt(c.categories.tree(), c.transactions.base_currency, arabic=saved_locale(request) == 'ar')
-    return render(request, 'exports/import.html', old_records=prompt, **context)
+    return render(request, 'exports/import.html', old_records=prompt, setting_up=running(c), **context)
 
 
 @router.get('/import/template')
@@ -190,6 +191,7 @@ def _full_preview(request, c, data):
     import hashlib
     import secrets
     import time
+    from lightning.ui.phone.start import running
     from lightning.workflows import replace_records
     from lightning.workflows.workbook_import import prepare_import, review_summary
     pending = getattr(request.app.state, 'workbook_import_tokens', {})
@@ -212,7 +214,7 @@ def _full_preview(request, c, data):
     token = secrets.token_urlsafe(32)
     pending[token] = (hashlib.sha256(data).hexdigest(), time.monotonic() + 900, id(c.db),  # not money: seconds
                       review.stamp if review else None)
-    return render(request, 'exports/import.html', preview=review_summary(tables), review=review,
+    return render(request, 'exports/import.html', preview=review_summary(tables), review=review, setting_up=running(c),
                   token=token, payload=base64.b64encode(data).decode('ascii'))
 
 
@@ -221,6 +223,7 @@ async def preview_workbook_import(request: Request):
     import base64
     import hashlib
     import time
+    from lightning.ui.phone.start import brought_file
     from lightning.workflows.workbook_import import MAX_UPLOAD, confirm_import, workbook_kind
     c = container(request)
     try:
@@ -241,9 +244,9 @@ async def preview_workbook_import(request: Request):
             if saved[3] is not None:
                 from lightning.workflows.replace_records import replace
                 count, kept = replace(c, data, saved[3])
-                return render(request, 'exports/import.html', imported=count, kept=kept.name)
+                return render(request, 'exports/import.html', imported=count, kept=kept.name, go_on=brought_file(c))
             count = confirm_import(c, data)
-            return render(request, 'exports/import.html', imported=count)
+            return render(request, 'exports/import.html', imported=count, go_on=brought_file(c))
         upload = form.get('workbook')
         if upload is None or not hasattr(upload, 'read'):
             raise ValueError('Choose an Excel .xlsx workbook.')
@@ -313,6 +316,7 @@ async def preview_starter_import(request: Request):
     import secrets
     import time
     from lightning.core.errors import LightningError
+    from lightning.ui.phone.start import brought_file
     from lightning.workflows import starter_import
     from lightning.workflows.starter_result import result_for
     from lightning.workflows.workbook_import import MAX_UPLOAD, workbook_kind
@@ -331,7 +335,7 @@ async def preview_starter_import(request: Request):
             result = starter_import.confirm(c, data)  # the same bytes, read again: the profile may have changed
             token = secrets.token_urlsafe(32)
             state[token] = {'result': result_for(c, result), 'expires': time.monotonic() + 900, 'db': id(c.db)}  # not money: seconds
-            return render(request, 'exports/starter.html', done=result, token=token, shown=_STARTER_SHOWN)
+            return render(request, 'exports/starter.html', done=result, token=token, shown=_STARTER_SHOWN, go_on=brought_file(c))
         upload = form.get('workbook')
         if upload is None or not hasattr(upload, 'read'):
             raise ValueError('Choose an Excel .xlsx workbook.')

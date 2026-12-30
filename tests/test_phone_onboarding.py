@@ -224,6 +224,33 @@ def test_a_sample_instead_ends_setup(phone):
     assert client.get("/start/samples").url.path == "/"  # not over records that exist
 
 
+@pytest.mark.parametrize("kind, bills", [("import", "none"), ("starter", "open")])
+def test_a_lightning_file_instead_of_the_bank_salary_and_cash_steps(phone, kind, bills):
+    from lightning.bootstrap import build
+    from lightning.workflows import starter_import
+    from lightning.workflows.data_export import export_all
+    from test_starter_import import acct, entry, workbook
+    source = build(":memory:")
+    starter = workbook([acct("Old bank", bal=900)], [], [entry("2026-01-05", "Old bank", "Food & groceries", "Shop", -5)])
+    starter_import.confirm(source, starter)
+    full = export_all(source, "xlsx")[0]
+    source.db.close()
+    client, app = phone
+    page = create(client, setup=True)
+    assert 'href="/exports/import/copy"' in page.text and "I have a Lightning file" in page.text
+    upload = client.get("/exports/import/copy")
+    assert 'class="phone-back" href="/start"' in upload.text
+    session = token(upload.text, "__session")
+    review = client.post("/exports/import", files={"workbook": ("mine.xlsx", full if kind == "import" else starter)}, data={"__session": session})
+    done = client.post(f"/exports/{kind}", data={"action": "confirm", "__session": session, "token": token(review.text, "token"),
+                                     "payload": token(review.text, "payload")})
+    assert 'href="/start/phone"' in done.text, done.text[-900:]
+    assert client.get("/").url.path == "/start/phone"  # a closed app comes back to what is left
+    page = post(client, "/start/finish", client.get("/start/phone"))
+    assert page.url.path == "/profiles/ready"
+    assert ask(client, app, lambda c: (c.settings.get("phone_start"), c.settings.get("first_day_bills"))) == ("done", bills)
+
+
 def test_the_bank_step_offers_tiles_a_search_and_nothing_that_holds_no_money(phone):
     client, app = phone
     create(client, setup=True)

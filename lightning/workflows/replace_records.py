@@ -12,10 +12,11 @@ from pathlib import Path
 
 from lightning.accounts.totals import roll_up_pockets
 from lightning.core.dates import today
+from lightning.core.money import ZERO
 
-from .workbook_import import NOT_NEW, _after_load, _load, _schema, _unused, prepare_import
+from .workbook_import import NOT_NEW, _after_load, _load, _schema, _unused, how_read, prepare_import
 
-SHOWN_UNCHANGED = 4   # accounts whose balance stays: listed up to this many, then counted in one row
+SHOWN = 5   # accounts on the review before the rest fold away (owner: no list longer than 4 or 5)
 
 
 @dataclass(frozen=True)
@@ -32,10 +33,18 @@ class Line:
     def changed(self) -> bool:
         return (self.here, self.was) != (self.coming, self.now)
 
+    @property
+    def moved(self) -> Decimal:
+        """How far the balance moves; one that cannot be compared comes first."""
+        if (self.here and self.was is None) or (self.coming and self.now is None):
+            return Decimal("Infinity")
+        return abs((self.now or ZERO) - (self.was or ZERO))
+
 
 @dataclass(frozen=True)
 class Review:
-    lines: list[Line]
+    lines: list[Line]    # the first four or five, the biggest change first
+    more: list[Line]     # the other changed accounts
     unchanged: int       # accounts left out of ``lines`` because their balance stays
     records_here: int
     records_coming: int
@@ -86,8 +95,9 @@ def compare(c, tables, blank) -> Review:
     for code in dict.fromkeys((*here, *coming)):
         name = (coming.get(code) or here.get(code))[0]
         lines.append(Line(name, code in here, code in coming, here.get(code, ("", None))[1], coming.get(code, ("", None))[1]))
-    changed, same = [x for x in lines if x.changed], [x for x in lines if not x.changed]
-    listed = same if len(same) <= SHOWN_UNCHANGED else []
+    changed, same = sorted((x for x in lines if x.changed), key=lambda x: x.moved, reverse=True), [x for x in lines if not x.changed]
+    listed = same if len(lines) <= SHOWN else []
+    first = SHOWN if len(changed) <= SHOWN else SHOWN - 1  # not money: rows
     columns, rows = tables["transactions"]
     refs = {row[columns.index("ref")] for row in rows}
     mine = [row["ref"] for row in c.db.all("SELECT ref FROM transactions")]
@@ -95,7 +105,7 @@ def compare(c, tables, blank) -> Review:
     columns, waiting = tables["bank_import_rows"]
     held = {row[columns.index("raw_json")] for row in waiting}
     lost = sum(row["raw_json"] not in held for row in c.db.all("SELECT raw_json FROM bank_import_rows WHERE status='REVIEW'"))
-    return Review(changed + listed, len(same) - len(listed), len(mine), len(rows),
+    return Review(changed[:first] + listed, changed[first:], len(same) - len(listed), len(mine), len(rows),
                   sum(ref not in refs for ref in mine) + lost, _stamp(c))
 
 
@@ -110,16 +120,13 @@ def replace(c, data: bytes, stamp: tuple) -> tuple[int, Path]:
     if kept is None:
         raise ValueError("Lightning could not save a copy first, so nothing was changed.")
     codes = {row["id"]: row["code"] for row in c.db.all("SELECT id, code FROM accounts")}
-    language, hidden = (c.settings.get(key) for key in ("locale", "privacy_mode"))
+    reading = how_read(c)
     undo, c.db.undo = c.db.undo, None   # the copy is the way back; one step of Undo cannot hold a whole ledger
     try:
         with c.db.transaction():
             _load(c.db.conn, tables, _schema(c))
             c.sms_imports.follow_accounts(codes)
-            for key, value in (("locale", language), ("privacy_mode", hidden)):   # how this person reads it, not a record
-                if value is not None:
-                    c.settings.set(key, value)
-            _after_load(c, tables)
+            _after_load(c, tables, reading)
     finally:
         c.db.undo = undo
     if undo is not None:

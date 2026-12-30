@@ -3471,6 +3471,7 @@ SYSTEM_TEXT = {
     "Showing {n} of {total}": "ظاهر {n} من {total}",
     "No category yet": "من غير فئة لسه",
     "Use the Excel file from Export everything. If this profile has records, you compare the balances first, and nothing changes until you say so.": "استخدم ملف Excel اللي طلع من «صدّر كل حاجة». لو البروفايل ده فيه سجلات، هتقارن الأرصدة الأول، ومفيش حاجة هتتغير غير لما توافق.",
+    "I have a Lightning file": "عندي ملف من لايتنينج",
     "Check your balances": "راجع أرصدتك",
     "This file replaces every record in this profile. Lightning saves a copy first, and you can go back to it from Backups.": "الملف ده هيحل محل كل السجلات اللي في البروفايل. لايتنينج بيحفظ نسخة الأول، وتقدر ترجع لها من النسخ الاحتياطية.",
     "Not in the file": "مش في الملف",
