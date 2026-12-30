@@ -1,9 +1,9 @@
 """The starter workbook (NF-7AC1): a shell people fill in by hand, writing names; Lightning gives the codes back.
 
-Sheets: Read me, Accounts, Categories, Entries (plus a hidden Lists sheet that feeds the drop-downs). Every data sheet
+Sheets: Read me, Accounts, Categories, Entries, Transfers (plus a hidden Lists sheet that feeds the drop-downs). Every data sheet
 begins with a "Row" column: rows that say "Example" are examples, ignored on import (so they may be left or deleted),
 and the last column of each data sheet (Code, Reference) is left empty for Lightning to fill after import (7AC3).
-Amounts are plain numbers (negative = money out), dates are written as text yyyy-mm-dd, nothing is a formula: the file
+Amounts are plain numbers (negative = money out; on Transfers always positive, From one account To another), dates are written as text yyyy-mm-dd, nothing is a formula: the file
 passes the same safe reader as every workbook import (`workbook_import.read_workbook`).
 """
 from __future__ import annotations
@@ -17,7 +17,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from lightning.accounts.domain import TYPE_SHORT, AccountType
 from lightning.reporting.xlsx import clean_text
 
-SHEETS = ("Read me", "Accounts", "Categories", "Entries")
+SHEETS = ("Read me", "Accounts", "Categories", "Entries", "Transfers")
 EXAMPLE = "Example"
 ACCOUNT_TYPES = [TYPE_SHORT[t] for t in (AccountType.BANK, AccountType.CASH_AT_HAND, AccountType.CASH,
                                          AccountType.DEPOSIT, AccountType.BROKERAGE, AccountType.PHYSICAL_ASSET,
@@ -32,6 +32,7 @@ HEADERS = {
     "Accounts": ["Row", "Name", "Type", "Currency", "Opening balance", "Opening date", "Code"],
     "Categories": ["Row", "Group", "Name", "Money", "Code"],
     "Entries": ["Row", "Date", "Account", "Category", "Counterparty", "Amount", "Currency", "Note", "Reference"],
+    "Transfers": ["Row", "Date", "From", "To", "Amount", "Note", "Reference"],
 }
 EXAMPLES = {
     "Accounts": [
@@ -47,13 +48,17 @@ EXAMPLES = {
         (EXAMPLE, "2026-01-30", "Wallet", "Food & groceries", "Corner shop", -185.5, "EGP", None, None),
         (EXAMPLE, "2026-02-02", "Salary account", "Pets", "Vet", -420, "EGP", "New category from the sheet above", None),
     ],
+    "Transfers": [
+        (EXAMPLE, "2026-01-29", "Salary account", "Wallet", 2000, "Cash withdrawal", None),
+        (EXAMPLE, "2026-02-03", "Salary account", "Wallet", 1500, None, None),
+    ],
 }
 WIDTHS = {"Accounts": [9, 26, 18, 10, 16, 14, 14], "Categories": [9, 14, 26, 12, 22],
-          "Entries": [9, 13, 24, 24, 24, 12, 10, 34, 16]}
+          "Entries": [9, 13, 24, 24, 24, 12, 10, 34, 16], "Transfers": [9, 13, 24, 24, 12, 34, 16]}
 
 READ_ME = [
     ("Lightning starter workbook", True),
-    ("Fill in the Accounts, Categories and Entries sheets, then upload this file in Lightning (Settings > Move your data). "
+    ("Fill in the Accounts, Categories, Entries and Transfers sheets, then upload this file in Lightning (Settings > Move your data). "
      "Lightning shows you a preview first and changes nothing until you confirm.", False),
     ("", False),
     ("1. Write names, not numbers. Lightning gives every account, category and entry a code when you import. "
@@ -64,14 +69,16 @@ READ_ME = [
      "just use their names in the Entries sheet.", False),
     ("5. Entries: Amount is negative when money went out and positive when it came in. Write dates as yyyy-mm-dd (2026-03-15). "
      "Use an account and a category name from the other sheets, or one you already have in Lightning.", False),
-    ("6. No formulas, macros or links: write plain values. Lightning never overwrites or deletes anything you already have.", False),
+    ("6. Transfers: money between two accounts of yours, such as a cash withdrawal or paying a card. Write each one once, from the "
+     "account the money left to the one it reached, with a positive amount. A transfer is never income or spending, so it does not go in Entries.", False),
+    ("7. No formulas, macros or links: write plain values. Lightning never overwrites or deletes anything you already have.", False),
     ("", False),
     ("ورقة البداية في لايتنينج", True),
-    ("املا شيتات الحسابات والتصنيفات والحركات، وبعدين ارفع الملف في لايتنينج (الإعدادات > انقل بياناتك). هتشوف معاينة الأول، "
+    ("املا شيتات الحسابات (Accounts) والفئات (Categories) والعمليات (Entries) والتحويلات بين حساباتك (Transfers)، وبعدين ارفع الملف في لايتنينج (الإعدادات > انقل بياناتك). هتشوف معاينة الأول، "
      "ومفيش حاجة بتتغير غير لما تأكد.", False),
     ("الخانات بتاخد أسماء، مش أرقام: لايتنينج هو اللي بيدّي كل حساب وتصنيف وحركة كود وقت الاستيراد. سيب خانتي Code و Reference فاضيين، "
      "وهترجعلك في ملف بعد الاستيراد. الصفوف اللي مكتوب فيها Example أمثلة وبتتجاهل. المبلغ بالسالب لو الفلوس خرجت وبالموجب لو دخلت، "
-     "والتاريخ yyyy-mm-dd.", False),
+     "والتاريخ yyyy-mm-dd. سحب الكاش وسداد الكارت والتحويل بين حساباتك مكانهم شيت Transfers: من (From) إلى (To)، والمبلغ بالموجب.", False),
 ]
 
 
@@ -125,6 +132,8 @@ def starter_workbook_bytes(*, currencies: list[str] | None = None, category_name
     dropdown(workbook["Entries"], "C", f"Accounts!$B$2:$B${ROWS}", strict=False)
     if category_names:
         dropdown(workbook["Entries"], "D", f"Lists!$E$1:$E${len(names)}", strict=False)
+    for column in ("C", "D"):
+        dropdown(workbook["Transfers"], column, f"Accounts!$B$2:$B${ROWS}", strict=False)
     dropdown(workbook["Entries"], "G", f"Lists!$B$1:$B${len(codes)}", strict=True)
     buffer = BytesIO()
     workbook.save(buffer)
