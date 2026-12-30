@@ -424,6 +424,18 @@ def phone_router() -> APIRouter:
         from lightning.ui.phone.screens.add_invest import find
         return JSONResponse(find(container(request), request.query_params.get("q", "")), headers={"Cache-Control": "no-store"})
 
+    @router.get("/add/invest/preview")
+    async def add_invest_preview(request: Request):
+        """Units held and left, or the gain, while the number is typed; an unfinished number says nothing."""
+        from fastapi.responses import JSONResponse
+        from lightning.core.errors import LightningError
+        from lightning.ui.phone.screens.add_invest import FIELDS, preview
+        try:
+            told = preview(container(request), {key: request.query_params.get(key, "").strip() for key in FIELDS})
+        except (LightningError, ValueError, ArithmeticError):
+            told = {}
+        return JSONResponse(told, headers={"Cache-Control": "no-store"})
+
     @router.post("/add/invest")
     async def save_add_invest(request: Request):
         from contextlib import nullcontext
@@ -438,7 +450,11 @@ def phone_router() -> APIRouter:
         submission = None if getattr(c, "is_journal", False) else token
         try:
             with journal(token) if journal else nullcontext(), settled_save(request, c):
-                if c.transactions.submitted(submission, values) is None:  # a resent form returns its first save (2J)
+                if values["happened"] == "value":  # may be a new price alone, with no transaction to answer or remember
+                    if not c.transactions.form_seen(submission, values):
+                        add_invest.save(c, values)
+                        c.transactions.remember_form(submission, values)
+                elif c.transactions.submitted(submission, values) is None:  # a resent form returns its first save (2J)
                     c.transactions.remember_submission(submission, values, record_answered(
                         c, form.get("same_payment"), lambda: add_invest.save(c, values)).id)
         except (LightningError, ValueError, ArithmeticError) as exc:

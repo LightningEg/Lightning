@@ -202,7 +202,7 @@ class MoneyFromOthersService:
     def investment_positions(self, as_of: str) -> list[dict]:
         day = parse_date(as_of).isoformat()
         rows = self.db.all(
-            "SELECT p.name owner,le.account_id,le.asset_id,SUM(le.quantity_e6) AS units_e6 FROM ledger_entries le "
+            "SELECT p.id owner_id,p.name owner,le.account_id,le.asset_id,SUM(le.quantity_e6) AS units_e6 FROM ledger_entries le "
             "JOIN counterparties p ON p.id=le.owner_id JOIN transactions t ON t.id=le.transaction_id "
             "JOIN financial_assets f ON f.id=le.asset_id AND f.is_cash=0 "
             "WHERE le.date<=? AND t.status='POSTED' GROUP BY p.id,le.account_id,le.asset_id "

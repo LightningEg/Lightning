@@ -19,7 +19,7 @@
 {%- endmacro %}
 
 {% macro keypad() -%}
-<div class="add-pad phone-keypad" data-pane="pad" data-keypad data-all="{{ 'All'|tr(locale) }}" hidden role="group" aria-label="{{ 'Amount keypad'|tr(locale) }}">
+<div class="add-pad phone-keypad" data-pane="pad" data-keypad hidden role="group" aria-label="{{ 'Amount keypad'|tr(locale) }}">
   {% for k in '123456789' %}<button type="button" data-key="{{ k }}">{{ k }}</button>{% endfor %}
   <button type="button" data-key=".">.</button><button type="button" data-key="0">0</button><button type="button" class="is-bare" data-key="back" aria-label="{{ 'Delete last digit'|tr(locale) }}">{{ glyph('back') }}</button>
 </div>
