@@ -31,7 +31,7 @@ class FakePlay:
     def __init__(self, purchases=(), prices=None):
         self.bought, self.list, self.result, self.trouble, self.asked = [], list(purchases), "", "QT", 0
         self.price = {"papyrus": "EGP 99.99", "dendera": "EGP 149.99", "nile": "EGP 79.99", "cotton": "EGP 79.99",
-                      "christmas": "EGP 200.00"} \
+                      "christmas01": "EGP 200.00"} \
             if prices is None else prices
 
     def problem(self):
@@ -138,15 +138,35 @@ def test_a_play_purchase_becomes_the_same_signed_licence(store):
     assert entitlements.owned() == frozenset({"papyrus"}) and seen[0]["purchase_token"] == "token-abcdefghijkl"
 
 
-def test_christmas_is_the_play_product_christmas_and_its_night_comes_with_it(store):
-    """The owner's Play product id for Christmas is christmas (2026-12-05): the theme carries that id, so Play, the store
-    and the licence name the same thing, and its night mode is worn on the same purchase."""
+def test_christmas_is_sold_as_christmas01_and_its_night_comes_with_it(store, monkeypatch):
+    """Play Console names the product christmas01 and never renames one (owner, 2026-12-30): Google and the store are
+    asked for that name, while the price, the licence and what is worn stay the theme's, night mode included."""
     assert "christmas" in entitlements.paid_themes() and "christmas-night" not in entitlements.paid_themes()
-    assert "christmas" in desk_offers(FakePlay())
+    play = FakePlay()
+    assert desk_offers(play)["christmas"] == "EGP 200.00" and "christmas01" not in desk_offers(play)
     seen = []
-    assert redeem_play("christmas", "token-abcdefghijkl", opener=play_answer(store("christmas"), seen=seen)) == "christmas"
-    assert seen[0]["product_id"] == "christmas"
+    monkeypatch.setattr(play_store, "fetch_play", lambda theme, token, profile: entitlements.fetch_play(
+        theme, token, profile, opener=play_answer(store("christmas"), seen=seen)))
+    play.list = [{"product": "christmas01", "token": "token-abcdefghijkl", "state": "pending"}]
+    assert settle(play)[1] == ["christmas"] and not seen
+    play.list[0]["state"] = "purchased"
+    assert settle(play)[0] == ["christmas"] and seen[0]["product_id"] == "christmas01"
+    assert {"item_id": "christmas", "asset_version": entitlements.paid_themes()["christmas"]} in seen[0]["items"]
     assert entitlements.wearable("christmas") and entitlements.wearable("christmas-night")
+    assert settle(play)[0] == [] and len(seen) == 1, "an owned theme is not redeemed again"
+
+
+def test_buying_opens_the_product_play_console_names(tmp_path):
+    play = FakePlay()
+    browser = _phone(tmp_path, play)
+    try:
+        page = settings(browser)
+        for theme in ("christmas", "nile"):
+            browser.post("/settings/theme/buy", data={"theme": theme, "__session": token(page, "__session")})
+        assert [product for product, _ in play.bought] == ["christmas01", entitlements.play_product("nile")]
+        assert len(set(map(entitlements.play_product, entitlements.paid_themes()))) == len(entitlements.paid_themes())
+    finally:
+        browser.__exit__(None, None, None)
 
 
 @pytest.mark.parametrize("status,words", [(410, "refunded"), (409, "5 profiles"), (402, "not finished"),
