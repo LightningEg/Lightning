@@ -36,7 +36,8 @@ class CannotRun(Exception):
 
 
 def adb(*args: str, check: bool = False, timeout: float = 120) -> str:
-    done = subprocess.run(["adb", *args], capture_output=True, text=True, timeout=timeout)
+    # Any app may log bytes that are not UTF-8: keep the rest of the line readable, so the log is always searched.
+    done = subprocess.run(["adb", *args], capture_output=True, encoding="utf-8", errors="replace", timeout=timeout)
     if check and done.returncode != 0:
         raise RuntimeError(f"adb {' '.join(args)}: {done.stdout}{done.stderr}")
     return done.stdout + done.stderr
