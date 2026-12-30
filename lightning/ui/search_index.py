@@ -16,6 +16,7 @@ import re
 from functools import lru_cache
 from urllib.parse import quote, urlencode
 
+from lightning.assets.catalog import AS_TYPED, NEAR, search_score
 from lightning.core.dates import today
 from lightning.core.errors import LightningError
 from lightning.core.matching import NUMERIC as _LOOKS_NUMERIC, fold_search_text as _fold_search_text, folded_match_score, match_score as _score, without_article
@@ -241,10 +242,15 @@ def matches(c, query: str, privacy: bool = False, per_group: int = 6, payments: 
         if category.active and not category.is_root:
             add(max(_score(needle, category.name, fuzzy, "Category"), _arabic_score(needle, category.name, fuzzy, "Category")), category.name, f"/transactions?category_id={category.id}",
                 "Category", category_names.get(category.parent_id, ""))
+    held = None
     for asset in c.assets.list_assets():
-        if not asset.is_cash:
-            add(max(_score(needle, asset.name, fuzzy, "Investment"), _score(needle, asset.code or "", False)), asset.name,
-                "/investments", "Investment", asset.code or "")
+        score = 0 if asset.is_cash else max(search_score(needle, asset.name, asset.short_name, asset.mic or "", level=NEAR if fuzzy else AS_TYPED),
+                                            _score(needle, asset.code or "", False))
+        if score:
+            if held is None:  # what is held opens its own page, at the account that holds most of it
+                held = {p.asset_id: p.account_id for p in sorted(c.investments.portfolio(include_returns=False).open, key=lambda p: p.quantity)}
+            add(score, asset.name, f"/investments/holding/{asset.id}?account={held[asset.id]}" if asset.id in held else "/investments",
+                "Investment", asset.code or "", entity_id=asset.id)
     tag_needle = normal_tag(needle) if needle.startswith("#") or len(needle) > 1 else ""
     for tag, count in (c.transactions.tags() if tag_needle else []):
         add(_score(tag_needle, tag, False) or (0.7 if needle == "#" else 0), f"#{tag}", f"/transactions?tag={quote(tag)}", "Tag",

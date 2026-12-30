@@ -53,8 +53,8 @@
       </div>
       <div class="add-own" data-pane="own">
         {% set ask %}{{ 'Search your investments'|tr(locale) }}{% endset %}{{ find(ask) }}
-        <div class="add-list" data-own-list data-stock="{{ drawn('up') }}" data-fund="{{ drawn('cloud') }}">
-          {% for h in rows %}<button type="button" data-holding='{{ facts(h) }}' data-words="{{ h.short }} {{ h.name }} {{ h.place }}"><span class="add-face">{{ glyph(h.icon) }}</span><span>{{ h.short }}<small>{{ words(h) }}</small></span><b>{% if h.value is none %}{{ 'No price'|tr(locale) }}{% else %}{{ h.value|amount_role('total') }}{% endif %}</b></button>{% endfor %}
+        <div class="add-list" data-own-list data-stock="{{ drawn('up') }}" data-fund="{{ drawn('cloud') }}" data-nothing="{{ 'Nothing matches.'|tr(locale) }}" data-plus="{{ drawn('plus') }}" data-add="{{ 'Add “{name}”'|tr(locale) }}">
+          {% for h in rows %}<button type="button" data-holding='{{ facts(h) }}' data-words="{{ h.short }} {{ h.name }} {{ h.words }}"><span class="add-face">{{ glyph(h.icon) }}</span><span>{{ h.short }}<small>{{ words(h) }}</small></span><b>{% if h.value is none %}{{ 'No price'|tr(locale) }}{% else %}{{ h.value|amount_role('total') }}{% endif %}</b></button>{% endfor %}
           {% if picked and not picked.asset_id and picked.kind != 'cash' %}<button type="button" data-holding='{{ facts(picked) }}' data-words="{{ picked.short }} {{ picked.name }}" data-found><span class="add-face">{{ glyph(picked.icon) }}</span><span>{{ picked.short }}<small>{{ picked.name }}</small></span></button>{% endif %}
           <button type="button" data-open="new"><span class="add-face">{{ glyph('plus') }}</span><span>{{ 'New investment'|tr(locale) }}</span></button>
         </div>

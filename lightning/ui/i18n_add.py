@@ -8,6 +8,7 @@ ADD_AR = {
     'Remove person': 'قلّل العدد', 'Check the amount': 'راجع المبلغ',
     'Which investment?': 'أنهي استثمار؟', 'Cash at the broker': "كاش عند السمسار", 'Cash it in': 'اصرفها', 'Buy another': 'اشتري واحدة تانية',
     'Capital paid back': 'رد جزء من رأس المال', 'Move to another broker': "انقله لشركة سمسرة تانية", 'Before': 'قبلها', 'units': 'وحدة', 'units now': 'وحدة دلوقتي',
+    'Add “{name}”': 'ضيف «{name}»', 'Check the type, then save.': 'راجع النوع وبعدها احفظ.',
     'How many?': 'كام وحدة؟', 'How many units?': 'كام وحدة؟', 'From the price': 'من السعر',
     'Choose the investment first.': 'اختار الاستثمار الأول.', 'Choose what happened first.': 'اختار حصل إيه الأول.', 'Enter the amount.': 'اكتب المبلغ.',
     'Choose the account the interest was paid into.': 'اختار الحساب اللي نزلت عليه الفايدة.', 'Choose the broker first.': "اختار السمسار الأول.",

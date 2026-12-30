@@ -6,6 +6,7 @@ import json
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
+from lightning.assets.catalog import ranked, search_score
 from lightning.core.matching import rank_choices
 
 
@@ -46,4 +47,8 @@ async def scoped_picker(request: Request):
             raise ValueError
     except (ValueError, TypeError):
         return JSONResponse({"error": "Invalid choices."}, status_code=400)
+    if form.get("kind") == "Investment" and query.strip():  # by ticker, English or Arabic name, its words in any order
+        rows = ranked(choices, lambda row, level: search_score(query, row.get("label", ""), row.get("code", ""),
+                                                               extra=row.get("context", ""), level=level))
+        return JSONResponse({"ids": [row["id"] for row in rows[:80]]})
     return JSONResponse({"ids": rank_choices(query, choices, str(form.get("kind", "Text")))})
