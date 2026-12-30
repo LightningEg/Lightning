@@ -1,17 +1,24 @@
 {# To do's rows on /todo: V2's own row (partials/river.html), the same as Home's, with a way to dismiss each. #}
-{% from "partials/river.html" import todo_row, todo_group with context %}
+{% from "partials/river.html" import todo_row, todo_group, chev with context %}
 {% macro todo_item(r, back=None, restore=False, last=False) %}
-    <div class="todo-item">{{ todo_row(r, back, last=last) }}
+    <div class="todo-item">{{ todo_row(r, back, last=last, quiet=restore) }}
     <form method="post" action="/todo/visibility">
       <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
       <input type="hidden" name="back" value="{{ back or '/todo' }}">
       <input type="hidden" name="key" value="{{ r.key }}">
-      <button name="action" value="{{ 'restore' if restore else 'dismiss' }}" aria-label="{{ ('Restore' if restore else 'Dismiss')|tr(locale) }} · {{ (r.subject or r.action)|tr(locale) }}">
-        {% if restore %}{{ 'Restore'|tr(locale) }}{% else %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg>{% endif %}
+      <button{% if restore %} class="rv-btn is-small todo-back"{% endif %} name="action" value="{{ 'restore' if restore else 'dismiss' }}" aria-label="{{ ('Bring back' if restore else 'Forget this')|tr(locale) }} · {{ (r.subject or r.action)|tr(locale) }}">
+        {% if restore %}{{ 'Bring back'|tr(locale) }}{% else %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg>{% endif %}
       </button>
     </form>
     </div>
 {% endmacro %}
-{% macro todo_rows(rows, back=None, restore=False) %}{% for r in rows %}{{ todo_item(r, back, restore) }}{% endfor %}{% endmacro %}
+{# What the person forgot: five, then the rest in place. "Bring back" stands where the row's own button was. #}
+{% macro forgotten_rows(rows) %}{% for r in rows[:5] %}{{ todo_item(r, restore=True, last=loop.last) }}{% endfor %}
+{%- if rows|length > 5 %}<details class="rv-more"><summary class="rv-other"><span>{{ ('1 more' if rows|length == 6 else '{n} more')|tr(locale, n=rows|length - 5) }}</span><i class="rv-go" aria-hidden="true">{{ chev() }}</i></summary>{% for r in rows[5:] %}{{ todo_item(r, restore=True, last=loop.last) }}{% endfor %}</details>{% endif %}{% endmacro %}
+{# A whole group in one tap, once it is open and its rows are in view (NF-12BG). #}
+{% macro forget_all(g, back) %}{% if g.rows|length > 1 %}<form class="todo-forget" method="post" action="/todo/visibility">
+      <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><input type="hidden" name="back" value="{{ back }}">
+      {% for r in g.rows %}<input type="hidden" name="key" value="{{ r.key }}">{% endfor %}
+      <button class="rv-btn is-small" name="action" value="dismiss">{{ 'Forget all {n}'|tr(locale, n=g.rows|length) }}</button></form>{% endif %}{% endmacro %}
 {# The rows by what they are about, each a row that opens in place (partials/river.html, todo_group). #}
-{% macro todo_groups(groups, back) %}{% for g in groups %}{% call(r, main, last) todo_group(g) %}{{ todo_item(r, back, last=last) }}{% endcall %}{% endfor %}{% endmacro %}
+{% macro todo_groups(groups, back) %}{% for g in groups %}{% call(r, main, last) todo_group(g, tools=forget_all(g, back)) %}{{ todo_item(r, back, last=last) }}{% endcall %}{% endfor %}{% endmacro %}

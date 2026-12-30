@@ -4,11 +4,13 @@ rest. Bills come from the one bill state (planning/bill_state.py); everything el
 item, read from the item's glance."""
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import Decimal
+from hashlib import sha256
 
 from lightning.core.dates import parse_date
 from lightning.planning import bill_state
@@ -17,7 +19,7 @@ from lightning.planning.domain import OldRate
 from lightning.planning.salary_day import review_identity
 from lightning.reporting.period_compare import total as total_of
 from lightning.transactions.duplicates import possible_duplicates
-from lightning.workflows.review import ReviewInbox, consequence_of, group_of, to_match
+from lightning.workflows.review import FORGOTTEN, ReviewInbox, consequence_of, forgotten, group_of, to_match
 
 ORDER = ("check", "bill", "payday", "catch_up", "sort", "duplicate", "prices", "other")  # a figure that is wrong first (NF-2AJ)
 PAYDAY_ORDER = ("check", "payday", "bill", "catch_up", "sort", "duplicate", "prices", "other")  # income arrived today or yesterday (C13)
@@ -45,15 +47,50 @@ class TodoRow:
     currency: str = ""         # the {currency} in ``subject``: one exchange rate settles every account waiting for it
     old_rate: OldRate | None = None  # bills: the old exchange rate ``amount`` is worked out at
 
+    parts: tuple[str, ...] = ()  # the things a row counts, when it stands for several (workflows.review)
+
     @property
-    def key(self):
+    def was(self) -> str:
+        """The row as its figures stand now: any new figure is a new row."""
         # Bill URLs include the due date. Catch-up follows the last entry, not the running day count.
         return self.review_id or review_identity(dict(label=self.subject, href=self.href,
-                                                       source_version=(self.since, self.count,
-                                                                       None if self.kind == "catch_up" else self.amount)))
+                                                      source_version=(self.since, self.count,
+                                                                      None if self.kind == "catch_up" else self.amount)))
+
+    @property
+    def key(self) -> str:
+        """What Forget remembers (NF-12BG). An idea, one due date, one pair of payments, one claim or one statement stays
+        forgotten whatever its figures do; a figure that is wrong or missing returns when it changes."""
+        if self.parts:
+            return _id("set", *self.parts)
+        if self.group == "suggestion":
+            return _id("idea", self.subject, self.action, _about(self.href))
+        if self.href.startswith("/reimbursements#claim-"):
+            return _id("claim", self.href)
+        if self.kind in ("bill", "duplicate") or _STATEMENT.match(self.href):
+            return _id("one", self.href.partition("#")[0])
+        return self.was
+
+    @property
+    def forgets(self) -> tuple[str, ...]:
+        return self.parts or (self.key,)
+
+
+_STATEMENT = re.compile(r"/accounts/\d+/import/")
+_LASTING = ("idea:", "claim:", "refund:", "change:")  # remembered while the thing is not on the list too; the rest is over when it goes
+
+
+def _id(kind: str, *facts: str) -> str:
+    return f"{kind}:{sha256(json.dumps(facts).encode()).hexdigest()[:16]}"
+
+
+def _about(href: str) -> str:
+    """Where an idea leads, without the figures and the month in its link. Going over a limit is about its month."""
+    return href if "#overspend-" in href else re.sub(r"([?&])(month|amount|from)=[^&#]*", r"\1", href)
 
 
 TOPICS = ("look", "bill", "payday", "catch_up", "sort", "repeat", "plan")  # what a row is about: what the phone groups by
+NAMES = {"look": "Worth a look", "bill": "Bills to pay", "sort": "Payments to sort", "repeat": "Payments that repeat", "plan": "Your plan"}  # the rest are one row
 _REPEATS = ("Make it a bill", "Track income", "Make a rule")
 
 
@@ -74,6 +111,10 @@ class TodoGroup:
     amount: Decimal | None = None   # bills: what they come to together
 
     @property
+    def name(self) -> str:
+        return NAMES.get(self.topic, "")
+
+    @property
     def late(self) -> int:
         return sum(row.late > 0 for row in self.rows)
 
@@ -88,10 +129,10 @@ def grouped(rows: Iterable[TodoRow]) -> tuple[TodoGroup, ...]:
 
 
 def _split(c, rows):
-    hidden = set(c.settings.get("phone_hidden_todos").split())
+    hidden = forgotten(c)
     visible, dismissed = [], []
     for row in rows:
-        (dismissed if row.key in hidden else visible).append(row)
+        (dismissed if hidden.issuperset(row.forgets) or row.was in hidden else visible).append(row)
     return visible, dismissed
 
 
@@ -110,11 +151,11 @@ def _row(kind: str, item: dict) -> TodoRow:
     if g:
         return TodoRow(kind, g["name"], g["verb"], item["href"], popup=bool(item.get("popup")), amount=g.get("amount"),
                        count=g.get("n"), since=g.get("sa") or "", when=g.get("when") or "", group=_group(kind, item), review_id=identity,
-                       why=why)
+                       why=why, parts=item.get("parts", ()))
     action = item.get("action") or "Open"
     return TodoRow(kind, item["label"], "Open" if action == "Review" else action, item["href"],
                    popup=bool(item.get("popup")), count=None, group=_group(kind, item), review_id=identity,
-                       why=why)
+                       why=why, parts=item.get("parts", ()))
 
 
 _RATE = re.compile(r"^(.*) — No ([A-Z]{3})/[A-Z]{3} rate within ")
@@ -217,15 +258,15 @@ def _duplicates(c, day: date) -> tuple[TodoRow, ...]:
 def build(c, day: date) -> TodoList:
     """The one list. Home, To do, One by one, Activity, Money and the PC's Overview all read this."""
     items = ReviewInbox(c).items(day, include_handled=True)
-    active = [item for item in items if item.get("review_state", "active") == "active"]
+    active = [item for item in items if item.get("review_state", "active") in ("active", "forgotten")]
     bills = bill_state.unpaid_bills(c.planning, day, bill_state.SOON_DAYS)
     last_income = bill_state.last_income_date(c.planning, day)
     paid_today = bool(last_income and (day - parse_date(last_income)).days <= 1)  # not money: income arrived today or yesterday
     rows, dismissed = _split(c, todo_rows(c, day, bills, active, bill_state.catch_up(c, day, bills), paid_today,
                                           _duplicates(c, day)))
-    # Marked as reviewed or snoozed before there was one list: hidden here too, with the same way back.
+    # Marked as reviewed or snoozed before there was one list: here too, with the same way back.
     handled = [_row(_kind(item), item) for item in items
-               if item.get("review_state", "active") != "active" and not _is_bill(item) and item["href"] != "/payday"]
+               if item.get("review_state", "active") not in ("active", "forgotten") and not _is_bill(item) and item["href"] != "/payday"]
     return TodoList(tuple(rows), tuple([*dismissed, *handled]))
 
 
@@ -237,16 +278,22 @@ def count(c, day: date) -> int:
         return 0
 
 
-def set_dismissed(c, day: date, key: str, dismiss: bool) -> None:
-    """Save only current reminder IDs, without marking a bill paid or undoing an import."""
+def set_dismissed(c, day: date, keys: str | Iterable[str], dismiss: bool) -> int:
+    """Forget these rows, or bring them back; how many it was. One save, so one Undo. No bill is paid, no import undone."""
     # Work the list out before the transaction: inside one the request's memo is off, and it took seconds.
-    hidden_here = set(c.settings.get("phone_hidden_todos").split())
+    asked = {keys} if isinstance(keys, str) else set(keys)
     shown = build(c, day)
-    rows, dismissed = {row.key for row in shown.rows}, {row.key for row in shown.dismissed}
-    if not dismiss and key in dismissed - hidden_here:
-        ReviewInbox(c).decide(key, "restore", day)  # marked as reviewed or snoozed before there was one list
-    elif key in (rows if dismiss else hidden_here):
-        with c.db.transaction(undo_label="To do"):
-            # Read again: another row's X may have saved meanwhile. Reminders that no longer exist drop out.
-            hidden = set(c.settings.get("phone_hidden_todos").split()) & (rows | dismissed)
-            c.settings.set("phone_hidden_todos", " ".join(sorted(hidden | {key} if dismiss else hidden - {key})))
+    chosen = [row for row in (shown.rows if dismiss else shown.dismissed) if asked & {row.key, row.was}]
+    if not chosen:
+        return 0
+    ids = {i for row in chosen for i in row.forgets}
+    here = {i for row in (*shown.rows, *shown.dismissed) for i in (*row.forgets, row.was)}
+    before = forgotten(c)
+    with c.db.transaction(undo_label="To do"):
+        for row in () if dismiss else chosen:
+            if not before & {*row.forgets, row.was}:
+                ReviewInbox(c).decide(row.review_id, "restore", day)  # marked as reviewed or snoozed before there was one list
+        # Read again: another row's X may have saved meanwhile. Reminders that no longer exist drop out.
+        hidden = {i for i in forgotten(c) if i in here or i.startswith(_LASTING)}
+        c.settings.set(FORGOTTEN, " ".join(sorted(hidden | ids if dismiss else hidden - ids - {row.was for row in chosen})))
+    return len(chosen)

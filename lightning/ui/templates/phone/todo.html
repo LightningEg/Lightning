@@ -1,7 +1,7 @@
 {# To do, all of it (IV-3AY14, C11.1; polished 2026-11-25): how many things need you leads, then every row, Needs review before Suggestions (IV-11P), with its one
    verb, whole EGP as on Home. Back is the app bar's. #}
 {% extends "phone/base.html" %}
-{% from "phone/partials/todo.html" import todo_rows, todo_groups with context %}
+{% from "phone/partials/todo.html" import todo_groups, forgotten_rows with context %}
 {% block title %}To do{% endblock %}
 {% block phone_back %}{% set from = {'/money': 'Money', '/activity': 'Activity'}.get(back) %}<a class="phone-back" href="{{ back if from else '/home' }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ (from or 'Home')|tr(locale) }}</span></a><span class="phone-appbar-title">{{ 'To do'|tr(locale) }}</span>{% endblock %}
 {% block heading %}<section class="phone-hero" aria-labelledby="todo-lead"><div id="todo-lead" class="phone-hero-label" role="heading" aria-level="2">{{ 'To do'|tr(locale) }}</div>
@@ -27,9 +27,11 @@
 </section>
 {% endif %}
 {% if screen.dismissed %}
-<details class="phone-section phone-todo todo-hidden">
-  <summary>{{ 'Dismissed reminders'|tr(locale) }} ({{ screen.dismissed|length }})</summary>
-  {{ todo_rows(screen.dismissed, restore=True) }}
-</details>
+<section class="phone-section phone-todo todo-hidden" aria-labelledby="todo-forgotten">
+  <header class="phone-section-head"><h2 id="todo-forgotten">{{ 'Forgotten'|tr(locale) }}</h2><span>{{ screen.dismissed|length }}</span></header>
+  <div class="phone-rows">
+  {{ forgotten_rows(screen.dismissed) }}
+  </div>
+</section>
 {% endif %}
 {% endblock %}

@@ -30,14 +30,19 @@ async def one_list(key: str = ""):
 
 @router.post("/todo/visibility")
 async def visibility(request: Request):
-    """X hides a row, Restore brings it back; nothing is paid, posted or dismissed for good."""
+    """Forget a row or a whole group, or bring it back (NF-12BG); nothing is paid or posted, and one Undo takes it back."""
     form = await request.form()
     action = form.get("action")
+    msg = ""
     if action in ("dismiss", "restore"):
-        workflow.set_dismissed(container(request), today(), str(form.get("key", "")), action == "dismiss")
+        n = workflow.set_dismissed(container(request), today(), [str(key) for key in form.getlist("key")], action == "dismiss")
+        if n and action == "dismiss":
+            msg = "Forgot 1 thing" if n == 1 else f"Forgot {n} things"
+        elif n:
+            msg = "It is back on the list"
     if form.get("back") in ("/home", "/"):
-        return redirect(str(form["back"]))
-    return redirect(asked_from(request.headers.get("referer", "")) or TODO)
+        return redirect(str(form["back"]), msg)
+    return redirect(asked_from(request.headers.get("referer", "")) or TODO, msg)
 
 
 @router.post("/todo/keep-both")
