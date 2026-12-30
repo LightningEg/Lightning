@@ -105,6 +105,7 @@ def test_every_arabic_name_is_of_a_listed_ticker():
 
 def test_the_list_filters_as_an_android_keyboard_composes(c, owned):
     """Android's keyboard sends a composition, never a key press: the list has to follow the text itself."""
+    pytest.importorskip("playwright")  # the release run has no browser; the pull request checks do
     from playwright.sync_api import sync_playwright
 
     host = Host(lambda _: _phone(c)).start()

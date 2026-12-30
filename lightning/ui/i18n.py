@@ -287,6 +287,8 @@ ARABIC_UI = {
     'Payment pending': 'الدفع لسه بيتم',
     'Unlock code': 'كود الفتح',
     'Google Play is not answering. Try again in a moment.': 'Google Play مش بيرد. جرّب تاني كمان شوية.',
+    'These themes are not on sale right now.': 'الأشكال دي مش معروضة للبيع دلوقتي.',
+    'Google Play can’t sell on this phone. Update it and sign in.': 'Google Play مش قادر يبيع على الموبايل ده. حدّثه وسجّل دخولك.',
     "Have an unlock code? Paste it here. Your profile’s other devices unlock by themselves.": 'معاك كود فتح؟ حطه هنا. باقي أجهزة البروفايل هتتفتح لوحدها.',
     'The payment is not finished yet. It unlocks when Google Play confirms it.': 'الدفع لسه ما خلصش. هتتفتح لما Google Play يأكده.',
     'Google Play could not finish the purchase. Nothing was charged.': 'Google Play ما قدرش يكمّل الشراء. ما اتخصمش حاجة.',

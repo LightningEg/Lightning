@@ -354,13 +354,13 @@ def _play_context(request: Request) -> dict:
     again in the background, and the page fetches `/settings/play` until the answer is in. None elsewhere."""
     desk = getattr(request.app.state, "play_store", None)
     if desk is None:
-        return {"play_offers": None, "play_pending": [], "play_waiting": False}
+        return {"play_offers": None, "play_pending": [], "play_waiting": False, "play_trouble": ("", "")}
     db = container(request).db
     if not db.read_only:  # the licence names this profile's own id
         from lightning.sync.copies import ensure_profile_id
         ensure_profile_id(db)
     desk.ask(again=request.query_params.get("play") == "1")  # back from Play's sheet; "done" is after its answer
-    return {"play_offers": desk.offers(), "play_pending": desk.pending, "play_waiting": desk.waiting}
+    return {"play_offers": desk.offers(), "play_pending": desk.pending, "play_waiting": desk.waiting, "play_trouble": desk.trouble}
 
 
 LIBRARY = "/settings/themes"  # where themes are chosen and bought, on the phone and the PC

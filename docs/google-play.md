@@ -296,6 +296,20 @@ In the Console: Monetize › In-app products › Create product for each row; se
 convert from USD; other countries may follow Play's conversion), then Activate. Check Play's service fee is 15% (the
 first USD 1M a year). Lightning keeps 85% of a Play sale, less any VAT Google pays for Egypt out of the price (the Console's tax page says).
 
+**No price in the Library.** The line above the cards ends with a small code, so a screenshot tells the cause:
+
+| Code | What happened | Where to look |
+|---|---|---|
+| `Q0-3` | Google answered: it knows none of the products asked for | The Console: the ids, and each product and its purchase option **Active** |
+| `Q0-4` | Google answered: it knows them, but offers nothing to this person | The Console: Egypt in the product's countries, and its purchase option **Active** |
+| `C3`, `Q3` | Google Play cannot sell on this phone | The phone: Play Store out of date, signed out, blocked, or a country without sales |
+| `CT`, `QT` | No answer in 10 seconds (connecting, or asking for prices) | The connection; press **Try again** |
+| `C` or `Q` and another number | Google's own [response code](https://developer.android.com/google/play/billing/errors) | That page |
+| `N`, `A` | The app never asked (a read-only copy, or no window open) | The app |
+
+Themes the person already has are not asked for, so with some active and some not, whoever owns the active ones sees
+`Q0-3`.
+
 One purchase per person (owner, 2026-11-09; cap 5 from 2026-11-11): a purchase unlocks every profile opened in the Play
 build with the buying Google account, up to 5, and each profile's other devices through sync. A refunded or voided
 purchase unlocks no new profile; licences already issued stay.
