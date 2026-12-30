@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import io
 import os
-import re
+import socket
 import subprocess
 import sys
 import tempfile
@@ -219,6 +219,7 @@ def pair_set() -> None:
     from lightning.runtime.devices import Devices
     from lightning.runtime.http import Host
     password = "a dummy phone password"
+    socket.gethostname = lambda: "Office PC"  # a PC goes by its computer's name since pairing stopped asking for one
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder)
         phone_devices = Devices(root / "phone-app", port=0, host="127.0.0.1")
@@ -259,19 +260,17 @@ def pair_set() -> None:
                     post(ph, ph.locator("form.import-discard").get_attribute("action"))
                 theme_set(ph, phone.origin, phone=True)
                 ph.goto(phone.origin + "/profiles/devices")
-                ph.fill("input[name=phone_name]", "Mohab’s phone")
                 ph.locator("form[action='/profiles/devices/pair'] button[type=submit]").click()
-                ph.goto(phone.origin + "/profiles/devices")
-                code = re.search(r'<p class="phone-lead"[^>]*>[\s\u2066-\u2069]*([0-9٠-٩]{2})[\s\u2066-\u2069]*</p>', ph.content()).group(1)  # two digits since NF-4M
                 pcp = page(b, 1440, 900, SCALE)
                 pcp.goto(pc.launch_url)
                 pcp.goto(pc.origin + "/profiles/connect")
-                pcp.locator("details > summary").click()  # the typed address is behind "Type the phone address instead"
+                pcp.locator("details > summary").first.click()  # the phone's address, typed: nothing announces itself here
                 pcp.fill("input[name=address]", f"127.0.0.1:{phone_devices.server.port}")
-                pcp.fill("input[name=code]", code)
-                pcp.fill("input[name=pc_name]", "Office PC")
                 pcp.locator("details form[action='/profiles/connect'] button[type=submit]").click()
-                pcp.locator("a[href^='/profiles/borrowed?id=']").click()  # "Open Mohab" on the Connected page
+                pcp.wait_for_url("**/profiles/connect/wait")
+                ph.goto(phone.origin + "/profiles/devices")  # the same number on both, then Yes on the phone (3.3)
+                ph.locator("form[action='/profiles/devices/answer'] button[value=yes]").click()
+                pcp.wait_for_url("**/profiles/borrowed?id=*")
                 pcp.fill("input[name=password]", password)
                 pcp.locator("form[action='/profiles/borrowed'] button.button-primary").click()
                 show(pcp, pc.origin + "/?period=ytd", wait=800)  # within 5 s: the device line is a toast today
