@@ -24,6 +24,7 @@ from ..i18n import translate
 from ..periods import parse_period
 from ..inside import is_inside
 from ..web import settled_save, container, redirect, render, saved_locale
+from .paybacks import ticked
 
 router = APIRouter(prefix="/accounts")
 
@@ -626,7 +627,7 @@ async def save_transaction_popup(request: Request, account_id: int):
     if values["estimate_date"]:
         payload["estimate_date"] = values["estimate_date"]
     if values["kind"] == "in":  # NF-12AT: the expenses this money pays back
-        values["pays_back"] = [int(raw) for raw in form.getlist("pays_back") if str(raw).isdigit()]
+        values["pays_back"] = ticked(form)
         if values["pays_back"]:
             payload["pays_back"] = values["pays_back"]
     if values["kind"] == "out" and values["paid_for_work"] == "1":

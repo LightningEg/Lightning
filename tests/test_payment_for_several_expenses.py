@@ -379,3 +379,53 @@ def test_a_saved_link_survives_a_long_list_of_newer_expenses(tmp_path):
         assert [x["expense_id"] for x in c.paybacks.set_links(payment, [first])] == [first]
     finally:
         c.db.close()
+
+
+# ------------------------------------------------------------------ what is left to pick (NF-12BE)
+def _rides(c, setup, *amounts, back="1000"):
+    bank, trip = setup[0]["cib"].id, c.categories.get_by_code("EXP.WORK.TRANSPORT").id
+    ids = [c.transactions.record_outflow(f"2026-09-{day:02}", bank, amount, trip).id for day, amount in enumerate(amounts, 10)]
+    return ids, c.transactions.record_inflow("2026-10-03", bank, back, trip).id
+
+
+def test_the_balance_follows_each_tick_and_never_passes_the_payment(c, setup):
+    (a, b, big, late), paid = _rides(c, setup, "300", "450", "400", "120")
+    one = c.paybacks.payment_preview(paid, [a])
+    assert (one["covered"], one["remaining"], one["full"], one["percent"]) == (D(300), D(700), False, 30)
+    assert not any(row["off"] for row in one["rows"])
+    full = c.paybacks.payment_preview(paid, [a, b, big])
+    assert [row["part"] for row in full["picked"]] == [D(300), D(450), D(250)] and full["remaining"] == 0 and full["full"]
+    assert [row["id"] for row in full["rows"] if row["off"]] == [late]
+    over = c.paybacks.payment_preview(paid, [a, b, big, late])          # a tick that finds nothing left is dropped
+    assert [row["id"] for row in over["picked"]] == [a, b, big] and over["covered"] == D(1000)
+    with pytest.raises(ValidationError, match="used up"):               # and saving refuses it too
+        c.paybacks.set_links(paid, [a, b, big, late])
+
+
+def test_the_last_tick_is_the_one_paid_in_part_and_reopens_so(c, setup):
+    (a, b, big), paid = _rides(c, setup, "300", "450", "400")
+    c.paybacks.set_links(paid, [big, b, a])                             # the oldest was ticked last
+    assert {x["expense_id"]: x["amount"] for x in c.paybacks.linked(paid)} == {a: D(150), b: D(450), big: D(400)}
+    again = c.paybacks.payment_preview(paid)
+    assert {row["id"]: row["part"] for row in again["picked"]} == {a: D(150), b: D(450), big: D(400)}
+
+
+def test_five_rows_then_other_which_opens_when_a_tick_is_inside(c, setup):
+    ids, paid = _rides(c, setup, *["100"] * 8)
+    closed = c.paybacks.payment_preview(paid, [ids[-1]])
+    assert (len(closed["rows"]), len(closed["other"]), closed["other_picked"]) == (5, 3, False)
+    assert c.paybacks.payment_preview(paid, [ids[0]])["other_picked"]
+
+
+def test_the_sheet_shows_what_is_left_and_names_a_nameless_purchase(c, setup):
+    from tests.test_phone_capture import _phone
+    (a, b, big), paid = _rides(c, setup, "300", "450", "400")
+    phone = _phone(c)
+    page = phone.get(f"/paybacks/{paid}").text
+    assert "1,000 left to pick" in page and "OUT-2026" not in page and "Transportation" in page
+    drawn = phone.get(f"/paybacks/{paid}/choices?pays_back={a}").text
+    assert "700 left to pick" in drawn and 'data-save="Save with 700 left"' in drawn
+    drawn = phone.get(f"/paybacks/{paid}/choices?pays_back={a}&pays_back={b}&pays_back={big}").text
+    assert "All 1,000 matched" in drawn and "of 400" in drawn
+    phone.post(f"/paybacks/{paid}", data={"sent": "1", "pays_back": [a, b, big], "pays_order": f"{big},{b}", "return_to": "/reimbursements"})
+    assert {x["expense_id"]: x["amount"] for x in c.paybacks.linked(paid)} == {a: D(150), b: D(450), big: D(400)}
