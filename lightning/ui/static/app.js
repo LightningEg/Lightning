@@ -2236,7 +2236,9 @@ const initInstrumentCatalogue = () => {
     if (version !== searchVersion || document.activeElement !== search) return;
     results.replaceChildren();
     const matches = ids.map((id) => catalogue[Number(id)]).slice(0, 12);
-    if (!matches.length) { const empty=document.createElement("div"); empty.className="instrument-result"; empty.textContent=t("No match. You can enter the investment details below."); results.append(empty); }
+    if (!matches.length) { const empty=document.createElement("div"), add=document.createElement("button"); empty.className="instrument-result"; empty.textContent=t("Nothing matches.");
+      add.type="button"; add.className="instrument-result"; add.setAttribute("role","option"); add.textContent=t("Add “{name}”", {name: query});
+      add.addEventListener("click", () => { name.value=query; if (/cloud|كلاود/i.test(query)) kind.value="FUND.CLOUD"; results.hidden=true; search.setAttribute("aria-expanded","false"); selection.textContent=t("Check the type, then save."); }); results.append(empty, add); }
     matches.forEach((item) => {
       const button=document.createElement("button"); button.type="button"; button.className="instrument-result"; button.setAttribute("role","option");
       const label=document.createElement("span"); label.textContent=item.name; const ticker=document.createElement("small"); ticker.textContent=`${item.ticker}${item.exchange ? ` · ${item.exchange}` : ""}`; button.append(label,ticker);

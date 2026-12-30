@@ -61,7 +61,7 @@ def test_the_search_finds_what_is_not_owned_a_ticker_first(phone, c):
     found = phone.get("/add/invest/find", params={"q": "etel"}).json()["found"]
     assert found[0]["short"] == "ETEL" and found[0]["actions"] == ["buy", "own"]
     assert "COMI" not in [item["short"] for item in phone.get("/add/invest/find", params={"q": "com"}).json()["found"]]  # already owned
-    assert phone.get("/add/invest/find", params={"q": " "}).json() == {"owned": [], "found": []}
+    assert phone.get("/add/invest/find", params={"q": " "}).json() == {"owned": [], "found": [], "new": None}
 
 
 @pytest.mark.parametrize("happened, fields, change", [

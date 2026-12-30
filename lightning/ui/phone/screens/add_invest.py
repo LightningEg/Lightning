@@ -3,6 +3,7 @@ Figures are the services'; the recording itself is ``workflows/investment_entry.
 from __future__ import annotations
 
 from decimal import Decimal
+from urllib.parse import urlencode
 
 from lightning.accounts.domain import AccountType
 from lightning.accounts.institutions import tile
@@ -58,11 +59,15 @@ KIND_WORDS = {"cash": "cash كاش فلوس", "cert": "certificate شهادة ش
               "stock": "stock share سهم", "fund": "fund صندوق"}
 
 
-def _words(kind: str, place: str, asset=None) -> str:
+CLOUD_WORDS = "cloud clouds كلاود سحابة"  # Thndr's savings pots, whatever each one is named (Mohamed, 2026-12-30: "thndr cloud")
+
+
+def _words(kind: str, place: str, asset=None, cloud: bool = False) -> str:
     """What else a person may type for a row, besides its name: its kind and its Arabic name, its ticker and where it is held."""
     ticker = asset.ticker.rpartition("-")[0] if asset and asset.mic and asset.ticker.endswith(f"-{asset.mic}") else asset.ticker if asset else ""
     arabic = arabic_names().get(ticker, "") if asset and (asset.mic or "XCAI") == "XCAI" else ""
-    return " ".join(w for w in (KIND_WORDS.get(kind, ""), ticker, arabic, place) if w)
+    place = f"{place} ثاندر ثندر" if place.casefold().startswith("thndr") else place
+    return " ".join(w for w in (KIND_WORDS.get(kind, ""), CLOUD_WORDS if cloud else "", ticker, arabic, place) if w)
 
 
 def _brokers(c) -> list:
@@ -98,7 +103,7 @@ def holdings(c) -> list[dict]:
                "short": asset.name, "kind": kind, "icon": ICONS[kind], "units": units, "unit": asset.unit, "plain": _plain(units),
                "value": c.reporting.value_of(asset.id, units, day).value if h.value is not None and units != h.quantity else h.value,  # yours alone, as the units beside it
                "currency": asset.currency, "by_price": kind == "fund" and h.price is not None, "actions": [], "rare": [], "links": [],
-               "mic": asset.mic or "", "words": _words("gold" if h.asset_class_code == "FUND.GOLD" else kind, place.name, asset)}
+               "mic": asset.mic or "", "words": _words("gold" if h.asset_class_code == "FUND.GOLD" else kind, place.name, asset, h.asset_class_code == "FUND.CLOUD")}
         certificate = c.deposits.certificate_for_asset(asset.id) if kind == "cert" else None
         if certificate is not None:
             terms = certificate.terms
@@ -153,11 +158,21 @@ def _offer(c, item: dict) -> dict:
             "links": [], "asset_id": 0, "plain": "0", "by_price": False}
 
 
+def _cloud(query: str) -> bool:
+    return any(search_score(word, "", extra=CLOUD_WORDS) for word in query.split() if len(word) > 3)
+
+
+def _new(query: str) -> dict:
+    """Adding what was typed as an investment of your own: the form that makes one, its name and type filled in."""
+    cloud = _cloud(query)
+    return {"name": query, "href": "/investments/assets/new?" + urlencode({"name": query, "then": "buy"} | ({"class": "FUND.CLOUD"} if cloud else {}))}
+
+
 def find(c, query: str) -> dict:
     """What was typed, looked for by ticker, by name in English or Arabic, by its words in any order, or misspelt: ``owned``, the keys
-    of what you hold, and ``found``, the stocks and funds not owned yet, a ticker first."""
+    of what you hold, ``found``, the stocks and funds not owned yet, a ticker first, and ``new``, how to add it when neither has it."""
     if not (query or "").strip():
-        return {"owned": [], "found": []}
+        return {"owned": [], "found": [], "new": None}
     rows = holdings(c)
     ids = {r["asset_id"] for r in rows}
     offers = _catalogue(c, [a for a in c.assets.investments() if a.id in ids])
@@ -166,7 +181,10 @@ def find(c, query: str) -> dict:
     owned, found = (ranked(part, way, (AS_TYPED, WORDS)) for part, way in zip((rows, offers), ways))
     if not owned and not found:  # nothing has these words: a near spelling
         owned, found = (ranked(part, way, (NEAR,)) for part, way in zip((rows, offers), ways))
-    return {"owned": [r["key"] for r in owned], "found": [_offer(c, i) for i in found[:FOUND]]}
+    elif all(len(word) > 2 for word in query.split()):  # whole words: also what has them apart, as "thndr cloud" is a Cloud at THNDR
+        owned += [r for r in rows if r not in owned and ways[0](r, WORDS) > 0]  # not money: rows
+    return {"owned": [r["key"] for r in owned], "found": [_offer(c, i) for i in found[:FOUND]],
+            "new": None if owned or (found and not _cloud(query)) else _new(query.strip())}
 
 
 def chosen(c, key: str) -> dict | None:

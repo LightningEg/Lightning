@@ -13,6 +13,7 @@ ADD_AR = {
     'More than there is to sell.': 'أكتر من اللي عندك.', 'Cash in {name}': 'كاش في {name}', 'Ready to invest': 'جاهز للاستثمار',
     'Nothing was held on that date.': 'مكانش فيه وحدات في اليوم ده.', 'To empty it, record a sale.': 'عشان تصفّيه، سجّل بيع.',
     'Fewer units than you hold: record a sale instead.': 'الوحدات أقل من اللي عندك: سجّلها بيع.', 'It is worth that already.': 'دي قيمته فعلًا.',
+    'Add “{name}”': 'ضيف «{name}»', 'Check the type, then save.': 'راجع النوع وبعدها احفظ.',
     'How many?': 'كام وحدة؟', 'How many units?': 'كام وحدة؟', 'From the price': 'من السعر',
     'Choose the investment first.': 'اختار الاستثمار الأول.', 'Choose what happened first.': 'اختار حصل إيه الأول.', 'Enter the amount.': 'اكتب المبلغ.',
     'Choose the account the interest was paid into.': 'اختار الحساب اللي نزلت عليه الفايدة.', 'Choose the broker first.': "اختار السمسار الأول.",
