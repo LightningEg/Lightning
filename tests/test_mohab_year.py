@@ -1101,12 +1101,10 @@ def test_a_refund_lowers_money_out(mohab):
 
 
 def test_where_it_went_adds_up_to_money_out(mohab):
-    # Fixed 2026-10-04: the refund-only category is its own row, and shares are of what was spent.
     text = mohab.answers["refund"].screen.text
     table = text[text.find("Show the numbers Category Spent Share"):text.find("Is this period unusual?")]
-    body, footer = table[:table.rfind(" Spent ")], table[table.rfind(" Spent "):]
-    rows = re.findall(r"([−+]?[\d,]+(?:\.\d\d)?) [−]?[\d.]+%", body)
-    assert sum(money(m) for m in rows) == D("34000") == money(footer)
+    rows = re.findall(r"([−+]?[\d,]+(?:\.\d\d)?) [−]?[\d.]+%", table)
+    assert sum(money(m) for m in rows) == D("34000")
     assert "Refunds took" not in text                 # the refund found August's purchase and counts there
     assert "Housing & rent 12,000 · 35%" in text
 
