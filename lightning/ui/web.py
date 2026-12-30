@@ -10,7 +10,6 @@ import logging
 from contextlib import contextmanager
 
 import re
-from html import unescape as html_unescape
 import string
 import secrets
 import time
@@ -383,21 +382,6 @@ def _came_from_todo(arrow, back: str, word: str):
 
 templates.env.filters["came_from_todo"] = _came_from_todo
 
-_BAR_ROOM = 22  # letters the back label and the page's name can share beside the tools at 360px
-_BAR = re.compile(r'<a class="phone-back"(?=[^>]*>.*?<span>([^<]*)</span></a>.*?phone-appbar-title"[^>]*>(.*?)</span>)', re.S)
-
-
-def _short_back(bar):
-    """C03.2 (IV-11AT): beside a long page name the back shows its chevron alone, never a cut label ("I…"); a screen
-    reader still hears where it goes."""
-    def fitted(found: re.Match) -> str:
-        words = [html_unescape(re.sub(r"<[^>]+>", "", part)).strip() for part in found.groups()]
-        return found.group(0) if sum(map(len, words)) <= _BAR_ROOM else '<a data-short class="phone-back"'  # not money
-    return Markup(_BAR.sub(fitted, str(bar)))
-
-
-templates.env.filters["short_back"] = _short_back
-
 # IV-11AJ1 (C03.2, C03.4): on the phone every page below a slot's top has ‹. Tops: the slots and Plan's tabs.
 _PHONE_TOPS = frozenset({"/", "/home", "/birdview/expenses", "/plan", "/plan/recurring", "/plan/loans",
                          "/plan/reserves", "/money", "/accounts", "/search"})
@@ -438,7 +422,37 @@ def _lead_h1(html) -> str:
     return Markup(found.group(1)).striptags() if found else ""
 
 
+def _settings_way(request, bar_back: str) -> dict:
+    """The phone's one gear (C03.2): ``href`` opens Settings from any page and brings the person back to that page.
+    ``origin`` is the page Settings was opened from, and ``own`` that page's own settings (Budget settings), which lead
+    the Settings page. Pages inside Settings name only /settings as their way back, so the app remembers the origin."""
+    path, state = request.url.path, request.app.state
+    if path.startswith(("/profiles", "/setup", "/__")):
+        return {"href": "", "origin": "", "own": None}
+    inside = path == "/settings" or path.startswith("/settings/") or bar_back.startswith("/settings")
+    if path == "/settings" and not request.query_params.get("section"):
+        came = _back_url(request)
+        if came and not came.startswith("/settings"):
+            state.settings_origin = came
+    if inside:
+        origin = getattr(state, "settings_origin", "") or "/money"
+        at = urlsplit(origin)
+        tab = sections.locate(at.path, (parse_qs(at.query).get("section") or [""])[0])[1]
+        own = (tab.gear, tab.gear_label) if tab and tab.gear and at.path not in ("/", "/home") else None
+        return {"href": "/settings", "origin": origin, "own": own}
+    # A page that a POST answered has no address to open again, so Settings returns to the page before it.
+    here = path if request.method == "GET" else (bar_back or "/money")
+    query = [(k, v) for k, v in request.query_params.multi_items() if k not in ("msg", "popup")] if request.method == "GET" else []
+    back = _back_url(request)
+    if back and not any(k in ("return_to", "back") for k, _ in query):
+        query.append(("return_to", back))  # a page that knew its way back only by its referer keeps it
+    target = here + ("?" + urlencode(query) if query else "")  # not money: a link
+    return {"href": "/settings?" + urlencode({"return_to": target}), "origin": "", "own": None}  # not money: a link
+
+
 templates.env.globals["phone_back"] = _phone_back
+templates.env.globals["settings_way"] = _settings_way
+templates.env.globals["section_at"] = lambda path: sections.locate(path)[0]
 templates.env.filters["lead_h1"] = _lead_h1
 templates.env.globals["sections_for"] = sections.for_request
 

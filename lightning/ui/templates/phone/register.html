@@ -9,7 +9,7 @@
 {% from "partials/linked.html" import depends_panel with context %}
 {% from "phone/partials/menu.html" import menu, menu_link, menu_post, menu_switch with context %}
 {% block title %}{{ account.name if account else 'Transactions' }}{% endblock %}
-{% block phone_back %}{% if account %}<a class="phone-back" href="{{ '/accounts' if brief else '/accounts/' ~ account.id }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Accounts'|tr(locale) if brief else account.name }}</span></a>{% else %}{{ super() }}{% endif %}{% endblock %}
+{% block phone_back %}{% if account %}<a class="phone-back" href="{{ '/accounts' if brief else '/accounts/' ~ account.id }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Accounts'|tr(locale) if brief else account.name }}</span></a><span class="phone-appbar-title" data-section>{{ 'Accounts'|tr(locale) }}</span>{% else %}{{ super() }}{% endif %}{% endblock %}
 {# Opened plain, an account shows its last five; a period, a search, a filter or Select is the whole register (owner, 2026-12-28). #}
 {% block heading %}
 {% if account %}{% set head = broker if pocket_cash else account %}<div class="page-head">{{ inst_tile(head.institution or head.name, kind='CASH_AT_HAND' if head.cash_at_hand else head.account_type.value) }}<div class="page-head-text"><h1>{{ head.name }}</h1>{% if head.type_short|lower not in head.name|lower %}<p>{{ head.type_short }}{% if head.institution %} · {{ head.institution }}{% endif %} · {{ account.currency }}</p>{% endif %}</div></div>

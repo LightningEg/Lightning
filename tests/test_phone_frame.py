@@ -171,7 +171,7 @@ def test_one_navigation_the_app_bar_title_is_plain_text_and_every_old_menu_page_
         assert "phone-page-menu" not in html and "phone-page-grid" not in html and "⌄" not in html, path
     assert 'class="phone-appbar-title"' in phone.get("/").text
     tabs = ("/", "/birdview/expenses", "/plan", "/money")
-    for href in ("/investments", "/money/accounts", "/settings", "/activity", "/money/report"):
+    for href in ("/investments", "/money/accounts", "/settings?return_to=%2Fmoney", "/activity", "/money/report"):
         assert f'href="{href}"' in money, href
     # V2 (2026-12-23): the rest of what More used to reach opens from the page whose question it answers
     for page, href in (("/home", "/todo"), ("/plan", "/money/bills?return_to=/plan"), ("/plan", "/plan/reserves"), ("/money/bills", "/plan/recurring"), ("/plan", "/budget"),
@@ -304,7 +304,7 @@ def test_phone_settings_use_more_instead_of_five_tabs(phone):
     for path in ("/settings", "/rules", "/categories", "/counterparties", "/checks"):
         assert 'class="plan-tabs-bar section-tabs"' not in phone.get(path).text
     money = phone.get("/money").text
-    assert 'href="/settings"' in money  # Settings sits behind Money; its own page leads to the rest
+    assert 'href="/settings?return_to=%2Fmoney"' in money  # Settings sits behind the gear; its own page leads to the rest
     settings = phone.get("/settings").text
     for path in ("/rules", "/categories", "/counterparties", "/checks"):
         assert f'href="{path}?return_to=%2Fsettings"' in settings  # IV-11V: and they come back to Settings

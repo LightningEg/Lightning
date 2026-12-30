@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from lightning.ui.i18n import translate
-from lightning.ui.web import _short_back, create_app
+from lightning.ui.web import create_app
 from tests.test_phone_readability import CHROMIUM, phone_page  # noqa: F401  (the sample profile on a phone)
 
 STATIC = Path(__file__).resolve().parents[1] / "lightning" / "ui" / "static"
@@ -73,14 +73,6 @@ def test_one_search_well_and_one_length_of_bar(phone_page):  # noqa: F811
     page.goto(origin + "/plan/loans")
     for pill in page.locator(".phone-two-actions .btn").all():
         assert pill.evaluate("e => e.scrollWidth <= e.clientWidth"), pill.inner_text()
-
-
-def test_the_back_label_is_whole_or_gone():
-    bar = '<a class="phone-back" href="/x"><svg></svg><span>{}</span></a>\n <span class="phone-appbar-title">{}</span>'
-    assert "data-short" not in _short_back(bar.format("Money", "Activity"))
-    long = _short_back(bar.format("Investments", "NBE 3-year certificate"))
-    assert '<a data-short class="phone-back"' in long and "<span>Investments</span>" in long, "a reader still hears it"
-    assert "data-short" not in _short_back(bar.format("Plan", "Food &amp; groceries")), "&amp; is one letter"
 
 
 def test_spending_is_rose_and_the_hidden_chips_stay_hidden():
