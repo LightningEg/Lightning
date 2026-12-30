@@ -92,18 +92,33 @@ class TransferRow:
 
 
 @dataclass
+class LeftOut:
+    """A sheet or column of the file that Lightning does not read."""
+    sheet: str
+    name: str
+    error: str
+    line: int = 0
+    status: str = ERROR
+
+    @property
+    def raw(self) -> dict:
+        return {"Name": self.name}
+
+
+@dataclass
 class Preview:
     accounts: list[AccountRow] = field(default_factory=list)
     categories: list[CategoryRow] = field(default_factory=list)
     entries: list[EntryRow] = field(default_factory=list)
     transfers: list[TransferRow] = field(default_factory=list)
+    left_out: list[LeftOut] = field(default_factory=list)
 
     def count(self, rows: str, status: str) -> int:
         return sum(1 for r in getattr(self, rows) if r.status == status)
 
     @property
     def problems(self) -> list:
-        return [r for rows in (self.accounts, self.categories, self.entries, self.transfers) for r in rows if r.status == ERROR]
+        return [*self.left_out, *(r for rows in (self.accounts, self.categories, self.entries, self.transfers) for r in rows if r.status == ERROR)]
 
     @property
     def nothing_to_do(self) -> bool:
@@ -120,21 +135,22 @@ def _type_lookup() -> dict[str, str]:
     return found
 
 
-def _sheet(sheets: dict, name: str, *, optional: bool = False) -> list[tuple[int, dict]]:
-    """The data rows of a sheet as (line number, {heading: text}), examples and blank rows left out. ``optional``: a
-    workbook made before the sheet existed has no rows of it."""
+# A person's or an AI's file may leave these out: each has a plain meaning when it is blank.
+OPTIONAL = {"Row", "Currency", "Code", "Reference", "Note", "Counterparty"}
+OWN_SHEETS = {"read me", "lists", "codes", "not imported", *(name.casefold() for name in HEADERS)}  # the last three: Lightning's
+
+
+def _sheet(sheets: dict, name: str) -> list[tuple[int, dict]]:
+    """The data rows of a sheet as (line number, {heading: text}), examples and blank rows left out. A sheet that is
+    missing or empty has no rows."""
     key = next((k for k in sheets if k.strip().casefold() == name.casefold()), None)
-    if key is None and optional:
-        return []
-    if key is None:
-        raise ValueError(f"The workbook has no {name} sheet. Start from the Lightning starter workbook.")
-    rows = sheets[key]
+    rows = sheets[key] if key is not None else []
     if not rows:
-        raise ValueError(f"The {name} sheet is empty. Start from the Lightning starter workbook.")
+        return []
     headings = [str(h or "").strip().casefold() for h in rows[0]]
-    missing = [h for h in HEADERS[name] if h.casefold() not in headings]
+    missing = [h for h in HEADERS[name] if h not in OPTIONAL and h.casefold() not in headings]
     if missing:
-        raise ValueError(f"The {name} sheet has no {missing[0]} column. Start from the Lightning starter workbook.")
+        raise ValueError(f"The {name} sheet has no {missing[0]} column. Add it and upload the file again.")
     out = []
     for offset, values in enumerate(rows[1:], start=2):
         cells = {headings[i]: ("" if v is None else str(v).strip()) for i, v in enumerate(values) if i < len(headings)}
@@ -145,12 +161,30 @@ def _sheet(sheets: dict, name: str, *, optional: bool = False) -> list[tuple[int
     return out
 
 
+def _left_out(sheets: dict) -> list[LeftOut]:
+    """Sheets and columns with something in them that nothing here reads: said, never dropped in silence."""
+    out = []
+    for sheet, rows in sheets.items():
+        name = next((n for n in HEADERS if n.casefold() == sheet.strip().casefold()), None)
+        if name is None:
+            if rows and sheet.strip().casefold() not in OWN_SHEETS:
+                out.append(LeftOut(sheet, sheet, "Lightning does not read this sheet, so nothing in it is added."))
+            continue
+        known = {h.casefold() for h in HEADERS[name]}
+        for i, heading in enumerate(rows[0] if rows else []):
+            text = str(heading or "").strip()
+            filled = any(len(r) > i and r[i] not in (None, "") for r in rows[1:] if str(r[0] or "").strip().casefold() != EXAMPLE.casefold())
+            if text and text.casefold() not in known and filled:
+                out.append(LeftOut(name, f"{name} › {text}", "Lightning does not read this column, so nothing in it is added."))
+    return out
+
+
 def prepare(c, data: bytes) -> Preview:
     """The preview. Raises ValueError for a file that is not a starter workbook at all."""
     if getattr(c, "is_journal", False):
         raise ValueError("This profile edits on several devices; the starter workbook cannot be imported into it yet.")
     sheets = read_workbook(data)
-    preview = Preview()
+    preview = Preview(left_out=_left_out(sheets))
     registered = {row["code"] for row in c.currencies.list()}
     types = _type_lookup()
     existing = {a.name.casefold(): a for a in c.accounts.list()} | {a.code.casefold(): a for a in c.accounts.list()}
@@ -264,7 +298,7 @@ def prepare(c, data: bytes) -> Preview:
         except (ValueError, LightningError) as error:
             item.status, item.error = ERROR, str(error)
 
-    _prepare_transfers(c, _sheet(sheets, "Transfers", optional=True), preview, sheet_accounts, existing)
+    _prepare_transfers(c, _sheet(sheets, "Transfers"), preview, sheet_accounts, existing)
     return preview
 
 

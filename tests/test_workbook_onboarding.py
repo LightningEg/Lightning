@@ -57,7 +57,7 @@ def test_comprehensive_roundtrip_and_legacy_headers(c, tmp_path):
         if name != 'profile_identity':
             exported = next(t for t in _raw_tables(target) if t[0] == name)
             assert exported[1:3] == (headers, rows)
-    with pytest.raises(ValueError, match='empty profile'):
+    with pytest.raises(ValueError, match='only into a new profile'):
         confirm_import(target, data)
     legacy = tabular_workbook_bytes([(name[:31], headers, rows, widths) for name, headers, rows, widths in _raw_tables(c)
                                      if name not in ("holding_cash_shares", "investment_cash_defaults", "reopened_payment_matches")])
@@ -174,14 +174,14 @@ def test_malformed_workbook_boundaries(c, tmp_path, monkeypatch, problem):
 def test_custom_master_setup_is_not_overwritten(c):
     data,_,_=export_all(c,'xlsx')
     c.assets.create_investment('Custom fund','FUND.EQUITY','CUSTOM')
-    with pytest.raises(ValueError,match='existing setup'):
+    with pytest.raises(ValueError,match='only into a new profile'):
         prepare_import(c,data)
 
 
 def test_custom_nonledger_setup_is_not_overwritten(c):
     from lightning.workflows.workbook_import import _unused
     c.investments.set_target_weight('High risk', Decimal('70'))
-    with pytest.raises(ValueError, match='existing setup'):
+    with pytest.raises(ValueError, match='only into a new profile'):
         _unused(c)
 
 

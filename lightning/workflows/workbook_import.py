@@ -12,6 +12,7 @@ from xml.etree import ElementTree as ET
 from defusedxml import ElementTree as SafeET
 from defusedxml.common import DefusedXmlException
 
+from . import ask_ai_words
 from .data_export import TABLES, readable_relations
 from lightning.core.archives import UNREADABLE_ZIP
 from lightning.core.dates import today
@@ -53,6 +54,7 @@ def _typed_number(text):
 def read_workbook(data):
     if len(data) > MAX_UPLOAD:
         raise ValueError('Choose a workbook smaller than 16 MB.')
+    _refuse_other_files(data)
     try:
         with ZipFile(BytesIO(data)) as archive:
             entries = archive.infolist()
@@ -128,10 +130,33 @@ def read_workbook(data):
         raise ValueError('Choose a valid Excel .xlsx workbook with plain values.') from exc
 
 
+def _refuse_other_files(data):
+    """The files people pick by mistake, each named with where it goes instead."""
+    if data.startswith(b'\xd0\xcf\x11\xe0'):  # the old Office container: an .xls, or any workbook with a password
+        raise ValueError('This workbook has a password or is an old .xls file. Save it as a plain .xlsx and choose it again.')
+    try:
+        with ZipFile(BytesIO(data)) as archive:
+            if {'manifest.json', 'keys.json'} <= set(archive.namelist()):
+                raise ValueError('This is a saved copy of a whole profile. Lock Lightning, then open the copy as a profile file.')
+            return
+    except UNREADABLE_ZIP:
+        pass
+    try:
+        first = data[:4096].decode('utf-8-sig', 'ignore').splitlines()[0]
+    except IndexError:
+        return
+    if '\x00' not in first and first.isprintable() and re.search('[,;\t]', first):
+        raise ValueError('This is a CSV file, not an Excel workbook. Bring it in as a statement.')
+
+
 def _schema(c):
     return {name: [dict(row) for row in c.db.all(f'PRAGMA table_info("{name}")')]
             for name in (*TABLES, 'settings')}
 
+
+
+# Said when a full copy meets a profile in use: the setup questions count, which nobody guesses.
+NOT_NEW = 'A full copy loads only into a new profile. Add one, skip its setup questions, then load the file there.'
 
 
 def _has_custom_setup(c):
@@ -162,12 +187,12 @@ def _unused(c):
     if c.db.read_only:
         raise ValueError('Open a writable new profile before importing.')
     if _has_custom_setup(c):
-        raise ValueError('Import into a new, empty profile. Your existing setup would otherwise be overwritten.')
+        raise ValueError(NOT_NEW)
     if c.db.one('SELECT id FROM accounts WHERE is_system=0 LIMIT 1') or c.db.one('SELECT id FROM transactions LIMIT 1'):
-        raise ValueError('Import into a new, empty profile. Your existing records will not be overwritten.')
+        raise ValueError(NOT_NEW)
     for name in ('planned_items', 'cash_reserves', 'rules', 'physical_items', 'budgets', 'price_history', 'fx_rates', 'bank_import_batches'):
         if c.db.one(f'SELECT 1 FROM "{name}" LIMIT 1'):
-            raise ValueError('Import into a new, empty profile. Your existing records will not be overwritten.')
+            raise ValueError(NOT_NEW)
 
 
 def _setting_allowed(key):
@@ -538,15 +563,24 @@ REVIEW_GROUPS = (
 )
 
 
+_ASK_AI_SHEETS = {name.casefold() for name in ask_ai_words.SHEETS['start']}
+
+
 def workbook_kind(data):
-    """'full' for the complete workbook (one sheet per table), 'starter' for the short Accounts, Categories, Entries and Transfers
-    one, '' for anything else: so one upload door can send each file to the review it belongs to (BT-7AS4)."""
-    names = {name.strip().casefold() for name in read_workbook(data)}
-    if 'ledger_entries' in names or 'transactions' in names:
+    """'full' for the complete workbook (one sheet per table), 'starter' for the short one people or their AI fill in:
+    so one upload door can send each file to the review it belongs to (BT-7AS4). Any other workbook is refused in words
+    that say what it is and what to do, whichever door it came to."""
+    sheets = {name.strip().casefold(): rows for name, rows in read_workbook(data).items()}
+    if 'ledger_entries' in sheets or 'transactions' in sheets:
         return 'full'
-    if 'entries' in names:
+    if _ASK_AI_SHEETS & set(sheets):
+        raise ValueError('This file is for asking an AI app, so Lightning cannot load it. To move your records, use Export everything and choose Excel.')
+    if 'entries' in sheets or 'transfers' in sheets:
         return 'starter'
-    return ''
+    headings = {str(h or '').strip().casefold() for h in (sheets.get('accounts') or [[]])[0]}
+    if {'name', 'type', 'opening balance'} <= headings:
+        return 'starter'
+    raise ValueError('Lightning does not know this workbook. Use the prompt in Import your data to turn your records into one it can read.')
 
 
 def review_summary(tables):
