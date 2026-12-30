@@ -3,6 +3,7 @@ from io import BytesIO
 import re
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile, ZIP_DEFLATED
 
@@ -10,12 +11,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 from lightning.bootstrap import build
+from lightning.database import migrator
 from lightning.reporting.xlsx import tabular_workbook_bytes
 from lightning.ui.web import create_app
 from lightning.ui.periods import parse_period
 from lightning.core.dates import today
 from lightning.workflows.data_export import export_all, export_tables, _raw_tables
-from lightning.workflows.workbook_import import prepare_import, confirm_import, read_workbook
+from lightning.workflows.workbook_import import SHEETS_ADDED_LATER, prepare_import, confirm_import, read_workbook
 
 
 def _source(c):
@@ -72,7 +74,7 @@ def test_comprehensive_roundtrip_and_legacy_headers(c, tmp_path):
     with pytest.raises(ValueError, match='only into a new profile'):
         confirm_import(target, data)
     legacy = tabular_workbook_bytes([(name[:31], headers, rows, widths) for name, headers, rows, widths in _raw_tables(c)
-                                     if name not in ("holding_cash_shares", "investment_cash_defaults", "reopened_payment_matches")])
+                                     if name not in SHEETS_ADDED_LATER])
     old_target = build(tmp_path/'legacy.db')
     confirm_import(old_target, legacy)
     assert old_target.db.scalar('SELECT count(*) FROM transactions') == 2
@@ -476,3 +478,15 @@ def test_entries_older_than_their_account_move_with_everything_else(c, tmp_path)
     confirm_import(moved, data)
     assert moved.reporting.net_worth(date(2026, 6, 30)).total == c.reporting.net_worth(date(2026, 6, 30)).total
     moved.db.close()
+
+
+def test_a_table_added_by_a_migration_is_expected_to_miss_in_older_files():
+    """A file saved before the table existed has no sheet for it, and must still load (3.3's files were refused by 3.5)."""
+    folder = Path(migrator.__file__).parent / "migrations"
+    made = {}
+    for path in sorted(folder.glob("*.sql")):
+        for name in re.findall(r"^CREATE TABLE (?:IF NOT EXISTS )?(\w+)", path.read_text(encoding="utf-8"), re.M):
+            made.setdefault(name, path.name[:4])
+    added = {name for name, first in made.items() if first >= "0097" and not name.endswith("_before")}
+    assert {"budget_rules", "one_off_answers", "refund_matches"} <= added
+    assert added <= set(SHEETS_ADDED_LATER)
