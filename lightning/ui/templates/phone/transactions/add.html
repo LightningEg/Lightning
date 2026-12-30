@@ -50,7 +50,8 @@
           <span class="phone-grabber" aria-hidden="true"></span>
           <h2 class="phone-sheet-title" data-pays-title></h2>
           <div data-pays-list>{% for id in values.pays_back or [] %}<input type="hidden" name="pays_back" value="{{ id }}">{% endfor %}</div>
-          <button type="button" class="btn primary phone-save" data-sheet-close data-pays-done>{{ 'Done'|tr(locale) }}</button>
+          <div class="pays-foot"><div data-pays-balance></div>
+            <button type="button" class="btn primary phone-save" data-sheet-close data-pays-done>{{ 'Done'|tr(locale) }}</button></div>
         </div>
       </details>
     </div>

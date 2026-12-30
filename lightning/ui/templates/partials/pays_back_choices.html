@@ -1,11 +1,18 @@
 {# The expenses a payment can pay back (NF-12AT): one row each, ticked or not. The first element carries the words the
-   sheet's row and button show, worked out by PayBacks.preview. No choices: nothing is drawn and the row stays away. #}
-{% from "partials/rows.html" import name_icon with context %}
-{% if preview and preview.rows %}{% set picked = preview.picked %}{% set one = picked[0] if picked|length == 1 else none %}
-<div class="phone-rows pays-back-list" data-pays-choices data-title="{{ '{name}, not paid back'|tr(locale, name=preview.category|tr(locale)) }}"
-  data-line="{{ one.who ~ ' · ' ~ one.date|day(locale) if one else '{n} expenses'|tr(locale, n=picked|length) if picked else '' }}"
+   sheet's row and button show, worked out by PayBacks.preview. No choices: nothing is drawn and the row stays away.
+   Five rows, the rest under Other; when nothing is left of the payment the unticked ones wait (NF-12BE). #}
+{% from "partials/rows.html" import name_icon, row_icon with context %}
+{% if preview and preview.rows %}{% set picked = preview.picked %}{% set one = picked[0] if picked|length == 1 else none %}{% set category = preview.category|tr(locale) %}
+{% macro row(r) %}<label class="phone-row{{ ' is-off' if r.off }}">{{ name_icon(r.category_id, r.who) }}<span>{{ r.who or category }}<small>{{ r.date|day(locale) }} · {{ r.payer or r.account }}</small></span><b>{% if r.picked and r.part < r.left %}{{ r.part|amount_role('total') }}<small>{{ 'of {n}'|tr(locale, n=r.left|amount_role('total')) }}</small>{% else %}{{ r.left|amount_role('total') }}{% endif %}</b><input type="checkbox" name="pays_back" value="{{ r.id }}"{{ ' checked' if r.picked }}{{ ' disabled' if r.off }}></label>{% endmacro %}
+<div class="phone-rows pays-back-list" data-pays-choices data-title="{{ '{name}, not paid back'|tr(locale, name=category) }}"
+  data-line="{{ (one.who or category) ~ ' · ' ~ one.date|day(locale) if one else '{n} expenses'|tr(locale, n=picked|length) if picked else '' }}"
   data-total="{{ preview.covered|amount_role('total') if picked else 'Choose'|tr(locale) }}"
-  data-button="{{ 'Link {name}, {amt}'|tr(locale, name=one.who, amt=preview.covered|amount_role('total')) if one else 'Link {n} expenses, {amt}'|tr(locale, n=picked|length, amt=preview.covered|amount_role('total')) if picked else 'Done'|tr(locale) }}">
-  {% for r in preview.rows %}<label class="phone-row">{{ name_icon(r.category_id, r.who) }}<span>{{ r.who }}<small>{{ r.date|day(locale) }} · {{ r.payer or r.account }}</small></span><b>{{ r.left|amount_role('total') }}</b><input type="checkbox" name="pays_back" value="{{ r.id }}"{{ ' checked' if r.picked }}></label>
-  {% endfor %}
+  data-save="{{ 'Save with {n} left'|tr(locale, n=preview.remaining|amount_role('total')) if picked and preview.remaining else 'Save'|tr(locale) }}"
+  data-button="{{ 'Link {name}, {amt}'|tr(locale, name=one.who or category, amt=preview.covered|amount_role('total')) if one else 'Link {n} expenses, {amt}'|tr(locale, n=picked|length, amt=preview.covered|amount_role('total')) if picked else 'Done'|tr(locale) }}">
+  <input type="hidden" name="pays_order" value="{{ picked|map(attribute='id')|join(',') }}">
+  {% for r in preview.rows %}{{ row(r) }}
+  {% endfor %}{% if preview.other %}<details class="pays-other"{{ ' open' if preview.other_picked }}><summary class="phone-row">{{ row_icon('more') }}<span>{{ 'Other'|tr(locale) }}<small>{{ '{n} more'|tr(locale, n=preview.other|length) }}</small></span><span class="phone-chevron" aria-hidden="true">{{ chevron() }}</span></summary>
+  {% for r in preview.other %}{{ row(r) }}
+  {% endfor %}</details>{% endif %}
+  <template data-pays-balance-now>{% include "partials/pays_back_balance.html" %}</template>
 </div>{% endif %}

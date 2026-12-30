@@ -9,10 +9,11 @@
 <section class="app-popup-content pays-back-page">
   {% block payment %}{% endblock %}
   {% if error %}<div class="flash error" role="alert">{{ error|tr(locale) }}</div>{% endif %}
-  {% if preview.rows %}<form method="post" action="/paybacks/{{ txn.id }}" class="phone-form" data-pays-form>
+  {% if preview.rows %}<form method="post" action="/paybacks/{{ txn.id }}" class="phone-form" data-pays-form="/paybacks/{{ txn.id }}/choices">
     <input type="hidden" name="sent" value="1"><input type="hidden" name="return_to" value="{{ return_to }}">
-    {% include "partials/pays_back_choices.html" %}
-    <button class="btn primary phone-save">{{ 'Save'|tr(locale) }}</button>
+    <div data-pays-list>{% include "partials/pays_back_choices.html" %}</div>
+    <div class="pays-foot"><div data-pays-balance>{% include "partials/pays_back_balance.html" %}</div>
+      <button class="btn primary phone-save" data-pays-save>{{ 'Save with {n} left'|tr(locale, n=preview.remaining|amount_role('total')) if preview.picked and preview.remaining else 'Save'|tr(locale) }}</button></div>
     <input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
   </form>{% else %}{{ empty_page('check', 'Nothing here is waiting to be paid back.'|tr(locale)) }}{% endif %}
 </section>

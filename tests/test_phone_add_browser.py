@@ -598,17 +598,18 @@ def test_income_names_what_it_pays_back_in_its_sheet(phone, c):
     page.goto(host.origin + "/accounts/add-transaction?kind=in&return_to=%2Fhome")
     row = page.locator("[data-pays-back]")
     assert row.is_hidden()
-    page.fill("#popup-amount", "300")
+    page.fill("#popup-amount", "30000")
     page.evaluate("""id => { const s = document.querySelector('[name=category_id]'); s.value = id;
       s.dispatchEvent(new Event('change', { bubbles: true })); }""", str(trip.id))
     row.wait_for(state="visible")
-    row.locator("summary").tap()
+    row.locator(":scope > summary").tap()
     ticks = page.locator(".pays-back-list label")
     done = page.locator("[data-pays-done]")
     box = done.bounding_box()
     assert box["y"] + box["height"] <= 640                                            # in sight under a long list
     ticks.nth(0).tap()
     page.locator("[data-pays-done]", has_text="Link ").wait_for()
+    assert "left to pick" in page.locator("[data-pays-balance]").text_content()       # NF-12BE: what is left, from the server
     ticks.nth(1).tap()
     page.locator("[data-pays-done]", has_text="2 expenses").wait_for()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
