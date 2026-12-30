@@ -109,6 +109,27 @@ def test_the_status_bar_takes_the_app_bars_colour_and_follows_a_theme_change(pho
     page.evaluate("""() => { document.querySelector('.phone-appbar').style.background = 'rgb(10, 20, 30)';
         window.dispatchEvent(new CustomEvent('lightning:themechange', {detail: {id: 'x'}})); }""")
     page.wait_for_function("() => document.querySelector('meta[name=theme-color]').content === 'rgb(10, 20, 30)'")
+    # A theme that mixes its colours (Cotton, Papyrus) computes to color(srgb 0.8 0.4 0.2): read as 0-255 it was black.
+    page.evaluate("""() => { document.querySelector('.phone-appbar').style.background = 'color(srgb 0.8 0.4 0.2)';
+        window.dispatchEvent(new CustomEvent('lightning:themechange', {detail: {id: 'x'}})); }""")
+    page.wait_for_function("() => document.querySelector('meta[name=theme-color]').content === 'rgb(204, 102, 51)'")
+
+
+def test_the_status_bar_follows_a_tab_swapped_in_without_a_reload(phone_page):
+    """Owner's phone, 2026-12-29: Home's navy stayed above Spending. A tab's page is swapped in, so its colour is read again."""
+    page = phone_page
+    page.evaluate("window.stillHere = true")
+    page.locator('.phone-tabbar a[href="/birdview/expenses"]').click()
+    page.wait_for_url('**/birdview/expenses')
+    tag = "() => document.querySelector('meta[name=theme-color]').content"
+    page.wait_for_function("""() => document.querySelector('meta[name=theme-color]').content
+        === getComputedStyle(document.querySelector('.phone-appbar')).backgroundColor""", timeout=5000)
+    assert page.evaluate("window.stillHere") is True, 'the tab must be swapped in, not loaded'
+    swapped = page.evaluate(tag)
+    page.reload()
+    assert page.evaluate(tag) == swapped
+
+
 
 
 def test_androids_own_strip_wears_what_stands_at_the_screens_foot(phone_page):
