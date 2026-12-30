@@ -178,6 +178,12 @@ async def import_workbook_template(request: Request):
     return Response(data, media_type=media, headers={'Content-Disposition': 'attachment; filename="lightning-onboarding-template.xlsx"', 'Cache-Control': 'no-store'})
 
 
+def _refusal(exc):
+    """The message and the lines to fix. One line alone stands in the list, not in the message too."""
+    lines = getattr(exc, 'shown', [])
+    return {'error': 'Nothing was imported.' if len(lines) == 1 else str(exc), 'problems': lines}
+
+
 def _full_preview(request, c, data):
     """The review of a complete workbook, with the token that confirms exactly these bytes."""
     import base64
@@ -229,8 +235,7 @@ async def preview_workbook_import(request: Request):
             return _starter_preview(request, c, data)
         return _full_preview(request, c, data)
     except ValueError as exc:
-        return _import_page(request, error=str(exc),
-                            problems=getattr(exc, 'shown', []), status_code=400)
+        return _import_page(request, **_refusal(exc), status_code=400)
 
 
 # ---------------------------------------------------------------- the starter workbook (NF-7AC4)
@@ -318,4 +323,6 @@ async def preview_starter_import(request: Request):
             return _full_preview(request, c, data)
         return _starter_preview(request, c, data)
     except (ValueError, LightningError) as exc:
+        if getattr(exc, 'shown', None):  # a complete workbook uploaded here: its list of what to fix has one place
+            return _import_page(request, copy=True, **_refusal(exc), status_code=400)
         return render(request, 'exports/starter.html', error=str(exc), status_code=400)

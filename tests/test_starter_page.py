@@ -83,7 +83,7 @@ def test_a_file_that_is_not_a_starter_workbook_says_so_plainly(parts):
     response = upload(client, b"not a workbook")
     assert response.status_code == 400 and "Choose a valid Excel .xlsx workbook" in response.text
     response = upload(client, workbook(skip_sheet="Entries"))
-    assert response.status_code == 400 and "no Entries sheet" in response.text
+    assert response.status_code == 200 and "Review what will be added" in response.text
 
 
 def test_arabic_shows_no_english_on_every_step(parts):

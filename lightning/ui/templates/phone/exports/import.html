@@ -7,7 +7,7 @@
 {% block heading %}<h1>{{ 'Import your data'|tr(locale) }}</h1>{% endblock %}
 {% block content %}
 {% macro upload(hint, kind='') %}<form method="post" action="/exports/import" enctype="multipart/form-data" class="phone-form">{{ file_drop('workbook-import', 'workbook', '.xlsx', 'Choose your workbook'|tr(locale), hint) }}<input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><button class="btn{{ kind }} phone-save">{{ 'Review workbook'|tr(locale) }}</button></form>{% endmacro %}
-{% if problems %}<section class="phone-section import-problems"><ul>{% for line in problems %}<li>{{ line }}</li>{% endfor %}</ul></section>{% endif %}
+{% if problems %}<section class="phone-section import-problems"><ul>{% for line in problems %}<li>{{ line|tr(locale) }}</li>{% endfor %}</ul></section>{% endif %}
 {% if imported is defined %}<section class="phone-section"><header class="phone-section-head"><h2>{{ 'Your data is ready'|tr(locale) }}</h2></header><p>{{ '{count} records imported.'|tr(locale, count=imported) }}</p><a class="btn primary phone-save" href="/money/accounts">{{ 'Open Accounts'|tr(locale) }}</a></section>
 {% elif preview is defined %}<section class="phone-section"><header class="phone-section-head"><h2>{{ 'Review your workbook'|tr(locale) }}</h2></header><p class="phone-note">{{ 'Everything checks out. Import it into this empty profile.'|tr(locale) }}</p>
   <div class="phone-rows">{% for name,count in preview %}<div class="phone-row"><span>{{ name|tr(locale) }}</span><b>{{ count }}</b></div>{% endfor %}</div>

@@ -15,7 +15,7 @@ from openpyxl import load_workbook
 from openpyxl.styles import Font, PatternFill
 
 from lightning.reporting.xlsx import clean_text
-from lightning.workflows.starter_import import ERROR, EXISTS, NEW, DUPLICATE, Result
+from lightning.workflows.starter_import import DUPLICATE, ERROR, EXISTS, NEW, LeftOut, Result
 from lightning.workflows.starter_workbook import starter_workbook_bytes
 
 LABEL = {NEW: "New", EXISTS: "Already there", DUPLICATE: "Already there", ERROR: "Not imported"}
@@ -69,6 +69,9 @@ def result_workbook(result: Result, *, currencies: list[str] | None = None, cate
                                  clean_text(label(row)) or None, clean_text(row.error)])
             elif code_of(row):
                 codes.append([kind, clean_text(label(row)), code_of(row), LABEL.get(row.status, "New")])
+    for item in result.skipped:
+        if isinstance(item, LeftOut):
+            problems.append([clean_text(item.sheet), None, clean_text(item.name), item.error])
     for sheet in (codes, problems):
         for cell in sheet[1]:
             cell.font = Font(bold=True, color="0D2233")

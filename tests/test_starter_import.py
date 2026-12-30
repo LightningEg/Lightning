@@ -183,8 +183,7 @@ def test_a_failure_while_creating_rolls_everything_back(c, monkeypatch):
 
 
 def test_a_file_that_is_not_a_starter_workbook_is_refused_plainly(c):
-    with pytest.raises(ValueError, match="no Entries sheet"):
-        si.prepare(c, workbook(skip_sheet="Entries"))
+    assert si.prepare(c, workbook(skip_sheet="Entries")).entries == []  # accounts alone are a file too
     with pytest.raises(ValueError):
         si.prepare(c, b"not a workbook")
     broken = Workbook()
