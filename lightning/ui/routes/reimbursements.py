@@ -17,7 +17,7 @@ def _context(request: Request, error: str = "", values: dict | None = None):
     c = container(request)
     claims = c.reimbursements.list_claims()
     recoveries = c.reimbursements.category_recoveries(today())
-    not_linked = c.paybacks.not_linked(today())
+    not_linked, for_you = c.paybacks.not_linked(today()), c.paybacks.linked_for_you()
     for row in not_linked:
         row["category"] = c.categories.get(row["category_id"]).name
     for row in recoveries:
@@ -27,7 +27,8 @@ def _context(request: Request, error: str = "", values: dict | None = None):
         if claim["expense"]:
             claim["automatic_date"] = c.budgets.estimate_date(claim["expense_id"]) or claim["expense"]["date"]
         claim["record_receipt_url"] = _receipt_entry(c, claim)
-    return {"claims": claims, "not_linked": not_linked, "came_back": c.paybacks.came_back(), "recoveries": recoveries,
+    return {"claims": claims, "not_linked": not_linked, "came_back": [row for row in c.paybacks.came_back() if row["payment_id"] not in {own["payment_id"] for own in for_you}],
+            "for_you": for_you, "recoveries": recoveries,
             "adding": str(request.query_params.get("new", "")) == "1",
             "expenses": c.reimbursements.eligible_expenses(),
             "receipts": c.reimbursements.available_receipts(),

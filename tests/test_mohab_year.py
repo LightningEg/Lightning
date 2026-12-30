@@ -278,11 +278,9 @@ class Mohab:
         return self.b.submit({}, button="Delete")
 
     def link_money_back(self):
-        """Work paid the Uber ride back. Reimbursements › Link money back: Choose opens the category's unpaid expenses,
-        the likely one ticked; Save (NF-12AT)."""
-        self.b.open("/reimbursements")
-        self.notes["repayment_review"] = self.b.click("Choose")
-        self.notes["claim_linked"] = self.b.submit(button="Save")
+        """Work paid the Uber ride back. It was the latest ride and the exact amount, so Lightning linked it by itself
+        (NF-12BF); Reimbursements says so, with Undo."""
+        self.notes["claim_linked"] = self.b.open("/reimbursements")
 
     def fix_amount(self, account: str, party: str, amount: str) -> Screen:
         """Edit the row in place: the register turns it into a form; change the amount and save."""
@@ -1099,18 +1097,16 @@ def test_the_atm_fee_is_only_inside_others(mohab):
 
 
 def test_a_refund_lowers_money_out(mohab):
-    assert mohab.answers["refund"].shows("Spent 32,701 EGP +9,311 · 40% Against 2026-09")
+    assert mohab.answers["refund"].shows("Spent 34,000 EGP +10,610 · 45% Against 2026-09")  # it lowers August, where he bought it (NF-12BF)
 
 
 def test_where_it_went_adds_up_to_money_out(mohab):
-    # Fixed 2026-10-04: the refund-only category is its own row, and shares are of what was spent.
     text = mohab.answers["refund"].screen.text
     table = text[text.find("Show the numbers Category Spent Share"):text.find("Is this period unusual?")]
-    body, footer = table[:table.rfind(" Spent ")], table[table.rfind(" Spent "):]
-    rows = re.findall(r"([−+]?[\d,]+(?:\.\d\d)?) [−]?[\d.]+%", body)
-    assert sum(money(m) for m in rows) == D("32701") == money(footer)
-    assert "Refunds took 1,299 off money out: Shopping" in text
-    assert "Housing & rent 12,000 · 37%" in text      # 12,000 of 32,701, not of 34,000
+    rows = re.findall(r"([−+]?[\d,]+(?:\.\d\d)?) [−]?[\d.]+%", table)
+    assert sum(money(m) for m in rows) == D("34000")
+    assert "Refunds took" not in text                 # the refund found August's purchase and counts there
+    assert "Housing & rent 12,000 · 35%" in text
 
 
 def test_a_repair_paid_from_the_emergency_fund(mohab):
@@ -1386,7 +1382,7 @@ def test_the_year_on_the_overview(mohab):
 
 
 def test_the_years_spending(mohab):
-    assert mohab.answers["year_spending"].shows("Spent 333,266 EGP", "Housing & rent 148,800 · 45%")
+    assert mohab.answers["year_spending"].shows("Spent 334,565 EGP", "Housing & rent 148,800 · 44%")  # the 1,299 refund counts in August, before this year
 
 
 def test_the_years_investments(mohab):
@@ -1829,9 +1825,7 @@ def test_zakat_is_an_estimate_from_his_position_and_what_he_gave_lowers_what_is_
 
 
 def test_money_back_is_linked_to_the_expense_it_pays_back(mohab):
-    assert mohab.notes["repayment_review"].shows("Transportation, not paid back", "Uber")
-    linked = mohab.notes["claim_linked"]
-    assert linked.path.startswith("/reimbursements") and linked.shows("Paid back", "Uber")
+    assert mohab.notes["claim_linked"].shows("Paid back", "Uber", "Linked for you")
 
 
 def test_a_register_view_is_saved_and_summarised(mohab):

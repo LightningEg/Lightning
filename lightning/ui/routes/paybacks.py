@@ -69,6 +69,15 @@ async def payback_page(request: Request, payment_id: int):
         return redirect(f"/transactions/{payment_id}", exc.message)
 
 
+@router.post("/{payment_id:int}/undo")
+async def undo_match(request: Request, payment_id: int):
+    """Undo on a refund Lightning linked by itself: it waits in Link money back again and is not linked again."""
+    c = container(request)
+    with settled_save(request, c):
+        c.paybacks.set_links(payment_id, [])
+    return redirect("/reimbursements", "Link removed.")
+
+
 @router.post("/{payment_id:int}")
 async def save_payback(request: Request, payment_id: int):
     c = container(request)

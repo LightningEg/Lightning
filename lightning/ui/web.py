@@ -739,6 +739,9 @@ def redirect(url: str, msg: str = "") -> RedirectResponse:
     parts = urlparse(url)
     if parts.scheme or parts.netloc or not is_inside(url):
         url = "/"
+    if _LINKED.get():
+        msg = _LINKED.get()
+        _LINKED.set("")
     if msg:
         path, fragment_mark, fragment = url.partition("#")
         path += ("&" if "?" in path else "?") + "msg=" + quote(msg)  # not money: a link
@@ -759,12 +762,30 @@ ACTION_LABELS = {"accounts": "Account changes", "transactions": "Transaction cha
                  "money-from-others": "Money held for others"}
 
 
+_LINKED: contextvars.ContextVar[str] = contextvars.ContextVar("lightning_linked_refund", default="")
+
+
+def _linked_words(c, payments: list[int]) -> str:
+    """What the message after a save says when Lightning linked a refund by itself (NF-12BF); its Undo takes back that link."""
+    locale = c.settings.get("locale") or "en"
+    if len(payments) > 1:
+        return translate("Linked {n} refunds", locale, n=len(payments))
+    links = c.paybacks.linked(payments[0])
+    if len(links) > 1:
+        return translate("Linked to {n} purchases", locale, n=len(links))
+    bought = links[0]["counterparty"] or links[0]["description"]
+    name = bought or translate(c.categories.get(c.refunds.payment(payments[0])[1]).name, locale)
+    return translate("Linked to {name}, {date}", locale, name=name, date=day_text(links[0]["date"], locale))
+
+
 @contextmanager
 def settled_save(request, c, **transaction_options):
     """A synchronous write workflow; no request awaits while the database transaction is open."""
     from lightning.workflows.save import settled_write
-    with settled_write(c, **transaction_options):
+    with settled_write(c, **transaction_options) as linked:
         yield
+    if linked:
+        _LINKED.set(_linked_words(c, linked))
 
 
 class RequestCache:

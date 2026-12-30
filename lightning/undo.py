@@ -9,7 +9,8 @@ from uuid import uuid4
 from lightning.core.errors import ValidationError
 
 _ACTION = ContextVar("lightning_undo_action", default=None)
-_EXCLUDED = {"schema_migrations", "audit_log", "profile_identity"}
+# refund_matches: undoing a link Lightning made must not make it look, and link, again.
+_EXCLUDED = {"schema_migrations", "audit_log", "profile_identity", "refund_matches"}
 # Display preferences are not actions: Undo must never switch the language, theme or privacy back.
 _PREFERENCE_KEYS = ("locale", "appearance_theme", "appearance_follow_night", "privacy_mode")
 
