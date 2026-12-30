@@ -13,7 +13,7 @@ from tests.browser_support import require_chromium
 
 def test_pc_period_track_submits_months_and_custom_ranges(c, monkeypatch):
     pytest.importorskip('playwright')
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import expect, sync_playwright
     chromium = require_chromium()
     monkeypatch.setenv('LIGHTNING_TODAY', '2026-10-15')
     monkeypatch.setenv('LIGHTNING_PRICES_OFFLINE', '1')
@@ -62,7 +62,7 @@ def test_pc_period_track_submits_months_and_custom_ranges(c, monkeypatch):
                 assert control.locator('[data-month-face]').inner_text().strip() == 'Custom'
                 page.locator('.month-popup [data-value="2026-10"]').click()
                 assert 'period=month' in page.url and 'month=2026-10' in page.url
-                assert control.locator('[data-month-shift="1"]').is_disabled()
+                expect(control.locator('[data-month-shift="1"]')).to_be_disabled()  # app.js turns it off after the page shows
                 c.settings.set('locale', 'ar')
                 page.set_viewport_size({'width': 1440, 'height': 900})
                 page.goto(host.origin + '/?period=month&month=2026-10')
