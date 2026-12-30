@@ -156,6 +156,9 @@ def _schema(c):
 
 
 # Said when a full copy meets a profile in use: the setup questions count, which nobody guesses.
+# Tables that a migration added after full copies existed. A new one goes here too (tests/test_workbook_onboarding.py).
+SHEETS_ADDED_LATER = ("holding_cash_shares", "investment_cash_defaults", "reopened_payment_matches", "budget_rules",
+                      "budget_rule_limits", "budget_counted_purchases", "budget_month_choices", "one_off_answers", "refund_matches")
 NOT_NEW = 'A full copy loads only into a new profile. Add one, skip its setup questions, then load the file there.'
 
 
@@ -521,8 +524,8 @@ def prepare_import(c, data, *, replacing=False):
         tables[name] = ([fields[h]['name'] for h in chosen], records)
     if problems:
         raise WorkbookProblems(problems)
-    # Older workbooks predate investment cash rules and remembered payment matches.
-    for name in ("holding_cash_shares", "investment_cash_defaults", "reopened_payment_matches"):
+    # Workbooks saved by an older Lightning lack the sheets of tables added since: they load as empty.
+    for name in SHEETS_ADDED_LATER:
         tables.setdefault(name, ([field["name"] for field in schema[name]], []))
     missing = set(schema) - set(tables)
     if missing:
