@@ -2105,12 +2105,21 @@ const initTradeCatalogue = () => {
     }
     addButton.disabled = exceeds;
   };
-  const renderResults = () => {
-    const query = search.value.trim().toLocaleLowerCase();
+  let looking = 0;
+  const renderResults = (also = null) => {
+    const typed = search.value.trim(), query = typed.toLocaleLowerCase(), mine = ++looking;
     results.replaceChildren();
     if (!query) { results.hidden = true; search.setAttribute("aria-expanded", "false"); return; }
-    const matches = instruments.filter((item) => `${item.name} ${item.ticker} ${item.exchange || ""}`
-      .toLocaleLowerCase().includes(query)).slice(0, 12);
+    const matches = also || instruments.filter((item) => {
+      const text = `${item.name} ${item.ticker} ${item.exchange || ""}`.toLocaleLowerCase();
+      return query.split(/\s+/).every((word) => text.includes(word));
+    }).slice(0, 12);
+    if (!matches.length && !also) {  // the app's own search also knows the Arabic name and forgives a misspelling
+      rankPicker(typed, instruments.map((item, i) => ({id: String(i), label: item.name, code: item.ticker, context: item.exchange || ""})), "Investment")
+        .then((ids) => { if (mine === looking && document.activeElement === search) renderResults(ids.slice(0, 12).map((id) => instruments[Number(id)])); });
+      results.hidden = true;
+      return;
+    }
     activeResult = 0;
     if (!matches.length) {
       const empty = document.createElement("div");
@@ -2165,7 +2174,7 @@ const initTradeCatalogue = () => {
     selected = null; selectedKey.value = ""; selectedLabel.value = "";
     positionHint.textContent = ""; renderResults(); sync();
   });
-  search.addEventListener("focus", renderResults);
+  search.addEventListener("focus", () => renderResults());
   units.addEventListener("input", sync);
   form.elements.date.addEventListener("input", sync);
   action?.addEventListener("change", sync);

@@ -58,10 +58,10 @@ def test_the_tab_opens_on_what_is_owned_with_the_actions_that_fit(phone, c):
 
 
 def test_the_search_finds_what_is_not_owned_a_ticker_first(phone, c):
-    found = phone.get("/add/invest/find", params={"q": "etel"}).json()
+    found = phone.get("/add/invest/find", params={"q": "etel"}).json()["found"]
     assert found[0]["short"] == "ETEL" and found[0]["actions"] == ["buy", "own"]
-    assert "COMI" not in [item["short"] for item in phone.get("/add/invest/find", params={"q": "com"}).json()]  # already owned
-    assert phone.get("/add/invest/find", params={"q": " "}).json() == []
+    assert "COMI" not in [item["short"] for item in phone.get("/add/invest/find", params={"q": "com"}).json()["found"]]  # already owned
+    assert phone.get("/add/invest/find", params={"q": " "}).json() == {"owned": [], "found": []}
 
 
 @pytest.mark.parametrize("happened, fields, change", [
@@ -92,12 +92,12 @@ def test_certificate_interest_lands_in_the_account_it_is_paid_into(phone, c):
 
 
 def test_a_stock_not_owned_yet_is_bought_or_put_in_as_already_owned(phone, c):
-    key = phone.get("/add/invest/find", params={"q": "etel"}).json()[0]["key"]
+    key = phone.get("/add/invest/find", params={"q": "etel"}).json()["found"][0]["key"]
     broker = next(r for r in add_invest.holdings(c) if r["kind"] == "cash")["account_id"]
     cash = c.reporting.account_balance(broker, DAY)
     assert _save(phone, key, "own", amount="700", units="10", broker_id=str(broker)).status_code == 200
     assert _row(c, "ETEL")["units"] == 10 and c.reporting.account_balance(broker, DAY) == cash    # no money moved
-    assert "etel" not in [i["short"].casefold() for i in phone.get("/add/invest/find", params={"q": "etel"}).json()]
+    assert "etel" not in [i["short"].casefold() for i in phone.get("/add/invest/find", params={"q": "etel"}).json()["found"]]
 
 
 def test_the_broker_s_own_cash_takes_a_fee_and_interest(phone, c):
