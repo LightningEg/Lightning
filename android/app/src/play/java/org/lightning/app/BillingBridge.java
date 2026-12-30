@@ -10,6 +10,7 @@ import com.android.billingclient.api.ProductDetails;
 import com.android.billingclient.api.Purchase;
 import com.android.billingclient.api.QueryProductDetailsParams;
 import com.android.billingclient.api.QueryPurchasesParams;
+import com.android.billingclient.api.UnfetchedProduct;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -17,6 +18,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -28,31 +30,65 @@ import org.json.JSONObject;
  * app keeps as today. Product ids are the theme ids (papyrus, dendera, ...). A purchase carries the buying profile's id
  * as Play's obfuscated profile id, for the record only: one purchase per person (NF-10H), so every profile opened with
  * that Google account gets its own licence from the same purchase, up to 10. Nothing here decides
- * ownership: only the store's signed licence does. Calls from Python wait at most a few seconds for Play.
+ * ownership: only the store's signed licence does. Prices and purchases are asked in the background, so they wait long
+ * enough for a slow connection; Buy holds a page, so it waits only {@link #BUY_MS}. When no price comes, `problem` says
+ * at which step and with which of Google's codes (docs/google-play.md lists them).
  */
 public final class BillingBridge {
-    private static final long WAIT_MS = 4000;
+    private static final long WAIT_MS = 10000;
+    private static final long BUY_MS = 4000;
     private static volatile BillingClient client;
     private static final Map<String, ProductDetails> products = new ConcurrentHashMap<>();
     private static volatile List<Purchase> owned = Collections.emptyList();
     private static volatile String lastResult = "";
+    private static volatile CountDownLatch connecting;  // the connection being made, shared by whoever needs it
+    private static volatile String connection = "";  // how the last connection failed
+    private static volatile String problem = "";
 
     private BillingBridge() {}
 
-    private static synchronized BillingClient ready(Activity activity) throws InterruptedException {
-        BillingClient current = client;
-        if (current != null && current.isReady()) return current;
-        if (current == null) {
-            current = BillingClient.newBuilder(activity.getApplicationContext())
-                    .setListener(BillingBridge::updated)
-                    .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
-                    .build();
-            client = current;
+    private static BillingClient ready(Activity activity, long wait) throws InterruptedException {
+        BillingClient current;
+        CountDownLatch connected;
+        synchronized (BillingBridge.class) {
+            if (client == null) {
+                client = BillingClient.newBuilder(activity.getApplicationContext())
+                        .setListener(BillingBridge::updated)
+                        .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
+                        .build();
+            }
+            current = client;
+            if (current.isReady()) return current;
+            connected = connecting;
+            if (connected == null) {  // Play refuses a second connection while the first is still being made
+                connected = new CountDownLatch(1);
+                connecting = connected;
+                connect(current, connected);
+            }
         }
-        CountDownLatch connected = new CountDownLatch(1);
+        if (!connected.await(wait, TimeUnit.MILLISECONDS)) {
+            synchronized (BillingBridge.class) {
+                if (connecting == connected) {  // never answered: the next call starts clean
+                    connection = "T";
+                    connecting = null;
+                    client = null;
+                    current.endConnection();
+                }
+            }
+        }
+        return current;
+    }
+
+    private static void connect(BillingClient current, CountDownLatch connected) {
         current.startConnection(new BillingClientStateListener() {
             @Override
             public void onBillingSetupFinished(BillingResult result) {
+                synchronized (BillingBridge.class) {
+                    if (connecting == connected) {
+                        connection = String.valueOf(result.getResponseCode());
+                        connecting = null;
+                    }
+                }
                 connected.countDown();
             }
 
@@ -61,8 +97,6 @@ public final class BillingBridge {
                 // The next call connects again.
             }
         });
-        connected.await(WAIT_MS, TimeUnit.MILLISECONDS);
-        return current;
     }
 
     /** Whether Play Billing answers on this phone (a phone without the Play Store has none). */
@@ -70,7 +104,7 @@ public final class BillingBridge {
         Activity activity = MainActivity.current;
         if (activity == null) return false;
         try {
-            return ready(activity).isReady();
+            return ready(activity, BUY_MS).isReady();
         } catch (InterruptedException stopped) {
             Thread.currentThread().interrupt();
             return false;
@@ -81,6 +115,7 @@ public final class BillingBridge {
     public static String prices(String idsJson) {
         JSONObject out = new JSONObject();
         Activity activity = MainActivity.current;
+        problem = activity == null ? "A" : "";
         if (activity == null) return out.toString();
         try {
             JSONArray ids = new JSONArray(idsJson);
@@ -89,27 +124,48 @@ public final class BillingBridge {
                 list.add(QueryProductDetailsParams.Product.newBuilder().setProductId(ids.getString(i))
                         .setProductType(BillingClient.ProductType.INAPP).build());
             }
-            BillingClient billing = ready(activity);
-            if (!billing.isReady() || list.isEmpty()) return out.toString();
+            if (list.isEmpty()) return out.toString();
+            BillingClient billing = ready(activity, WAIT_MS);
+            if (!billing.isReady()) {
+                problem = "C" + connection;
+                return out.toString();
+            }
+            AtomicReference<String> answer = new AtomicReference<>("QT");
             CountDownLatch done = new CountDownLatch(1);
             billing.queryProductDetailsAsync(QueryProductDetailsParams.newBuilder().setProductList(list).build(),
                     (result, details) -> {
                         if (result.getResponseCode() == BillingClient.BillingResponseCode.OK) {
                             for (ProductDetails item : details.getProductDetailsList()) products.put(item.getProductId(), item);
                         }
+                        StringBuilder said = new StringBuilder("Q").append(result.getResponseCode());
+                        for (UnfetchedProduct missing : details.getUnfetchedProductList()) {
+                            said.append(' ').append(missing.getProductId()).append('=').append(missing.getStatusCode());
+                        }
+                        answer.set(said.toString());
                         done.countDown();
                     });
             done.await(WAIT_MS, TimeUnit.MILLISECONDS);
+            problem = answer.get();
             for (int i = 0; i < ids.length(); i++) {
                 ProductDetails item = products.get(ids.getString(i));
                 if (item != null && item.getOneTimePurchaseOfferDetails() != null) {
                     out.put(item.getProductId(), item.getOneTimePurchaseOfferDetails().getFormattedPrice());
                 }
             }
-        } catch (JSONException | InterruptedException ignored) {
-            // No price: Settings says the store is not answering.
+        } catch (JSONException ignored) {
+            // never for these plain strings
+        } catch (InterruptedException stopped) {
+            Thread.currentThread().interrupt();
         }
         return out.toString();
+    }
+
+    /**
+     * How the last question about prices went: "A" no window, "C3" the connection ended with Google's code 3, "Q12" the
+     * question did, "CT" or "QT" no answer in time. "Q0 nile=3" is an answer without nile: Google's reason 3.
+     */
+    public static String problem() {
+        return problem;
     }
 
     /** Opens Play's purchase sheet for one theme, for this profile. False when Play cannot show it now. */
@@ -119,7 +175,7 @@ public final class BillingBridge {
         if (activity == null || item == null) return false;
         BillingClient billing;
         try {
-            billing = ready(activity);  // Play drops an idle connection: connect again instead of refusing Buy
+            billing = ready(activity, BUY_MS);  // Play drops an idle connection: connect again instead of refusing Buy
         } catch (InterruptedException stopped) {
             Thread.currentThread().interrupt();
             return false;
@@ -139,7 +195,7 @@ public final class BillingBridge {
         Activity activity = MainActivity.current;
         if (activity != null) {
             try {
-                BillingClient billing = ready(activity);
+                BillingClient billing = ready(activity, WAIT_MS);
                 if (billing.isReady()) {
                     CountDownLatch done = new CountDownLatch(1);
                     billing.queryPurchasesAsync(QueryPurchasesParams.newBuilder()

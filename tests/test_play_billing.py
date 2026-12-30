@@ -29,12 +29,16 @@ PROFILE = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
 
 class FakePlay:
     def __init__(self, purchases=(), prices=None):
-        self.bought, self.list, self.result = [], list(purchases), ""
+        self.bought, self.list, self.result, self.trouble, self.asked = [], list(purchases), "", "QT", 0
         self.price = {"papyrus": "EGP 99.99", "dendera": "EGP 149.99", "nile": "EGP 79.99", "cotton": "EGP 79.99",
                       "christmas": "EGP 200.00"} \
             if prices is None else prices
 
+    def problem(self):
+        return self.trouble
+
     def prices(self, ids):
+        self.asked += 1
         return {i: self.price[i] for i in ids if i in self.price}
 
     def buy(self, product, profile_id):
@@ -251,6 +255,34 @@ def test_a_play_that_does_not_answer_is_said_once(tmp_path):
         assert page.count("Google Play is not answering") == 1 and not any(i["price"] for i in shown(page)["items"])
     finally:
         browser.__exit__(None, None, None)
+
+
+@pytest.mark.parametrize("trouble,words,code", [
+    ("Q0 christmas=3 nile=3", "These themes are not on sale right now.", "Q0-3"),
+    ("Q0 christmas=3 nile=4", "These themes are not on sale right now.", "Q0-3-4"),
+    ("C3", "Google Play can’t sell on this phone.", "C3"),
+    ("QT", "Google Play is not answering.", "QT"),
+    ("C12", "Google Play is not answering.", "C12")])
+def test_no_price_says_why_with_a_code_a_screenshot_carries(tmp_path, trouble, words, code):
+    """2026-12-30: one line hid every cause, so a report could not tell a theme switched off in Play from a lost connection."""
+    play = FakePlay(prices={})
+    play.trouble = trouble
+    browser = _phone(tmp_path, play)
+    try:
+        page = settings(browser)
+        assert words in page and f">{code}</small>" in page
+        assert play.asked == (2 if trouble == "C12" else 1), "only a passing fault is asked again at once"
+    finally:
+        browser.__exit__(None, None, None)
+
+
+def test_a_fault_in_the_billing_part_is_named():
+    class Broken(FakePlay):
+        def prices(self, ids):
+            raise ValueError("no")
+    desk = play_store.PlayDesk(Broken())
+    assert desk._ask_prices(["nile"]) == ({}, ("silent", "ValueError"))
+    assert desk._ask_prices([]) == ({}, ("", ""))
 
 
 def test_the_code_field_names_no_outside_account():

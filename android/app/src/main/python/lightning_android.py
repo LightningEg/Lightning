@@ -169,6 +169,9 @@ class AndroidBilling:
         return [{"product": str(p["product"]), "token": str(p["token"]), "state": str(p["state"])}
                 for p in json.loads(str(self.bridge.purchases()))]
 
+    def problem(self):
+        return str(self.bridge.problem())
+
     def take_result(self):
         return str(self.bridge.takeResult())
 

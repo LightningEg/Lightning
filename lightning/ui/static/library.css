@@ -16,7 +16,7 @@ html.lx-page, html.lx-page body.lx { height:100%; margin:0; padding:0; overflow:
 .lx .lx-back { display:grid; place-items:center; width:48px; height:48px; color:inherit; } .lx-back svg, .lx-night svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; } [dir="rtl"] .lx-back svg { transform:scaleX(-1); }
 .lx-head .lx-back { position:absolute; inset-inline-start:8px; top:calc(4px + var(--top)); }
 .lx-head h1 { margin:0; padding-block:14px; padding-inline-start:34px; font:800 24px/28px var(--title); color:inherit; letter-spacing:-.01em; } .lx-head p { margin:6px 0 0; font-weight:600; line-height:1.4; text-wrap:balance; color:inherit; }
-.lx-note { margin:10px 24px 0; font-weight:600; }
+.lx-note { margin:10px 24px 0; font-weight:600; } .lx-cause { font-size:12px; font-weight:500; opacity:.6; white-space:nowrap; unicode-bidi:isolate; }
 .lx-kinds { display:flex; margin:8px 16px 0; } .lx .lx-kinds button { flex:1; min-height:48px; font-weight:700; font-size:15px; white-space:nowrap; opacity:.72; border-bottom:3px solid transparent; } .lx .lx-kinds [aria-selected="true"] { opacity:1; border-color:#14a874; }
 .lx-cards { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:12px 16px 4px; }
 .lx .lx-card { position:relative; display:block; overflow:hidden; height:176px; border-radius:24px; isolation:isolate; text-align:start; color:var(--ink); transition:transform .18s; background:linear-gradient(var(--t0), var(--t1) 24%, var(--h1) 38%, var(--h2) 50%, var(--h3) 60%, var(--h4) 70%, var(--h5) 78%); }

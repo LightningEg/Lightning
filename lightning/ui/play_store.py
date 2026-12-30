@@ -17,9 +17,23 @@ from .entitlements import UnlockError, fetch_play, keep, owned, paid_themes, pro
 
 class PlayBilling(Protocol):
     def prices(self, ids) -> dict[str, str]: ...          # Play's formatted price per product id (theme id)
+    def problem(self) -> str: ...                         # how the last prices() went, in BillingBridge's codes
     def buy(self, product: str, profile_id: str) -> bool: ...  # opens Play's sheet; False when Play cannot now
     def purchases(self) -> list[dict]: ...                # [{"product", "token", "state": purchased|pending|unknown}]
     def take_result(self) -> str: ...                     # how the last sheet ended: ok, cancelled, error or ""
+
+
+PASSING = {"C-1", "C2", "C6", "C12", "Q-1", "Q2", "Q6", "Q12"}  # Google: worth asking again at once
+PHONE = {"C3", "C-2", "Q3", "Q-2"}  # Google Play itself is old, signed out or not allowed to sell here
+
+
+def reading(problem: str) -> tuple[str, str]:
+    """(why there is no price, a short code for a screenshot) from the bridge's words: "unsold" when Google answered and
+    sells none of what was asked, "phone" when its app cannot sell on this phone, else "silent". "Q0 nile=3" is "Q0-3"."""
+    step, *missing = problem.split()
+    reasons = sorted({part.partition("=")[2] for part in missing})
+    why = "unsold" if step == "Q0" else "phone" if step in PHONE else "silent"
+    return why, "-".join([step, *reasons])
 
 
 class PlayDesk:
@@ -39,6 +53,7 @@ class PlayDesk:
     def _forget(self, profile: str) -> None:
         self.profile, self.answered_at = profile, None
         self.prices: dict[str, str] = {}
+        self.trouble = ("silent", "N")  # why no price came: `reading`; N until Google is asked
         self.pending: list[str] = []
         self._licences: list[tuple[list[str], dict]] = []
         self._messages: list[str] = []
@@ -103,15 +118,24 @@ class PlayDesk:
                 except UnlockError as exc:
                     messages.append(str(exc))
         wanted = [name for name in supported if name not in got]
-        try:
-            prices = {k: v for k, v in self.billing.prices(wanted).items() if k in wanted and v} if wanted else {}
-        except Exception:  # noqa: BLE001 - no prices: Settings says the store is not answering
-            prices = {}
+        prices, trouble = self._ask_prices(wanted)
+        if trouble[1] in PASSING:
+            prices, trouble = self._ask_prices(wanted)
         with self._lock:
             if profile == self.profile:  # the person may have opened another profile meanwhile
                 self._licences.extend(licences)
-                self.prices, self.pending, self._messages = prices, pending, messages
+                self.prices, self.trouble, self.pending, self._messages = prices, trouble, pending, messages
                 self.answered_at = time.monotonic()
+
+    def _ask_prices(self, wanted: list[str]) -> tuple[dict[str, str], tuple[str, str]]:
+        """Google Play's prices, and why there are none."""
+        if not wanted:
+            return {}, ("", "")
+        try:
+            prices = {k: v for k, v in self.billing.prices(wanted).items() if k in wanted and v}
+            return prices, ("", "") if prices else reading(self.billing.problem() or "?")
+        except Exception as broken:  # noqa: BLE001 - no prices: the library says so, with the fault's name
+            return {}, ("silent", type(broken).__name__)
 
     def collect(self) -> None:
         """Keep the licences that came back for the open profile; `unlocked` holds them until Settings says so."""
