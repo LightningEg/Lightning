@@ -154,30 +154,32 @@ short description or graphics; "free" is said once, in the full description.
 
 ### What's new (500 characters a language)
 
-For 3.3.0. It covers 3.2.0 too, so it reads right as the first update on Play since 2.5.0. Paste it as it is, language tags included.
+For 3.4.0. Play still has 2.5.0 (3.2.0 and 3.3.0 were never sent there), so it speaks to people coming from 2.5.0. Paste it as it is, language tags included.
 
 ```text
 <en-US>
-• A new look: every page opens on its answer
+• A new look: every page opens on its answer, and tabs open faster
 • A budget that sets itself, and everyday money apart from bills
-• Faster checking of bank messages, and better voice entry
+• Your usual spending day by day, apart from one-offs
+• Quicker bank SMS checks, better voice entry
 • Connect your PC: same number on both, tap Yes
 • Forgot your password? Four numbers you pick
-• A locked copy in your phone's Google backup, and one button back to a good copy
+• A locked copy in your phone's Google backup
 • Ask AI: one Excel file with your question inside
-• A theme library: try a look before you pick it
-• More Egyptian funds, more natural Arabic
+• Themes you can try first, and a new Christmas look
+• More Egyptian funds
 </en-US>
 <ar>
-• شكل جديد: كل صفحة بتبدأ بالإجابة
+• شكل جديد: كل صفحة بتبدأ بالإجابة، والصفحات بتفتح أسرع
 • ميزانية بتتظبط لوحدها، ومصروف كل يوم بعيد عن الفواتير
+• صرفك المعتاد يوم بيوم، بعيد عن اللي بيحصل مرة
 • رسايل البنك بتراجعها أسرع، والميكروفون بيفهمك أكتر
 • اربط الكمبيوتر: نفس الرقم على الاتنين، ودوس أيوه
 • نسيت كلمة السر؟ أربع أرقام إنت اللي بتختارهم
-• نسخة مقفولة في نسخة جوجل بتاعة موبايلك، وزرار واحد يرجّعك لنسخة سليمة
+• نسخة مقفولة في نسخة جوجل بتاعة موبايلك
 • اسأل الـ AI: ملف Excel واحد وسؤالك جواه
-• مكتبة أشكال تجرّبها وتلبسها
-• صناديق مصرية أكتر، وعربي زي ما بنتكلم
+• أشكال تجرّبها الأول، وشكل جديد للكريسماس
+• صناديق مصرية أكتر
 </ar>
 ```
 
