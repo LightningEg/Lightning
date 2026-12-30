@@ -28,14 +28,9 @@ html.phone, .phone-body { max-width: 100%; overflow-x: clip; }
 .phone-back { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; color: var(--c-ink); font-weight: 700; text-decoration: none; }
 .phone-back svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .phone-appbar-title { flex: 1; min-width: 0; }
-.phone-appbar-icons { display: flex; gap: 2px; margin-right: -8px; }
-/* Four tools (search, hide amounts, Ask AI, the tab's gear) close up so the last never spills past a 360px screen;
-   each keeps its 44px target (C05) */
-.phone-appbar-icons:has(> :nth-child(4)) { gap: 0; margin-right: -12px; }
-/* With four tools the back shows its chevron alone, so a long title (Investments) stays on one line at 360px */
-html.phone .phone-appbar:has(.phone-appbar-icons > :nth-child(4)) .phone-back > span:not(#_) { display: none; }
-html.phone .phone-appbar:has(.phone-appbar-icons > :nth-child(4)) .phone-back:not(#_) { min-width: 0; margin-inline-end: -6px; }
-html.phone .phone-appbar:has(.phone-appbar-icons > :nth-child(4)) .phone-appbar-title:not(#_) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* C03.2: Search, Hide amounts and Settings keep one place on every page, so the gaps never depend on how many there are;
+   with Ask AI before them the four still fit a 360px screen, each with its 44px target (C05). */
+.phone-appbar-icons { display: flex; gap: 0; margin-right: -12px; }
 .phone-icon { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0;
   border: 0; border-radius: 999px; background: transparent; color: var(--c-ink); cursor: pointer; }
 .phone-icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -59,7 +54,7 @@ html.phone .phone-appbar:has(.phone-appbar-icons > :nth-child(4)) .phone-appbar-
 .phone-tab.is-chosen .phone-tab-icon { background: var(--c-nile); color: var(--c-on-nile); }
 .phone-tab:hover { text-decoration: none; }
 html.phone[dir="rtl"] .phone-mark { margin-left: 0; margin-right: -8px; }
-html.phone[dir="rtl"] .phone-appbar-icons { margin-right: 0; margin-left: -8px; }
+html.phone[dir="rtl"] .phone-appbar-icons { margin-right: 0; margin-left: -12px; }
 html.phone[dir="rtl"] .phone-back svg { transform: scaleX(-1); }
 html.phone.keyboard-open .phone-tabbar, html.phone.sheet-open .phone-tabbar { display: none; }
 
@@ -1261,7 +1256,6 @@ html.phone :is(.counterparty-results, .category-results) { min-width: 0; max-wid
 html.phone .phone-appbar { height: 64px; background: var(--v2-appbar); border-bottom-color: var(--v2-appbar-line); }
 html.phone .phone-mark img { width: 25px; height: 34px; }
 html.phone .phone-appbar-title { font: 700 17px/1.2 var(--display, inherit); letter-spacing: -.02em; color: var(--c-ink); }
-html.phone .phone-back span { font-weight: 700; }
 html.phone .phone-back + .phone-appbar-title { margin-inline-start: 6px; }
 /* Tab bar: white, 84 tall with the safe area; the chosen slot's icon in a pale Meadow pill, its word Ink and bold. */
 html.phone .phone-tabbar { height: 72px; padding-top: 6px; background: var(--v2-card); border-top-color: var(--v2-hair); }
@@ -1826,8 +1820,6 @@ html.phone .phone-content select { text-overflow: ellipsis; }
 /* The app bar's title wraps between words, never inside one ("Setting / s"), on at most two lines. */
 html.phone .phone-appbar-title { overflow-wrap: normal; word-break: normal; min-width: min-content; }
 /* ...and when room is short, the back label gives way with an ellipsis ("Transactio…"), never the page's own title. */
-html.phone .phone-back { flex: 0 1 auto; min-width: 2.75rem; }
-html.phone .phone-back > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Three worded choices fit their pills: "Income arrives late" wraps inside its own pill, "Buy something" stays inside. */
 html.phone .phone-content .phone-segment > a { display: flex; min-width: 0; text-decoration: none; }
 html.phone .phone-content .phone-segment > a > span { padding: 4px 8px; text-align: center; line-height: 1.15; font-size: 13px; border-radius: 20px; }
@@ -1835,7 +1827,6 @@ html.phone .phone-content .phone-segment > a > span { padding: 4px 8px; text-ali
 .phone-appbar .phone-appbar-title:not(#_) { min-width: 0; overflow: hidden; white-space: normal; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 html.phone .phone-appbar .phone-back svg:not(#_) { flex-shrink: 0; }
 /* Under 360px the page's name needs the room: ‹ stays, its section's word is read aloud but not drawn (C12). */
-@media (max-width: 359px) { html.phone .phone-appbar .phone-back > span:not(#_) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; } }
 /* Plan › Matching sheet: the weekend choices wrap rather than run past the sheet (Arabic labels are longer; C12) */
 html.phone .plan-weekend:not(#_) { flex-wrap: wrap; max-width: 100%; }
 /* Bill, Subscription, Income: each choice is as wide as its word needs, so the longest stays inside its own pill. */
@@ -1923,7 +1914,6 @@ html.phone .phone-row.is-paid, html.phone .phone-row.is-paid b { color:var(--mut
 .phone-bar-track.health-meter-track i { background: var(--tone); }
 /* IV-11Y (r56 F1, F5): the back label gives way before the page's own name ("‹ Mo… Investments", never "Investmen…"). */
 html.phone .phone-appbar .phone-appbar-title:not(#_) { flex: 1 1 auto; }
-html.phone .phone-appbar .phone-back:not(#_) { flex-shrink: 20; }
 /* IV-11Y (r56 F5): a long holding name wraps in its own column and never runs under its price field. */
 
 /* Budget's payday step (r58 P1, owner 2026-12-04): the salary as one bar split by meaning (A03), its parts named under it. */
@@ -2314,8 +2304,12 @@ html.phone .phone-content > .linked-panel:not(#_), html.phone .phone-content > .
 html.phone .phone-content > .phone-segment:not(#_) + .phone-segment { margin-top: 8px; }
 html.phone .phone-content .phone-save:not(#_) + .phone-segment, html.phone .phone-content > .phone-save:not(#_), html.phone .phone-content > form > .phone-save:not(#_) { margin-top: 12px; }
 html.phone .phone-header .phone-acct-hero:not(#_) { margin-top: 14px; }
-.phone-back[data-short] > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-html.phone .phone-appbar .phone-back[data-short]:not(#_) { flex: none; width: 44px; min-width: 44px; margin-inline-end: -14px; }
+/* C03.2 (owner, 2026-12-30): the back is its arrow alone, so every page's name starts where the main pages' does; a screen reader
+   still hears where it goes. */
+.phone-back > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html.phone .phone-appbar .phone-back:not(#_) { flex: none; width: 44px; min-width: 44px; margin-inline-end: -14px; }
+/* At 320 with four tools a one-word name (Investments) would break inside the word: it gives up size and the arrow's air instead. */
+@media (max-width: 344px) { html.phone .phone-appbar:has([data-ask-open]) .phone-appbar-title:not(#_) { font-size: 14px; margin-inline-start: -8px; } }
 .phone-two-actions.is-fitted { display: flex; }
 html.phone .phone-two-actions.is-fitted .btn:not(#_) { flex: 1 1 auto; padding-inline: 14px; }
 .swap-pair { flex-wrap: wrap; justify-content: center; }
