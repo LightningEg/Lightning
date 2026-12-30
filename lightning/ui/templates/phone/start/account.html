@@ -17,6 +17,7 @@
   <button class="nile-go" type="submit">{{ 'Add account'|tr(locale) }}</button>
 </form>
 {{ skip('account', 'Continue' if made else 'Skip for now') }}
+<a class="nile-alt is-soft" href="/exports/import/copy">{{ 'I have a Lightning file'|tr(locale) }}</a>
 <a class="nile-alt is-soft" href="/start/samples">{{ 'Explore a sample instead'|tr(locale) }}</a>
 <div class="nile-sheet" id="sheet-balance" popover role="dialog" aria-labelledby="sheet-balance-title"><h2 id="sheet-balance-title">{{ 'Balance today'|tr(locale) }}</h2><p>{{ 'As your bank app shows it now. Without it, what you can spend starts at zero.'|tr(locale) }}</p>{{ got_it('sheet-balance') }}</div>
 {% endblock %}

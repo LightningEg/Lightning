@@ -595,18 +595,27 @@ def review_summary(tables):
     return rows
 
 
-def _after_load(c, tables):
-    """What this device remembers about the records that were here and no longer fits the ones that came in."""
+def how_read(c):
+    """The language and Hide amounts chosen here: how this person reads their records, so a file never changes them."""
+    return {key: c.settings.get(key) for key in ('locale', 'privacy_mode')}
+
+
+def _after_load(c, tables, reading):
+    """Put back ``reading`` (how_read before the load), and drop what this device remembers about the records that were
+    here and no longer fits the ones that came in."""
+    for key, value in reading.items():
+        if value:
+            c.settings.set(key, value)
     c.settings.set('market_filled', '')  # the file's prices may be older than the app's: fill them again
-    if tables['transactions'][1] and c.settings.get('first_day_bills') == 'open':
+    if tables['transactions'][1] and (c.settings.get('first_day_bills') == 'open' or c.settings.get('phone_start') == 'open'):
         c.settings.set('first_day_bills', 'none')  # a history is no first day: Home stops asking for the first bills
 
 
 def confirm_import(c, data):
-    tables = prepare_import(c, data)
+    tables, reading = prepare_import(c, data), how_read(c)
     with c.db.transaction():
         _unused(c)
         _load(c.db.conn, tables, _schema(c))
-        _after_load(c, tables)
+        _after_load(c, tables, reading)
     c.refresh_profile_currency()
     return sum(len(rows) for _, rows in tables.values())

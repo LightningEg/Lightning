@@ -35,6 +35,18 @@ def _change(data, sheet, column, value):
                                   for name, rows in sheets.items()])
 
 
+def test_a_file_never_changes_the_language_chosen_here(c, tmp_path):
+    c.settings.set('locale', 'en')
+    data, _, _ = export_all(c, 'xlsx')
+    for chosen, after in (('ar', 'ar'), (None, 'en')):
+        fresh = build(tmp_path / f'{chosen}.db')
+        if chosen:
+            fresh.settings.set('locale', chosen)
+        confirm_import(fresh, data)
+        assert fresh.settings.get('locale') == after
+        fresh.db.close()
+
+
 def test_comprehensive_roundtrip_and_legacy_headers(c, tmp_path):
     _source(c)
     data, _, _ = export_all(c, 'xlsx')

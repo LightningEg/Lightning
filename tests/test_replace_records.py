@@ -178,3 +178,11 @@ def test_in_a_real_profile_the_copy_is_one_tap_away(tmp_path):
         assert run(_balance, app.session.container, "Salary account") == 4900
     finally:
         app.close()
+
+
+def test_a_long_list_of_changed_accounts_folds_after_four(ledger):
+    data = export_all(ledger, "xlsx")[0]
+    starter_import.confirm(ledger, workbook([acct(f"Bank {n}", bal=100 * n) for n in range(1, 8)]))
+    review = _review(ledger, data)
+    assert [x.name for x in review.lines] == ["Bank 7", "Bank 6", "Bank 5", "Bank 4"]
+    assert [x.name for x in review.more] == ["Bank 3", "Bank 2", "Bank 1"] and review.unchanged == 2

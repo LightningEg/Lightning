@@ -52,6 +52,16 @@ def _next(step: str) -> str:
     return f"/start/{STEPS[i + 1]}" if i + 1 < len(STEPS) else "/"  # not money: steps
 
 
+def brought_file(c) -> str:
+    """Records came in from a file instead of the steps that ask for them (owner, 2026-12-30): only this phone's
+    helpers are left to offer. The address to go on to, or "" when setup is not running."""
+    if not running(c):
+        return ""
+    for step in STEPS[:-1]:  # not money: steps
+        _pass(c, step)
+    return f"/start/{STEPS[-1]}"  # not money: steps
+
+
 def _cash_wallet(c):
     return next((a for a in c.accounts.list(active_only=True) if a.cash_at_hand and a.currency == c.base_currency), None)
 
