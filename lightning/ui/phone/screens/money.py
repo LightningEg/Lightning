@@ -128,7 +128,7 @@ def _part(c, total: Decimal, rows: list[Line], shown: int = SHOWN, bars: bool = 
     """The biggest rows, each with its length against the biggest; the rest are one figure. A row that ``first`` picks is
     always among the ones shown."""
     rows = sorted((r for r in rows if r.value), key=lambda r: (-r.value, r.name.casefold()))
-    if first:
+    if first and len(rows) > shown + 1:  # not money: rows. With nothing to hide, the biggest stay first
         kept = [r for r in rows if first(r)][:shown]
         kept += [r for r in rows if r not in kept][:shown - len(kept)]  # not money: rows
         rows = [r for r in rows if r in kept] + [r for r in rows if r not in kept]  # not money: rows

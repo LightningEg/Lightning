@@ -1,21 +1,12 @@
-{# Update value on the PC (owner, 2026-12-30), a popup from a holding's page: what it is worth now, and the gain that is. The phone's is
-   Add's Invest sheet; both save through workflows/investment_value.py. #}
+{# Update value on the PC (owner, 2026-12-30), a popup from a holding's page: what it is worth now, and the gain that is. The phone does
+   it in Add's Invest sheet; both save through workflows/investment_value.py. #}
 {% extends "base.html" %}
-{% from "partials/macros.html" import field, date_field, page_title with context %}
+{% from "partials/macros.html" import page_title with context %}
 {% block title %}{{ 'Update value'|tr(locale) }}{% endblock %}
 {% block heading %}{% if not in_popup %}{{ page_title('Update value'|tr(locale), sub=asset.name) }}{% endif %}{% endblock %}
 {% block content %}
 <section class="app-popup-content category-sheet">
   {% if in_popup %}<h2 data-popup-title id="app-popup-title">{{ 'Update value'|tr(locale) }}</h2><p class="muted small">{{ asset.name }}</p>{% endif %}
-  <form method="post" action="/investments/value">
-    <input type="hidden" name="submission" value="{{ new_submission() }}"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
-    <input type="hidden" name="account_id" value="{{ account.id }}"><input type="hidden" name="asset_id" value="{{ asset.id }}">
-    {% if owners|length > 1 %}<div class="field"><label for="value-owner">{{ 'Held for'|tr(locale) }}</label><select id="value-owner" name="owner_id">{% for o in owners %}<option value="{{ o.id or '' }}"{% if values.owner_id == (o.id or '')|string %} selected{% endif %}>{{ o.name or 'You'|tr(locale) }}</option>{% endfor %}</select></div>{% else %}<input type="hidden" name="owner_id" value="{{ owners[0].id or '' if owners else '' }}">{% endif %}
-    <div class="row">{{ field('amount', 'Worth now', values, error_field, attrs='inputmode="decimal" required autofocus class="money-input"') }}
-    {% if not cloud %}{{ field('units', 'Units', values, error_field, help='Only when it grew by more units.', attrs='inputmode="decimal"') }}{% endif %}
-    {{ date_field(values, error_field) }}</div>
-    <div class="typed-held" data-typed="value" hidden><p aria-live="polite">{{ 'Was'|tr(locale) }} <span data-was></span> · <span data-label></span> <b data-change></b></p><p data-warn role="status" hidden></p></div>
-    <div class="actions"><button class="btn primary">{{ 'Save'|tr(locale) }}</button></div>
-  </form>
+  {% include "partials/value_form.html" %}
 </section>
 {% endblock %}

@@ -134,14 +134,15 @@ def held_for_others(reporting, investments, money_from_others, day: str) -> list
     """Each person whose investments sit in your accounts, most held first: {owner_id, owner, value, gain, holdings}, a holding
     being {asset_id, account_id, units, cost, value, gain, gain_pct}. What they paid is their own purchases' (``Lot.owner_id``);
     a holding with no price of its own has no gain yet. None of it is in what you own."""
+    positions = [p for p in money_from_others.investment_positions(day) if p["units"] > ZERO]
+    if not positions:
+        return []   # nobody: the lots are not read
     lots = defaultdict(lambda: ZERO)
     for h in investments.portfolio(day, include_returns=False).open:
         for lot in h.lots:
             lots[(h.account_id, h.asset_id, lot.owner_id)] += lot.cost
     people: dict[int, dict] = {}
-    for p in money_from_others.investment_positions(day):
-        if p["units"] <= ZERO:
-            continue
+    for p in positions:
         cost, valued = lots[(p["account_id"], p["asset_id"], p["owner_id"])], reporting.value_of(p["asset_id"], p["units"], day)
         gain = valued.value - cost if valued.value is not None and cost > ZERO and valued.source != "COST" else None
         person = people.setdefault(p["owner_id"], {"owner_id": p["owner_id"], "owner": p["owner"], "holdings": []})
