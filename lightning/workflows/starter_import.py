@@ -14,9 +14,12 @@ from decimal import Decimal
 
 from lightning.accounts.domain import OFFERED_TYPES, TYPE_LABELS, TYPE_SHORT, AccountType
 from lightning.categories.domain import Direction, Movement
+from lightning.core.codes import slug
 from lightning.core.dates import fmt_date, parse_date, today
 from lightning.core.errors import LightningError
 from lightning.core.money import ZERO, check_places, to_decimal
+from lightning.counterparties import normalize
+from lightning.fx import MISSING_DAYS, rate_for
 from lightning.transactions.domain import TxnSource
 from lightning.workflows.save import settled_write
 from lightning.workflows.starter_workbook import EXAMPLE, HEADERS
@@ -162,6 +165,8 @@ def prepare(c, data: bytes) -> Preview:
             if day > today():
                 raise ValueError("The opening date cannot be in the future.")
             item.date = fmt_date(day)
+            if item.balance != ZERO:
+                _check_rate(c, item.currency, item.date)
             sheet_accounts[item.name.casefold()] = item
         except (ValueError, LightningError) as error:
             item.status, item.error = ERROR, str(error)
@@ -200,10 +205,15 @@ def prepare(c, data: bytes) -> Preview:
             item.status, item.error = ERROR, str(error)
 
     taken: dict[tuple, list[str]] = {}
-    for line, row in _sheet(sheets, "Entries"):
+    entry_rows = _sheet(sheets, "Entries")
+    # The ledger keeps the saved payee's name ("Amazon" is stored as "Amazon Egypt"), so repeats are looked for under it.
+    payees = c.counterparties.resolve_many(tuple(dict.fromkeys(row["Counterparty"] for _, row in entry_rows)))
+    for line, row in entry_rows:
         item = EntryRow(line, account=row["Account"], category=row["Category"], counterparty=row["Counterparty"],
                         currency=row["Currency"].upper(), note=row["Note"], raw=row)
         preview.entries.append(item)
+        if not normalize(item.counterparty):
+            item.counterparty = ""  # "-" or "--" in the cell means no payee
         try:
             if row["Reference"]:
                 found = c.db.scalar("SELECT ref FROM transactions WHERE lower(ref) = lower(?)", (row["Reference"],))
@@ -226,12 +236,14 @@ def prepare(c, data: bytes) -> Preview:
                 raise ValueError("This entry’s currency is not the account’s. Entries in another currency are not imported here.")
             item.currency = currency
             check_places(item.amount, c.assets.cash_asset(currency).quantity_decimals, "amount")
+            _check_rate(c, currency, item.date)
             item.category_key, movement = _resolve_category(item.category, by_name, by_code, new_categories, parents)
             if movement == Movement.INFLOW and item.amount < ZERO and not _both(item.category_key, by_code):
                 raise ValueError("This is an income category, but the amount is money out.")
             if current is not None:
                 item.account_id = current.id
-                key = (item.date, current.id, _e6(item.amount), item.counterparty.casefold())
+                saved = payees.get(item.counterparty)
+                key = (item.date, current.id, _e6(item.amount), (saved["name"] if saved else item.counterparty).casefold())
                 if key not in taken:
                     taken[key] = [r["ref"] for r in _rows(c, key)]
                 if taken[key]:
@@ -240,6 +252,24 @@ def prepare(c, data: bytes) -> Preview:
         except (ValueError, LightningError) as error:
             item.status, item.error = ERROR, str(error)
     return preview
+
+
+def _check_rate(c, currency: str, day: str) -> None:
+    """Money in another currency needs a rate near its day; said on its row, so it never stops the whole file."""
+    base = c.transactions.base_currency
+    if currency != base and not rate_for(c.db, currency, base, day):
+        raise ValueError(f"No {currency}/{base} exchange rate within {MISSING_DAYS} days before {day}. "
+                         "Add a dated rate before recording this amount.")
+
+
+def _free_segment(c, parent_code: str, name: str) -> str:
+    """A new category's code under its parent: from its name, a plain one for a name with no Latin letters ("قهوة"),
+    and numbered when another category already has it ("Food" beside "Food & groceries", whose code is FOOD)."""
+    stem = slug(name, max_len=24, sep="_") or "CATEGORY"
+    segment, number = stem, 2
+    while c.categories.repo.code_exists(f"{parent_code}.{segment}"):
+        segment, number = f"{stem}_{number}", number + 1
+    return segment
 
 
 def _both(category_key: str, by_code) -> bool:
@@ -301,7 +331,7 @@ def confirm(c, data: bytes) -> Result:
         for item in preview.categories:
             if item.status == NEW:
                 parent = c.categories.get_by_code(item.parent_code)
-                cat = c.categories.create(parent.id, item.name)
+                cat = c.categories.create(parent.id, item.name, _free_segment(c, item.parent_code, item.name))
                 c.categories.set_direction(cat.id, Direction.IN if item.money.casefold() == "income" else Direction.OUT)
                 item.code = cat.code
                 made_categories[f"new:{item.group.casefold()} / {item.name.casefold()}"] = cat.code
@@ -309,6 +339,9 @@ def confirm(c, data: bytes) -> Result:
         for item in preview.entries:
             if item.status != NEW:
                 continue
+            # The person confirmed these names in the review: a new payee is kept as written, also beside a similar one.
+            if item.counterparty and not c.counterparties.resolve(item.counterparty):
+                c.counterparties.create(item.counterparty)
             category = c.categories.get_by_code(made_categories.get(item.category_key, item.category_key))
             account = accounts[item.account.casefold()] if item.account.casefold() in accounts else \
                 next(a for a in c.accounts.list() if a.code.casefold() == item.account.casefold())

@@ -223,3 +223,39 @@ def test_a_file_saved_by_excel_reads_as_typed(c):
     assert not preview.problems
     assert (preview.accounts[0].date, preview.accounts[0].balance) == ("2026-01-01", D("5000.5"))
     assert (preview.entries[0].date, preview.entries[0].amount) == ("2026-01-05", D("-45.1"))
+
+
+def test_a_repeated_upload_knows_a_payee_saved_under_its_full_name(c):
+    data = workbook([acct("Salary account")], [], [entry("2026-01-05", "Salary account", "Shopping", "Amazon", -640)])
+    si.confirm(c, data)
+    assert c.db.scalar("SELECT counterparty FROM transactions WHERE type = 'OUT'") == "Amazon Egypt"
+    assert [r.status for r in si.prepare(c, data).entries] == [si.DUPLICATE]
+
+
+def test_payees_with_similar_names_come_in_as_written(c):
+    names = ["Carefour", "Ahmed Ali", "Ahmed Aly", "Uber trip", "Uber trips", "", "--"]
+    data = workbook([acct("Salary account")], [], [entry("2026-01-05", "Salary account", "Shopping", name, -10 - i)
+                                                   for i, name in enumerate(names)])
+    result = si.confirm(c, data)
+    assert not result.skipped and all(r.ref for r in result.entries)
+    assert [r.status for r in si.prepare(c, data).entries] == [si.DUPLICATE] * len(names)
+
+
+def test_new_categories_with_arabic_or_taken_codes_come_in(c):
+    names = ["قهوة", "جيم", "Food"]  # no Latin letters, twice; and the code of "Food & groceries"
+    data = workbook([acct("Salary account")], [(None, "Personal", name, "Spending", None) for name in names],
+                    [entry("2026-01-05", "Salary account", name, "Shop", -10 - i) for i, name in enumerate(names)])
+    result = si.confirm(c, data)
+    assert not result.skipped and len({r.code for r in result.categories}) == 3
+    assert [c.categories.get_by_code(r.code).name for r in result.categories] == names
+
+
+def test_an_amount_with_no_exchange_rate_is_named_in_the_review_and_the_rest_comes_in(c):
+    c.currencies.register("USD")
+    data = workbook([acct("Salary account"), acct("Dollars", cur="USD", bal=100), acct("Empty dollars", cur="USD", bal=0)], [],
+                    [entry("2026-01-05", "Empty dollars", "Shopping", "Shop", -5, cur="USD"),
+                     entry("2026-01-05", "Salary account", "Shopping", "Shop", -5)])
+    preview = si.prepare(c, data)
+    assert [r.status for r in preview.accounts] == [si.NEW, si.ERROR, si.NEW] and "exchange rate" in preview.accounts[1].error
+    assert [r.status for r in preview.entries] == [si.ERROR, si.NEW] and "exchange rate" in preview.entries[0].error
+    assert len(si.confirm(c, data).skipped) == 2
