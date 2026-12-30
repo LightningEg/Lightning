@@ -67,10 +67,16 @@ html.phone .phone-body .add-sheet .add-tile input:not(#_):not(#_):not(#_) { disp
 .add-tile .add-face { background:var(--rv-card); } .add-face:has(img):not(#_) { background:#fff; } .add-face img { width:100%; height:100%; box-sizing:border-box; padding:6px; object-fit:contain; }
 .add-sheet .pays-back:not(#_) { margin:8px 0 0; }
 
+/* What is held and what a sale leaves, with one tap for all of it; the warning when a new value is far below the old one. */
+.add-held { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:44px; margin-top:6px; padding-inline:4px 0; } .add-held p { margin:0; min-width:0; font:600 14px/1.35 var(--body); color:var(--rv-ink2); } .add-held b { font-weight:700; } .add-held.is-over b { color:var(--rv-bad); }
+html.phone .add-sheet .add-held button:not(#_):not(#_) { flex:none; min-height:44px; margin:0; padding:0 18px; border:0; border-radius:22px; background:var(--rv-nile); color:var(--rv-on); box-shadow:none; font:700 14px/1 var(--body); }
+html.phone .add-sheet .add-warn:not(#_) { display:flex; align-items:center; gap:8px; margin:6px 4px 0; color:var(--rv-bad); font:600 14px/1.3 var(--body); } .add-warn i { flex:none; display:grid; place-items:center; width:20px; height:20px; border-radius:50%; background:var(--rv-bad); color:var(--rv-on); font:800 13px/1 var(--body); }
+.add-tile b[data-tone="good"] { color:var(--rv-good); } .add-tile b[data-tone="bad"] { color:var(--rv-bad); }
+
 /* Invest's first two steps: a question in place of the amount. */
 .add-ask { margin:16px 0 0; padding-inline:4px; color:var(--t); font:800 30px/1.15 var(--display); letter-spacing:-.025em; } [dir="rtl"] .add-ask { letter-spacing:0; line-height:1.4; }
 html.phone .add-sheet .add-chosen:not(#_) { margin-inline:-5px; }
-.add-sheet[data-stage="own"] :is(.add-chosen, .add-row, .add-line, .add-tiles):not(#_), .add-sheet:is([data-stage="act"], [data-stage="new"]) :is(.add-row, .add-line, .add-tiles):not(#_), .add-sheet[data-stage="new"] .add-chosen:not(#_) { display:none !important; }
+.add-sheet[data-stage="own"] :is(.add-chosen, .add-row, .add-line, .add-tiles, .add-held, .add-warn):not(#_), .add-sheet:is([data-stage="act"], [data-stage="new"]) :is(.add-row, .add-line, .add-tiles, .add-held, .add-warn):not(#_), .add-sheet[data-stage="new"] .add-chosen:not(#_) { display:none !important; }
 .add-sheet:not([data-stage="own"], [data-stage="act"], [data-stage="new"]) :is(.add-ask, .add-chosen):not(#_) { display:none !important; }
 
 /* The wave, and what it carries. */
@@ -94,7 +100,7 @@ html.phone .add-sheet .add-notes :is(.warning, .error):not(#_) { color:var(--rv-
 html.phone .add-sheet .add-pad:not(#_) { flex:1; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); grid-auto-rows:minmax(0, 1fr); gap:clamp(6px, 1vh, 9px); min-height:0; margin:0; direction:ltr; }
 html.phone .add-sheet .add-pad button:not(#_):not(#_) { display:grid; place-items:center; width:auto; height:auto; min-height:0; margin:0; padding:0; border:0; border-radius:24px; background:var(--rv-card); box-shadow:var(--lift); color:var(--rv-ink); font:700 28px/1 var(--display); transition:background .25s, transform .12s; }
 html.phone .add-sheet .add-pad button:not(#_):not(#_):active { background:var(--e3); transform:scale(.97); transition:none; filter:none; }
-html.phone .add-sheet .add-pad .is-bare:not(#_):not(#_) { background:none; box-shadow:none; } .add-pad .is-bare svg.rv-ic { width:27px; height:27px; } html.phone .add-sheet .add-pad [data-key="all"]:not(#_):not(#_) { font:700 18px/1 var(--body); }
+html.phone .add-sheet .add-pad .is-bare:not(#_):not(#_) { background:none; box-shadow:none; } .add-pad .is-bare svg.rv-ic { width:27px; height:27px; }
 .add-foot { flex:none; display:flex; gap:9px; margin-top:11px; }
 html.phone .add-sheet .add-foot button:not(#_):not(#_) { display:flex; align-items:center; justify-content:center; height:clamp(50px, 7vh, 56px); min-height:0; margin:0; padding:0; border:0; border-radius:28px; font:800 17px/1 var(--body); }
 html.phone .add-sheet .add-foot .phone-save:not(#_):not(#_) { flex:1; width:auto; background:var(--rv-nile); color:var(--rv-on); box-shadow:none; } .add-sheet.is-empty .phone-save:not(#_) { opacity:.72; }
