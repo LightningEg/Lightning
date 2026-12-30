@@ -25,8 +25,8 @@ def data(ledger):
 
 def test_the_safe_reader_finds_every_sheet_heading_and_example(data):
     sheets = read_workbook(data)  # no macros, formulas or links: the same reader as every workbook import
-    assert list(sheets)[:4] == list(sw.SHEETS)
-    for name in ("Accounts", "Categories", "Entries"):
+    assert list(sheets)[:5] == list(sw.SHEETS)
+    for name in sw.SHEETS[1:]:
         assert sheets[name][0] == sw.HEADERS[name]
         examples = sheets[name][1:]
         assert 2 <= len(examples) <= 3 and all(row[0] == sw.EXAMPLE for row in examples)
@@ -43,6 +43,8 @@ def test_examples_use_names_that_exist_or_are_made_by_the_sheet(ledger, data):
         assert row[3] in built_in | new and row[2] in accounts
         assert row[1][:4].isdigit() and row[1][4] == "-"  # dates are text yyyy-mm-dd, never an Excel serial
         assert float(row[5]) != 0 and row[6] in sw.COMMON_CURRENCIES
+    for row in sheets["Transfers"][1:]:
+        assert row[2] in accounts and row[3] in accounts and row[2] != row[3] and float(row[4]) > 0
 
 
 def test_dropdowns_are_ready_for_type_currency_group_money_and_the_entry_columns(data):
@@ -52,12 +54,13 @@ def test_dropdowns_are_ready_for_type_currency_group_money_and_the_entry_columns
     assert "Bank account" in lists["A"] and lists["B"][0] == "EGP" and lists["C"] == sw.MONEY and lists["D"] == sw.GROUPS
     assert "Food & groceries" in lists["E"] and "Salary" in lists["E"]
     found = {}
-    for name in ("Accounts", "Categories", "Entries"):
+    for name in sw.SHEETS[1:]:
         for check in workbook[name].data_validations.dataValidation:
             found[(name, str(check.sqref).split(":")[0][0])] = (check.formula1, check.errorStyle)
     assert {k: v[0].split("!")[0] for k, v in found.items()} == {
         ("Accounts", "C"): "Lists", ("Accounts", "D"): "Lists", ("Categories", "B"): "Lists", ("Categories", "D"): "Lists",
-        ("Entries", "C"): "Accounts", ("Entries", "D"): "Lists", ("Entries", "G"): "Lists"}
+        ("Entries", "C"): "Accounts", ("Entries", "D"): "Lists", ("Entries", "G"): "Lists",
+        ("Transfers", "C"): "Accounts", ("Transfers", "D"): "Accounts"}
     assert found[("Entries", "C")][1] == found[("Entries", "D")][1] == "information"  # new names stay allowed
     assert found[("Accounts", "C")][1] == "stop"
 

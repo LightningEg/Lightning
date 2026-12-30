@@ -15,10 +15,10 @@ from lightning.workflows import starter_workbook as sw
 D = Decimal
 
 
-def workbook(accounts=(), categories=(), entries=(), skip_sheet=None) -> bytes:
+def workbook(accounts=(), categories=(), entries=(), skip_sheet=None, transfers=()) -> bytes:
     book = Workbook()
     book.active.title = "Read me"
-    for name, rows in (("Accounts", accounts), ("Categories", categories), ("Entries", entries)):
+    for name, rows in (("Accounts", accounts), ("Categories", categories), ("Entries", entries), ("Transfers", transfers)):
         if name == skip_sheet:
             continue
         sheet = book.create_sheet(name)
@@ -259,3 +259,57 @@ def test_an_amount_with_no_exchange_rate_is_named_in_the_review_and_the_rest_com
     assert [r.status for r in preview.accounts] == [si.NEW, si.ERROR, si.NEW] and "exchange rate" in preview.accounts[1].error
     assert [r.status for r in preview.entries] == [si.ERROR, si.NEW] and "exchange rate" in preview.entries[0].error
     assert len(si.confirm(c, data).skipped) == 2
+
+
+def move(day, source, target, amount, note=None, ref=None):
+    return (None, day, source, target, amount, note, ref)
+
+
+ACCOUNTS = [acct("Bank", bal=5000), acct("Card", bal=0), acct("Wallet", "Cash", bal=200)]
+
+
+def balance(c, name):
+    account = next(a for a in c.accounts.list() if a.name == name)
+    return c.db.scalar("SELECT SUM(amount_e6) FROM ledger_entries WHERE account_id = ?", (account.id,)) / 1_000_000
+
+
+def test_transfers_move_money_without_counting_as_income_or_spending(c):
+    data = workbook(ACCOUNTS, transfers=[move("2026-01-05", "Bank", "wallet", 1000, "ATM"), move("2026-01-06", "Bank", "Card", 300.5)])
+    preview = si.prepare(c, data)
+    assert not preview.problems and preview.count("transfers", si.NEW) == 2
+    result = si.confirm(c, data)
+    assert (balance(c, "Bank"), balance(c, "Card"), balance(c, "Wallet")) == (3699.5, 300.5, 1200)
+    rows = c.db.all("SELECT type, source, notes FROM transactions WHERE type != 'OPN' ORDER BY id")
+    assert [tuple(r) for r in rows] == [("TRF", "IMPORT", "ATM"), ("TRF", "IMPORT", "")]
+    assert all(r.ref for r in result.transfers) and not c.reporting.spending_by_category("2026-01-01", "2026-01-31")
+
+
+def test_transfers_uploaded_again_add_nothing_and_two_equal_ones_are_both_kept(c):
+    twice = [move("2026-01-05", "Bank", "Wallet", 1000)] * 2
+    si.confirm(c, workbook(ACCOUNTS, transfers=twice))
+    assert balance(c, "Bank") == 3000
+    again = si.prepare(c, workbook(ACCOUNTS, transfers=[*twice, twice[0], move("2026-01-05", "Wallet", "Bank", 1000)]))
+    assert [r.status for r in again.transfers] == [si.DUPLICATE, si.DUPLICATE, si.NEW, si.NEW]  # the way back is another move
+
+
+def test_a_transfer_that_cannot_be_recorded_is_an_error_on_its_row_and_the_rest_goes_in(c):
+    c.currencies.register("USD", "US Dollar") if "USD" not in {r["code"] for r in c.currencies.list()} else None
+    data = workbook([*ACCOUNTS, acct("Gold box", "Physical asset", bal=0), acct("Dollars", cur="USD", bal=0), acct("Broken", "Nope")],
+                    entries=[entry("2099-01-01", "Bank", "Food & groceries", "Shop", -5)],
+                    transfers=[move("2026-01-05", "Bank", "Wallet", -10), move("2026-01-05", "Bank", "bank", 10),
+                               move("2026-01-05", "Bank", "Nowhere", 10), move("2026-01-05", "Bank", "Gold box", 10),
+                               move("2026-01-05", "Bank", "Dollars", 10), move("2026-01-05", "Broken", "Bank", 10),
+                               move("2099-01-05", "Bank", "Wallet", 10), move("2026-01-05", "Bank", "Wallet", 10, ref="TRF-NOPE"),
+                               move("2026-01-05", "Bank", "Wallet", 10)])
+    result = si.confirm(c, data)
+    assert [r.status for r in result.transfers] == [si.ERROR] * 8 + [si.NEW]
+    for row, words in zip(result.transfers, ("positive", "two different", "not on the Accounts sheet", "between bank, cash",
+                                             "same currency", "account row has a problem", "future", "reference")):
+        assert words in row.error, row.error
+    assert result.entries[0].status == si.ERROR and "future" in result.entries[0].error  # it used to stop the whole file
+    assert balance(c, "Bank") == 4990
+
+
+def test_a_workbook_made_before_the_transfers_sheet_still_imports(c):
+    data = workbook([acct("Bank")], entries=[entry("2026-01-05", "Bank", "Food & groceries", "Shop", -5)], skip_sheet="Transfers")
+    assert not si.prepare(c, data).problems and si.confirm(c, data).transfers == []

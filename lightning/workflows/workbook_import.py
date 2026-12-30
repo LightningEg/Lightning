@@ -539,7 +539,7 @@ REVIEW_GROUPS = (
 
 
 def workbook_kind(data):
-    """'full' for the complete workbook (one sheet per table), 'starter' for the short Accounts, Categories and Entries
+    """'full' for the complete workbook (one sheet per table), 'starter' for the short Accounts, Categories, Entries and Transfers
     one, '' for anything else: so one upload door can send each file to the review it belongs to (BT-7AS4)."""
     names = {name.strip().casefold() for name in read_workbook(data)}
     if 'ledger_entries' in names or 'transactions' in names:
