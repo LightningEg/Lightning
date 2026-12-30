@@ -371,7 +371,7 @@ def test_dismiss_and_restore_todos_without_changing_entries(c, monkeypatch):
         response = client.post("/todo/visibility", data={"action": "dismiss", "key": row.key, "back": "/home"})
         assert response.status_code == 200
     assert not home.build(c, day).todo and not todo(c, day).rows
-    assert "Dismissed reminders" in response.text
+    assert "Forgotten" in response.text
     assert todo(c, day).dismissed == initial
     response = client.post("/todo/visibility", data={"action": "restore", "key": initial[0].key})
     assert response.status_code == 200

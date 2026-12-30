@@ -8,6 +8,7 @@ Reconciliation diagnostics stay in the Integrity checks view; this lists actions
 from __future__ import annotations
 
 import json
+import re
 from datetime import date
 from decimal import Decimal
 from hashlib import sha256
@@ -62,6 +63,13 @@ def glance(name: str, verb: str, amount=None, when: str = "", n=None, sa: str = 
 
 # Needs you groups its items by what they are about (feedback ticket 84): one row per group on the Overview,
 # and each group opens its own page. First match on the item's link wins; the order is the order shown.
+FORGOTTEN = "phone_hidden_todos"  # the setting that holds what the person told To do to forget, by id
+
+
+def forgotten(c) -> set[str]:
+    return set(c.settings.get(FORGOTTEN).split())
+
+
 UNUSUAL_SHOWN = 2  # NF-12AK5: at most this many large purchases at a time
 
 GROUPS = (("checks", "Data checks", ("/checks",)),
@@ -70,6 +78,13 @@ GROUPS = (("checks", "Data checks", ("/checks",)),
           ("budget", "Budget and saving", ("/budget", "/financial-health")),
           ("cash", "Cash and goals", ("/plan", "/payday")),
           ("prices", "Prices and valuations", ("/investments/", "/settings")))
+
+
+def change_id(item: dict) -> str:
+    """What a change in the plan is about, without the figures in it, which move every day."""
+    words = item["glance"]
+    path = re.sub(r"([?&])(amount|from)=[^&#]*", r"\1", item["href"])
+    return "change:" + sha256(json.dumps([words["name"], words["when"], path]).encode()).hexdigest()[:16]
 
 
 def group_of(item: dict) -> str:
@@ -132,6 +147,7 @@ class ReviewInbox:
     def __init__(self, container):
         self.c = container
         self.handled = {"reviewed": 0, "snoozed": 0}
+        self._gone: set[str] | None = None
 
     def items(self, on: date, *, include_handled: bool = False) -> list[dict]:
         """Everything waiting on the user on `on`, most urgent first (priority 0, then 1, then 2)."""
@@ -263,15 +279,17 @@ class ReviewInbox:
         if getattr(c, "reimbursements", None) is not None:
             claims = c.reimbursements.list_claims()
             pairs = c.reimbursements.suggested_pairs(on, claims=claims)
-            if pairs:
-                tracked = [p for p in pairs if p["claim_id"] is not None]
-                count = len(tracked or pairs)
-                items.append({"label": "Reimbursement receipts to pair",
-                              "source_version": [(p["expense_id"], p["receipt_id"], p["claim_id"], str(p["amount"]))
-                                                 for p in tracked or pairs],
-                              "detail": f"{count} possible pairs in the original expense category. Review before linking.",
-                              "href": "/reimbursements#suggested-pairs", "priority": 2, "action": "Review",
-                              "glance": glance("Money back", "Link", None, "1 to link" if count == 1 else "{n} to link", count)})
+            tracked = [p for p in pairs if p["claim_id"] is not None] or pairs
+
+            def to_link(ids):  # forgotten by the refund, whatever it could be paired with
+                own = [p for p in tracked if f"refund:{p['receipt_id']}" in ids]
+                return {"label": "Reimbursement receipts to pair",
+                        "source_version": [(p["expense_id"], p["receipt_id"], p["claim_id"], str(p["amount"])) for p in own],
+                        "detail": f"{len(own)} possible pairs in the original expense category. Review before linking.",
+                        "href": "/reimbursements#suggested-pairs", "priority": 2, "action": "Review",
+                        "glance": glance("Money back", "Link", None, "1 to link" if len(own) == 1 else "{n} to link", len(own))}
+
+            items.extend(self._parted(list(dict.fromkeys(f"refund:{p['receipt_id']}" for p in tracked)), to_link))
             for claim in claims:
                 if claim["issues"] or (claim["outstanding"] and claim["due_date"] and claim["due_date"] <= on.isoformat()):
                     expense = dict(claim["expense"] or {})
@@ -355,12 +373,12 @@ class ReviewInbox:
         changes = self.changes(on, include_handled=True)
         items.extend(item for item in changes if item.get("overspend_id"))
         open_changes = [item for item in changes if not item.get("overspend_id") and item["review_state"] == "active"]
-        if open_changes:
-            items.append({"label": _plural(len(open_changes), "change to look at in Budget", "changes to look at in Budget"),
-                          "detail": open_changes[0]["label"],
-                          "href": f"/budget?month={month_of(on)}#changes", "action": "Look at them", "priority": 2,
-                          "glance": glance("Budget", "Look", None, "1 change" if len(open_changes) == 1
-                                           else "{n} changes", len(open_changes))})
+        by_change = {change_id(item): item for item in open_changes}
+        items.extend(self._parted(list(by_change), lambda ids: {
+            "label": _plural(len(ids), "change to look at in Budget", "changes to look at in Budget"),
+            "detail": by_change[ids[0]]["label"],
+            "href": f"/budget?month={month_of(on)}#changes", "action": "Look at them", "priority": 2,
+            "glance": glance("Budget", "Look", None, "1 change" if len(ids) == 1 else "{n} changes", len(ids))}))
         for item in sorted(items, key=lambda item: item["priority"]):
             # Visible facts define the situation, not days-late badges or the current date.
             # A changed amount, due date, count or recommendation gets a fresh reminder.
@@ -630,11 +648,26 @@ class ReviewInbox:
         return [item for item in (self._stamp(item, on) for item in self._budget_changes(on))
                 if include_handled or item["review_state"] == "active"]
 
+    def _parted(self, ids: list[str], make) -> list[dict]:
+        """A row that counts several things (NF-12BG): forgetting it forgets the ones waiting now, so what comes later
+        is counted alone. ``make`` words a row for the ids it is given; the forgotten ones keep a row to bring back."""
+        if not ids:
+            return []
+        if self._gone is None:  # read once for the whole list
+            self._gone = forgotten(self.c)
+        gone, rows = self._gone, []
+        for own, state in (([i for i in ids if i not in gone], ""), ([i for i in ids if i in gone], "forgotten")):
+            if own:
+                rows.append(dict(make(own), parts=tuple(own), **({"review_state": state} if state else {})))
+        return rows
+
     def _stamp(self, item: dict, on: date) -> dict:
         """Give a row its identity and its remembered decision. A changed amount, date or count is a new row."""
         identity = review_identity(item)
         item["review_id"] = identity
         item["consequence"] = consequence_of(item)
+        if item.get("review_state") == "forgotten":
+            return item
         state = self._state(identity)
         item["review_state"] = "active"
         if state.get("status") == "reviewed":
@@ -646,25 +679,25 @@ class ReviewInbox:
 
     def _sms(self, on: date) -> list[dict]:
         """Bank SMS waiting on the owner before they reach a review: an account to choose, or words to read."""
-        found = []
-        (count, waiting_id), (unread, unread_id), (saved, saved_id) = self.c.sms_imports.reminder_counts(on)
-        if count:
-            found.append({"label": "Bank SMS need their account", "source_version": waiting_id,
-                          "detail": f"{_plural(count, 'message waits', 'messages wait')} until you say which account "
-                                    "they belong to.", "href": "/sms#endings-heading", "action": "Choose the account", "priority": 1,
-                          "glance": glance("Bank SMS", "Choose", None, "1 needs an account" if count == 1 else "{n} need an account", count)})
-        if unread:
-            found.append({"label": "Bank SMS kept for you", "source_version": unread_id,
-                          "detail": f"{_plural(unread, 'message waits', 'messages wait')}: unread, or the other side "
-                                    "of a transfer. Enter or dismiss.", "href": "/sms#unread-heading", "action": "Look at them", "priority": 2,
-                          "glance": glance("Bank SMS", "Enter", None, "1 kept for you" if unread == 1 else "{n} kept for you", unread)})
-        if saved:  # NF-7AO2: what saved itself is seen and can be undone; marked as reviewed, it returns with the next one
-            found.append({"label": "Saved from SMS", "source_version": saved_id,
-                          "detail": f"{_plural(saved, 'bank message', 'bank messages')} Lightning was sure about "
-                                    "saved themselves this week. Look at them, or undo any.",
-                          "href": "/sms#saved", "action": "Undo", "priority": 2, "consequence": "cleanup",
-                          "glance": glance("Bank SMS", "Review", None, "1 saved from SMS" if saved == 1 else "{n} saved from SMS", saved)})
-        return found
+        waiting, unread, saved = self.c.sms_imports.reminder_ids(on)
+        return [
+            *self._parted(waiting, lambda ids: {
+                "label": "Bank SMS need their account", "source_version": ids,
+                "detail": f"{_plural(len(ids), 'message waits', 'messages wait')} until you say which account they belong to.",
+                "href": "/sms#endings-heading", "action": "Choose the account", "priority": 1,
+                "glance": glance("Bank SMS", "Choose", None, "1 needs an account" if len(ids) == 1 else "{n} need an account", len(ids))}),
+            *self._parted(unread, lambda ids: {
+                "label": "Bank SMS kept for you", "source_version": ids,
+                "detail": f"{_plural(len(ids), 'message waits', 'messages wait')}: unread, or the other side "
+                          "of a transfer. Enter or dismiss.", "href": "/sms#unread-heading", "action": "Look at them", "priority": 2,
+                "glance": glance("Bank SMS", "Enter", None, "1 kept for you" if len(ids) == 1 else "{n} kept for you", len(ids))}),
+            # NF-7AO2: what saved itself is seen and can be undone; forgotten, it returns with the next one
+            *self._parted(saved, lambda ids: {
+                "label": "Saved from SMS", "source_version": ids,
+                "detail": f"{_plural(len(ids), 'bank message', 'bank messages')} Lightning was sure about "
+                          "saved themselves this week. Look at them, or undo any.",
+                "href": "/sms#saved", "action": "Undo", "priority": 2, "consequence": "cleanup",
+                "glance": glance("Bank SMS", "Review", None, "1 saved from SMS" if len(ids) == 1 else "{n} saved from SMS", len(ids))})]
 
     def _sms_balances(self) -> list[dict]:
         """One quiet row per account whose balance a bank message stated and the ledger does not match (NF-7AP). It
@@ -705,7 +738,7 @@ class ReviewInbox:
 
     def _uncategorized(self) -> list[dict]:
         """Posted activity filed as Unaccounted: an import posted it before anyone chose a category."""
-        found = []
+        found, base = [], self.c.base_currency
         for code, one, many in (("EXP.UNACCOUNTED", "payment has no category", "payments have no category"),
                                 ("INC.UNACCOUNTED", "incoming amount has no category", "incoming amounts have no category")):
             category = self.c.categories.get_by_code(code)
@@ -714,16 +747,19 @@ class ReviewInbox:
                 "SELECT t.id, t.updated_at, SUM(CASE WHEN a.currency=? THEN ABS(l.quantity_e6) ELSE 0 END) "
                 "FROM transactions t JOIN ledger_entries l ON l.transaction_id=t.id "
                 "JOIN accounts a ON a.id=l.account_id WHERE l.category_id=? AND t.status='POSTED' "
-                "GROUP BY t.id ORDER BY t.id", (self.c.base_currency, category.id))
-            total = len(rows)
-            if total:
-                waiting = from_e6(sum(row[2] for row in rows))
-                found.append({"label": _plural(total, one, many).capitalize(),
-                              "detail": "Choose a category for each, so the budget and reports count it.",
-                              "href": f"/transactions?category_id={category.id}",
-                              "action": "Sort them out", "priority": 2,
-                              "glance": glance("No category", "Sort", waiting or None,
-                                               ("1 payment" if total == 1 else "{n} payments") if code.startswith("EXP")
-                                               else ("1 amount in" if total == 1 else "{n} amounts in"), total),
-                              "source_version": sha256(json.dumps([tuple(row[:2]) for row in rows]).encode()).hexdigest()})
+                "GROUP BY t.id ORDER BY t.id", (base, category.id))
+            by_id = {f"txn:{row['id']}": row for row in rows}
+
+            def item(ids, by_id=by_id, category=category, code=code, one=one, many=many):
+                total, own = len(ids), [by_id[i] for i in ids]
+                return {"label": _plural(total, one, many).capitalize(),
+                        "detail": "Choose a category for each, so the budget and reports count it.",
+                        "href": f"/transactions?category_id={category.id}",
+                        "action": "Sort them out", "priority": 2,
+                        "glance": glance("No category", "Sort", from_e6(sum(row[2] for row in own)) or None,
+                                         ("1 payment" if total == 1 else "{n} payments") if code.startswith("EXP")
+                                         else ("1 amount in" if total == 1 else "{n} amounts in"), total),
+                        "source_version": sha256(json.dumps([tuple(row[:2]) for row in own]).encode()).hexdigest()}
+
+            found.extend(self._parted(list(by_id), item))
         return found

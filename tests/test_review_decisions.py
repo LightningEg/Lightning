@@ -26,8 +26,8 @@ def test_reviewed_item_clears_every_consumer_and_can_be_restored(c, setup):
     assert item['review_id'] not in {row['review_id'] for row in ReviewInbox(c).items(date(2026, 12, 31))}
     assert not any(row['label'] == item['label'] for row in ReminderService(c).due())
     client = TestClient(create_app(c))
-    waiting, _, hidden = client.get('/todo').text.partition('Dismissed reminders')
-    assert 'example.csv' not in waiting and 'example.csv' in hidden and 'Restore' in hidden   # reviewed before the one list
+    waiting, _, hidden = client.get('/todo').text.partition('Forgotten')
+    assert 'example.csv' not in waiting and 'example.csv' in hidden and 'Bring back' in hidden   # reviewed before the one list
     assert c.db.scalar('SELECT count(*) FROM transactions') == count
     inbox.decide(item['review_id'], 'restore', date(2026, 12, 31))
     assert item['review_id'] in {row['review_id'] for row in inbox.items(date(2026, 12, 31))}
@@ -61,12 +61,12 @@ def test_new_uncategorized_transaction_returns_even_when_count_stays_same(c, set
 def test_a_row_hidden_on_to_do_comes_back_and_so_does_one_snoozed_before(c, setup):
     inbox, item = _waiting(c, setup)
     client = TestClient(create_app(c))
-    assert 'example.csv' in client.get('/todo').text and 'Dismissed reminders' not in client.get('/todo').text
+    assert 'example.csv' in client.get('/todo').text and 'Forgotten' not in client.get('/todo').text
     hide = lambda action: client.post('/todo/visibility', data={'key': item['review_id'], 'action': action}).text
-    waiting, _, hidden = hide('dismiss').partition('Dismissed reminders')
+    waiting, _, hidden = hide('dismiss').partition('Forgotten')
     assert 'example.csv' not in waiting and 'example.csv' in hidden
-    assert 'Dismissed reminders' not in hide('restore')
+    assert 'Forgotten' not in hide('restore')
     client.post('/needs-you/state', data={'identity': item['review_id'], 'action': 'snoozed', 'until': '2027-01-07'})
-    assert 'example.csv' in client.get('/todo').text.partition('Dismissed reminders')[2]
-    assert 'Dismissed reminders' not in hide('restore')
+    assert 'example.csv' in client.get('/todo').text.partition('Forgotten')[2]
+    assert 'Forgotten' not in hide('restore')
     assert item['review_id'] in {row['review_id'] for row in inbox.items(date(2026, 12, 31))}

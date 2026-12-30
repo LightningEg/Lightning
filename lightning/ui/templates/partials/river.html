@@ -78,24 +78,24 @@
 {# When a bill is due, in words. #}
 {% macro due_words(days, late) -%}{% if late %}{{ ('1 day late' if late == 1 else '{n} days late')|tr(locale, n=late) }}{% elif days == 0 %}{{ 'Due today'|tr(locale) }}{% elif days == 1 %}{{ 'Due tomorrow'|tr(locale) }}{% else %}{{ 'Due in {n} days'|tr(locale, n=days) }}{% endif %}{%- endmacro %}
 {# One thing waiting (workflows/todo.TodoRow): what, when, one button. #}
-{% macro todo_row(r, back, main=False, last=False) -%}
+{% macro todo_row(r, back, main=False, last=False, quiet=False) -%}
 {%- set link, mark, frag = r.href.partition('#') -%}
 {%- set href = link ~ ('&' if '?' in link else '?') ~ 'return_to=' ~ back|urlencode ~ mark ~ frag if back and 'return_to=' not in link and 'back=' not in link and not r.popup else r.href -%}
 {%- set look = {'bill': ('bill', 'p'), 'payday': ('in', 'g'), 'catch_up': ('save', 'b'), 'sort': ('sort', 'b'), 'duplicate': ('swap', 'p'), 'prices': ('up', 'b'), 'check': ('warn', 'p')}.get(r.kind, ('list', 'g')) -%}
-{%- if r.kind == 'bill' -%}{{ row(r.subject, due_words(r.days, r.late), href=href, popup=r.popup, lead=icon(*look), button=(r.action|tr(locale)) ~ ' ' ~ (r.amount|money), main=main, note_bad=r.late > 0, last=last, old=r.old_rate) }}
-{%- elif r.kind == 'catch_up' -%}{{ row(('{n} days not recorded'|tr(locale, n=r.days)) if r.days is not none and r.days >= 3 else ('1 bill long overdue' if r.count == 1 else '{n} bills long overdue')|tr(locale, n=r.count), href=href, lead=icon(*look), button=r.action|tr(locale), main=main, last=last) }}
-{%- else -%}{{ row(r.subject|tr(locale, currency=r.currency), ((r.amount|money) ~ (', ' if r.when else '') if r.amount is not none else '') ~ (r.when|tr(locale, n=r.count, sa=r.since) if r.when else ''), href=href, popup=r.popup, lead=icon(*look), button=r.action|tr(locale), main=main, last=last) }}{%- endif -%}
+{%- if r.kind == 'bill' -%}{{ row(r.subject, due_words(r.days, r.late), href=href, popup=r.popup, lead=icon(*look), value=(r.amount|money) if quiet else none, button='' if quiet else (r.action|tr(locale)) ~ ' ' ~ (r.amount|money), main=main, note_bad=r.late > 0, last=last, old=r.old_rate) }}
+{%- elif r.kind == 'catch_up' -%}{{ row(('{n} days not recorded'|tr(locale, n=r.days)) if r.days is not none and r.days >= 3 else ('1 bill long overdue' if r.count == 1 else '{n} bills long overdue')|tr(locale, n=r.count), href=href, lead=icon(*look), button='' if quiet else r.action|tr(locale), main=main, last=last) }}
+{%- else -%}{{ row(r.subject|tr(locale, currency=r.currency), ((r.amount|money) ~ (', ' if r.when else '') if r.amount is not none else '') ~ (r.when|tr(locale, n=r.count, sa=r.since) if r.when else ''), href=href, popup=r.popup, lead=icon(*look), button='' if quiet else r.action|tr(locale), main=main, last=last) }}{%- endif -%}
 {%- endmacro %}
 {# What waits about one thing, as one row that opens in place (owner, 2026-12-27: grouped, never a warning for each thing).
    Payday and catch-up are one thing already, so they are their own row. The caller draws the rows inside. #}
-{% macro todo_group(g, back='', main=False, last=False) -%}
+{% macro todo_group(g, back='', main=False, last=False, tools='') -%}
 {%- if g.topic in ('payday', 'catch_up') -%}{% for r in g.rows %}{{ caller(r, main, last) }}{% endfor %}
 {%- else -%}
-{%- set name, look = {'look': ('Worth a look', ('warn', 'p')), 'bill': ('Bills to pay', ('bill', 'p')), 'sort': ('Payments to sort', ('sort', 'b')), 'repeat': ('Payments that repeat', ('swap', 'g')), 'plan': ('Your plan', ('plan', 'g'))}[g.topic] -%}
+{%- set look = {'look': ('warn', 'p'), 'bill': ('bill', 'p'), 'sort': ('sort', 'b'), 'repeat': ('swap', 'g'), 'plan': ('plan', 'g')}[g.topic] -%}
 {%- set n = g.rows|length -%}
 {%- if g.topic == 'bill' -%}{%- set note = ('1 bill' if n == 1 else '{n} bills')|tr(locale, n=n) ~ ((('، ' if locale == 'ar' else ', ') ~ ('1 late' if g.late == 1 else '{n} late')|tr(locale, n=g.late)) if g.late else '') -%}
 {%- else -%}{%- set note = ('1 thing' if n == 1 else '{n} things')|tr(locale, n=n) -%}{%- endif -%}
-<details class="rv-group{{ ' is-last' if last }}"><summary class="rv-row is-last">{{ icon(*look) }}<span class="rv-t"><b>{{ name|tr(locale) }}</b><small{% if g.late %} class="is-bad"{% endif %}>{{ note }}</small></span>{% if g.amount is not none %}<span class="rv-v"><bdi class="fig">{{ g.amount|money }}</bdi></span>{% endif %}{{ chev() }}</summary>
+<details class="rv-group{{ ' is-last' if last }}"><summary class="rv-row is-last">{{ icon(*look) }}<span class="rv-t"><b>{{ g.name|tr(locale) }}</b><small{% if g.late %} class="is-bad"{% endif %}>{{ note }}</small></span>{% if g.amount is not none %}<span class="rv-v"><bdi class="fig">{{ g.amount|money }}</bdi></span>{% endif %}{{ chev() }}</summary>{{ tools }}
 {% for r in g.rows[:5] %}{{ caller(r, main and loop.first, loop.last) }}{% endfor %}
 {% if n > 5 %}{% if back %}{{ other(('1 more' if n == 6 else '{n} more')|tr(locale, n=n - 5), '/todo') }}{% else %}<details class="rv-more"><summary class="rv-other"><span>{{ ('1 more' if n == 6 else '{n} more')|tr(locale, n=n - 5) }}</span><i class="rv-go" aria-hidden="true">{{ chev() }}</i></summary>{% for r in g.rows[5:] %}{{ caller(r, False, loop.last) }}{% endfor %}</details>{% endif %}{% endif %}</details>
 {%- endif -%}

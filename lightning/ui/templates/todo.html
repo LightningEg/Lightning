@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{# To do on the PC (IV-11AR): the phone's own list, its rows, its order and its count; X hides a row, Restore brings it back. #}
+{# To do on the PC (IV-11AR): the phone's own list, its rows, its order and its count; X forgets a row, Forget all a group, Bring back returns it. #}
 {% from "partials/todo_words.html" import todo_name, todo_when, todo_why with context %}
 {% from "partials/old_rate.html" import old_rate with context %}
 {% block title %}{{ 'To do'|tr(locale) }}{% endblock %}
@@ -9,10 +9,11 @@
   {% set href = link ~ ('&' if '?' in link else '?') ~ 'return_to=%2Ftodo' ~ mark ~ frag if not r.popup and 'return_to=' not in link and 'back=' not in link else r.href %}
   <div class="compact-row"><span class="todo-what"><b>{{ todo_name(r) }}</b>{{ todo_why(r) }}{% set when = todo_when(r) %}{% if r.amount is not none or when %}<small class="muted">{% if r.amount is not none %}{{ old_rate(r.old_rate) }}{{ r.amount|money(places=0) }}{% if when %} · {% endif %}{% endif %}{{ when }}</small>{% endif %}</span>
     <a class="btn small{{ ' primary' if r.kind == 'bill' }}" href="{{ href }}"{% if r.popup %} data-popup-open{% endif %}>{{ r.action|tr(locale) }}</a>
-    <form method="post" action="/todo/visibility"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><input type="hidden" name="key" value="{{ r.key }}"><button class="{{ 'btn small' if restore else 'todo-x' }}" name="action" value="{{ 'restore' if restore else 'dismiss' }}" aria-label="{{ ('Restore' if restore else 'Hide')|tr(locale) }} · {{ todo_name(r)|striptags }}"{% if not restore %} title="{{ 'Hide'|tr(locale) }}"{% endif %}>{% if restore %}{{ 'Restore'|tr(locale) }}{% else %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>{% endif %}</button></form></div>{% endfor %}</div>{% endmacro %}
+    <form method="post" action="/todo/visibility"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><input type="hidden" name="key" value="{{ r.key }}"><button class="{{ 'btn small' if restore else 'todo-x' }}" name="action" value="{{ 'restore' if restore else 'dismiss' }}" aria-label="{{ ('Bring back' if restore else 'Forget this')|tr(locale) }} · {{ todo_name(r)|striptags }}"{% if not restore %} title="{{ 'Forget this'|tr(locale) }}"{% endif %}>{% if restore %}{{ 'Bring back'|tr(locale) }}{% else %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>{% endif %}</button></form></div>{% endfor %}</div>{% endmacro %}
 {% block content %}
-{% for group, name in (('review', 'Needs review'), ('suggestion', 'Suggestions')) %}{% set rows = screen.rows|selectattr('group', 'equalto', group)|list %}{% if rows %}
-<section class="card" aria-labelledby="todo-{{ group }}"><h2 id="todo-{{ group }}">{{ name|tr(locale) }} <span class="muted small">· {{ rows|length }}</span></h2>{{ listed(rows) }}</section>{% endif %}{% endfor %}
+{% for group, name, rows, topics in (('review', 'Needs review', screen.review, screen.review_groups), ('suggestion', 'Suggestions', screen.ideas, screen.idea_groups)) %}{% if rows %}
+<section class="card" aria-labelledby="todo-{{ group }}"><h2 id="todo-{{ group }}">{{ name|tr(locale) }} <span class="muted small">· {{ rows|length }}</span></h2>
+  {% for g in topics %}{% if g.rows|length > 1 %}<form class="todo-group" method="post" action="/todo/visibility"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">{% for r in g.rows %}<input type="hidden" name="key" value="{{ r.key }}">{% endfor %}<b>{{ g.name|tr(locale) }}</b><button class="btn small" name="action" value="dismiss">{{ 'Forget all {n}'|tr(locale, n=g.rows|length) }}</button></form>{% endif %}{{ listed(g.rows) }}{% endfor %}</section>{% endif %}{% endfor %}
 {% if not screen.rows %}<div class="card needs-you is-empty"><span class="needs-you-dot" aria-hidden="true"></span><b>{{ 'All done.'|tr(locale) }} {{ 'Nothing to do today.'|tr(locale) }}</b></div>{% endif %}
-{% if screen.dismissed %}<details class="card todo-hidden"><summary>{{ 'Dismissed reminders'|tr(locale) }} ({{ screen.dismissed|length }})</summary>{{ listed(screen.dismissed, True) }}</details>{% endif %}
+{% if screen.dismissed %}<details class="card todo-hidden"><summary>{{ 'Forgotten'|tr(locale) }} ({{ screen.dismissed|length }})</summary>{{ listed(screen.dismissed, True) }}</details>{% endif %}
 {% endblock %}
