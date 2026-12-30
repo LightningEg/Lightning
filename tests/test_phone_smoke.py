@@ -70,3 +70,28 @@ def test_a_device_log_with_broken_bytes_is_still_searched(tmp_path, monkeypatch)
     monkeypatch.setenv("PATH", str(tmp_path), prepend=os.pathsep)
     log = smoke.adb("logcat")
     assert smoke.problems(log, "com.lightningeg")
+
+
+def test_monkey_names_the_app_that_stopped():
+    """The run before v3.5.0 said only that "the app" froze; the device log had nothing from Lightning."""
+    other = "// NOT RESPONDING: com.android.systemui (pid 900)\n// CRASH: com.lightningeg:sync (pid 7)\n"
+    assert smoke.stopped_by(other) == ["com.android.systemui", "com.lightningeg:sync"]
+    with pytest.raises(AssertionError, match="com.android.systemui, com.lightningeg:sync crashed or froze"):
+        smoke.check_monkey(other, smoke.MONKEY_EVENTS)
+
+
+@pytest.mark.parametrize("stopped, tries", [("com.android.systemui", 3), ("com.lightningeg", 1)])
+def test_only_another_apps_stop_gives_monkey_another_try(monkeypatch, tmp_path, stopped, tries):
+    """Every try that another app cut short is still a failure unless a later one completes all the events."""
+    ran = []
+
+    def shell(command, timeout=120):
+        if command.startswith("monkey"):
+            ran.append(command)
+            return f"// NOT RESPONDING: {stopped} (pid 9)\n"
+        return "1"
+
+    monkeypatch.setattr(smoke, "shell", shell)
+    with pytest.raises(AssertionError, match=f"{stopped} crashed or froze"):
+        smoke.random_taps("com.lightningeg", tmp_path)
+    assert len(ran) == tries

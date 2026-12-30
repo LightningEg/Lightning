@@ -28,6 +28,7 @@ ACTIVITY = "org.lightning.app.MainActivity"
 BANK_SMS = ("تم خصم 147.87 EGP من بطاقة الخصم المباشر رقم 2093 عند Uber يوم 03/10/26 الساعه 11:13 "
             "المتاح 3512.40EGP للمزيد إتصل ب ١٩٦٢٣")  # dummy, the shape NBE sends
 MONKEY_EVENTS = 10_000
+MONKEY_ATTEMPTS = 3
 CRASH = re.compile(r"FATAL EXCEPTION|Fatal signal|ANR in |An error on the screen's thread|A background job stopped")
 
 
@@ -101,11 +102,34 @@ class Run:
         time.sleep(seconds)
 
 
+STOPPED = re.compile(r"^// (?:CRASH|NOT RESPONDING): (\S+)", re.MULTILINE)
+
+
+def stopped_by(output: str) -> list[str]:
+    """The processes monkey says crashed or froze. It watches the whole phone, so they may be other apps."""
+    return STOPPED.findall(output)
+
+
 def check_monkey(output: str, events: int) -> None:
     if "// CRASH" in output or "// NOT RESPONDING" in output:
-        raise AssertionError("monkey: the app crashed or froze\n" + output[-3000:])
+        at = min(n for n in (output.find("// CRASH"), output.find("// NOT RESPONDING")) if n >= 0)
+        who = ", ".join(stopped_by(output)) or "an app"
+        raise AssertionError(f"monkey: {who} crashed or froze\n{output[at:at + 3000]}")
     if not re.search(rf"^Events injected: {events}\s*$", output, re.MULTILINE):
         raise AssertionError("monkey did not complete the requested events\n" + output[-3000:])
+
+
+def random_taps(package: str, out: Path) -> None:
+    for attempt in range(1, MONKEY_ATTEMPTS + 1):
+        monkey = shell(f"monkey -p {package} -s {1343 + attempt} --throttle 150 --pct-syskeys 0 --pct-appswitch 2 "
+                       f"--pct-anyevent 0 -v {MONKEY_EVENTS}", timeout=2700)
+        (out / f"monkey-{attempt}.txt").write_text(monkey, encoding="utf-8")
+        others = stopped_by(monkey)
+        if not others or any(name.split(":")[0] == package for name in others):
+            break  # finished, or Lightning itself stopped: check_monkey decides
+        # Another app of the emulator stopped and monkey gave up with it: Lightning still owes all its events.
+        print(f"     attempt {attempt}: {', '.join(others)} stopped, not {package}", flush=True)
+    check_monkey(monkey, MONKEY_EVENTS)
 
 
 def run(apk: Path, package: str, out: Path) -> int:
@@ -218,10 +242,7 @@ def run(apk: Path, package: str, out: Path) -> int:
         adb("shell", "svc", "wifi", "enable", check=True)
 
     r.note(f"Random taps, swipes and keys inside Lightning (monkey, {MONKEY_EVENTS:,} events)")
-    monkey = shell(f"monkey -p {package} -s 1344 --throttle 150 --pct-syskeys 0 --pct-appswitch 2 "
-                   f"--pct-anyevent 0 -v {MONKEY_EVENTS}", timeout=2700)
-    (out / "monkey.txt").write_text(monkey, encoding="utf-8")
-    check_monkey(monkey, MONKEY_EVENTS)
+    random_taps(package, out)
     r.open()
     r.ready("end", 300)
 
