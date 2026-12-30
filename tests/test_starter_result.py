@@ -77,3 +77,15 @@ def test_the_result_keeps_the_dropdowns_and_numbers_stay_numbers(c, imported):
     book = load_workbook(BytesIO(imported[1]))
     assert len(book["Entries"].data_validations.dataValidation) >= 3 and book["Lists"].sheet_state == "hidden"
     assert book["Entries"]["F2"].value == __import__("decimal").Decimal("-185.5") == -185.5 and book["Accounts"]["E2"].value == 5000
+
+
+def test_transfers_come_back_with_their_references_and_upload_again_adds_nothing(c):
+    accounts = [acct("Bank", bal=5000), acct("Wallet", "Cash", bal=200)]
+    result = si.confirm(c, workbook(accounts, transfers=[(None, "2026-01-05", "Bank", "Wallet", 100, "ATM", None),
+                                                         (None, "2026-01-05", "Bank", "Nowhere", 100, None, None)]))
+    data = sr.result_for(c, result)
+    sheets = read_workbook(data)
+    assert [str(v) for v in sheets["Transfers"][1][1:7]] == ["2026-01-05", "Bank", "Wallet", "100", "ATM", result.transfers[0].ref]
+    assert ("Transfer", result.transfers[0].ref) in {(r[0], r[2]) for r in sheets["Codes"][1:]}
+    assert sheets["Not imported"][1][0] == "Transfers"
+    assert [r.status for r in si.prepare(c, data).transfers] == [si.EXISTS, si.ERROR]

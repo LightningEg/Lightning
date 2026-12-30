@@ -45,7 +45,8 @@ def result_workbook(result: Result, *, currencies: list[str] | None = None, cate
             ("Accounts", result.accounts, lambda r: r.code, ("Name", "Type", "Currency", "Opening balance", "Opening date")),
             ("Categories", result.categories, lambda r: r.code, ("Group", "Name", "Money")),
             ("Entries", result.entries, lambda r: r.ref,
-             ("Date", "Account", "Category", "Counterparty", "Amount", "Currency", "Note"))):
+             ("Date", "Account", "Category", "Counterparty", "Amount", "Currency", "Note")),
+            ("Transfers", result.transfers, lambda r: r.ref, ("Date", "From", "To", "Amount", "Note"))):
         sheet = book[name]
         sheet.delete_rows(2, sheet.max_row)
         for row in rows:
@@ -60,10 +61,11 @@ def result_workbook(result: Result, *, currencies: list[str] | None = None, cate
             ("Account", result.accounts, lambda r: r.name, lambda r: r.code),
             ("Category", result.categories, lambda r: r.name, lambda r: r.code),
             ("Entry", result.entries, lambda r: f"{r.date} {r.counterparty or r.category} {r.amount}".strip(),
-             lambda r: r.ref)):
+             lambda r: r.ref),
+            ("Transfer", result.transfers, lambda r: f"{r.date} {r.source} > {r.target} {r.amount}".strip(), lambda r: r.ref)):
         for row in rows:
             if row.status == ERROR:
-                problems.append([{"Account": "Accounts", "Category": "Categories", "Entry": "Entries"}[kind], row.line,
+                problems.append([{"Account": "Accounts", "Category": "Categories", "Entry": "Entries", "Transfer": "Transfers"}[kind], row.line,
                                  clean_text(label(row)) or None, clean_text(row.error)])
             elif code_of(row):
                 codes.append([kind, clean_text(label(row)), code_of(row), LABEL.get(row.status, "New")])

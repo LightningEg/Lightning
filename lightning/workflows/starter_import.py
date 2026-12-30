@@ -15,7 +15,7 @@ from decimal import Decimal
 from lightning.accounts.domain import OFFERED_TYPES, TYPE_LABELS, TYPE_SHORT, AccountType
 from lightning.categories.domain import Direction, Movement
 from lightning.core.codes import slug
-from lightning.core.dates import fmt_date, parse_date, today
+from lightning.core.dates import entry_date, fmt_date, parse_date, today
 from lightning.core.errors import LightningError
 from lightning.core.money import ZERO, check_places, to_decimal
 from lightning.counterparties import normalize
@@ -26,6 +26,7 @@ from lightning.workflows.starter_workbook import EXAMPLE, HEADERS
 from lightning.workflows.workbook_import import from_excel_serial, read_workbook
 
 GROUP_PARENT = {"personal": "EXP.PERSONAL", "work": "EXP.WORK", "investment": "EXP.INVEST"}
+TRANSFER_TYPES = {AccountType.CASH, AccountType.CASH_AT_HAND, AccountType.BANK, AccountType.BROKERAGE}  # others have their own pages
 NEW, EXISTS, DUPLICATE, ERROR = "new", "exists", "duplicate", "error"
 
 
@@ -75,21 +76,38 @@ class EntryRow:
 
 
 @dataclass
+class TransferRow:
+    """Money between two accounts of the person's own: recorded as a transfer, never income or spending."""
+    line: int
+    date: str = ""
+    source: str = ""
+    target: str = ""
+    amount: Decimal = ZERO
+    currency: str = ""
+    note: str = ""
+    status: str = NEW
+    error: str = ""
+    ref: str = ""
+    raw: dict = field(default_factory=dict)
+
+
+@dataclass
 class Preview:
     accounts: list[AccountRow] = field(default_factory=list)
     categories: list[CategoryRow] = field(default_factory=list)
     entries: list[EntryRow] = field(default_factory=list)
+    transfers: list[TransferRow] = field(default_factory=list)
 
     def count(self, rows: str, status: str) -> int:
         return sum(1 for r in getattr(self, rows) if r.status == status)
 
     @property
     def problems(self) -> list:
-        return [r for rows in (self.accounts, self.categories, self.entries) for r in rows if r.status == ERROR]
+        return [r for rows in (self.accounts, self.categories, self.entries, self.transfers) for r in rows if r.status == ERROR]
 
     @property
     def nothing_to_do(self) -> bool:
-        return not any(r.status == NEW for rows in (self.accounts, self.categories, self.entries) for r in rows)
+        return not any(r.status == NEW for rows in (self.accounts, self.categories, self.entries, self.transfers) for r in rows)
 
 
 def _type_lookup() -> dict[str, str]:
@@ -102,9 +120,12 @@ def _type_lookup() -> dict[str, str]:
     return found
 
 
-def _sheet(sheets: dict, name: str) -> list[tuple[int, dict]]:
-    """The data rows of a sheet as (line number, {heading: text}), examples and blank rows left out."""
+def _sheet(sheets: dict, name: str, *, optional: bool = False) -> list[tuple[int, dict]]:
+    """The data rows of a sheet as (line number, {heading: text}), examples and blank rows left out. ``optional``: a
+    workbook made before the sheet existed has no rows of it."""
     key = next((k for k in sheets if k.strip().casefold() == name.casefold()), None)
+    if key is None and optional:
+        return []
     if key is None:
         raise ValueError(f"The workbook has no {name} sheet. Start from the Lightning starter workbook.")
     rows = sheets[key]
@@ -216,22 +237,13 @@ def prepare(c, data: bytes) -> Preview:
             item.counterparty = ""  # "-" or "--" in the cell means no payee
         try:
             if row["Reference"]:
-                found = c.db.scalar("SELECT ref FROM transactions WHERE lower(ref) = lower(?)", (row["Reference"],))
-                if not found:
-                    raise ValueError("This reference is not in this profile. Leave it empty for a new entry.")
-                item.status, item.ref = EXISTS, found
+                item.status, item.ref = EXISTS, _known_reference(c, row["Reference"])
                 continue
-            item.date = fmt_date(parse_date(from_excel_serial(row["Date"], True), "date"))
+            item.date = _day(row["Date"])
             item.amount = to_decimal(row["Amount"], "amount")
             if item.amount == ZERO:
                 raise ValueError("The amount cannot be zero.")
-            account = sheet_accounts.get(item.account.casefold())
-            if account is not None and account.status == ERROR:
-                raise ValueError("Its account row has a problem; fix that row first.")
-            if account is None and item.account.casefold() not in existing:
-                raise ValueError("The account is not on the Accounts sheet or in Lightning.")
-            current = existing.get(item.account.casefold())
-            currency = account.currency if account is not None and account.status == NEW else (current.currency if current else "")
+            current, currency, _ = _account(item.account, sheet_accounts, existing)
             if item.currency and item.currency != currency:
                 raise ValueError("This entry’s currency is not the account’s. Entries in another currency are not imported here.")
             item.currency = currency
@@ -251,7 +263,70 @@ def prepare(c, data: bytes) -> Preview:
                     item.ref = taken[key].pop(0)  # each existing entry answers one row
         except (ValueError, LightningError) as error:
             item.status, item.error = ERROR, str(error)
+
+    _prepare_transfers(c, _sheet(sheets, "Transfers", optional=True), preview, sheet_accounts, existing)
     return preview
+
+
+def _prepare_transfers(c, rows, preview: Preview, sheet_accounts, existing) -> None:
+    taken: dict[tuple, list[str]] = {}
+    for line, row in rows:
+        item = TransferRow(line, source=row["From"], target=row["To"], note=row["Note"], raw=row)
+        preview.transfers.append(item)
+        try:
+            if row["Reference"]:
+                item.status, item.ref = EXISTS, _known_reference(c, row["Reference"])
+                continue
+            item.date = _day(row["Date"])
+            item.amount = to_decimal(row["Amount"], "amount")
+            if item.amount <= ZERO:
+                raise ValueError("Write a transfer’s amount as a positive number: From is where the money left.")
+            source, item.currency, source_type = _account(item.source, sheet_accounts, existing)
+            target, target_currency, target_type = _account(item.target, sheet_accounts, existing)
+            if item.source.casefold() == item.target.casefold() or (source and target and source.id == target.id):
+                raise ValueError("A transfer needs two different accounts.")
+            if not {source_type, target_type} <= TRANSFER_TYPES:
+                raise ValueError("Transfers here are between bank, cash and brokerage accounts only.")
+            if item.currency != target_currency:
+                raise ValueError("Both accounts of a transfer must use the same currency.")
+            check_places(item.amount, c.assets.cash_asset(item.currency).quantity_decimals, "amount")
+            _check_rate(c, item.currency, item.date)
+            if source and target:
+                key = (item.date, source.id, target.id, _e6(item.amount))
+                if key not in taken:
+                    taken[key] = [r["ref"] for r in _transfer_rows(c, key)]
+                if taken[key]:
+                    item.status = DUPLICATE
+                    item.ref = taken[key].pop(0)  # each existing transfer answers one row
+        except (ValueError, LightningError) as error:
+            item.status, item.error = ERROR, str(error)
+
+
+def _day(text) -> str:
+    """A row's day, refused here when recording it would refuse it later and stop the whole file."""
+    day = entry_date(from_excel_serial(text, True), "date")
+    if day > today():
+        raise ValueError(f"{fmt_date(day)} is in the future. Record transactions on or after the day they happen.")
+    return fmt_date(day)
+
+
+def _known_reference(c, reference: str) -> str:
+    found = c.db.scalar("SELECT ref FROM transactions WHERE lower(ref) = lower(?)", (reference,))
+    if not found:
+        raise ValueError("This reference is not in this profile. Leave it empty for a new entry.")
+    return found
+
+
+def _account(name: str, sheet_accounts, existing):
+    """(the profile's account or None when the file makes it, its currency, its type) for a name or code in a row."""
+    row, current = sheet_accounts.get(name.casefold()), existing.get(name.casefold())
+    if row is not None and row.status == ERROR:
+        raise ValueError("Its account row has a problem; fix that row first.")
+    if row is not None and row.status == NEW:
+        return None, row.currency, AccountType(row.account_type)
+    if current is None:
+        raise ValueError("The account is not on the Accounts sheet or in Lightning.")
+    return current, current.currency, current.account_type
 
 
 def _check_rate(c, currency: str, day: str) -> None:
@@ -310,11 +385,19 @@ def _rows(c, key):
         "AND t.status = 'POSTED' AND t.type IN ('IN', 'OUT') ORDER BY t.id", (date, account_id, amount_e6, counterparty))
 
 
+def _transfer_rows(c, key):
+    return c.db.all(
+        "SELECT t.ref FROM transactions t JOIN ledger_entries a ON a.transaction_id = t.id "
+        "JOIN ledger_entries b ON b.transaction_id = t.id WHERE t.date = ? AND a.account_id = ? AND b.account_id = ? "
+        "AND a.amount_e6 = -? AND b.amount_e6 = -a.amount_e6 AND t.status = 'POSTED' AND t.type = 'TRF' ORDER BY t.id", key)
+
+
 @dataclass
 class Result:
     accounts: list[AccountRow]
     categories: list[CategoryRow]
     entries: list[EntryRow]
+    transfers: list[TransferRow]
     skipped: list
 
 
@@ -335,7 +418,7 @@ def confirm(c, data: bytes) -> Result:
                 c.categories.set_direction(cat.id, Direction.IN if item.money.casefold() == "income" else Direction.OUT)
                 item.code = cat.code
                 made_categories[f"new:{item.group.casefold()} / {item.name.casefold()}"] = cat.code
-        accounts = {a.name.casefold(): a for a in c.accounts.list()}
+        accounts = {a.code.casefold(): a for a in c.accounts.list()} | {a.name.casefold(): a for a in c.accounts.list()}
         for item in preview.entries:
             if item.status != NEW:
                 continue
@@ -343,10 +426,14 @@ def confirm(c, data: bytes) -> Result:
             if item.counterparty and not c.counterparties.resolve(item.counterparty):
                 c.counterparties.create(item.counterparty)
             category = c.categories.get_by_code(made_categories.get(item.category_key, item.category_key))
-            account = accounts[item.account.casefold()] if item.account.casefold() in accounts else \
-                next(a for a in c.accounts.list() if a.code.casefold() == item.account.casefold())
+            account = accounts[item.account.casefold()]
             post = c.transactions.record_inflow if item.amount > ZERO else c.transactions.record_outflow
             txn = post(item.date, account.id, abs(item.amount), category.id, counterparty=item.counterparty,
                        notes=item.note, source=TxnSource.IMPORT)
             item.ref = txn.ref
-    return Result(preview.accounts, preview.categories, preview.entries, preview.problems)
+        for item in preview.transfers:
+            if item.status == NEW:
+                item.ref = c.transactions.record_transfer(
+                    item.date, accounts[item.source.casefold()].id, accounts[item.target.casefold()].id, item.amount,
+                    notes=item.note, source=TxnSource.IMPORT).ref
+    return Result(preview.accounts, preview.categories, preview.entries, preview.transfers, preview.problems)

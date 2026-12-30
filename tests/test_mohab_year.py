@@ -1869,7 +1869,8 @@ def test_the_starter_workbook_fills_an_empty_lightning_and_hands_the_codes_back(
                            ("Entries", [(None, "2026-07-28", "CIB Payroll", "Salary", "ACME", 30000, "EGP", "July", None),
                                         (None, "2026-07-30", "Wallet", "Food & groceries", "Corner shop", -185.5, "EGP", None, None),
                                         (None, "2026-08-02", "CIB Payroll", "Pets", "Vet", -420, "EGP", None, None),
-                                        (None, "2026-08-03", "Wallet", "Mystery", "x", -5, "EGP", None, None)])):
+                                        (None, "2026-08-03", "Wallet", "Mystery", "x", -5, "EGP", None, None)]),
+                           ("Transfers", [(None, "2026-08-04", "CIB Payroll", "Wallet", 2000, "ATM", None)])):
             sheet = book.create_sheet(name)
             sheet.append(HEADERS[name])
             for row in rows:
@@ -1877,11 +1878,11 @@ def test_the_starter_workbook_fills_an_empty_lightning_and_hands_the_codes_back(
         out = BytesIO()
         book.save(out)
         review = b.submit({}, button="Review workbook", files={"workbook": ("mine.xlsx", out.getvalue(), "application/octet-stream")})
-        assert review.shows("Review what will be added", "Entries to add", "Rows that cannot be placed",
+        assert review.shows("Review what will be added", "Entries to add", "Transfers to add", "From CIB Payroll", "Rows that cannot be placed",
                             "The category is not on the Categories sheet or in Lightning.")
         assert c.db.scalar("SELECT COUNT(*) FROM accounts WHERE name = 'CIB Payroll'") == 0   # nothing yet
         done = b.submit({}, button="Add them")
-        assert done.shows("Your data is in", "Download your workbook with codes")
+        assert done.shows("Your data is in", "Download your workbook with codes", "3 entries and 1 transfers were added")
         link = re.search(r'href="(/exports/starter/result/[^"]+)"', done.html).group(1)
         codes = read_workbook(b.client.get(link).content)["Codes"]
         mine = {(r[0], r[1]): r[2] for r in codes[1:]}
