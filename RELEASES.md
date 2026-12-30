@@ -2,6 +2,22 @@
 
 What changed in each version, in plain words. Generated from `ai/changelog/` by `python tools/release_notes.py`; do not edit by hand. The full detail for each version is in the same folder.
 
+## 3.5.0 · 2026-12-30
+
+**Understand**
+
+- Forget a whole group of things on your to-do list in one tap, undo it, or bring any of them back later.
+
+**Own**
+
+- A refund that exactly matches your latest purchases now links to them by itself, with Undo; when more than one match is possible, the likeliest is ticked for you to check.
+- Matching a refund to its purchases now shows how much is left to pick after every tick, and stops when the refund is used up.
+
+**Feel**
+
+- On the phone, Settings is now at the top of every page, in the same place, and it takes you back to the page you came from.
+- The strip at the top of the phone now takes each section's colour as you move between tabs, and matches Cotton and Papyrus instead of turning black.
+
 ## 3.4.0 · 2026-12-29
 
 **Understand**
