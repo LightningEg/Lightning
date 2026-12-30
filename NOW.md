@@ -27,7 +27,7 @@ None.
 
 - **Website (11-09):** owner: Home ends on Download; Marketplace in search (site PR). Analytics host blocked here: unread. **Read:** site README › Search.
 
-- **Google Play:** live with 2.5.0 (2026-12-13); 3.3.0 is published for Windows and as an APK only. 3.4.0 is prepared to replace 2.5.0 on Play: the owner tags it, approves signing, tries the signed app, then approves publishing and uploads the bundle. **Read:** `docs/google-play.md` › *What's new*.
+- **Google Play:** live with 2.5.0 (2026-12-13); 3.3.0 is published for Windows and as an APK only. 3.4.0 is tagged but was never signed or published. 3.5.0 replaces 2.5.0 on Play: the owner tags it, approves signing, tries the signed app, then approves publishing and uploads the bundle. **Read:** `docs/google-play.md` › *What's new*.
 
 - **r40, r41 (Claude, 11-27):** owner adopted the payday plan that fills itself (r41 phases 1-3, r40 M1-M5): voice yes, notifications not yet, no share card; Safe to spend keeps its figure plus a nudge. Phase 1 (IT-7BB, IV-11P) and phase 3 (NF-7BF) are built; of phase 2, voice entry (NF-7BD) is built; NF-7BC and NF-7BE are filed. Online Arabic voice (NF-7BI) waits for Google to approve the current version. **Read:** r41 follow-ups.
 

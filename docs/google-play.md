@@ -154,25 +154,27 @@ short description or graphics; "free" is said once, in the full description.
 
 ### What's new (500 characters a language)
 
-For 3.4.0. Play still has 2.5.0 (3.2.0 and 3.3.0 were never sent there), so it speaks to people coming from 2.5.0. Paste it as it is, language tags included.
+For 3.5.0. Play still has 2.5.0 (3.2.0 to 3.4.0 were never sent there), so it speaks to people coming from 2.5.0. Paste it as it is, language tags included.
 
 ```text
 <en-US>
 • A new look: every page opens on its answer, and tabs open faster
 • A budget that sets itself, and everyday money apart from bills
-• Your usual spending day by day, apart from one-offs
+• Your usual spending day by day
+• Refunds find the purchases they paid back
 • Quicker bank SMS checks, better voice entry
 • Connect your PC: same number on both, tap Yes
 • Forgot your password? Four numbers you pick
-• A locked copy in your phone's Google backup
-• Ask AI: one Excel file with your question inside
-• Themes you can try first, and a new Christmas look
+• A locked copy in your Google backup
+• Ask AI: one Excel file, question inside
+• Themes you can try first, and a Christmas look
 • More Egyptian funds
 </en-US>
 <ar>
 • شكل جديد: كل صفحة بتبدأ بالإجابة، والصفحات بتفتح أسرع
 • ميزانية بتتظبط لوحدها، ومصروف كل يوم بعيد عن الفواتير
-• صرفك المعتاد يوم بيوم، بعيد عن اللي بيحصل مرة
+• صرفك المعتاد يوم بيوم
+• الفلوس اللي رجعتلك بتلاقي مشترياتها لوحدها
 • رسايل البنك بتراجعها أسرع، والميكروفون بيفهمك أكتر
 • اربط الكمبيوتر: نفس الرقم على الاتنين، ودوس أيوه
 • نسيت كلمة السر؟ أربع أرقام إنت اللي بتختارهم
