@@ -86,3 +86,11 @@ def test_import_your_data_has_its_own_file_button(phone, c):
     if 'name="workbook"' not in html:
         pytest.skip("this profile is not empty: the workbook upload is not offered")
     assert 'data-file-pick' in html and "Choose your workbook" in html and "No file chosen" in html
+
+
+def test_copy_prompt_works_on_the_phone(phone):
+    """The Copy button is dead without its script: the phone's frame once left it out, on every page with a prompt."""
+    html = phone.get("/exports/import").text
+    assert "data-ai-copy" in html and "ai-handoff.js" in html
+    copy = phone.get("/exports/import/copy").text
+    assert 'name="workbook"' in copy and '<a class="phone-back" href="/exports/import">' in copy

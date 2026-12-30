@@ -1859,7 +1859,7 @@ def test_the_starter_workbook_fills_an_empty_lightning_and_hands_the_codes_back(
         b = o.b
         b.go("Settings")
         b.click("Import your data")
-        page = b.click("Open the starter workbook")
+        page = b.click("Fill it in yourself")
         assert page.shows("Download the starter workbook", "Upload your workbook")
         book = Workbook()
         book.active.title = "Read me"
