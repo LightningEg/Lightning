@@ -40,9 +40,13 @@ def _plain(value: Decimal) -> str:
     return text.rstrip("0").rstrip(".") if "." in text else text
 
 
-def _symbol(code: str) -> str:
-    """The ticker alone (owner: "the ticker is enough"): STK:COMI is COMI, FND:VOO-ARCX is VOO."""
-    return code.split(":", 1)[-1].rsplit("-", 1)[0]
+def _symbol(asset, class_code: str) -> str:
+    """The ticker alone (owner: "the ticker is enough"): STK:COMI is COMI, FND:VOO-ARCX is VOO. What trades nowhere and has a
+    code made from its name goes by that name, as every Cloud does: a person can hold several."""
+    ticker, _, mic = asset.ticker.rpartition("-")
+    if ticker and mic == (asset.mic or ""):
+        return ticker
+    return asset.name if class_code == "FUND.CLOUD" or (ticker and not asset.exchange) else asset.ticker
 
 
 def _brokers(c) -> list:
@@ -84,7 +88,7 @@ def holdings(c) -> list[dict]:
         elif account.account_type == AccountType.PHYSICAL_ASSET:
             row.update(actions=["sell"], links=[{"label": "Buy more", "icon": "plus", "href": "/investments/gold/new"}])
         elif account.account_type == AccountType.BROKERAGE:
-            row.update(short=_symbol(asset.code), actions=["buy", "sell", "dividend", "split"],
+            row.update(short=_symbol(asset, h.asset_class_code), actions=["buy", "sell", "dividend", "split"],
                        rare=["capital", *(["move"] if len(brokers) > 1 else [])])
         else:
             continue
