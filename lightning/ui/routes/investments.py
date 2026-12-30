@@ -793,7 +793,7 @@ def _asset_form(request: Request, values: dict, asset=None, error: LightningErro
 @router.get("/assets/new")
 async def new_asset(request: Request):
     return _asset_form(request, {"class_code": request.query_params.get("class", "STOCK"), "karat": "21",
-                                 "name": "", "symbol": "", "isin": "", "mic": "", "notes": ""})
+                                 "name": request.query_params.get("name", "")[:80], "symbol": "", "isin": "", "mic": "", "notes": ""})
 
 
 @router.post("/assets/new")

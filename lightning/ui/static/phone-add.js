@@ -491,12 +491,24 @@
     let opened = false;
     const other = otherTile(0);
     other.addEventListener("click", () => { opened = true; shorten(plain(search.value)); });
-    const shorten = (words) => {
+    let owned = [];  // what the server also found among what you own: a misspelling, or a name in Arabic
+    const nothing = document.createElement("p"); nothing.textContent = list.dataset.nothing;
+    /* The words as typed; when no name has them so, the same words in any order. */
+    const matching = (words) => {
+      const rows = [...list.querySelectorAll("[data-holding]:not([data-found])")], text = (row) => plain(row.dataset.words);
+      const typed = rows.filter((row) => text(row).includes(words));
+      return new Set([...typed.length ? typed : rows.filter((row) => words.split(/\s+/).every((word) => text(row).includes(word))),
+        ...rows.filter((row) => owned.includes(JSON.parse(row.dataset.holding).key))]);
+    };
+    const shorten = (words, looked = false) => {
+      const kept = words && matching(words);
       const rows = [...list.querySelectorAll("[data-holding]")].filter((row) => {
-        row.hidden = !!words && row.dataset.found === undefined && !plain(row.dataset.words).includes(words);
+        row.hidden = !!words && row.dataset.found === undefined && !kept.has(row);
         return !row.hidden;
       });
       other.remove();
+      nothing.remove();
+      if (looked && !rows.length) list.prepend(nothing);
       if (opened || rows.length <= 6) return;
       rows.slice(5).forEach((row) => { row.hidden = true; });
       other.lastElementChild.textContent = otherWord(rows.length - 5);
@@ -506,13 +518,15 @@
     const filter = () => {
       const words = plain(search.value), mine = ++looking;
       opened = false;
+      owned = [];
       shorten(words);
       clearTimeout(timer);
       if (!words) { list.querySelectorAll("[data-found]").forEach((row) => row.remove()); shorten(words); return; }
       timer = setTimeout(async () => {
-        let found = [];
-        try { found = await (await fetch(`/add/invest/find?${new URLSearchParams({ q: search.value.trim() })}`, { credentials: "same-origin" })).json(); } catch { /* what you own is still there */ }
+        let found = [], keys = [], fresh = null;
+        try { ({ found, owned: keys, new: fresh } = await (await fetch(`/add/invest/find?${new URLSearchParams({ q: search.value.trim() })}`, { credentials: "same-origin" })).json()); } catch { /* what you own is still there */ }
         if (mine !== looking || !form.isConnected) return;
+        owned = keys;
         list.querySelectorAll("[data-found]").forEach((row) => row.remove());
         const last = list.querySelector('[data-open="new"]');
         found.forEach((item) => {
@@ -522,7 +536,14 @@
           row.append(face({ mark: list.dataset[item.kind] }), label);
           last.before(row);
         });
-        shorten(words);
+        if (fresh) {  // nothing has that name: add it as typed
+          const row = document.createElement("a"), label = document.createElement("span");
+          row.href = fresh.href; row.dataset.found = "";
+          label.textContent = list.dataset.add.replace("{name}", fresh.name);
+          row.append(face({ mark: list.dataset.plus }), label);
+          last.before(row);
+        }
+        shorten(words, true);
       }, 140);
     };
     search.addEventListener("input", filter);
