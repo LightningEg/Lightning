@@ -74,7 +74,6 @@
       sheet.classList.toggle("is-empty", !amount.value);
     };
     const press = (key) => {
-      if (key === "all") return;  // Invest's own key: every unit held
       const input = typing;
       let text = input.validity.customError ? input.value : input.value.replace(/,/g, "");  // only the grouping the field itself wrote
       if (key === "back") text = text.slice(0, -1);
@@ -437,10 +436,13 @@
       if (!held || !action) return;
       get('[data-value="action"]').textContent = action.label;
       sheet.dataset.figure = action.figure;
-      get("[data-unit]").textContent = action.unit || coin(held.currency);
-      form.querySelectorAll("[data-tile]").forEach((tile) => { tile.hidden = tile.dataset.tile !== action.tile; });
+      get("[data-unit]").textContent = [action.figure === "units" ? "" : coin(held.currency), action.unit].filter(Boolean).join(" ");
+      const name = field("happened").value, value = name === "value", tiles = value ? [held.cloud ? "was" : "units", "gain"] : [action.tile];
+      form.querySelectorAll("[data-tile]").forEach((tile) => { tile.hidden = !tiles.includes(tile.dataset.tile); });
+      own.hidden = value;  // both tiles are the answer; the name goes on the line above them
+      get("[data-named]").hidden = !value;
       form.querySelectorAll("[data-for]").forEach((part) => { part.hidden = !part.dataset.for.split(" ").includes(field("happened").value); });
-      units.placeholder = held.by_price ? units.dataset.priced : units.dataset.many;
+      units.placeholder = value ? held.plain : held.by_price ? units.dataset.priced : units.dataset.many;
       get('[data-value="before"]').textContent = get('[data-value="before"]').dataset.units.replace("{n}", held.plain);
       const fresh = !held.account, line = (name, item) => { const button = get(`.add-line [data-open="${name}"]`); button.hidden = !item; if (item) button.querySelector("b").textContent = item.label; };
       line("broker", fresh && brokers.length ? place() : null);
@@ -448,11 +450,43 @@
       line("cash", from && !(fresh && !from.id) ? from : null);
       ui.paint(get('[data-tile="into"]'), money.find((a) => a.id === field("into_id").value));
       ui.paint(get('[data-tile="broker"]'), brokers.find((b) => b.id === field("broker_id").value));
-      const dot = get('[data-keypad] [data-key="."], [data-keypad] [data-key="all"]');
-      const every = document.activeElement === units && field("happened").value === "sell";
-      dot.dataset.key = every ? "all" : ".";
-      dot.textContent = every ? get("[data-keypad]").dataset.all : ".";
+      tell();
     };
+    /* Under the tiles: the units held and left, or the gain, worked out by the server as the number is typed. */
+    const bar = get("[data-held]"), warn = get("[data-warn]"), all = get("[data-sell-all]");
+    let asked = 0, wait = 0, told = {};
+    const say = (part, text) => { get(`[data-value="${part}"]`).textContent = text; };
+    const draw = () => {
+      const name = field("happened").value, value = name === "value", from = !held.cloud && value;
+      bar.hidden = !(name === "sell" && told.line) && !(from && told.was);
+      bar.classList.toggle("is-over", !value && !!told.over);
+      all.hidden = value;
+      say("held", from ? `${get('[data-tile="was"] em').textContent} ${told.was || ""}` : told.line || "");
+      say("left", !value && told.left ? ` · ${told.left}` : "");
+      warn.hidden = !(value && told.warn);
+      warn.lastElementChild.textContent = told.warn || "";
+      if (!value) return;
+      say("was", told.was || "—"); say("gain", told.change || "—"); say("gain-label", told.label || get("[data-tile='gain'] em").textContent);
+      get('[data-value="gain"]').dataset.tone = told.tone || "";
+    };
+    const tell = () => {
+      const name = field("happened").value, mine = ++asked;
+      clearTimeout(wait);
+      if (!held?.account || !["sell", "value"].includes(name)) { told = {}; bar.hidden = true; warn.hidden = true; return; }
+      wait = setTimeout(async () => {
+        const query = new URLSearchParams({ holding: held.key, happened: name, date: field("date").value, units: units.value, amount: amount.value });
+        let answer = {};
+        try { answer = await (await fetch(`/add/invest/preview?${query}`, { credentials: "same-origin" })).json(); } catch { /* the save still checks it */ }
+        if (mine !== asked || !form.isConnected) return;
+        told = answer;
+        draw();
+      }, 60);
+    };
+    all.addEventListener("click", () => {
+      units.value = told.all;
+      units.dispatchEvent(new Event("input", { bubbles: true }));
+      if (!amount.value) amount.focus({ preventScroll: true });
+    });
     const act = (name) => {
       field("happened").value = name;
       field("broker_id").value = held.account ? "" : field("broker_id").value || brokers.find((b) => b.currency === held.currency)?.id || brokers[0]?.id || "";
@@ -460,6 +494,9 @@
       field("into_id").value ||= money.find((a) => a.id === String(held.into))?.id || usual?.id || "";
       field("cash_account_id").value = cashChoices()[0]?.id === "" ? "" : usual?.id || "";
       units.value = held.item && held.plain === "1" ? "1" : "";  // one bar, one ring: there is nothing to count
+      told = {};
+      const whom = field("whom");
+      if (whom && held.account) whom.value = "";  // each person's units have their own row
       paint();
       show("pad");
       amount.focus({ preventScroll: true });
@@ -566,17 +603,17 @@
           pick: (item) => { field(target).value = item.id; show("pad"); paint(); } });
       }
     });
-    get("[data-keypad]").addEventListener("click", (event) => {
-      if (!event.target.closest('[data-key="all"]')) return;
-      units.value = held.plain;
-      units.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    form.addEventListener("focusin", paint);
-    form.addEventListener("input", () => { hint.hidden = true; });
+    form.addEventListener("input", () => { hint.hidden = true; tell(); });
+    field("date").addEventListener("change", tell);
     sheet.addEventListener("lightning:before-save", (event) => {
       if (!held || !field("happened").value) { event.preventDefault(); step(held ? "act" : "own"); return; }
       if (!amount.value) { if (ui.stage() !== "pad") show("pad"); return; }
-      if (actions[field("happened").value].tile === "units" && !units.value && !held.by_price) {
+      if (field("happened").value === "sell" && told.over) {
+        event.preventDefault();
+        units.focus();
+        hint.textContent = hint.dataset.over;
+        hint.hidden = false;
+      } else if (actions[field("happened").value].tile === "units" && !units.value && !held.by_price) {
         event.preventDefault();
         units.focus();
         hint.textContent = hint.dataset.units;

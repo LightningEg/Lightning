@@ -22,7 +22,7 @@ def shared(c):
 
 
 def test_add_shows_the_value_of_your_own_units(c, shared):
-    rows = {row["short"]: row for row in add_invest.holdings(c)}
+    rows = {row["short"]: row for row in add_invest.holdings(c) if not row["owner"]}
     assert (rows["COMI"]["units"], rows["COMI"]["value"]) == (120, D("13500"))
     assert rows["THNDR"]["value"] == sum(r["value"] for r in c.reporting.owned_brokerage_cash_by_account(today())) > 0
 
