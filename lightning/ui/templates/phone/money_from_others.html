@@ -21,7 +21,7 @@
 </section>
 {% else %}<section class="phone-section">{% from "partials/facts.html" import fact_row, empty_card, good_line with context %}{{ empty_card('people', "No cash is held for others."|tr(locale)) }}</section>{% endfor %}
 {% if investments %}<section class="phone-section" aria-labelledby="mfo-inv"><header class="phone-section-head"><h2 id="mfo-inv">{{ 'Investments'|tr(locale) }}</h2></header>
-  <div class="phone-rows">{% for row in investments %}<div class="phone-row">{{ row_icon('invest') }}<span>{{ row.asset_name }}<small>{{ row.owner }} · {{ row.account_name }} · <span>{{ row.units|units_of(row.unit) }}</span></small></span><b><bdi class="fig">{{ row.value|money if row.value is not none else '—' }}</bdi></b></div>{% endfor %}</div></section>
+  <div class="phone-rows">{% for row in investments %}<a class="phone-row" href="/investments/for/{{ row.owner_id }}">{{ row_icon('invest') }}<span>{{ row.asset_name }}<small>{{ row.owner }} · {{ row.account_name }} · <span>{{ row.units|units_of(row.unit) }}</span></small></span><b><bdi class="fig">{{ row.value|money if row.value is not none else '—' }}</bdi></b></a>{% endfor %}</div></section>
 {% endif %}
 <div class="phone-rows phone-section">
   {% set r %}{{ row_icon('plus', 'good') }}<span>{{ "Hold money for someone"|tr(locale) }}</span><b>{{ chevron() }}</b>{% endset %}

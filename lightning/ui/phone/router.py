@@ -416,13 +416,13 @@ def phone_router() -> APIRouter:
         from lightning.core.dates import fmt_date, today
         from lightning.ui.phone.screens.add_invest import FIELDS
         asked = {key: request.query_params.get(key, "") for key in FIELDS}
-        return invest_page(request, asked | {"date": asked["date"] or fmt_date(today())}, inside(request.query_params.get("return_to")))
+        return invest_page(request, asked | {"date": asked["date"] or fmt_date(today()), "whom": asked["whom"] or asked["for_whom"]}, inside(request.query_params.get("return_to")))
 
     @router.get("/add/invest/find")
     async def add_invest_find(request: Request):
         from fastapi.responses import JSONResponse
         from lightning.ui.phone.screens.add_invest import find
-        return JSONResponse(find(container(request), request.query_params.get("q", "")), headers={"Cache-Control": "no-store"})
+        return JSONResponse(find(container(request), request.query_params.get("q", ""), request.query_params.get("whom", "")), headers={"Cache-Control": "no-store"})
 
     @router.get("/add/invest/preview")
     async def add_invest_preview(request: Request):
@@ -460,7 +460,7 @@ def phone_router() -> APIRouter:
         except (LightningError, ValueError, ArithmeticError) as exc:
             return invest_page(request, values | {"submission": token}, back, 400, add_invest.failed(exc))
         if form.get("again") == "1":
-            return redirect("/add/invest?" + urlencode({"date": values["date"], "return_to": back}), "Saved. Add the next one.")
+            return redirect("/add/invest?" + urlencode({"date": values["date"], "return_to": back} | ({"for_whom": values["for_whom"]} if values["for_whom"] else {})), "Saved. Add the next one.")
         return redirect(back, "Saved.")
 
     @router.get("/investments/changed")
@@ -468,6 +468,13 @@ def phone_router() -> APIRouter:
         """What changed in the period (owner, 2026-12-26: "its own page with charts"): why, which ones, start to end."""
         from lightning.ui.phone.screens import changed as screen
         return render_phone(request, "phone/investments/changed.html", screen=screen.build(container(request), request.query_params))
+
+    @router.get("/investments/for/{owner_id:int}")
+    async def investments_for(request: Request, owner_id: int):
+        """What one person holds in your accounts (owner, 2026-12-30)."""
+        from lightning.ui.phone.screens import held_for as screen
+        found = screen.build(container(request), owner_id)
+        return redirect("/money-from-others") if found is None else render_phone(request, "phone/investments/person.html", screen=found)
 
     @router.get("/investments/changed/list")
     async def investments_changed_list(request: Request):

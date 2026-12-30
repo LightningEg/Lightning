@@ -35,7 +35,7 @@ from lightning.investments.service import PRICE_REFERENCE_CODES
 from lightning.market.packs import chosen, read_zip
 from lightning.transactions.duplicates import record_answered
 from lightning.market.update import DEFAULT_URL, update_packs
-from lightning.workflows import live_prices, investment_prices
+from lightning.workflows import live_prices, investment_prices, investment_value
 from lightning.workflows.market_prices import (fill_followed, followed_packs, forget, held_packs, local_folder,
                                               pack_files, pack_rows)
 
@@ -494,7 +494,8 @@ async def holding_detail(request: Request, asset_id: int):
     rate_history = risk_free.parse_history(c.settings.get(risk_free.SETTING_KEY))
     bench = None if h.has_other_owners else risk_free.benchmark(list(h.flows), h.value, day, rate_history)
     cash_item = None if asset.is_cash else _cash_holding(c, h.account_id, asset_id, day)
-    return render(request,"investments/holding.html",cash_item=cash_item, cash_editable=day == fmt_date(today()),
+    at_broker = c.accounts.get(h.account_id).account_type == AccountType.BROKERAGE
+    return render(request,"investments/holding.html",at_broker=at_broker, value_kind=at_broker and c.assets.get_class(asset.asset_class_id).code.startswith("FUND"),cash_item=cash_item, cash_editable=day == fmt_date(today()),
                   cash_preview=_cash_preview_text(c, cash_item) if cash_item else None,rate_history=rate_history,bench=bench,h=h,asset=asset,bucket=bucket,horizon=horizon,day=day,stale_price=stale_price,
                   journey=journey, purchases=purchases, sales=sales, gain_pct=gain_pct, total_return=total_return, breakdown=breakdown,
                   xirr_pct=h.xirr_pct if h.display_return and h.display_return.annualized else None,
@@ -503,6 +504,53 @@ async def holding_detail(request: Request, asset_id: int):
                   period_dividends=h.dividends_since(previous),
                   allocation_classes=_allocation_classes(c), default_risk=default_risk(c.assets.get_class(asset.asset_class_id).code),
                   show_popup=request.headers.get("X-Lightning-Popup")=="1")
+
+
+def _owners(c, account_id: int, asset_id: int, day: str) -> list[dict]:
+    """Who holds this investment, you first: {id, name ("" is you), units}."""
+    others = [{"id": p["owner_id"], "name": p["owner"], "units": p["units"]} for p in c.money_from_others.investment_positions(day)
+              if (p["account_id"], p["asset_id"]) == (account_id, asset_id) and p["units"] > ZERO]
+    mine = c.investments.holding_for_owner(account_id, asset_id, day)
+    return ([{"id": None, "name": "", "units": mine}] if mine > ZERO else []) + others  # not money: lists joined
+
+
+def _owner_form(request: Request, asset_id: int, account_id: int, values: dict, error: LightningError | None = None):
+    c, day = container(request), fmt_date(today())
+    return render(request, "investments/owner.html", 400 if error else 200, asset=c.assets.get_asset(asset_id), account_id=account_id,
+                  held=_owners(c, account_id, asset_id, day), people=c.counterparties.list_people(), values=values, today_iso=day,
+                  error=error.message if error else "", error_field=(error.field or "") if error else "")
+
+
+@router.get("/holding/{asset_id:int}/owner/{account_id:int}")
+async def holding_owner(request: Request, asset_id: int, account_id: int):
+    """Whose is it? (owner, 2026-12-30): units already recorded, handed to the person they belong to, with their cost."""
+    return _owner_form(request, asset_id, account_id, {"units": "", "to": "", "from": request.query_params.get("from", ""), "since": ""})
+
+
+@router.post("/holding/{asset_id:int}/owner/{account_id:int}")
+async def change_holding_owner(request: Request, asset_id: int, account_id: int):
+    c, form = container(request), await request.form()
+    values = {key: str(form.get(key, "")).strip() for key in ("units", "to", "from", "since")}
+    submission = None if getattr(c, "is_journal", False) else str(form.get("submission", ""))
+    try:
+        with settled_save(request, c):
+            giver = _int(values["from"])
+            locale = c.settings.get("locale")
+            to_you = values["to"].casefold() in ("you", translate("You", locale).casefold())
+            if not values["to"]:
+                raise ValidationError("Type whose units they are.", "to")
+            party = None if to_you else c.counterparties.get(c.counterparties.ensure_person(values["to"]))
+            units = to_decimal(values["units"], "units")
+            since = values["since"] or c.investments.held_since(account_id, asset_id, units, giver) or fmt_date(today())
+            payload = values | {"account": account_id, "asset": asset_id}
+            if c.transactions.submitted(submission, payload) is None:
+                txn = c.investments.hand_over(since, account_id, asset_id, units, party["id"] if party else None, giver)
+                c.transactions.remember_submission(submission, payload, txn.id)
+    except LightningError as exc:
+        return _owner_form(request, asset_id, account_id, values, exc)
+    except ValueError:
+        return _owner_form(request, asset_id, account_id, values, ValidationError("Check the units and the date."))
+    return redirect(f"/investments/for/{party['id']}" if party else f"/investments/holding/{asset_id}?account={account_id}", "Saved.")
 
 
 def _certificate_page(request: Request, c, h, certificate, day: date):
@@ -612,6 +660,9 @@ async def entry_currency(request: Request):
 
 def _form(request: Request, kind: str, values: dict, txn=None, error: LightningError | None = None, status=200):
     c = container(request)
+    owners, owner = list(c.counterparties.list_people()), _int(values.get("owner_id"))
+    if owner and all(p["id"] != owner for p in owners):  # a holder not marked as a person yet: never quietly you instead
+        owners.append(c.counterparties.get(owner))
     return render(request, "investments/form.html", status_code=status, kind=kind, title=KINDS[kind][0],
                   spec=events.form_fields(kind) if kind in events.EVENTS else None,
                   hint=KINDS[kind][1], values=values, txn=txn,
@@ -619,7 +670,7 @@ def _form(request: Request, kind: str, values: dict, txn=None, error: LightningE
                   holding_accounts=c.investments.investment_accounts(), all_accounts=c.accounts.list(active_only=True),
                   assets=_tradable_assets(c, values.get("asset_id", "")),
                   cash_accounts=_cash_accounts(c, values.get("cash_account_id", "")),
-                  counterparties=c.counterparties.list_active(), owners=c.counterparties.list_people(),
+                  counterparties=c.counterparties.list_active(), owners=owners,
                   error=error.message if error else "", error_field=(error.field or "") if error else "")
 
 
@@ -708,6 +759,63 @@ async def create_certificate_portfolio(request: Request):
     return redirect(f"/deposits/{account.id}?add=1", f"Opened {bank} CD. Add the certificate here.")
 
 
+def _told(request: Request, what: str) -> dict:
+    """What Add says while a number is typed (units held and left, or the gain), for the PC's own forms."""
+    from lightning.ui.phone.screens.add_invest import FIELDS as TYPED, preview
+    c, asked = container(request), request.query_params
+    account = _int(asked.get("account_id"))
+    if not account or not _int(asked.get("asset_id")):
+        return {}
+    owner = _int(asked.get("owner_id"))
+    key = f"asset:{asked.get('asset_id')}@{c.accounts.broker_of(c.accounts.get(account)).id}" + (f"~{owner}" if owner else "")
+    try:
+        return preview(c, {name: "" for name in TYPED} | {"holding": key, "happened": what, "date": asked.get("date", ""),
+                                                          "units": asked.get("units", ""), "amount": asked.get("amount", "")})
+    except (LightningError, ValueError, ArithmeticError):
+        return {}
+
+
+@router.get("/typed")
+async def typed_trade(request: Request):
+    return JSONResponse(_told(request, "value" if request.query_params.get("what") == "value" else "sell"), headers={"Cache-Control": "no-store"})
+
+
+def _value_form(request: Request, values: dict, error: LightningError | None = None):
+    c = container(request)
+    asset, account = c.assets.get_asset(_int(values["asset_id"]) or 0), c.accounts.get(_int(values["account_id"]) or 0)
+    return render(request, "investments/value.html", 400 if error else 200, asset=asset, account=account, values=values,
+                  cloud=c.assets.get_class(asset.asset_class_id).code == investment_value.CLOUD,
+                  owners=_owners(c, account.id, asset.id, fmt_date(today())),
+                  error=error.message if error else "", error_field=(error.field or "") if error else "")
+
+
+@router.get("/value")
+async def value_page(request: Request):
+    """Update value on the PC (owner, 2026-12-30): what a Cloud or a fund is worth now, and the gain that is."""
+    asked = request.query_params
+    return _value_form(request, {"asset_id": asked.get("asset", ""), "account_id": asked.get("account", ""), "owner_id": asked.get("owner", ""),
+                                 "date": fmt_date(today()), "amount": "", "units": "", "notes": ""})
+
+
+@router.post("/value")
+async def save_value(request: Request):
+    c, form = container(request), await request.form()
+    values = {key: str(form.get(key, "")).strip() for key in ("asset_id", "account_id", "owner_id", "date", "amount", "units", "notes")}
+    submission = None if getattr(c, "is_journal", False) else str(form.get("submission", ""))
+    try:
+        with settled_save(request, c):
+            if not c.transactions.form_seen(submission, values):
+                account = c.accounts.broker_of(c.accounts.get(_int(values["account_id"]) or 0))
+                investment_value.record(c, account.id, _int(values["asset_id"]) or 0, values["date"], values["amount"], values["units"],
+                                        values["notes"], _int(values["owner_id"]))
+                c.transactions.remember_form(submission, values)
+    except LightningError as exc:
+        return _value_form(request, values, exc)
+    except (ValueError, ArithmeticError):
+        return _value_form(request, values, ValidationError("Check the amount, the units and the date."))
+    return redirect(f"/investments/holding/{values['asset_id']}?account={values['account_id']}", "Saved.")
+
+
 @router.get("/new")
 async def new_trade(request: Request):
     kind = request.query_params.get("kind", "buy")
@@ -715,7 +823,7 @@ async def new_trade(request: Request):
     qp = request.query_params
     values = {k: "" for k in FIELDS}
     values.update(date=fmt_date(today()), account_id=qp.get("account", ""),
-                  asset_id=qp.get("asset", ""), dividend_basis="total")
+                  asset_id=qp.get("asset", ""), owner_id=qp.get("owner", ""), dividend_basis="total")
     return _form(request, kind, values)
 
 

@@ -12,6 +12,7 @@ from lightning.core.money import ZERO
 from lightning.investments import owned, views
 from lightning.investments.owned import counts_as_invested
 from lightning.ui import river
+from lightning.ui.phone.screens import held_for
 from lightning.ui.targets import target_plan
 from lightning.ui.visuals import month_ends
 
@@ -114,8 +115,11 @@ def build(c, period, context: dict, expanded: bool, kind: str = "") -> dict:
     only = next((g for g in groups if g["name"] == look[kind][0]), None) if kind else None
     expanded = expanded or bool(kind and not only)   # none of that kind is held: everything, not an empty page
     at = brokers(c, period.end)
+    ready = [b for b in at if b["cash"] > ZERO]
     goal = c.settings.get("investment_monthly_goal")
-    return {"worth": worth, "groups": groups if expanded else [], "rows": rows[:SHOWN], "more": rows[SHOWN:], "count": len(rows),
+    return {"ready": {"value": owned.in_lens(c.reporting.balances_total([b["cash"] for b in ready]), divisor), "name": ready[0]["name"] if len(ready) == 1 else "",
+                      "href": f"/accounts/{ready[0]['id']}" if len(ready) == 1 else "/money/accounts"} if ready else None,
+            "others": held_for.people(c, period.end) if not (expanded or only) else [], "worth": worth, "groups": groups if expanded else [], "rows": rows[:SHOWN], "more": rows[SHOWN:], "count": len(rows),
             "more_total": c.reporting.balances_total([r["value"] or ZERO for r in rows[SHOWN:]]), "kinds": by_kind,
             "only": only, "only_share": next((r["said"] for r in by_kind if r["key"] == kind), None),
             "mix": None if expanded or only else mix(target_plan(c)), "gained": gained,

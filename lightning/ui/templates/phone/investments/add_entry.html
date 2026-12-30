@@ -18,6 +18,7 @@
     <input type="hidden" name="submission" value="{{ values.submission or new_submission() }}">
     <input type="hidden" name="holding" value="{{ values.holding }}">
     <input type="hidden" name="happened" value="{{ values.happened }}">
+    <input type="hidden" name="for_whom" value="{{ for_whom }}">
     <input type="hidden" name="cash_account_id" value="{{ values.cash_account_id }}">
     <input type="hidden" name="broker_id" value="{{ values.broker_id }}">
     <input type="hidden" name="into_id" value="{{ values.into_id }}">
@@ -26,7 +27,7 @@
         {% for value, label in [('out','Expense'),('in','Income'),('transfer','Transfer')] %}<a href="/accounts/add-transaction?{{ {'kind': value, 'return_to': return_to}|urlencode }}" data-add-swap><span>{{ label|tr(locale) }}</span></a>
         {% endfor %}<a class="is-on" aria-current="true" href="/add/invest?{{ {'return_to': return_to}|urlencode }}" data-add-swap><span>{{ 'Invest'|tr(locale) }}{{ squiggle() }}</span></a>
       </div>
-      <p class="add-ask" data-ask data-own="{{ 'Which investment?'|tr(locale) }}" data-act="{{ 'What happened?'|tr(locale) }}" data-new="{{ 'What did you buy?'|tr(locale) }}">{{ 'Which investment?'|tr(locale) }}</p>
+      <p class="add-ask" data-ask data-own="{{ 'Which one for {name}?'|tr(locale, name=for_whom) if for_whom else 'Which investment?'|tr(locale) }}" data-act="{{ 'What happened?'|tr(locale) }}" data-new="{{ 'What did you buy?'|tr(locale) }}">{{ 'Which investment?'|tr(locale) }}</p>
       <button type="button" class="add-quiet add-chosen" data-open="own" hidden><b data-value="holding"></b>{{ glyph('down') }}</button>
       <div class="add-row">{{ amount('popup-amount', values.amount, base, error if error_field == 'amount' else '') }}</div>
       <div class="add-line">

@@ -91,6 +91,12 @@ def pc_router() -> APIRouter:
         from lightning.ui.phone.screens import changed as screen
         return render_v2(request, "phone/investments/changed.html", screen=screen.build(container(request), request.query_params))
 
+    @router.get("/investments/for/{owner_id:int}")
+    async def investments_for(request: Request, owner_id: int):
+        from lightning.ui.phone.screens import held_for as screen
+        found = screen.build(container(request), owner_id)
+        return redirect("/money-from-others") if found is None else render_v2(request, "phone/investments/person.html", screen=found)
+
     @router.get("/investments/changed/list")
     async def investments_changed_list(request: Request):
         from lightning.ui.phone.screens import changed as screen

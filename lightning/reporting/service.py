@@ -563,7 +563,7 @@ class ReportingService:
             asset = self.assets.get_asset(pos["asset_id"])
             account = self.accounts.get(pos["account_id"])
             valuation = self.valuer.value(asset, pos["units"], day)
-            rows.append({"owner": pos["owner"], "account_name": account.name, "asset_name": asset.name,
+            rows.append({"owner": pos["owner"], "owner_id": pos["owner_id"], "account_name": account.name, "asset_name": asset.name,
                          "units": pos["units"], "unit": asset.unit, "value": valuation.value,
                          "currency": self.base_currency})
         return sorted(rows, key=lambda row: (fold_search_text(row["owner"]), fold_search_text(row["asset_name"])))

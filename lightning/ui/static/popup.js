@@ -84,6 +84,7 @@ function initPopup() {
     initDateFields(content);
     initAccountForm(content);
     initTradeTotals(content);
+    initTyped(content);
     initInvestmentCurrency(content);
     content.querySelectorAll("[data-karat-reference]").forEach((select) => {
       if (select.dataset.popupKaratReady) return;

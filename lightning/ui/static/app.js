@@ -1925,6 +1925,38 @@ const initInvestmentCurrency = (root = document) => root.querySelectorAll(".inve
 });
 initInvestmentCurrency();
 
+// Units held and left while a sale is typed, or the gain a new value records: worked out by the server (owner, 2026-12-30).
+const initTyped = (root = document) => root.querySelectorAll("[data-typed]").forEach((bar) => {
+  if (bar.dataset.pageReady) return;
+  bar.dataset.pageReady = "1";
+  const form = bar.closest("form"), what = bar.dataset.typed, value = (name) => form.elements[name]?.value || "";
+  const part = (name) => bar.querySelector(`[data-${name}]`), say = (name, text) => { if (part(name)) part(name).textContent = text || ""; };
+  const count = form.elements.quantity || form.elements.units;
+  let version = 0, told = {};
+  const refresh = async () => {
+    const current = ++version;
+    let next = {};
+    try {
+      const query = new URLSearchParams({ what, account_id: value("account_id"), asset_id: value("asset_id"), owner_id: value("owner_id"), date: value("date"), units: count?.value || "", amount: value("amount") });
+      next = await (await fetch(`/investments/typed?${query}`)).json();
+    } catch (_) { /* the save still checks it */ }
+    if (current !== version) return;
+    told = next;
+    bar.hidden = !(what === "value" ? told.was : told.line);
+    bar.classList.toggle("is-over", !!told.over);
+    say("line", told.line); say("left", told.left ? ` · ${told.left}` : "");
+    say("was", told.was); say("label", told.label); say("change", told.change); say("warn", told.warn);
+    if (part("change")) part("change").dataset.tone = told.tone || "";
+    if (part("warn")) part("warn").hidden = !told.warn;
+    if (count && what === "sell") count.setCustomValidity(told.over ? t("More than there is to sell.") : "");
+  };
+  part("all")?.addEventListener("click", () => { count.value = told.all; count.dispatchEvent(new Event("input", { bubbles: true })); });
+  form.addEventListener("input", refresh);
+  form.addEventListener("change", refresh);
+  refresh();
+});
+initTyped();
+
 // Show the per-unit price implied by the all-in total on investment trades.
 const initTradeTotals = (root = document) => root.querySelectorAll(".trade-total").forEach((total) => {
   if (total.dataset.pageReady) return;
@@ -2074,15 +2106,23 @@ const initTradeCatalogue = () => {
     }
     let exceeds = false;
     positionHint.textContent = "";
-    if (selected && (actionKind === "sell" || actionKind === "move") && qty !== null) {
+    if (selected && (actionKind === "sell" || actionKind === "move")) {
       const owned = Number(selected.holding || 0);
-      exceeds = form.elements.date.value === form.dataset.holdingsDate && Math.abs(qty) > owned;
+      exceeds = qty !== null && form.elements.date.value === form.dataset.holdingsDate && Math.abs(qty) > owned;
       positionHint.textContent = exceeds
         ? t("This account holds {owned} {unit}(s) today, fewer than {quantity}.", {owned: formatted(owned, selected.decimals), unit: selected.unit, quantity: formatted(Math.abs(qty), selected.decimals)})
         : t("This account holds {quantity} {unit}(s) today.", {quantity: formatted(owned, selected.decimals), unit: selected.unit});
+      if (!exceeds && qty && Math.abs(qty) < owned) positionHint.textContent += ` ${t("{n} left", {n: formatted(owned - Math.abs(qty), selected.decimals)})}.`;
     }
     if (selected?.cost_method && actionKind === "sell") {
       positionHint.textContent += " " + (selected.cost_method === "fifo" ? form.dataset.fifoLabel : form.dataset.averageLabel);
+    }
+    const held = Number(selected?.holding || 0);
+    if (actionKind === "sell" && held > 0 && Math.abs(qty || 0) !== held) {
+      const all = document.createElement("button");
+      all.type = "button"; all.className = "btn small"; all.textContent = t("Sell all");
+      all.addEventListener("click", () => { units.value = String(held); units.dispatchEvent(new Event("input", { bubbles: true })); });
+      setTimeout(() => { if (action.value === "sell") positionHint.append(" ", all); });
     }
     if (selected && selected.note) positionHint.textContent += ` ${t(selected.note)}`;
     // The live "You pay …" line (display only; the posted amounts are recomputed in Python).
@@ -3246,6 +3286,7 @@ document.addEventListener("lightning:page", (event) => {
   initInvestmentEntry(root);
   initInvestmentOwnership(root);
   initTradeTotals(root);
+  initTyped(root);
   initInvestmentCurrency(root);
   initTradeCatalogue();
   initKarat();
