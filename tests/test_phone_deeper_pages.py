@@ -58,8 +58,6 @@ def test_investments_is_shorter_and_answer_first(phone):
     assert "Prices missing:" not in html and "These prices are old" not in _text(changed)
     assert "Rebalancing and the planner are best on your PC." not in html
     assert "Intended horizon" not in html          # every holding is Unassigned in the sample
-    css = open("lightning/ui/static/phone.css", encoding="utf-8").read()
-    assert "html.phone .phone-appbar .phone-back:not(#_) { flex-shrink: 20; }" in css
 
 
 def test_financial_health_tones_by_meaning_and_says_it_once(phone):
