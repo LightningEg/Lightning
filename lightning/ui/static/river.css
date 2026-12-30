@@ -439,6 +439,9 @@ html.phone .rv-inner .phone-content > .phone-flow-wells:not(#_) { display:flex; 
 .rv-inner .phone-txn-amount b:not(#_) { font:800 18px/1.2 var(--body); letter-spacing:-.025em; color:var(--rv-ink); } .rv-inner .phone-txn-amount b.pos:not(#_) { color:var(--rv-good); }
 .phone-body { --field:var(--rv-well); --strip:var(--rv-well); --v2-good:var(--rv-good); --v2-bad:var(--rv-bad); --positive:var(--rv-good); --rose:var(--rv-bad); }
 [dir="rtl"] .rv-inner :is(.phone-lead, .phone-section h2, .phone-row b, .phone-txn-amount b, .phone-well b):not(#_) { letter-spacing:0 !important; }
+/* Forget (NF-12BG): one soft pill under an open group's name; Bring back wears a row's own button. */
+.todo-forget:not(#_) { margin:6px 0 10px; } .todo-forget .rv-btn:not(#_):not(.x_) { width:100%; color:var(--rv-good); }
+.todo-item .todo-back:not(#_):not(.x_) { background:color-mix(in srgb, var(--rv-card) 80%, transparent); box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--e1) 55%, var(--e2)); } .rv-inner .todo-item > form:not(#_):not(.x_):has(.todo-back) { margin:0; }
 .rv-inner .todo-item { display:flex; align-items:center; gap:2px; } .rv-inner .todo-item > .rv-row { flex:1 1 auto; min-width:0; } .rv-inner .todo-item > form:not(#_) { flex:none; margin:0 -12px 0 0; }
 .rv-inner .is-rose :is(.phone-plan-bar, .phone-bar-track, .row-meter) > i:not(#_) { background:var(--bar); }
 

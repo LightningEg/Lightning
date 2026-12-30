@@ -4148,6 +4148,7 @@ form:has(.file-drop input:invalid) button.primary { opacity:.5; }
 [data-tick-save][hidden]:not(#_) { display: none; }
 .tick-save { margin-top: 14px; }
 /* To do on the PC (IV-11AR): one row a thing, its verb, and the X that hides it. */
+.todo-group { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 2px; }
 .todo-list .compact-row { align-items: center; gap: 12px; }
 .todo-list .todo-what { flex: 1; min-width: 0; }
 .todo-list .todo-what small { display: block; }

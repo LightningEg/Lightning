@@ -33,12 +33,12 @@
 {# The phone groups what waits by what it is about; ideas are one quiet row (owner, 2026-12-27). #}
 {% macro waiting_groups() %}{% if s.todo_total or s.dismissed_count %}{% call sheet_of('Waiting for you'|tr(locale), 'p' if s.todo_review else 'n', 1, s.todo_review|string if s.todo_review else none, id='todo-heading') %}
   {% for g in s.todo_groups %}{% call(r, main, last) todo_group(g, '/home', main=loop.first, last=loop.last and not s.todo_ideas) %}{{ todo_row(r, '/home', main=main, last=last) }}{% endcall %}{% endfor %}
-  {% if s.todo_ideas %}{{ other(('1 idea can wait' if s.todo_ideas == 1 else '{n} ideas can wait')|tr(locale, n=s.todo_ideas), '/todo') }}{% elif s.dismissed_count %}{{ other('Dismissed reminders'|tr(locale), '/todo', s.dismissed_count) }}{% endif %}
+  {% if s.todo_ideas %}{{ other(('1 idea can wait' if s.todo_ideas == 1 else '{n} ideas can wait')|tr(locale, n=s.todo_ideas), '/todo') }}{% elif s.dismissed_count %}{{ other('Forgotten'|tr(locale), '/todo', s.dismissed_count) }}{% endif %}
 {% endcall %}{% endif %}{% endmacro %}
 {% macro waiting() %}{% if phone_mode() %}{{ waiting_groups() }}{% elif s.todo or s.dismissed_count %}{% call sheet_of('Waiting for you'|tr(locale), 'p' if s.todo else 'n', 1, s.todo_total|string if s.todo else none, id='todo-heading') %}
   {% set more = s.todo_total - s.todo|length %}
   {% for r in s.todo %}{{ todo_row(r, '/home', main=loop.first, last=loop.last and not more) }}{% endfor %}
-  {% if more %}{{ other(('1 more can wait' if more == 1 else '{n} more can wait')|tr(locale, n=more), '/todo') }}{% elif s.dismissed_count %}{{ other('Dismissed reminders'|tr(locale), '/todo', s.dismissed_count) }}{% endif %}
+  {% if more %}{{ other(('1 more can wait' if more == 1 else '{n} more can wait')|tr(locale, n=more), '/todo') }}{% elif s.dismissed_count %}{{ other('Forgotten'|tr(locale), '/todo', s.dismissed_count) }}{% endif %}
 {% endcall %}{% endif %}{% endmacro %}
 {% macro latest() %}{% call sheet_of('Latest'|tr(locale), 'n', 3, (s.spent_today if s.spent_today else s.spent)|money, ('spent today' if s.spent_today else 'spent this month')|tr(locale), '/activity' if phone_mode() else '/transactions', id='latest-heading') %}
   {% if s.latest %}{{ txn_list(s.latest, True, False, False, '', '/home', '', 3, True, day_in_note=True, sms=s.from_sms) }}{% else %}{{ nothing('No payments yet.'|tr(locale), 'list') }}<div class="rv-btns">{{ btn('Add a transaction'|tr(locale), '/accounts/add-transaction?return_to=%2Fhome', main=True, popup=True) }}</div>{% endif %}

@@ -797,14 +797,12 @@ class SmsImportService:
         """Only count messages that are visible on the SMS screen."""
         return len(self._json(WAITING_KEY, [])), len(self.unread())
 
-    def reminder_counts(self, on):
-        """A replacement at the same count must resurface. Keep message content out of review rows."""
-        def summary(rows):
-            version = hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()
-            return len(rows), version
+    def reminder_ids(self, on) -> tuple[list[str], list[str], list[str]]:
+        """One id a message: to choose an account for, kept unread, and saved this week. Message content stays out."""
+        def ids(rows):
+            return ["sms:" + hashlib.sha256(json.dumps(row, sort_keys=True).encode()).hexdigest()[:16] for row in rows]
 
-        return (summary(self._json(WAITING_KEY, [])), summary(self.unread()),
-                summary(self._recent_refs(on, 7)))
+        return ids(self._json(WAITING_KEY, [])), ids(self.unread()), ids(self._recent_refs(on, 7))
 
     def quiet_senders(self) -> set[str]:
         """Senders whose unreadable messages are not shown any more: the owner dismissed QUIET_AFTER of them and the

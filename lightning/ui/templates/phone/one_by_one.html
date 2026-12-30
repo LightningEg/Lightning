@@ -20,7 +20,7 @@
   <div class="phone-segment" data-two>
     {% if card.change %}<a class="btn" href="{{ card.change }}"{% if card.popup %} data-popup-open{% endif %}>{{ card.change_label|tr(locale) }}</a>{% endif %}
     {% if card.second %}{{ posted(card.second, card.second.label, '') }}{% endif %}
-    {% if card.hide %}{{ posted({'action': '/todo/visibility', 'fields': {'key': r.key, 'action': 'dismiss'}}, 'Hide', '') }}{% endif %}
+    {% if card.hide %}{{ posted({'action': '/todo/visibility', 'fields': {'key': r.key, 'action': 'dismiss'}}, 'Forget this', '') }}{% endif %}
     {% if s.skip %}<a class="btn" href="{{ s.skip }}">{{ 'Skip'|tr(locale) }}</a>{% endif %}
   </div>
 </section>

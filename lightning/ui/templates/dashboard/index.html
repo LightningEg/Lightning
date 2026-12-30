@@ -51,7 +51,7 @@
   {% if todo_rows %}{% from "partials/todo_words.html" import todo_name, todo_when with context %}{% set r = todo_rows[0] %}{% set when = todo_when(r) %}<section class="needs" aria-labelledby="needs-heading">
     <div class="needs-top"><h2 class="needs-head" id="needs-heading">{{ 'To do'|tr(locale) }} <span>· {{ todo_rows|length }}</span></h2><a class="quiet-link" href="/todo">{{ 'See all'|tr(locale) }}</a></div>
     <a class="needs-row" href="{{ '/plan/catch-up' if r.href == '/catch-up' else r.href }}"{% if r.popup %} data-popup-open{% endif %}><img class="needs-mark" src="/static/lightning-mark-flat.svg" alt="" width="12" height="17"><span class="needs-text"><b>{{ todo_name(r) }}</b>{% if r.amount is not none or when %}<small>{% if r.amount is not none %}{{ r.amount|money(places=0) }}{% if when %} · {% endif %}{% endif %}{{ when }}</small>{% endif %}</span><span class="needs-act{{ ' is-risk' if r.kind in ('bill', 'check', 'catch_up') }}">{{ r.action|tr(locale) }}</span></a>
-  </section>{% elif todo_hidden %}<a class="quiet-link" href="/todo">{{ 'Dismissed reminders'|tr(locale) }} ({{ todo_hidden }})</a>{% endif %}
+  </section>{% elif todo_hidden %}<a class="quiet-link" href="/todo">{{ 'Forgotten'|tr(locale) }} ({{ todo_hidden }})</a>{% endif %}
   {{ kpi_row(kpi_cards, base, 'This period') }}
   {% if week %}{# NF-7AR2: the next seven days of payments; the month's calendar is its home (Cash planning › Upcoming) #}
   <section class="overview-week" aria-labelledby="week-heading">
