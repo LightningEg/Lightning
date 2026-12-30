@@ -41,11 +41,12 @@ DETOURS = {
     "Investments": ("Money", "Invested"),
     "Financial health": ("Plan", "Coming up", "Recurring", "Financial health"),
     "Add transaction": ("Add",),
-    "Settings": ("Money", "Settings"),                             # ⚙ in Money's app bar (C03.2, IV-11H)
+    "Settings": ("Money", "Settings"),                             # ⚙ in every page's app bar (C03.2)
+    "Investment list": ("Settings", "Investment list"),            # ⚙ on Investments: that page's own settings lead Settings (C03.2)
     "Health": ("Plan", "Coming up", "Recurring", "Financial health"),                       # the Overview opens on its answer, no tab row
     "Budget": ("Plan", "Budget"),                      # its box on Plan (owner, 2026-12-28)
     "Safety": ("Plan", "Set aside"),                               # Plan's third sheet (V2)
-    "Currencies": ("Money", "Invested", "Update prices", "Currencies"),                         # the app bar's gear is a tab's own settings only                                  # the tab bar's Add, its word under the disc
+    "Currencies": ("Money", "Invested", "Update prices", "Currencies"),                         # Prices' own row
     "NBE 3-year certificate": ("/money/accounts", "NBE 3-year certificate"),  # the PC lists accounts in its sidebar
     "Gold at home": ("/money/accounts", "Gold at home"),
     "Family flat (my share)": ("/money/accounts", "Family flat (my share)"),

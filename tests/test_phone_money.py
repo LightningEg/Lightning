@@ -48,7 +48,7 @@ def test_every_row_opens_its_own_page_and_the_gear_is_there(mohab):
         for row in part.rows:
             assert row.href and f'href="{row.href}"' in page, row.name
             assert client.get(row.href).status_code == 200, row.href
-    assert 'class="phone-icon" href="/settings"' in page
+    assert 'class="phone-icon" href="/settings?return_to=%2Fmoney"' in page
 
 
 def test_the_accounts_page_lists_every_balance_and_money_links_to_it(mohab):
@@ -91,7 +91,7 @@ def test_money_s_rows_carry_figures_and_settings_leave_for_the_gear(mohab):
         assert href.startswith("/") and ("rv-go" in inner or "fig" in inner), href
     for gone in ("/categories", "/counterparties", "/rules", "/profiles/devices", "/checks", "/money/reviews"):
         assert f'href="{gone}"' not in body, gone
-    assert 'class="phone-icon" href="/settings"' in page                      # the gear
+    assert 'class="phone-icon" href="/settings?return_to=%2Fmoney"' in page                      # the gear
     assert all(f'href="{h}"' in body for h in ("/money/report", "/activity", "/investments", "/plan/loans?return_to=/money"))
     assert client.get("/money/reviews", follow_redirects=False).headers["location"] == "/money"   # the old page of links
 
