@@ -154,34 +154,30 @@ short description or graphics; "free" is said once, in the full description.
 
 ### What's new (500 characters a language)
 
-For 3.5.0. Play still has 2.5.0 (3.2.0 to 3.4.0 were never sent there), so it speaks to people coming from 2.5.0. Paste it as it is, language tags included.
+For 3.5.1. Play serves 3.5.0 since 2026-12-30, so it speaks to people coming from 3.5.0. Paste it as it is, language tags included.
 
 ```text
 <en-US>
-• A new look: every page opens on its answer, and tabs open faster
-• A budget that sets itself, and everyday money apart from bills
-• Your usual spending day by day
-• Refunds find the purchases they paid back
-• Quicker bank SMS checks, better voice entry
-• Connect your PC: same number on both, tap Yes
-• Forgot your password? Four numbers you pick
-• A locked copy in your Google backup
-• Ask AI: one Excel file, question inside
-• Themes you can try first, and a Christmas look
-• More Egyptian funds
+• Themes can be bought in the Library, Christmas too
+• Selling: see the units you hold, or sell it all
+• Update value: type what a fund or Cloud is worth now, and its gain is recorded
+• The cash waiting at your broker has its own line
+• Hold investments for someone? They get their own page
+• Search finds Arabic names and misspellings
+• Old records? A prompt for your AI app turns them into one file, transfers too
+• Load a corrected file, with a way back
+• Ask AI file: totals that agree
 </en-US>
 <ar>
-• شكل جديد: كل صفحة بتبدأ بالإجابة، والصفحات بتفتح أسرع
-• ميزانية بتتظبط لوحدها، ومصروف كل يوم بعيد عن الفواتير
-• صرفك المعتاد يوم بيوم
-• الفلوس اللي رجعتلك بتلاقي مشترياتها لوحدها
-• رسايل البنك بتراجعها أسرع، والميكروفون بيفهمك أكتر
-• اربط الكمبيوتر: نفس الرقم على الاتنين، ودوس أيوه
-• نسيت كلمة السر؟ أربع أرقام إنت اللي بتختارهم
-• نسخة مقفولة في نسخة جوجل بتاعة موبايلك
-• اسأل الـ AI: ملف Excel واحد وسؤالك جواه
-• أشكال تجرّبها الأول، وشكل جديد للكريسماس
-• صناديق مصرية أكتر
+• تقدر تشتري الأشكال من المكتبة، والكريسماس كمان
+• وإنت بتبيع: شوف عندك كام وحدة، أو بيع الكل
+• حدّث القيمة: اكتب الصندوق أو الـ Cloud بقى بكام، والمكسب يتسجل
+• الكاش اللي مستني في حساب التداول ليه سطر لوحده
+• معاك استثمارات لحد تاني؟ بقى ليه صفحة لوحده
+• البحث بيلاقي الأسامي بالعربي، وحتى لو فيها غلطة
+• سجلاتك قديمة؟ طلب جاهز للـ AI يحوّلها لملف واحد، والتحويلات معاها
+• حمّل ملف متصلّح، وتقدر ترجع للي قبله
+• ملف اسأل الـ AI: مجاميعه بقت متطابقة
 </ar>
 ```
 
