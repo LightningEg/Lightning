@@ -12,11 +12,11 @@ import threading
 import time
 from typing import Protocol
 
-from .entitlements import UnlockError, fetch_play, keep, owned, paid_themes, profile_id
+from .entitlements import UnlockError, fetch_play, keep, owned, paid_themes, play_product, profile_id
 
 
 class PlayBilling(Protocol):
-    def prices(self, ids) -> dict[str, str]: ...          # Play's formatted price per product id (theme id)
+    def prices(self, ids) -> dict[str, str]: ...          # Play's formatted price per product id
     def problem(self) -> str: ...                         # how the last prices() went, in BillingBridge's codes
     def buy(self, product: str, profile_id: str) -> bool: ...  # opens Play's sheet; False when Play cannot now
     def purchases(self) -> list[dict]: ...                # [{"product", "token", "state": purchased|pending|unknown}]
@@ -104,15 +104,16 @@ class PlayDesk:
             purchases = self.billing.purchases()
         except Exception:  # noqa: BLE001 - Play not answering: nothing to settle now
             purchases = []
+        themes = {play_product(name): name for name in supported}
         for purchase in purchases:
-            product = purchase.get("product", "")
-            if product not in supported or product in got:
+            theme = themes.get(purchase.get("product", ""))
+            if theme is None or theme in got:
                 continue
             if purchase.get("state") == "pending":
-                pending.append(product)
+                pending.append(theme)
             elif purchase.get("state") == "purchased":
                 try:
-                    names, envelope = fetch_play(product, purchase.get("token", ""), profile)
+                    names, envelope = fetch_play(theme, purchase.get("token", ""), profile)
                     licences.append((names, envelope))
                     got.update(names)
                 except UnlockError as exc:
@@ -132,7 +133,8 @@ class PlayDesk:
         if not wanted:
             return {}, ("", "")
         try:
-            prices = {k: v for k, v in self.billing.prices(wanted).items() if k in wanted and v}
+            answer = self.billing.prices([play_product(name) for name in wanted])
+            prices = {name: answer[play_product(name)] for name in wanted if answer.get(play_product(name))}
             return prices, ("", "") if prices else reading(self.billing.problem() or "?")
         except Exception as broken:  # noqa: BLE001 - no prices: the library says so, with the fault's name
             return {}, ("silent", type(broken).__name__)
