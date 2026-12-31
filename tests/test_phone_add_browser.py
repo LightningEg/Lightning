@@ -637,16 +637,15 @@ def test_invest_starts_from_what_you_own_and_filters_as_you_type(phone, c):
     assert rows.count() < everything
     rows.filter(has_text="COMI").first.tap()
     page.locator("[data-actions] button:visible", has_text="Sell").tap()
-    for key in "880":
-        page.locator(f'[data-key="{key}"]').tap()
-    page.locator("[data-sell-all]").tap()                                     # every unit held, without typing it
-    held = page.input_value('[name="units"]')
+    page.locator('[data-sell="all"]').tap()                                   # every unit held, without typing it
+    held = page.input_value('[name="amount"]').replace(",", "")
     assert float(held) > 0
-    page.fill('[name="units"]', str(float(held) + 1))
+    page.wait_for_function("() => Number(document.querySelector('[name=\"total\"]').value.replace(/,/g, '')) > 0")   # the money, from the latest price
+    page.fill('[name="amount"]', str(float(held) + 1))
     page.locator("[data-held].is-over").wait_for()
     page.locator(SAVE).tap()
     page.locator("[data-add-hint]:visible").wait_for()                        # more than is held is not sent
-    page.fill('[name="units"]', "10")
+    page.fill('[name="amount"]', "10")
     page.wait_for_function("(n) => document.querySelector('[data-value=\"left\"]').textContent.includes(n)", arg=f"{float(held) - 10:g}")
     assert page.locator(".add-sheet").evaluate("el => el.scrollWidth <= el.clientWidth")
     page.locator(SAVE).tap()
