@@ -12,6 +12,7 @@ from lightning.core.matching import fold_search_text, match_score
 from lightning.core.dates import now_iso
 from lightning.core.memo import request_cached
 from lightning.core.errors import ConflictError, NotFoundError, ValidationError
+from lightning.database.checked_rows import keeping_checked_money
 from lightning.database.connection import Database
 from lightning.database.seed import ready_payees
 
@@ -206,8 +207,9 @@ class CounterpartyService:
                             (counterparty_id, key))
             self.db.execute("UPDATE counterparties SET name=?,normalized_name=?,default_category_id=?,updated_at=? WHERE id=?",
                             (name, key, default_category_id, now_iso(), counterparty_id))
-            self.db.execute("UPDATE transactions SET counterparty=? WHERE counterparty_id=?",
-                            (name, counterparty_id))
+            with keeping_checked_money(self.db):
+                self.db.execute("UPDATE transactions SET counterparty=? WHERE counterparty_id=?",
+                                (name, counterparty_id))
             self._link_historical(counterparty_id, name)
             if normalize(old_name) != key:
                 self.add_alias(counterparty_id, old_name)
@@ -251,16 +253,17 @@ class CounterpartyService:
         moved = 0
         with self.db.transaction():
             self.db.execute("DELETE FROM counterparty_aliases WHERE counterparty_id=?", (source_id,))
-            for other in [row[0] for row in self.db.conn.execute(
-                    "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")]:
-                if other in ("counterparties", "counterparty_aliases"):
-                    continue
-                for key in self.db.conn.execute(f'PRAGMA foreign_key_list("{other}")').fetchall():
-                    if key["table"] == "counterparties" and key["to"] in (None, "id"):
-                        moved += self.db.execute(
-                            f'UPDATE OR IGNORE "{other}" SET "{key["from"]}"=? WHERE "{key["from"]}"=?',
-                            (target_id, source_id)).rowcount
-            self.db.execute("UPDATE transactions SET counterparty=? WHERE counterparty_id=?", (target["name"], target_id))
+            with keeping_checked_money(self.db):
+                for other in [row[0] for row in self.db.conn.execute(
+                        "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")]:
+                    if other in ("counterparties", "counterparty_aliases"):
+                        continue
+                    for key in self.db.conn.execute(f'PRAGMA foreign_key_list("{other}")').fetchall():
+                        if key["table"] == "counterparties" and key["to"] in (None, "id"):
+                            moved += self.db.execute(
+                                f'UPDATE OR IGNORE "{other}" SET "{key["from"]}"=? WHERE "{key["from"]}"=?',
+                                (target_id, source_id)).rowcount
+                self.db.execute("UPDATE transactions SET counterparty=? WHERE counterparty_id=?", (target["name"], target_id))
             if target["kind"] is None and source["kind"] is not None:
                 self.db.execute("UPDATE counterparties SET kind=?,updated_at=? WHERE id=?", (source["kind"], now_iso(), target_id))
             if target["default_category_id"] is None and source["default_category_id"] is not None:
@@ -388,9 +391,10 @@ class CounterpartyService:
         for row in self.db.all(
                 "SELECT DISTINCT counterparty FROM transactions WHERE counterparty_id IS NULL AND counterparty<>''"):
             if normalize(row["counterparty"]) == key:
-                self.db.execute("UPDATE transactions SET counterparty_id=?,counterparty=? "
-                                "WHERE counterparty_id IS NULL AND counterparty=?",
-                                (counterparty_id, target["name"], row["counterparty"]))
+                with keeping_checked_money(self.db):
+                    self.db.execute("UPDATE transactions SET counterparty_id=?,counterparty=? "
+                                    "WHERE counterparty_id IS NULL AND counterparty=?",
+                                    (counterparty_id, target["name"], row["counterparty"]))
 
     def set_default_category(self, counterparty_id: int, category_id: int | None) -> None:
         cur = self.db.execute(

@@ -7,6 +7,11 @@ const requiredMessage = {
   name: "Enter a name.", counterparty: "Enter a name.",
 };
 let clientErrorId = 0;
+
+// A switch that saves by itself (data-autosubmit): one listener for every page, also a page swapped in without a reload.
+document.addEventListener("change", (event) => {
+  if (event.target instanceof Element && event.target.matches("[data-autosubmit]")) event.target.form?.requestSubmit();
+});
 const clearClientError = (field) => {
   const id = field.dataset.clientErrorId;
   if (!id) return;
