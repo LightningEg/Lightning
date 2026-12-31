@@ -25,14 +25,13 @@ from lightning.reporting.spending import months_of
 
 from ..budget_rows import last_payments, neighbours, pace_line
 from ..budget_exclusions import exclusion_context
-from ..everyday_budget import chosen, one_category
+from ..everyday_budget import chosen, one_category, suggestions as worth_a_limit
 from ..date_text import day_text, month_name
 from lightning.workflows import everyday_budget
 from lightning.workflows.month_bills import month_bills
 from lightning.workflows.review import cover_from, ReviewInbox
 
 router = APIRouter(prefix="/budget")
-TRACK_SUGGESTION_PERCENT = Decimal(20)
 
 
 def _category_setting_ids(c, key: str) -> set[int]:
@@ -91,9 +90,7 @@ def _page(request: Request, month: str, values: dict | None = None, error: str =
     average_observations = {cid: row["observed3"] for cid, row in category_averages.items()}
     average_full = {cid: row["full3"] for cid, row in category_averages.items()}
     income_basis = c.budgets.budgeting_income(month, schedule=c.schedules.view())
-    # A default, not a setting (owner, 2026-10-06): suggest tracking a category that averages a fifth of income.
-    tracking_suggestions = [{**row, "reason": f"{row['share']:.1f}% of average monthly income"}
-                            for row in c.budgets.tracking_suggestions(month, TRACK_SUGGESTION_PERCENT, schedule=c.schedules.view())]
+    one_amount = everyday_budget.build(c, today()) if has_plan and period.key == "month" and month == month_of(today()) else None
     funding_adjustment_total = figures.funding_adjustment_total
     gross_period_spending = figures.gross_period_spending
     # One savings target for every screen (Financial health › Savings rate limit). A month is checked
@@ -225,7 +222,8 @@ def _page(request: Request, month: str, values: dict | None = None, error: str =
                   has_plan=has_plan, suggestions=suggestions_view, suggestion_groups=suggestion_groups,
                   tracked=tracked, averages=averages,
                   averages6=averages6, average_observations=average_observations, average_full=average_full,
-                  tracking_suggestions=tracking_suggestions,
+                  worth=worth_a_limit(request, month) if period.key == "month" else (),
+                  one_amount=one_amount if one_amount and one_amount.budget else None,
                   carryover=c.settings.get("budget_carryover_global") == "1",
                   overall_ceiling=c.settings.get("budget_overall_ceiling"), this_month=month_of(today()),
                   personal_group=next((cat.id for cat in c.categories.tree(Movement.OUTFLOW)
@@ -281,12 +279,7 @@ async def budget_suggestions(request: Request):
                 _save_category_setting(c, "budget_tracked_categories", selected)
                 c.budgets.set_budget(category_id, month, "", average_months=3, schedule=c.schedules.view())
             elif action in {"later", "never"}:
-                suppressed = json.loads(c.settings.get("budget_suppressed_categories") or "{}")
-                if isinstance(suppressed, list):
-                    suppressed = {str(item): "never" for item in suppressed}
-                key = c.categories.get(category_id).code if getattr(c, "is_journal", False) else str(category_id)
-                suppressed[key] = "never" if action == "never" else month
-                c.settings.set("budget_suppressed_categories", json.dumps(suppressed))
+                _suppress(c, category_id, "never" if action == "never" else month)
     except (ValueError, TypeError):
         return redirect("/budget", "Choose a valid category.")
     return redirect(f"/budget?month={month}", "Preference saved.")
@@ -373,29 +366,54 @@ async def count_purchase(request: Request):
 
 @router.post("/everyday/category/{category_id:int}")
 async def everyday_category(request: Request, category_id: int):
-    """One category: with the rest, its own amount, or no limit (outside the budget)."""
+    """One category's limit: its average, a share of income or a fixed amount; back with the rest, or outside the
+    budget. Skip leaves a suggestion out for good."""
     c, form = container(request), await request.form()
-    month, how = month_of(today()), str(form.get("how", ""))
-    only = how == "own" and form.get("only") == "1"
+    month, answer = month_of(today()), str(form.get("answer", "save"))
+    how = answer if answer in {"rest", "none", "skip"} else str(form.get("how", ""))
     try:
-        if how not in {"rest", "own", "none"}:
+        if how not in {"rest", "own", "average", "percent", "none", "skip"}:
             raise ValidationError("Choose how this category is limited.")
         c.budgets._budgetable(category_id)
+        if how == "skip":
+            with settled_save(request, c):
+                _suppress(c, category_id, "never")
+            return redirect("/budget")
         schedule = c.schedules.view()
-        amount = str(c.budgets.one.with_bills(month, category_id, str(form.get("amount", "")), schedule=schedule)) if how == "own" else ""
         with settled_save(request, c):
             _set_outside(c, category_id, how == "none")
-            if how == "own" or (how == "rest" and category_id in c.budgets.one.own(month, schedule=schedule)):
-                if only:
-                    c.budgets.set_budget(category_id, month, amount, only_this_month=True, schedule=schedule)
-                elif getattr(c, "is_journal", False):
-                    c.journal_workflows.save_category_rule(category_id=category_id, month=month, mode="fixed", value=amount,
-                        fingerprint=c.journal_workflows.bulk_budget_fingerprint([category_id]))
-                else:
-                    c.budgets.set_budget(category_id, month, amount, schedule=schedule)
+            if how in {"own", "average", "percent"} or (how == "rest" and category_id in c.budgets.one.own(month, schedule=schedule)):
+                _save_limit(c, month, category_id, how, form, schedule)
     except (ValueError, LightningError) as exc:
         return redirect("/budget", exc.message if isinstance(exc, LightningError) else "Enter a valid monthly limit.")
     return redirect("/budget", "Budget saved.")
+
+
+def _save_limit(c, month: str, category_id: int, how: str, form, schedule) -> None:
+    """One category's rule: the amount typed is its everyday part, its bills are added; "rest" clears it."""
+    only = how != "rest" and form.get("only") == "1"
+    percent = str(form.get("percent", "")).strip().rstrip("%٪")
+    months = 6 if str(form.get("months", "")) == "6" else 3
+    amount = str(c.budgets.one.with_bills(month, category_id, str(form.get("amount", "")), schedule=schedule)) if how == "own" else ""
+    if getattr(c, "is_journal", False) and not only and (how, months) != ("average", 6):
+        mode, value = {"percent": ("percentage", percent), "average": ("average3", "")}.get(how, ("fixed", amount))
+        c.journal_workflows.save_category_rule(category_id=category_id, month=month, mode=mode, value=value,
+            fingerprint=c.journal_workflows.bulk_budget_fingerprint([category_id]))
+        return
+    if how == "percent":
+        c.budgets.set_income_percentage(category_id, month, percent, only)
+    else:
+        c.budgets.set_budget(category_id, month, amount, only_this_month=only,
+                             average_months=months if how == "average" else None, schedule=schedule)
+
+
+def _suppress(c, category_id: int, until: str) -> None:
+    """Stop suggesting a limit for a category: for one month, or "never" again."""
+    suppressed = json.loads(c.settings.get("budget_suppressed_categories") or "{}")
+    if isinstance(suppressed, list):
+        suppressed = {str(item): "never" for item in suppressed}
+    key = c.categories.get(category_id).code if getattr(c, "is_journal", False) else str(category_id)
+    c.settings.set("budget_suppressed_categories", json.dumps(suppressed | {key: until}))
 
 
 def _budget_return_to(raw: str | None) -> str:
@@ -799,7 +817,10 @@ def _everyday_month(request: Request, month: str) -> Response:
             if e.day and e.everyday_plan > 0 else None)
     return render(request, "budget_flexible.html", month=month, this_month=month_of(day), previous_month=neighbours(month)[0],
                   period_start=first.isoformat(), period_end=last.isoformat(), base=c.reporting.base_currency, e=e, bills=month_bills(c, month, day),
-                  used=min(e.everyday_used_percent or 0, 100), news=news, fresh=fresh, limits=limits, rest=rest, pace=pace,
+                  used=min(e.everyday_used_percent or 0, 100), news=news,
+                  worth=worth_a_limit(request, month), mine=everyday_budget.your_limits(c, month, day, e),
+                  pace_at=float(e.day / e.days_in_month * 100) if e.current else None,  # not money
+                  fresh=fresh, limits=limits, rest=rest, pace=pace,
                   back_to=everyday_budget.for_this_month(c, month) if e.current else None,
                   changes=ReviewInbox(c).changes(day) if e.current else None,
                   work_claims=c.reimbursements.work_period(first, last), **exclusion_context(c),

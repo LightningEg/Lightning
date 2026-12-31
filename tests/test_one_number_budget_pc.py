@@ -39,7 +39,7 @@ def test_one_category_has_its_own_popup(steady, pc):  # noqa: F811
     assert pc.get(f"/budget/everyday/category/{food}", follow_redirects=False).headers["location"] == "/budget/everyday"
     _post(pc, "/budget/everyday", mode="USUAL")
     page = _words(pc.get(f"/budget/everyday/category/{food}").text)
-    assert "With the rest" in page and "This month only" in page and "No limit" in page
+    assert "My average 4,000" in page and "This month only" in page and "Leave outside the budget" in page
 
 
 def test_limits_set_one_by_one_keep_their_page_and_are_offered_the_switch(steady, pc):  # noqa: F811
