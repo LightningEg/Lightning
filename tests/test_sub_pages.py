@@ -106,6 +106,7 @@ def test_the_more_menu_opens_inside_the_screen(phone_page, name):  # noqa: F811
 def test_add_a_trade_opens_the_whole_form_and_a_tap_outside_closes_it(phone_page):  # noqa: F811
     page, origin = phone_page
     _account(page, origin, "THNDR")
+    page.goto(page.url.split("?")[0] + "?preset=all_time")   # the broker's page opens on what it holds
     assert not page.locator(".investment-entry-card").is_visible()
     page.get_by_role("link", name="Add a trade").click()
     form = page.locator("#phone-trade .investment-entry-card")
