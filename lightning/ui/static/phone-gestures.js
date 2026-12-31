@@ -62,6 +62,9 @@
     toastTimer = setTimeout(() => { box.hidden = true; }, 6000);
   };
 
+  // The page as it is now: drawn in place where it can be (phone-nav.js), else loaded again.
+  const again = () => (window.lightningNav ? window.lightningNav.refresh() : location.reload());
+
   window.lightningToast = toast;  // the theme picker speaks through it too (theme-runtime.js)
 
   /* M6 and 3AD3: swipe a transaction row. */
@@ -86,7 +89,7 @@
     post(`/transactions/${id}/delete`).then(async (response) => {
       if (!response.ok) { row.classList.remove("is-gone"); toast(await response.text()); return; }
       toast("Deleted.", "Undo", () => post(`/transactions/${id}/restore`).then(async (undo) => {
-        if (undo.ok) location.reload(); else toast(await undo.text());
+        if (undo.ok) again(); else toast(await undo.text());
       }));
     }).catch(() => { row.classList.remove("is-gone"); });
   };
@@ -174,6 +177,8 @@
     if (row) { event.preventDefault(); event.stopImmediatePropagation(); }
   }, true);
   window.addEventListener("scroll", closeActions, { passive: true });
+  document.addEventListener("lightning:page", closeActions);
+  document.addEventListener("lightning:back", (event) => { if (open) { event.preventDefault(); closeActions(); } });  // the phone's Back
 
   /* M8: a Save button goes busy on submit; buzz once. (Entries always save: the server runs on this device.) */
   document.addEventListener("submit", (event) => {
@@ -221,7 +226,7 @@
     pull = null;
     const el = document.getElementById("phone-pull");
     if (el) { el.style.setProperty("--pull", "0px"); el.classList.remove("is-ready"); el.textContent = ""; }
-    if (ready) { buzz(10); location.reload(); }
+    if (ready) { buzz(10); again(); }
   });
 
   /* M8: swipe the sheet's grabber (or its top edge) down to close it. */

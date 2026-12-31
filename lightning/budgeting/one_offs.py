@@ -208,9 +208,10 @@ class OneOffService:
         return {payment for payment, expenses in named.items() if expenses <= transactions}
 
     def _up(self, category_id: int | None):
+        categories = self.reporting.categories.by_id()
         while category_id:
             yield category_id
-            category_id = self.reporting.categories.get(category_id).parent_id
+            category_id = categories[category_id].parent_id
 
     @request_cached
     def _code(self, category_id: int) -> str:

@@ -18,7 +18,7 @@ from typing import Protocol
 from lightning.core.money import ZERO
 
 
-@dataclass
+@dataclass(frozen=True)
 class BudgetEntry:
     """One stored row (see migration 0005)."""
 

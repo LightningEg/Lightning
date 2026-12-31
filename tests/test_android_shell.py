@@ -28,6 +28,18 @@ def test_back_uses_the_predictive_back_callback_from_api_33():
     assert pressed.index('goBack();') < pressed.index('}')
 
 
+def test_back_asks_the_page_first_and_never_waits_for_it():
+    """The owner, 2026-12-31: Back sometimes did nothing, or left the app while a page was coming. Only the page knows what is
+    open and what is on its way; a page that does not answer never holds Back."""
+    ask = MAIN[MAIN.index('private void goBack'):MAIN.index('private void step(')]
+    assert 'window.lightningBack(" + System.currentTimeMillis() + ")' in ask and 'backHandler.postDelayed(late, 1000)' in ask and 'step("")' in ask
+    step = MAIN[MAIN.index('private void step('):][:1200]
+    assert step.index('"stay".equals(answer)') < step.index('"leave".equals(answer)') < step.index('goBackOrForward(-1)')
+    assert 'askingBack = false' in MAIN[MAIN.index('protected void onStop()'):][:200]
+    nav = (Path(__file__).resolve().parents[1] / 'lightning/ui/static/phone-nav.js').read_text(encoding='utf-8')
+    assert 'window.lightningBack = ' in nav and all(f'"{word}"' in nav for word in ('stay', 'back', 'leave'))
+
+
 def test_probe_screen_is_debug_only():
     main = JAVA.parents[3]
     assert 'ProbeActivity' not in (main / 'AndroidManifest.xml').read_text().split('-->')[-1]

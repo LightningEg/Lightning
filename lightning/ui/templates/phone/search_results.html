@@ -30,7 +30,7 @@
   <div class="phone-rows">{% for name in suggest %}<a class="phone-row" href="/search?q={{ name|urlencode }}"><span>{{ name }}</span><b>{{ chevron() }}</b></a>{% endfor %}</div>
 </section>
 {% endif %}
-{% macro page_rows() %}<div class="phone-rows">{% for r in pages %}<a class="phone-row" href="{{ r.href }}"{% if r.action == 'privacy' %} data-privacy-toggle{% endif %}><span>{{ r.label|tr(locale) }}{% if r.context %}<small>{{ r.context|tr(locale) }}</small>{% endif %}</span><b>{{ chevron() }}</b></a>{% endfor %}</div>{% endmacro %}
+{% macro page_rows() %}<div class="phone-rows">{% for r in pages %}<a class="phone-row" href="{{ r.href }}"{% if r.action == 'privacy' %} data-privacy-toggle{% endif %}{{ no_swap(r.href) }}><span>{{ r.label|tr(locale) }}{% if r.context %}<small>{{ r.context|tr(locale) }}</small>{% endif %}</span><b>{{ chevron() }}</b></a>{% endfor %}</div>{% endmacro %}
 {% if pages and not query %}
 <details class="phone-more phone-section search-all-pages"><summary>{{ 'All pages'|tr(locale) }}</summary>{{ page_rows() }}</details>
 {% elif pages %}

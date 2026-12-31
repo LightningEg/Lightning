@@ -1,7 +1,7 @@
 {# Link the sections (NF-7T): rows that open the page where each linked thing lives. One partial for PC and phone. #}
 {% from "partials/rows.html" import row_icon %}
 {% macro link_row(href, title, sub='', figure='', tone='', icon='') -%}
-{% if href %}<a class="{{ 'phone-row' if phone_mode() else 'compact-row' }} linked-row" href="{{ href }}">{% else %}<div class="{{ 'phone-row' if phone_mode() else 'compact-row' }} linked-row">{% endif %}{% if icon and phone_mode() %}{{ row_icon(icon) }}{% endif %}<span><span class="linked-name">{{ title }}</span>{% if sub %}<small>{{ sub }}</small>{% endif %}</span>{% if figure %}<b class="num {{ tone }}">{{ figure }}</b>{% endif %}{% if icon and href and phone_mode() %}<b>{{ chevron() }}</b>{% endif %}{% if href %}</a>{% else %}</div>{% endif %}
+{% if href %}<a class="{{ 'phone-row' if phone_mode() else 'compact-row' }} linked-row" href="{{ href }}"{{ no_swap(href) }}>{% else %}<div class="{{ 'phone-row' if phone_mode() else 'compact-row' }} linked-row">{% endif %}{% if icon and phone_mode() %}{{ row_icon(icon) }}{% endif %}<span><span class="linked-name">{{ title }}</span>{% if sub %}<small>{{ sub }}</small>{% endif %}</span>{% if figure %}<b class="num {{ tone }}">{{ figure }}</b>{% endif %}{% if icon and href and phone_mode() %}<b>{{ chevron() }}</b>{% endif %}{% if href %}</a>{% else %}</div>{% endif %}
 {%- endmacro %}
 
 {# 7T1: everything one transaction touched. `t` is LinkedSections.transaction. The phone draws the rows alone, under its

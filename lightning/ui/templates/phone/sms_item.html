@@ -36,7 +36,7 @@
   <a class="btn primary phone-save" href="/accounts/new?{{ 'type=CASH&amp;'|safe if add_account == 'cash' }}return_to=/sms" data-popup-open>{{ ('Add a cash account' if add_account == 'cash' else 'Add an account')|tr(locale) }}</a>
   {% elif asks == 'details' %}
   <p class="phone-note">{{ 'Only the full review can settle this one.'|tr(locale) }}</p>
-  <a class="btn primary phone-save" href="/accounts/{{ item.batch.account_id }}/import/{{ item.batch.batch_id }}">{{ 'Review details'|tr(locale) }}</a>
+  <a class="btn primary phone-save" data-no-swap href="/accounts/{{ item.batch.account_id }}/import/{{ item.batch.batch_id }}">{{ 'Review details'|tr(locale) }}</a>
   {% else %}
   <form method="post" action="{{ item.href }}" data-popup-return="popup" class="phone-form" id="sms-item-form">
     {% if new %}<input type="hidden" name="new" value="1">{% endif %}

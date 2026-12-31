@@ -1,5 +1,6 @@
 """The phone payday review previews bills and funding without assigning cash."""
 
+import re
 import pytest
 
 pytest.importorskip('playwright')
@@ -120,7 +121,7 @@ def test_a_goal_takes_money_and_its_sheet_closes(c, setup, monkeypatch):
             row.locator('.goal-acts summary', has_text='Add money').tap()
             row.locator('input[name=add]').fill('500')
             row.locator('form button', has_text='Add money').tap()
-            page.locator(f'#reserve-{goal}:not([open]) > summary', has_text='500').wait_for()
+            page.locator(f'#reserve-{goal}:not([open]) > summary', has_text=re.compile(r'\b500\s*of 30,000')).wait_for()
             assert c.reserves.get(goal)['allocated'] == 500
             page.locator('main .flash').first.wait_for()
             page.reload()

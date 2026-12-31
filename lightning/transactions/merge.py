@@ -9,6 +9,7 @@ from datetime import date
 
 from lightning.accounts.domain import AccountType
 from lightning.core.errors import NotFoundError, ValidationError
+from lightning.core.memo import request_cached
 from lightning.core.refs import DocType
 from .domain import TxnStatus
 from .tags import tags_in
@@ -18,6 +19,18 @@ ALLOWED_DEPENDENCIES = {"ledger_entries", "bank_import_rows", "planned_payments"
 # A payment an investment replaces carries only its bank lines over; a bill or a goal it paid stays the person's to unlink.
 INVESTMENT_DEPENDENCIES = {"ledger_entries", "bank_import_rows"}
 ORDINARY = {DocType.IN, DocType.OUT, DocType.TRF}
+
+
+@request_cached
+def _fk_columns(db) -> dict[str, list[str]]:
+    """Every table and column that points at a transaction. Asked for each pair a list offers, read once."""
+    result = {}
+    for table_row in db.all("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"):
+        table = table_row["name"]
+        for fk in db.all(f'PRAGMA foreign_key_list("{table}")'):
+            if fk["table"] == "transactions":
+                result.setdefault(table, []).append(fk["from"])
+    return result
 
 
 @dataclass(frozen=True)
@@ -155,18 +168,9 @@ class MergeService:
             "SELECT 1 FROM ledger_entries le JOIN reconciled_through r ON r.account_id=le.account_id "
             "WHERE le.transaction_id=? AND le.date<=r.date LIMIT 1", (txn_id,)))
 
-    def _fk_columns(self):
-        result = {}
-        for table_row in self.db.all("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"):
-            table = table_row["name"]
-            for fk in self.db.all(f'PRAGMA foreign_key_list("{table}")'):
-                if fk["table"] == "transactions":
-                    result.setdefault(table, []).append(fk["from"])
-        return result
-
     def _dependency_summary(self, txn_id):
         links = []
-        for table, columns in self._fk_columns().items():
+        for table, columns in _fk_columns(self.db).items():
             for col in columns:
                 count = self.db.scalar(f'SELECT COUNT(*) FROM "{table}" WHERE "{col}"=?', (txn_id,)) or 0
                 if count:
@@ -174,7 +178,7 @@ class MergeService:
         return links
 
     def _check_dependencies(self, keep_id, drop_id, allowed):
-        for table, columns in self._fk_columns().items():
+        for table, columns in _fk_columns(self.db).items():
             if table not in allowed:
                 for col in columns:
                     if self.db.scalar(f'SELECT 1 FROM "{table}" WHERE "{col}"=? LIMIT 1', (drop_id,)):

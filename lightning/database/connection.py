@@ -37,6 +37,7 @@ class Database:
         self._closed = False
         self.undo = None  # attached after startup migrations/seed; never active on read-only copies
         self.figures = None  # figures kept between requests until something changes (lightning.core.memo)
+        self.opened_as = None  # this connection and its number, for a page to say which records it was drawn from (same)
         self.driver = sqlite3
         if self.encrypted:
             # A missing cipher driver is an error, never a plaintext fallback.
@@ -110,7 +111,7 @@ class Database:
         if self._thread_bound and self._closed:
             return
         self._check_owner()
-        self.figures = None
+        self.figures = self.opened_as = None
         conn = getattr(self._local, "conn", None)
         if conn is not None:
             conn.close()

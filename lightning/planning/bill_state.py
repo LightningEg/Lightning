@@ -12,6 +12,7 @@ from decimal import Decimal
 from enum import StrEnum
 
 from lightning.core.dates import fmt_date, parse_date
+from lightning.core.memo import request_cached
 from lightning.planning.domain import Payment, PaymentStatus, PlanKind
 
 STALE_DAYS = 7      # late for longer than this, or due before the last payday: one catch-up question, not a row each
@@ -105,10 +106,15 @@ def still_owed(rows) -> Decimal:
     return sum((row.payment.still_owed for row in rows), Decimal(0))
 
 
+@request_cached
+def _last_recorded(db) -> str | None:
+    return db.scalar("SELECT MAX(created_at) FROM transactions WHERE +status='POSTED' AND type NOT IN ('VAL','OPN')")
+
+
 def catch_up(c, day: date, rows: list[BillRow] | None = None) -> CatchUp:
     """Whether the person has been away: nothing recorded for AWAY_DAYS, or bills late for longer than STALE_DAYS.
     A bulk import or a sample load is one recording moment (the ledger's created_at, to the minute)."""
-    last = c.db.scalar("SELECT MAX(created_at) FROM transactions WHERE status='POSTED' AND type NOT IN ('VAL','OPN')")
+    last = _last_recorded(c.db)
     since = max((day - date.fromisoformat(last[:10])).days, 0) if last else None
     stale = sum(1 for r in (rows if rows is not None else open_bills(c.planning, day)) if r.state == BillState.LATE_STALE)
     return CatchUp(since, stale, bool((since is not None and since >= AWAY_DAYS) or stale), last[:10] if last else None)

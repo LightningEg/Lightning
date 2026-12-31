@@ -6,7 +6,7 @@
 {% block heading %}<h1>{{ 'Import'|tr(locale) }}</h1>{% endblock %}
 {% block section_tabs %}{% endblock %}{# IV-11V (r54 P1): the phone reaches Import from Settings or an account, with Back; not the PC's section tabs #}
 {% block content %}
-{% for w in waiting %}<section class="phone-section"><a class="phone-row import-waiting" href="/accounts/{{ w.account_id }}/import/{{ w.batch_id }}">{{ row_icon('file') }}<span>{{ w.file_name }}<small>{{ ('1 row needs your check' if w.waiting == 1 else '{n} rows need your check')|tr(locale, n=w.waiting) }}</small></span><span class="row-act is-main">{{ 'Continue'|tr(locale) }}</span></a></section>{% endfor %}
+{% for w in waiting %}<section class="phone-section"><a class="phone-row import-waiting" data-no-swap href="/accounts/{{ w.account_id }}/import/{{ w.batch_id }}">{{ row_icon('file') }}<span>{{ w.file_name }}<small>{{ ('1 row needs your check' if w.waiting == 1 else '{n} rows need your check')|tr(locale, n=w.waiting) }}</small></span><span class="row-act is-main">{{ 'Continue'|tr(locale) }}</span></a></section>{% endfor %}
 {% if not accounts %}{{ empty_page('loan', 'No bank or cash accounts yet'|tr(locale)) }}<a class="btn primary phone-save" href="/accounts/new">{{ 'Add an account'|tr(locale) }}</a>{% else %}
 <section class="phone-section import-drop" data-import-drop aria-labelledby="import-choose">
   <h2 id="import-choose">{{ 'Bring in a statement'|tr(locale) }}</h2>
