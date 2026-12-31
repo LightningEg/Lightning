@@ -24,6 +24,7 @@ from lightning.core.ledger import Effect, PostingLine, split_line_e6, validate_p
 from lightning.core.money import ONE, ZERO, check_places, fmt, from_e6, to_decimal, to_e6
 from lightning.core.refs import DOC_LABELS, DocType, format_ref, ref_prefix
 from lightning.database.audit import AuditLog
+from lightning.database.checked_rows import keeping_checked_money
 from lightning.database.connection import Database
 from lightning.database.seed import ready_payees
 from lightning.fx import MISSING_DAYS, rate_for
@@ -365,7 +366,8 @@ class TransactionService:
                                          force_brokerage_cash=txn.type == DocType.BUY,
                                          extra_keys=self._affected_owner_keys(txn.lines + proposed,
                                              force_brokerage_cash=txn.type == DocType.BUY))
-            self.db.execute("UPDATE ledger_entries SET owner_id=? WHERE transaction_id=?", (owner_id, txn_id))
+            with keeping_checked_money(self.db, txn_id):
+                self.db.execute("UPDATE ledger_entries SET owner_id=? WHERE transaction_id=?", (owner_id, txn_id))
             updated = self.get(txn_id)
             self.audit.record("transaction", txn_id, "edit", f"Changed owner on {txn.ref}",
                               before=self._snapshot(txn), after=self._snapshot(updated))
@@ -418,11 +420,12 @@ class TransactionService:
                                       extra_keys={(account_id, asset_id, owner_id), (account_id, asset_id, None)})
         with self.db.transaction():
             self._refuse_linked_loan_edit(current, current.date, lines)
-            self.repo.replace_lines(txn_id, current.date, lines)
-            for line_no, flag in enumerate(flags, start=1):
-                if flag:
-                    self.db.execute("UPDATE ledger_entries SET cleared=? WHERE transaction_id=? AND line_no=?",
-                                    (flag, txn_id, line_no))
+            with keeping_checked_money(self.db, txn_id):
+                self.repo.replace_lines(txn_id, current.date, lines)
+                for line_no, flag in enumerate(flags, start=1):
+                    if flag:
+                        self.db.execute("UPDATE ledger_entries SET cleared=? WHERE transaction_id=? AND line_no=?",
+                                        (flag, txn_id, line_no))
             self.audit.record("transaction", txn_id, "edit", f"Changed owner on {current.ref}",
                               before=self._snapshot(current), after=self._snapshot(self.get(txn_id)))
         return True
@@ -1269,28 +1272,29 @@ class TransactionService:
             canonical = self._canonical_counterparty(current.type, updated.counterparty, lines)
             if canonical:
                 updated.counterparty = canonical["name"]
-            self.repo.update_header(updated, canonical["id"] if canonical else None)
-            # Metadata-only saves keep the actual rows and confirmed reserve links (2W). Replacing the rows clears the
-            # links through the database trigger; they come back while the expense still spends the same money, so a new
-            # category, date or split from any screen never loses them. A new amount does lose them: the entry form
-            # puts back what still fits (ReserveService.carry_links).
-            if not self.same_posting(current, day, lines):
-                spent_before, spent_after = self._own_expense(current.lines), self._own_expense(lines)
-                reserve_links = self.repo.reserve_links(current.id) if spent_before[0] == spent_after[0] else []
-                old_cleared = self.db.all(
-                    "SELECT account_id,asset_id,quantity_e6,effect,category_id,memo,cleared "
-                    "FROM ledger_entries WHERE transaction_id=? ORDER BY line_no", (current.id,))
-                self.repo.replace_lines(current.id, updated.date, lines)
-                if updated.date == current.date and len(old_cleared) == len(lines):
-                    new_rows = self.db.all(
-                        "SELECT id,account_id,asset_id,quantity_e6,effect,category_id,memo "
+            with keeping_checked_money(self.db, current.id):
+                self.repo.update_header(updated, canonical["id"] if canonical else None)
+                # Metadata-only saves keep the actual rows and confirmed reserve links (2W). Replacing the rows clears the
+                # links through the database trigger; they come back while the expense still spends the same money, so a new
+                # category, date or split from any screen never loses them. A new amount does lose them: the entry form
+                # puts back what still fits (ReserveService.carry_links).
+                if not self.same_posting(current, day, lines):
+                    spent_before, spent_after = self._own_expense(current.lines), self._own_expense(lines)
+                    reserve_links = self.repo.reserve_links(current.id) if spent_before[0] == spent_after[0] else []
+                    old_cleared = self.db.all(
+                        "SELECT account_id,asset_id,quantity_e6,effect,category_id,memo,cleared "
                         "FROM ledger_entries WHERE transaction_id=? ORDER BY line_no", (current.id,))
-                    for old, new in zip(old_cleared, new_rows):
-                        same_posting = all(old[key] == new[key] for key in
-                                           ("account_id", "asset_id", "quantity_e6", "effect", "category_id", "memo"))
-                        if same_posting and old["cleared"]:
-                            self.db.execute("UPDATE ledger_entries SET cleared=1 WHERE id=?", (new["id"],))
-                self.repo.restore_reserve_links(reserve_links, spent_after[1])
+                    self.repo.replace_lines(current.id, updated.date, lines)
+                    if updated.date == current.date and len(old_cleared) == len(lines):
+                        new_rows = self.db.all(
+                            "SELECT id,account_id,asset_id,quantity_e6,effect,category_id,memo "
+                            "FROM ledger_entries WHERE transaction_id=? ORDER BY line_no", (current.id,))
+                        for old, new in zip(old_cleared, new_rows):
+                            same_posting = all(old[key] == new[key] for key in
+                                               ("account_id", "asset_id", "quantity_e6", "effect", "category_id", "memo"))
+                            if same_posting and old["cleared"]:
+                                self.db.execute("UPDATE ledger_entries SET cleared=1 WHERE id=?", (new["id"],))
+                    self.repo.restore_reserve_links(reserve_links, spent_after[1])
             self._check_holdings(list(current.lines) + list(lines))
             if current.type != DocType.OPN:
                 known_balance.hold_all(self, list(current.lines) + list(lines))
