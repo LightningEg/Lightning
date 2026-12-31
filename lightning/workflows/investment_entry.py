@@ -47,6 +47,15 @@ def _record_on_holding(c, action, account, asset, values, cash_id, owner_id):
     """The events that change a holding without buying or selling: the units after a split, capital paid back, and
     units owned before tracking. A foreign listing sits in its broker's pocket."""
     if action == "holding":
+        place, _ = c.investments.route(account.id, asset.id)
+        before = c.transactions.opening_txn_id(place, asset.id)
+        if before and (was := c.investments.values_of(before))["owner_id"] == owner_id and "quantity" in was:
+            # More units from before tracking join the ones already recorded: one starting holding, both costs.
+            return c.investments.update(before, account_id=place, asset_id=asset.id, owner_id=owner_id,
+                                        quantity=was["quantity"] + to_decimal(values["units"], "units"),
+                                        total_cost=was["total_cost"] + to_decimal(values["total"], "total"),
+                                        date=min(was["date"], fmt_date(parse_date(values["date"], "date")) if values["date"] else was["date"]),
+                                        notes=values["notes"] or was["notes"])
         return c.investments.add_holding(account.id, asset.id, values["units"], values["total"], values["date"] or None,
                                          values["notes"], owner_id)
     held_in, cash_id = c.investments.route(account.id, asset.id, cash_id)
@@ -68,6 +77,23 @@ def record_certificate_interest(c, certificate_id: int, account_id: int, day: st
             if payout["certificate_id"] == terms.id and payout["suggested"] == txn.id:
                 c.deposit_receipts.confirm(terms.id, payout["event_date"], [txn.id])
     return txn
+
+
+def record_dividend_out(c, account, asset_id: int, day: str, amount, tax, into_id: int, notes: str = "", owner_id: int | None = None):
+    """A dividend the broker paid straight to a bank account: the dividend, then its net moved there, in one step."""
+    with c.db.transaction():
+        place, _ = c.investments.route(account.id, asset_id)
+        txn = c.investments.dividend(day, place, asset_id, amount, notes, owner_id=owner_id, tax=tax or "0")
+        net = sum((line.quantity for line in txn.lines), ZERO)
+        c.transactions.record_transfer(day, place, into_id, net, notes=notes, owner_id=owner_id)
+    return txn
+
+
+def record_reinvested(c, account, asset_id: int, day: str, amount, tax, units, notes: str = "", owner_id: int | None = None):
+    """A dividend taken as more units instead of cash."""
+    place, _ = c.investments.route(account.id, asset_id)
+    return c.investments.record("reinvested_dividend", day, place, asset_id, amount=amount, tax=tax or "0", quantity=units,
+                                notes=notes, owner_id=owner_id)
 
 
 def record_item_sale(c, account_id: int, asset_id: int, day: str, pieces, total, cash_id: int | None, fees="", notes: str = ""):

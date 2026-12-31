@@ -147,6 +147,13 @@ class Mohab:
         return self.b.submit({"instrument_key": picked["key"], "trade_action": action, "date": when} | values,
                              action="investment-entry")
 
+    def buy_etf(self, broker: str, expect: int = 200, **values):
+        """QQQM at one of his brokers: (what the search offers there, the page after Add)."""
+        screen = self.b.go("Transactions", "Accounts", broker)
+        choice = next(x for x in screen.catalogue("trade-instrument-catalogue") if x.get("ticker") == "QQQM")
+        return choice, self.b.submit({"instrument_key": choice["key"], "trade_action": "buy", "date": "2027-09-30"} | values,
+                                     action="investment-entry", expect=expect)
+
     def gold_piece(self, name: str, kind: str, grams: str) -> Screen:
         self.b.go("Gold at home", "Add item")
         return self.b.submit({"name": name, "kind": kind, "weight": grams, "karat": Choose("21K"),
@@ -773,16 +780,8 @@ def _a_dollar_account_and_a_nasdaq_etf(o: Mohab) -> None:
                                        "opening_balance": "3,000", "opening_balance_date": "2027-09-30"},
                                       button="Add account")
     # In his pound brokerage the ETF is on offer but says it needs a dollar account; he is not let buy it there.
-    thndr = b.go("Transactions", "Accounts", "THNDR")
-    o.notes["etf_in_pounds_choice"] = next(x for x in thndr.catalogue("trade-instrument-catalogue") if x.get("ticker") == "QQQM")
-    o.notes["etf_in_pounds"] = b.submit({"instrument_key": o.notes["etf_in_pounds_choice"]["key"], "trade_action": "buy",
-                                         "date": "2027-09-30", "units": "5", "total": "1,000"}, action="investment-entry",
-                                        expect=400)
-    screen = b.go("Transactions", "Accounts", "Dollar brokerage")
-    o.notes["etf_in_dollars_choice"] = next(x for x in screen.catalogue("trade-instrument-catalogue") if x.get("ticker") == "QQQM")
-    o.notes["etf_bought"] = b.submit({"instrument_key": o.notes["etf_in_dollars_choice"]["key"], "trade_action": "buy",
-                                      "date": "2027-09-30", "units": "10", "total": "2,200", "fees": "5"},
-                                     action="investment-entry")
+    o.notes["etf_in_pounds_choice"], o.notes["etf_in_pounds"] = o.buy_etf("THNDR", expect=400, units="5", total="1,000")
+    o.notes["etf_in_dollars_choice"], o.notes["etf_bought"] = o.buy_etf("Dollar brokerage", units="10", total="2,200", fees="5")
     o.ask("usd_investments", "Is my Nasdaq ETF in my investments?", "Investments")
     o.ask("usd_purchase_return", "Does each purchase agree with my holding in pounds?",
           "Investments", "Invesco NASDAQ 100 ETF")

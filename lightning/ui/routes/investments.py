@@ -856,6 +856,8 @@ async def edit_trade(request: Request, txn_id: int):
     found = c.investments.values_of(txn_id)
     if not found.get("kind") or (txn.type == DocType.OPN and "asset_id" not in found):
         return redirect(f"/transactions/{txn_id}", "This is not an investment transaction.")
+    if found["kind"] == "written_off":
+        return redirect(f"/transactions/{txn_id}", "Delete it, then record it again to change it.")
     if found.get("asset_id") and c.assets.get_asset(int(found["asset_id"])).code.startswith("CD:"):
         return redirect(f"/deposits/{found['account_id']}", "A certificate is changed on its own page.")
     values.update({k: ("" if v is None else str(v)) for k, v in found.items()})

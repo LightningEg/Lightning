@@ -7,7 +7,7 @@ moves and nothing counts as income or spending.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 
 from lightning.core.dates import fmt_date, parse_date
 from lightning.core.errors import ValidationError
@@ -48,6 +48,49 @@ def sale(c, account_id: int, asset_id: int, day: str, units="", owner_id: int | 
     """For a sale being typed: the units held that day, and what it leaves (below zero when it is more than is held)."""
     held = held_by(c, account_id, asset_id, fmt_date(parse_date(day, "date")), owner_id)[1]
     return held, held - (to_decimal(units, "units") if str(units or "").strip() else ZERO)
+
+
+@dataclass(frozen=True)
+class Sale:
+    """A sale while it is typed, in the investment's own currency; None where nothing can say it yet."""
+    held: Decimal
+    left: Decimal
+    price: Decimal | None    # the latest price that day
+    total: Decimal | None    # the money that arrives: typed, or the units at that price less the fees
+    each: Decimal | None     # one unit's price in that money
+    gain: Decimal | None     # over what these units cost
+
+
+def half_of(c, asset_id: int, held: Decimal) -> Decimal:
+    """Half a holding, rounded down: whole units when it is held in whole ones."""
+    places = 0 if held == held.to_integral_value() else c.assets.get_asset(asset_id).quantity_decimals
+    return (held / 2).quantize(Decimal(1).scaleb(-places), rounding=ROUND_DOWN)
+
+
+def price_sale(c, account_id: int, asset_id: int, day: str, units="", total="", fees="", owner_id: int | None = None) -> Sale:
+    """Units first (Mohamed, 2026-12-31): the money is filled in from the latest price, and what was typed wins."""
+    day = fmt_date(parse_date(day, "date"))
+    held, left = sale(c, account_id, asset_id, day, units, owner_id)
+    count, fee = held - left, to_decimal(fees, "fees") if str(fees or "").strip() else ZERO
+    price = c.reporting.value_of(asset_id, Decimal(1), day).price or None
+    if count <= ZERO:
+        return Sale(held, left, price, None, price, None)
+    money = to_decimal(total, "total") if str(total or "").strip() else (
+        (count * price).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) - fee if price else None)
+    if money is None:
+        return Sale(held, left, price, None, None, None)
+    gain = money - c.investments.cost_of(account_id, asset_id, count, day, owner_id) if left >= ZERO else None
+    return Sale(held, left, price, money, unit_price(money + fee, count), gain)
+
+
+def new_price(c, account_id: int, asset_id: int, day: str, price, owner_id: int | None = None) -> NewValue:
+    """What one unit's new price does to an owner's units."""
+    day, each = fmt_date(parse_date(day, "date")), to_decimal(price, "amount")
+    if each <= ZERO:
+        raise ValidationError("Enter the price per unit.", "amount")
+    held = held_by(c, account_id, asset_id, day, owner_id)[1]
+    was = worth(c, asset_id, held, day)
+    return NewValue(held, was, held, each, None if was is None else held * each - was, False)
 
 
 def worth(c, asset_id: int, units: Decimal, day: str) -> Decimal | None:
