@@ -112,9 +112,10 @@ def test_tabs_links_and_the_month_stepper_swap_the_page_and_keep_working(phone):
 
 
 def _go(page, href):
+    # The address moves at the tap, so the page may still be coming; and a newer answer may redraw it and take the link along.
+    page.wait_for_function("() => !window.lightningNav || lightningNav.shown() === location.pathname + location.search")
     page.evaluate("(href) => { document.getElementById('go')?.remove(); const a = document.createElement('a');"
-                  " a.href = href; a.id = 'go'; a.textContent = 'Go'; document.querySelector('main').prepend(a); }", href)
-    page.click("#go")
+                  " a.href = href; a.id = 'go'; a.textContent = 'Go'; document.querySelector('main').prepend(a); a.click(); }", href)
     page.wait_for_function("(href) => location.pathname === href.split('?')[0] && document.readyState === 'complete'"
                            " && !document.querySelector('main[aria-busy]')", arg=href)
 
