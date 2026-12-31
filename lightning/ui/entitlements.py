@@ -242,9 +242,17 @@ def redeem(code: str, *, opener=None) -> str:
 
 
 PLAY_PACKAGE = "com.lightningeg"  # the Play build's package name (the GitHub APK is org.lightning.app)
+# The products as they are named in Play Console, which never renames one (owner, 2026-12-30): the theme's id
+# and 01. The store's redeem-play function holds the same list (Lightning_website, handler.mjs PRODUCTS).
+PLAY_PRODUCTS = {"christmas": "christmas01", "dendera": "dendera01", "papyrus": "papyrus01", "cotton": "cotton01", "nile": "nile01"}
 
 
-def fetch_play(product: str, token: str, profile: str | None, *, opener=None) -> tuple[list[str], dict]:
+def play_product(theme: str) -> str:
+    """Google Play's product id for a theme."""
+    return PLAY_PRODUCTS[theme]
+
+
+def fetch_play(theme: str, token: str, profile: str | None, *, opener=None) -> tuple[list[str], dict]:
     """The Play build's purchase (NF-11B3), the part that waits on the network and touches no profile: ask the store for
     the signed licence and check it. `keep` stores it.
 
@@ -257,10 +265,10 @@ def fetch_play(product: str, token: str, profile: str | None, *, opener=None) ->
         raise UnlockError("Unlocking opens with the next Lightning update.")
     if profile is None:
         raise UnlockError("Open the profile you want to unlock this on, then try again.")
-    if product not in supported or not (10 <= len(token) <= 1000):
+    if theme not in supported or not (10 <= len(token) <= 1000):
         raise UnlockError("Update Lightning to wear this theme.")
     items = [{"item_id": name, "asset_version": version} for name, version in supported.items()]
-    body = {"package_name": PLAY_PACKAGE, "product_id": product, "purchase_token": token, "items": items,
+    body = {"package_name": PLAY_PACKAGE, "product_id": play_product(theme), "purchase_token": token, "items": items,
             "profile_id": profile}
     return _fetch(conf["play_redeem_url"], body, profile, {
         402: "The payment is not finished yet. It unlocks when Google Play confirms it.",

@@ -433,7 +433,7 @@ async def buy_theme(request: Request):
     desk = getattr(request.app.state, "play_store", None)
     form = await request.form()
     theme = str(form.get("theme", ""))
-    from ..entitlements import paid_themes, profile_id
+    from ..entitlements import paid_themes, play_product, profile_id
     from lightning.sync.copies import ensure_profile_id
     if desk is None or theme not in paid_themes():
         return redirect(LIBRARY)
@@ -442,7 +442,7 @@ async def buy_theme(request: Request):
         return redirect(LIBRARY, "This copy is read-only. Buy on the profile’s home device.")
     ensure_profile_id(db)
     profile = profile_id()
-    if not profile or not desk.billing.buy(theme, profile):
+    if not profile or not desk.billing.buy(play_product(theme), profile):
         return redirect(LIBRARY, "Google Play is not answering. Try again in a moment.")
     return redirect(f"{LIBRARY}?item={theme}")
 
