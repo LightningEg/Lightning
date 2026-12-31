@@ -160,6 +160,7 @@ def test_an_investment_added_by_hand_is_bought_in_the_same_form(phone, held):  #
     asset = c.assets.create_investment("Neighbour's shop", "STOCK", "SHOP")
     found = phone.get("/add/invest/find", params={"q": "neighbour"}).json()["found"]
     assert [(f["name"], f["actions"]) for f in found] == [("Neighbour's shop", ["buy", "own"])]
+    assert not [f for f in phone.get("/add/invest/find", params={"q": "price reference"}).json()["found"] if "reference" in f["name"]]
     page = phone.get(f"/investments/new?kind=buy&asset={asset.id}")
     assert page.url.path == "/add/invest" and f'value="asset:{asset.id}@new"' in page.text
     assert _save(phone, found[0]["key"], "buy", amount="100", units="2", broker_id=str(c.broker)).status_code == 200
