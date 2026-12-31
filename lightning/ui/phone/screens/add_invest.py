@@ -195,12 +195,13 @@ def _offer(c, item: dict) -> dict:
 
 def _own_kinds(c, held: set) -> list:
     """Investments added by hand that nobody holds yet: they are in no catalogue, so the search looks here too."""
-    if not _brokers(c):
+    brokers = _brokers(c)
+    if not brokers:
         return []
     paid = _currencies(c)
     listed = {i["ticker"].casefold() for i in instruments()}
     return [a for a in c.assets.investments() if a.id not in held and a.active and a.currency in paid and a.short_name.casefold() not in listed
-            and not a.code.startswith(("CD:", "OTH:ITEM-"))]
+            and any(c.investments.can_hold(broker, a) for broker in brokers)]  # never a price reference or a certificate
 
 
 def _own_offer(c, asset) -> dict:
