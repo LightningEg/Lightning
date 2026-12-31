@@ -1484,8 +1484,8 @@ if (ledger) {
     if (editSelected) editSelected.disabled = !boxes.some((box) => selected.has(box.value) && ["IN", "OUT"].includes(box.dataset.type));
     // F7 (r24): say what each tool will touch before it runs. Only income and spending rows take a category or an edit.
     const eligible = new Set(boxes.filter((box) => selected.has(box.value) && ["IN", "OUT"].includes(box.dataset.type)).map((box) => box.value)).size;
-    const label = (id, text, values) => { const el = document.getElementById(id); if (el) el.textContent = t(text, values); };
-    label("edit-selected", "Edit one by one");
+    const label = (id, text, values) => { const el = document.getElementById(id); if (el) (el.querySelector("span") || el).textContent = t(text, values); };
+    label("edit-selected", eligible === 1 ? "Edit" : "Edit one by one");
     if (editSelected) editSelected.title = t("Opens the first of {count} editable rows; the next stays selected.", {count: eligible});
     const categoryButton = document.querySelector("#bulk-category-form button.btn");
     if (categoryButton) categoryButton.textContent = t("Set category for {count}", {count: eligible});
@@ -1494,7 +1494,7 @@ if (ledger) {
     if (categoryForm) categoryForm.hidden = eligible === 0;
     if (editSelected) editSelected.hidden = eligible === 0;
     label("export-selected", "Export {count}", {count: ids.length});
-    label("delete-selected", "Delete {count}", {count: ids.length});
+    label("delete-selected", ids.length === 1 ? "Delete" : "Delete {count}", {count: ids.length});
     const scope = document.getElementById("selection-scope");
     if (scope) scope.textContent = ids.length && eligible < ids.length
       ? t("A category applies to {eligible} of {count}; {skipped} (transfers, openings, investments) stay as they are.", {eligible, count: ids.length, skipped: ids.length - eligible}) : "";
@@ -1523,6 +1523,10 @@ if (ledger) {
     ids.forEach((id) => { const input = document.createElement("input"); input.type = "hidden"; input.name = "txn_ids"; input.value = id; form.append(input); });
     document.body.append(form); form.submit();
   };
+  // The actions lie over the column names; once those scroll away, the bar that stays in view gets its own ground.
+  const names = ledger.querySelector(".register-rows thead");
+  if (tools && names && "IntersectionObserver" in window)
+    new IntersectionObserver(([entry]) => tools.classList.toggle("is-stuck", !entry.isIntersecting && entry.boundingClientRect.top < 0)).observe(names);
   let anchor = null;
   ledger.addEventListener("click", (event) => {
     const box = event.target;
@@ -2440,7 +2444,7 @@ if (ledger) {
       const isTransfer = accounts.some((name) => name.toLocaleLowerCase() === counterparty.value.trim().toLocaleLowerCase());
       if (category) {
         category.disabled = isTransfer;
-        category.placeholder = t(isTransfer ? "Transfer — no category needed" : "Category — type to search");
+        category.placeholder = t(isTransfer ? "Transfer — no category needed" : "Category");
         if (isTransfer) category.value = "";
         else if (!category.value) {
           const knownName = parties.find((name) => name.toLocaleLowerCase() === counterparty.value.trim().toLocaleLowerCase());

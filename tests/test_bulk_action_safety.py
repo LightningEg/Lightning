@@ -164,9 +164,10 @@ def test_selection_tools_say_what_they_will_touch_before_they_run(c, rows, ui): 
     page.locator('#select-visible').check()
     n = page.locator('.transaction-select:checked').count()
     assert page.locator('#edit-selected').inner_text() == 'Edit one by one'
+    page.locator('.selection-more > summary').click()
     assert page.locator('#export-selected').inner_text() == f'Export {n}'
     assert page.locator('#delete-selected').inner_text() == f'Delete {n}'
-    assert page.locator('#bulk-category-form button.btn').inner_text() == f'Set category for {n}'
+    assert page.locator('#bulk-category-form button.btn').text_content() == f'Set category for {n}'
 
 
 def test_a_list_opened_from_spending_keeps_the_way_back_and_exports_its_whole_scope(c, rows, ui):  # F8 (r24)
@@ -193,6 +194,7 @@ def test_replace_in_selected_rows_previews_then_changes_only_those(c, setup, ui)
     page.goto(f'{origin}/accounts/{bank.id}')
     boxes = page.locator('.transaction-select')
     boxes.nth(0).check(); boxes.nth(1).check()
+    page.locator('.selection-more > summary').click()
     page.locator('#replace-selected-label').click()
     form = page.locator('#replace-selected-form')
     form.locator('[name=find]').fill('Cairo')
@@ -205,3 +207,25 @@ def test_replace_in_selected_rows_previews_then_changes_only_those(c, setup, ui)
     page.wait_for_url('**/*msg=*')
     names = sorted(c.transactions.get(t.id).counterparty or '' for t in made)
     assert names.count('Spinneys') == 2 and names.count('Spinneys Cairo') == 1
+
+
+def test_a_row_edits_on_one_line_and_the_actions_do_not_move_the_list(c, rows, ui):  # owner, 2026-12-31
+    bank, made = rows
+    page, origin = ui()
+    page.set_viewport_size({'width': 1440, 'height': 900})
+    page.goto(f'{origin}/transactions')
+    first = page.locator('tr.row-out').first
+    before = first.bounding_box()['y']
+    page.locator('.transaction-select').first.check()
+    expect(page.locator('#selection-tools')).to_be_visible()
+    assert first.bounding_box()['y'] == before
+    page.locator('.selection-more > summary').click()
+    expect(page.locator('#merge-selected')).to_be_hidden()  # merging needs two
+    page.locator('.transaction-select').nth(1).check()
+    if not page.locator('.selection-more').evaluate('e => e.open'):
+        page.locator('.selection-more > summary').click()
+    expect(page.locator('#merge-selected')).to_be_visible()
+    page.goto(origin + page.locator('tr.row-out[data-href*="edit="]').first.get_attribute('data-href'))
+    tops = page.locator('tr.editing').evaluate("""row => [...row.querySelectorAll('input:not([type=checkbox]), select')]
+        .filter(field => field.checkVisibility()).map(field => field.getBoundingClientRect()).filter(box => box.width > 10 && box.height > 10).map(box => Math.round(box.top))""")
+    assert len(tops) == 6 and len(set(tops)) == 1, tops  # date, payee, account, category, notes, amount
