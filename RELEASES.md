@@ -2,6 +2,36 @@
 
 What changed in each version, in plain words. Generated from `ai/changelog/` by `python tools/release_notes.py`; do not edit by hand. The full detail for each version is in the same folder.
 
+## 3.5.1 · 2026-12-31
+
+**Capture**
+
+- A full copy of your records saved by an older Lightning loads again instead of asking for sheets it never had.
+- Setting up a new phone? If you already have a Lightning file, tap "I have a Lightning file" and skip the bank, salary and cash questions.
+- Load a corrected Lightning file into the profile you are already in: compare your balances first, a copy is saved, and you can go back to it.
+- When a file cannot be imported, Lightning now says what the file is and what to do with it, in English and Arabic, and lists any sheet or column it did not read.
+- Import your data gives you a prompt for ChatGPT, Claude or Gemini that turns your old records into one file Lightning can read, in English and Arabic.
+- The starter workbook has a Transfers sheet, so cash withdrawals and card payments come in with everything else and never count as spending.
+- Bringing in your own workbook now accepts similar payee names and Arabic category names, and uploading it twice never repeats a payment.
+- Typing "thndr cloud" in the investment search finds every Cloud you hold, even misspelt, and a name that is not there can be added in one tap.
+
+**Understand**
+
+- The Ask AI file's movements now add up to every account's balance, even for a month that is still running, and interest from a bank account is shown apart from what your investments paid.
+
+**Own**
+
+- Investments names the cash ready at your broker, and everyone you hold investments for has a page with what they own, what they paid and what it gained; "Whose is it?" gives them units you already recorded.
+- When you sell, Add shows how many units you hold and what is left, with Sell all, and Update value turns the new worth of a Cloud or fund into its gain.
+- Searching your investments now finds them by Arabic name, by words in any order and with small spelling mistakes, and the main search opens the investment itself.
+- Clouds no longer ask for a new price, and Add shows each one by its own name.
+- When you hold investments for someone else, Add and your broker's total now show the value of your own share only.
+
+**Reach**
+
+- Themes can be bought on Google Play: Lightning now asks for them under the names they have in the store.
+- On Google Play, the Library waits longer for prices on a slow connection, and when a theme cannot be bought it now says why.
+
 ## 3.5.0 · 2026-12-30
 
 **Understand**
