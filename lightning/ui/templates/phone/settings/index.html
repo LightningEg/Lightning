@@ -109,7 +109,7 @@
     <a class="phone-row has-chip" href="/settings/licences">{{ chip('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/>') }}<span>{{ 'Licences'|tr(locale) }}</span><b>{{ chevron() }}</b></a>
   </div>{% endcall %}
 {% if request.state.secure_profiles|default(false) %}{% include "partials/delete_sheet.html" %}{% endif %}
-<script nonce="{{ request.state.csp_nonce|default('') }}">document.querySelectorAll('[data-autosubmit],[data-locale-auto]').forEach(control=>control.addEventListener('change',()=>control.form?.requestSubmit()));document.getElementById('privacy-on')?.addEventListener('change',()=>window.lightningPrivacy?.toggle());
+<script nonce="{{ request.state.csp_nonce|default('') }}">document.querySelectorAll('[data-locale-auto]').forEach(control=>control.addEventListener('change',()=>control.form?.requestSubmit()));document.getElementById('privacy-on')?.addEventListener('change',()=>window.lightningPrivacy?.toggle());
 (() => { const search = document.getElementById('setting-search'), sheets = [...document.querySelectorAll('[data-settings]')], card = document.getElementById('your-name');
   const words = (row) => `${row.querySelector(':scope > span:not(.phone-txn-av)').textContent} ${row.dataset.find || ''}`.toLocaleLowerCase();
   search.addEventListener('input', () => { const q = search.value.trim().toLocaleLowerCase(); let all = 0;
