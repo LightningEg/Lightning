@@ -73,7 +73,7 @@ def test_pc_popup_currency_switch_and_save(c, book):
     from tests.browser_support import require_chromium
     from lightning.runtime.http import Host
     broker, asset = book
-    native = c.assets.create_investment('Pound fund', 'FUND.EQUITY', 'EGPFORM')
+    c.assets.create_investment('Pound fund', 'FUND.EQUITY', 'EGPFORM')
     c.investments.add_holding(broker.id, asset.id, '10', '100', '2026-09-01')
     host = Host(lambda cfg: create_app(c)).start()
     try:
@@ -82,21 +82,23 @@ def test_pc_popup_currency_switch_and_save(c, book):
                 page = browser.new_page(viewport={'width':1366, 'height':768})
                 page.goto(host.origin + f'/investments/holding/{asset.id}?account={broker.id}&date=2026-09-02')
                 page.get_by_role('link', name='Buy more', exact=True).click()
-                form = page.locator('#app-popup form.investment-ownership-form')
-                expect(form.locator('label[for=total]')).to_have_text('Amount (USD)')
-                form.get_by_role('combobox', name='Investment', exact=True).fill('Pound fund')
-                page.get_by_role('option', name='Pound fund', exact=True).click()
-                expect(form.locator('label[for=total]')).to_have_text('Amount (EGP)')
-                form.get_by_role('combobox', name='Investment', exact=True).fill('Dollar fund')
-                page.get_by_role('option', name='Dollar fund', exact=True).click()
-                expect(form.locator('label[for=total]')).to_have_text('Amount (USD)')
+                form = page.locator('#app-popup .add-sheet.is-live')
+                unit = form.locator('[data-unit]')
+                expect(unit).to_have_text(re.compile('^USD'))
+                form.get_by_role('textbox', name='Search your investments').fill('Pound fund')
+                form.get_by_role('button', name=re.compile('EGPFORM')).click()
+                form.get_by_role('button', name='Buy', exact=True).click()
+                expect(unit).to_have_text(re.compile('^EGP'))
+                form.get_by_role('textbox', name='Search your investments').fill('')
+                form.get_by_role('button', name=re.compile('USDTEST')).click()
+                form.get_by_role('button', name='Buy more', exact=True).click()
+                expect(unit).to_have_text(re.compile('^USD'))
                 form.locator('[name=date]').fill('2026-09-02')
                 form.locator('[name=date]').dispatch_event('change')
-                expect(form.locator('[data-trade-exchange]')).to_contain_text('50 EGP')
-                form.locator('[name=quantity]').fill('10')
-                form.locator('[name=total]').fill('100')
-                with page.expect_response(lambda r: r.request.method == 'POST' and '/investments/new' in r.url):
-                    form.get_by_role('button', name='Record buy', exact=True).click()
+                form.locator('[name=units]').fill('10')
+                form.locator('[name=amount]').fill('100')
+                with page.expect_response(lambda r: r.request.method == 'POST' and r.url.endswith('/add/invest')):
+                    form.get_by_role('button', name='Save', exact=True).click()
                 expect(page.locator('#app-popup')).not_to_be_visible()
                 assert c.reporting.account_balance(broker.id, '2026-09-02') == Decimal('900')
     finally:
