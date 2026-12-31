@@ -74,6 +74,7 @@ VIA_CASH_YOU_OWN = "Cash you own"
 OVERVIEW_REPORT = "Overview report"
 # Home's To do shows three rows; See all opens the whole list.
 TODO_SEE_ALL = "To do: See all"
+BROKER_ROWS = "Everything in this account"
 # Sections without a tab-bar slot (phone overhaul 2026-10-22): their taps go through More.
 MOVED = {"Accounts", "Cash planning", "Investments", "Financial health", "Health", "Spending", "Currencies", "Settings"}
 # The phone's Choose period sheet (phone overhaul 2026-10-22) names the PC's period buttons in words.
@@ -116,6 +117,13 @@ class PhoneBrowser(screens.Browser):
         return self._framed(super().open(path))
 
     def click(self, text: str):
+        page = self._reach(text)
+        if 'id="holds-heading"' in page.html:   # a broker leads with what it holds (owner, 2026-12-31); its rows are one tap further
+            self.detours[BROKER_ROWS] += 1
+            page = self._framed(super().click(BROKER_ROWS))
+        return page
+
+    def _reach(self, text: str):
         wanted = " ".join(text.split()).casefold()
         moved = text in MOVED and self.page is not None and not any(
             " ".join(link.text.split()).casefold() == wanted for link in self.page.links)
@@ -261,7 +269,7 @@ def mohab(tmp_path_factory):
 
 
 def test_the_whole_year_is_lived_on_the_phone_with_only_the_known_detours(mohab):
-    expected = set(DETOURS) | {f"button {b}" for b in BUTTONS} | {"Select", VIA_CASH_YOU_OWN, OVERVIEW_REPORT, TODO_SEE_ALL}
+    expected = set(DETOURS) | {f"button {b}" for b in BUTTONS} | {"Select", VIA_CASH_YOU_OWN, OVERVIEW_REPORT, TODO_SEE_ALL, BROKER_ROWS}
     assert set(mohab.b.detours) <= expected, set(mohab.b.detours) - expected
 
 

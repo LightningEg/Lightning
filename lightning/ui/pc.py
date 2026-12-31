@@ -97,6 +97,16 @@ def pc_router() -> APIRouter:
         found = screen.build(container(request), owner_id)
         return redirect("/money-from-others") if found is None else render_v2(request, "phone/investments/person.html", screen=found)
 
+    @router.get("/accounts/{account_id:int}")
+    async def account(request: Request, account_id: int):
+        """A broker leads with what it holds (owner, 2026-12-31); every other account, and any search, is the register."""
+        from lightning.ui.phone.screens import broker as screen
+        from lightning.ui.routes.accounts import account_register
+        c = container(request)
+        if not screen.leads(c, account_id, request.query_params):
+            return await account_register(request, account_id)
+        return render_v2(request, "phone/accounts/broker.html", screen=screen.build(c, account_id))
+
     @router.get("/investments/changed/list")
     async def investments_changed_list(request: Request):
         from lightning.ui.phone.screens import changed as screen

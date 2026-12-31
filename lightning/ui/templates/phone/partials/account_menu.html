@@ -1,0 +1,16 @@
+{# An account's ⋯: what you do, then its settings. The register and a broker's page share it; `kind`, `cashy` and the two settings are the page's. #}
+{% from "phone/partials/menu.html" import menu, menu_link, menu_post, menu_switch with context %}
+{% call menu((broker if pocket_cash else account).name) %}
+<div class="phone-rows is-list">{% set here = '/accounts/' ~ account.id %}
+{% if account.active and (cashy or kind == 'BROKERAGE') %}{{ menu_link('upload', 'Import a statement'|tr(locale), here ~ '/import') }}{% endif %}
+{% if kind in ('CASH','BANK','BROKERAGE','GAMEYA') %}{{ menu_link('scales', 'Adjust balance'|tr(locale), here ~ '/reconcile') }}{% elif kind == 'DEPOSIT' %}{{ menu_link('price', 'Update value'|tr(locale), '/deposits/' ~ account.id) }}{% endif %}
+{% if account.active and (cashy or kind == 'BROKERAGE') %}{{ menu_link('people', 'Whose money is it?'|tr(locale), here ~ '/ownership/new', 'data-popup-open') }}{% endif %}
+{% if cashy %}{{ menu_link('swap', 'Convert currency'|tr(locale), here ~ '/convert') }}{{ menu_link('calendar', 'Bought in instalments'|tr(locale), '/plan/purchases/new', 'data-popup-open') }}{% endif %}
+{% if not account.active %}{{ menu_post('check', 'Reactivate'|tr(locale), here ~ '/reactivate') }}{% endif %}
+</div>
+<h3 class="phone-sheet-sub">{{ 'Settings'|tr(locale) }}</h3>
+<div class="phone-rows is-list">
+{% if account.active and kind in ('CASH','BANK','BROKERAGE') %}{{ menu_switch('count-cash', 'cash', 'Count in Safe to spend'|tr(locale), here ~ '/spendable', 'spendable', 'yes', 'no', account_spendable) }}{% endif %}
+{% if account.active and kind == 'BROKERAGE' %}{{ menu_switch('oldest-first', 'clock', 'Sell the oldest first'|tr(locale), here ~ '/cost-method', 'method', 'fifo', 'average', account_cost_method == 'fifo', tip='On: a sale counts from the units you bought first. Off: it counts at the average price you paid.'|tr(locale)) }}{% endif %}
+{{ menu_link('edit', 'Edit account'|tr(locale), here ~ '/edit', 'data-popup-open') }}
+</div>{% endcall %}

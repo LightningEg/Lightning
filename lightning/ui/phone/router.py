@@ -62,6 +62,11 @@ def read_new_sms(request: Request, c) -> None:
         pass
 
 
+def _is_broker(request: Request) -> bool:
+    from lightning.ui.phone.screens import broker as screen
+    return screen.leads(container(request), int(request.url.path.rsplit("/", 1)[-1]), request.query_params)
+
+
 def phone_router() -> APIRouter:
     """Every phone-owned URL. Home answers / for every query: a period link goes to Money's report (3AY10)."""
     router = APIRouter()
@@ -69,6 +74,7 @@ def phone_router() -> APIRouter:
     slots = APIRouter(route_class=_plain())              # a bare slot URL: no query at all
     months = APIRouter(route_class=_plain(any_query=True))   # Budget answers every query (3AY9): the older page is gone
     picking = APIRouter(route_class=_plain(any_query=True, when=_picks_account))  # the list, not the sheet
+    brokers = APIRouter(route_class=_plain(any_query=True, when=_is_broker))
     unnarrowed = APIRouter(route_class=_plain(any_query=True, when=lambda request: not any(
         request.query_params.get(key) for key in NARROWS)))  # a register address that names no period or search
 
@@ -476,6 +482,12 @@ def phone_router() -> APIRouter:
         found = screen.build(container(request), owner_id)
         return redirect("/money-from-others") if found is None else render_phone(request, "phone/investments/person.html", screen=found)
 
+    @brokers.get("/accounts/{account_id:int}")
+    async def broker(request: Request, account_id: int):
+        """A broker leads with what it holds (owner, 2026-12-31); every other account, and any search, is the register."""
+        from lightning.ui.phone.screens import broker as screen
+        return render_phone(request, "phone/accounts/broker.html", screen=screen.build(container(request), account_id))
+
     @router.get("/investments/changed/list")
     async def investments_changed_list(request: Request):
         """Every investment behind one bar of What changed, or behind its Other."""
@@ -536,6 +548,7 @@ def phone_router() -> APIRouter:
     router.include_router(slots)
     router.include_router(months)
     router.include_router(unnarrowed)
+    router.include_router(brokers)
     router.include_router(picking)
     return router
 
