@@ -27,6 +27,10 @@ What changed in each version, in plain words. Generated from `ai/changelog/` by 
 - Clouds no longer ask for a new price, and Add shows each one by its own name.
 - When you hold investments for someone else, Add and your broker's total now show the value of your own share only.
 
+**Everywhere**
+
+- On Windows, Plan and Investments open again instead of saying that something went off course.
+
 **Reach**
 
 - Themes can be bought on Google Play: Lightning now asks for them under the names they have in the store.

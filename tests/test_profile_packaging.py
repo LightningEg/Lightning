@@ -180,6 +180,20 @@ def test_frozen_self_check_renders_finance_pages_and_fails_on_a_missing_file(c, 
     assert selfcheck.finance_page_checks(c)["file /static/fonts/Missing-400.woff2"] is False
 
 
+def test_frozen_self_check_fails_when_a_page_module_is_missing_from_the_build(c, monkeypatch):
+    """3.5.0's Windows build had no phone presenters, so Plan and Investments failed on every PC while its
+    self-check passed: it drew the older pages. The build must carry them, and the check must notice."""
+    from lightning.runtime import selfcheck
+    from lightning.ui.phone import presenters
+
+    spec = (ROOT / "packaging" / "desktop-app.spec").read_text(encoding="utf-8")
+    assert 'collect_submodules("lightning.ui.phone")' in spec
+
+    monkeypatch.setattr(presenters, "import_module", lambda name: (_ for _ in ()).throw(ModuleNotFoundError(name)))
+    checks = selfcheck.finance_page_checks(c)
+    assert not checks["page /plan"] and not checks["page /investments"]
+
+
 def _ci_scope():
     spec = importlib.util.spec_from_file_location("lightning_ci_scope", ROOT / "packaging" / "ci_scope.py")
     module = importlib.util.module_from_spec(spec)
