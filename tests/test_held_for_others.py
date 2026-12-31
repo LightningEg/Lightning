@@ -166,7 +166,7 @@ def test_the_pc_says_what_is_held_and_records_a_new_value(home):
     row = web.get(f"/investments/new?kind=sell&owner={c.nadia}&account={c.th.id}&asset={c.bank.id}").text
     assert f'<option value="{c.nadia}" selected>' in row  # selling hers never means yours
     assert web.get("/investments/typed", params=asked | {"owner_id": c.nadia}).json()["line"] == "Nadia holds 100"
-    assert "/investments/value?" in web.get(f"/investments/holding/{fund.id}?account={c.th.id}").text
+    assert "happened=value" in web.get(f"/investments/holding/{fund.id}?account={c.th.id}").text
     assert "Worth now" in web.get(f"/investments/value?account={c.th.id}&asset={fund.id}").text
     form = {"account_id": c.th.id, "asset_id": fund.id, "date": NOW, "amount": "1010.5", "submission": "a" * 32}
     for _ in range(2):  # a resent form records nothing more

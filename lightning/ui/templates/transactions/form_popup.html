@@ -15,7 +15,7 @@
     {% else %}{# r39 (A10.1): a segment picks the kind; the radios are its parts, not dots on buttons #}<div class="transaction-choice-grid"><span class="planner-mode-seg" role="radiogroup" aria-label="{{ 'Transaction type'|tr(locale) }}">
       {% for value, label in [('out','Money out'),('in','Money in'),('transfer','Transfer')] %}
       <label><input type="radio" name="kind" value="{{ value }}" {{ 'checked' if values.kind == value }} required><span>{{ label|tr(locale) }}</span></label>
-      {% endfor %}
+      {% endfor %}{% if not txn_id %}<a data-popup-open href="/add/invest?{{ {'return_to': return_to}|urlencode }}"><span>{{ 'Invest'|tr(locale) }}</span></a>{% endif %}
     </span></div>{% endif %}
     <div class="row">
       <div class="field {{ 'has-error' if error_field == 'amount' }}">

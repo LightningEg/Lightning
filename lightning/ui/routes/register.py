@@ -23,11 +23,9 @@ from lightning.planning.domain import PlanKind
 from lightning.reporting import account_figures
 from lightning.workflows import investment_entry as entry_workflow
 from lightning.categories.domain import Movement
-from lightning.assets.catalog import instruments as catalog_instruments
 from lightning.core.dates import fmt_date, parse_date, parse_month, today
 from lightning.core.errors import ConflictError, LightningError, ValidationError
 from lightning.core.money import ZERO, fmt, fmt_amount, to_decimal
-from lightning.market.iso import venue_name
 from lightning.core.refs import DocType
 from lightning.ui import visuals
 from lightning.transactions.tags import normalize as normal_tag
@@ -216,107 +214,6 @@ def _budget_feedback_text(c, txn) -> str:
     return feedback
 
 
-def _catalog_key(item, duplicated):
-    """catalog:TICKER, or catalog:TICKER@MIC when the same ticker is listed on more than one exchange."""
-    mic = (item.get("mic") or "").upper()
-    return f"catalog:{item['ticker']}@{mic}" if mic and item["ticker"].casefold() in duplicated else f"catalog:{item['ticker']}"
-
-
-def _offered_abroad(c, account, assets) -> set[str]:
-    """The Gulf and European packs whose catalogue rows the picker offers on this account: those the broker's
-    institution (else its name, as its tile reads it) lists, all of them for an unknown broker, and any market already held (the Gulf and Europe list is
-    large, so a broker that trades neither keeps a light page: 5G, owner 2026-11-04)."""
-    from lightning.accounts.institutions import match_builtin
-    from lightning.market.packs import PACKS
-    abroad = {"gcc", "europe"}
-    broker = c.accounts.broker_of(account)
-    found = match_builtin(broker.institution or broker.name) if account.account_type == AccountType.BROKERAGE else None
-    offered = abroad if found is None or not found.markets else abroad & set(found.markets)
-    held = {(a.mic or "").upper() for a in assets}
-    return offered | {p for p in abroad if held & set(PACKS[p].venues)}
-
-
-def _trade_choices(c, account, positions) -> list[dict]:
-    """Typeahead choices: bundled stocks/funds plus any custom assets already in this account."""
-    if not account or account.account_type not in INVESTMENT_ACCOUNT_TYPES:
-        return []
-    assets = [a for a in c.investments.in_use() if c.investments.can_hold(account, a)]
-    held = {position.asset_id: position.quantity for position in positions}
-    methods = {}
-    if account.account_type == AccountType.BROKERAGE:
-        broker = c.accounts.broker_of(account)
-        pockets = c.accounts.pockets(broker.id)
-        methods = {a.currency: a.cost_method for a in [broker, *pockets]}
-        if pockets:
-            pocket_ids = {a.id for a in [broker, *pockets]}
-            held = {h.asset_id: h.quantity for h in c.reporting.holdings(today())[0] if h.account.id in pocket_ids}
-    choices, included_ids = [], set()
-    accounts_in = {a.currency for a in c.accounts.list(active_only=True)}
-
-    def currency_note(currency: str) -> str:
-        """One line when a foreign listing cannot be paid for yet: its currency needs an account and a rate."""
-        if currency == c.base_currency:
-            return ""
-        broker = account.account_type == AccountType.BROKERAGE  # a broker holds it in a pocket (2026-10-16)
-        missing = [what for ok, what in ((broker or currency in accounts_in, f"a {currency} account"),
-                                         (c.reporting.valuer.fx(currency, fmt_date(today())) is not None,
-                                          f"a {currency} rate")) if not ok]
-        if missing:
-            return translate(f"Priced in {currency}: add {' and '.join(missing)} first.", c.settings.get("locale") or "en")
-        if account.currency != currency and broker:
-            return translate(f"Priced in {currency}: held in this broker's {currency} pocket.",
-                             c.settings.get("locale") or "en")
-        if account.currency != currency:
-            return translate(f"Priced in {currency}: buy it from a {currency} account.", c.settings.get("locale") or "en")
-        return ""
-
-    from functools import lru_cache as _cache
-
-    @_cache(maxsize=None)
-    def note_for(currency: str) -> str:
-        return currency_note(currency)
-
-    from lightning.market.packs import PACKS
-    offered = _offered_abroad(c, account, assets)
-    hidden = {mic for p in ("gcc", "europe") if p not in offered for mic in PACKS[p].venues}
-    # Shares and funds are held at a broker only: any other account is offered just what it can hold.
-    catalogue = [item for item in catalog_instruments() if (item.get("mic") or "").upper() not in hidden
-                 and account.account_type == AccountType.BROKERAGE]
-    seen, duplicated = set(), set()
-    for item in catalog_instruments():  # every row: a ticker on two exchanges names its exchange wherever it shows
-        name = item["ticker"].casefold()
-        (duplicated if name in seen else seen).add(name)
-    for item in catalogue:
-        asset = entry_workflow.catalog_asset(assets, item)
-        if asset:
-            included_ids.add(asset.id)
-        choices.append({
-            "key": f"asset:{asset.id}" if asset else _catalog_key(item, duplicated),
-            "name": asset.name if asset else item["name"],
-            "ticker": item["ticker"],
-            "kind": "Stock" if item["class_code"] == "STOCK" else "Fund",
-            "holding": str(held.get(asset.id, ZERO)) if asset else "0",
-            "unit": asset.unit if asset else ("share" if item["class_code"] == "STOCK" else "unit"),
-            "decimals": asset.quantity_decimals if asset else (0 if item["class_code"] == "STOCK" else 4),
-            "exchange": venue_name(item.get("mic")) if item.get("mic") else "",
-            "currency": asset.currency if asset else item.get("currency", ""),
-            "note": note_for(asset.currency if asset else item.get("currency", "")),
-        })
-    for asset in assets:
-        if asset.id in included_ids:
-            continue
-        ticker = asset.code.split(":", 1)[-1]
-        choices.append({"key": f"asset:{asset.id}", "name": asset.name, "ticker": ticker,
-                        "kind": c.assets.display_name(asset.asset_class_id),
-                        "holding": str(held.get(asset.id, ZERO)), "unit": asset.unit,
-                        "decimals": asset.quantity_decimals, "exchange": venue_name(asset.mic) if asset.mic else "",
-                        "currency": asset.currency, "note": currency_note(asset.currency)})
-    if methods:
-        for item in choices:
-            item["cost_method"] = methods.get(item["currency"], broker.cost_method)
-    return sorted(choices, key=lambda item: (item["name"].casefold(), item["ticker"].casefold()))
-
-
 def base_url_for(account_id: int | None) -> str:
     return f"/accounts/{account_id}" if account_id else "/transactions"
 
@@ -477,8 +374,7 @@ def _property_view(c, account, details, value) -> dict:
 
 def page(request: Request, account_id: int | None, entry: dict | None = None, edit_values: dict | None = None,
          error: str = "", error_field: str = "", status_code: int = 200,
-         edit_id: int | None = None, edit_acct: int | None = None,
-         investment_entry: dict | None = None, investment_error_field: str = ""):
+         edit_id: int | None = None, edit_acct: int | None = None):
 
     """Render the register for one account, or all accounts when account_id is None."""
     c = container(request)
@@ -578,14 +474,6 @@ def page(request: Request, account_id: int | None, entry: dict | None = None, ed
         holdings, account_value, account_owned_value, account_held_value, account_asset_breakdown = (
             _account_holdings(c, account))
     can_invest = bool(account and account.account_type in INVESTMENT_ACCOUNT_TYPES)
-    trade_choices = _trade_choices(c, account, holdings)
-    investment_entry = investment_entry or {"date": fmt_date(today()), "instrument_key": "", "units": "",
-                                            "total": "", "unit_price": "", "price_basis": "total",
-                                            "dividend_basis": "total", "notes": ""}
-    if investment_entry.get("instrument_key") and not investment_entry.get("instrument_label"):
-        picked = next((item for item in trade_choices if item["key"] == investment_entry["instrument_key"]), None)
-        if picked:
-            investment_entry["instrument_label"] = picked["name"]
     keep = {k: v for k, v in (("q", q), ("tag", "" if q.startswith("#") else filter_tag), ("month", month),
                               ("preset", preset), ("date_from", from_query), ("date_to", to_query),
                               ("category_id", str(raw_category_id) if raw_category_id else ""),
@@ -644,13 +532,7 @@ def page(request: Request, account_id: int | None, entry: dict | None = None, ed
         holdings=holdings,
         certificate_rows=certificate_rows,
         composition=account_composition(account_asset_breakdown, account_value, account_owned_value, account_held_value) if account_asset_breakdown else None,
-        can_invest=can_invest, trade_choices=trade_choices,
-        move_targets=[a for a in c.accounts.list(active_only=True)
-                      if account and a.id != account.id and a.account_type == AccountType.BROKERAGE
-                      and a.currency == account.currency] if can_invest and account.account_type == AccountType.BROKERAGE else [],
-        investment_entry=investment_entry, investment_error_field=investment_error_field,
-        cash_accounts=[a for a in c.accounts.list(active_only=True) if account and a.id != account.id]
-                      if can_invest and account.account_type.value != "BROKERAGE" else [],
+        can_invest=can_invest,
         rows=rows, register_pickers=lambda: _lists(request),
         reserve_suggestions=reserve_suggestions,
         custody_owners=custody_owners,
@@ -952,7 +834,6 @@ async def create_investment_entry(request: Request, account_id: int):
     account = c.accounts.get(account_id)
     form = await request.form()
     values = {key: str(form.get(key, "")).strip() for key in entry_workflow.FIELDS}
-    values["instrument_label"] = str(form.get("instrument_label", ""))
     values["is_others"] = "1" if (form.get("is_others") or values.get("whom")) else ""
     submission = None if getattr(c, "is_journal", False) else str(form.get("submission", ""))
     payload = values | {"account": account_id}
@@ -964,8 +845,7 @@ async def create_investment_entry(request: Request, account_id: int):
                 c.transactions.remember_submission(submission, payload, txn.id)
                 values["_matched_reserve"] = c.reserves.auto_link_transaction(txn.id)
     except LightningError as exc:
-        return page(request, account_id, investment_entry=values, error=exc.message,
-                    investment_error_field=exc.field or "", status_code=400)
+        return page(request, account_id, error=exc.message, status_code=400)
     return txn, values
 
 

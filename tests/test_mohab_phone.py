@@ -10,11 +10,9 @@ PC's, DETOURS names it; a new difference fails here until it is a deliberate pho
 from __future__ import annotations
 
 import html
-import json
 import os
 import re
 from collections import Counter
-from decimal import Decimal
 from datetime import datetime, time, timezone
 
 import pytest
@@ -211,24 +209,6 @@ class PhoneMohab(Mohab):
         return self.b.submit({"kind": "out" if value.startswith("-") else "in", "date": when, "counterparty": party,
                               "category_id": screens.Choose(category.split(" › ")[-1]),
                               "amount": value.lstrip("-+")} | more)
-
-    def trade(self, action, when, find, **values):
-        """THNDR › Add a trade opens Add's Invest sheet: he finds it by name, says what happened, and types what the sheet asks for."""
-        self.b.go("THNDR", "Add a trade")
-        keys = [json.loads(html.unescape(facts))["key"] for facts, words in re.findall(r"data-holding='([^']*)' data-words=\"([^\"]*)\"", self.b.page.html)
-                if find.casefold() in words.casefold()]
-        key = keys[0] if keys else self.b.client.get("/add/invest/find", params={"q": find}).json()["found"][0]["key"]
-        number = {name: Decimal(str(values.get(name) or 0).replace(",", "")) for name in ("total", "fees", "unit_price")}
-        units = values.get("units") or (str((number["total"] + (number["fees"] if action == "sell" else 0)) / number["unit_price"]) if number["unit_price"] else "")
-        typed = {"counted": "1", "amount": units, "total": values["total"], "total_typed": "1"} if action == "sell" else {"amount": values["total"], "units": units}
-        return self.b.submit({"holding": key, "happened": action, "date": when, "fees": values.get("fees", "")} | typed, action="/add/invest")
-
-    def buy_etf(self, broker, expect=200, units="", total="", fees=""):
-        self.b.go("Transactions", "Accounts", broker, "Add a trade")
-        choice = next(x for x in self.b.client.get("/add/invest/find", params={"q": "QQQM"}).json()["found"] if x["short"] == "QQQM")
-        at = self.b.page.path.split("at=")[1].split("&")[0]
-        return choice, self.b.submit({"holding": choice["key"], "happened": "buy", "date": "2027-09-30", "amount": total, "units": units,
-                                      "fees": fees, "broker_id": at}, action="/add/invest", expect=expect)
 
     def ask_needs(self, key, question, row="", *actions):
         """Home's To do names three rows; See all opens the whole list, the PC's own (IV-11AR)."""

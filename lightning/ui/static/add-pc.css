@@ -1,0 +1,54 @@
+/* The buy and sell form on the PC (guideline C09.8; owner's mockup 2026-12-31): phone-add.css's own parts, laid side by side.
+   What you own stays on the left; on the right what happened, whose units, the figure, and the rare fields under it.
+   Logical properties only, so Arabic needs no second file. */
+.rv-pc #app-popup:has(.add-sheet):not(#_) { width:min(1000px, calc(100vw - 48px)); }
+.rv-pc #app-popup:has(.add-sheet) .app-popup-frame:not(#_):not(#_) { padding:0; overflow:hidden; background:var(--rv-card); }
+.rv-pc #app-popup:has(.add-sheet) .app-popup-expand:not(#_) { display:none; }
+.rv-pc #app-popup:has(.add-sheet) .app-popup-close:not(#_) { inset-block-start:12px; inset-inline:auto 14px; background:none; }
+.rv-pc .add-sheet { overflow:hidden; background:var(--rv-card); }
+.rv-pc .refresh-part > .add-sheet:not(#app-popup *) { max-width:1000px; border-radius:36px; }
+.add-desk .add-sheet .add-form:not(#_):not(#_):not(#_) { display:grid; grid-template-columns:minmax(0, 5fr) minmax(0, 8fr); grid-template-rows:auto repeat(13, max-content) minmax(14px, 1fr); column-gap:44px; height:min(700px, calc(100vh - 60px)); overflow-y:auto; padding:0; background:linear-gradient(var(--sea), var(--deep)) 0 68px no-repeat; }
+.add-desk .refresh-part > .add-sheet:not(#app-popup *) .add-form:not(#_):not(#_):not(#_) { height:max(560px, calc(100vh - 210px)); }
+.add-desk .add-sheet :is(.add-top, .add-sea) { display:contents; } .add-desk .add-wave { display:none; }
+/* The white card behind the right side. */
+.add-desk .add-sheet .add-form::before { content:""; grid-column:2; grid-row:2 / -1; margin:18px 18px 18px -22px; border-radius:28px; background:var(--rv-card); }
+[dir="rtl"].add-desk .add-sheet .add-form::before { margin:18px -22px 18px 18px; }
+.add-desk .add-sheet :is(.add-top, .add-sea) > *:not(#_) { grid-column:2; margin-inline:0 40px; }
+html.add-desk .rv-pc .add-sheet .add-tabs:not(#_):not(#_):not(#_) { grid-column:1 / -1; grid-row:1; min-height:68px; margin:0; padding-inline:20px 70px; }
+.add-desk .add-sheet .add-own:not(#_) { grid-column:1; grid-row:2 / -1; min-height:0; margin:18px 0 18px 18px; margin-inline:18px 0; }
+.add-desk .add-sheet .add-act:not(#_) { grid-row:2; display:block; min-height:max-content; padding-top:36px; } .add-desk .add-ask { grid-row:3; } .add-desk .add-whose { grid-row:5; }
+.add-desk .add-tiles { grid-row:6; padding-block:14px 0; } .add-desk .add-row { grid-row:7; } .add-desk .add-held { grid-row:8; } .add-desk .add-warn { grid-row:9; } .add-desk .add-line { grid-row:10; justify-content:flex-start; margin-top:12px; }
+.add-desk :is(.add-extras, .add-pick, .add-new) { grid-row:11 / span 2; flex:none; } .add-desk .add-pick { max-height:240px; margin-top:8px; }
+.add-desk .add-notes:not(#_) { grid-row:13; min-height:0; padding-block:6px 0; } .add-desk .add-sheet .add-foot:not(#_):not(#_) { grid-row:14; display:flex !important; margin-top:10px; margin-block-end:14px; }
+.add-desk .add-sheet:is([data-stage="own"], [data-stage="act"], [data-stage="new"]) .add-foot:not(#_):not(#_) { display:none !important; }
+.add-desk .add-sheet :is(button, a):not(:disabled) { cursor:pointer; }
+
+/* What you own: rows, the chosen one outlined. */
+.add-desk .add-list, .add-desk .add-options { scrollbar-width:thin; }
+.add-desk .add-own .add-list { flex:1; min-height:0; }
+.add-desk .add-sheet .add-list > [aria-pressed="true"]:not(#_):not(#_) { box-shadow:inset 0 0 0 2px var(--e); }
+.add-desk .add-sheet :is(.add-options, .add-list) > :is(button, a):not(#_):not(#_):hover { background:color-mix(in srgb, var(--e3) 55%, var(--rv-card)); }
+.add-desk .add-sheet :is(.add-options, .add-new .add-list) > :is(button, a):not(#_):not(#_) { background:color-mix(in srgb, var(--e3) 60%, var(--rv-card)); box-shadow:none; min-height:52px; }
+.add-desk .add-pick .add-find:not(#_), .add-desk .add-pick .add-find:not(#_):not(:focus-within) { background:color-mix(in srgb, var(--e3) 60%, var(--rv-card)); box-shadow:none; }
+
+/* What happened: chips; the rare ones wait behind More. */
+.add-desk .add-sheet .add-big:not(#_) { display:flex; flex-wrap:wrap; gap:8px; margin:0; padding:0; overflow:visible; }
+.add-desk .add-sheet .add-big > :is(button, a):not(#_):not(#_):not(.x_) { flex:none; flex-direction:row; align-items:center; justify-content:center; width:auto; min-height:44px; padding-block:0; padding-inline:18px; border-radius:22px; background:color-mix(in srgb, var(--e3) 60%, var(--rv-card)); box-shadow:none; font:700 15px/1.2 var(--body); }
+.add-desk .add-sheet .add-big > :is(button, a):not(#_):not(#_):not(.x_):hover { background:var(--e3); }
+.add-desk .add-sheet .add-big > [aria-pressed="true"]:not(#_):not(#_):not(.x_):not(.y_) { background:var(--rv-nile); color:var(--rv-on); }
+.add-desk .add-big .add-face { display:none; } .add-desk .add-big:not(.is-open) > .is-rare:not([aria-pressed="true"]):not(#_):not(#_):not(#_):not(.x_), .add-desk .add-big.is-open > .is-rest:not(#_):not(#_):not(#_):not(.x_) { display:none; }
+
+/* The figure, then the small fields: soft wells side by side. */
+.add-desk .add-amount { height:auto; padding-block:14px 4px; } .add-desk .add-sheet .add-figure:not(#_) { --big:68px; }
+.add-desk .add-sheet .add-quiet:not(#_) { max-width:260px; background:color-mix(in srgb, var(--e3) 60%, var(--rv-card)); padding-inline:16px; } .add-desk .add-line { gap:8px; }
+.add-desk .add-sheet .add-extras:not(#_):not(#_) { display:grid; min-height:max-content; overflow:visible; margin-block:10px 0; padding:0; } .add-desk .add-extras .add-doors:not(#_) { display:flex; order:2; margin-top:4px; }
+.add-desk .add-sheet .add-extras .add-doors > button:not(#_):not(#_) { width:auto; min-height:44px; padding:0 8px; background:none; box-shadow:none; color:var(--rv-ink2); font:600 15px/1.2 var(--body); }
+.add-desk .add-sheet .add-rare:not(#_):not(#_) { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; margin:0; padding:0; background:none; }
+.add-desk .add-sheet .add-rare .field:not(#_):not(#_):not(#_) { margin:0; padding:8px 14px; border:0; border-radius:18px; background:color-mix(in srgb, var(--e3) 60%, var(--rv-card)); }
+.add-desk .add-sheet .add-rare .field:not(#_):not(#_) :is(input, select, .pick-button) { min-height:26px; height:26px; margin:0; padding:0; border:0; background:none; box-shadow:none; }
+@media (max-width:900px) { .add-desk .add-sheet .add-form:not(#_):not(#_):not(#_) { grid-template-columns:minmax(0, 2fr) minmax(0, 3fr); column-gap:36px; } }
+/* The popup has its own tabs and Close; the list and the chips already say which investment and what happened. */
+.rv-pc #app-popup:has(.add-sheet) .topbar:not(#_) { display:none; }
+.add-desk .add-sheet :is(.add-chosen, .add-line [data-open="act"], .add-line [data-open="own"], .add-tile[data-open="own"], .add-foot .add-more):not(#_):not(#_):not(#_) { display:none !important; }
+.add-desk .add-sheet .add-ask:not(#_):not(#_) { margin-block:0 6px; padding:0 4px; font:800 26px/1.25 var(--display); letter-spacing:-.02em; } .add-desk .add-sheet:is([data-stage="own"], [data-stage="new"]) .add-ask:not(#_):not(#_) { margin-top:38px; } .add-desk .add-sheet[data-stage="act"] .add-ask:not(#_):not(#_) { margin-top:18px; }
+.main .planner-mode-seg > a:not(#_) { text-decoration:none; }

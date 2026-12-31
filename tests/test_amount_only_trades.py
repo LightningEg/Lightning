@@ -136,38 +136,3 @@ def test_foreign_amount_only_sale_keeps_native_cash_and_base_gains(c):
     h = c.investments.portfolio(DAY, broker.id).open[0]
     assert h.quantity == 9 and h.cost_basis == 4500 and h.realized == -500
     assert c.reporting.account_balance(broker.id, DAY) == 900
-
-
-def test_desktop_amount_only_sale_records_eleven_units(c, book, tmp_path):
-    pytest.importorskip("playwright")
-    from playwright.sync_api import sync_playwright, expect
-    from tests.browser_support import require_chromium
-    from lightning.runtime.http import Host
-
-    broker, _, _, _ = book
-    host = Host(lambda cfg: create_app(c)).start()
-    try:
-        with sync_playwright() as pw:
-            with pw.chromium.launch(executable_path=require_chromium(), args=['--no-sandbox']) as browser:
-                page = browser.new_page(viewport={'width': 1366, 'height': 768})
-                page.goto(host.origin + f'/accounts/{broker.id}')
-                form = page.locator('.investment-entry-form')
-                expect(form).to_be_hidden()   # IV-11AL3: it opens from its button
-                page.get_by_role('link', name='Add a trade').click()
-                form.get_by_role('button', name='Sell', exact=True).click()
-                form.get_by_role('searchbox', name='Investment', exact=True).fill('Amount fund')
-                page.get_by_role('option', name='Amount fund', exact=False).click()
-                form.locator('[name=date]').fill(DAY)
-                form.locator('[name=unit_price]').fill('10')
-                form.locator('[name=total]').fill('100')
-                form.locator('[name=fees]').fill('10')
-                expect(form.locator('[name=units]')).to_have_value('')
-                form.scroll_into_view_if_needed()
-                page.screenshot(path=str(tmp_path / 'amount-only-sale-desktop.png'))
-                with page.expect_response(lambda r: r.request.method == 'POST' and '/investment-entry' in r.url) as saved:
-                    form.get_by_role('button', name='Add', exact=True).click()
-                assert saved.value.status in (200, 303)
-                assert c.investments.portfolio(DAY, broker.id).open[0].quantity == 9
-                assert c.reporting.account_balance(broker.id, DAY) == 900
-    finally:
-        host.stop()

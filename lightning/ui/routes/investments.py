@@ -495,7 +495,7 @@ async def holding_detail(request: Request, asset_id: int):
     bench = None if h.has_other_owners else risk_free.benchmark(list(h.flows), h.value, day, rate_history)
     cash_item = None if asset.is_cash else _cash_holding(c, h.account_id, asset_id, day)
     at_broker = c.accounts.get(h.account_id).account_type == AccountType.BROKERAGE
-    return render(request,"investments/holding.html",at_broker=at_broker, value_kind=at_broker and c.assets.get_class(asset.asset_class_id).code.startswith("FUND"),cash_item=cash_item, cash_editable=day == fmt_date(today()),
+    return render(request,"investments/holding.html",at_broker=at_broker, add_href="/add/invest?" + urlencode({"holding": f"asset:{asset_id}@{c.accounts.broker_of(c.accounts.get(h.account_id)).id}", "return_to": f"/investments/holding/{asset_id}?account={h.account_id}"}) + "&happened=" if at_broker else "", value_kind=at_broker and c.assets.get_class(asset.asset_class_id).code.startswith("FUND"),cash_item=cash_item, cash_editable=day == fmt_date(today()),
                   cash_preview=_cash_preview_text(c, cash_item) if cash_item else None,rate_history=rate_history,bench=bench,h=h,asset=asset,bucket=bucket,horizon=horizon,day=day,stale_price=stale_price,
                   journey=journey, purchases=purchases, sales=sales, gain_pct=gain_pct, total_return=total_return, breakdown=breakdown,
                   xirr_pct=h.xirr_pct if h.display_return and h.display_return.annualized else None,
@@ -920,6 +920,8 @@ async def create_asset(request: Request):
     except LightningError as exc:
         return _asset_form(request, values, error=exc, status=400)
     back = request.query_params.get("then", "")
+    if back in ("buy", "holding"):  # on in the buy and sell form, with the new investment picked
+        return redirect("/add/invest?" + urlencode({"holding": f"asset:{asset.id}@new", "happened": "buy" if back == "buy" else "own", "return_to": "/investments"}), f"Added {asset.name}.")
     target = f"/investments/new?kind={back}&asset={asset.id}" if back in KINDS else "/investments"
     return redirect(target, f"Added {asset.name}.")
 

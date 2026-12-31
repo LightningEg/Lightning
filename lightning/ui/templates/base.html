@@ -1,7 +1,7 @@
 {% from "partials/icons.html" import icon_close with context %}
 {% from "partials/chevron.html" import chevron with context %}
 {# On the phone app the same pages render in the phone frame (guideline Part C): phone/base.html. #}{% if request.state.phone|default(false) %}{% extends "phone/base.html" %}{% endif %}{% if not request.state.phone|default(false) %}<!doctype html>
-<html lang="{{ 'ar-EG' if locale == 'ar' else 'en' }}" dir="{{ 'rtl' if locale == 'ar' else 'ltr' }}" data-week-start="{{ week_start }}"{% if privacy_on(request) %} class="privacy"{% endif %}>
+<html lang="{{ 'ar-EG' if locale == 'ar' else 'en' }}" dir="{{ 'rtl' if locale == 'ar' else 'ltr' }}" data-week-start="{{ week_start }}" class="add-desk{% if privacy_on(request) %} privacy{% endif %}">
 <head>
   {% include "partials/theme_head.html" %}
   <meta charset="utf-8">
@@ -18,6 +18,8 @@
   <link rel="stylesheet" href="{{ static_url('visual-flow.css') }}">
   <link rel="stylesheet" href="{{ static_url('river.css') }}">
   <link rel="stylesheet" href="{{ static_url('river-pc.css') }}">
+  <link rel="stylesheet" href="{{ static_url('phone-add.css') }}">
+  <link rel="stylesheet" href="{{ static_url('add-pc.css') }}">
 {% if arabic_ui_src %}<script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ arabic_ui_src }}"></script>{% endif %}
 <script nonce="{{ request.state.csp_nonce|default('') }}">window.LIGHTNING_UI=window.LIGHTNING_UI||{{ arabic_translations|default({})|tojson }};window.lightningT=(text,values)=>{const raw=String(text);let out=window.LIGHTNING_UI[raw];if(!out){for(const [pattern,translated] of Object.entries(window.LIGHTNING_UI)){if(!pattern.includes('{'))continue;const names=[...pattern.matchAll(/\{([a-z_]+)\}/g)].map(m=>m[1]);const parts=pattern.split(/\{[a-z_]+\}/g).map(part=>part.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));const match=new RegExp('^'+parts.join('(.+?)')+'$').exec(raw);if(match){out=translated;names.forEach((name,i)=>out=out.replaceAll(`{${name}}`,match[i+1]));break;}}}out=out||raw;for(const [key,value] of Object.entries(values||{}))out=out.replaceAll(`{${key}}`,String(value));return out;};</script>
 <script nonce="{{ request.state.csp_nonce|default('') }}">
@@ -127,6 +129,7 @@
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('info-tips.js') }}"></script>
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('pays-back.js') }}"></script>
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('app.js') }}"></script>
+<script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('phone-add.js') }}" defer></script>{# the buy and sell form #}
 {% if sky %}<script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('row-sheet.js') }}"></script><script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('pc-pages.js') }}"></script>{% endif %}
 <script nonce="{{ request.state.csp_nonce|default('') }}" src="{{ static_url('ai-handoff.js') }}" defer></script>
 <script nonce="{{ request.state.csp_nonce|default('') }}">(()=>{const nav=document.querySelector('.nav'),btn=nav&&nav.querySelector('[data-nav-fold-toggle]');if(!btn)return;const apply=folded=>{nav.classList.toggle('nav-folded',folded);btn.setAttribute('aria-expanded',String(!folded));const l=window.lightningT(folded?'Show menu':'Hide menu');btn.setAttribute('aria-label',l);btn.title=l};let saved=false;try{saved=localStorage.getItem('lightning-nav-folded')==='1'}catch(e){}apply(saved);btn.addEventListener('click',()=>{const f=!nav.classList.contains('nav-folded');apply(f);try{localStorage.setItem('lightning-nav-folded',f?'1':'0')}catch(e){}})})();</script>

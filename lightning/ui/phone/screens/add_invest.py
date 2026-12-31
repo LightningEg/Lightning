@@ -6,12 +6,13 @@ from decimal import Decimal
 from urllib.parse import urlencode
 
 from lightning.accounts.domain import AccountType
-from lightning.accounts.institutions import tile
+from lightning.accounts.institutions import match_builtin, tile
 from lightning.assets.catalog import AS_TYPED, NEAR, WORDS, arabic_names, instruments, ranked, search_score
 from lightning.core.dates import fmt_date, parse_date, today
 from lightning.core.errors import LightningError, ValidationError
 from lightning.core.money import ZERO
 from lightning.investments.owned import counts_as_invested
+from lightning.market.packs import PACKS
 from lightning.workflows import investment_entry, investment_value
 
 from lightning.ui.date_text import _digits
@@ -178,12 +179,23 @@ def _currencies(c) -> set:
     return {a.currency for a in c.accounts.list(active_only=True) if a.account_type == AccountType.BROKERAGE}
 
 
+def _abroad(c, account) -> set[str]:
+    """The Gulf and European markets a broker trades: those its institution lists, both for an unknown broker (5G, owner 2026-11-04)."""
+    found = match_builtin(account.institution or account.name)
+    return {"gcc", "europe"} if found is None or not found.markets else {"gcc", "europe"} & set(found.markets)
+
+
 def _catalogue(c, held: list) -> list[dict]:
-    """The stocks and funds not owned yet that a broker here can pay for."""
-    if not _brokers(c):
+    """The stocks and funds not owned yet that a broker here trades. A foreign one sits in its broker's pocket, opened by the first
+    buy; what a broker already has money for comes first."""
+    brokers = _brokers(c)
+    if not brokers:
         return []
-    paid = _currencies(c)
-    return [i for i in instruments() if i.get("currency", c.base_currency) in paid and investment_entry.catalog_asset(held, i) is None]
+    paid, mine = _currencies(c), {(a.mic or "").upper() for a in held}
+    traded = set().union(*(_abroad(c, a) for a in brokers))
+    hidden = {mic for p in ("gcc", "europe") if p not in traded and not mine & set(PACKS[p].venues) for mic in PACKS[p].venues}
+    found = [i for i in instruments() if (i.get("mic") or "").upper() not in hidden and investment_entry.catalog_asset(held, i) is None]
+    return sorted(found, key=lambda i: i.get("currency", c.base_currency) not in paid)
 
 
 def _offer(c, item: dict) -> dict:
@@ -198,9 +210,8 @@ def _own_kinds(c, held: set) -> list:
     brokers = _brokers(c)
     if not brokers:
         return []
-    paid = _currencies(c)
     listed = {i["ticker"].casefold() for i in instruments()}
-    return [a for a in c.assets.investments() if a.id not in held and a.active and a.currency in paid and a.short_name.casefold() not in listed
+    return [a for a in c.assets.investments() if a.id not in held and a.active and a.short_name.casefold() not in listed
             and any(c.investments.can_hold(broker, a) for broker in brokers)]  # never a price reference or a certificate
 
 

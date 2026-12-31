@@ -25,7 +25,7 @@ from tests.browser_support import require_chromium
 FULL_LOAD = re.compile(r"^/(transactions(/\d+)?|deposits/\d+|accounts/\d+|accounts/\d+/import/\d+)$")
 SKIP = re.compile(r"^/(static|exports|samples|profiles|__|sync|journal)(/|$)|logout|/lock|\.(csv|json|xlsx|png|svg|ics|pdf|zip)$|/download|/export")
 RELOAD_ONLY = (".ledger, .transaction-select, .category-input, .counterparty-input, .import-category, "
-               ".import-transfer-suggestion, .investment-entry-form, .quantity-input, [data-unrequires], "
+               ".import-transfer-suggestion, .quantity-input, [data-unrequires], "
                "select[data-chip-add], [data-command-open], [data-fullscreen-toggle], #page-jump, input[data-strength]")
 LISTENS_ON_PAGE = """() => [...document.querySelectorAll('[data-refresh] script:not([src])')]
     .some(s => /(document|window)\\.addEventListener|setInterval/.test(s.textContent))"""

@@ -427,8 +427,7 @@ def test_inline_investment_workflow(setup, c):
     client = TestClient(create_app(c), follow_redirects=False)
     register = client.get(f"/accounts/{thndr.id}")
     assert register.status_code == 200
-    assert "trade-instrument-search" in register.text
-    assert "/investment-entry" in register.text
+    assert f"/add/invest?at={thndr.id}" in register.text   # Add a trade opens the buy and sell form
 
     buy = client.post(f"/accounts/{thndr.id}/investment-entry", data={
         "date": "2026-09-10", "instrument_key": "catalog:AALR",

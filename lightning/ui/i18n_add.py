@@ -4,7 +4,7 @@ English strings; `i18n.py` merges this map into `ARABIC_UI`. Voice: guideline/br
 ADD_AR = {
     'What it holds': 'فيه إيه', '{amt} cash ready': '{amt} كاش جاهز', 'Cash in or out': 'حوّل كاش', 'Everything in this account': 'كل حاجة في الحساب ده',
     '{n} holdings and cash': '{n} استثمارات وكاش', '1 holding and cash': 'استثمار واحد وكاش',
-    'Search payees': "دوّر على اسم", 'Search who paid you': 'دوّر على اللي دفعلك', 'Search categories': 'دوّر على فئة', 'Search accounts': 'دوّر على حساب',
+    'Search payees': "دوّر على اسم", 'Search who paid you': 'دوّر على اللي دفعلك', 'Search categories': 'دوّر على فئة', 'Search accounts': 'دوّر على حساب', 'Type a broker or a name': 'اكتب وسيط أو اسم', 'Sell {n} {name}': 'بيع {n} {name}',
     'Search your investments': 'دوّر في استثماراتك', 'New: {name}': 'جديد: {name}',
     'Split the bill': 'قسّم الفاتورة', 'Your share': 'نصيبك', 'Use my share': 'استخدم نصيبي', '{n} people': '{n} أشخاص', 'Add person': 'زوّد العدد',
     'Remove person': 'قلّل العدد', 'Check the amount': 'راجع المبلغ',
