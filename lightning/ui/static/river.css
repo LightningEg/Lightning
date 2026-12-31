@@ -636,3 +636,6 @@ html:not(.phone) .trying-bar { inset-inline:auto 76px; bottom:14px; min-width:36
 .rv-weeks u { position:absolute; inset-block:-2px; inset-inline-start:min(var(--at), calc(100% - 2px)); border-inline-start:2px dashed var(--rv-ink2); }
 .rv-card > .rv-once:not(#_) { gap:12px; } .rv-once > span:not(.rv-v) { flex:1; font:700 15.5px/1.3 var(--body); } .rv-once > s { flex:none; box-sizing:border-box; width:12px; height:12px; border:3px solid var(--rv-t1a); border-radius:50%; } .is-all .rv-once > s { background:var(--rv-t1a); } .rv-once + .rv-other:not(#_):not(.x_) { margin-top:0; }
 .rv-once-list .rv-btn:not(#_):not(.x_) { background:var(--rv-well); box-shadow:none; } .rv-once-list h3 { margin:16px 0 4px; font:800 15px/1.3 var(--body); color:var(--rv-ink); } .cat-kind > b { display:block; margin:0 0 6px; font:700 15px/1.3 var(--body); color:var(--rv-ink); }
+/* Count as cash (owner, 2026-12-31): a row whose end is a switch, or a lock where nothing can be switched. */
+.rv-count > form:not(#_), .rv-shut { display:flex; flex:none; margin:0; padding:0; border:0; background:none; box-shadow:none; } .rv-count .switch input:checked:not(#_) { background:var(--v2-switch, #14A874); }
+.rv-shut { display:grid; place-items:center; width:40px; } .rv-shut svg { width:20px; height:20px; fill:none; stroke:var(--rv-ink2); stroke-width:1.8; } .rv-pill s { opacity:.65; }

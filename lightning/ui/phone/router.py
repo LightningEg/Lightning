@@ -211,6 +211,12 @@ def phone_router() -> APIRouter:
         from lightning.ui.phone.screens import money as screen
         return render_phone(request, "phone/money_accounts.html", page=screen.accounts_page(container(request), today()))
 
+    @router.get("/money/count-as-cash")
+    async def count_as_cash(request: Request):
+        """Which accounts and investments count as cash (owner, 2026-12-31)."""
+        from lightning.ui.phone.screens import cash_choice as screen
+        return render_phone(request, "phone/count_as_cash.html", screen=screen.build(container(request), request.query_params))
+
     @router.get("/money/bills")
     async def money_bills(request: Request):
         from lightning.core.dates import today

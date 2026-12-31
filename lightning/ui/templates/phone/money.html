@@ -39,6 +39,7 @@
 {% if s.cash.rows %}{% call sheet_of('Cash and banks'|tr(locale), 'b', 1, s.cash.total|money, href='/money/accounts', id='cash-heading') %}
   {% for r in s.cash.rows %}{{ line(r, 'b') }}{% endfor %}
   {% if s.cash.more %}{{ other('{n} more'|tr(locale, n=s.cash.more|length), '/money/accounts', s.cash.more_total|money) }}{% endif %}
+  {{ other('What counts as cash'|tr(locale), '/money/count-as-cash') }}
 {% endcall %}{% endif %}
 {# What you own beside cash is one swipe box (C07.4; owner, 2026-12-28); with one of the two alone, it is a plain sheet. #}
 {% set box = s.invested.total and s.also.rows and phone_mode() %}

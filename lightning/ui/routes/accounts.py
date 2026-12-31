@@ -1018,6 +1018,21 @@ async def set_spendable(request: Request, account_id: int):
                     "Its cash now counts as spendable." if spendable else "Its cash is now kept apart from spendable cash.")
 
 
+@router.post("/count-as-cash")
+async def count_as_cash(request: Request):
+    """One switch of the Count as cash page: an account's cash, or a holding (owner, 2026-12-31)."""
+    from ..phone.screens import cash_choice
+    c = container(request)
+    form = await request.form()
+    key, page = str(form.get("key", "")), "/money/count-as-cash"
+    try:
+        with settled_save(request, c):
+            before = cash_choice.switch(c, key, "yes" in form.getlist("on"))
+    except LightningError as exc:
+        return redirect(page, exc.message)
+    return redirect(f"{page}?{urlencode({'changed': key} | before)}", "Saved.")
+
+
 @router.post("/{account_id:int}/cost-method")
 async def set_cost_method(request: Request, account_id: int):
     """Choose average cost or oldest first for the sales of a brokerage account (NF-5B3)."""

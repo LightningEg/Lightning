@@ -74,6 +74,11 @@ def pc_router() -> APIRouter:
         from lightning.ui.phone.screens import money as screen
         return render_v2(request, "phone/money.html", screen=screen.build(container(request), today()))
 
+    @router.get("/money/count-as-cash")
+    async def count_as_cash(request: Request):
+        from lightning.ui.phone.screens import cash_choice as screen
+        return render_v2(request, "phone/count_as_cash.html", screen=screen.build(container(request), request.query_params))
+
     @router.get("/plan")
     async def plan(request: Request):
         from lightning.ui.routes.planning import plan_page
