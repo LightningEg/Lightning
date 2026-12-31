@@ -498,7 +498,8 @@
     };
     /* Under the tiles: the units held and left, or the gain, worked out by the server as the number is typed. */
     const bar = get("[data-held]"), warn = get("[data-warn]"), fills = form.querySelectorAll("[data-sell]");
-    let asked = 0, wait = 0, told = {};
+    let asked = 0, wait = 0, told = {}, due = "";
+    const which = () => `${held?.key} ${field("happened").value} ${field("date").value}`;
     const live = ["sell", "value", "price", "lost"];
     const say = (part, text) => { get(`[data-value="${part}"]`).textContent = text; };
     const draw = () => {
@@ -521,28 +522,33 @@
       get('[data-value="gain"]').dataset.tone = told.tone || "";
     };
     const tell = () => {
-      const name = field("happened").value, mine = ++asked;
+      const name = field("happened").value, mine = ++asked, about = which();
       clearTimeout(wait);
-      if (!held?.account || !live.includes(name)) { told = {}; bar.hidden = true; warn.hidden = true; return; }
+      if (!held?.account || !live.includes(name)) { told = {}; due = ""; bar.hidden = true; warn.hidden = true; return; }
       wait = setTimeout(async () => {
         const query = new URLSearchParams({ holding: held.key, happened: name, date: field("date").value, units: units.value, amount: amount.value,
           fees: field("fees").value, counted: field("counted").value, total: total.value, total_typed: field("total_typed").value });
         let answer = {};
         try { answer = await (await fetch(`/add/invest/preview?${query}`, { credentials: "same-origin" })).json(); } catch { /* the save still checks it */ }
         if (mine !== asked || !form.isConnected) return;
-        told = answer;
+        told = { ...answer, about };
         draw();
+        if (due) fill(due);
       }, 60);
     };
     /* Half and All: the units, and the money at the latest price, which can still be corrected. */
-    fills.forEach((button) => button.addEventListener("click", () => {
-      const fill = told.fills[button.dataset.sell];
+    const fill = (part) => {
+      due = told.about === which() ? "" : part;  // another person or day was just chosen: their units are on the way
+      const answer = due ? null : told.fills?.[part];
+      if (!answer) return;
       field("total_typed").value = "";
-      if (sheet.dataset.figure === "units") amount.value = fill.units;
-      else { units.value = fill.units; if (fill.money) amount.value = fill.money; }
+      if (sheet.dataset.figure === "units") amount.value = answer.units;
+      else { units.value = answer.units; if (answer.money) amount.value = answer.money; }
       amount.dispatchEvent(new Event("input", { bubbles: true }));
       ui.typeInto(amount);
-    }));
+    };
+    fills.forEach((button) => button.addEventListener("click", () => fill(button.dataset.sell)));
+    amount.addEventListener("input", () => { due = ""; });  // typing wins over a tap still waiting
     total.addEventListener("input", () => { field("total_typed").value = "1"; });  // his own money, also while it is being retyped
     amount.addEventListener("focus", () => { if (!total.value) { field("total_typed").value = ""; tell(); } });  // left empty: the price fills it again
     const mark_of = (name) => form.querySelector(`[data-tile="${name}"] path`).getAttribute("d");
