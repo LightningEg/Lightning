@@ -178,7 +178,7 @@ class PlanningRepository:
                    require_all_identity: bool = False) -> list[dict]:
         """Posted, owned money-in or money-out transactions that could settle a payment."""
         effect = "INFLOW" if incoming else "OUTFLOW"
-        where = ["t.status='POSTED'", "l.effect=?", "l.owner_id IS NULL", "t.date BETWEEN ? AND ?"]
+        where = ["+t.status='POSTED'", "l.effect=?", "l.owner_id IS NULL", "t.date BETWEEN ? AND ?"]
         where.append("l.asset_id IN (SELECT id FROM financial_assets WHERE is_cash=1)")
         where.append("(t.type='IN' AND l.quantity_e6>0)" if incoming else
                      "((t.type='OUT' OR (t.type='ADJ' AND t.description LIKE 'Ownership: expense paid by %')) AND l.quantity_e6<0)")
@@ -249,7 +249,7 @@ class PlanningRepository:
             "SUM(ABS(l.quantity_e6)) amount_e6,SUM(ABS(l.amount_base_e6)) base_e6,a.currency FROM transactions t "
             "JOIN ledger_entries l ON l.transaction_id=t.id JOIN counterparties c ON c.id=t.counterparty_id "
             "JOIN accounts a ON a.id=l.account_id JOIN financial_assets fa ON fa.id=l.asset_id "
-            "WHERE t.status='POSTED' AND fa.is_cash=1 AND l.owner_id IS NULL AND l.effect IN ('INFLOW','OUTFLOW') "
+            "WHERE +t.status='POSTED' AND fa.is_cash=1 AND l.owner_id IS NULL AND l.effect IN ('INFLOW','OUTFLOW') "
             "AND t.type IN ('IN','OUT') AND t.date BETWEEN ? AND ? "
             "GROUP BY t.id,l.effect,l.account_id,l.category_id ORDER BY t.date,t.id", (date_from, date_to))
         return [dict(row) | {"amount": from_e6(row["amount_e6"]), "base_amount": from_e6(row["base_e6"])} for row in rows]

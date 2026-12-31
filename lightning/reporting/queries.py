@@ -6,7 +6,7 @@ Only POSTED transactions count. All sums are over exact integer (_e6) columns.
 
 from __future__ import annotations
 
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from operator import itemgetter
 
 from lightning.core.memo import in_request, request_cached
@@ -14,14 +14,16 @@ from lightning.database.connection import Database
 
 from .price_sources import source_rank
 
-POSTED = "JOIN transactions t ON t.id = le.transaction_id AND t.status = 'POSTED'"
+# "+" keeps SQLite off the status index: nearly every entry is posted, so starting there read the whole ledger for one month.
+POSTED = "JOIN transactions t ON t.id = le.transaction_id AND +t.status = 'POSTED'"
 CASH_ONLY = "le.asset_id IN (SELECT id FROM financial_assets WHERE is_cash = 1)"
+IN_PERIOD = "le.account_id IN (SELECT id FROM accounts) AND le.date BETWEEN ? AND ?"  # every account: its index by date finds the days
 
 
-# The lines of money in and out that a category figure counts.
-CATEGORISED = ("le.category_id IS NOT NULL AND le.effect IN ('INFLOW','OUTFLOW')"
-               " AND COALESCE(le.category_id,0) NOT IN (SELECT id FROM categories WHERE code='EXP.SYSTEM.CUSTODY')"
-               " AND le.owner_id IS NULL")
+# The lines of money in and out that a category figure counts. Naming the categories lets the index by category and date
+# find the days asked for.
+CATEGORISED = ("le.category_id IN (SELECT id FROM categories WHERE code<>'EXP.SYSTEM.CUSTODY')"
+               " AND le.effect IN ('INFLOW','OUTFLOW') AND le.owner_id IS NULL")
 
 
 class _PriceHistory:
@@ -41,25 +43,75 @@ class _PriceHistory:
         return dict(self.rows[end - 1]) if end else None
 
 
+@request_cached
+def has_work_claims(db: Database) -> bool:
+    """Whether any claim is paid for work. The views of what work covers read the whole ledger, and are empty without one."""
+    return bool(db.scalar("SELECT 1 FROM reimbursement_claims WHERE paid_for_work=1 LIMIT 1"))
+
+
+def work_totals(db: Database) -> str:
+    """What to join for the part of each line that work covers: the view, or an empty table when no claim is for work."""
+    return "work_claim_line_totals" if has_work_claims(db) else "(SELECT 0 transaction_id,0 line_no,0 amount_e6 WHERE 0)"
+
+
+@request_cached
+def effective_parts(db: Database) -> list[dict]:
+    """The view ``effective_lines`` with each part's transaction, read once: the view works out every linked payment,
+    whatever is asked of it."""
+    if not db.scalar("SELECT EXISTS(SELECT 1 FROM refund_links) OR EXISTS(SELECT 1 FROM budget_estimate_dates) "
+                     "OR EXISTS(SELECT 1 FROM reimbursement_receipts WHERE receipt_id IS NOT NULL)"):
+        return []  # nothing linked and no date changed: the view is empty
+    return [dict(row) for row in db.all(
+        "SELECT v.kind,v.transaction_id payment_id,v.line_no,v.category_id,v.posting_date,v.effective_date,"
+        "v.amount_e6,le.effect,t.id transaction_id,t.ref,t.counterparty,t.counterparty_id,t.description,"
+        "CASE WHEN v.expense_id IS NULL THEN le.account_id ELSE (SELECT x.account_id FROM ledger_entries x "
+        "WHERE x.transaction_id=v.expense_id ORDER BY x.line_no LIMIT 1) END account_id "
+        "FROM effective_lines v JOIN ledger_entries le ON le.transaction_id=v.transaction_id AND le.line_no=v.line_no "
+        "JOIN transactions t ON t.id=COALESCE(v.expense_id,v.transaction_id)")]
+
+
 class ReportQueries:
     def __init__(self, db: Database):
         self.db = db
 
+    @request_cached
+    def _month_ends(self) -> tuple[list[str], list[dict]]:
+        """What every account held of every asset, units and cost, after each month with entries. A chart asks for a
+        dozen days and one read of the ledger answers them all."""
+        months, ends = [], []
+        for row in self.db.all(
+                "SELECT substr(le.date,1,7) AS month, le.account_id, le.asset_id, SUM(le.quantity_e6) AS quantity_e6,"
+                f" SUM(le.amount_base_e6) AS cost_base_e6 FROM ledger_entries le {POSTED} GROUP BY 1,2,3 ORDER BY 1"):
+            if not months or months[-1] != row["month"]:
+                months.append(row["month"])
+                ends.append(dict(ends[-1]) if ends else {})
+            key = (row["account_id"], row["asset_id"])
+            quantity, cost = ends[-1].get(key, (0, 0))
+            ends[-1][key] = (quantity + row["quantity_e6"], cost + row["cost_base_e6"])
+        return months, ends
+
     def holdings(self, as_of: str) -> list[dict]:
-        rows = self.db.all(
-            f"SELECT le.account_id, le.asset_id, SUM(le.quantity_e6) AS quantity_e6,"
-            f" SUM(le.amount_base_e6) AS cost_base_e6"
-            f" FROM ledger_entries le {POSTED} WHERE le.date <= ?"
-            f" GROUP BY le.account_id, le.asset_id",
-            (as_of,),
-        )
-        return [dict(r) for r in rows]
+        months, ends = self._month_ends()
+        month = as_of[:7]
+        before = bisect_left(months, month)
+        held = dict(ends[before - 1]) if before else {}
+        if before < len(months) and months[before] == month:  # the days of its own month
+            for row in self.db.all(
+                    f"SELECT le.account_id, le.asset_id, SUM(le.quantity_e6) AS quantity_e6,"
+                    f" SUM(le.amount_base_e6) AS cost_base_e6"
+                    f" FROM ledger_entries le {POSTED} WHERE {IN_PERIOD}"
+                    f" GROUP BY le.account_id, le.asset_id", (month, as_of)):
+                key = (row["account_id"], row["asset_id"])
+                quantity, cost = held.get(key, (0, 0))
+                held[key] = (quantity + row["quantity_e6"], cost + row["cost_base_e6"])
+        return [{"account_id": account_id, "asset_id": asset_id, "quantity_e6": quantity, "cost_base_e6": cost}
+                for (account_id, asset_id), (quantity, cost) in sorted(held.items())]
 
     def flows_by_holding(self, date_from: str, date_to: str) -> list[dict]:
         rows = self.db.all(
             f"SELECT le.account_id, le.asset_id, SUM(le.quantity_e6) AS quantity_e6,"
             f" SUM(le.amount_base_e6) AS amount_base_e6"
-            f" FROM ledger_entries le {POSTED} WHERE le.date BETWEEN ? AND ? AND le.effect<>'REVALUATION'"
+            f" FROM ledger_entries le {POSTED} WHERE {IN_PERIOD} AND le.effect<>'REVALUATION'"
             f" GROUP BY le.account_id, le.asset_id",
             (date_from, date_to),
         )
@@ -69,7 +121,7 @@ class ReportQueries:
     def effect_totals(self, date_from: str, date_to: str) -> dict[str, int]:
         rows = self.db.all(
             f"SELECT le.effect, SUM(le.amount_base_e6) AS total"
-            f" FROM ledger_entries le {POSTED} WHERE le.date BETWEEN ? AND ?"
+            f" FROM ledger_entries le {POSTED} WHERE {IN_PERIOD}"
             " GROUP BY le.effect",
             (date_from, date_to),
         )
@@ -79,18 +131,14 @@ class ReportQueries:
     def effective_lines(self) -> list[dict]:
         """Every part of a spending line that counts on its own terms (view ``effective_lines``): money that pays an
         expense back counts on that expense's day, in its name and account; an entry with a chosen date on that day."""
-        return [dict(row) for row in self.db.all(
-            "SELECT v.kind,v.transaction_id payment_id,v.line_no,v.category_id,v.posting_date,v.effective_date,"
-            "v.amount_e6,le.effect,t.id transaction_id,t.ref,t.counterparty,t.counterparty_id,t.description,"
-            "CASE WHEN v.expense_id IS NULL THEN le.account_id ELSE (SELECT x.account_id FROM ledger_entries x "
-            "WHERE x.transaction_id=v.expense_id ORDER BY x.line_no LIMIT 1) END account_id "
-            "FROM effective_lines v JOIN ledger_entries le ON le.transaction_id=v.transaction_id AND le.line_no=v.line_no "
-            "JOIN transactions t ON t.id=COALESCE(v.expense_id,v.transaction_id) WHERE v.amount_e6<>0")]
+        return [row for row in effective_parts(self.db) if row["amount_e6"]]
 
     @request_cached
     def _work_lines(self) -> list[dict]:
         """What work covers of each counted line. The view works out every claim, so a page reads it once and takes it
         off its totals, instead of joining it into each of them."""
+        if not has_work_claims(self.db):
+            return []
         return [dict(row) for row in self.db.all(
             "SELECT le.transaction_id,le.line_no,le.date,le.category_id,le.effect,w.amount_e6 FROM work_claim_line_totals w "
             "JOIN ledger_entries le ON le.transaction_id=w.transaction_id AND le.line_no=w.line_no "
@@ -128,15 +176,20 @@ class ReportQueries:
     def category_totals(self, date_from: str, date_to: str, *, personal: bool = False, posted: bool = False) -> list[dict]:
         """``personal`` reads what counts as the person's own spending: less what work covers and, unless ``posted``
         asks for the days money moved, on its effective date."""
-        rows = self.db.all(
+        rows = [dict(row) for row in self._category_rows(date_from, date_to)]
+        if not personal:
+            return rows
+        rows = self._less_work(rows, date_from, date_to)
+        return rows if posted else self._on_effective_dates(rows, date_from, date_to)
+
+    @request_cached
+    def _category_rows(self, date_from: str, date_to: str) -> list:
+        """Read once for a month's money in and out and for its spending."""
+        return self.db.all(
             f"SELECT le.category_id, le.effect, SUM(le.amount_base_e6) AS total"
             f" FROM ledger_entries le {POSTED}"
             f" WHERE le.date BETWEEN ? AND ? AND {CATEGORISED}"
-            " GROUP BY le.category_id, le.effect",
-            (date_from, date_to),
-        )
-        rows = self._less_work([dict(r) for r in rows], date_from, date_to) if personal else [dict(r) for r in rows]
-        return self._on_effective_dates(rows, date_from, date_to) if personal and not posted else rows
+            " GROUP BY le.category_id, le.effect", (date_from, date_to))
 
     @request_cached(deep=True)
     def category_totals_by_date(self, date_from: str, date_to: str, key_length: int = 10, *, personal: bool = False) -> list[dict]:
@@ -165,6 +218,8 @@ class ReportQueries:
     @request_cached
     def _work_offsets_by_day(self) -> list[tuple[str, int, int]]:
         """Read once: the view works every claim out whatever days are asked for, and one page asks for ten periods."""
+        if not has_work_claims(self.db):
+            return []
         return [(row["date"], row["category_id"], int(row["total"])) for row in self.db.all(
             "SELECT date,category_id,SUM(amount_e6) total FROM work_claim_allocations GROUP BY date,category_id "
             "ORDER BY date,category_id")]
@@ -177,7 +232,7 @@ class ReportQueries:
             f"SELECT le.transaction_id, le.line_no, le.date, le.account_id, le.category_id, le.effect, le.amount_base_e6 AS amount,"
             f" t.ref, t.counterparty, t.counterparty_id, t.description"
             f" FROM ledger_entries le {POSTED}"
-            f" WHERE le.date BETWEEN ? AND ? AND {CATEGORISED}",
+            f" WHERE le.date BETWEEN ? AND ? AND {CATEGORISED} ORDER BY le.transaction_id, le.line_no",
             (date_from, date_to),
         )
         lines = [dict(r) for r in rows]
@@ -361,6 +416,17 @@ class ReportQueries:
         a transfer is one row (its sending side) instead of two."""
         where, params = self._statement_filter(account_id, date_from, date_to, one_transfer_row)
         return self._grouped_statement_lines(where, params, limit, offset)
+
+    def newest_statement_lines(self, count: int) -> list[dict]:
+        """The last ``count`` rows of the register of every account, without reading the ones before. The newest
+        transactions come from the index of dates; each has a row or more, so theirs are enough."""
+        where, params = self._statement_filter(None, "1900-01-01", "9999-12-31", one_transfer_row=True)
+        ids = [row["id"] for row in self.db.all(
+            "SELECT t.id FROM transactions t WHERE +t.status='POSTED' AND EXISTS (SELECT 1 FROM ledger_entries le "
+            f"WHERE le.transaction_id=t.id AND {where}) ORDER BY t.date DESC,t.id DESC LIMIT ?", (*params, count))]
+        if not ids:
+            return []
+        return self._grouped_statement_lines(f"{where} AND t.id IN ({','.join('?' for _ in ids)})", [*params, *ids])[-count:]
 
     def matched_statement_page(self, account_id: int | None, start: str, end: str, txn_ids: set[int],
                                page: int, page_size: int, show_val: bool) -> tuple[list[dict], int, int, list[int]]:
@@ -555,24 +621,24 @@ class ReportQueries:
         return {"amount": sum(row["amount"] for row in rows), "qty": sum(row["qty"] for row in rows),
                 "date": max(row["date"] for row in rows)}
 
-    def investment_lines(self, as_of: str, account_id: int | None = None) -> list[dict]:
-        """Every posted line of a non-cash asset (and dividend lines), oldest first — for positions."""
-        where = "le.date <= ? AND (le.asset_id NOT IN (SELECT id FROM financial_assets WHERE is_cash = 1)" \
-                " OR t.type = 'DIV')"
-        params: list = [as_of]
-        if account_id is not None:
-            where += " AND le.account_id = ?"
-            params.append(account_id)
-        rows = self.db.all(
+    @request_cached
+    def _investment_lines(self) -> tuple[dict, ...]:
+        """Every posted line of a non-cash asset and every dividend line, oldest first, read once: a chart of gains
+        asks for them on many days."""
+        return tuple(dict(row) for row in self.db.all(
             f"SELECT le.date, le.account_id, le.asset_id, le.quantity_e6, le.amount_e6, le.amount_base_e6, le.memo, le.owner_id,"
             f" le.effect, (SELECT is_cash FROM financial_assets WHERE id=le.asset_id) AS is_cash,"
             f" da.asset_id AS dividend_asset_id,"
             f" t.id AS txn_id, t.type, t.ref, t.description FROM ledger_entries le {POSTED} "
-            f"LEFT JOIN investment_dividend_assets da ON da.transaction_id=t.id WHERE {where}"
-            f" ORDER BY le.date, t.id, le.line_no",
-            tuple(params),
-        )
-        return [dict(r) for r in rows]
+            "LEFT JOIN investment_dividend_assets da ON da.transaction_id=t.id "
+            "WHERE le.asset_id NOT IN (SELECT id FROM financial_assets WHERE is_cash = 1) OR t.type = 'DIV'"
+            " ORDER BY le.date, t.id, le.line_no"))
+
+    def investment_lines(self, as_of: str, account_id: int | None = None) -> list[dict]:
+        """Every posted line of a non-cash asset (and dividend lines), oldest first — for positions."""
+        lines = self._investment_lines()
+        return [dict(line) for line in lines[:bisect_right(lines, as_of, key=itemgetter("date"))]
+                if account_id is None or line["account_id"] == account_id]
 
     def interest_from_banks(self, as_of: str) -> list[dict]:
         """Owned interest received outside investment accounts, with the payer's name, oldest first."""

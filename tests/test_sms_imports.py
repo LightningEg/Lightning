@@ -771,3 +771,16 @@ def test_a_shop_named_like_an_offer_is_still_a_payment():
     paid = "Your credit card ending with 4821 was charged with EGP 250.00 at CAIRO DUTY FREE on 23/12/26 at 21:15"
     assert not sms_imports.excluded_sms(paid)
     assert sms_imports.excluded_sms("Your card was charged EGP 5. Win a free trip, offer ends 23/12: https://bank.example/win")
+
+
+def test_a_login_code_an_older_version_kept_is_dropped_at_the_next_read(c, setup):
+    """Nothing new to read writes nothing, except to take such a message out of the records."""
+    paid = [("CIB", "Your credit card ending with 4821 was charged with EGP 250.00 at AMAZON on 01/10/26 at 21:15", datetime(2026, 10, 1, 21, 15))]
+    c.sms_imports.read(paid)
+    code = {"id": "old", "sender": "CIB", "text": "OTP 123456 for EGP 250 card purchase", "received": "2026-10-01T21:15"}
+    c.settings.set("sms_unread", json.dumps([code]))
+    c.sms_imports.read(paid)
+    assert "123456" not in c.settings.get("sms_unread")
+    written = c.db.conn.total_changes
+    c.sms_imports.read(paid)
+    assert c.db.conn.total_changes == written

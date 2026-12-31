@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from copy import deepcopy
 from dataclasses import replace
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 from lightning.budgeting.domain import funded_outside
@@ -18,6 +17,7 @@ from lightning.core.memo import in_request, request_cached
 from lightning.core.money import ZERO, check_places, fmt, fmt as _fmt, from_e6, quantize, to_decimal
 from lightning.database.connection import Database
 from lightning.database.settings import raw_setting
+from lightning.reporting.queries import effective_parts, work_totals
 from lightning.reporting.service import ReportingService
 
 from .domain import (EMERGENCY_BASES, INCOME_BASIS_FROM, INCOME_FROM_RECURRING, dated_basis, BudgetFillProposal, BudgetFillRow, BudgetLine, BudgetMonth,
@@ -189,7 +189,7 @@ class BudgetService:
         loans = {cid for cid, amount in schedule.loans(month).items() if amount}
         bills = schedule.bills(month)
         one_offs = self.one_off_ids()
-        lines = [line for section in self.month_view(month, schedule=schedule).sections for line in section.lines]
+        lines = [line for section in self._month_view(month, schedule=schedule).sections for line in section.lines]
         categories = None
         history = None
         paced: dict[int, dict] = {}
@@ -258,7 +258,7 @@ class BudgetService:
         """Average the category's cumulative spending shares, extending short months at their final share."""
         shares = []
         for month in history:
-            daily = [sum((day.get(i, ZERO) for i in ids), ZERO) for day in month]
+            daily = [sum((amount for i, amount in day.items() if i in ids), ZERO) for day in month]
             total = sum(daily, ZERO)
             if total <= ZERO:
                 continue
@@ -281,7 +281,7 @@ class BudgetService:
         categories = {cat.id: cat for cat in self.categories.tree(Movement.OUTFLOW)}
         if to_id not in categories:
             return []
-        lines = {line.category_id: line for section in self.month_view(month, schedule=schedule).sections
+        lines = {line.category_id: line for section in self._month_view(month, schedule=schedule).sections
                  for line in section.lines}
         child_limits, child_room = {}, {}
         for cid, line in lines.items():
@@ -491,6 +491,10 @@ class BudgetService:
     def one_off_ids(self, with_children: bool = True) -> set[int]:
         """Expense categories marked one-off: their spending stays in cash flow and analysis but is
         left out of the budget's totals and of every estimate."""
+        return set(self._one_off_ids(with_children))
+
+    @request_cached
+    def _one_off_ids(self, with_children: bool) -> frozenset[int]:
         ids = self._id_list("budget_one_off_exclusions") or set()
         if with_children:
             for category_id in list(ids):
@@ -498,7 +502,7 @@ class BudgetService:
                     ids |= {child.id for child in self.categories.descendants(category_id)}
                 except NotFoundError:  # a deleted category; any other error must not change the budget unseen (9K)
                     continue
-        return ids
+        return frozenset(ids)
 
     def set_one_off(self, category_id: int, one_off: bool) -> None:
         ids = self.one_off_ids(with_children=False)
@@ -604,6 +608,26 @@ class BudgetService:
         """Average monthly income for a month's budget (see income_average)."""
         return self.income_average(month, schedule=schedule).amount
 
+    @request_cached
+    def _income_by_month(self, chosen: tuple[int, ...]) -> dict[str, list]:
+        """Owned income of the chosen categories by the month it is for, read once: an income plan's own month when a
+        payment settles one, else the month it arrived."""
+        if not chosen:
+            return {}
+        by_month: dict[str, list] = {}
+        for row in self.db.all(
+                "SELECT CASE WHEN pi.id IS NOT NULL THEN substr(pp.due_date,1,7) ELSE substr(le.date,1,7) END AS month,"
+                "le.category_id,SUM(le.amount_base_e6-COALESCE(w.amount_e6,0)) AS total_e6 "
+                "FROM ledger_entries le JOIN transactions t ON t.id=le.transaction_id "
+                f"LEFT JOIN {work_totals(self.db)} w ON w.transaction_id=le.transaction_id AND w.line_no=le.line_no "
+                "LEFT JOIN planned_payments pp ON pp.transaction_id=t.id AND pp.status='PAID' "
+                "LEFT JOIN planned_items pi ON pi.id=pp.planned_item_id AND pi.kind='INCOME' "
+                "WHERE +t.status='POSTED' AND le.effect='INFLOW' AND le.owner_id IS NULL "
+                "AND le.category_id NOT IN (SELECT id FROM categories WHERE code='EXP.SYSTEM.CUSTODY') "
+                f"AND le.category_id IN ({','.join('?' for _ in chosen)}) GROUP BY 1,le.category_id", chosen):
+            by_month.setdefault(row["month"], []).append(row)
+        return by_month
+
     @request_cached(deep=True)
     def income_average(self, month: str, *, schedule: ScheduleView) -> IncomeAverage:
         """Average monthly income: owned income in the chosen income categories, averaged over
@@ -629,25 +653,10 @@ class BudgetService:
         end = parse_month(month)[0] - timedelta(days=1)
         last_month = month_of(end)
         observed = []
+        by_month = self._income_by_month(tuple(chosen))
         for _ in range(lookback):
             start, _ = parse_month(month_of(end))
-            if chosen:
-                marks = ",".join("?" for _ in chosen)
-                rows = self.db.all(
-                    "SELECT le.category_id,SUM(le.amount_base_e6-COALESCE(w.amount_e6,0)) AS total_e6 "
-                    "FROM ledger_entries le JOIN transactions t ON t.id=le.transaction_id "
-                    "LEFT JOIN work_claim_line_totals w ON w.transaction_id=le.transaction_id AND w.line_no=le.line_no "
-                    "LEFT JOIN planned_payments pp ON pp.transaction_id=t.id AND pp.status='PAID' "
-                    "LEFT JOIN planned_items pi ON pi.id=pp.planned_item_id AND pi.kind='INCOME' "
-                    "WHERE t.status='POSTED' AND le.effect='INFLOW' AND le.owner_id IS NULL "
-                    "AND le.category_id NOT IN (SELECT id FROM categories WHERE code='EXP.SYSTEM.CUSTODY') "
-                    f"AND le.category_id IN ({marks}) "
-                    "AND CASE WHEN pi.id IS NOT NULL THEN substr(pp.due_date,1,7) "
-                    "ELSE substr(le.date,1,7) END=? GROUP BY le.category_id",
-                    (*chosen, month_of(end)),
-                )
-            else:
-                rows = []
+            rows = by_month.get(month_of(end), [])
             included = [row for row in rows if by_id.get(row["category_id"]) and
                         by_id[row["category_id"]].income_class is not None and
                         by_id[row["category_id"]].code != "EXP.INVEST" and
@@ -716,7 +725,10 @@ class BudgetService:
 
     def month_view(self, month: str, *, schedule: ScheduleView) -> BudgetMonth:
         view = self._month_view(month, schedule=schedule)
-        return deepcopy(view) if in_request() else view
+        if not in_request():
+            return view
+        return replace(view, warnings=list(view.warnings), sections=[
+            replace(section, lines=[replace(line) for line in section.lines]) for section in view.sections])
 
     @request_cached
     def _month_view(self, month: str, *, schedule: ScheduleView) -> BudgetMonth:
@@ -1036,6 +1048,7 @@ class BudgetService:
             pending.extend(children.get(child, []))
         return descendants
 
+    @request_cached  # every estimate asks for the same few months
     def owned_spending(self, start, end) -> dict[int, Decimal]:
         # Report queries already filter to posted, user-owned categorized ledger
         # effects; investment buys, transfers, and revaluations have no outflow
@@ -1155,6 +1168,7 @@ class BudgetService:
         return {"paid": paid, "returned": returned, "expected_back": expected_back,
                 "yours": paid - returned - expected_back}
 
+    @request_cached
     def plan_funded_spending(self, start, end) -> dict[int, Decimal]:
         """Gross owned spending less confirmed funding outside this month's plan."""
         gross, investment = self.owned_spending(start, end), self._investment_ids()
@@ -1163,8 +1177,9 @@ class BudgetService:
                 gross[cid] = gross.get(cid, ZERO) - funded_outside(adjustment)
         return gross
 
-    def _investment_ids(self) -> set[int]:
-        return {c.id for c in self.categories.tree() if c.family == CategoryFamily.INVESTMENT}
+    @request_cached
+    def _investment_ids(self) -> frozenset[int]:
+        return frozenset(c.id for c in self.categories.tree() if c.family == CategoryFamily.INVESTMENT)
 
     def set_carryover(self, month: str, settings: dict[int, bool], *, schedule: ScheduleView) -> int:
         parse_month(month)
@@ -1285,6 +1300,7 @@ class BudgetService:
             cursor = start
         return spending
 
+    @request_cached
     def estimate_spending(self, start, end) -> dict[int, Decimal]:
         """What estimates read for a period (NF-12AK1): plan-funded spending, which already counts on its effective
         date, less every expense the person left out (NF-12AK2) with the money that paid it back, and each category
@@ -1319,7 +1335,7 @@ class BudgetService:
         for row in self.db.all(
                 "SELECT t.date,le.category_id,SUM(COALESCE(w.amount_e6,0)-le.amount_base_e6) amount_e6 "
                 "FROM transactions t JOIN ledger_entries le ON le.transaction_id=t.id JOIN categories c ON c.id=le.category_id "
-                "LEFT JOIN work_claim_line_totals w ON w.transaction_id=t.id AND w.line_no=le.line_no "
+                f"LEFT JOIN {work_totals(self.db)} w ON w.transaction_id=t.id AND w.line_no=le.line_no "
                 "WHERE t.id=? AND le.owner_id IS NULL AND le.effect IN ('INFLOW','OUTFLOW') AND c.movement='OUTFLOW' "
                 "AND c.income_class IS NULL AND c.family<>'INVESTMENT' AND c.code<>'EXP.SYSTEM.CUSTODY' "
                 "GROUP BY le.category_id", (transaction_id,)):
@@ -1342,7 +1358,7 @@ class BudgetService:
             "SUM(le.amount_base_e6-COALESCE(w.amount_e6,0)) total_e6 "
             "FROM budget_estimate_exclusions x JOIN transactions t ON t.id=x.transaction_id "
             "JOIN ledger_entries le ON le.transaction_id=t.id LEFT JOIN budget_estimate_dates d ON d.transaction_id=t.id "
-            "LEFT JOIN work_claim_line_totals w ON w.transaction_id=le.transaction_id AND w.line_no=le.line_no "
+            f"LEFT JOIN {work_totals(self.db)} w ON w.transaction_id=le.transaction_id AND w.line_no=le.line_no "
             "WHERE t.status='POSTED' AND le.category_id IS NOT NULL AND le.effect IN ('INFLOW','OUTFLOW') "
             "AND le.owner_id IS NULL AND le.category_id NOT IN (SELECT id FROM categories WHERE code='EXP.SYSTEM.CUSTODY') "
             "GROUP BY t.id,le.category_id "
@@ -1364,12 +1380,12 @@ class BudgetService:
     @request_cached
     def _history_start(self) -> str | None:
         """The day the profile's first categorised money in or out was recorded: where its history begins."""
-        row = self.db.one("SELECT MIN(le.date) first FROM ledger_entries le JOIN transactions t ON t.id=le.transaction_id "
-                          "WHERE t.status='POSTED' AND le.category_id IS NOT NULL AND le.effect IN ('INFLOW','OUTFLOW') "
-                          "AND le.owner_id IS NULL")
-        if not row or not row["first"]:
-            return None
-        return min(filter(None, (row["first"], self.db.scalar("SELECT MIN(effective_date) FROM effective_lines"))))
+        # Each category's first day comes from the index by category and date, so the whole ledger is not read.
+        first = self.db.scalar(
+            "SELECT MIN((SELECT le.date FROM ledger_entries le JOIN transactions t ON t.id=le.transaction_id "
+            "WHERE le.category_id=c.id AND +t.status='POSTED' AND le.effect IN ('INFLOW','OUTFLOW') AND le.owner_id IS NULL "
+            "ORDER BY le.date LIMIT 1)) FROM categories c")
+        return min([first, *(part["effective_date"] for part in effective_parts(self.db))]) if first else None
 
     def _full_window(self, month: str, months: int) -> bool:
         """True when the profile was already recording in the oldest of the `months` completed months before

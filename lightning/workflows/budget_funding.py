@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from lightning.core.dates import fmt_date
 from lightning.core.memo import request_cached
 from lightning.core.money import ZERO, from_e6
+from lightning.reporting.queries import effective_parts, has_work_claims, work_totals
 from lightning.reporting.service import flow_of
 
 
@@ -48,7 +49,7 @@ class BudgetFunding:
             "EXISTS(SELECT 1 FROM budget_outside_plan o WHERE o.transaction_id=t.id) AS outside "
             "FROM transactions t JOIN ledger_entries le ON le.transaction_id=t.id "
             "JOIN categories c ON c.id=le.category_id LEFT JOIN budget_estimate_dates d ON d.transaction_id=t.id "
-            "LEFT JOIN work_claim_line_totals w ON w.transaction_id=le.transaction_id AND w.line_no=le.line_no "
+            f"LEFT JOIN {work_totals(self.db)} w ON w.transaction_id=le.transaction_id AND w.line_no=le.line_no "
             "WHERE t.status='POSTED' "
             "AND le.owner_id IS NULL AND le.effect IN ('INFLOW','OUTFLOW') "
             "AND le.amount_base_e6<0 AND c.code!='EXP.SYSTEM.CUSTODY' "
@@ -93,17 +94,20 @@ class BudgetFunding:
     def _work_back(self):
         """Per work expense, what came back to a reserve for work's part. That part is out of the expense's line already,
         so the reserve no longer pays for any of the rest with it; the person's own part of a refund is `_money_back`'s."""
+        if not has_work_claims(self.db):
+            return {}
         back = self.db.all("SELECT b.refund_id,b.expense_id,SUM(b.amount_e6) amount_e6 FROM reserve_refunds b "
                            "JOIN reimbursement_claims rc ON rc.expense_id=b.expense_id AND rc.paid_for_work=1 "
                            "GROUP BY b.refund_id,b.expense_id")
         if not back:
             return {}
-        own = {(row['transaction_id'], row['expense_id']): int(row['amount_e6']) for row in self.db.all(
-            "SELECT transaction_id,expense_id,SUM(amount_e6) amount_e6 FROM effective_lines WHERE kind='refund' "
-            "GROUP BY transaction_id,expense_id")}
+        own = defaultdict(int)
+        for part in effective_parts(self.db):
+            if part['kind'] == 'refund':
+                own[(part['payment_id'], part['transaction_id'])] += int(part['amount_e6'])
         result = defaultdict(int)
         for row in back:
-            result[row['expense_id']] += max(int(row['amount_e6']) - own.get((row['refund_id'], row['expense_id']), 0), 0)
+            result[row['expense_id']] += max(int(row['amount_e6']) - own[(row['refund_id'], row['expense_id'])], 0)
         return result
 
     def _money_back(self, in_plan):
@@ -112,22 +116,26 @@ class BudgetFunding:
         the rest, and money for a purchase kept outside the plan stays outside it whole (NF-12AR1), so the plan is
         never reduced twice. Each part is a negative adjustment on
         the money's effective date, keyed by the payment and its expense."""
-        reserve = {(int(row['refund_id']), int(row['expense_id'])): int(row['amount_e6']) for row in self.db.all(
-            "SELECT refund_id,expense_id,SUM(amount_e6) amount_e6 FROM reserve_refunds GROUP BY refund_id,expense_id")}
-        rows = self.db.all(
-            "SELECT v.kind,v.transaction_id payment_id,v.expense_id,v.category_id,v.effective_date,SUM(v.amount_e6) part_e6,"
-            "o.transaction_id IS NOT NULL outside FROM effective_lines v "
-            "LEFT JOIN budget_outside_plan o ON o.transaction_id=v.expense_id WHERE v.kind<>'own' "
-            "AND (o.transaction_id IS NOT NULL OR v.expense_id IN (SELECT transaction_id FROM reserve_transaction_links)) "
-            "GROUP BY v.kind,v.transaction_id,v.expense_id,v.category_id,v.effective_date "
-            "ORDER BY v.posting_date,v.transaction_id")
+        linked = [part for part in effective_parts(self.db) if part['kind'] != 'own']  # its transaction is the expense it pays
+        if not linked:
+            return {}
+        kept_out = {int(row['transaction_id']) for row in self.db.all("SELECT transaction_id FROM budget_outside_plan")}
+        funded = {int(row['transaction_id']) for row in self.db.all("SELECT transaction_id FROM reserve_transaction_links")}
+        totals = defaultdict(int)
+        for part in linked:
+            if part['transaction_id'] in kept_out or part['transaction_id'] in funded:
+                totals[tuple(part[name] for name in ('posting_date', 'payment_id', 'kind', 'transaction_id', 'category_id',
+                                                     'effective_date'))] += int(part['amount_e6'])
         parts, dates, outside = defaultdict(dict), {}, set()
-        for row in rows:
-            key = (int(row['payment_id']), int(row['expense_id']))
-            parts[key][int(row['category_id'])] = int(row['part_e6'])
-            dates[key] = row['effective_date']
-            if row['outside']:
+        for (_, payment_id, _, expense_id, category_id, day), amount in sorted(totals.items()):
+            key = (payment_id, expense_id)
+            parts[key][category_id] = amount
+            dates[key] = day
+            if expense_id in kept_out:
                 outside.add(key)
+        reserve = {(int(row['refund_id']), int(row['expense_id'])): int(row['amount_e6']) for row in self.db.all(
+            "SELECT refund_id,expense_id,SUM(amount_e6) amount_e6 FROM reserve_refunds GROUP BY refund_id,expense_id")
+            } if parts else {}
         result = {}
         for key, lines in parts.items():
             if key in outside:
@@ -155,7 +163,7 @@ class BudgetFunding:
             "FROM payback_links p JOIN budget_outside_plan o ON o.transaction_id=p.expense_id "
             "JOIN transactions t ON t.id=p.payment_id JOIN ledger_entries le ON le.transaction_id=t.id "
             "LEFT JOIN budget_estimate_dates d ON d.transaction_id=t.id "
-            "LEFT JOIN work_claim_line_totals w ON w.transaction_id=t.id AND w.line_no=le.line_no "
+            f"LEFT JOIN {work_totals(self.db)} w ON w.transaction_id=t.id AND w.line_no=le.line_no "
             "WHERE p.kind='refund' AND t.status='POSTED' AND le.owner_id IS NULL AND le.effect IN ('INFLOW','OUTFLOW') "
             "AND le.amount_base_e6>0 AND le.category_id IN (SELECT category_id FROM ledger_entries "
             "WHERE transaction_id=p.expense_id) AND (SELECT COUNT(*) FROM payback_links n WHERE n.payment_id=t.id)=1 "

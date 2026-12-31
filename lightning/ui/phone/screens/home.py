@@ -186,7 +186,7 @@ def build(c, day: date, profile_name: str = "") -> HomeScreen:
     everyday = c.forecaster.everyday(month, day) if plan else None
     per_day = everyday.per_day if everyday else None
     next_month = (day.replace(day=28) + timedelta(days=4)).replace(day=1)  # not money
-    recent, _, _ = c.reporting.register_page(None, "1900-01-01", "9999-12-31", 1, 30)
+    recent = c.reporting.newest_rows(30)
     latest = tuple([r for r in recent if r.type != DocType.VAL][:LATEST])
     # An opening balance is not a payment: the first payment is the first row of real money.
     steps = _first_steps(c, any(r.type not in (DocType.OPN, DocType.VAL) for r in recent))
