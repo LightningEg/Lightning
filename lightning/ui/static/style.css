@@ -4215,6 +4215,7 @@ form:has(.file-drop input:invalid) button.primary { opacity:.5; }
 .main .ledger.with-account .register-rows .col-counterparty { width:33%; } .main .ledger.with-account .register-rows .col-category { width:18%; }
 .main .register-rows :is(thead th, tbody td):not(:first-child, :nth-child(3), :last-child):not(#_) { padding-inline-start:13px!important; }
 .main .register-rows .register-edit-counterparty:not(#_):not(.x_):not(.y_) { padding-inline-start:22px!important; }
+.main .register-rows .register-counterparty-cell:not(#_), .main .register-rows .register-counterparty-cell .register-primary-line { white-space:normal; } .main .register-rows .register-counterparty-cell :is(.register-primary-line, .register-subline) { margin-inline:0 8px; } .main .register-rows .register-counterparty-cell .register-subline { display:inline-block; max-width:100%; white-space:normal; overflow:visible; } /* what does not fit beside the name goes under it, whole */
 .main .register-rows .register-note-line { white-space:normal; overflow-wrap:anywhere; color:var(--ink-2); }
 .main .register-rows tr.quick-add-row > td:not(#_):not(.x_) { background:transparent; border-bottom:1px solid var(--line); }
 .main .register-rows :is(tr.add-row, tr.editing) > td:not(:first-child):not(#_):not(.x_) { padding:7px 3px!important; vertical-align:top; }
