@@ -7,7 +7,7 @@
 {% for w in waiting %}<section class="phone-form phone-fields">
   <h2>{{ w.file_name }} {{ 'is waiting for you'|tr(locale) }}</h2>
   <p class="phone-note">{{ w.waiting }} {{ ('row' if w.waiting == 1 else 'rows')|tr(locale) }} {{ 'still to review, started {date}. Finish it or discard it before importing another statement, so no row is posted twice.'|tr(locale, date=w.created_at[:10]) }}</p>
-  <div class="phone-actions"><a class="btn primary phone-save" href="/accounts/{{ account.id }}/import/{{ w.id }}">{{ 'Continue the review'|tr(locale) }}</a>
+  <div class="phone-actions"><a class="btn primary phone-save" data-no-swap href="/accounts/{{ account.id }}/import/{{ w.id }}">{{ 'Continue the review'|tr(locale) }}</a>
   <form method="post" action="/accounts/{{ account.id }}/import/{{ w.id }}/discard" data-confirm-delete="{{ 'Discard this import? Nothing from {filename} is posted. You can import the file again later.'|tr(locale, filename=w.file_name) }}"><button class="btn phone-save">{{ 'Discard it'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form></div>
 </section>{% endfor %}
 <div class="form-cards"><section class="phone-section" aria-labelledby="file-ask"><h2 id="file-ask">{{ 'Choose your bank’s file'|tr(locale) }}</h2>

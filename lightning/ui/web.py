@@ -34,7 +34,7 @@ from lightning.ui.date_text import day_text, human_dates, moment_text, month_chi
 from lightning.ui.inside import is_inside
 from lightning.core.errors import LightningError, MissingRateError, NotFoundError, ValidationError
 from lightning.core.figures import FIGURES
-from lightning.core.memo import request_cache
+from lightning.core.memo import records_mark, request_cache
 from lightning.core.money import ZERO, fmt, quantize, signed_pct as _signed_pct, to_decimal
 from lightning.planning.position import whole_bridge_parts
 from lightning.workflows import live_prices
@@ -375,6 +375,19 @@ def _back_url(request) -> str:
 templates.env.globals["back_url"] = _back_url
 
 
+# Pages a phone always loads whole: a script of theirs listens on the whole document, or their frame is another one.
+_WHOLE_PAGES = re.compile(r"/budget/everyday|/settings/themes|/accounts/\d+/import/\d+")
+
+
+def _no_swap(href) -> str:
+    """The mark of a link to such a page: phone-nav.js then leaves it to the browser instead of fetching it twice."""
+    path = str(href or "").partition("#")[0].partition("?")[0]
+    return " data-no-swap" if _WHOLE_PAGES.fullmatch(path) else ""
+
+
+templates.env.globals["no_swap"] = _no_swap
+
+
 def _came_from_todo(arrow, back: str, word: str):
     from lightning.ui.from_todo import back_label  # it reads this module's container
     return back_label(arrow, back, word)
@@ -518,7 +531,9 @@ templates.env.globals["privacy_on"] = privacy_on
 def render(request: Request, name: str, status_code: int = 200, **context) -> HTMLResponse:
     c = container(request)
     context.setdefault("msg", request.query_params.get("msg", ""))
-    note = live_prices.apply_finished(c)  # month-end prices fetched in the background since the profile opened
+    # Month-end prices fetched in the background since the profile opened. Their note is said once, so a page fetched ahead
+    # of its tap (phone-nav.js), which may never be seen, leaves it for the next one.
+    note = None if request.headers.get("x-lightning-ahead") else live_prices.apply_finished(c)
     context["price_note"] = note or context.get("price_note")
     context.setdefault("error", "")
     context.setdefault("error_field", "")
@@ -641,6 +656,8 @@ def _render_page(request, name, status_code, c, total, owned_total, groups, cont
         response = _template_response(request, name, status_code, c, locale, total, owned_total, groups, context)
     finally:
         _LOCALE.reset(language)
+    if c is not None and getattr(request.state, "phone", False) and (mark := records_mark(c.db)):
+        response.headers["X-Lightning-Records"] = mark  # the phone drops the pages it keeps when this moves (phone-nav.js)
     return response
 
 

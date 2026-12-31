@@ -141,10 +141,11 @@ def test_a_swapped_page_runs_its_own_scripts_and_only_those(phone):
     _go(page, "/money")
     _go(page, "/plan/reserves")
     assert phone.same() and page.evaluate("window.__good") == 2
+    page.wait_for_timeout(500)   # the answer behind the kept page has come
     listen["on"] = True
     _go(page, "/money")
-    _go(page, "/plan/reserves")
-    assert not phone.same()  # loaded whole
+    _go(page, "/plan/reserves")   # drawn from the last visit at once; what the server sends now cannot be, so it loads whole
+    page.wait_for_function("() => window.__sameFrame === undefined && document.readyState === 'complete'")
     assert phone.errors == []
 
 

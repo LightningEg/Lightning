@@ -228,11 +228,21 @@ if (fullscreenButton) {
 const PLACE_KEY = "lightning-page-place";
 const placeLabel = (box) => (box.querySelector(":scope > summary")?.textContent || "").replace(/[\d.,+\-−]+/g, "#").replace(/\s+/g, " ").trim().slice(0, 40);
 const placeBoxes = () => Array.from(document.querySelectorAll("details")).filter((box) => !box.closest(".action-menu, #app-popup-content, dialog"));
+const openSections = () => placeBoxes().map((box) => [placeLabel(box), box.open]);
+const restoreSections = (sections) => {
+  const kept = new Map();
+  sections.forEach(([label, open]) => kept.set(label, [...(kept.get(label) || []), open]));
+  placeBoxes().forEach((box) => {
+    const queue = kept.get(placeLabel(box));
+    if (queue && queue.length) box.open = queue.shift();
+  });
+};
+// For a page drawn again in place (phone-nav.js): notes what is open now; what it returns puts it back.
+window.lightningSections = () => { const sections = openSections(); return () => restoreSections(sections); };
 window.lightningRememberPlace = () => {
   try {
     sessionStorage.setItem(PLACE_KEY, JSON.stringify({
-      path: location.pathname, at: Date.now(), top: window.scrollY,
-      sections: placeBoxes().map((box) => [placeLabel(box), box.open]),
+      path: location.pathname, at: Date.now(), top: window.scrollY, sections: openSections(),
     }));
   } catch (error) { /* private mode: the page simply starts at the top */ }
 };
@@ -394,12 +404,7 @@ window.addEventListener("submit", (event) => {
   try { note = JSON.parse(sessionStorage.getItem(PLACE_KEY) || "null"); sessionStorage.removeItem(PLACE_KEY); } catch (error) { note = null; }
   if (!note || note.path !== location.pathname || Date.now() - note.at > 15000) return;
   const restore = () => {
-    const kept = new Map();
-    (note.sections || []).forEach(([label, open]) => kept.set(label, [...(kept.get(label) || []), open]));
-    placeBoxes().forEach((box) => {
-      const queue = kept.get(placeLabel(box));
-      if (queue && queue.length) box.open = queue.shift();
-    });
+    restoreSections(note.sections || []);
     window.scrollTo({ top: Number(note.top) || 0, behavior: "instant" });
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => requestAnimationFrame(restore));
@@ -1124,6 +1129,7 @@ const getCalendarLabels = () => {
 const isoOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 let openCal = null;
 const closeCalendar = () => { if (!openCal) return; openCal.panel.remove(); openCal.button?.setAttribute("aria-expanded", "false"); openCal = null; };
+window.lightningCloseCalendar = closeCalendar;  // the phone's Back (phone-nav.js)
 const openCalendar = (text, button) => {
   if (openCal && openCal.text === text) { closeCalendar(); return; }
   closeCalendar();
@@ -3130,6 +3136,7 @@ document.addEventListener("click", (event) => {
   if (event.target.closest("[data-sheet-close]") || event.target.matches("dialog.quiet-sheet")) event.target.closest("dialog")?.close();
 });
 document.addEventListener("lightning:page", initQuiet);
+document.addEventListener("lightning:notes", initQuiet);
 initQuiet();
 
 // Show that the app is working, never stuck (brand guideline A10.6). A pressed button becomes unavailable and,
@@ -3223,9 +3230,12 @@ initQuiet();
       });
     };
   }
-  const watch = toast?.dataset.watch;
-  if (watch) {
-    show(toast.dataset.watchLabel || "Working…");
+  // Work in the background, said until it ends, then what came of it. A page drawn in place starts it too (phone-nav.js).
+  let watching = false;
+  window.lightningWatch = (watch, label) => {
+    if (!toast || watching) return;
+    watching = true;
+    show(label || "Working…");
     const ask = async () => {
       try {
         const state = await (await fetch(watch, { headers: { "X-Requested-With": "fetch", "X-Lightning-Quiet": "1" } })).json();
@@ -3233,13 +3243,16 @@ initQuiet();
         hide();
         if (state.note) { document.body.insertAdjacentHTML("beforeend", state.note); initQuiet(); }
       } catch (error) { hide(); }
+      watching = false;
     };
     window.setTimeout(ask, 2000);
-  }
+  };
+  if (toast?.dataset.watch) window.lightningWatch(toast.dataset.watch, toast.dataset.watchLabel);
 })();
 
-// C08.5 on a phone: press and hold a transaction to start selecting, with that row chosen.
-const initHoldToSelect = (root = document) => root.querySelectorAll(".phone-txn[data-txn]").forEach((row) => {
+// C08.5 on a phone: press and hold a transaction to start selecting, with that row chosen. Only the register can select
+// (data-can-select); the same row on Home, Activity or Search has nothing to start.
+const initHoldToSelect = (root = document) => root.querySelectorAll("[data-can-select] .phone-txn[data-txn]").forEach((row) => {
   if (row.dataset.holdReady) return;
   row.dataset.holdReady = "1";
   let timer = 0, held = false, x = 0, y = 0;
