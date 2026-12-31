@@ -203,12 +203,7 @@ class RuleService:
             return []
         target = self.categories.get(rule.category_id)
         out = []
-        locked = {row["transaction_id"] for row in self.db.all(
-            "SELECT DISTINCT le.transaction_id FROM ledger_entries le JOIN reconciled_through r "
-            "ON r.account_id=le.account_id WHERE le.date<=r.date")}
         for row in self.repo.single_category_history():
-            if row["id"] in locked:
-                continue
             if row["category_id"] == rule.category_id:
                 continue
             wanted = Direction.IN if row["type"] == "IN" else Direction.OUT
