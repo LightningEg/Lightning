@@ -94,6 +94,7 @@ def test_failed_mass_edit_keeps_scope_and_draft_then_can_succeed_after_unlock(c,
     page.locator('#edit-selected').click()
     note = page.locator('[form="f-edit"][name="notes"]')
     note.fill('keep this unsaved correction')
+    page.locator('[form="f-edit"][name="date"]').fill('2026-09-04')  # a checked row keeps its date; its words may change
     page.locator('#f-edit').evaluate('(f) => f.requestSubmit()')
     page.get_by_role('button', name='All 2 rows', exact=True).click()
     expect(page.locator('#bulk-edit-error')).to_be_visible()
@@ -114,7 +115,7 @@ def test_json_batch_failure_rolls_back_earlier_rows(c, rows):
     c.reconciliation.close(bank.id, '2026-09-02', '49990')
     with TestClient(create_app(c)) as client:
         response = client.post('/transactions/bulk-edit', data={
-            'txn_ids':[str(made[1].id),str(made[0].id)], 'notes':'do not partly apply',
+            'txn_ids':[str(made[1].id),str(made[0].id)], 'notes':'do not partly apply', 'date':'2026-09-04',
             'back':f'/accounts/{bank.id}'}, headers={'X-Requested-With':'fetch'})
     assert response.status_code == 400
     assert made[0].ref in response.json()['error']
@@ -149,7 +150,7 @@ def test_arabic_batch_refusal_translates_the_reason_and_names_the_row(c, rows):
     c.reconciliation.close(bank.id, '2026-09-02', '49990')
     with TestClient(create_app(c)) as client:
         response = client.post('/transactions/bulk-edit', data={
-            'txn_ids':[str(t.id) for t in made], 'notes':'do not apply'}, headers={'X-Requested-With':'fetch'})
+            'txn_ids':[str(t.id) for t in made], 'notes':'do not apply', 'date':'2026-09-04'}, headers={'X-Requested-With':'fetch'})
     assert response.status_code == 400
     assert made[0].ref in response.json()['error']
     assert 'This month' not in response.json()['error']
