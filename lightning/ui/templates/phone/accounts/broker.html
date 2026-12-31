@@ -1,0 +1,43 @@
+{# A broker's page (owner, 2026-12-31): what it is worth, each holding on its own row with its cash never under Other, then the
+   latest trades. The phone's page and the PC's; every payment, search and filter is the register. Figures: phone/screens/broker.py. #}
+{% extends "base.html" %}
+{% from "partials/macros.html" import inst_tile with context %}
+{% from "partials/river.html" import hero, pill, sheet_of, row, other, nothing, icon, solid, chev, share_bar with context %}
+{% block title %}{{ screen.account.name }}{% endblock %}
+{% block sky %}inv{% endblock %}
+{% block section_tabs %}{% endblock %}
+{% block phone_back %}<a class="phone-back" href="/accounts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Accounts'|tr(locale) }}</span></a><span class="phone-appbar-title">{{ screen.account.name }}</span>{% endblock %}
+{% block heading %}<h1>{{ screen.account.name }}</h1>{% endblock %}
+{% macro holding(r, last=False) -%}
+{{ row(r.name, r.units|units_of(r.h.unit) ~ (' · \u2066' ~ r.said ~ '%\u2069' if r.said else ''), value=r.value|money if r.value is not none else 'No price'|tr(locale), words=r.value is none, last=last,
+   sub=(r.gain|money(True) ~ (' · \u2066' ~ r.gain_pct|signed_pct ~ '%\u2069' if r.gain_pct is not none else '')) if r.gain else '', sub_tone='good' if r.gain and r.gain > 0 else 'bad', lead=solid(r.icon, r.colour), href=r.href) }}
+{%- endmacro %}
+{% block content %}
+{% set s = screen %}{% set account = s.account %}{% set here = '/accounts/' ~ account.id %}{% set every = here ~ '?preset=all_time' %}{% set back = {'return_to': here}|urlencode %}
+{% macro act(what) -%}{{ ('/add/invest?happened=' ~ what ~ '&at=' ~ account.id ~ '&' ~ back) if phone_mode() else ('/investments/new?kind=' ~ what ~ '&account=' ~ account.id) }}{%- endmacro %}
+<header class="rv-head is-plain"><div class="rv-deep"><p class="rv-label rv-whose" id="lead-heading" role="heading" aria-level="2">{{ inst_tile(account.institution or account.name, kind='BROKERAGE') }}<span>{{ 'Worth today'|tr(locale) }}</span></p></div><div class="rv-fall">
+  {{ hero(s.worth|money, base) }}
+  <p class="rv-say">{% if s.gained %}{{ ('{amt} gained' if s.gained > 0 else '{amt} lost')|tr(locale, amt=s.gained|abs|money) }} · {% endif %}{{ ('{amt} cash ready'|tr(locale, amt=s.cash|money)) if s.cash else 'No cash in it'|tr(locale) }}</p>
+  <div class="rv-pills">{% if account.active %}{{ pill('Buy'|tr(locale), act('buy'), True, 'plus', popup=True) }}{% if s.count %}{{ pill('Sell'|tr(locale), act('sell'), popup=True) }}{% endif %}{{ pill('Cash in or out'|tr(locale), here ~ '/transaction/new?kind=transfer&' ~ back, popup=True) }}{% endif %}
+  {% set kind = 'BROKERAGE' %}{% set cashy = False %}{% set pocket_cash = False %}{% set account_spendable = s.spendable %}{% set account_cost_method = s.cost_method %}{% include "phone/partials/account_menu.html" %}</div>
+</div></header>
+<div class="rv-stack">
+{% call sheet_of('What it holds'|tr(locale), 'b', 1, note=('1 holding and cash' if s.count == 1 else '{n} holdings and cash')|tr(locale, n=s.count) if s.count else '', id='holds-heading') %}
+  {% for w in s.waiting %}{{ row(w.file_name, 'Continue import ({n} left)'|tr(locale, n=w.waiting), lead=icon('list', 'b'), href='/accounts/' ~ w.account_id ~ '/import/' ~ w.batch_id) }}{% endfor %}
+  {% if s.parts|length > 1 %}{{ share_bar(s.parts, 'What it holds'|tr(locale)) }}{% endif %}
+  {% for r in s.rows %}{{ holding(r) }}{% else %}{{ nothing('Nothing held now.'|tr(locale), 'up') }}{% endfor %}
+  {% if s.more %}<details class="rv-more"><summary class="rv-other"><span>{{ 'Other'|tr(locale) }} · {{ s.more|length }}</span><span class="rv-v"><bdi class="fig">{{ s.more_total|money }}</bdi></span><i class="rv-go" aria-hidden="true">{{ chev() }}</i></summary>{% for r in s.more %}{{ holding(r) }}{% endfor %}</details>{% endif %}
+  {{ row(s.cash_look[0]|tr(locale), 'Ready to invest'|tr(locale) ~ (' · \u2066' ~ s.cash_share ~ '%\u2069' if s.cash_share else ''), value=s.cash|money, lead=solid(s.cash_look[2], s.cash_look[1]), last=not s.others) }}
+  {% if s.others %}{{ other(fig.held_for_others.label, '/money-from-others', s.others|money) }}{% endif %}
+{% endcall %}
+{% if s.pockets %}{% call sheet_of('By currency'|tr(locale), 'g', 2, id='pockets-heading') %}
+  {% for p in s.pockets %}{{ row(p.currency, '{amt} in cash'|tr(locale, amt=p.cash|money), value=p.value|money, href='/accounts/' ~ p.id ~ '?preset=all_time', last=loop.last) }}{% endfor %}
+{% endcall %}{% endif %}
+{% call sheet_of('Latest'|tr(locale), 'n', 3, id='latest-heading') %}
+  {% for t in s.latest %}{% set r = t.row %}{{ row(t.name if t.name else r.other_account_label if r.type == 'TRF' and r.other_account_label else r.counterparty or r.description or r.type_label, (t.done or r.type_label)|tr(locale) ~ ' · ' ~ r.date|day(locale), value=r.amount|money(True) ~ (' ' ~ r.currency if r.currency and r.currency != base else ''), lead=icon('up' if t.done else 'swap', 'b'),
+     href=('/transactions/' ~ r.txn_id ~ '/sheet?' ~ back) if t.popup and phone_mode() else '/transactions/' ~ r.txn_id, popup=t.popup and phone_mode()) }}{% else %}{{ nothing('No transactions yet.'|tr(locale), 'swap') }}{% endfor %}
+  {{ other('Everything in this account'|tr(locale), every) }}
+{% endcall %}
+</div>
+{% endblock %}
+{% block phone_add %}{% from "phone/partials/add.html" import add_slot with context %}{% set ro = request.state.read_only|default(false) %}{% if not ro and screen.account.active %}{{ add_slot('/accounts/' ~ screen.account.id ~ '/transaction/new?return_to=' ~ ('/accounts/' ~ screen.account.id)|urlencode) }}{% else %}{{ add_slot(off=ro) }}{% endif %}{% endblock %}

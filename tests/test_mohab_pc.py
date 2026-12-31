@@ -52,6 +52,8 @@ class V2Browser(Browser):
         trail = list(self.trail)
         for step in MENU.get(text, (text,)):
             page = super().click(step)
+        if 'id="holds-heading"' in page.html:   # a broker leads with what it holds (Mohamed, 2026-12-31); its rows are one tap further
+            page = super().click("Everything in this account")
         self.trail = trail + [_older(page.path)]
         return page
 

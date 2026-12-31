@@ -284,6 +284,22 @@ def gained(reporting, money_from_others, portfolio, day: str, certificates: set)
     return total
 
 
+def yours_held(reporting, money_from_others, portfolios, day: str) -> list[dict]:
+    """Your own units of every open holding in ``portfolios`` (a broker and its pockets), biggest first: {h, units, value, gain, gain_pct}.
+    A holding still at its cost has no gain yet, as in ``gained``."""
+    custody, rows = money_from_others.investment_units_by_holding(day), []
+    for h in (h for p in portfolios for h in p.open):
+        held = custody.get((h.account_id, h.asset_id), ZERO)
+        units = h.quantity - held
+        if units <= ZERO:
+            continue
+        value = reporting.value_of(h.asset_id, units, day).value if held else h.value
+        result = h.owned_result(units, value, h.owned_cost_basis if held else h.cost_basis)
+        priced = h.price_source != "COST"
+        rows.append({"h": h, "units": units, "value": value, "gain": result["gain"] if priced else None, "gain_pct": result["gain_pct"] if priced else None})
+    return sorted(rows, key=lambda r: (r["value"] is None, -(r["value"] or ZERO), r["h"].asset_name.casefold()))
+
+
 def per_share_total(amount: Decimal, units: Decimal) -> Decimal:
     """A per-share dividend times the shares held, to the piastre."""
     return (amount * units).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)

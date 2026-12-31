@@ -250,6 +250,7 @@
 .rv-ring .is-aim { opacity:.62; }
 .rv-parts { display:flex; gap:3px; height:44px; margin:12px 0 8px; } .rv-parts i { flex:0 1 auto; min-width:5px; width:var(--w); border-radius:4px; background:var(--c); } .rv-parts i:first-child { border-start-start-radius:12px; border-end-start-radius:12px; } .rv-parts i:last-child { border-start-end-radius:12px; border-end-end-radius:12px; }
 .rv-names { display:flex; flex-wrap:wrap; gap:4px 16px; margin:0 0 10px; padding:0; list-style:none; font:600 13.5px/1.4 var(--body); color:var(--rv-ink2); } .rv-names li { display:flex; align-items:center; gap:6px; } .rv-names i { width:10px; height:10px; border-radius:3px; background:var(--c); }
+.rv-whose:not(#_) { display:flex; align-items:center; gap:10px; } .rv-whose .inst-tile:not(#_) { width:36px; height:36px; flex:none; }
 .rv-key { display:flex; flex-wrap:wrap; justify-content:center; gap:4px 16px; margin:0 0 8px; font:600 13px/1.4 var(--body); color:var(--rv-ink2); }
 
 .rv-tile > span { min-width:62px; } .rv-tile b { overflow-wrap:break-word; } .rv-tile span span { white-space:nowrap; }

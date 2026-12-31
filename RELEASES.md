@@ -6,6 +6,7 @@ What changed in each version, in plain words. Generated from `ai/changelog/` by 
 
 **Capture**
 
+- A transaction in a month you checked against the bank can take a new payee, note, category or split; only its amount, date and account stay locked.
 - A full copy of your records saved by an older Lightning loads again instead of asking for sheets it never had.
 - Setting up a new phone? If you already have a Lightning file, tap "I have a Lightning file" and skip the bank, salary and cash questions.
 - Load a corrected Lightning file into the profile you are already in: compare your balances first, a copy is saved, and you can go back to it.
@@ -21,11 +22,16 @@ What changed in each version, in plain words. Generated from `ai/changelog/` by 
 
 **Own**
 
+- On the phone, Count in Safe to spend and Sell the oldest first in an account's menu now save when you tap them.
 - Investments names the cash ready at your broker, and everyone you hold investments for has a page with what they own, what they paid and what it gained; "Whose is it?" gives them units you already recorded.
 - When you sell, Add shows how many units you hold and what is left, with Sell all, and Update value turns the new worth of a Cloud or fund into its gain.
 - Searching your investments now finds them by Arabic name, by words in any order and with small spelling mistakes, and the main search opens the investment itself.
 - Clouds no longer ask for a new price, and Add shows each one by its own name.
 - When you hold investments for someone else, Add and your broker's total now show the value of your own share only.
+
+**Everywhere**
+
+- On Windows, Plan and Investments open again instead of saying that something went off course.
 
 **Reach**
 

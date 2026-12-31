@@ -51,7 +51,7 @@ def test_the_tab_opens_on_what_is_owned_with_the_actions_that_fit(phone, c):
     rows = add_invest.holdings(c)
     values = [r["value"] for r in rows if r["kind"] != "cash" and r["value"] is not None]
     assert values == sorted(values, reverse=True)                                    # biggest first, then each broker's cash
-    assert _row(c, "COMI")["actions"] == ["buy", "sell", "dividend", "split"]
+    assert _row(c, "COMI")["actions"] == ["buy", "sell", "dividend", "price"]
     certificate = next(r for r in rows if r["kind"] == "cert")
     assert certificate["actions"] == ["interest"] and [link["label"] for link in certificate["links"]] == ["Cash it in", "Buy another"]
     assert rows[-1]["kind"] == "cash" and rows[-1]["actions"] == ["fee", "cash_interest"]

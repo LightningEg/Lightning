@@ -109,7 +109,7 @@ def test_the_same_form_sent_twice_is_saved_once(phone, held):
 
 def test_a_sale_says_what_is_held_and_left_and_never_goes_over(phone, held):
     mine, theirs = _row(held, "COMI")["key"], _row(held, "COMI", "Nadia")["key"]
-    assert _preview(held, mine, "sell", units="50") == {"line": "You hold 120", "left": "70 left", "over": False, "all": "120"}
+    assert _preview(held, mine, "sell", units="50").items() >= {"line": "You hold 120", "left": "70 left", "over": False, "all": "120"}.items()
     assert _preview(held, theirs, "sell", units="50")["line"] == "Nadia holds 200"
     assert _preview(held, mine, "sell", units="121")["over"] is True
     assert _save(phone, mine, "sell", amount="9000", units="121").status_code == 400

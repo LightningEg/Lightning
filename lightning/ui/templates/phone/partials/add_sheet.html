@@ -5,7 +5,7 @@
   'dots': 'M5 12h.01M12 12h.01M19 12h.01', 'keys': 'M5 5h.01M12 5h.01M19 5h.01M5 12h.01M12 12h.01M19 12h.01M12 19h.01', 'down': 'm6 9 6 6 6-6', 'find': 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5',
   'close': 'M6 6l12 12M18 6 6 18', 'back': 'M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1zM17 9.5l-5 5M12 9.5l5 5', 'user': 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-6 8-6s8 2 8 6',
   'split': 'M12 21v-8M12 13 5 6M12 13l7-7M5 10V6h4M19 10V6h-4', 'units': 'M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 7v5c0 1.7 3.6 3 8 3s8-1.3 8-3V7M4 12v5c0 1.7 3.6 3 8 3s8-1.3 8-3v-5',
-  'hand': 'M12 3v10M8 9l4 4 4-4M4 15v5h16v-5', 'percent': 'M19 5 5 19M7 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM17 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z', 'sell': 'M7 17 17 7M9 7h8v8', 'undo': 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3', 'tag': 'M3 3h8l10 10-8 8L3 11zM7.5 7.5h.01'} %}
+  'hand': 'M12 3v10M8 9l4 4 4-4M4 15v5h16v-5', 'percent': 'M19 5 5 19M7 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM17 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z', 'sell': 'M7 17 17 7M9 7h8v8', 'fall': 'M12 4v16M6 14l6 6 6-6', 'undo': 'M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3', 'tag': 'M3 3h8l10 10-8 8L3 11zM7.5 7.5h.01'} %}
 {% macro glyph(name, cls='') -%}{{ ic(ADD_ICONS.get(name, name), cls) }}{%- endmacro %}
 {% macro drawn(name) -%}{{ ADD_ICONS.get(name, RV_ICONS.get(name, name)) }}{%- endmacro %}
 {% macro squiggle() -%}<svg class="add-squiggle" viewBox="0 0 30 7" aria-hidden="true"><path d="M2 4c4-4 8-4 13 0s9 3 13-1"/></svg>{%- endmacro %}
