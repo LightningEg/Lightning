@@ -546,6 +546,13 @@
   }, { capture: true, passive: true }));
   const unsaved = () => typedForms().some((form) => !form.dataset.sending && asOpened.has(form) && asOpened.get(form) !== dataOf(form));
 
+  // Typed and not saved: a tab, ‹ and Back ask before they leave it.
+  const unlessTyped = (go) => {
+    if (!unsaved()) { go(); return; }
+    window.ask({ title: "Discard your changes?", message: "What you typed in this form has not been saved.",
+      ok: "Discard", cancel: "Keep editing", tone: "warn" }).then((yes) => { if (yes) go(); });
+  };
+
   // Our own content only: never a link inside a sheet, a dialog or the search bar.
   const inFrame = (node) => node.closest?.(REGIONS.join(", ")) && !node.closest("dialog");
 
@@ -569,15 +576,15 @@
     if (!canSwap(url) || (onScreen(url) && url.hash)) return;
     event.preventDefault();
     if (link.closest(".phone-tabbar")) {   // a slot: its own top, its stack cleared (3AY4)
-      if (!unsaved()) { openTab(url); return; }
-      window.ask({ title: "Discard your changes?", message: "What you typed in this form has not been saved.",
-        ok: "Discard", cancel: "Keep editing", tone: "warn" }).then((yes) => { if (yes) openTab(url); });
+      unlessTyped(() => openTab(url));
       return;
     }
     if (link.matches(".phone-back")) {   // back to the page under this one, or up to it in this one's place
-      const entry = under(url.pathname + url.search, true);
-      backTo(entry ? new URL(entry.url) : url);
-      if (entry) walk(entry); else swap(url.href, { replace: true });
+      unlessTyped(() => {
+        const entry = under(url.pathname + url.search, true);
+        backTo(entry ? new URL(entry.url) : url);
+        if (entry) walk(entry); else swap(url.href, { replace: true });
+      });
       return;
     }
     swap(url.href, { stay: staysOn(url, link) });
@@ -820,6 +827,10 @@
     if (onTheWay()) { tabWaiting(); arriving = null; return "stay"; }   // a tab, or ‹, on its way: only the way back is left
     const coming = here() !== shown || now() - landed < 350 || (leaving && now() - leaving < 5000);
     if (isHome(location.pathname)) return coming ? "stay" : "leave";   // Home not seen yet: a second press is no wish to leave
+    if (here() === shown && unsaved()) { unlessTyped(() => { if (stepBack() === "back") history.back(); }); return "stay"; }
+    return stepBack();
+  };
+  const stepBack = () => {   // to the page under this one
     const all = window.navigation?.entries?.(), at = window.navigation?.currentEntry?.index;
     if (!all || at === undefined) return "back";
     if (stepping?.at === at && now() < stepping.until) return "stay";

@@ -547,3 +547,38 @@ def test_delete_in_a_sheet_waits_for_the_answer_and_undo_stays_in_reach(phone): 
     undo.click()
     page.locator(f"main .phone-txn[data-txn='{number}']").wait_for()
     assert phone.same() and phone.errors == []
+
+
+@pytest.mark.parametrize("how", ["back", "arrow"])
+def test_back_asks_before_it_drops_what_was_typed(phone, how):  # noqa: F811
+    """A tab asked "Discard your changes?"; Back and the arrow threw it away (the owner, 2027-01-01: ask)."""
+    page = phone.page
+    _tab(page, "/plan")
+    _go(page, "/rules/new")
+    leave = (lambda: page.evaluate("window.lightningBack()")) if how == "back" else (lambda: page.click(".phone-back"))
+    field = page.locator("main form [name=counterparty]").first
+    field.click()
+    field.press_sequentially("Corner shop")
+    leave()
+    if how == "back" and not page.locator(".ask-dialog[open]").count():
+        leave()   # the list of choices under the field closes first
+    page.click(".ask-dialog[open] [data-ask=no]")
+    page.wait_for_timeout(400)
+    assert page.evaluate("location.pathname") == "/rules/new" and field.input_value() == "Corner shop"
+    leave()
+    page.click(".ask-dialog[open] [data-ask=yes]")
+    page.wait_for_function("() => location.pathname !== '/rules/new' && lightningNav.shown() === location.pathname + location.search")
+    assert not page.locator(".ask-dialog[open]").count() and phone.errors == []
+
+
+def test_back_leaves_at_once_when_nothing_typed_is_left(phone):  # noqa: F811
+    page = phone.page
+    _tab(page, "/plan")
+    _go(page, "/rules/new")
+    field = page.locator("main form [name=counterparty]").first
+    field.click()
+    field.press_sequentially("x")
+    field.press("Backspace")
+    page.keyboard.press("Escape")
+    assert _back(page) == "back"
+    page.wait_for_function("() => lightningNav.shown() === '/plan'")
