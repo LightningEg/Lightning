@@ -506,3 +506,44 @@ def test_back_closes_a_list_or_an_explanation_and_not_the_sheet_under_it(phone):
     assert _back(page) == "stay" and not page.locator("[role=listbox]:visible").count()
     assert page.locator("details.phone-sheet-row[open]").count() == 1
     assert _back(page) == "stay" and not page.locator("details.phone-sheet-row[open]").count()
+
+
+@pytest.mark.parametrize("address", ["/accounts/1", "/budget/everyday"])   # drawn here, and always loaded whole
+def test_back_opens_a_page_where_it_was_left(phone, address):  # noqa: F811
+    page = phone.page
+    _go(page, address)
+    page.evaluate("() => { document.querySelector('main').style.paddingBottom = '900px'; scrollTo(0, 180); }")
+    page.wait_for_function("() => scrollY === 180")
+    page.wait_for_timeout(100)
+    page.evaluate("() => { const a = document.createElement('a'); a.href = '/counterparties'; document.querySelector('main').append(a); a.click(); }")
+    page.wait_for_function("() => window.lightningNav?.shown() === '/counterparties'")
+    _back(page)
+    page.wait_for_function("(address) => location.pathname === address && window.lightningNav?.shown() === address", arg=address)
+    page.wait_for_function("() => scrollY > 0", timeout=4000)
+    assert page.evaluate("scrollY") == 180
+
+
+def test_delete_in_a_sheet_waits_for_the_answer_and_undo_stays_in_reach(phone):  # noqa: F811
+    """A sheet sent its form before "Delete?" was answered: Cancel deleted it too. Then "Loading…" lay over Undo."""
+    page = phone.page
+    posts = []
+    page.on("request", lambda request: posts.append(request.url) if request.method == "POST" and "/delete" in request.url else None)
+    _go(page, "/activity?month=2026-09")
+    row = page.locator(".phone-txn[data-popup-open]").first
+    number = row.get_attribute("data-txn")
+    row.click()
+    delete = page.locator("#app-popup .phone-txn-delete button")
+    delete.click()
+    page.click(".ask-dialog[open] [data-ask=no]")
+    page.wait_for_timeout(400)
+    assert posts == [] and delete.is_visible()
+    delete.click()
+    page.click(".ask-dialog[open] [data-ask=yes]")
+    undo = page.locator("main .phone-flash button", has_text="Undo")
+    undo.wait_for()
+    assert len(posts) == 1 and not page.locator(f"main .phone-txn[data-txn='{number}']").count()
+    page.wait_for_timeout(1000)   # "Loading…" came after 0.6 s, and stayed
+    assert page.locator("#busy-toast").is_hidden()
+    undo.click()
+    page.locator(f"main .phone-txn[data-txn='{number}']").wait_for()
+    assert phone.same() and phone.errors == []

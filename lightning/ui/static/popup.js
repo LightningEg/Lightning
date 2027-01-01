@@ -367,6 +367,7 @@ function initPopup() {
   content.addEventListener("submit", async (event) => {
     const form = event.target;
     if (!(form instanceof HTMLFormElement) || form.hasAttribute("data-native-submit") || form.target === "_blank" || form.method.toLowerCase() === "get") return;
+    if (!window.lightningAskBeforeDelete(event)) return;
     event.preventDefault();
     if (form.dataset.popupSaving) return;
     form.dataset.popupSaving = "1";

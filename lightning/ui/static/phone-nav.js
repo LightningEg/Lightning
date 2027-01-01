@@ -203,11 +203,11 @@
   // IV-11AJ2: each page's place by its own address (not a sheet's address over it), so ‹ back to a page, even by a
   // fresh load, opens it where it was left: Spending's month and scroll after a category and its payment.
   const PLACES = "lightning-places", BACK_TO = "lightning-back-to";
-  const notePlace = () => {
+  const notePlace = (address = shown, top = scrolled) => {
     try {
       const places = JSON.parse(sessionStorage.getItem(PLACES) || "{}");
-      delete places[shown];
-      places[shown] = scrolled;
+      delete places[address];
+      places[address] = top;
       const keys = Object.keys(places);
       keys.slice(0, Math.max(0, keys.length - 20)).forEach((key) => delete places[key]);
       sessionStorage.setItem(PLACES, JSON.stringify(places));
@@ -355,6 +355,13 @@
     })();
   };
 
+  // Back to a page that only loads whole: at the place it was left, which the new document does not find in its entry.
+  const wholeAgain = (href, scroll) => {
+    const url = new URL(href, location.href);
+    if (scroll) { notePlace(url.pathname + url.search, scroll); backTo(url); }
+    loadWhole(url.href);
+  };
+
   // The address changes at the tap and the page follows, so Back always leaves the page you asked for, even before it is
   // here. `replace`: in place of the entry on top. Neither: the entry is already the page's own (Back, forward).
   // `sent`: the page is here already, as { text, address, nonce }.
@@ -383,7 +390,7 @@
     if (had) {
       if (draw(had.text, had.address, had.nonce, { scroll, stay, sections: Boolean(sent) && stay })) { if (!sent) freshen(href, had, head); return; }
       head?.ask.abort();
-      loadWhole(sent?.whole || href);
+      wholeAgain(sent?.whole || href, scroll);
       return;
     }
     const ask = new AbortController();
@@ -403,7 +410,7 @@
     } catch (error) {
       if (pending !== mine) return;
       stop();
-      loadWhole(href);
+      wholeAgain(href, scroll);
       return;
     }
     pending = null;
@@ -412,7 +419,7 @@
       return;
     }
     if (stay) window.lightningRememberPlace?.();   // app.js opens the same address where it was
-    loadWhole(to.href);
+    wholeAgain(to.href, scroll);
   };
 
   // The other tabs' pages are fetched while nobody touches the screen, one at a time, so the first tap on a tab after the app
