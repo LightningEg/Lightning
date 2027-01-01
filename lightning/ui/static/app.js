@@ -1396,22 +1396,27 @@ document.addEventListener("pointerdown", (event) => {
   form.requestSubmit();
 }, true);
 
-// Keep repeated Enter presses from posting the quick-add form twice.
-document.addEventListener("submit", (event) => {
+// "Delete?" before a form that deletes is sent. False: not now, the question has the next word.
+const askBeforeDelete = (event) => {
   const form = event.target;
   const confirmHost = form.matches("[data-confirm-delete]")
     ? form
     : event.submitter?.matches("[data-confirm-delete]")
       ? event.submitter
       : null;
-  if (confirmHost) {
-    const ids = new Set(new FormData(form).getAll("txn_ids"));
-    const options = ids.size ? { title: (ids.size === 1 ? t("Delete 1 transaction?") : t("Delete {count} transactions?", {count: ids.size})),
-      message: t("You can restore them from transaction history."), tone: "danger", ok: t("Delete") }
-      : window.askFromOptions(confirmHost.dataset.confirmDelete || "Delete this transaction? You can restore it from its history page.",
-        { tone: "danger", ok: t("Delete") });
-    if (!window.confirmSubmit(event, options)) return;
-  }
+  if (!confirmHost) return true;
+  const ids = new Set(new FormData(form).getAll("txn_ids"));
+  const options = ids.size ? { title: (ids.size === 1 ? t("Delete 1 transaction?") : t("Delete {count} transactions?", {count: ids.size})),
+    message: t("You can restore them from transaction history."), tone: "danger", ok: t("Delete") }
+    : window.askFromOptions(confirmHost.dataset.confirmDelete || "Delete this transaction? You can restore it from its history page.",
+      { tone: "danger", ok: t("Delete") });
+  return window.confirmSubmit(event, options);
+};
+window.lightningAskBeforeDelete = askBeforeDelete;   // a sheet sends its forms before the document hears of them (popup.js)
+// Keep repeated Enter presses from posting the quick-add form twice.
+document.addEventListener("submit", (event) => {
+  const form = event.target;
+  if (!askBeforeDelete(event)) return;
   if (!(form.matches("#f-new, #f-edit, .investment-entry-form"))) return;
   if (form.dataset.submitting === "true") { event.preventDefault(); return; }
   form.dataset.submitting = "true";
@@ -3180,6 +3185,7 @@ initQuiet();
   document.addEventListener("submit", (event) => {
     const form = event.target, button = event.submitter;
     const target = new URL(button?.formAction || form.action || location.href, location.href);
+    if ((button?.getAttribute("formmethod") || form.getAttribute("method")) === "dialog") return;   // a question answered: nothing loads
     if ((button?.formTarget || form.target) === "_blank" || form.matches("[data-no-busy]") || !leaves(target)) return;
     window.setTimeout(() => {  // after the form's own handlers and its data are taken: disabling now loses nothing
       if (event.defaultPrevented || !button) return;

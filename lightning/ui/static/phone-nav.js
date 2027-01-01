@@ -203,11 +203,11 @@
   // IV-11AJ2: each page's place by its own address (not a sheet's address over it), so ‹ back to a page, even by a
   // fresh load, opens it where it was left: Spending's month and scroll after a category and its payment.
   const PLACES = "lightning-places", BACK_TO = "lightning-back-to";
-  const notePlace = () => {
+  const notePlace = (address = shown, top = scrolled) => {
     try {
       const places = JSON.parse(sessionStorage.getItem(PLACES) || "{}");
-      delete places[shown];
-      places[shown] = scrolled;
+      delete places[address];
+      places[address] = top;
       const keys = Object.keys(places);
       keys.slice(0, Math.max(0, keys.length - 20)).forEach((key) => delete places[key]);
       sessionStorage.setItem(PLACES, JSON.stringify(places));
@@ -355,6 +355,13 @@
     })();
   };
 
+  // Back to a page that only loads whole: at the place it was left, which the new document does not find in its entry.
+  const wholeAgain = (href, scroll) => {
+    const url = new URL(href, location.href);
+    if (scroll) { notePlace(url.pathname + url.search, scroll); backTo(url); }
+    loadWhole(url.href);
+  };
+
   // The address changes at the tap and the page follows, so Back always leaves the page you asked for, even before it is
   // here. `replace`: in place of the entry on top. Neither: the entry is already the page's own (Back, forward).
   // `sent`: the page is here already, as { text, address, nonce }.
@@ -383,7 +390,7 @@
     if (had) {
       if (draw(had.text, had.address, had.nonce, { scroll, stay, sections: Boolean(sent) && stay })) { if (!sent) freshen(href, had, head); return; }
       head?.ask.abort();
-      loadWhole(sent?.whole || href);
+      wholeAgain(sent?.whole || href, scroll);
       return;
     }
     const ask = new AbortController();
@@ -403,7 +410,7 @@
     } catch (error) {
       if (pending !== mine) return;
       stop();
-      loadWhole(href);
+      wholeAgain(href, scroll);
       return;
     }
     pending = null;
@@ -412,7 +419,7 @@
       return;
     }
     if (stay) window.lightningRememberPlace?.();   // app.js opens the same address where it was
-    loadWhole(to.href);
+    wholeAgain(to.href, scroll);
   };
 
   // The other tabs' pages are fetched while nobody touches the screen, one at a time, so the first tap on a tab after the app
@@ -539,6 +546,13 @@
   }, { capture: true, passive: true }));
   const unsaved = () => typedForms().some((form) => !form.dataset.sending && asOpened.has(form) && asOpened.get(form) !== dataOf(form));
 
+  // Typed and not saved: a tab, ‹ and Back ask before they leave it.
+  const unlessTyped = (go) => {
+    if (!unsaved()) { go(); return; }
+    window.ask({ title: "Discard your changes?", message: "What you typed in this form has not been saved.",
+      ok: "Discard", cancel: "Keep editing", tone: "warn" }).then((yes) => { if (yes) go(); });
+  };
+
   // Our own content only: never a link inside a sheet, a dialog or the search bar.
   const inFrame = (node) => node.closest?.(REGIONS.join(", ")) && !node.closest("dialog");
 
@@ -562,15 +576,15 @@
     if (!canSwap(url) || (onScreen(url) && url.hash)) return;
     event.preventDefault();
     if (link.closest(".phone-tabbar")) {   // a slot: its own top, its stack cleared (3AY4)
-      if (!unsaved()) { openTab(url); return; }
-      window.ask({ title: "Discard your changes?", message: "What you typed in this form has not been saved.",
-        ok: "Discard", cancel: "Keep editing", tone: "warn" }).then((yes) => { if (yes) openTab(url); });
+      unlessTyped(() => openTab(url));
       return;
     }
     if (link.matches(".phone-back")) {   // back to the page under this one, or up to it in this one's place
-      const entry = under(url.pathname + url.search, true);
-      backTo(entry ? new URL(entry.url) : url);
-      if (entry) walk(entry); else swap(url.href, { replace: true });
+      unlessTyped(() => {
+        const entry = under(url.pathname + url.search, true);
+        backTo(entry ? new URL(entry.url) : url);
+        if (entry) walk(entry); else swap(url.href, { replace: true });
+      });
       return;
     }
     swap(url.href, { stay: staysOn(url, link) });
@@ -813,6 +827,10 @@
     if (onTheWay()) { tabWaiting(); arriving = null; return "stay"; }   // a tab, or ‹, on its way: only the way back is left
     const coming = here() !== shown || now() - landed < 350 || (leaving && now() - leaving < 5000);
     if (isHome(location.pathname)) return coming ? "stay" : "leave";   // Home not seen yet: a second press is no wish to leave
+    if (here() === shown && unsaved()) { unlessTyped(() => { if (stepBack() === "back") history.back(); }); return "stay"; }
+    return stepBack();
+  };
+  const stepBack = () => {   // to the page under this one
     const all = window.navigation?.entries?.(), at = window.navigation?.currentEntry?.index;
     if (!all || at === undefined) return "back";
     if (stepping?.at === at && now() < stepping.until) return "stay";

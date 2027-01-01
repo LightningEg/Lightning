@@ -1,9 +1,9 @@
 """Composite app workflows are one command and retain references across device-local ids."""
-from datetime import date
 from types import SimpleNamespace
 
 from test_journal_finance import devices  # noqa: F401
 from test_journal_screens import screens  # noqa: F401
+from lightning.core import dates
 from lightning.sync.journal.proxy import JournalServices
 from lightning.workflows.activity import ActivityReview
 from lightning.planning.loan_actions import preview_early_payment
@@ -49,7 +49,7 @@ def test_activity_review_applies_as_one_journal_command(screens):
     (home, replica), (home_client, replica_client) = screens
     bank_h = next(a for a in home.c.accounts.list() if a.name == "Bank")
     food_h = home.c.categories.get_by_code("EXP.PERSONAL.FOOD").id
-    txn_id = JournalServices(home).transactions.record_outflow(date.today().isoformat(), bank_h.id, "40", food_h,
+    txn_id = JournalServices(home).transactions.record_outflow(dates.today().isoformat(), bank_h.id, "40", food_h,
                                                                 counterparty="Cafe", notes="lunch")
     txn_id = txn_id.id
     _sync(home, replica)
@@ -88,7 +88,7 @@ def test_salary_setup_reaches_one_recurring_plan_command(screens):
 def test_installment_purchase_and_early_payment_are_single_service_commands(screens):
     (home, replica), (_, replica_client) = screens
     bank = next(a for a in replica.c.accounts.list() if a.name == "Bank")
-    today = date.today().isoformat()
+    today = dates.today().isoformat()
     response = replica_client.post("/plan/purchases/new", data={
         "intent": "save", "name": "Laptop", "price": "1200", "fee": "0", "months": "3",
         "first_date": today, "account_id": str(bank.id)}, headers={"referer": "http://testserver/plan/purchases/new"})
