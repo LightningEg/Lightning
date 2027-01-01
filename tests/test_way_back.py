@@ -47,8 +47,9 @@ class App:
         return self.client.portal.call(self.session.container.settings.get, "way_back_marker")
 
     def wait_for_copy(self):
-        paths, deadline = self.session.paths, time.monotonic() + 10
-        while not backups.backed_up_today(paths.backups_dir, paths.db_path):
+        gate, paths, deadline = self.app.app, self.session.paths, time.monotonic() + 10
+        # The file is there a moment before the copy is done, and a page opened in between starts no other one.
+        while not backups.backed_up_today(paths.backups_dir, paths.db_path) or not (gate.daily_task is None or gate.daily_task.done()):
             assert time.monotonic() < deadline
             time.sleep(0.05)
 
