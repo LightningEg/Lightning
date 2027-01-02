@@ -154,30 +154,24 @@ short description or graphics; "free" is said once, in the full description.
 
 ### What's new (500 characters a language)
 
-For 3.5.1. Play serves 3.5.0 since 2026-12-30, so it speaks to people coming from 3.5.0. Paste it as it is, language tags included.
+For 3.6.0. It speaks to people coming from 3.5.1, so it goes up after that one. Paste it as it is, language tags included.
 
 ```text
 <en-US>
-• Themes can be bought in the Library, Christmas too
-• Selling: see the units you hold, or sell it all
-• Update value: type what a fund or Cloud is worth now, and its gain is recorded
-• The cash waiting at your broker has its own line
-• Hold investments for someone? They get their own page
-• Search finds Arabic names and misspellings
-• Old records? A prompt for your AI app turns them into one file, transfers too
-• Load a corrected file, with a way back
-• Ask AI file: totals that agree
+• Each broker, like THNDR, has its own page: what it holds, its value, gain and cash
+• Buy, sell, dividends and new prices in one form, with the units each person holds
+• Record a loss, a dividend paid to your bank, or units that change owner
+• Count as cash: one page to choose what counts in Safe to spend
+• Budget suggests limits for what you spend on every month: your average, a share of income or a fixed amount
+• Your own limits now sit inside your monthly budget
 </en-US>
 <ar>
-• تقدر تشتري الأشكال من المكتبة، والكريسماس كمان
-• وإنت بتبيع: شوف عندك كام وحدة، أو بيع الكل
-• حدّث القيمة: اكتب الصندوق أو الـ Cloud بقى بكام، والمكسب يتسجل
-• الكاش اللي مستني في حساب التداول ليه سطر لوحده
-• معاك استثمارات لحد تاني؟ بقى ليه صفحة لوحده
-• البحث بيلاقي الأسامي بالعربي، وحتى لو فيها غلطة
-• سجلاتك قديمة؟ طلب جاهز للـ AI يحوّلها لملف واحد، والتحويلات معاها
-• حمّل ملف متصلّح، وتقدر ترجع للي قبله
-• ملف اسأل الـ AI: مجاميعه بقت متطابقة
+• كل وسيط، زي THNDR، ليه صفحة: فيه إيه، وقيمته، ومكسبه، والكاش اللي فيه
+• الشراء والبيع والتوزيعات والأسعار الجديدة في شاشة واحدة، وفيها كل واحد عنده كام وحدة
+• سجّل خسارة، أو توزيع نزل في البنك، أو وحدات غيّرت صاحبها
+• احسبه كاش: صفحة واحدة تختار منها إيه اللي يدخل في المتاح للصرف
+• ميزانيتك بتقترح حد للي بتصرف عليه كل شهر: متوسطك، أو نسبة من دخلك، أو مبلغ ثابت
+• حدودك بقت جوه ميزانية الشهر
 </ar>
 ```
 

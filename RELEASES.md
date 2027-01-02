@@ -2,6 +2,23 @@
 
 What changed in each version, in plain words. Generated from `ai/changelog/` by `python tools/release_notes.py`; do not edit by hand. The full detail for each version is in the same folder.
 
+## 3.6.0 · 2027-01-02
+
+**Capture**
+
+- On the PC, a transaction now edits on its own line, notes have their own column, and the actions for ticked rows stand quietly above the list instead of pushing it down.
+
+**Plan**
+
+- Budget suggests a limit for what you spend on every month, as your average, a share of income or a fixed amount, and the limits you already set move into your monthly budget.
+
+**Own**
+
+- A broker such as THNDR opens on what it holds: every holding with its units, value and gain, and its cash in a row of its own.
+- Selling on the phone shows how much you and anyone you hold for have, and fills in the money from the latest price; new prices, total losses, dividends into a bank or more units, and changes of owner are recorded in the same place.
+- Count as cash is one page now, with a switch for each account and investment, and it shows at once what that leaves safe to spend.
+- Buying, selling, dividends and new prices on the PC now use one form, with your investments and who holds what beside it.
+
 ## 3.5.1 · 2026-12-31
 
 **Capture**
