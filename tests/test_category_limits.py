@@ -103,3 +103,17 @@ def test_planned_says_what_it_is_made_of_and_every_part_opens(steady, pc):  # no
     assert f"/budget?month={MONTH}&amp;open_group=all#groups" in pc.get("/budget").text
     assert "Spending by group" in pc.get(rows["Limits and bills"].href.split("#")[0]).text
     assert all(row.href.rstrip("/") != "/budget" for row in rows.values())
+
+
+def test_the_first_budget_leaves_a_limit_for_this_month_only_as_it_was(steady, pc):  # noqa: F811
+    """Its page sends every amount it shows. One set for this month alone became the limit of every month after it."""
+    food, budgets = steady.cat(FOOD), steady.c.budgets
+    budgets.set_budget(food, "2026-09", "4000", schedule=steady.view)
+    budgets.set_budget(food, MONTH, "1500", True, schedule=steady.view)
+    budgets.set_income_percentage(steady.cat(SHOP), MONTH, "10")
+    before = {m: budgets.rules_by_hand(m, schedule=steady.view) for m in (MONTH, "2027-06")}
+    shown = {f"a_{cid}": f"{amount.normalize():,f}" for cid, amount in budgets.one.own(MONTH, schedule=steady.view).items()}
+    assert len(shown) == 2
+    _post(pc, "/budget/everyday", mode="USUAL", **shown)
+    assert budgets.one.rule(MONTH) and {m: budgets.rules_by_hand(m, schedule=steady.view) for m in before} == before
+    assert before[MONTH][food][:2] == (1500, True) and before["2027-06"][food][:2] == (4000, False)
