@@ -1610,8 +1610,8 @@ def test_a_small_difference_from_the_bank_is_one_adjustment(mohab):
     check = mohab.notes["wallet_check"]
     assert check.shows("A small difference", "Lightning is 30.00 EGP above your bank", "Post adjustment of −30.00")
     assert mohab.notes["wallet_adjusted"].shows("Balance adjustment", "The account now matches your bank")
-    assert mohab.notes["wallet_adjusted"].shows("2027-09-30 Balance adjustment Bank showed",  # r59 P3: the note sits under the payee
-                                                "Unaccounted spending −30 Edit 42,950")
+    assert mohab.notes["wallet_adjusted"].shows("2027-09-30 Balance adjustment Unaccounted spending Bank showed",  # the note has its own column
+                                                "−30 Edit 42,950")
     assert mohab.notes["wallet_rechecked"].shows("It matches")
 
 
@@ -1720,7 +1720,7 @@ def test_a_rule_files_a_new_phone_as_shopping_and_keeps_the_monthly_bill(mohab):
                                            "Shopping")
     assert route(mohab, "rule_filed") == ["/", "/accounts/1"]
     answer = mohab.answers["rule_filed"]
-    assert answer.shows("2027-09-30 Vodafone new phone Shopping −12,000",  # r59 P3: the note under the payee
+    assert answer.shows("2027-09-30 Vodafone Shopping new phone −12,000",  # the note has its own column (owner, 2026-12-31)
                         "2027-09-30 Vodafone Utilities & bills −350")
 
 

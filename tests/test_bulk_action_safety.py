@@ -63,10 +63,10 @@ def test_phone_delete_cancel_confirm_and_undo_use_the_selected_ids(c, rows, ui):
     dialog.get_by_role('button', name='Cancel', exact=True).click()
     assert page.locator('.transaction-select:checked').count() == 2
     delete.click()
-    dialog.get_by_role('button', name='Delete', exact=True).click()
-    page.wait_for_url('**/*msg=*')
+    with page.expect_response(lambda r: r.request.method == 'POST' and '/bulk-' in r.url):   # sent from the page, which stays
+        dialog.get_by_role('button', name='Delete', exact=True).click()
     assert all(c.transactions.get(t.id).is_void for t in made)
-    with page.expect_navigation(wait_until="domcontentloaded"):
+    with page.expect_response("**/history/undo"):
         page.locator('form[action="/history/undo"] button').click()
     assert all(not c.transactions.get(t.id).is_void for t in made)
 
@@ -79,8 +79,8 @@ def test_phone_category_still_submits_without_a_delete_question(c, setup, rows, 
     software = setup[1]['EXP.WORK.SOFTWARE']
     # Exercise the existing picker value without coupling this safety check to its search UI.
     page.locator('#phone-bulk select[name="category_id"]').evaluate('(el, value) => el.value = value', str(software.id))
-    page.locator('#phone-bulk').get_by_role('button', name='Change category', exact=True).click()
-    page.wait_for_url('**/*msg=*')
+    with page.expect_response(lambda r: r.request.method == 'POST' and '/bulk-' in r.url):   # sent from the page, which stays
+        page.locator('#phone-bulk').get_by_role('button', name='Change category', exact=True).click()
     assert all(c.transactions.get(t.id).lines[0].category_id == software.id for t in made)
     assert page.locator('dialog.ask-dialog[open]').count() == 0
 
@@ -164,9 +164,10 @@ def test_selection_tools_say_what_they_will_touch_before_they_run(c, rows, ui): 
     page.locator('#select-visible').check()
     n = page.locator('.transaction-select:checked').count()
     assert page.locator('#edit-selected').inner_text() == 'Edit one by one'
+    page.locator('.selection-more > summary').click()
     assert page.locator('#export-selected').inner_text() == f'Export {n}'
     assert page.locator('#delete-selected').inner_text() == f'Delete {n}'
-    assert page.locator('#bulk-category-form button.btn').inner_text() == f'Set category for {n}'
+    assert page.locator('#bulk-category-form button.btn').text_content() == f'Set category for {n}'
 
 
 def test_a_list_opened_from_spending_keeps_the_way_back_and_exports_its_whole_scope(c, rows, ui):  # F8 (r24)
@@ -193,6 +194,7 @@ def test_replace_in_selected_rows_previews_then_changes_only_those(c, setup, ui)
     page.goto(f'{origin}/accounts/{bank.id}')
     boxes = page.locator('.transaction-select')
     boxes.nth(0).check(); boxes.nth(1).check()
+    page.locator('.selection-more > summary').click()
     page.locator('#replace-selected-label').click()
     form = page.locator('#replace-selected-form')
     form.locator('[name=find]').fill('Cairo')
@@ -205,3 +207,25 @@ def test_replace_in_selected_rows_previews_then_changes_only_those(c, setup, ui)
     page.wait_for_url('**/*msg=*')
     names = sorted(c.transactions.get(t.id).counterparty or '' for t in made)
     assert names.count('Spinneys') == 2 and names.count('Spinneys Cairo') == 1
+
+
+def test_a_row_edits_on_one_line_and_the_actions_do_not_move_the_list(c, rows, ui):  # owner, 2026-12-31
+    bank, made = rows
+    page, origin = ui()
+    page.set_viewport_size({'width': 1440, 'height': 900})
+    page.goto(f'{origin}/transactions')
+    first = page.locator('tr.row-out').first
+    before = first.bounding_box()['y']
+    page.locator('.transaction-select').first.check()
+    expect(page.locator('#selection-tools')).to_be_visible()
+    assert first.bounding_box()['y'] == before
+    page.locator('.selection-more > summary').click()
+    expect(page.locator('#merge-selected')).to_be_hidden()  # merging needs two
+    page.locator('.transaction-select').nth(1).check()
+    if not page.locator('.selection-more').evaluate('e => e.open'):
+        page.locator('.selection-more > summary').click()
+    expect(page.locator('#merge-selected')).to_be_visible()
+    page.goto(origin + page.locator('tr.row-out[data-href*="edit="]').first.get_attribute('data-href'))
+    tops = page.locator('tr.editing').evaluate("""row => [...row.querySelectorAll('input:not([type=checkbox]), select')]
+        .filter(field => field.checkVisibility()).map(field => field.getBoundingClientRect()).filter(box => box.width > 10 && box.height > 10).map(box => Math.round(box.top))""")
+    assert len(tops) == 6 and len(set(tops)) == 1, tops  # date, payee, account, category, notes, amount

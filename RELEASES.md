@@ -22,6 +22,7 @@ What changed in each version, in plain words. Generated from `ai/changelog/` by 
 
 **Own**
 
+- Delete inside a window or sheet now waits for your answer, so Cancel really keeps the entry, and Undo is no longer covered by "Loading…".
 - On the phone, Count in Safe to spend and Sell the oldest first in an account's menu now save when you tap them.
 - Investments names the cash ready at your broker, and everyone you hold investments for has a page with what they own, what they paid and what it gained; "Whose is it?" gives them units you already recorded.
 - When you sell, Add shows how many units you hold and what is left, with Sell all, and Update value turns the new worth of a Cloud or fund into its gain.
@@ -32,6 +33,11 @@ What changed in each version, in plain words. Generated from `ai/changelog/` by 
 **Everywhere**
 
 - On Windows, Plan and Investments open again instead of saying that something went off course.
+
+**Feel**
+
+- On the phone, Back returns to the place you left on every page, and asks before it throws away something you typed and did not save.
+- On the phone, every tap on a tab and every press of Back now goes where you meant, and pages open much sooner after you save something or while prices are loading.
 
 **Reach**
 

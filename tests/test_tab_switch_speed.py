@@ -20,6 +20,7 @@ OTHERS = ("/budget", "/activity", "/money/accounts", "/plan/upcoming", "/plan/re
           "/financial-health", "/categories", "/settings", "/transactions", "/accounts/1", "/investments/holdings",
           "/birdview/expenses?period=all", "/budget?month=2026-08", "/zakat", "/reports", "/checks")
 READS_AGAIN = 60       # a tab opened again with nothing recorded since; before, 170 to 400
+AFTER_A_SAVE = {"/": 180, "/plan": 170, "/money": 145}  # the first draw once something was saved; before, 203, 183 and 155
 ONCE = re.compile(r'nonce="[^"]*"|name="submission" value="[0-9a-f]*"')
 
 
@@ -38,7 +39,9 @@ def _phone(c):
         if scope["type"] == "http":
             scope.setdefault("state", {})["phone"] = True
         return await inner(scope, receive, send)
-    return TestClient(app)
+    client = TestClient(app)
+    client.inner = inner
+    return client
 
 
 @pytest.fixture
@@ -48,22 +51,46 @@ def sample(c, monkeypatch):
     return c
 
 
-def test_a_tab_opened_again_barely_reads_the_records(sample, monkeypatch):
-    c, original, statements = sample, type(sample.db).conn.fget, []
+def _count_reads(c, monkeypatch):
+    """Follow every statement from now on; the answer counts the reads since it was last asked."""
+    original, statements = type(c.db).conn.fget, []
 
     def traced(db):
         conn = original(db)
         conn.set_trace_callback(statements.append)
         return conn
+
+    def reads():
+        count = sum(sql.lstrip().upper().startswith(("SELECT", "WITH")) for sql in statements)
+        statements.clear()
+        return count
+    monkeypatch.setattr(type(c.db), "conn", property(traced))
+    return reads
+
+
+def test_a_tab_opened_again_barely_reads_the_records(sample, monkeypatch):
+    c = sample
     with _phone(c) as phone:
         for path in TABS * 2:
             assert phone.get(path).status_code == 200
-        monkeypatch.setattr(type(c.db), "conn", property(traced))
+        reads = _count_reads(c, monkeypatch)
         for path in TABS:
-            statements.clear()
+            reads()
             phone.get(path)
-            reads = sum(sql.lstrip().upper().startswith(("SELECT", "WITH")) for sql in statements)
-            assert reads <= READS_AGAIN, f"{path} opened again read the records {reads} times"
+            assert (count := reads()) <= READS_AGAIN, f"{path} opened again read the records {count} times"
+
+
+def test_the_first_page_after_a_save_asks_each_thing_once(sample, monkeypatch):
+    c = sample
+    with _phone(c) as phone:
+        for path in TABS:
+            assert phone.get(path).status_code == 200
+        reads = _count_reads(c, monkeypatch)
+        for number, (path, most) in enumerate(AFTER_A_SAVE.items()):
+            c.settings.set("test_note", str(number))   # any save empties every kept figure
+            reads()
+            assert phone.get(path).status_code == 200
+            assert (count := reads()) <= most, f"{path} after a save read the records {count} times"
 
 
 @pytest.mark.parametrize("on_phone", (True, False))
@@ -119,6 +146,35 @@ def test_kept_figures_go_with_a_save_another_connection_a_new_day_and_the_profil
     assert not left() and kept()
     c.db.close()
     assert c.db.figures is None
+
+
+def test_home_reads_a_bank_message_once_and_a_new_one_when_it_comes(sample):
+    """The phone gives its newest message again at every visit: that wrote to the records and emptied the kept figures."""
+    import time
+    from tests.test_sms_imports import NBE_BUY, FakeSource
+    c, received = sample, int(time.time() * 1000) - 3 * 3600 * 1000   # the inbox goes by the phone's own clock
+    source, asked = FakeSource([("NBE", NBE_BUY, received)]), []
+    source.since, inbox = lambda after: asked.append(after) or inbox(after), source.since
+    with _phone(c) as phone:
+        phone.inner.state.sms_source = source
+
+        def rows_written():
+            return phone.portal.call(lambda: c.db.conn.total_changes)   # on the app's own connection
+        phone.get("/")
+        assert len(c.sms_imports.waiting_messages()) == 1
+        phone.get("/")   # its figures are kept from here on
+        for path in ("/", "/plan", "/"):
+            written, kept, times = rows_written(), set(c.db.figures.values), len(asked)
+            assert phone.get(path).status_code == 200
+            assert rows_written() == written, f"{path} wrote with no new message"
+            assert kept and kept <= set(c.db.figures.values), f"{path} emptied the kept figures"
+            assert len(asked) == times + (path == "/")   # Home did look at the inbox
+        source.inbox.append(("NBE", NBE_BUY, received + 60_000))   # the same purchase again, a minute later
+        phone.get("/")
+        assert len(c.sms_imports.waiting_messages()) == 2
+        written = rows_written()
+        phone.get("/")
+        assert rows_written() == written and len(c.sms_imports.waiting_messages()) == 2
 
 
 def test_pages_open_while_a_copy_is_written_and_a_save_waits(tmp_path, monkeypatch):

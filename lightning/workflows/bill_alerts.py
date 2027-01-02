@@ -9,22 +9,30 @@ from statistics import median
 from lightning.core.money import from_e6
 
 
+def _payments(c, on, people):
+    """What was paid to and got back from these payees in the last ten months, by account, payee and category."""
+    found = defaultdict(list)
+    for row in c.db.all(
+            "SELECT t.id,t.ref,t.date,SUM(l.quantity_e6) quantity,t.type,l.account_id,t.counterparty_id,l.category_id "
+            "FROM transactions t JOIN ledger_entries l ON l.transaction_id=t.id JOIN financial_assets f ON f.id=l.asset_id "
+            f"WHERE +t.status='POSTED' AND t.type IN ('IN','OUT') AND t.counterparty_id IN ({','.join('?' * len(people))}) "
+            "AND l.owner_id IS NULL AND f.is_cash=1 AND l.effect IN ('INFLOW','OUTFLOW') AND t.date BETWEEN ? AND ? "
+            "GROUP BY t.id,l.account_id,l.category_id ORDER BY t.date,t.id",
+            (*people, str(on - timedelta(days=300)), str(on))):
+        found[row['account_id'], row['counterparty_id'], row['category_id']].append(
+            {key: row[key] for key in ('id', 'ref', 'date', 'quantity', 'type')})
+    return found
+
+
 def bill_alerts(c, on):
     alerts = []
-    for item in c.planning.items():
-        if item.kind.value not in ('BILL', 'SUBSCRIPTION') or item.frequency.value != 'MONTHLY' or item.interval_count != 1:
-            continue
-        if not item.account_id or not item.counterparty_id or not item.category_id:
-            continue
+    items = [item for item in c.planning.items()
+             if item.kind.value in ('BILL', 'SUBSCRIPTION') and item.frequency.value == 'MONTHLY' and item.interval_count == 1
+             and item.account_id and item.counterparty_id and item.category_id]
+    payments = _payments(c, on, sorted({item.counterparty_id for item in items})) if items else {}
+    for item in items:
         currency = c.accounts.get(item.account_id).currency
-        rows = c.db.all(
-            "SELECT t.id,t.ref,t.date,SUM(l.quantity_e6) quantity,t.type FROM transactions t "
-            "JOIN ledger_entries l ON l.transaction_id=t.id JOIN financial_assets f ON f.id=l.asset_id "
-            "WHERE t.status='POSTED' AND t.type IN ('IN','OUT') AND l.account_id=? "
-            "AND t.counterparty_id=? AND l.category_id=? AND l.owner_id IS NULL AND f.is_cash=1 "
-            "AND l.effect IN ('INFLOW','OUTFLOW') AND t.date BETWEEN ? AND ? "
-            "GROUP BY t.id ORDER BY t.date,t.id",
-            (item.account_id, item.counterparty_id, item.category_id, str(on - timedelta(days=300)), str(on)))
+        rows = payments.get((item.account_id, item.counterparty_id, item.category_id), [])
         charges = [dict(r) | {'amount': -from_e6(r['quantity'])} for r in rows if r['quantity'] < 0 and r['type'] == 'OUT']
         if not charges:
             continue

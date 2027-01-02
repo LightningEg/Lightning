@@ -60,6 +60,9 @@ public final class MainActivity extends Activity {
     private int rebuilds;  // pages rebuilt after Android stopped their renderer, in the minute from rebuildsSince
     private long rebuildsSince;
     private final Handler reminderHandler = new Handler(Looper.getMainLooper());
+    private final Handler backHandler = new Handler(Looper.getMainLooper());
+    private boolean askingBack;  // Back was pressed and the page has not answered yet (goBack)
+    private int backTurn;
     private final Handler journalSyncHandler = new Handler(Looper.getMainLooper());
     private final Runnable foregroundJournalSync = new Runnable() {
         @Override public void run() {
@@ -556,10 +559,39 @@ public final class MainActivity extends Activity {
         goBack();
     }
 
-    /** Back: the page before, then Home (C03.4: Overview, then leave), then out without closing. */
+    /** Back: the page is asked first (window.lightningBack, phone-nav.js), as only it knows what is open over it and what
+     *  is still coming: "stay", it dealt with it; "back", the page before; "leave", out from Home. No answer in a
+     *  second (a busy or closed page, or one without the script) takes the step from the address alone, so Back always works. */
     private void goBack() {
-        if (web != null && web.canGoBack()) web.goBack();
-        else if (web != null && origin != null && web.getUrl() != null && ours(Uri.parse(web.getUrl()))
+        if (web == null || trouble != null || web.getUrl() == null || !ours(Uri.parse(web.getUrl()))) {
+            step("");
+            return;
+        }
+        if (askingBack) return;  // the press before is being answered
+        askingBack = true;
+        final int turn = ++backTurn;
+        final Runnable late = () -> answered(turn, "");
+        backHandler.postDelayed(late, 1000);
+        web.evaluateJavascript("window.lightningBack ? window.lightningBack(" + System.currentTimeMillis() + ") : ''", answer -> {
+            backHandler.removeCallbacks(late);
+            answered(turn, answer == null ? "" : answer.replace("\"", ""));
+        });
+    }
+
+    private void answered(int turn, String answer) {
+        if (!askingBack || turn != backTurn) return;  // too late: that press has had its step
+        askingBack = false;
+        step(answer);
+    }
+
+    /** The page before, then Home (C03.4: Overview, then leave), then out without closing. */
+    private void step(String answer) {
+        if (isFinishing() || isDestroyed() || "stay".equals(answer)) return;
+        boolean leave = "leave".equals(answer);
+        // The page has seen the entry under it; canGoBack() skips one that was added without a touch.
+        if ("back".equals(answer) && web != null && web.canGoBackOrForward(-1)) web.goBackOrForward(-1);
+        else if (!leave && web != null && web.canGoBack()) web.goBack();
+        else if (!leave && web != null && origin != null && web.getUrl() != null && ours(Uri.parse(web.getUrl()))
                 && !"/".equals(Uri.parse(web.getUrl()).getPath())) web.loadUrl(origin.toString());  // C03.4: Overview, then leave
         else moveTaskToBack(true);  // keep the server and an open lend reachable
     }
@@ -707,6 +739,7 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onStop() {
+        askingBack = false;  // a press not answered before the window went away is forgotten
         reminderHandler.removeCallbacks(reminderPoll);
         journalSyncHandler.removeCallbacks(foregroundJournalSync);
         speech.cancel();

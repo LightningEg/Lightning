@@ -22,7 +22,7 @@ class SpendingPart:
 
     def __init__(self, reporting: ReportingService, keep: Callable[[dict], bool]):
         self._reporting, self._keep = reporting, keep
-        self.base_currency = reporting.base_currency
+        self.base_currency, self.categories = reporting.base_currency, reporting.categories
 
     def first_activity_date(self) -> str | None:
         return self._reporting.first_activity_date()
@@ -52,20 +52,22 @@ class SpendingPart:
     def flows_by_date(self, date_from: date | str, date_to: date | str, by: str = "day", code_prefix: str = "") -> dict[str, dict]:
         """What was spent per day or month; no money comes in here, so net is what went out."""
         out: dict[str, dict] = {}
+        categories = self.categories.by_id()
         for line in self.spending_lines(date_from, date_to):
             item = out.setdefault(line["date"] if by == "day" else line["date"][:7],
                                   {"inflows": ZERO, "outflows": ZERO, "spending": ZERO, "spent": ZERO, "net": ZERO})
             item["outflows"] += line["value"]
             item["spent"] += line["value"]
             item["net"] -= line["value"]
-            if not code_prefix or self._reporting.categories.get(line["category_id"]).code.startswith(code_prefix):
+            if not code_prefix or categories[line["category_id"]].code.startswith(code_prefix):
                 item["spending"] += line["value"]
         return out
 
     def _rolled_up(self, lines: list[dict], depth: int) -> list[Group]:
-        categories, groups = self._reporting.categories, {}
+        categories, groups = self.categories, {}
+        by_id = categories.by_id()
         for line in lines:
-            code = ".".join(categories.get(line["category_id"]).code.split(".")[: depth + 1])
+            code = ".".join(by_id[line["category_id"]].code.split(".")[: depth + 1])
             if code not in groups:
                 groups[code] = Group(code, categories.display_name(categories.get_by_code(code).id), ZERO)
             groups[code].value += line["value"]
@@ -76,9 +78,10 @@ def split(reporting: ReportingService, bill_payments: tuple[frozenset, frozenset
     """``everyday`` and ``bills``. ``bill_payments`` is the plan's word (``ScheduleView.bill_payments``): the payments
     marked as paying a bill, and each bill's (payee, category), as the everyday budget reads them."""
     linked, payees = bill_payments
+    always = {category.id for category in reporting.categories.by_id().values() if category.code.startswith(ALWAYS_BILLS)}
 
     def is_bill(line: dict) -> bool:
         return (line["transaction_id"] in linked or (line.get("counterparty_id"), line["category_id"]) in payees
-                or reporting.categories.get(line["category_id"]).code.startswith(ALWAYS_BILLS))
+                or line["category_id"] in always)
 
     return {"everyday": SpendingPart(reporting, lambda line: not is_bill(line)), "bills": SpendingPart(reporting, is_bill)}
