@@ -92,12 +92,12 @@ def typed_amounts(values) -> dict[int, str]:
 
 def to_save(c, month: str, typed: dict[int, str], only: bool) -> dict[int, str | None]:
     """The typed amounts that change something: one the person already gave is left as it was saved, unless an amount
-    for this month only is now meant for every month."""
+    for this month only is now meant for every month. The first budget asks nothing about that, so it moves none."""
     entries = {entry.category_id for entry in c.budgets.repo.entries_up_to(month) if entry.one_off}
     one = c.budgets.one
-    own = one.own(month, schedule=c.schedules.view())
+    own, first = one.own(month, schedule=c.schedules.view()), one.rule(month) is None
     return {cid: value or None for cid, value in typed.items()
-            if not (cid in own and value == _plain(own[cid]) and (only or cid not in entries))}
+            if not (cid in own and value == _plain(own[cid]) and (only or first or cid not in entries))}
 
 
 def for_this_month(c, month: str) -> Decimal | None:
