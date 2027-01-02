@@ -118,6 +118,7 @@
   const setUp = () => {
     const back = shown === location.pathname || recall(BACK_TO) === location.pathname + location.search
       || history.state?.lightningScroll !== undefined
+      || new URLSearchParams(location.search).has("changed")   // Count as cash: a switch keeps its own list in view
       || (!shown && performance.getEntriesByType("navigation")[0]?.type === "reload");   // a sheet that saved over it
     shown = location.pathname;
     reading = null;

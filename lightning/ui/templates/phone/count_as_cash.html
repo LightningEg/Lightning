@@ -1,0 +1,42 @@
+{# Count as cash (owner, 2026-12-31): what counts now and what that leaves safe to spend, then every account's cash and every
+   investment with its own switch: one swipe box on the phone, two sheets on the PC. Figures: phone/screens/cash_choice.py. #}
+{% extends "base.html" %}
+{% from "partials/macros.html" import inst_tile with context %}
+{% from "phone/partials/sheet.html" import sheet with context %}
+{% from "partials/river.html" import hero, sheet_of, swipe_open, swipe_close, nothing, solid, chev with context %}
+{% block title %}{{ 'Count as cash'|tr(locale) }}{% endblock %}
+{% block sky %}money{% endblock %}
+{% block section_tabs %}{% endblock %}
+{% block phone_back %}<a class="phone-back" href="/money"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Money'|tr(locale) }}</span></a><span class="phone-appbar-title">{{ 'Count as cash'|tr(locale) }}</span>{% endblock %}
+{% block heading %}<h1>{{ 'Count as cash'|tr(locale) }}</h1>{% endblock %}
+{% macro choice(r, last=False) -%}
+{% set note = r.note|tr(locale, amt=r.words.amt|money) if r.words.amt is defined else r.note|tr(locale, date=r.words.date|day(locale)) if r.words.date is defined else r.note|tr(locale) %}
+<div class="rv-row rv-count{{ ' is-last' if last }}">
+{{- inst_tile(r.institution, kind=r.kind) if r.kind else solid(r.icon, r.colour) }}<span class="rv-t"><b><bdi>{{ r.name }}</bdi></b><small>{{ note }}</small></span><span class="rv-v"><bdi class="fig">{{ r.value|money }}</bdi></span>
+{%- if r.can %}<form method="post" action="/accounts/count-as-cash"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"><input type="hidden" name="key" value="{{ r.key }}"><input type="hidden" name="on" value="no"><label class="switch"><input type="checkbox" name="on" value="yes" {{ 'checked' if r.on }} data-autosubmit><span class="sr-only">{{ 'Count {name} as cash'|tr(locale, name=r.name) }}</span></label><noscript><button class="btn small">{{ 'Save'|tr(locale) }}</button></noscript></form>
+{%- else %}<span class="rv-shut" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3"/></svg></span>{% endif %}</div>
+{%- endmacro %}
+{% macro group(g, title) %}
+  {% for r in g.rows %}{{ choice(r, loop.last and not g.more) }}{% endfor %}
+  {% if g.more %}{% set face %}<span>{{ '{n} more'|tr(locale, n=g.more|length) }}</span><span class="rv-v"><bdi class="fig">{{ g.more_total|money }}</bdi></span><i class="rv-go" aria-hidden="true">{{ chev() }}</i>{% endset %}
+  {% call sheet(title|tr(locale), face, 'rv-other', bare=True) %}{% for r in g.more %}{{ choice(r, loop.last) }}{% endfor %}{% endcall %}{% endif %}
+{% endmacro %}
+{% block content %}
+{% set s = screen %}
+<header class="rv-head is-plain"><div class="rv-deep"><p class="rv-label" id="counts-heading" role="heading" aria-level="2">{{ 'Counts as cash'|tr(locale) }}</p></div><div class="rv-fall">
+  {{ hero(s.total|money, base) }}
+  {% if s.changed and s.moved %}<p class="rv-say"><b><bdi class="fig">{{ s.moved|money(True) }}</bdi></b> <bdi>{{ s.changed.name }}</bdi></p>{% endif %}
+  <div class="rv-pills"><a class="rv-pill" href="/"><span>{{ fig.safe_to_spend.label }} {% if s.safe_before is not none %}<s><bdi class="fig">{{ s.safe_before|money }}</bdi></s> {% endif %}<b data-fig="safe_to_spend"><bdi class="fig">{{ s.safe|money }}</bdi></b></span></a></div>
+</div></header>
+<div class="rv-stack">
+{% set box = phone_mode() and s.cash.rows and s.invested.rows %}
+{% if box %}{{ swipe_open([('cash-heading', 'Cash', 'b'), ('invested-heading', 'Investments', 'b')], 1) }}{% endif %}
+{% if s.cash.rows or not s.invested.rows %}{% call sheet_of('Cash'|tr(locale), 'b', 1, s.cash.counted|money, 'of {amt}'|tr(locale, amt=s.cash.total|money) if s.cash.counted != s.cash.total else '', id='cash-heading', card=box) %}
+  {{ group(s.cash, 'Cash') }}{% if not s.cash.rows %}{{ nothing('No accounts yet.'|tr(locale), 'money') }}{% endif %}
+{% endcall %}{% endif %}
+{% if s.invested.rows %}{% call sheet_of('Investments'|tr(locale), 'b', 2, s.invested.counted|money, 'of {amt}'|tr(locale, amt=s.invested.total|money), id='invested-heading', card=box) %}
+  {{ group(s.invested, 'Investments') }}
+{% endcall %}{% endif %}
+{% if box %}{{ swipe_close() }}{% endif %}
+</div>
+{% endblock %}

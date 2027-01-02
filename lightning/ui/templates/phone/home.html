@@ -28,7 +28,8 @@
   {% if one %}<p class="rv-answer" data-fig="safe_to_spend"><bdi class="fig">{{ s.safe|money }}</bdi> <small>{{ base }}</small></p>{% endif %}
   <details class="rv-fold"><summary class="rv-row"><span class="rv-t">{{ 'Cash and banks'|tr(locale) }}<small>{{ ('Across 1 account' if s.accounts_count == 1 else 'Across {n} accounts')|tr(locale, n=s.accounts_count) }}</small></span><b class="rv-v" data-fig="cash_in_accounts"><bdi class="fig">{{ s.accounts_total|money }}</bdi></b>{{ chev() }}</summary>
     {% for a in s.accounts %}{% set held = a.held is defined and a.held > 0 %}{{ row(a.name|tr(locale) if a.name == 'Other' else a.name, '{amt} more is held for others'|tr(locale, amt=a.held|money) if held else a.kind|tr(locale, n=a.get('count', 0)),
-      value=a.balance|money, href=a.href, last=loop.last, lead=inst_tile(a.institution, kind=a.type) if a.type else icon('up' if a.id else 'money', 'b')) }}{% endfor %}</details>
+      value=a.balance|money, href=a.href, last=loop.last, lead=inst_tile(a.institution, kind=a.type) if a.type else icon('up' if a.id else 'money', 'b')) }}{% endfor %}
+    {{ other('What counts as cash'|tr(locale), '/money/count-as-cash') }}</details>
   {% if one %}{{ one_sum_rows(s.safe_sum) }}{% elif s.free_working %}{{ working_rows(s.free_working, "/plan") }}{{ working_rows(s.working, title='Then what is promised') }}{% else %}{{ working_rows(s.working) }}{% endif %}{{ expected_block(s.expected, base) }}{{ no_job_block(s.no_job, base) }}{% endcall %}{% endmacro %}
 {# The phone groups what waits by what it is about; ideas are one quiet row (owner, 2026-12-27). #}
 {% macro waiting_groups() %}{% if s.todo_total or s.dismissed_count %}{% call sheet_of('Waiting for you'|tr(locale), 'p' if s.todo_review else 'n', 1, s.todo_review|string if s.todo_review else none, id='todo-heading') %}
