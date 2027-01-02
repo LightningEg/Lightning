@@ -120,7 +120,7 @@ def test_the_status_bar_follows_a_tab_swapped_in_without_a_reload(phone_page):
     page = phone_page
     page.evaluate("window.stillHere = true")
     page.locator('.phone-tabbar a[href="/birdview/expenses"]').click()
-    page.wait_for_url('**/birdview/expenses')
+    page.wait_for_function("() => document.title.startsWith('Spending')")   # the address changes at the tap, the page after it
     tag = "() => document.querySelector('meta[name=theme-color]').content"
     page.wait_for_function("""() => document.querySelector('meta[name=theme-color]').content
         === getComputedStyle(document.querySelector('.phone-appbar')).backgroundColor""", timeout=5000)

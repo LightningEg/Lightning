@@ -44,6 +44,10 @@ def _month_of_spending(c):
     return month_of(last)
 
 
+# The address moves at the tap; this is when the page itself is on screen.
+DRAWN = "() => lightningNav.shown() === location.pathname + location.search"
+
+
 def test_phone_category_from_spending_comes_back_to_the_month_and_place(c, phone):
     month = _month_of_spending(c)  # last month: not the month Spending opens on, so keeping it is seen
     page, origin = phone
@@ -61,14 +65,17 @@ def test_phone_category_from_spending_comes_back_to_the_month_and_place(c, phone
     assert page.locator('.phone-tab.is-chosen').inner_text().strip() == 'Spending'
     sheet.locator('a.phone-txn').first.click()
     page.wait_for_url(lambda u: urlsplit(u).path.startswith('/transactions/'))
+    page.wait_for_function(DRAWN)
     assert page.locator('.phone-back:visible').first.inner_text().strip() == 'Category'
     assert page.locator('.phone-tab.is-chosen').inner_text().strip() == 'Spending'
     page.locator('.phone-back:visible').first.click()
     page.wait_for_url(lambda u: urlsplit(u).path.startswith('/budget/category/'))
+    page.wait_for_function(DRAWN)
     assert page.locator('.phone-back:visible').first.inner_text().strip() == 'Spending'
     assert page.locator('.phone-tab.is-chosen').inner_text().strip() == 'Spending'
     page.locator('.phone-back:visible').first.click()
     page.wait_for_url(lambda u: urlsplit(u).path == '/birdview/expenses')
+    page.wait_for_function(DRAWN)
     assert f'month={month}' in page.url
     page.wait_for_timeout(400)
     assert abs(page.evaluate('scrollY') - place) <= 2, (page.evaluate('scrollY'), place)

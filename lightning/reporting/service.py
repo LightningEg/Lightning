@@ -9,6 +9,7 @@ import calendar
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
+from types import SimpleNamespace
 
 from lightning.accounts.domain import SIDEBAR_GROUPS, Account, AccountType
 from lightning.accounts.service import AccountService
@@ -763,8 +764,9 @@ class ReportingService:
         the same limited to categories under ``code_prefix`` (all of it when empty)."""
         start, end = self._day(date_from), self._day(date_to)
         out: dict[str, dict] = {}
+        categories = self.categories.by_id()
         for row in self.q.category_totals_by_date(start, end, 10 if by == "day" else 7):
-            cat = self.categories.get(row["category_id"])
+            cat = categories[row["category_id"]]
             item = out.setdefault(row["key"], {"inflows": ZERO, "outflows": ZERO, "spending": ZERO, "spent": ZERO})
             money_in, signed_outflow = flow_of(row["effect"], from_e6(row["total"]), cat)
             if money_in:
@@ -775,7 +777,7 @@ class ReportingService:
             if not code_prefix or cat.code.startswith(code_prefix):
                 item["spending"] += signed_outflow
         for row in self.q.work_spending_offsets(start, end, 10 if by == "day" else 7):
-            cat = self.categories.get(row["category_id"])
+            cat = categories[row["category_id"]]
             if cat.income_class:
                 continue
             out[row["key"]]["spent"] += from_e6(row["total"])
@@ -789,7 +791,7 @@ class ReportingService:
             item = out.setdefault(day if by == "day" else day[:7], {
                 "inflows": ZERO, "outflows": ZERO, "spending": ZERO, "net": ZERO, "spent": ZERO})
             item["spent"] += amount
-            if not code_prefix or self.categories.get(category_id).code.startswith(code_prefix):
+            if not code_prefix or categories[category_id].code.startswith(code_prefix):
                 item["spending"] += amount
         return out
 
@@ -799,9 +801,9 @@ class ReportingService:
 
     @request_cached
     def _money_out_by_category(self, start: str, end: str) -> dict[int, Decimal]:
-        totals: dict[int, Decimal] = {}
+        totals, categories = {}, self.categories.by_id()
         for row in self.q.category_totals(start, end, personal=True):
-            money_in, money_out = flow_of(row["effect"], from_e6(row["total"]), self.categories.get(row["category_id"]))
+            money_in, money_out = flow_of(row["effect"], from_e6(row["total"]), categories[row["category_id"]])
             if not money_in:
                 totals[row["category_id"]] = totals.get(row["category_id"], ZERO) + money_out
         return totals
@@ -810,8 +812,9 @@ class ReportingService:
         """Money out per day (yyyy-mm-dd) and category, counted as money_out_by_category counts it: how a category's
         spending falls across its months (NF-12AL2). Days with nothing are left out."""
         out: dict[str, dict[int, Decimal]] = {}
+        categories = self.categories.by_id()
         for row in self.q.category_totals_by_date(self._day(date_from), self._day(date_to), 10, personal=True):
-            money_in, money_out = flow_of(row["effect"], from_e6(row["total"]), self.categories.get(row["category_id"]))
+            money_in, money_out = flow_of(row["effect"], from_e6(row["total"]), categories[row["category_id"]])
             if not money_in:
                 day = out.setdefault(row["key"], {})
                 day[row["category_id"]] = day.get(row["category_id"], ZERO) + money_out
@@ -871,8 +874,9 @@ class ReportingService:
     def _rolled_up(self, rows: list[dict], depth: int) -> list[Group]:
         """Category totals added up at a tree depth, largest first."""
         groups: dict[str, Group] = {}
+        categories = self.categories.by_id()
         for row in rows:
-            cat = self.categories.get(row["category_id"])
+            cat = categories[row["category_id"]]
             money_in, money_out = flow_of(row["effect"], from_e6(row["total"]), cat)
             if money_in:
                 continue
@@ -895,12 +899,22 @@ class ReportingService:
         return self._spending_between(self._day(date_from), self._day(date_to))
 
     @request_cached
+    def _reads(self) -> SimpleNamespace:
+        """The periods whose spending lines were read so far."""
+        return SimpleNamespace(done=[])
+
+    @request_cached
     def _spending_between(self, start: str, end: str) -> list[dict]:
-        out = []
+        reads = self._reads()
+        for first, last, lines in reads.done:  # inside a wider period already read
+            if first <= start and end <= last:
+                return [line for line in lines if start <= line["date"] <= end]
+        out, categories = [], self.categories.by_id()
         for row in self.q.spending_lines(start, end):
-            money_in, money_out = flow_of(row["effect"], from_e6(row["amount"]), self.categories.get(row["category_id"]))
+            money_in, money_out = flow_of(row["effect"], from_e6(row["amount"]), categories[row["category_id"]])
             if not money_in:
                 out.append(row | {"value": money_out})
+        reads.done.append((start, end, out))
         return out
 
     def spending_by_counterparty(self, date_from, date_to) -> list[tuple[str, Decimal]]:
@@ -1123,6 +1137,11 @@ class ReportingService:
         """How many register rows there are in every account, starting balances apart: those are not transactions."""
         start, end = self._day(date_from), self._day(date_to)
         return self.q.statement_count(None, start, end, True) - self.q.statement_openings(None, start, end)
+
+    @request_cached
+    def newest_rows(self, count: int) -> list[StatementRow]:
+        """The last ``count`` rows of the register of every account, newest first."""
+        return list(reversed(self._rows(self.q.newest_statement_lines(count), None)))
 
     def register_page(self, account_id: int | None, date_from: date | str, date_to: date | str,
                       page: int, page_size: int = 50) -> tuple[list[StatementRow], int, int]:

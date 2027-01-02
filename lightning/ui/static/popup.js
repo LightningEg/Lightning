@@ -8,6 +8,12 @@ function initPopup() {
   let baseScroll = 0;
   let dirty = false;
   let activePopupUrl = null;
+  // The phone keeps its page while a sheet comes and goes (phone-nav.js); the PC has none and loads the page again.
+  const nav = () => window.lightningNav;
+  let coming = null;  // the sheet on its way: { url, ask }; a newer one, Back or another page cancels it
+  const cancelComing = () => { const had = coming; coming = null; had?.ask.abort(); return Boolean(had); };
+  window.lightningPopupCancel = cancelComing;
+  let discarding = false;  // Back was pressed with something typed, and the question is on screen
 
   // Changed means the form data differs from what the popup opened with (or a save just failed).
   // Formatting a field when the popup opens is not a change.
@@ -23,9 +29,11 @@ function initPopup() {
   // Closing with unsaved changes asks first, then closes on yes; it returns false while it asks.
   const close = (goBack = true, force = false, reopening = false) => {
     if (!dialog.open) return false;
+    if (!reopening) cancelComing();
     if (!force && unsaved()) { askDiscard().then((yes) => { if (yes) close(goBack, true); }); return false; }
     dirty = false;
     keepAfterError = false;
+    turn += 1;
     dialog.close();
     document.documentElement.classList.remove("sheet-open");
     document.body.classList.remove("popup-open");
@@ -43,7 +51,8 @@ function initPopup() {
       // BV-12AF: a page with a part marked data-refresh takes the popup's change in place; any other page reloads.
       const reload = () => { sessionStorage.setItem("lightning-popup-scroll", String(baseScroll)); window.lightningReload(); };
       const refresh = () => {
-        if (document.querySelector("[data-refresh]")) window.lightningRefreshInPlace().then((done) => { if (!done) reload(); }, reload);
+        if (nav()) nav().refresh();
+        else if (document.querySelector("[data-refresh]")) window.lightningRefreshInPlace().then((done) => { if (!done) reload(); }, reload);
         else reload();
       };
       // history.back() finishes later: until then the address is still the sheet's, and a reload would open that.
@@ -60,7 +69,9 @@ function initPopup() {
     main?.querySelectorAll(PAGE_CHROME).forEach((chrome) => chrome.remove());
     return main?.innerHTML || doc.body.innerHTML;
   };
+  let turn = 0;   // which sheet this is: a save's answer is for the one it was sent from
   const show = (html, title = t("Dialog")) => {
+    turn += 1;
     content.innerHTML = html;
     initFlashMessages(content, true);
     initOwnDataPickers(content);
@@ -245,30 +256,40 @@ function initPopup() {
       category.dispatchEvent(new Event("change", { bubbles: true }));
     });
   };
-  const openUrl = async (url, trigger, push = true) => {
+  const openUrl = async (url, trigger) => {
+    const wanted = new URL(url, location.href).href;
+    if (coming?.url === wanted) return;  // a second tap on the same thing: its sheet is already coming
+    if (dialog.open && unsaved() && !(await askDiscard())) return;
+    cancelComing();
+    const mine = coming = { url: wanted, ask: new AbortController() };
     const replacing = dialog.open;
     const priorOpener = opener;
-    if (dialog.open && unsaved() && !(await askDiscard())) return;
     // The phone's Add changes tab or account in place: its sheet stays until the next one is here, so nothing blinks.
     const inPlace = replacing && document.documentElement.classList.contains("add-swap");
     if (dialog.open && !inPlace) close(false, true, true);
     opener = replacing ? priorOpener : (trigger || document.activeElement);
-    if (!replacing) {
-      baseUrl = location.href;
-      baseScroll = window.scrollY;
-    }
-    const destination = new URL(url, location.href);
-    if (!destination.searchParams.has("return_to")) destination.searchParams.set("return_to", baseUrl);
-    const response = await fetch(destination.href, { headers: { "X-Lightning-Popup": "1" } });
-    const doc = new DOMParser().parseFromString(await response.text(), "text/html");
-    if (dialog.open && inPlace) close(false, true, true);
-    show(extract(doc), doc.title);
-    content.querySelectorAll("form:not([action])").forEach((form) => { form.action = destination.href; });
-    if (push) {
+    try {
+      await nav()?.settled();  // a page on its way comes first: the sheet belongs to the one that will be under it
+      if (coming !== mine) return;
+      if (!replacing) baseUrl = new URL(nav()?.shown() || location.href, location.origin).href;
+      const destination = new URL(wanted), base = new URL(baseUrl, location.href);
+      if (!destination.searchParams.has("return_to")) destination.searchParams.set("return_to", base.pathname + base.search + base.hash);
+      const response = await fetch(destination.href, { headers: { "X-Lightning-Popup": "1" }, signal: mine.ask.signal });
+      const doc = new DOMParser().parseFromString(await response.text(), "text/html");
+      if (coming !== mine) return;
+      coming = null;
+      if (dialog.open && inPlace) close(false, true, true);
+      if (!replacing) baseScroll = window.scrollY;
+      show(extract(doc), doc.title);
+      content.querySelectorAll("form:not([action])").forEach((form) => { form.action = destination.href; });
       activePopupUrl = destination.href;
       const state = { lightningPopup: true, baseUrl, baseScroll };
-      if (replacing) history.replaceState(state, "", destination.href);
-      else history.pushState(state, "", destination.href);
+      if (history.state?.lightningPopup) history.replaceState(state, "", destination.href);
+      else { nav()?.keepPlace(); history.pushState(state, "", destination.href); }
+    } catch (error) {
+      if (coming !== mine) return;  // no longer wanted
+      coming = null;
+      throw error;
     }
   };
 
@@ -317,9 +338,36 @@ function initPopup() {
     if (event.shiftKey && document.activeElement === focusable[0]) { event.preventDefault(); focusable.at(-1).focus(); }
     else if (!event.shiftKey && document.activeElement === focusable.at(-1)) { event.preventDefault(); focusable[0].focus(); }
   });
+  // Back over the sheet's own entry, so the page under it is the one on top again; the rest waits for it.
+  const leaveEntry = () => new Promise((done) => {
+    if (!history.state?.lightningPopup) { done(); return; }
+    const over = () => { window.removeEventListener("popstate", over); clearTimeout(late); setTimeout(done, 0); };
+    const late = setTimeout(over, 1000);
+    window.addEventListener("popstate", over);
+    history.back();
+  });
+  // A link inside a sheet opens its page here, in the sheet's place: Back then leads to the page the sheet was over.
+  // On window, after the link's own handlers have had their say.
+  window.addEventListener("click", (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !nav()) return;
+    const link = event.target.closest?.("a[href]");
+    if (!link || !content.contains(link) || link.target || link.hasAttribute("download") || link.matches("[data-popup-open]")
+        || [...link.attributes].some((attribute) => attribute.name.startsWith("data-voice-")) || link.getAttribute("href").startsWith("#")) return;
+    const url = new URL(link.getAttribute("href"), activePopupUrl || location.href);
+    if (!nav().canOpen(url)) return;
+    event.preventDefault();
+    (unsaved() ? askDiscard() : Promise.resolve(true)).then((yes) => {
+      if (!yes) return;
+      pageStale = false;
+      close(false, true);
+      if (link.matches("[data-no-swap]")) nav().openWhole(url);
+      else nav().open(url.href, { replace: Boolean(history.state?.lightningPopup) });
+    });
+  });
   content.addEventListener("submit", async (event) => {
     const form = event.target;
     if (!(form instanceof HTMLFormElement) || form.hasAttribute("data-native-submit") || form.target === "_blank" || form.method.toLowerCase() === "get") return;
+    if (!window.lightningAskBeforeDelete(event)) return;
     event.preventDefault();
     if (form.dataset.popupSaving) return;
     form.dataset.popupSaving = "1";
@@ -329,12 +377,27 @@ function initPopup() {
     if (status) status.textContent = t("Saving…");
     const data = event.submitter ? new FormData(form, event.submitter) : new FormData(form);
     if (submit) submit.disabled = true;
+    const from = turn;
     try {
       const response = await fetch(form.action || location.href, {
         method: (form.method || "POST").toUpperCase(), body: data,
         headers: { "X-Lightning-Popup": "1" }, redirect: "follow"
       });
       const text = await response.text();
+      if (turn !== from) {   // the sheet was closed meanwhile: it does not open again, and the page under it is drawn as it is now
+        if (response.status >= 400) {
+          const wrong = new DOMParser().parseFromString(text, "text/html").querySelector(".flash.error, .error")?.textContent.trim();
+          window.ask({ title: wrong || "Could not save. Check your connection and try again.", cancel: false, tone: "warn" });
+        } else {
+          const msg = new URL(response.url).searchParams.get("msg") || "";
+          if (nav()) nav().refresh(msg, { response, text });
+          else {
+            if (msg) sessionStorage.setItem("lightning-popup-success", msg);
+            if (dialog.open) pageStale = true; else window.lightningReload();
+          }
+        }
+        return;
+      }
       if (response.status >= 400) {
         const doc = new DOMParser().parseFromString(text, "text/html");
         show(extract(doc), doc.title);
@@ -361,6 +424,14 @@ function initPopup() {
         if (toast) next.searchParams.set("msg", msg);
         pageStale = false;  // this save reloads the page itself
         close(false, true);  // saved: nothing to discard
+        if (nav()) {
+          // The sheet's entry goes with the sheet, so one Back leaves the page. Its answer is the page already, with what was
+          // saved and its Undo: it is drawn as it came, unless the server led to another page than the one under the sheet.
+          await leaveEntry();
+          if (goToResponse) nav().arrive({ response, text }, msg || "");
+          else await nav().refresh(msg || "", { response, text });
+          return;
+        }
         history.replaceState(null, "", next.pathname + next.search + next.hash);
         const inPlace = !goToResponse && !toast && document.querySelector("[data-refresh]");
         if (msg && !toast && !inPlace) sessionStorage.setItem("lightning-popup-success", msg);
@@ -384,17 +455,27 @@ function initPopup() {
     }
   });
   window.addEventListener("popstate", () => {
-    if (!dialog.open) return;
+    if (!dialog.open || history.state?.lightningPopup) return;
     if (unsaved()) {
-      // Stay on the popup's address while asking; on yes, close and step back for real.
-      history.pushState({ lightningPopup: true, baseUrl, baseScroll }, "", activePopupUrl || location.href);
-      askDiscard().then((yes) => { if (yes) close(true, true); });
+      // Forward again to the popup's own entry while asking (a new one would cost one more Back); on yes, step back for real.
+      history.forward();
+      if (discarding) return;
+      discarding = true;
+      askDiscard().then((yes) => { discarding = false; if (yes) close(true, true); });
       return;
     }
     close(false, true);
+    if (nav()) return;  // it draws the page this entry is for
     const base = new URL(baseUrl, location.href);
     if (base.pathname + base.search + base.hash !== location.pathname + location.search + location.hash) window.lightningReload();
   });
+  // The phone's Back, asked of an open sheet (phone-nav.js): a choice open inside it closes first, then the sheet.
+  window.lightningPopupBack = () => {
+    const step = content.querySelector("[data-stage]");
+    if (step && !step.dispatchEvent(new CustomEvent("lightning:back", { cancelable: true }))) return true;
+    close();
+    return true;
+  };
   // Opening a register row for editing reloads the page with ?edit=; keep the place instead of jumping to the top.
   document.addEventListener("click", (event) => {
     const link = event.target.closest?.("a[href*='edit=']");
