@@ -5,14 +5,20 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter
 
+from lightning.ui.sections import PC_SECTIONS
 from lightning.ui.web import UI_DIR, create_app
 
 from .session import ProfileSession
 
-# The main finance pages, rendered from the bundle on an encrypted synthetic profile. A template,
-# static file or module missing from the build fails here, not on a user's PC.
-FINANCE_PAGES = ("/", "/accounts/new", "/transactions", "/budget", "/plan", "/investments",
-                 "/birdview/expenses", "/settings")
+# Every page of the PC's side menu and the pages the main ones open, rendered from the bundle on an encrypted
+# synthetic profile. A template, static file or module missing from the build fails here, not on a user's PC. The app
+# is put together as the PC gets it (mount_pc), or the main pages checked would be the older ones it no longer shows.
+# Zakat is off in a new profile and only leads to Settings.
+FINANCE_PAGES = tuple(dict.fromkeys((
+    *(tab.href for section in PC_SECTIONS for tab in section.tabs
+      if tab.key != "zakat"), "/money", "/accounts/new", "/activity", "/todo",
+    "/plan/afford", "/plan/upcoming", "/investments/changed", "/birdview/expenses/month",
+    "/birdview/expenses/categories", "/birdview/expenses/payees")))
 _STATIC_LINK = re.compile(r'(?:href|src)="(/static/[^"?#]+)')
 _FONT_URL = re.compile(r"url\(\s*['\"]?\./([^'\")]+)")
 
@@ -65,10 +71,12 @@ def get(app, path: str) -> tuple[int, bytes]:
 def finance_page_checks(container) -> dict[str, bool]:
     """Render each finance page and every app file the Overview and the font sheet name."""
     from lightning.demo import build_demo  # an offline sample household, so pages have content
+    from lightning.ui.pc import mount_pc
 
     if not container.accounts.list():
         build_demo(container)
     app = create_app(container)
+    mount_pc(app)
     checks: dict[str, bool] = {}
     pages = list(FINANCE_PAGES)
     first_account = next(iter(container.accounts.list()), None)
@@ -77,7 +85,10 @@ def finance_page_checks(container) -> dict[str, bool]:
     static: set[str] = set()
     for path in pages:
         started = perf_counter()
-        status, body = get(app, path)
+        try:
+            status, body = get(app, path)
+        except Exception:  # an unexpected error, a missing module included: the report names this page
+            status, body = 0, b""
         text = body.decode("utf-8", "replace")
         checks[f"page {path}"] = (status == 200 and "</html>" in text and "Traceback" not in text
                                   and perf_counter() - started < 30)

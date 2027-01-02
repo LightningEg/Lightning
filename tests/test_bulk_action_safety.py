@@ -63,10 +63,10 @@ def test_phone_delete_cancel_confirm_and_undo_use_the_selected_ids(c, rows, ui):
     dialog.get_by_role('button', name='Cancel', exact=True).click()
     assert page.locator('.transaction-select:checked').count() == 2
     delete.click()
-    dialog.get_by_role('button', name='Delete', exact=True).click()
-    page.wait_for_url('**/*msg=*')
+    with page.expect_response(lambda r: r.request.method == 'POST' and '/bulk-' in r.url):   # sent from the page, which stays
+        dialog.get_by_role('button', name='Delete', exact=True).click()
     assert all(c.transactions.get(t.id).is_void for t in made)
-    with page.expect_navigation(wait_until="domcontentloaded"):
+    with page.expect_response("**/history/undo"):
         page.locator('form[action="/history/undo"] button').click()
     assert all(not c.transactions.get(t.id).is_void for t in made)
 
@@ -79,8 +79,8 @@ def test_phone_category_still_submits_without_a_delete_question(c, setup, rows, 
     software = setup[1]['EXP.WORK.SOFTWARE']
     # Exercise the existing picker value without coupling this safety check to its search UI.
     page.locator('#phone-bulk select[name="category_id"]').evaluate('(el, value) => el.value = value', str(software.id))
-    page.locator('#phone-bulk').get_by_role('button', name='Change category', exact=True).click()
-    page.wait_for_url('**/*msg=*')
+    with page.expect_response(lambda r: r.request.method == 'POST' and '/bulk-' in r.url):   # sent from the page, which stays
+        page.locator('#phone-bulk').get_by_role('button', name='Change category', exact=True).click()
     assert all(c.transactions.get(t.id).lines[0].category_id == software.id for t in made)
     assert page.locator('dialog.ask-dialog[open]').count() == 0
 

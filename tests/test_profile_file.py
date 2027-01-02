@@ -340,6 +340,43 @@ def test_the_outside_folder_gets_one_copy_a_day_and_keeps_the_newest_three(tmp_p
     assert read_profile_file(carried, PASSWORD, tmp_path / "fresh").name == "Home"
 
 
+def test_the_folder_is_not_asked_again_once_todays_copy_is_there(tmp_path, monkeypatch):
+    from lightning.runtime import outside_copy
+    folder, asked = _Folder(), []
+    answer = folder.state
+    folder.state = lambda: asked.append(1) or answer()
+    outside = _outside(tmp_path, folder)
+    session = _open_session(tmp_path / "Documents" / "Lightning")
+
+    def look():
+        """How often the folder's app was asked by three visits to Home, and whether one of them made a copy."""
+        asked.clear()
+        made = [outside.keep(session) for _ in range(3)]
+        return len(asked), any(made)
+    try:
+        monkeypatch.setattr(outside_copy, "_today", lambda: "2026-11-01")
+        assert outside.keep(session) is True
+        assert outside.keep(session) is False    # this visit sees that the folder has it
+        assert look() == (0, False)
+        assert outside.status(session.paths.profile.profile_id)["last"] == "2026-11-01" and asked   # Settings still asks
+
+        monkeypatch.setattr(outside_copy, "_today", lambda: "2026-11-02")
+        assert look()[1] is True                 # a new day has its copy
+        assert look() == (0, False)
+
+        outside.choose()                         # the picker is shown; its answer comes later
+        assert look() == (3, False)              # Home, drawn while it is open: the old folder has today's copy
+        folder.name = "Another folder"           # the answer, the same day
+        assert look()[1] is True and len(folder.files) == 3
+        outside.stop()
+        assert look()[1] is False
+        outside.choose()
+        folder.kind = "ok"
+        assert look()[1] is True and len(folder.files) == 4   # stopped and chosen again the same day
+    finally:
+        session.close()
+
+
 def test_a_lost_folder_or_a_failed_copy_is_said_and_never_breaks_a_page(tmp_path, monkeypatch):
     from lightning.runtime import outside_copy
     folder = _Folder()

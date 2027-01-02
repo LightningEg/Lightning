@@ -31,7 +31,10 @@ def probe(tmp_path, monkeypatch):
 
 
 def test_pages_render_and_alignment_is_reported(probe):
-    assert re.match(r"OK  04c pages render: 9 pages and \d+ app files", probe._check("04c pages render", probe._pages))
+    from lightning.runtime.selfcheck import FINANCE_PAGES
+
+    pages = len(FINANCE_PAGES) + 1  # and the first account's own page
+    assert re.match(rf"OK  04c pages render: {pages} pages and \d+ app files", probe._check("04c pages render", probe._pages))
     line = probe._check("04c 16 KB pages", probe._sixteen_kb)
     assert "app libraries loaded" in line  # Linux wheels may be 4 KB-aligned; the phone's must not be
 

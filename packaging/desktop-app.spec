@@ -20,7 +20,9 @@ analysis = Analysis(
         "uvicorn.loops.asyncio",
         "uvicorn.protocols.http.h11_impl",
         "uvicorn.lifespan.on",
-    ] + collect_submodules("rapidfuzz") + collect_submodules("pypdf") + collect_submodules("openpyxl"),
+        # The PC's Plan and Investments load their module from lightning.ui.phone.presenters by name, which PyInstaller
+        # cannot see: 3.1.0 to 3.5.0 shipped without it and both pages failed.
+    ] + collect_submodules("lightning.ui.phone") + collect_submodules("rapidfuzz") + collect_submodules("pypdf") + collect_submodules("openpyxl"),
     excludes=[
         "tkinter",
         "PyQt5",

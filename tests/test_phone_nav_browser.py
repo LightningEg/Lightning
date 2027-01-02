@@ -112,9 +112,10 @@ def test_tabs_links_and_the_month_stepper_swap_the_page_and_keep_working(phone):
 
 
 def _go(page, href):
+    # The address moves at the tap, so the page may still be coming; and a newer answer may redraw it and take the link along.
+    page.wait_for_function("() => !window.lightningNav || lightningNav.shown() === location.pathname + location.search")
     page.evaluate("(href) => { document.getElementById('go')?.remove(); const a = document.createElement('a');"
-                  " a.href = href; a.id = 'go'; a.textContent = 'Go'; document.querySelector('main').prepend(a); }", href)
-    page.click("#go")
+                  " a.href = href; a.id = 'go'; a.textContent = 'Go'; document.querySelector('main').prepend(a); a.click(); }", href)
     page.wait_for_function("(href) => location.pathname === href.split('?')[0] && document.readyState === 'complete'"
                            " && !document.querySelector('main[aria-busy]')", arg=href)
 
@@ -141,10 +142,11 @@ def test_a_swapped_page_runs_its_own_scripts_and_only_those(phone):
     _go(page, "/money")
     _go(page, "/plan/reserves")
     assert phone.same() and page.evaluate("window.__good") == 2
+    page.wait_for_timeout(500)   # the answer behind the kept page has come
     listen["on"] = True
     _go(page, "/money")
-    _go(page, "/plan/reserves")
-    assert not phone.same()  # loaded whole
+    _go(page, "/plan/reserves")   # drawn from the last visit at once; what the server sends now cannot be, so it loads whole
+    page.wait_for_function("() => window.__sameFrame === undefined && document.readyState === 'complete'")
     assert phone.errors == []
 
 

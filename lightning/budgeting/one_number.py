@@ -100,9 +100,13 @@ class OneNumber:
 
     # ------------------------------------------------------------------ the choice
     @request_cached
+    def _rules(self) -> list[dict]:
+        return [dict(row) for row in self.db.all("SELECT month, mode, value_e6 FROM budget_rules ORDER BY month")]
+
+    @request_cached
     def rule(self, month: str) -> Rule | None:
         """The choice in force in a month; None while limits are set one by one."""
-        rows = self.db.all("SELECT month, mode, value_e6 FROM budget_rules WHERE month<=? ORDER BY month", (month,))
+        rows = [row for row in self._rules() if row["month"] <= month]
         since = None
         for row in rows:
             since = None if row["mode"] == OFF else since or row["month"]

@@ -46,7 +46,8 @@ def test_the_phone_edits_the_three_targets_together_and_they_always_make_100(ui,
     page.locator("[data-handle='0']").press("ArrowRight")
     assert shares() == [31, 29, 40]
     page.get_by_role("button", name="Save").click()
-    page.wait_for_url("**/investments/targets?msg=*")
+    page.wait_for_url("**/investments/targets")
+    page.locator(".phone-flash:visible").wait_for()
     page.goto(origin + "/investments/targets/edit")
     assert shares() == [31, 29, 40]
     expect(page.get_by_role("button", name="Remove targets")).to_be_visible()

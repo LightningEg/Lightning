@@ -58,6 +58,8 @@ class ReimbursementService:
 
         ``None`` reads every posted expense, newest first; a list reads those transactions, whatever they are.
         """
+        if transaction_ids is not None and not transaction_ids:
+            return {}
         if transaction_ids is None:
             scope, params, order = "t.type='OUT' AND t.status='POSTED'", (), " ORDER BY t.date DESC,t.id DESC"
         else:
@@ -135,6 +137,8 @@ class ReimbursementService:
 
         ``None`` reads every posted money in, newest first; a list reads those transactions, whatever they are.
         """
+        if transaction_ids is not None and not transaction_ids:
+            return {}
         if transaction_ids is None:
             scope, params, order = "t.type='IN' AND t.status='POSTED'", (), " ORDER BY t.date DESC,t.id DESC"
         else:
@@ -175,10 +179,36 @@ class ReimbursementService:
         expenses.sort(key=lambda row: not row.get("suggested", False))
         return expenses
 
-    def _claim_summary(self, row) -> dict:
-        claim = dict(row)
+    def _one_claim(self, row) -> dict:
+        return self._claim_summaries([row])[0]
+
+    def _claim_summaries(self, rows) -> list[dict]:
+        """Every claim with what is left of it, in the same few reads whatever the count."""
+        rows, claims = [dict(row) for row in rows], []
+        for at in range(0, len(rows), 500):  # SQLite limits a list
+            chunk = rows[at:at + 500]
+            marks, ids = ",".join("?" for _ in chunk), tuple(row["id"] for row in chunk)
+            links: dict[int, list[dict]] = {}
+            for link in self.db.all(
+                    "SELECT rr.*,t.ref,t.date,t.description,t.counterparty,t.type,t.status "
+                    "FROM reimbursement_receipts rr LEFT JOIN transactions t ON t.id=rr.receipt_id "
+                    f"WHERE rr.claim_id IN ({marks}) ORDER BY rr.id", ids):
+                links.setdefault(int(link["claim_id"]), []).append(dict(link))
+            linked = [link for own in links.values() for link in own]
+            live = {int(row["link_id"]): int(row["live_e6"]) for row in self.db.all(  # its part of a shared payment
+                f"SELECT link_id,live_e6 FROM payback_links WHERE kind='receipt' AND claim_id IN ({marks})", ids)} if linked else {}
+            expenses = self._expense_capacities([row["expense_id"] for row in chunk if row["expense_id"] is not None])
+            receipts: dict[int, dict] = {}
+            paid = list(dict.fromkeys(link["receipt_id"] for link in linked if link["receipt_id"] is not None))
+            for start in range(0, len(paid), 500):
+                receipts.update(self._receipt_capacities(paid[start:start + 500]))
+            claims += [self._claim_summary(row, links.get(row["id"], []), live, expenses, receipts) for row in chunk]
+        return claims
+
+    def _claim_summary(self, claim: dict, links: list[dict], live: dict[int, int], expenses: dict[int, dict],
+                       receipts: dict[int, dict]) -> dict:
         claim["expected"] = from_e6(claim["expected_e6"])
-        expense = self._expense_capacity(claim["expense_id"]) if claim["expense_id"] is not None else {
+        expense = expenses[claim["expense_id"]] if claim["expense_id"] is not None else {
             "eligible": False, "net_e6": 0, "transaction": None, "categories": [], "accounts": []}
         expense_limit = min(claim["expected_e6"], int(expense.get("net_e6", 0)))
         refunded_e6 = 0
@@ -187,20 +217,12 @@ class ReimbursementService:
                 "SELECT COALESCE(SUM(work_e6),0) FROM work_claim_refund_lines WHERE claim_id=?", (claim["id"],)))
             expense_limit = min(claim["expected_e6"], int(expense.get("expense_e6", 0)))
         current_limit = max(0, expense_limit - refunded_e6)
-        links = self.db.all(
-            "SELECT rr.*,t.ref,t.date,t.description,t.counterparty,t.type,t.status "
-            "FROM reimbursement_receipts rr LEFT JOIN transactions t ON t.id=rr.receipt_id "
-            "WHERE rr.claim_id=? ORDER BY rr.id", (claim["id"],),
-        )
-        live = {int(row["link_id"]): int(row["live_e6"]) for row in self.db.all(  # its part of a shared payment
-            "SELECT link_id,live_e6 FROM payback_links WHERE kind='receipt' AND claim_id=?", (claim["id"],))}
         receipt_rows = []
         received_e6 = 0
         issues = []
         for link in links:
-            link = dict(link)
             link["amount"] = from_e6(link["amount_e6"])
-            capacity = self._receipt_capacity(link["receipt_id"]) if link["receipt_id"] is not None else {
+            capacity = receipts[link["receipt_id"]] if link["receipt_id"] is not None else {
                 "eligible": False, "amount_e6": 0, "transaction": None}
             valid_e6 = min(live.get(link["id"], 0), int(capacity["amount_e6"])) if capacity["eligible"] else 0
             link["counted"] = from_e6(valid_e6)
@@ -237,7 +259,7 @@ class ReimbursementService:
             "LEFT JOIN counterparties cp ON cp.id=rc.payer_id "
             "ORDER BY CASE WHEN rc.due_date IS NULL THEN 1 ELSE 0 END,rc.due_date,rc.id DESC"
         )
-        return [self._claim_summary(row) for row in rows]
+        return self._claim_summaries(rows)
 
     def available_receipts(self) -> list[dict]:
         used = {int(row["receipt_id"]) for row in self.db.all(
@@ -290,18 +312,15 @@ class ReimbursementService:
                     if receipt["transaction_id"] not in settled and receipt["transaction"]["date"] <= on.isoformat()]
         if not receipts:
             return []
-        dates = [receipt["transaction"]["date"] for receipt in receipts]
-        earliest = (date.fromisoformat(min(dates)) - timedelta(days=PAIR_WITHIN_DAYS)).isoformat()
         # Only one owned cash line: split categories/ownership need manual review.
-        facts = {int(row["transaction_id"]): dict(row) for row in self.db.all(
-            "SELECT le.transaction_id,le.category_id,c.name category_name,t.date,"
-            "ac.currency FROM transactions t JOIN ledger_entries le ON le.transaction_id=t.id "
-            "JOIN financial_assets a ON a.id=le.asset_id "
-            "JOIN categories c ON c.id=le.category_id JOIN accounts ac ON ac.id=le.account_id "
-            "WHERE t.date BETWEEN ? AND ? AND a.is_cash=1 AND le.owner_id IS NULL AND c.movement='OUTFLOW' AND c.is_system=0 "
-            "AND NOT EXISTS (SELECT 1 FROM money_from_others m WHERE m.transaction_id=le.transaction_id) "
-            "AND (SELECT COUNT(*) FROM ledger_entries x WHERE x.transaction_id=le.transaction_id)=1",
-            (earliest, max(dates)))}
+        one_line = ("SELECT le.transaction_id,le.category_id,c.name category_name,t.date,ac.currency,"
+                    "ABS(le.amount_base_e6) amount_e6 FROM transactions t JOIN ledger_entries le ON le.transaction_id=t.id "
+                    "JOIN financial_assets a ON a.id=le.asset_id "
+                    "JOIN categories c ON c.id=le.category_id JOIN accounts ac ON ac.id=le.account_id "
+                    "WHERE +t.status='POSTED' AND a.is_cash=1 AND le.owner_id IS NULL AND c.movement='OUTFLOW' AND c.is_system=0 "
+                    "AND NOT EXISTS (SELECT 1 FROM money_from_others m WHERE m.transaction_id=le.transaction_id) "
+                    "AND (SELECT COUNT(*) FROM ledger_entries x WHERE x.transaction_id=le.transaction_id)=1 ")
+        facts = {int(row["transaction_id"]): dict(row) for row in self.db.all(one_line + "AND t.type='IN'")}
         by_category: dict[int, list[dict]] = {}
         by_amount: dict[tuple[int, int], list[dict]] = {}
         for receipt in receipts:
@@ -309,17 +328,26 @@ class ReimbursementService:
             if fact:
                 by_category.setdefault(fact["category_id"], []).append(receipt)
                 by_amount.setdefault((fact["category_id"], receipt["amount_e6"]), []).append(receipt)
-        # Every page's alerts ask this, so only an expense that can pair is measured: one in a receipt's category,
-        # paid on its day or up to the limit before it.
-        taken = {receipt["transaction_id"] for receipt in receipts}
-        near = [tid for tid, fact in facts.items() if tid not in taken and any(
-            0 <= (date.fromisoformat(receipt["transaction"]["date"]) - date.fromisoformat(fact["date"])).days <= PAIR_WITHIN_DAYS
-            for receipt in by_category.get(fact["category_id"], ()))]
-        if not near:
+        if not by_category:
             return []
+        spent = {int(row["transaction_id"]): dict(row) for row in self.db.all(
+            one_line + f"AND t.type='OUT' AND le.category_id IN ({','.join('?' for _ in by_category)})", tuple(by_category))}
+        facts.update(spent)
+        # Every page's alerts ask this, so only an expense that can pair is measured: one in a receipt's category, paid on
+        # its day or up to the limit before it, for the same amount unless some of it came back already.
+        returned = {int(row["expense_id"]) for row in self.db.all("SELECT expense_id FROM refund_links")}
+        near = []
+        for tid, fact in spent.items():
+            candidates = by_category[fact["category_id"]] if tid in returned else by_amount.get(
+                (fact["category_id"], int(fact["amount_e6"])), ())
+            if candidates:
+                paid = date.fromisoformat(fact["date"])
+                if any(0 <= (date.fromisoformat(receipt["transaction"]["date"]) - paid).days <= PAIR_WITHIN_DAYS
+                       for receipt in candidates):
+                    near.append(tid)
         expenses = [{"expense_id": info["transaction_id"], "expense": info["transaction"],
                      "outstanding": info["max_amount"], "id": None, "payer_id": None, "issues": []}
-                    for info in self.eligible_expenses(near if len(near) <= 900 else None)]  # SQLite limits a list
+                    for info in self.eligible_expenses(near if len(near) <= 900 else None)] if near else []  # SQLite limits a list
         expenses.extend(claim for claim in claims if claim["outstanding"] > 0 and not claim["issues"])
         pairs = []
         for claim in expenses:
@@ -404,7 +432,7 @@ class ReimbursementService:
             "SELECT rc.*,cp.name AS payer_name FROM reimbursement_claims rc "
             "LEFT JOIN counterparties cp ON cp.id=rc.payer_id WHERE rc.id=?", (cur.lastrowid,),
         )
-        return self._claim_summary(row)
+        return self._one_claim(row)
 
     def create_work_claim(self, transaction_id: int, expected=None, payer_id: int | None = None):
         """Use the posted base-currency expense for the default, including foreign account payments."""
@@ -430,7 +458,7 @@ class ReimbursementService:
             row = self.db.one("SELECT * FROM reimbursement_claims WHERE id=? AND paid_for_work=1", (claim_id,))
             if not row:
                 raise NotFoundError("Work claim not found.")
-            claim = self._claim_summary(row)
+            claim = self._one_claim(row)
             if claim["issues"] or day > today() or day.isoformat() < max(
                     [claim["expense"]["date"]] + [r["date"] for r in claim["receipts"]]):
                 raise ValidationError("Check the expense and its receipts before closing this claim.")
@@ -545,7 +573,7 @@ class ReimbursementService:
                     raise ValidationError("Choose money that came into one of your accounts.", "receipt_id")
                 if self.db.scalar("SELECT 1 FROM reimbursement_receipts WHERE receipt_id=?", (transaction_id,)):
                     raise ConflictError("This receipt is already linked to a reimbursement claim.", "receipt_id")
-                summary = self._claim_summary(claim)
+                summary = self._one_claim(claim)
                 if value_e6 > to_e6(summary["outstanding"]):
                     raise ValidationError("That is more than you are still owed for this expense.", "amount")
                 if value_e6 > int(receipt["amount_e6"]):
