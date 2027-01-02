@@ -35,6 +35,7 @@
     tip.style.left = `${left}px`;
     tip.style.top = `${Math.max(12, Math.min(top, height - tip.offsetHeight - 12))}px`;
   };
+  window.lightningCloseTip = () => { const open = !tip.hidden; close(); return open; };   // the phone's Back
   const buttonAt = (event) => event.target.closest?.(".info-tip[data-tip]");
   document.addEventListener("pointerover", (event) => {
     const button = buttonAt(event);

@@ -52,9 +52,11 @@ def pair_key(a: int, b: int) -> str:
 @request_cached
 def _entries(db, since: date, until: date) -> list:
     return db.all(
-        "SELECT t.id, t.date, t.source, COALESCE((SELECT MIN(b.batch_id) FROM bank_import_rows b WHERE b.transaction_id=t.id), 0) AS batch, t.created_at, le.account_id, le.asset_id, le.quantity_e6, le.effect, COALESCE(le.owner_id, 0) AS owner, "
+        "SELECT t.id, t.date, t.source, COALESCE(b.batch, 0) AS batch, t.created_at, le.account_id, le.asset_id, le.quantity_e6, le.effect, COALESCE(le.owner_id, 0) AS owner, "
         "fa.is_cash, t.type, a.account_type FROM transactions t JOIN ledger_entries le ON le.transaction_id=t.id "
         "JOIN financial_assets fa ON fa.id=le.asset_id JOIN accounts a ON a.id=le.account_id "
+        "LEFT JOIN (SELECT transaction_id, MIN(batch_id) AS batch FROM bank_import_rows WHERE transaction_id IS NOT NULL "
+        "GROUP BY transaction_id) b ON b.transaction_id=t.id "  # read once, not once for each entry
         "WHERE t.status<>'VOID' AND t.type IN ('IN','OUT','TRF','BUY','SEL') AND t.date BETWEEN ? AND ? ORDER BY t.id",
         (since.isoformat(), until.isoformat()))
 

@@ -13,13 +13,14 @@ from decimal import Decimal
 from hashlib import sha256
 
 from lightning.core.dates import parse_date
+from lightning.core.memo import request_cached
 from lightning.planning import bill_state
 from lightning.planning.bill_state import BillRow, BillState, CatchUp
 from lightning.planning.domain import OldRate
 from lightning.planning.salary_day import review_identity
 from lightning.reporting.period_compare import total as total_of
 from lightning.transactions.duplicates import possible_duplicates
-from lightning.workflows.review import FORGOTTEN, ReviewInbox, consequence_of, forgotten, group_of, to_match
+from lightning.workflows.review import FORGOTTEN, ReviewInbox, Same, consequence_of, forgotten, group_of, to_match
 
 ORDER = ("check", "bill", "payday", "catch_up", "sort", "duplicate", "prices", "other")  # a figure that is wrong first (NF-2AJ)
 PAYDAY_ORDER = ("check", "payday", "bill", "catch_up", "sort", "duplicate", "prices", "other")  # income arrived today or yesterday (C13)
@@ -244,11 +245,14 @@ class TodoList:
 DUPLICATE_DAYS = 90  # not money
 
 
-def _duplicates(c, day: date) -> tuple[TodoRow, ...]:
+@request_cached
+def _duplicates(key: Same, day: date) -> tuple[TodoRow, ...]:
     """A payment that may be recorded twice, one row a pair, opening the two side by side."""
-    rows = []
-    for keep_id, drop_id in possible_duplicates(c, day - timedelta(days=DUPLICATE_DAYS), day):  # not money
-        keep, drop = c.transactions.get(keep_id), c.transactions.get(drop_id)
+    c, rows = key.c, []
+    pairs = possible_duplicates(c, day - timedelta(days=DUPLICATE_DAYS), day)  # not money
+    entries = c.transactions.get_many([number for pair in pairs for number in pair])
+    for keep_id, drop_id in pairs:
+        keep, drop = entries[keep_id], entries[drop_id]
         rows.append(TodoRow("duplicate", keep.counterparty or drop.counterparty or keep.description or "A payment", "Compare",
                             f"/transactions/merge?keep={keep_id}&drop={drop_id}", popup=True,
                             amount=abs(c.transactions.summarize(keep).amount), when="recorded twice?"))
@@ -263,7 +267,7 @@ def build(c, day: date) -> TodoList:
     last_income = bill_state.last_income_date(c.planning, day)
     paid_today = bool(last_income and (day - parse_date(last_income)).days <= 1)  # not money: income arrived today or yesterday
     rows, dismissed = _split(c, todo_rows(c, day, bills, active, bill_state.catch_up(c, day, bills), paid_today,
-                                          _duplicates(c, day)))
+                                          _duplicates(Same(c), day)))
     # Marked as reviewed or snoozed before there was one list: here too, with the same way back.
     handled = [_row(_kind(item), item) for item in items
                if item.get("review_state", "active") not in ("active", "forgotten") and not _is_bill(item) and item["href"] != "/payday"]

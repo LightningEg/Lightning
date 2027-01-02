@@ -272,12 +272,14 @@ def test_a_category_with_its_own_amount_never_asks(steady):
 
 
 # -------------------------------------------------------------- limits someone already set
-def test_limits_set_before_stay_until_a_choice_and_earlier_months_keep_them(steady):
+def test_limits_set_before_move_into_the_budget_and_share_its_amount(steady):
     food, budgets = steady.cat(FOOD), steady.c.budgets
     budgets.set_budget(food, "2026-10", "2500", schedule=steady.view)
     assert budgets.amounts_for(MONTH, schedule=steady.view)[food][0] == 2500 and steady.budget() is None
+    offered = steady.one.preview(MONTH, "USUAL", schedule=steady.view)
     steady.choose("USUAL")
-    assert budgets.amounts_for(MONTH, schedule=steady.view)[food][0] == 4000
+    assert steady.budget().total == offered.total == 5000 and dict(steady.budget().shares) == dict(offered.shares)
+    assert budgets.amounts_for(MONTH, schedule=steady.view)[food][0] == 2500
     assert budgets.amounts_for("2026-11", schedule=steady.view)[food][0] == 2500
     steady.c.undo.replay()
     assert budgets.amounts_for(MONTH, schedule=steady.view)[food][0] == 2500 and steady.one.rule(MONTH) is None

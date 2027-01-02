@@ -16,7 +16,7 @@
   {% set line = card.note|tr(locale) if card.note else todo_when(r) %}{% if line %}<p class="review-card-detail">{{ line }}</p>{% endif %}
   {# 3AY8 (owner 2026-11-11): the row's own verb is the Primary; its other answer and Skip sit beside it #}
   {% if card.post %}{{ posted(card.post, card.verb, 'primary') }}
-  {% else %}<a class="btn primary phone-save" href="{{ href }}"{% if card.popup %} data-popup-open{% endif %}>{{ card.verb|tr(locale) }}</a>{% endif %}
+  {% else %}<a class="btn primary phone-save" href="{{ href }}"{% if card.popup %} data-popup-open{% endif %}{{ no_swap(href) }}>{{ card.verb|tr(locale) }}</a>{% endif %}
   <div class="phone-segment" data-two>
     {% if card.change %}<a class="btn" href="{{ card.change }}"{% if card.popup %} data-popup-open{% endif %}>{{ card.change_label|tr(locale) }}</a>{% endif %}
     {% if card.second %}{{ posted(card.second, card.second.label, '') }}{% endif %}

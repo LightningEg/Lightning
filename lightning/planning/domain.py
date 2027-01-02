@@ -230,6 +230,8 @@ class EverydayBudget:
     room: dict[int, Decimal] = field(default_factory=dict)  # each planned category's left less its bills to pay
     payments: list = field(default_factory=list)  # bill and loan payments in planned categories: the month's, and earlier unpaid ones
 
+    estimated: Decimal = ZERO        # the part of Planned that no limit or bill sets: the usual of categories without one
+
     @property
     def days_left(self) -> int:
         return self.days_in_month - self.day + 1 if self.current else 0
@@ -237,15 +239,29 @@ class EverydayBudget:
     @property
     def left_working(self):
         """NF-12AB2: Left in plan is the plan less what was spent of it."""
-        from lightning.core.working import Working, WorkingRow
-        return Working("left_in_plan", self.left, (WorkingRow("Planned", self.planned, "/budget"),
-                                                   WorkingRow("Spent", -self.spent, "/budget")), home="/budget")
+        from lightning.core.working import Working
+        return Working("left_in_plan", self.left, (*self._planned_rows, self._spent_row), home="/budget")
+
+    @property
+    def _planned_rows(self) -> tuple:
+        """Planned as what makes it up, each part linked to where it is listed (owner, 2026-12-31)."""
+        from lightning.core.working import WorkingRow
+        plan = f"/budget?month={self.month}&open_group=all#groups"
+        if not self.estimated:
+            return (WorkingRow("Planned", self.planned, plan),)
+        return (WorkingRow("Limits and bills", self.planned - self.estimated, plan),
+                WorkingRow("Your usual, with no limit", self.estimated, plan))
+
+    @property
+    def _spent_row(self):
+        from lightning.core.working import WorkingRow
+        return WorkingRow("Spent", -self.spent, f"/birdview/expenses?period=month&month={self.month}")
 
     def everyday_left_working(self, bills_page: str = "/plan"):
         """NF-12AB4: the phone Budget hero's figure, Left in plan less the bills still to pay. ``bills_page`` is where
         the bills rows lead: the PC lists them on Planning, a phone on its own page."""
         from lightning.core.working import Working, WorkingRow
-        rows = [WorkingRow("Planned", self.planned, "/budget"), WorkingRow("Spent", -self.spent, "/budget"),
+        rows = [*self._planned_rows, self._spent_row,
                 WorkingRow("Bills to pay", -self.bills_to_pay, bills_page)]
         # IT-7BB: the figure is floored at zero, so bills beyond what is left get their own row; without it the
         # shown rows were bent to add up (Planned 34,417 here, 34,416 on Budget).

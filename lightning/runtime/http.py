@@ -258,7 +258,9 @@ class Host:
     """Pre-bind before choosing an origin; ASGI thread owns the complete session."""
 
     def __init__(self, factory):
-        self.socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        # TCP by name: asyncio sends a small answer at once (TCP_NODELAY) only on a socket that says so. Without it a
+        # page after a redirect waited about 40 ms between its headers and its body.
+        self.socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP)
         try:
             if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
                 self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)

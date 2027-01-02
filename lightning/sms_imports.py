@@ -488,6 +488,17 @@ class SmsImportService:
             return [row for row in value if isinstance(row, dict) and (not row.get("text") or not excluded_sms(row["text"]))]
         return value if isinstance(value, type(empty)) else empty
 
+    def _hidden_rows(self) -> bool:
+        """Whether a queue still stores a row that ``_json`` leaves out: an old login code goes with the next write."""
+        for key in (UNREAD_KEY, WAITING_KEY):
+            try:
+                stored = json.loads(self.settings.get(key) or "[]")
+            except ValueError:
+                continue
+            if isinstance(stored, list) and len(stored) != len(self._json(key, [])):
+                return True
+        return False
+
     @staticmethod
     def can_sync(sender, text, received, *, inbox):
         """Pasted and shared text have no authenticated sender. Inbox records must match the provider list."""
@@ -654,6 +665,7 @@ class SmsImportService:
         one (with its ms) by text and time, so two equal purchases are both read. Staging, what was seen and the
         inbox cursor commit together: a crash leaves nothing half-done to stage twice."""
         seen = self._json(SEEN_KEY, [])
+        before = list(seen)
         exact = set(seen)
         texts = {e for e in seen if "@" not in e}
         stamped = {e.split("@")[0] for e in seen if "@" in e}
@@ -724,6 +736,10 @@ class SmsImportService:
                 by_account.setdefault(account_id, []).append(found)
                 if sender == SHARED:
                     shared.add(id(found))
+        if seen == before and cursor_ms is None and not self._hidden_rows():
+            # Every message was read before, as the newest one is on each visit to Home: a write would change
+            # nothing and empty the figures kept for the next tab (core/memo.py).
+            return {"staged": {}, "waiting": len(waiting), "skipped": skipped, "unread": len(unread), "saved": 0}
         with self.db.transaction():
             transfers = self._pair_transfers(by_account, unread)
             staged = {account_id: self._stage(account_id, rows, transfers, shared) for account_id, rows in by_account.items()

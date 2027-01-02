@@ -36,12 +36,38 @@ class CashReserveService:
         held = sum((r["allocated"] for r in rows), Decimal(0))
         return held, sum((r["target"] for r in rows if r["target"]), Decimal(0)), held + emergency_set_aside
 
+    @request_cached
+    def _spending(self) -> dict[int, list[tuple[str, int]]]:
+        """What each reserve paid and got back, with the day. The view works out every refund whichever reserve is
+        asked for, so it is read once."""
+        paid: dict[int, list] = {}
+        for row in self.db.all("SELECT reserve_id,date,amount_e6 FROM reserve_spending"):
+            paid.setdefault(row["reserve_id"], []).append((row["date"], int(row["amount_e6"])))
+        return paid
+
+    def _spent_e6(self, reserve_id: int, until: str | None = None, before: str | None = None) -> int:
+        return sum(amount for day, amount in self._spending().get(reserve_id, ())
+                   if (until is None or day <= until) and (before is None or day < before))
+
+    @request_cached
+    def _named(self) -> dict[int, dict]:
+        return {row["id"]: dict(row) for row in self.db.all("SELECT * FROM cash_reserves")}
+
+    @request_cached
+    def _assignments(self) -> dict[int, list[dict]]:
+        """Each reserve's assignments, oldest first."""
+        history: dict[int, list] = {}
+        for row in self.db.all("SELECT reserve_id,effective_date,allocated_e6,status,planned_item_id "
+                               "FROM reserve_allocation_history ORDER BY effective_date,id"):
+            history.setdefault(row["reserve_id"], []).append(dict(row))
+        return history
+
     @request_cached(deep=True)
     def list_active(self):
         return [self._row(row) for row in self.db.all(
-            "SELECT r.*,(SELECT COALESCE(SUM(l.amount_e6),0) FROM reserve_spending l "
-            "WHERE l.reserve_id=r.id) AS spent_e6 "
-            "FROM cash_reserves r WHERE r.status='ACTIVE' ORDER BY "
+            "SELECT r.*,COALESCE(s.spent_e6,0) AS spent_e6 FROM cash_reserves r LEFT JOIN "
+            "(SELECT reserve_id,SUM(amount_e6) AS spent_e6 FROM reserve_spending GROUP BY reserve_id) s ON s.reserve_id=r.id "
+            "WHERE r.status='ACTIVE' ORDER BY "
             "CASE r.kind WHEN 'EMERGENCY' THEN 0 ELSE 1 END,r.due_date IS NULL,r.due_date,r.name COLLATE NOCASE"
         )]
 
@@ -82,13 +108,10 @@ class CashReserveService:
                 continue
             if reserve["first_date"] > as_of:
                 return None
-            row = self.db.one("SELECT allocated_e6,status,planned_item_id FROM reserve_allocation_history WHERE reserve_id=? AND effective_date<=? ORDER BY effective_date DESC,id DESC LIMIT 1",
-                              (reserve["id"], as_of))
+            row = next((r for r in reversed(self._assignments().get(reserve["id"], ())) if r["effective_date"] <= as_of), None)
             if row and row["status"] == "ACTIVE":
-                spent = int(self.db.scalar(
-                    "SELECT COALESCE(SUM(l.amount_e6),0) FROM reserve_spending l WHERE l.reserve_id=? AND l.date<=?",
-                    (reserve["id"], as_of)) or 0)
-                reserve_data = self.db.one("SELECT name,kind FROM cash_reserves WHERE id=?", (reserve["id"],))
+                spent = self._spent_e6(reserve["id"], until=as_of)
+                reserve_data = self._named().get(reserve["id"])
                 name = reserve_data["name"] if reserve_data else "Reserve"
                 kind = reserve_data["kind"] if reserve_data else "PROJECT"
                 rows.append({"id": reserve["id"], "name": name or "Reserve", "kind": kind,
@@ -104,24 +127,16 @@ class CashReserveService:
         reserve set up this month starts from the amount it was set up with (``allocate`` writes it into its creation
         rows): setting it up is not a move, filling it later is. A reserve without history is left out,
         and the month's ask falls back to today's balance."""
-        rows = {row["id"]: row for row in self.db.all(
-            "SELECT r.id,"
-            "(SELECT allocated_e6 FROM reserve_allocation_history WHERE reserve_id=r.id AND effective_date<? "
-            " ORDER BY effective_date DESC,id DESC LIMIT 1) AS before_e6,"
-            # Set up this month: it starts from the amount it was set up with.
-            "(SELECT allocated_e6 FROM reserve_allocation_history WHERE reserve_id=r.id "
-            " ORDER BY effective_date,id LIMIT 1) AS first_e6,"
-            "(SELECT COALESCE(SUM(l.amount_e6),0) FROM reserve_spending l "
-            " WHERE l.reserve_id=r.id AND l.date<?) AS spent_e6 "
-            "FROM cash_reserves r WHERE r.status='ACTIVE'", (month_start, month_start))}
         result = {}
         for reserve in self.list_active():
-            row = rows.get(reserve["id"])
-            start_e6 = None if row is None else row["before_e6"] if row["before_e6"] is not None else row["first_e6"]
-            if start_e6 is None:
+            moves = self._assignments().get(reserve["id"], ())
+            if not moves:
                 continue
+            # Set up this month: it starts from the amount it was set up with.
+            start_e6 = next((r["allocated_e6"] for r in reversed(moves) if r["effective_date"] < month_start),
+                            moves[0]["allocated_e6"])
             allocated = from_e6(start_e6)
-            effective = max(allocated - from_e6(row["spent_e6"] or 0), ZERO)
+            effective = max(allocated - from_e6(self._spent_e6(reserve["id"], before=month_start)), ZERO)
             result[reserve["id"]] = {"allocated": allocated, "effective": effective,
                                      "added": max(reserve["allocated"] - allocated, ZERO),
                                      "kept": max(reserve["effective_allocated"] - effective, ZERO)}

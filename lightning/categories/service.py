@@ -78,11 +78,12 @@ class CategoryService:
         )
 
     @request_cached
-    def _by_id(self) -> Mapping[int, Category]:
+    def by_id(self) -> Mapping[int, Category]:
+        """Every category by its id, for a loop over many lines: one read, and nothing to check for each line."""
         return MappingProxyType({item.id: item for item in self.repo.list()})
 
     def get(self, category_id: int) -> Category:
-        found = self._by_id().get(category_id) if in_request() else self.repo.get(category_id)
+        found = self.by_id().get(category_id) if in_request() else self.repo.get(category_id)
         if not found:
             raise NotFoundError("Category not found.")
         return found

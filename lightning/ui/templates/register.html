@@ -11,11 +11,11 @@
     <input id="{{ form_id }}-date" form="{{ form_id }}" type="text" name="date" aria-label="{{ 'Date'|tr(locale) }}" value="{{ v.get('date', '') }}" placeholder="yyyy-mm-dd"
            inputmode="numeric" autocomplete="off" data-smart-date title="yyyy-mm-dd, like 2026-01-31" required class="{{ 'bad' if error_field == 'date' }}">
     {# r59 P2: a new row asks only what it needs; the estimate date stays on an edited row #}{% if is_edit or v.get('estimate_date') %}<details class="estimate-date-disclosure"{% if v.get('estimate_date') %} open{% endif %}>
-      <summary>{{ 'Counts on'|tr(locale) }}</summary>
+      <summary title="{{ 'Counts on'|tr(locale) }}" aria-label="{{ 'Counts on'|tr(locale) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15h6M13 13l2 2-2 2"/></svg></summary>
       <input form="{{ form_id }}" type="date" name="estimate_date" aria-label="{{ 'Count this as spent on'|tr(locale) }}" value="{{ v.get('estimate_date') or '' }}">
     </details>{% endif %}
   </td>
-  <td class="register-edit-counterparty">
+  <td class="register-edit-counterparty"><div class="register-who">
     <div class="counterparty-picker"><input form="{{ form_id }}" type="text" name="counterparty" aria-label="{{ 'Payee'|tr(locale) }}" value="{{ v.get('counterparty', '') }}" placeholder="{{ 'Payee or account'|tr(locale) }}"
              autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-controls="{{ form_id }}-counterparty-results"
              data-counterparty-results="{{ form_id }}-counterparty-results"
@@ -26,10 +26,7 @@
     {% if show_account %}<select form="{{ form_id }}" name="account_id" required class="register-account-picker {{ 'bad' if error_field == 'account' }}" aria-label="{{ 'Account'|tr(locale) }}" data-own-picker>
       <option value="">{{ 'Account…'|tr(locale) }}</option>{% for a in pickers.accounts %}<option value="{{ a.id }}" {{ 'selected' if v.get('account_id') == a.id|string }}>{{ a.label }}</option>{% endfor %}
     </select>{% endif %}
-    <div class="register-notes-field register-edit-notes"><input form="{{ form_id }}" type="text" name="notes" aria-label="{{ 'Notes'|tr(locale) }}" value="{{ v.get('notes', '') }}" placeholder="{{ 'Notes'|tr(locale) }}">
-    <input class="whom-cell is-hidden" form="{{ form_id }}" type="text" name="whom" aria-label="{{ 'Held for'|tr(locale) }}" value="{{ v.get('whom', '') }}"
-           placeholder="Held for (if not you)" list="owner-options" data-own-suggestions></div>
-  </td>
+  </div></td>
   <td class="register-edit-category">
     <div class="category-picker">
     <input form="{{ form_id }}" type="text" name="category" aria-label="{{ 'Category'|tr(locale) }}" value="{{ v.get('category', '') }}" placeholder="{{ 'Category'|tr(locale) }}"
@@ -40,9 +37,14 @@
     <div id="{{ form_id }}-category-results" class="category-results" role="listbox" hidden></div>
     </div>
   </td>
+  <td class="register-edit-note">
+    <div class="register-notes-field register-edit-notes"><input form="{{ form_id }}" type="text" name="notes" dir="auto" aria-label="{{ 'Notes'|tr(locale) }}" value="{{ v.get('notes', '') }}" placeholder="{{ 'Notes'|tr(locale) }}">
+    <input class="whom-cell is-hidden" form="{{ form_id }}" type="text" name="whom" aria-label="{{ 'Held for'|tr(locale) }}" value="{{ v.get('whom', '') }}"
+           placeholder="Held for (if not you)" list="owner-options" data-own-suggestions></div>
+  </td>
   <td class="register-edit-amount"><input form="{{ form_id }}" type="text" name="amount" aria-label="{{ 'Amount'|tr(locale) }}" value="{{ v.get('amount', '')|amount_role('field') }}" placeholder="−450"
              inputmode="decimal" required class="num money-input {{ 'bad' if error_field == 'amount' }}">
-    <button form="{{ form_id }}" class="cat-icon register-submit" title="{{ 'Save' if is_edit else 'Add' }}" aria-label="{{ ('Save transaction' if is_edit else 'Add transaction')|tr(locale) }}">{% if is_edit %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12l3 3v13H4V4h1z"/><path d="M8 4v6h8V4M8 20v-6h8v6"/></svg>{% else %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{% endif %}</button></td>
+    <button form="{{ form_id }}" class="cat-icon register-submit" title="{{ 'Save' if is_edit else 'Add' }}" aria-label="{{ ('Save transaction' if is_edit else 'Add transaction')|tr(locale) }}">{% if is_edit %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>{% else %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{% endif %}</button></td>
   {% if show_balance %}<td class="register-edit-balance">{% if balance is not none %}{{ balance|amount_role('total') }}{% else %}<span class="muted">—</span>{% endif %}</td>{% endif %}
 {%- endmacro %}
 
@@ -85,7 +87,7 @@
 <nav class="plan-tabs-bar pocket-tabs" aria-label="{{ 'Pockets'|tr(locale) }}">{% for p in pocket_cash %}<a class="plan-tab" href="/accounts/{{ p.id }}"{% if p.current %} aria-current="page"{% endif %}><span class="tab-name">{{ p.currency }}</span></a>{% endfor %}</nav>
 {% endif %}
 {% set with_balance = account and not q %}
-{% set ncols = 6 if with_balance else 5 %}{# r59 P3: notes sit under the payee, not in a column #}
+{% set ncols = 7 if with_balance else 6 %}{# owner, 2026-12-31: notes are a column of their own again, whole (a long one wraps), so a row edits on its own line #}
 
 {% if asset %}{% include 'partials/asset_details.html' %}{% endif %}
 {% if account and account.account_type.value == 'OTHER_ASSET' %}<section class="card" id="estimated-value"><h2>{{ 'Estimated value'|tr(locale) }}</h2><p class="muted small">{{ 'Update an asset you value as a whole, such as your share of a home. The dated estimate changes its value in reports, without changing cash activity.'|tr(locale) }}</p><form method="post" action="/accounts/{{ account.id }}/value" class="row" style="align-items:end"><label class="field">{{ 'As of'|tr(locale) }}<input name="date" value="{{ today }}" type="text" inputmode="numeric" data-smart-date required></label><label class="field">Value ({{ account.currency }})<input name="value" inputmode="decimal" value="{{ manual_asset_value.value|money(False, 2) if manual_asset_value else account_balance|money(False, 2) }}" required></label><button class="btn">{{ 'Update value'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}"></form></section>{% endif %}
@@ -189,39 +191,43 @@
 
 {# F8 (r24): one investigation. Back to the analysis page the rows came from, and the whole filtered scope exported in one click. #}
 <p class="investigation-bar small" id="investigation-bar"><a class="quiet-link" id="investigation-back" href="#" hidden></a>{% if total_rows and (matched_flows or request.query_params.get('date_from')) %}<button type="button" class="btn small" id="export-matching">{{ 'Export all {n} matching'|tr(locale, n=total_rows) }}</button>{% endif %}</p>
-<div class="card ledger"{% if matching_ids %} data-matching-ids='{{ matching_ids|tojson }}'{% endif %} data-counterparties='{{ pickers.counterparty_categories|tojson }}' data-last-accounts='{{ pickers.counterparty_accounts|default({})|tojson }}' data-accounts='{{ pickers.account_options|tojson }}'>
+<div class="card ledger{{ ' with-account' if show_account }}"{% if matching_ids %} data-matching-ids='{{ matching_ids|tojson }}'{% endif %} data-counterparties='{{ pickers.counterparty_categories|tojson }}' data-last-accounts='{{ pickers.counterparty_accounts|default({})|tojson }}' data-accounts='{{ pickers.account_options|tojson }}'>
+  <p class="muted small" id="selection-scope" role="status" aria-live="polite"></p>
+  {# The actions take the place of the column names while rows are ticked, so the list never moves (owner, 2026-12-31).
+     Category and Edit show; what is used less sits under More; Delete stands apart at the end. #}
   <div class="selection-tools" id="selection-tools" hidden>
-    <span id="selection-count" class="muted small" role="status" aria-live="polite">{{ "0 selected"|tr(locale) }}</span>
-    <button type="button" class="btn small" id="edit-selected">{{ 'Edit one by one'|tr(locale) }}</button>
+    <span id="selection-count" role="status" aria-live="polite">{{ "0 selected"|tr(locale) }}</span>
+    <button type="button" class="selection-clear" id="clear-selected" title="{{ 'Clear selection'|tr(locale) }}" aria-label="{{ 'Clear selection'|tr(locale) }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     {% if matching_ids %}<button type="button" class="btn small" id="select-matching" hidden>{{ 'Select all {n} matching'|tr(locale, n=matching_ids|length) }}</button>{% endif %}
-    <button type="button" class="btn small" id="clear-selected">{{ 'Clear selection'|tr(locale) }}</button>
     {# Bulk edit (user feedback, ticket 20): one category for every selected row. #}
     <form method="post" action="/transactions/bulk-category" class="bulk-category" id="bulk-category-form">
       {% from "partials/macros.html" import category_options %}<select name="category_id" aria-label="Category for the selected rows" data-own-picker><option value="">{{ 'Set a category…'|tr(locale) }}</option>{{ category_options(category_groups()) }}</select>
       <button class="btn small">{{ 'Set category'|tr(locale) }}</button><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
     </form>
-    {# F7 (r24): text replace limited to the selected rows, with a preview before it runs. #}
-    <details class="action-menu replace-selected"><summary id="replace-selected-label">{{ 'Replace text in selected'|tr(locale) }}</summary><div class="find-panel">
-      <form method="post" action="/transactions/find-replace" class="field-row" id="replace-selected-form">
-        <input type="hidden" name="require_preview" value="1">
-        <label>{{ 'In'|tr(locale) }}<select name="field"><option value="counterparty">{{ 'Payee'|tr(locale) }}</option><option value="notes">{{ 'Notes'|tr(locale) }}</option></select></label>
-        <label>{{ 'Find'|tr(locale) }}<input name="find" required maxlength="120"></label>
-        <label>{{ 'Replace with'|tr(locale) }}<input name="replace" maxlength="120"></label>
-        <button class="btn small">{{ 'Preview'|tr(locale) }}</button>
-        <input type="hidden" name="back" value="{{ request.url.path }}{{ '?' ~ request.url.query if request.url.query }}"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
-      </form></div></details>
-    <button type="button" class="btn small" id="rule-from-selected" title="{{ 'Make a rule from the first selected payee'|tr(locale) }}">{{ 'Make a rule'|tr(locale) }}</button>
-    <button type="button" class="btn small" id="export-selected">{{ 'Export selected'|tr(locale) }}</button>
-    <button type="button" class="btn small" id="merge-selected" hidden>{{ 'Merge selected'|tr(locale) }}</button>
-    <button type="button" class="btn small danger" id="delete-selected">{{ 'Delete selected'|tr(locale) }}</button>
+    <button type="button" class="btn small" id="edit-selected">{{ 'Edit one by one'|tr(locale) }}</button>
+    <details class="action-menu selection-more"><summary>{{ 'More'|tr(locale) }}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div>
+      {# F7 (r24): text replace limited to the selected rows, with a preview before it runs. #}
+      <details class="replace-selected"><summary id="replace-selected-label">{{ 'Replace text in selected'|tr(locale) }}</summary><div class="find-panel">
+        <form method="post" action="/transactions/find-replace" class="field-row" id="replace-selected-form">
+          <input type="hidden" name="require_preview" value="1">
+          <label>{{ 'In'|tr(locale) }}<select name="field"><option value="counterparty">{{ 'Payee'|tr(locale) }}</option><option value="notes">{{ 'Notes'|tr(locale) }}</option></select></label>
+          <label>{{ 'Find'|tr(locale) }}<input name="find" required maxlength="120"></label>
+          <label>{{ 'Replace with'|tr(locale) }}<input name="replace" maxlength="120"></label>
+          <button class="btn small">{{ 'Preview'|tr(locale) }}</button>
+          <input type="hidden" name="back" value="{{ request.url.path }}{{ '?' ~ request.url.query if request.url.query }}"><input type="hidden" name="__session" value="{{ request.state.session_token|default('') }}">
+        </form></div></details>
+      <button type="button" id="rule-from-selected" title="{{ 'Make a rule from the first selected payee'|tr(locale) }}">{{ 'Make a rule'|tr(locale) }}</button>
+      <button type="button" id="export-selected">{{ 'Export selected'|tr(locale) }}</button>
+      <button type="button" id="merge-selected" hidden>{{ 'Merge selected'|tr(locale) }}</button>
+    </div></details>
+    <button type="button" class="btn small danger" id="delete-selected"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg><span>{{ 'Delete selected'|tr(locale) }}</span></button>
   </div>
-  <p class="muted small" id="selection-scope" role="status" aria-live="polite"></p>
   <div class="register-table-scroll"><table class="register-rows">
-    <colgroup><col class="col-select"><col class="col-date"><col class="col-counterparty"><col class="col-category"><col class="col-amount">{% if with_balance %}<col class="col-balance">{% endif %}</colgroup>
-    <thead><tr><th id="select-visible-header" class="select-visible-header" title="Select or clear all visible transactions"><input id="select-visible" type="checkbox" aria-label="Select all visible transactions"></th><th>{{ 'Date'|tr(locale) }}</th><th>{{ 'Who'|tr(locale) }}</th><th>{{ 'Category'|tr(locale) }}</th><th class="num">{{ 'Amount'|tr(locale) }} ({{ account.currency if account and account.currency != base else base }})</th>{% if with_balance %}<th class="num register-balance-head">{{ 'Balance'|tr(locale) }} ({{ account.currency }})</th>{% endif %}</tr></thead>
+    <colgroup><col class="col-select"><col class="col-date"><col class="col-counterparty"><col class="col-category"><col class="col-notes"><col class="col-amount">{% if with_balance %}<col class="col-balance">{% endif %}</colgroup>
+    <thead><tr><th id="select-visible-header" class="select-visible-header" title="Select or clear all visible transactions"><input id="select-visible" type="checkbox" aria-label="Select all visible transactions"></th><th>{{ 'Date'|tr(locale) }}</th><th>{{ 'Who'|tr(locale) }}</th><th>{{ 'Category'|tr(locale) }}</th><th>{{ 'Notes'|tr(locale) }}</th><th class="num">{{ 'Amount'|tr(locale) }} ({{ account.currency if account and account.currency != base else base }})</th>{% if with_balance %}<th class="num register-balance-head">{{ 'Balance'|tr(locale) }} ({{ account.currency }})</th>{% endif %}</tr></thead>
     <tbody>
     {% if (not account or account.active) and (not account or account.account_type.value != 'DEPOSIT') %}<tr class="add-row quick-add-row" id="quick-add">
-      <td><svg class="entry-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="sr-only">{{ "New"|tr(locale) }}</span></td>
+      <td><span class="sr-only">{{ "New"|tr(locale) }}</span></td>
       {{ inputs('f-new', entry, False, none, with_balance) }}
     </tr>{% endif %}
     {% set ns = namespace(last_date='', last_month='') %}
@@ -243,8 +249,9 @@
         {% set cat = r.type_label if r.type in ('BUY', 'SEL', 'DIV') or r.type_label == 'Ownership change' else r.category_label.split(' › ')[-1] %}
         {% set note_text = (r.notes ~ ((' ' ~ r.description) if r.type == 'TRF' and r.description else ''))|trim %}
         <td class="register-date-cell"><time class="code {{ 'same-day' if r.date == ns.last_date }}">{{ r.date }}</time></td>
-        <td class="register-counterparty-cell"><span class="register-primary-line">{% if r.type == 'TRF' and show_account %}<span class="pill transfer">↔</span>{{ r.account_label }} → {{ r.other_account_label }}{% elif r.type == 'TRF' %}<span class="pill transfer">↔</span>{{ ('From {name}' if r.amount > 0 else 'To {name}')|tr(locale, name=r.other_account_label) }}{% elif r.type == 'CNV' %}<span class="pill transfer">↔</span>{{ r.other_account_label }}{% else %}{{ r.counterparty or r.description or '—' }}{% endif %}</span>{% if r.type == 'CNV' and conversions.get(r.txn_id) %}{% set cv = conversions[r.txn_id] %}<small class="register-subline">{{ cv.sent|money }} {{ cv.sent_currency }} → {{ cv.received|money }} {{ cv.received_currency }}</small>{% elif show_account and r.type != 'TRF' %}<small class="register-subline">{{ r.account_label }}</small>{% endif %}{% if custody_owners.get(r.txn_id) %}<small class="register-subline">Held for {{ custody_owners[r.txn_id] }}</small>{% endif %}{% if note_text %}<small class="register-subline register-note-line">{{ note_text|tagged }}</small>{% endif %}</td>
+        <td class="register-counterparty-cell"><span class="register-primary-line">{% if r.type == 'TRF' and show_account %}<span class="pill transfer">↔</span>{{ r.account_label }} → {{ r.other_account_label }}{% elif r.type == 'TRF' %}<span class="pill transfer">↔</span>{{ ('From {name}' if r.amount > 0 else 'To {name}')|tr(locale, name=r.other_account_label) }}{% elif r.type == 'CNV' %}<span class="pill transfer">↔</span>{{ r.other_account_label }}{% else %}{{ r.counterparty or r.description or '—' }}{% endif %}</span>{% if r.type == 'CNV' and conversions.get(r.txn_id) %}{% set cv = conversions[r.txn_id] %}<small class="register-subline">{{ cv.sent|money }} {{ cv.sent_currency }} → {{ cv.received|money }} {{ cv.received_currency }}</small>{% elif show_account and r.type != 'TRF' %}<small class="register-subline">{{ r.account_label }}</small>{% endif %}{% if custody_owners.get(r.txn_id) %}<small class="register-subline">Held for {{ custody_owners[r.txn_id] }}</small>{% endif %}</td>
         <td class="register-category-cell" title="{{ r.category_label }}">{{ cat or '—' }}</td>
+        <td class="register-note-line">{{ note_text|tagged if note_text }}</td>
         {# A11: in is green with +, out is ink with −, a transfer has no sign. #}
         <td class="register-row-action">{% if account and account.currency != base and r.currency == account.currency %}{# A03 (PC usability audit 2026-11-21): a buy or sale moves money between cash and holdings, so it is never toned as spending or income. ticket 106: a foreign account reads in its own currency; the profile currency is the small line #}<span class="num amount {{ '' if r.type in ('BUY', 'SEL', 'CNV') else r.amount|tone }}">{{ r.amount|amount_role('row', True) }}</span><small class="register-balance">≈ {{ r.amount_base|amount_role('row', True) }} {{ base }}</small>{% else %}<span class="num amount {{ '' if r.type in ('TRF', 'CNV', 'BUY', 'SEL') else r.amount_base|tone }}">{% if r.type == 'TRF' and show_account %}{{ r.amount_base|abs|amount_role('row', False) }}{% else %}{{ r.amount_base|amount_role('row', r.type != 'CNV') }}{% endif %}</span>{% if r.currency != base %}<small class="register-balance">{{ r.currency }} · {{ r.amount|amount_role('row', True) }}</small>{% endif %}{% endif %}<a class="sr-only" href="{{ href }}">{{ 'Edit' if r.type in ('IN','OUT','TRF') else 'Details' }}</a></td>
         {% if with_balance %}<td class="register-balance-cell">{{ r.balance|amount_role('total') }}</td>{% endif %}

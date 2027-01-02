@@ -40,14 +40,14 @@ def test_transactions_lead_with_this_month_and_say_what_the_button_does(pc):
     assert "estimate-date-disclosure" not in new_row
 
 
-def test_a_note_shows_whole_under_the_payee(pc):
-    """P3: no Notes column; the note is a line under the payee that wraps."""
+def test_a_note_shows_whole_in_its_own_column(pc):
+    """P3: a note is never cut. It has its own column again (owner, 2026-12-31) and a long one wraps there."""
     c, client = pc
     html = client.get("/transactions").text
-    assert "<th>Notes</th>" not in html and 'class="col-notes"' not in html
-    assert re.search(r'class="register-subline register-note-line">[^<]*instalment', html)
+    assert "<th>Notes</th>" in html and 'class="col-notes"' in html
+    assert re.search(r'<td class="register-note-line">[^<]*instalment', html)
     css = open("lightning/ui/static/style.css", encoding="utf-8").read()
-    assert ".main .register-rows .register-note-line { display:block; white-space:normal;" in css
+    assert ".main .register-rows .register-note-line { white-space:normal; overflow-wrap:anywhere;" in css
 
 
 def test_chart_months_read_as_words(pc):
