@@ -28,4 +28,9 @@ ADD_AR = {
     'Choose the investment first.': 'اختار الاستثمار الأول.', 'Choose what happened first.': 'اختار حصل إيه الأول.', 'Enter the amount.': 'اكتب المبلغ.',
     'Choose the account the interest was paid into.': 'اختار الحساب اللي نزلت عليه الفايدة.', 'Choose the broker first.': "اختار السمسار الأول.",
     'Enter how many units.': 'اكتب كام وحدة.', 'Enter how many units you hold.': 'اكتب عندك كام وحدة.', 'Check the amount, the units and the date.': 'راجع المبلغ والوحدات والتاريخ.',
+    'New price': 'سعر جديد', 'Split or bonus shares': 'تجزئة أو أسهم مجانية', 'Move broker or change owner': 'انقلها أو غيّر صاحبها', 'Lost all its value': 'خسر قيمته كلها',
+    'Units I already had': 'وحدات كانت عندي', 'Whose units?': 'وحدات مين؟', 'today {price}': 'النهارده {price}', 'for one unit': 'للوحدة', 'More units': 'وحدات زيادة',
+    'Money received': 'الفلوس اللي وصلتك', 'How much did you receive?': 'وصلك كام؟', 'Half': 'النص', 'How much?': 'كام؟', 'at today’s {price}': 'بسعر النهارده {price}', 'at {price} each': 'بـ {price} للوحدة',
+    'Amount in {currency}': 'المبلغ بـ {currency}', 'Move': 'انقل', 'Lost': 'خسارة', 'Enter the money you received.': 'اكتب المبلغ اللي وصلك.',
+    'Enter how many units the dividend bought.': 'اكتب التوزيع اشترى كام وحدة.', 'Delete it, then record it again to change it.': 'عشان تعدّلها، امسحها وسجّلها من جديد.',
 }

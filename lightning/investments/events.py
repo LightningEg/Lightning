@@ -20,6 +20,7 @@ from .lots import SPLIT_MARK
 
 DIVIDEND_CATEGORY = "EXP.INVEST.DIVIDEND"
 TAX_CATEGORY = "EXP.INVEST.TAX"  # tax a broker withheld from a dividend
+WRITTEN_OFF = "Lost all its value"  # how a write-off's line begins
 CENT = Decimal("0.01")
 
 
@@ -51,6 +52,9 @@ EVENTS: dict[str, EventSpec] = {
     # cost line; owner decision 2026-11-02). The cash is internal, not income. Where the amount exceeds the cost left,
     # the engines take the cost to zero and book the rest as a realized gain.
     "return_of_capital": EventSpec(DocType.SEL, Sign.NONE, Sign.IN, "none", None, lowers_cost=True),
+    # A holding that is worth nothing any more (a delisted company): the units go, no cash comes, and what they cost is a
+    # realized loss (Mohamed, 2026-12-31: "all cases").
+    "written_off": EventSpec(DocType.SEL, Sign.OUT, Sign.NONE, "none", None),
     # Bonus shares (أسهم مجانية), a split or a reverse split: the person types the units held afterwards; the units
     # change, the cost does not, no cash moves and no purchase appears (NF-5E). Recorded as an ADJ document marked by
     # its description, like the Ownership entries.
@@ -166,6 +170,11 @@ def _figures(spec: EventSpec, v: EventValues) -> _Figures:
         if unit_price <= ZERO:
             raise ValidationError("The dividend is too small for that many units.", "quantity")
         return _Figures(units=units, unit_price=unit_price, gross=net, amount=value, withheld=withheld)
+    if spec.units == Sign.OUT and spec.cash == Sign.NONE:  # written off: units alone
+        units = check_places(to_decimal(v.quantity, "quantity"), v.asset.quantity_decimals, "quantity")
+        if units <= ZERO:
+            raise ValidationError(f"Enter how many {v.asset.unit}s.", "quantity")
+        return _Figures(units=units)
     if spec.units in (Sign.IN, Sign.OUT):
         units = check_places(to_decimal(v.quantity, "quantity"), v.asset.quantity_decimals, "quantity")
         if units <= ZERO:
@@ -230,6 +239,10 @@ def lines_for(event: str, values: EventValues) -> list[PostingLine]:
     if spec.units == Sign.NEW_BALANCE:
         memo = f"{SPLIT_MARK} · {v.asset.code} {'+' if f.units > ZERO else '−'}{_num(abs(f.units))}"
         return [PostingLine.units(v.account.id, v.asset.id, f.units, ZERO, Effect.INTERNAL, ZERO, memo,
+                                  fx_rate=v.holding_rate)]
+    if spec.units == Sign.OUT and spec.cash == Sign.NONE:
+        memo = f"{WRITTEN_OFF} · {_num(f.units)} × {v.asset.code}"
+        return [PostingLine.units(v.account.id, v.asset.id, -f.units, ZERO, Effect.INTERNAL, ZERO, memo,
                                   fx_rate=v.holding_rate)]
     if spec.lowers_cost:
         memo = f"Return of capital · {v.asset.code}"

@@ -44,7 +44,7 @@ html.phone .phone-body .add-sheet .add-figure input:not(#_):not(#_):not(#_) { po
 .add-sheet.is-off-amount .add-figure:not(#_) { opacity:.62; }
 /* Arabic: the figure is drawn in the keys' own digits; the field still holds 420, so nothing else changes. "كام؟" waits where 0 would be a dot. */
 html.phone[lang^="ar"] .add-sheet .add-figure:not(#_):not(.x_) { font-family:"Lightning Arabic Fields", var(--display); letter-spacing:0; }
-html.phone[lang^="ar"] .phone-body .add-sheet .add-tile input:not(#_):not(#_):not(#_) { font-family:"Lightning Arabic Fields", var(--body) !important; }
+html.phone[lang^="ar"] .phone-body .add-sheet :is(.add-tile, .add-total) input:not(#_):not(#_):not(#_) { font-family:"Lightning Arabic Fields", var(--body) !important; }
 html.phone[lang^="ar"] .add-sheet.is-empty .add-figure:not(#_):not(.x_) { font-size:40px; line-height:1.4; }
 .add-unit { flex:none; color:var(--rv-muted); font:600 15px/1 var(--body); }
 html.phone .add-sheet .phone-amount .field-error:not(#_) { display:block; margin:-4px 0 4px; text-align:center; color:var(--rv-bad); font:700 14px/1.3 var(--body); }
@@ -67,8 +67,19 @@ html.phone .phone-body .add-sheet .add-tile input:not(#_):not(#_):not(#_) { disp
 .add-tile .add-face { background:var(--rv-card); } .add-face:has(img):not(#_) { background:#fff; } .add-face img { width:100%; height:100%; box-sizing:border-box; padding:6px; object-fit:contain; }
 .add-sheet .pays-back:not(#_) { margin:8px 0 0; }
 
+/* Whose units: a card each, the chosen one outlined; the line under "What happened?" says who holds what. */
+.add-tiles > div[hidden] { display:none; } .add-tiles > div + div:not([hidden]) { margin-top:0; } .add-tiles > div:not([hidden]) ~ div:not([hidden]) { margin-top:8px; }
+html.phone .add-sheet .add-tile[aria-pressed="true"]:not(#_):not(#_) { background:var(--rv-card); box-shadow:inset 0 0 0 2px var(--e); } .add-tile .add-face.is-letter:not(#_) { background:var(--e3); color:var(--d); font:800 16px/1 var(--display); }
+.add-tiles > div > .add-tile:only-child, .add-tiles > div > .add-tile:not([hidden]):not(:has(~ .add-tile:not([hidden]))):not(.add-tile:not([hidden]) ~ *) { grid-column:1 / -1; }
+.add-tiles.is-pair { display:flex; gap:10px; } .add-tiles.is-pair > div:not(#_) { flex:1; min-width:0; margin-top:0; grid-template-columns:minmax(0, 1fr); }
+.add-whose { margin:0; padding-inline:4px; color:var(--rv-ink2); font:600 14.5px/1.4 var(--body); }
 /* What is held and what a sale leaves, with one tap for all of it; the warning when a new value is far below the old one. */
-.add-held { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:44px; margin-top:6px; padding-inline:4px 0; } .add-held p { margin:0; min-width:0; font:600 14px/1.35 var(--body); color:var(--rv-ink2); } .add-held b { font-weight:700; } .add-held.is-over b { color:var(--rv-bad); }
+.add-held { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:44px; margin-top:6px; padding-inline:4px 0; } .add-held p { margin:0; min-width:0; font:600 14px/1.35 var(--body); color:var(--rv-ink2); } .add-held b { font-weight:700; } .add-held.is-over b:not(#_) { color:var(--rv-bad); }
+.add-held p { flex:1; } .add-held b[data-tone="good"] { color:var(--rv-good); } .add-held b[data-tone="bad"] { color:var(--rv-bad); } .add-gain { display:block; }
+.add-total { display:inline-block; } .add-total[hidden] { display:none; }
+html.phone .phone-body .add-sheet .add-total input:not(#_):not(#_):not(#_) { width:5ch; min-width:0; max-width:46vw; height:28px; min-height:0; margin:0; padding:0; border:0; border-bottom:2px solid var(--e3); border-radius:0; outline:0 !important; background:none !important; box-shadow:none !important; color:var(--rv-ink); caret-color:var(--e); font:800 17px/1.3 var(--body) !important; }
+html.phone .phone-body .add-sheet .add-total input:focus:not(#_):not(#_):not(#_) { border-bottom-color:var(--e); }
+html.phone .add-sheet .add-held button.is-half:not(#_):not(#_):not(.x_) { background:var(--e3); color:var(--rv-ink); }
 html.phone .add-sheet .add-held button:not(#_):not(#_) { flex:none; min-height:44px; margin:0; padding:0 18px; border:0; border-radius:22px; background:var(--rv-nile); color:var(--rv-on); box-shadow:none; font:700 14px/1 var(--body); }
 html.phone .add-sheet .add-warn:not(#_) { display:flex; align-items:center; gap:8px; margin:6px 4px 0; color:var(--rv-bad); font:600 14px/1.3 var(--body); } .add-warn i { flex:none; display:grid; place-items:center; width:20px; height:20px; border-radius:50%; background:var(--rv-bad); color:var(--rv-on); font:800 13px/1 var(--body); }
 .add-tile b[data-tone="good"] { color:var(--rv-good); } .add-tile b[data-tone="bad"] { color:var(--rv-bad); }
@@ -76,8 +87,8 @@ html.phone .add-sheet .add-warn:not(#_) { display:flex; align-items:center; gap:
 /* Invest's first two steps: a question in place of the amount. */
 .add-ask { margin:16px 0 0; padding-inline:4px; color:var(--t); font:800 30px/1.15 var(--display); letter-spacing:-.025em; } [dir="rtl"] .add-ask { letter-spacing:0; line-height:1.4; }
 html.phone .add-sheet .add-chosen:not(#_) { margin-inline:-5px; }
-.add-sheet[data-stage="own"] :is(.add-chosen, .add-row, .add-line, .add-tiles, .add-held, .add-warn):not(#_), .add-sheet:is([data-stage="act"], [data-stage="new"]) :is(.add-row, .add-line, .add-tiles, .add-held, .add-warn):not(#_), .add-sheet[data-stage="new"] .add-chosen:not(#_) { display:none !important; }
-.add-sheet:not([data-stage="own"], [data-stage="act"], [data-stage="new"]) :is(.add-ask, .add-chosen):not(#_) { display:none !important; }
+.add-sheet[data-stage="own"] :is(.add-chosen, .add-whose, .add-row, .add-line, .add-tiles, .add-held, .add-warn):not(#_), .add-sheet:is([data-stage="act"], [data-stage="new"]) :is(.add-row, .add-line, .add-tiles, .add-held, .add-warn):not(#_), .add-sheet[data-stage="new"] :is(.add-chosen, .add-whose):not(#_) { display:none !important; }
+.add-sheet:not([data-stage="own"], [data-stage="act"], [data-stage="new"]) :is(.add-ask, .add-chosen, .add-whose):not(#_) { display:none !important; }
 
 /* The wave, and what it carries. */
 @property --foot { syntax:"<color>"; inherits:false; initial-value:transparent; } /* what Android's own strip below wears (SystemBars.java) */
@@ -166,3 +177,5 @@ html.keyboard-open .add-sheet:has([data-find]:focus) .add-top:not(#_) { height:2
 html.keyboard-open #app-popup:has(.add-sheet) [data-find]:focus { scroll-margin:0; } html.keyboard-open #app-popup:has(.add-sheet [data-find]:focus) .app-popup-close:not(#_) { display:none; }
 @media (max-width:350px) { .add-options { grid-template-columns:minmax(0, 1fr); } html.phone .add-sheet .add-tabs span:not(#_):not(#_) { padding-inline:6px; font-size:14.5px; } .add-tile .add-face { width:32px; height:32px; } html.phone .add-sheet .add-tile:not(#_):not(#_) { gap:7px; padding-inline:9px; } }
 @media (prefers-reduced-motion:reduce) { .add-sheet *, .add-sheet *::before, .add-sheet *::after { animation:none !important; transition:none !important; } }
+
+.add-rare .is-off:not(#_) { display:none !important; }

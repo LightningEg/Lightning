@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from lightning.core.dates import fmt_date, today
 from lightning.runtime.app import SessionGate
 from lightning.runtime.http import Guard, Host
 from lightning.runtime.roles import SessionRole
@@ -637,22 +638,44 @@ def test_invest_starts_from_what_you_own_and_filters_as_you_type(phone, c):
     assert rows.count() < everything
     rows.filter(has_text="COMI").first.tap()
     page.locator("[data-actions] button:visible", has_text="Sell").tap()
-    for key in "880":
-        page.locator(f'[data-key="{key}"]').tap()
-    page.locator("[data-sell-all]").tap()                                     # every unit held, without typing it
-    held = page.input_value('[name="units"]')
+    page.locator('[data-sell="all"]').tap()                                   # every unit held, without typing it
+    held = page.input_value('[name="amount"]').replace(",", "")
     assert float(held) > 0
-    page.fill('[name="units"]', str(float(held) + 1))
+    page.wait_for_function("() => Number(document.querySelector('[name=\"total\"]').value.replace(/,/g, '')) > 0")   # the money, from the latest price
+    page.fill('[name="amount"]', str(float(held) + 1))
     page.locator("[data-held].is-over").wait_for()
     page.locator(SAVE).tap()
     page.locator("[data-add-hint]:visible").wait_for()                        # more than is held is not sent
-    page.fill('[name="units"]', "10")
+    page.fill('[name="amount"]', "10")
     page.wait_for_function("(n) => document.querySelector('[data-value=\"left\"]').textContent.includes(n)", arg=f"{float(held) - 10:g}")
     assert page.locator(".add-sheet").evaluate("el => el.scrollWidth <= el.clientWidth")
     page.locator(SAVE).tap()
     page.wait_for_selector(".phone-flash")
     assert c.db.scalar("SELECT COUNT(*) FROM transactions") == before + 1
     assert page.locator("#app-popup").is_hidden()                             # closed, back where it was opened
+
+
+def test_half_tapped_before_the_answer_is_half_of_the_person_just_chosen(phone, c):
+    """The units held come from the server: a quick tap waits for them, never takes the last person's."""
+    page, host = phone
+    comi = next(a for a in c.assets.investments() if a.short_name == "COMI")
+    holding = next(h for h in c.investments.portfolio(fmt_date(today())).open if h.asset_id == comi.id)
+    nadia = c.counterparties.create("Nadia")
+    c.investments.add_holding(holding.account_id, comi.id, "888", "8880", fmt_date(today()), "", getattr(nadia, "id", nadia))
+    page.add_init_script("""const real = window.fetch; window.fetch = (url, ...rest) => String(url).includes("/add/invest/preview")
+        ? new Promise((done) => setTimeout(done, 700)).then(() => real(url, ...rest)) : real(url, ...rest);""")
+    page.goto(host.origin + "/home")
+    page.locator("a.phone-add").tap()
+    page.wait_for_selector("#popup-amount")
+    page.locator(".add-tabs a").tap()
+    page.locator('[data-pane="own"] [data-find]').fill("comi")
+    page.locator("[data-own-list] button:visible", has_text="COMI").first.tap()
+    page.locator("[data-actions] button:visible", has_text="Sell").tap()
+    page.locator('[data-sell="half"]').wait_for()
+    page.locator("[data-people] button", has_text="Nadia").tap()
+    page.locator('[data-sell="half"]').tap()
+    page.wait_for_function("() => document.querySelector('[data-value=\"left\"]').textContent.includes('444')")
+    assert page.input_value('[name="amount"]') == "444"
 
 
 def test_arabic_amounts_are_drawn_in_the_keys_digits_and_kept_as_numbers(phone, c):

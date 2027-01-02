@@ -67,6 +67,12 @@ def _is_broker(request: Request) -> bool:
     return screen.leads(container(request), int(request.url.path.rsplit("/", 1)[-1]), request.query_params)
 
 
+def _just_added(request: Request) -> bool:
+    """An investment added a moment ago, on its way to be bought: it has no account yet."""
+    asked = request.query_params
+    return asked.get("kind") in ("buy", "holding") and asked.get("asset", "").isdigit() and not asked.get("account")
+
+
 def phone_router() -> APIRouter:
     """Every phone-owned URL. Home answers / for every query: a period link goes to Money's report (3AY10)."""
     router = APIRouter()
@@ -75,6 +81,7 @@ def phone_router() -> APIRouter:
     months = APIRouter(route_class=_plain(any_query=True))   # Budget answers every query (3AY9): the older page is gone
     picking = APIRouter(route_class=_plain(any_query=True, when=_picks_account))  # the list, not the sheet
     brokers = APIRouter(route_class=_plain(any_query=True, when=_is_broker))
+    added = APIRouter(route_class=_plain(any_query=True, when=_just_added))
     unnarrowed = APIRouter(route_class=_plain(any_query=True, when=lambda request: not any(
         request.query_params.get(key) for key in NARROWS)))  # a register address that names no period or search
 
@@ -426,6 +433,13 @@ def phone_router() -> APIRouter:
         asked = {key: request.query_params.get(key, "") for key in FIELDS}
         return invest_page(request, asked | {"date": asked["date"] or fmt_date(today()), "whom": asked["whom"] or asked["for_whom"]}, inside(request.query_params.get("return_to")))
 
+    @added.get("/investments/new")
+    async def buy_what_was_added(request: Request):
+        """On in the phone's own form (Mohamed, 2026-12-31), with the new investment picked."""
+        asked = request.query_params
+        return redirect("/add/invest?" + urlencode({"holding": f"asset:{asked['asset']}@new", "happened": "buy" if asked["kind"] == "buy" else "own",
+                                                    "return_to": "/investments"}))
+
     @router.get("/add/invest/find")
     async def add_invest_find(request: Request):
         from fastapi.responses import JSONResponse
@@ -458,7 +472,7 @@ def phone_router() -> APIRouter:
         submission = None if getattr(c, "is_journal", False) else token
         try:
             with journal(token) if journal else nullcontext(), settled_save(request, c):
-                if values["happened"] == "value":  # may be a new price alone, with no transaction to answer or remember
+                if values["happened"] in add_invest.NO_ENTRY:  # may be a new price alone, with no transaction to answer or remember
                     if not c.transactions.form_seen(submission, values):
                         add_invest.save(c, values)
                         c.transactions.remember_form(submission, values)
@@ -468,7 +482,7 @@ def phone_router() -> APIRouter:
         except (LightningError, ValueError, ArithmeticError) as exc:
             return invest_page(request, values | {"submission": token}, back, 400, add_invest.failed(exc))
         if form.get("again") == "1":
-            return redirect("/add/invest?" + urlencode({"date": values["date"], "return_to": back} | ({"for_whom": values["for_whom"]} if values["for_whom"] else {})), "Saved. Add the next one.")
+            return redirect("/add/invest?" + urlencode({"date": values["date"], "return_to": back} | {key: values[key] for key in ("for_whom", "at") if values[key]}), "Saved. Add the next one.")
         return redirect(back, "Saved.")
 
     @router.get("/investments/changed")
@@ -551,6 +565,7 @@ def phone_router() -> APIRouter:
     router.include_router(months)
     router.include_router(unnarrowed)
     router.include_router(brokers)
+    router.include_router(added)
     router.include_router(picking)
     return router
 

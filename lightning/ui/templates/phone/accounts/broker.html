@@ -14,7 +14,7 @@
 {%- endmacro %}
 {% block content %}
 {% set s = screen %}{% set account = s.account %}{% set here = '/accounts/' ~ account.id %}{% set every = here ~ '?preset=all_time' %}{% set back = {'return_to': here}|urlencode %}
-{% macro act(what) -%}{{ ('/add/invest?happened=' ~ what ~ '&' ~ back) if phone_mode() else ('/investments/new?kind=' ~ what ~ '&account=' ~ account.id) }}{%- endmacro %}
+{% macro act(what) -%}{{ ('/add/invest?happened=' ~ what ~ '&at=' ~ account.id ~ '&' ~ back) if phone_mode() else ('/investments/new?kind=' ~ what ~ '&account=' ~ account.id) }}{%- endmacro %}
 <header class="rv-head is-plain"><div class="rv-deep"><p class="rv-label rv-whose" id="lead-heading" role="heading" aria-level="2">{{ inst_tile(account.institution or account.name, kind='BROKERAGE') }}<span>{{ 'Worth today'|tr(locale) }}</span></p></div><div class="rv-fall">
   {{ hero(s.worth|money, base) }}
   <p class="rv-say">{% if s.gained %}{{ ('{amt} gained' if s.gained > 0 else '{amt} lost')|tr(locale, amt=s.gained|abs|money) }} · {% endif %}{{ ('{amt} cash ready'|tr(locale, amt=s.cash|money)) if s.cash else 'No cash in it'|tr(locale) }}</p>

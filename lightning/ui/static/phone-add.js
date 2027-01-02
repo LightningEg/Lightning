@@ -88,7 +88,7 @@
       else if (key === ".") { if (!text.includes(".")) text = `${text || "0"}.`; }
       else {
         const next = (text + key).replace(/^0+(?=\d)/, "");
-        const places = input === amount && sheet.dataset.figure !== "units" ? 2 : 6;
+        const places = (input === amount && sheet.dataset.figure !== "units") || input.name === "total" ? 2 : 6;
         if ((next.split(".")[1] || "").length <= places && next.replace(/\D/g, "").length <= 12) text = next;
       }
       input.value = text;
@@ -97,7 +97,7 @@
     const pad = get("[data-keypad]");
     pad.addEventListener("pointerdown", (event) => event.preventDefault());  // a key keeps the caret where it is
     pad.addEventListener("click", (event) => { const key = event.target.closest("[data-key]"); if (key) press(key.dataset.key); });
-    form.querySelectorAll("[name='amount'], [data-tile] input").forEach((input) => {
+    form.querySelectorAll("[name='amount'], [data-tile] input, [data-keyed]").forEach((input) => {
       input.setAttribute("inputmode", "none");  // the keys are the keyboard; the field still takes typing
       input.addEventListener("focus", () => typeInto(input));
       input.addEventListener("click", () => typeInto(input));
@@ -425,7 +425,35 @@
     const accounts = (name) => JSON.parse(choices.dataset[name]).map((a) => ({ ...a, id: String(a.id), label: a.name, mark: MONEY }));
     const money = accounts("money"), brokers = accounts("brokers"), units = field("units");
     let held = null, looking = 0, timer = 0;
-
+    const cards = get("[data-people]"), whose = get("[data-whose]"), total = field("total");
+    /* Units first (Mohamed, 2026-12-31): a sale starts from the units and the money is filled in; a fund bought and sold by
+       amount stays money first. */
+    const counts = (name) => (name === "sell" && !held.by_price && !held.item ? "units" : actions[name].figure);
+    const can = (name) => held.people.filter((p) => p.can.includes(name));
+    const who = (p) => p.name || cards.dataset.you;
+    const letter = (text) => { const span = document.createElement("span"); span.className = "add-face is-letter"; span.textContent = [...text][0] || ""; return span; };
+    const card = (p, press, on) => {
+      const button = document.createElement("button"), words = document.createElement("span"), name = document.createElement("em"), count = document.createElement("b");
+      button.type = "button"; button.className = "add-tile"; button.setAttribute("aria-pressed", String(on));
+      name.textContent = who(p); count.textContent = p.units; words.append(name, count);
+      button.append(letter(who(p)), words);
+      button.addEventListener("click", press);
+      return button;
+    };
+    const be = (p) => { held = { ...held, key: p.key, plain: p.plain, owner: p.name }; field("holding").value = p.key; };
+    const turn = (p) => { const all = told.all && amount.value.replace(/,/g, "") === told.all; be(p); if (all && p.plain !== "0") amount.value = p.plain; field("total_typed").value = ""; ui.typeInto(amount); told = {}; show("pad"); paint(); };
+    /* Whose units: a card each, always for a sale; three or more people keep the chosen one and Other. */
+    const people = (name) => {
+      const able = can(name), shown = !!held.account && (able.length > 1 || (able.length === 1 && name === "sell" && !held.item));
+      cards.hidden = !shown;
+      if (!shown) { cards.replaceChildren(); return false; }
+      const now = able.find((p) => p.key === held.key) || able[0], rest = able.filter((p) => p !== now);
+      if (able.length < 3) cards.replaceChildren(...able.map((p) => card(p, () => turn(p), p === now)));
+      else cards.replaceChildren(card(now, () => {}, true), card({ name: `${cards.dataset.other} · ${rest.length}`, units: rest.map(who).join(", ") }, () => ui.choose("people", {
+        ask: get("[data-pane='pick'] [data-find]").placeholder, kind: "Counterparty", first: [], chosen: now.key,
+        items: able.map((p) => ({ id: p.key, label: `${who(p)} · ${p.units}`, mark: USER })), pick: (item) => turn(able.find((p) => p.key === item.id)) }), false));
+      return true;
+    };
     const step = (pane) => {
       ask.textContent = pane === "act" ? ask.dataset.act : pane === "new" ? ask.dataset.new : ask.dataset.own;
       show(pane);
@@ -433,7 +461,8 @@
     const place = () => brokers.find((b) => b.id === String(held?.account || field("broker_id").value));
     const cashChoices = () => {
       const here = money.filter((a) => a.currency === held.currency);
-      return held.item || !place() ? here : [{ ...place(), id: "" }, ...here];
+      const dividend = field("happened").value === "dividend";
+      return held.item || !place() ? here : [{ ...place(), id: "" }, ...(dividend ? [{ id: "units", label: choices.dataset.units, mark: mark_of("units") }] : []), ...here];
     };
     const paint = () => {
       const action = actions[field("happened").value];
@@ -441,14 +470,24 @@
       const own = get(".add-tile[data-open='own']");
       if (held) own.querySelector("[data-face]").replaceChildren(mark(held.icon));
       get(".add-chosen").hidden = !held;
+      const holders = held ? held.people.filter((p) => p.plain !== "0") : [];
+      const several = holders.length > 1 || holders[0]?.name;
+      whose.textContent = [...holders.slice(0, 3).map((p) => several ? `${who(p)} ${p.count}` : p.units), held?.today].filter(Boolean).join(" · ");
+      whose.hidden = !whose.textContent || !held.account;
       if (!held || !action) return;
-      get('[data-value="action"]').textContent = action.label;
-      sheet.dataset.figure = action.figure;
-      get("[data-unit]").textContent = [action.figure === "units" ? "" : coin(held.currency), action.unit].filter(Boolean).join(" ");
-      const name = field("happened").value, value = name === "value", tiles = value ? [held.cloud ? "was" : "units", "gain"] : [action.tile];
+      const name = field("happened").value, value = name === "value", figure = counts(name), carded = people(name), named = carded || name === "price" || name === "lost" || value;
+      get('[data-value="action"]').textContent = carded || name === "lost" ? `${action.chip} ${held.base}` : action.chip;
+      sheet.dataset.figure = figure;
+      field("counted").value = name === "sell" && figure === "units" ? "1" : "";
+      get("[data-unit]").textContent = [figure === "units" ? "" : coin(held.currency), name === "sell" && figure !== "units" ? "" : action.unit].filter(Boolean).join(" ");
+      const more = name === "dividend" && field("cash_account_id").value === "units";
+      const tiles = value ? [held.cloud ? "was" : "units", "gain"] : name === "price" ? ["was", "gain"] : name === "sell" && figure === "units" ? [] : more ? ["units", "tax"] : [action.tile];
       form.querySelectorAll("[data-tile]").forEach((tile) => { tile.hidden = !tiles.includes(tile.dataset.tile); });
-      own.hidden = value;  // both tiles are the answer; the name goes on the line above them
-      get("[data-named]").hidden = !value;
+      own.hidden = named || more;  // the tiles are the answer; the name goes on the line above them
+      cards.parentElement.classList.toggle("is-pair", carded && cards.childElementCount === 1 && tiles.filter(Boolean).length === 1);
+      get("[data-tiles]").hidden = own.hidden && !tiles.filter(Boolean).length;
+      get("[data-named]").hidden = !(value || name === "price" || more) || carded;
+      get("[data-foreign]").classList.toggle("is-off", !place() || place().currency === held.currency);
       form.querySelectorAll("[data-for]").forEach((part) => { part.hidden = !part.dataset.for.split(" ").includes(field("happened").value); });
       units.placeholder = value ? held.plain : held.by_price ? units.dataset.priced : units.dataset.many;
       get('[data-value="before"]').textContent = get('[data-value="before"]').dataset.units.replace("{n}", held.plain);
@@ -457,20 +496,28 @@
       const from = action.cash && cashChoices().find((a) => a.id === field("cash_account_id").value);
       line("cash", from && !(fresh && !from.id) ? from : null);
       ui.paint(get('[data-tile="into"]'), money.find((a) => a.id === field("into_id").value));
-      ui.paint(get('[data-tile="broker"]'), brokers.find((b) => b.id === field("broker_id").value));
+      ui.paint(get('[data-tile="broker"]'), moves().find((b) => b.id === (field("to_owner").value ? `=${field("to_owner").value}` : field("broker_id").value)));
       tell();
     };
     /* Under the tiles: the units held and left, or the gain, worked out by the server as the number is typed. */
-    const bar = get("[data-held]"), warn = get("[data-warn]"), all = get("[data-sell-all]");
-    let asked = 0, wait = 0, told = {};
+    const bar = get("[data-held]"), warn = get("[data-warn]"), fills = form.querySelectorAll("[data-sell]");
+    let asked = 0, wait = 0, told = {}, due = "";
+    const which = () => `${held?.key} ${field("happened").value} ${field("date").value}`;
+    const live = ["sell", "value", "price", "lost"];
     const say = (part, text) => { get(`[data-value="${part}"]`).textContent = text; };
     const draw = () => {
-      const name = field("happened").value, value = name === "value", from = !held.cloud && value;
-      bar.hidden = !(name === "sell" && told.line) && !(from && told.was);
+      const name = field("happened").value, value = name === "value" || name === "price", from = !held.cloud && name === "value", sale = name === "sell";
+      const counted = sale && sheet.dataset.figure === "units", gain = get('[data-value="held"]');
+      bar.hidden = !(sale && (told.line || told.each)) && !(name === "lost" && (told.line || told.left)) && !(from && told.was);
       bar.classList.toggle("is-over", !value && !!told.over);
-      all.hidden = value;
-      say("held", from ? `${get('[data-tile="was"] em').textContent} ${told.was || ""}` : told.line || "");
-      say("left", !value && told.left ? ` · ${told.left}` : "");
+      fills.forEach((button) => { button.hidden = !sale || !told.fills?.[button.dataset.sell]; });
+      get("[data-total]").hidden = !counted || !amount.value || !!told.over;
+      if (counted && !field("total_typed").value) total.value = told.total || "";
+      total.style.width = `${(Math.max((total.value || total.placeholder).length, 2) + 0.6) * 0.62}em`;
+      say("each", sale && !told.over ? told.each || "" : "");
+      say("held", from ? `${get('[data-tile="was"] em').textContent} ${told.was || ""}` : sale ? (told.over ? told.line : told.gain) || (cards.hidden ? told.line : "") : told.line || "");
+      gain.dataset.tone = !value && !told.over ? told.tone || (name === "lost" ? "bad" : "") : "";
+      say("left", !value && told.left ? `${gain.textContent ? " · " : ""}${told.left}` : "");
       warn.hidden = !(value && told.warn);
       warn.lastElementChild.textContent = told.warn || "";
       if (!value) return;
@@ -478,26 +525,50 @@
       get('[data-value="gain"]').dataset.tone = told.tone || "";
     };
     const tell = () => {
-      const name = field("happened").value, mine = ++asked;
+      const name = field("happened").value, mine = ++asked, about = which();
       clearTimeout(wait);
-      if (!held?.account || !["sell", "value"].includes(name)) { told = {}; bar.hidden = true; warn.hidden = true; return; }
+      if (!held?.account || !live.includes(name)) { told = {}; due = ""; bar.hidden = true; warn.hidden = true; return; }
       wait = setTimeout(async () => {
-        const query = new URLSearchParams({ holding: held.key, happened: name, date: field("date").value, units: units.value, amount: amount.value });
+        const query = new URLSearchParams({ holding: held.key, happened: name, date: field("date").value, units: units.value, amount: amount.value,
+          fees: field("fees").value, counted: field("counted").value, total: total.value, total_typed: field("total_typed").value });
         let answer = {};
         try { answer = await (await fetch(`/add/invest/preview?${query}`, { credentials: "same-origin" })).json(); } catch { /* the save still checks it */ }
         if (mine !== asked || !form.isConnected) return;
-        told = answer;
+        told = { ...answer, about };
         draw();
+        if (due) fill(due);
       }, 60);
     };
-    all.addEventListener("click", () => {
-      units.value = told.all;
-      units.dispatchEvent(new Event("input", { bubbles: true }));
-      if (!amount.value) amount.focus({ preventScroll: true });
-    });
+    /* Half and All: the units, and the money at the latest price, which can still be corrected. */
+    const fill = (part) => {
+      due = told.about === which() ? "" : part;  // another person or day was just chosen: their units are on the way
+      const answer = due ? null : told.fills?.[part];
+      if (!answer) return;
+      field("total_typed").value = "";
+      if (sheet.dataset.figure === "units") amount.value = answer.units;
+      else { units.value = answer.units; if (answer.money) amount.value = answer.money; }
+      amount.dispatchEvent(new Event("input", { bubbles: true }));
+      ui.typeInto(amount);
+    };
+    fills.forEach((button) => button.addEventListener("click", () => fill(button.dataset.sell)));
+    amount.addEventListener("input", () => { due = ""; });  // typing wins over a tap still waiting
+    total.addEventListener("input", () => { field("total_typed").value = "1"; });  // his own money, also while it is being retyped
+    amount.addEventListener("focus", () => { if (!total.value) { field("total_typed").value = ""; tell(); } });  // left empty: the price fills it again
+    const mark_of = (name) => form.querySelector(`[data-tile="${name}"] path`).getAttribute("d");
+    /* Where units can go: another broker, or another person; a name nobody has yet is added. */
+    const moves = () => {
+      const mine = !held.owner, people = JSON.parse(choices.dataset.people).filter((name) => name !== held.owner);
+      return [...(mine ? brokers.filter((b) => b.id !== String(held.account)) : [{ id: "=#you", label: cards.dataset.you, mark: USER }]),
+        ...people.map((name) => ({ id: `=${name}`, label: name, mark: USER })),
+        ...(field("to_owner").value && field("to_owner").value !== "#you" && !people.includes(field("to_owner").value) ? [{ id: `=${field("to_owner").value}`, label: field("to_owner").value, mark: USER }] : [])];
+    };
+    const goes = (id) => { field("to_owner").value = id.startsWith("=") ? id.slice(1) : ""; field("broker_id").value = id.startsWith("=") ? "" : id; show("pad"); paint(); };
     const act = (name) => {
       field("happened").value = name;
-      field("broker_id").value = held.account ? "" : field("broker_id").value || brokers.find((b) => b.currency === held.currency)?.id || brokers[0]?.id || "";
+      if (held.account && !can(name).some((p) => p.key === held.key)) be(can(name)[0]);
+      ["to_owner", "total", "total_typed"].forEach((part) => { field(part).value = ""; });
+      amount.value = name === "lost" ? held.plain : "";
+      field("broker_id").value = held.account ? "" : field("broker_id").value || brokers.find((b) => b.id === field("at").value)?.id || brokers.find((b) => b.currency === held.currency)?.id || brokers[0]?.id || "";
       const usual = money.find((a) => a.id === choices.dataset.usual && a.currency === held.currency) || money.find((a) => a.currency === held.currency);
       field("into_id").value ||= money.find((a) => a.id === String(held.into))?.id || usual?.id || "";
       field("cash_account_id").value = cashChoices()[0]?.id === "" ? "" : usual?.id || "";
@@ -507,11 +578,12 @@
       if (whom && held.account) whom.value = "";  // each person's units have their own row
       paint();
       show("pad");
+      amount.dispatchEvent(new Event("input", { bubbles: true }));
       amount.focus({ preventScroll: true });
     };
     const pickHolding = (facts) => {
       if (held?.key !== facts.key) { field("happened").value = ""; field("into_id").value = ""; }
-      held = facts;
+      held = { ...facts, base: facts.short };
       field("holding").value = facts.key;
       const tile = (label, icon, press, rare) => {
         const button = document.createElement(typeof press === "string" ? "a" : "button");
@@ -522,9 +594,9 @@
         return button;
       };
       board.replaceChildren(
-        ...facts.actions.map((name) => tile(name === "buy" && facts.account && facts.plain !== "0" ? board.dataset.moreBuy : actions[name].label, actions[name].icon, () => act(name))),
+        ...facts.actions.map((name) => tile(name === "buy" && facts.account && facts.people.some((p) => p.plain !== "0") ? board.dataset.moreBuy : actions[name].label, actions[name].icon, () => act(name))),
         ...facts.links.map((link) => tile(link.label, link.icon, link.href)),
-        ...facts.rare.map((name) => tile(actions[name].label, actions[name].icon, () => act(name), true)));
+        ...facts.rare.map((name) => tile(name === "own" && facts.account ? board.dataset.moreOwn : actions[name].label, actions[name].icon, () => act(name), true)));
       paint();
       step("act");
     };
@@ -534,10 +606,10 @@
       search.blur();
       const facts = JSON.parse(row.dataset.holding);
       pickHolding(facts);
-      if (straight && facts.actions.includes(straight)) act(straight);  // opened by "Buy for" or Sell on a person's page
+      if (straight && facts.actions.includes(straight)) act(straight);  // opened by Buy or Sell on a person's or a broker's page
     });
     /* Five of what you own, then Other opens the rest; what is typed is looked for in all of it. */
-    const straight = field("for_whom").value && !field("holding").value ? field("happened").value : "";
+    const straight = !field("holding").value ? field("happened").value : "";
     let opened = false;
     const other = otherTile(0);
     other.addEventListener("click", () => { opened = true; shorten(plain(search.value)); });
@@ -548,7 +620,7 @@
       const rows = [...list.querySelectorAll("[data-holding]:not([data-found])")], text = (row) => plain(row.dataset.words);
       const typed = rows.filter((row) => text(row).includes(words));
       return new Set([...typed.length ? typed : rows.filter((row) => words.split(/\s+/).every((word) => text(row).includes(word))),
-        ...rows.filter((row) => owned.includes(JSON.parse(row.dataset.holding).key))]);
+        ...rows.filter((row) => { const facts = JSON.parse(row.dataset.holding); return [facts.key, ...facts.people.map((p) => p.key)].some((key) => owned.includes(key)); })]);
     };
     const shorten = (words, looked = false) => {
       const kept = words && matching(words);
@@ -581,7 +653,7 @@
         const last = list.querySelector('[data-open="new"]');
         found.forEach((item) => {
           const row = document.createElement("button"), label = document.createElement("span"), name = document.createElement("small");
-          row.type = "button"; row.dataset.found = ""; row.dataset.holding = JSON.stringify({ ...item, icon: list.dataset[item.kind], account: "", into: "" });
+          row.type = "button"; row.dataset.found = ""; row.dataset.holding = JSON.stringify({ ...item, icon: list.dataset[item.kind], account: "", into: "", people: [] });
           name.textContent = item.name; label.append(item.short, name);
           row.append(face({ mark: list.dataset[item.kind] }), label);
           last.before(row);
@@ -602,7 +674,7 @@
     const lists = {
       cash: () => ({ items: cashChoices(), chosen: field("cash_account_id").value, name: "cash_account_id" }),
       broker: () => ({ items: brokers, chosen: field("broker_id").value, name: "broker_id" }),
-      to: () => ({ items: brokers.filter((b) => b.id !== String(held.account)), chosen: field("broker_id").value, name: "broker_id" }),
+      to: () => ({ items: moves(), chosen: field("to_owner").value ? `=${field("to_owner").value}` : field("broker_id").value, pick: (item) => goes(item.id), add: (name) => goes(`=${name}`) }),
       into: () => ({ items: money.filter((a) => a.currency === held.currency), chosen: field("into_id").value, name: "into_id" })
     };
     form.addEventListener("click", (event) => {
@@ -611,13 +683,14 @@
       if (name === "own" || name === "stock") { step("own"); if (name === "stock") search.focus(); }
       else if (name === "act" || name === "new") step(name);
       else {
-        const { items, chosen, name: target } = lists[name]();
-        ui.choose(name, { ask: get("[data-pane='pick'] [data-find]").placeholder, kind: "Account", items, first: [], chosen,
-          pick: (item) => { field(target).value = item.id; show("pad"); paint(); } });
+        const { items, chosen, name: target, pick, add } = lists[name]();
+        ui.choose(name, { ask: get("[data-pane='pick'] [data-find]").placeholder, kind: "Account", items, first: [], chosen, add,
+          pick: pick || ((item) => { field(target).value = item.id; show("pad"); paint(); }) });
       }
     });
     form.addEventListener("input", () => { hint.hidden = true; tell(); });
     field("date").addEventListener("change", tell);
+    field("fees")?.addEventListener("input", tell);
     sheet.addEventListener("lightning:before-save", (event) => {
       if (!held || !field("happened").value) { event.preventDefault(); step(held ? "act" : "own"); return; }
       if (!amount.value) { if (ui.stage() !== "pad") show("pad"); return; }
@@ -626,24 +699,37 @@
         units.focus();
         hint.textContent = hint.dataset.over;
         hint.hidden = false;
-      } else if (actions[field("happened").value].tile === "units" && !units.value && !held.by_price) {
+      } else if (field("counted").value && !total.value && told.fills && !told.total) {  // no price to work it out from
+        event.preventDefault();
+        ui.typeInto(total);
+        total.focus();
+        hint.textContent = hint.dataset.total;
+        hint.hidden = false;
+      } else if (!field("counted").value && !get('[data-tile="units"]').hidden && field("happened").value !== "value" && !units.value && !held.by_price) {
         event.preventDefault();
         units.focus();
         hint.textContent = hint.dataset.units;
         hint.hidden = false;
-      } else if (field("happened").value === "move" && !field("broker_id").value) { event.preventDefault(); get('[data-tile="broker"]').click(); }
+      } else if (field("happened").value === "move" && !field("broker_id").value && !field("to_owner").value) { event.preventDefault(); get('[data-tile="broker"]').click(); }
     });
 
-    const start = [...list.querySelectorAll("[data-holding]")].find((row) => JSON.parse(row.dataset.holding).key === field("holding").value);
+    const wanted = field("holding").value;
+    const start = wanted && [...list.querySelectorAll("[data-holding]")].find((row) => { const facts = JSON.parse(row.dataset.holding); return facts.key === wanted || facts.people.some((p) => p.key === wanted); });
     if (start) {
-      const typed = { action: field("happened").value, broker: field("broker_id").value, into: field("into_id").value, cash: field("cash_account_id").value, units: units.value };
+      const typed = { action: field("happened").value, broker: field("broker_id").value, into: field("into_id").value, cash: field("cash_account_id").value, units: units.value,
+        amount: amount.value, total: total.value, fixed: field("total_typed").value, to: field("to_owner").value };
       pickHolding(JSON.parse(start.dataset.holding));
+      const asked = held.people.find((p) => p.key === wanted);
+      if (asked) { be(asked); paint(); }
       if (actions[typed.action]) {
         act(typed.action);
         if (typed.broker) field("broker_id").value = typed.broker;
         if (typed.into) field("into_id").value = typed.into;
         if (typed.cash) field("cash_account_id").value = typed.cash;
-        units.value = typed.units;
+        if (typed.amount) amount.value = typed.amount;
+        units.value = typed.units || units.value;
+        total.value = typed.total; field("total_typed").value = typed.fixed; field("to_owner").value = typed.to;
+        amount.dispatchEvent(new Event("input", { bubbles: true }));
         paint();
       }
     } else step("own");

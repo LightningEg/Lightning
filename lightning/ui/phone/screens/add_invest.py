@@ -27,18 +27,23 @@ FOUND = 8
 ACTIONS = {
     "buy": {"label": "Buy", "icon": "plus", "figure": "money", "tile": "units", "cash": True},
     "sell": {"label": "Sell", "icon": "sell", "figure": "money", "tile": "units", "cash": True},
-    "dividend": {"label": "Dividend", "icon": "hand", "figure": "money", "tile": "tax", "cash": False},
+    "dividend": {"label": "Dividend", "icon": "hand", "figure": "money", "tile": "tax", "cash": True},
     "interest": {"label": "Interest", "icon": "percent", "figure": "money", "tile": "into", "cash": False},
     "value": {"label": "Update value", "icon": "up", "figure": "money", "tile": "gain", "cash": False},
-    "split": {"label": "Split", "icon": "split", "figure": "units", "tile": "before", "cash": False},
+    "price": {"label": "New price", "icon": "up", "figure": "money", "tile": "gain", "cash": False},
+    "split": {"label": "Split or bonus shares", "icon": "split", "figure": "units", "tile": "before", "cash": False, "chip": "Split"},
     "capital": {"label": "Capital paid back", "icon": "undo", "figure": "money", "tile": "", "cash": True},
-    "move": {"label": "Move to another broker", "icon": "swap", "figure": "units", "tile": "broker", "cash": False},
+    "move": {"label": "Move broker or change owner", "icon": "swap", "figure": "units", "tile": "broker", "cash": False, "chip": "Move"},
+    "lost": {"label": "Lost all its value", "icon": "fall", "figure": "units", "tile": "", "cash": False, "chip": "Lost"},
     "own": {"label": "I already own it", "icon": "check", "figure": "money", "tile": "units", "cash": False},
     "fee": {"label": "Broker fee", "icon": "bill", "figure": "money", "tile": "", "cash": False},
     "cash_interest": {"label": "Interest on cash", "icon": "percent", "figure": "money", "tile": "", "cash": False},
 }
 RECORDED_AS = {"split": "bonus_or_split", "capital": "return_of_capital", "own": "holding", "cash_interest": "interest"}
-FIELDS = ("holding", "happened", "date", "amount", "units", "tax", "fees", "cash_account_id", "broker_id", "into_id", "notes", "whom", "for_whom")
+FIELDS = ("holding", "happened", "date", "amount", "units", "tax", "fees", "cash_account_id", "broker_id", "into_id", "notes", "whom", "for_whom",
+          "counted", "total", "total_typed", "to_owner", "paid_from", "at")
+YOU, UNITS = "#you", "units"  # in "To": back to you; in a dividend's "Into": taken as more units
+NO_ENTRY = ("value", "price")  # these may save a price alone, with no transaction
 
 
 def _plain(value: Decimal) -> str:
@@ -95,7 +100,9 @@ def holdings(c, whom: int | None = None) -> list[dict]:
         if h.asset_code.startswith("CASH:"):
             continue
         kind = kind_key(h.asset_class_code)
-        if not counts_as_invested(h.asset_class_code) or kind == "circle" or h.quantity <= ZERO:
+        # A flat or a car is not investing, but anything held at a broker was bought there (Mohamed, 2026-12-31: "all cases").
+        at_broker = account.account_type == AccountType.BROKERAGE
+        if not at_broker and (not counts_as_invested(h.asset_class_code) or kind == "circle") or h.quantity <= ZERO:
             continue
         asset = c.assets.get_asset(h.asset_id)
         place = c.accounts.broker_of(account) if account.account_type == AccountType.BROKERAGE else account
@@ -103,7 +110,7 @@ def holdings(c, whom: int | None = None) -> list[dict]:
         row = {"owner": "", "owner_id": None, "key": f"asset:{asset.id}@{place.id}", "asset_id": asset.id, "account_id": place.id, "place": place.name, "name": asset.name,
                "short": asset.name, "kind": kind, "icon": ICONS[kind], "units": units, "unit": asset.unit, "plain": _plain(units),
                "value": c.reporting.value_of(asset.id, units, day).value if h.value is not None and units != h.quantity else h.value,  # yours alone, as the units beside it
-               "currency": asset.currency, "by_price": kind == "fund" and h.price is not None, "actions": [], "rare": [], "links": [],
+               "whole": h.value, "price": h.price, "currency": asset.currency, "by_price": kind == "fund" and h.price is not None, "actions": [], "rare": [], "links": [],
                "mic": asset.mic or "", "words": _words("gold" if h.asset_class_code == "FUND.GOLD" else kind, place.name, asset, h.asset_class_code == "FUND.CLOUD")}
         certificate = c.deposits.certificate_for_asset(asset.id) if kind == "cert" else None
         if certificate is not None:
@@ -116,15 +123,15 @@ def holdings(c, whom: int | None = None) -> list[dict]:
         elif account.account_type == AccountType.BROKERAGE:
             fund, cloud = kind == "fund", h.asset_class_code == investment_value.CLOUD
             row.update(short=_symbol(asset, h.asset_class_code), cloud=cloud,
-                       actions=["value", "buy", "sell", "dividend"] if fund else ["buy", "sell", "dividend", "split"],
-                       rare=[*(["split"] if fund and not cloud else []), "capital", *(["move"] if len(brokers) > 1 else [])])
+                       actions=["value", "buy", "sell", "dividend"] if fund else ["buy", "sell", "dividend", "price"],
+                       rare=[*(["split"] if not cloud else []), "capital", "move", "lost", "own"])
         else:
             continue
         if units > ZERO:
             rows.append(row)
         if account.account_type == AccountType.BROKERAGE:  # another person's units are a row of their own, after yours
             theirs.extend(row | {"key": f"{row['key']}~{owner_id}", "owner": name, "owner_id": owner_id, "units": held, "plain": _plain(held),
-                              "value": c.reporting.value_of(asset.id, held, day).value, "rare": [a for a in row["rare"] if a == "split"],
+                              "value": c.reporting.value_of(asset.id, held, day).value, "rare": [a for a in row["rare"] if a in ("split", "move", "lost")],
                               "words": f"{row['words']} {name}"} for owner_id, name, held in others.get((account.id, asset.id), ()))
             if whom and not any(owner_id == whom for owner_id, *_ in others.get((account.id, asset.id), ())):
                 offers.append(row | {"key": f"{row['key']}~{whom}", "owner": c.counterparties.get(whom)["name"], "owner_id": whom, "units": ZERO, "plain": "0",
@@ -145,6 +152,28 @@ def holdings(c, whom: int | None = None) -> list[dict]:
     return sorted(ready, key=lambda r: -r["value"]) + rows + theirs + empty  # not money: the order; cash you can invest first
 
 
+def together(rows: list[dict], alone: bool = False) -> list[dict]:
+    """One row per investment at a broker, with whose units they are inside it (Mohamed, 2026-12-31: "I have no idea how much I
+    hold or how much my dad holds"): you first, even with none, so what only someone else holds can be bought for you too.
+    ``alone``: a page of one person's, where nobody else is offered."""
+    joined: dict = {}
+    for r in rows:
+        first = joined.setdefault((r["account_id"], r["asset_id"]) if r["asset_id"] else r["key"], r | {"people": []})
+        first["people"].append({"key": r["key"], "name": r["owner"], "plain": r["plain"], "units": r["units"], "can": [*r["actions"], *r["rare"]]})
+    for row in joined.values():
+        if row["owner"] and not alone:
+            row["people"].insert(0, _yours(row) | {"name": "", "can": ["buy", "own"]})
+        row["holders"] = [p for p in row["people"] if p["units"]]
+        if len(row["people"]) > 1:
+            row["value"] = row["whole"]
+    return list(joined.values())
+
+
+def _yours(row: dict) -> dict:
+    """The same investment as yours, with none of it held."""
+    return {"key": row["key"].partition("~")[0], "units": ZERO, "plain": "0"}
+
+
 def _currencies(c) -> set:
     return {a.currency for a in c.accounts.list(active_only=True) if a.account_type == AccountType.BROKERAGE}
 
@@ -161,7 +190,26 @@ def _offer(c, item: dict) -> dict:
     kind = "stock" if item["class_code"] == "STOCK" else "fund"
     return {"key": f"catalog:{item['ticker']}@{(item.get('mic') or '').upper()}", "short": item["ticker"], "name": item["name"],
             "currency": item.get("currency") or c.base_currency, "kind": kind, "icon": ICONS[kind], "actions": ["buy", "own"], "rare": [],
-            "links": [], "asset_id": 0, "plain": "0", "by_price": False}
+            "links": [], "asset_id": 0, "plain": "0", "by_price": False, "fresh": True}
+
+
+def _own_kinds(c, held: set) -> list:
+    """Investments added by hand that nobody holds yet: they are in no catalogue, so the search looks here too."""
+    brokers = _brokers(c)
+    if not brokers:
+        return []
+    paid = _currencies(c)
+    listed = {i["ticker"].casefold() for i in instruments()}
+    return [a for a in c.assets.investments() if a.id not in held and a.active and a.currency in paid and a.short_name.casefold() not in listed
+            and any(c.investments.can_hold(broker, a) for broker in brokers)]  # never a price reference or a certificate
+
+
+def _own_offer(c, asset) -> dict:
+    code = c.assets.get_class(asset.asset_class_id).code
+    kind = kind_key(code)
+    kind = kind if kind in ("stock", "fund") else "stock"
+    return {"key": f"asset:{asset.id}@new", "short": _symbol(asset, code), "name": asset.name, "currency": asset.currency, "kind": kind, "icon": ICONS[kind],
+            "actions": ["buy", "own"], "rare": [], "links": [], "asset_id": asset.id, "plain": "0", "by_price": False, "owner_id": None, "fresh": True}
 
 
 def _cloud(query: str) -> bool:
@@ -189,7 +237,9 @@ def find(c, query: str, whom: str = "") -> dict:
         owned, found = (ranked(part, way, (NEAR,)) for part, way in zip((rows, offers), ways))
     elif all(len(word) > 2 for word in query.split()):  # whole words: also what has them apart, as "thndr cloud" is a Cloud at THNDR
         owned += [r for r in rows if r not in owned and ways[0](r, WORDS) > 0]  # not money: rows
-    return {"owned": [r["key"] for r in owned], "found": [_offer(c, i) for i in found[:FOUND]],
+    by_hand = ranked(_own_kinds(c, ids), lambda a, level: search_score(query, a.name, a.short_name, level=level), (AS_TYPED, WORDS)) if not whom else []
+    found = [_own_offer(c, a) for a in by_hand] + [_offer(c, i) for i in found]  # not money: lists joined
+    return {"owned": [r["key"] for r in owned], "found": found[:FOUND],
             "new": None if owned or (found and not _cloud(query)) else _new(query.strip())}
 
 
@@ -206,19 +256,28 @@ def chosen(c, key: str) -> dict | None:
         ids = {h.asset_id for h in c.reporting.holdings(today())[0]}
         return next((_offer(c, i) for i in _catalogue(c, [a for a in c.assets.investments() if a.id in ids])
                      if i["ticker"].casefold() == ticker.casefold() and (i.get("mic") or "").casefold() == mic.casefold()), None)
-    return next((r for r in holdings(c, _whole(key.partition("~")[2])) if r["key"] == key), None)
+    if key.startswith("asset:") and key.endswith("@new"):
+        asset = _whole(key[6:-4])
+        return next((_own_offer(c, a) for a in c.assets.investments() if a.id == asset and _brokers(c)), None)
+    rows = holdings(c, _whole(key.partition("~")[2]))
+    held = next((r for r in rows if r["key"] == key), None)
+    theirs = None if held or "~" in key else next((r for r in rows if r["key"].startswith(f"{key}~")), None)
+    return theirs | _yours(theirs) | {"owner": "", "owner_id": None, "actions": ["buy"], "rare": ["own"]} if theirs else held
 
 
 def context(c, values: dict) -> dict:
     key = values.get("holding", "")
     person = _person(c, values.get("for_whom", ""))
     rows = holdings(c, person)
-    if person and values.get("happened") == "sell":
-        rows = [r for r in rows if r["units"]]
+    asked, at = values.get("happened", ""), _whole(values.get("at", ""))
+    if at:  # opened from a broker's page: what is there
+        rows = [r for r in rows if r["account_id"] == at]
+    if asked in ACTIONS and not key:  # and only what it can happen to
+        rows = [r for r in rows if asked in r["actions"] and (asked != "sell" or r["units"])]
     picked = next((r for r in rows if r["key"] == key), None) or (chosen(c, key) if key else None)
     cash = money_accounts(c)
     usual = c.transactions.usual_account([a["id"] for a in cash]) if cash else None
-    return {"rows": rows, "for_whom": c.counterparties.get(person)["name"] if person else "", "picked": picked, "actions": ACTIONS, "money_accounts": cash, "usual_id": usual or "",
+    return {"rows": together(rows, bool(person)), "for_whom": c.counterparties.get(person)["name"] if person else "", "picked": picked, "actions": ACTIONS, "money_accounts": cash, "usual_id": usual or "",
             "brokers": [{"id": a.id, "name": a.name, "currency": a.currency, "logo": tile(a.institution or a.name)["logo"]} for a in _brokers(c)],
             "owners": c.counterparties.list_people()}
 
@@ -237,10 +296,19 @@ def save(c, values: dict):
         raise ValidationError("Choose what happened first.", "happened")
     if not values["amount"]:
         raise ValidationError("Enter the amount.", "amount")
+    if action == "sell" and values["counted"]:  # units first: the money is worked out from the price unless it was typed
+        values = values | _priced(c, row, values)
     if row.get("owner"):  # the row is that person's: so is what happens to it
         values = values | {"whom": row["owner"]}
     if action == "value":
         return investment_value.record(c, row["account_id"], row["asset_id"], values["date"], values["amount"], values["units"], values["notes"], row["owner_id"])
+    if action == "price":
+        investment_value.new_price(c, row["account_id"], row["asset_id"], values["date"], values["amount"], row["owner_id"])
+        return c.assets.set_price(row["asset_id"], values["date"], values["amount"])
+    if action == "lost":
+        return c.investments.write_off(values["date"], row["account_id"], row["asset_id"], values["amount"], values["notes"], row["owner_id"])
+    if action == "move" and values["to_owner"]:
+        return _hand_over(c, row, values)
     cash_id = values["cash_account_id"]
     if row["kind"] == "cert":
         into = _whole(values["into_id"])
@@ -255,6 +323,14 @@ def save(c, values: dict):
     if account.account_type == AccountType.PHYSICAL_ASSET:
         return investment_entry.record_item_sale(c, account.id, row["asset_id"], values["date"], values["units"] or row["plain"],
                                                  values["amount"], _whole(cash_id), values["fees"], values["notes"])
+    if action == "dividend" and cash_id == UNITS:
+        if not values["units"]:
+            raise ValidationError("Enter how many units the dividend bought.", "units")
+        return investment_entry.record_reinvested(c, account, row["asset_id"], values["date"], values["amount"], values["tax"], values["units"],
+                                                  values["notes"], row["owner_id"])
+    if action == "dividend" and cash_id:
+        return investment_entry.record_dividend_out(c, account, row["asset_id"], values["date"], values["amount"], values["tax"],
+                                                    investment_entry.cash_account_id(cash_id), values["notes"], row["owner_id"])
     if action in ("buy", "sell", "own") and not values["units"] and not row["by_price"]:
         raise ValidationError("Enter how many units.", "units")
     counted = ACTIONS[action]["figure"] == "units"
@@ -264,15 +340,57 @@ def save(c, values: dict):
         "units": values["amount"] if counted else values["units"], "total": "" if counted else values["amount"],
         "price_basis": "total", "dividend_basis": "total", "fees_included": "1", "tax_withheld": values["tax"] or "0",
         "cash_account_id": cash_id if ACTIONS[action]["cash"] else "", "to_account_id": values["broker_id"] if action == "move" else "",
+        "paid_from": values["paid_from"] if action == "buy" else "",
         "whom": values["whom"], "is_others": bool(values["whom"])}
     return investment_entry.record(c, account, entry)
+
+
+def _typed(amount: Decimal) -> str:
+    """Money as it is filled into a field: 8,650 or 1,455.60."""
+    return _money(amount, False, 0 if amount == amount.to_integral_value() else 2)
+
+
+def _priced(c, row: dict, values: dict) -> dict:
+    """A sale typed as units: the units, and the money that arrives for them."""
+    typed = values["total"] if values["total_typed"] else ""
+    sold = investment_value.price_sale(c, row["account_id"], row["asset_id"], values["date"], values["amount"], typed, values["fees"], row["owner_id"])
+    if sold.total is None:
+        raise ValidationError("Enter the money you received.", "total")
+    return {"units": values["amount"], "amount": _plain(sold.total)}
+
+
+def _hand_over(c, row: dict, values: dict):
+    """The units change owner on the day typed, at what they cost."""
+    to = None if values["to_owner"] == YOU else c.counterparties.ensure_person(values["to_owner"])
+    place, _ = c.investments.route(row["account_id"], row["asset_id"])
+    return c.investments.hand_over(values["date"], place, row["asset_id"], values["amount"], to, row["owner_id"], values["notes"])
+
+
+def _sale(c, asset_id: int, account_id: int, owner_id: int | None, values: dict, locale: str, day: str) -> dict:
+    """Under a sale: the money at the latest price, what it gains, what is left, and what Half and All would fill in."""
+    figure = lambda number: _digits(_units(number), locale)  # noqa: E731
+    money = lambda number, signed=False: _digits(_money(number, signed, 0 if number == number.to_integral_value() else 2), locale)  # noqa: E731
+    counted = bool(values.get("counted"))
+    units, total = (values["amount"], values.get("total", "") if values.get("total_typed") else "") if counted else (values["units"], values["amount"])
+    sold = investment_value.price_sale(c, account_id, asset_id, day, units, total, values["fees"], owner_id)
+    name = c.counterparties.get(owner_id)["name"] if owner_id else ""
+    line = translate("{name} holds {n}", locale, name=name, n=figure(sold.held)) if name else translate("You hold {n}", locale, n=figure(sold.held))
+    half = investment_value.half_of(c, asset_id, sold.held)
+    fills = {key: {"units": _plain(n), "money": _typed(worth.total) if (worth := investment_value.price_sale(
+        c, account_id, asset_id, day, _plain(n), "", values["fees"], owner_id)).total else ""} for key, n in (("half", half), ("all", sold.held)) if n > ZERO}
+    at = "at today’s {price}" if day == fmt_date(today()) and sold.each == sold.price else "at {price} each"
+    return {"line": line, "left": translate("{n} left", locale, n=figure(sold.left)) if ZERO <= sold.left < sold.held else "",
+            "over": sold.left < ZERO, "all": _plain(sold.held), "fills": fills, "total": _typed(sold.total) if sold.total is not None else "",
+            "each": translate(at, locale, price=_digits(_money(sold.each, False, 2), locale)) if sold.each else "",
+            "gain": "" if sold.gain is None else translate("{amt} lost" if sold.gain < ZERO else "{amt} gained", locale, amt=money(sold.gain, True)),
+            "tone": "" if sold.gain is None else "bad" if sold.gain < ZERO else "good"}
 
 
 def preview(c, values: dict) -> dict:
     """What the sheet says while a number is typed: units held and left for a sale, or the gain an update records."""
     asset, _, rest = values["holding"].removeprefix("asset:").partition("@")
     place, _, owner = rest.partition("~")
-    if not (asset.isdigit() and place.isdigit()) or values["happened"] not in ("sell", "value"):
+    if not (asset.isdigit() and place.isdigit()) or values["happened"] not in ("sell", "value", "price", "lost"):
         return {}
     asset_id, account_id, owner_id = int(asset), int(place), _whole(owner)
     locale = c.settings.get("locale") or "en"
@@ -280,11 +398,19 @@ def preview(c, values: dict) -> dict:
     money = lambda number, signed=False: _digits(_money(number, signed, 0 if number == number.to_integral_value() else 2), locale)  # noqa: E731
     day = fmt_date(parse_date(values["date"], "date")) if values["date"] else fmt_date(today())
     if values["happened"] == "sell":
-        held, left = investment_value.sale(c, account_id, asset_id, day, values["units"], owner_id)
-        name = c.counterparties.get(owner_id)["name"] if owner_id else ""
-        line = translate("{name} holds {n}", locale, name=name, n=figure(held)) if name else translate("You hold {n}", locale, n=figure(held))
-        return {"line": line, "left": translate("{n} left", locale, n=figure(left)) if ZERO <= left < held else "",
-                "over": left < ZERO, "all": _plain(held)}
+        return _sale(c, asset_id, account_id, owner_id, values, locale, day)
+    if values["happened"] == "lost":
+        held, left = investment_value.sale(c, account_id, asset_id, day, values["amount"], owner_id)
+        cost = c.investments.cost_of(account_id, asset_id, held - left, day, owner_id) if ZERO <= left < held else ZERO  # not money: units
+        return {"line": translate("{amt} lost", locale, amt=money(-cost, True)) if cost else "", "over": left < ZERO,
+                "left": translate("{n} left", locale, n=figure(left)) if ZERO <= left < held else "", "all": _plain(held)}
+    if values["happened"] == "price":
+        price = c.reporting.value_of(asset_id, Decimal(1), day).price
+        new = investment_value.new_price(c, account_id, asset_id, day, values["amount"], owner_id) if values["amount"] else None
+        change = new.change if new else None
+        return {"was": "—" if not price else _digits(_money(price, False, 2), locale), "warn": "",
+                "label": translate("Loss" if change is not None and change < ZERO else "Gain", locale),
+                "change": "—" if change is None else money(change, True), "tone": "" if not change else "bad" if change < ZERO else "good"}
     held = investment_value.held_by(c, account_id, asset_id, day, owner_id)[1]
     if not values["amount"]:
         was = investment_value.worth(c, asset_id, held, day)

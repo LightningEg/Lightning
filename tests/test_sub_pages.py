@@ -103,15 +103,17 @@ def test_the_more_menu_opens_inside_the_screen(phone_page, name):  # noqa: F811
     assert page.locator("#phone-views > .phone-period-panel").is_visible()
 
 
-def test_add_a_trade_opens_the_whole_form_and_a_tap_outside_closes_it(phone_page):  # noqa: F811
+def test_add_a_trade_opens_the_buy_and_sell_form_on_what_the_broker_holds(phone_page):  # noqa: F811
     page, origin = phone_page
     _account(page, origin, "THNDR")
     page.goto(page.url.split("?")[0] + "?preset=all_time")   # the broker's page opens on what it holds
-    assert not page.locator(".investment-entry-card").is_visible()
     page.get_by_role("link", name="Add a trade").click()
-    form = page.locator("#phone-trade .investment-entry-card")
-    assert form.is_visible()
-    for kind in ("Buy", "Sell", "Dividend", "Fee", "Interest", "Move"):
-        assert form.locator(".investment-segment").get_by_text(kind, exact=True).is_visible()
-    page.mouse.click(195, 30)
-    assert not form.is_visible()
+    form = page.locator('[data-add-sheet="invest"]')
+    form.locator("[data-holding]", has_text="COMI").click()
+    for kind in ("Buy more", "Sell", "Dividend", "New price", "Split or bonus shares", "Lost all its value"):
+        assert form.locator("[data-pane='act']").get_by_text(kind, exact=True).is_visible()
+    form.locator("[data-pane='act']").get_by_text("Sell", exact=True).click()   # units first: All fills them in, and the money with them
+    form.get_by_role("button", name="All", exact=True).click()
+    form.locator("[data-value='each']", has_text="at today").wait_for()
+    form.locator("[data-value='left']", has_text="0 left").wait_for()
+    assert form.locator("[name='amount']").input_value() == "150" and form.locator("[name='total']").input_value().replace(",", "").isdigit()

@@ -306,6 +306,11 @@ class InvestmentService:
         return self.record("sell", date, account_id, asset_id, quantity=quantity, price=price, fees=fees,
                            cash_account_id=cash_account_id, notes=notes, owner_id=owner_id)
 
+    def write_off(self, date: str, account_id: int, asset_id: int, quantity, notes: str = "",
+                  owner_id: int | None = None) -> Transaction:
+        """Units that are worth nothing any more leave the holding: no cash, and their cost is a realized loss."""
+        return self.record("written_off", date, account_id, asset_id, quantity=quantity, notes=notes, owner_id=owner_id)
+
     def dividend(self, date: str, account_id: int, asset_id: int, amount, notes: str = "",
                  owner_id: int | None = None, tax="0") -> Transaction:
         """A cash dividend from an investment, received into the account (money in: Investment Income).
@@ -489,6 +494,11 @@ class InvestmentService:
                              owner_id=owner) for owner, sign in ((from_owner_id, -1), (owner_id, 1))]
             return self.transactions.post(DocType.TRF, date, lines, f"Move {asset.name}", asset.name, notes)
 
+    def cost_of(self, account_id: int, asset_id: int, units: Decimal, day: str, owner_id: int | None = None) -> Decimal:
+        """What the units one owner would sell on ``day`` cost them, by the account's own cost method."""
+        account, _ = self.route(account_id, asset_id)
+        return self._leaving(self.accounts.get(account), self.assets.get_asset(asset_id), units, day, owner_id)[0]
+
     def _leaving(self, account: Account, asset, units: Decimal, day: str, owner_id: int | None) -> tuple[Decimal, Decimal, Decimal]:
         """(cost, cost per unit, exchange rate) of the units one owner gives up on ``day``, at their own source lot costs."""
         history = [r for r in self.position_lines(day, account.id) if r["asset_id"] == asset.id and r["owner_id"] == owner_id]
@@ -611,6 +621,8 @@ class InvestmentService:
         elif self._is_capital_return(t) and cash:
             values.update(kind="return_of_capital", account_id=units[0].account_id, asset_id=units[0].asset_id,
                           amount=cash[0].quantity, cash_account_id=cash[0].account_id)
+        elif t.type == DocType.SEL and units and not cash:  # written off: nothing came in
+            values.update(kind="written_off", account_id=units[0].account_id, asset_id=units[0].asset_id, quantity=abs(units[0].quantity))
         elif t.type in (DocType.BUY, DocType.SEL) and units and cash:
             u, c = units[0], cash[0]
             gross = _money(abs(u.quantity) * u.unit_price)
