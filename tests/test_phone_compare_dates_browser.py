@@ -18,5 +18,6 @@ def test_compare_choices_fit_at_320_and_360(c, ui):
                 assert links.nth(i).evaluate('(e) => e.scrollWidth <= e.clientWidth + 1'), (width, nav, i)
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         page.click('.phone-segment-by a:has-text("By payee")')
-        page.wait_for_url('**by=payee**')
+        page.wait_for_url('**by=payee**')   # the address changes at the tap; the page follows
+        page.wait_for_function("() => !document.querySelector('main[aria-busy]')")
         assert page.locator('.phone-segment-by a[aria-current]').inner_text().strip() == 'By payee'

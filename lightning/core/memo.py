@@ -16,6 +16,9 @@ The memo can never serve a figure older than the database it was read from:
 - nothing is cached once its connection is closed (the profile reopened during the request, as sync's take back
   does), so the page reads the reopened ledger directly.
 
+``pure=True`` is the one exception: arithmetic whose answer depends on its arguments alone, never on a record or the day.
+It stays through a write and inside a transaction, and goes when the profile closes.
+
 Callers get a copy of a cached list, dict or tuple (``deep=True`` copies all the way down), so a caller
 that edits its result cannot change what the next caller reads.
 """
@@ -24,23 +27,30 @@ from __future__ import annotations
 
 import copy
 import functools
+import itertools
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
+from dataclasses import is_dataclass
+from datetime import date, datetime
+from decimal import Decimal
+from enum import Enum
 from typing import Any
 
 from .dates import today
 
 KEPT_AT_MOST = 20_000   # figures kept between requests; browsing many periods starts afresh past it
+WORKED_OUT_AT_MOST = 1_000   # the same for ``pure`` answers: each holds all it was asked with, and no save empties them
 
 
 class _Scope:
-    __slots__ = ("db", "stamp", "values", "seen")
+    __slots__ = ("db", "stamp", "values", "seen", "worked_out")
 
     def __init__(self, db: Any):
         self.db = db
         self.stamp: tuple | None = None
         self.values: dict = {}
+        self.worked_out: dict = {}  # answers that depend on nothing but what was asked (``pure``)
         self.seen: tuple | None = None
 
     def begin(self) -> None:
@@ -52,6 +62,8 @@ class _Scope:
         if seen != self.seen or len(self.values) > KEPT_AT_MOST:
             self.values.clear()
             self.seen = seen
+        if len(self.worked_out) > WORKED_OUT_AT_MOST:
+            self.worked_out.clear()
 
     def usable(self) -> tuple | None:
         """The connection and its change count when the memo may be used now, else None."""
@@ -87,6 +99,21 @@ def request_cache(db: Any, *, kept: bool = False) -> Iterator[None]:
         _SCOPE.reset(token)
 
 
+_OPENED = itertools.count(1)
+
+
+def records_mark(db: Any) -> str:
+    """The state of the records now, as "<opened>-<day>:<changes>": it moves with any write, here or by another connection,
+    with a new day and when the profile is opened again. "" when the profile is closed."""
+    if getattr(db, "closed", False):
+        return ""
+    conn = db.conn
+    if db.opened_as is None or db.opened_as[0] is not conn:
+        db.opened_as = (conn, next(_OPENED))
+    changes = conn.total_changes + conn.execute("PRAGMA data_version").fetchone()[0]  # both only ever grow
+    return f"{db.opened_as[1]}-{today()}:{changes}"
+
+
 def in_request() -> bool:
     """True while decorated reads are being memoized (a request, outside any transaction)."""
     scope = _SCOPE.get()
@@ -103,11 +130,44 @@ def _shallow(value: Any) -> Any:
     return value
 
 
-def request_cached(func: Callable | None = None, *, deep: bool = False) -> Callable:
-    """Decorate a pure read (method or function) whose arguments are hashable."""
+# Values that never change: a copy can share them.
+_FIXED = frozenset({str, int, float, bool, type(None), bytes, Decimal, date, datetime})
+
+
+def _deep(value: Any, seen: dict) -> Any:
+    """``copy.deepcopy`` with a short way through the lists, dicts and records of plain values most figures are made of.
+    ``seen`` is deepcopy's own memo, so what is shared inside a figure stays shared in its copy."""
+    kind = type(value)
+    if kind in _FIXED:
+        return value
+    if kind is dict or kind is list or is_dataclass(kind) and all(
+            type(item) in _FIXED or isinstance(item, Enum) for item in getattr(value, "__dict__", {"": []}).values()):
+        found = seen.get(id(value))
+        if found is not None:
+            return found
+        if is_dataclass(kind):  # a record of plain values
+            made = seen[id(value)] = object.__new__(kind)
+            made.__dict__.update(value.__dict__)
+        elif kind is dict:
+            made = seen[id(value)] = {}
+            for key, item in value.items():
+                made[key if type(key) in _FIXED else _deep(key, seen)] = item if type(item) in _FIXED else _deep(item, seen)
+        else:
+            made = seen[id(value)] = []
+            made.extend([item if type(item) in _FIXED else _deep(item, seen) for item in value])
+        return made
+    if kind is tuple:
+        return tuple([item if type(item) in _FIXED else _deep(item, seen) for item in value])
+    return copy.deepcopy(value, seen)
+
+
+def request_cached(func: Callable | None = None, *, deep: bool = False, pure: bool = False) -> Callable:
+    """Decorate a pure read (method or function) whose arguments are hashable. ``pure`` is for arithmetic alone: the
+    answer comes from the arguments and nothing in the database, so a write does not empty it. It still goes with the
+    open connection, as every figure does."""
     def decorate(fn: Callable) -> Callable:
         name = f"{fn.__module__}.{fn.__qualname__}"
-        give = copy.deepcopy if deep else _shallow
+        give = (lambda value: _deep(value, {})) if deep else _shallow
 
         @functools.wraps(fn)
         def wrapper(*args, **kwargs):
@@ -119,6 +179,10 @@ def request_cached(func: Callable | None = None, *, deep: bool = False) -> Calla
                 hash(key)
             except TypeError:
                 return fn(*args, **kwargs)
+            if pure:
+                if key not in scope.worked_out:
+                    scope.worked_out[key] = fn(*args, **kwargs)
+                return give(scope.worked_out[key])
             stamp = scope.usable()
             if stamp is None:
                 return fn(*args, **kwargs)

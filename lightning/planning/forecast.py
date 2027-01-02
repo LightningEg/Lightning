@@ -232,7 +232,8 @@ class CashForecaster:
         return EverydayBudget(month, summary["planned"], summary["spent"], summary["left"], bills_to_pay, everyday_left,
                               # r58 inbox: bills beyond the plan leave no everyday money, never less (was "0 of -6,718 spent")
                               max(summary["planned"] - scheduled, ZERO), by_day[-1] if by_day else ZERO,
-                              counted.day if counted else 0, last.day, current, by_day, last_month, shape, usual_days, room, payments)
+                              counted.day if counted else 0, last.day, current, by_day, last_month, shape, usual_days, room, payments,
+                              estimated=sum((line["estimate"] for line in summary["estimates"]), ZERO))
 
     USUAL_MONTHS = 3
 

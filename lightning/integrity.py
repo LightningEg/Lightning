@@ -82,7 +82,7 @@ class IntegrityService:
     def _investment_checks(self, day: str) -> list[IntegrityCheck]:
         """The holdings' lots against the ledger lines they were built from (NF-5C): the units still held, whether
         any holding was ever sold below zero, and the proceeds the sales are credited with."""
-        positions = self.investments.portfolio(day).positions
+        positions = self.investments.portfolio(day, include_returns=False).positions
         units = proceeds = ZERO
         held: dict[tuple, Decimal] = {}
         below: set[tuple] = set()
@@ -108,11 +108,12 @@ class IntegrityService:
 
     def _base_cash_check(self) -> IntegrityCheck:
         """Profile-currency cash is worth its face value: each such line's base amount equals its quantity."""
+        # One pass over the lines: only one that differs has its asset and transaction looked up.
         gap = self.reporting.q.db.scalar(
             "SELECT COALESCE(SUM(ABS(le.amount_base_e6 - le.quantity_e6)),0) FROM ledger_entries le "
-            "JOIN transactions t ON t.id=le.transaction_id AND t.status='POSTED' "
-            "JOIN financial_assets f ON f.id=le.asset_id AND f.is_cash=1 AND f.currency=? "
-            "WHERE le.effect<>'REVALUATION'", (self.reporting.base_currency,))
+            "CROSS JOIN financial_assets f ON f.id=le.asset_id AND f.is_cash=1 AND f.currency=? "
+            "CROSS JOIN transactions t ON t.id=le.transaction_id AND +t.status='POSTED' "
+            "WHERE le.amount_base_e6<>le.quantity_e6 AND le.effect<>'REVALUATION'", (self.reporting.base_currency,))
         return self._check("Profile-currency cash moves at face value", from_e6(gap or 0), ZERO,
                            "Every cash line in the profile currency is valued at exactly its amount.")
 

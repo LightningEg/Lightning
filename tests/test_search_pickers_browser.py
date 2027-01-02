@@ -126,8 +126,12 @@ def test_import_picker_keeps_same_named_account_and_counterparty_choices_distinc
             category_menu=page.locator('#'+category_input.get_attribute('aria-controls'))
             category_menu.locator(f'[data-value="{food.id}"]').click()
             before=c.reporting.account_balance(wallet.id)
-            with page.expect_navigation(wait_until='domcontentloaded'):
-                page.get_by_role('button',name='Save the ready rows' if phone else 'Post ready rows',exact=True).first.click()
+            if phone:   # the phone draws the answer in place
+                page.get_by_role('button',name='Save the ready rows',exact=True).first.click()
+                page.get_by_text('Import complete',exact=True).first.wait_for()
+            else:
+                with page.expect_navigation(wait_until='domcontentloaded'):
+                    page.get_by_role('button',name='Post ready rows',exact=True).first.click()
             assert c.reporting.account_balance(wallet.id)==before
             txn_id=c.db.scalar('SELECT transaction_id FROM bank_import_rows WHERE id=?',(rid,))
             assert c.transactions.get(txn_id).type=='OUT'

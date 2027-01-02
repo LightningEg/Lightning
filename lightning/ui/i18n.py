@@ -1920,7 +1920,6 @@ ARABIC_UI = {
     'Selected {name} ({ticker}). Review the details, then save.': "اخترت {name} ({ticker}). راجع التفاصيل وبعدها احفظ.",
     'No matching category': 'مفيش فئة مطابقة',
     'Transfer — no category needed': 'تحويل — مش محتاج فئة',
-    'Category — type to search': 'الفئة — بحث بالكتابة',
     'Split with others': 'قسّم مع ناس تانية',
     'They pay me back': 'هيرجّعوا لي نصيبهم',
     'Share amount': 'مبلغ النصيب',

@@ -43,6 +43,7 @@ def test_changed_preview_cannot_be_confirmed(c, setup, ui):
     page, origin = ui()
     page.goto(f"{origin}/accounts/{bank.id}")
     page.locator(".transaction-select").first.check()
+    page.locator(".selection-more > summary").click()
     page.locator("#replace-selected-label").click()
     form = page.locator("#replace-selected-form")
     form.locator("[name=find]").fill("Cairo")

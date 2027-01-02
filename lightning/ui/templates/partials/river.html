@@ -26,7 +26,7 @@
 <p class="rv-hero" style="--em:{{ '%.2f'|format((plain|length - thin) * 0.6 + thin * 0.26) }};--unit:{{ unit|length + (1 if unit else 0) }}"><b{% if key %} data-fig="{{ key }}"{% endif %}><bdi class="fig">{{ text }}</bdi></b>{% if unit %}<small>{{ unit }}</small>{% endif %}</p>
 {%- endmacro %}
 {% macro pill(label, href, main=False, icon_name='', popup=False) -%}
-<a class="rv-pill{{ ' is-main' if main }}" href="{{ href }}"{% if popup %} data-popup-open{% endif %}>{% if icon_name %}{{ ic(icon_name) }}{% endif %}<span>{{ label }}</span>{% if main and not icon_name %}{{ chev() }}{% endif %}</a>
+<a class="rv-pill{{ ' is-main' if main }}" href="{{ href }}"{% if popup %} data-popup-open{% endif %}{{ no_swap(href) }}>{% if icon_name %}{{ ic(icon_name) }}{% endif %}<span>{{ label }}</span>{% if main and not icon_name %}{{ chev() }}{% endif %}</a>
 {%- endmacro %}
 
 {# A sheet: its title and figure in its colour, then what the caller draws. `said`: the swipe box's strip already says the
@@ -59,7 +59,7 @@
 {# A row: icon, name, note; then a figure (value, sub) or one button. `bar` is a share in percent, `tick` a mark on it. #}
 {% macro row(name, note='', value=none, sub='', href='', lead='', bar=none, tick=none, over=False, tone='', sub_tone='', button='', main=False, popup=False, last=False, colour='', words=False, note_bad=False, raw=False, old=none) -%}
 {%- set tag = 'a' if href else 'div' -%}
-<{{ tag }} class="rv-row{{ ' has-bar' if bar is not none }}{{ ' is-over' if over }}{{ ' is-last' if last }}"{% if href %} href="{{ href }}"{% if popup %} data-popup-open{% endif %}{% endif %}{% if bar is not none %} style="--w:{{ '%.1f'|format([[bar|float, 0]|max, 100]|min) }}%{% if colour %};--bar:{{ colour }}{% endif %}{% if tick is not none %};--at:{{ '%.1f'|format([[tick|float, 0]|max, 100]|min) }}%{% endif %}"{% endif %}>
+<{{ tag }} class="rv-row{{ ' has-bar' if bar is not none }}{{ ' is-over' if over }}{{ ' is-last' if last }}"{% if href %} href="{{ href }}"{% if popup %} data-popup-open{% endif %}{{ no_swap(href) }}{% endif %}{% if bar is not none %} style="--w:{{ '%.1f'|format([[bar|float, 0]|max, 100]|min) }}%{% if colour %};--bar:{{ colour }}{% endif %}{% if tick is not none %};--at:{{ '%.1f'|format([[tick|float, 0]|max, 100]|min) }}%{% endif %}"{% endif %}>
 {%- if tick is not none %}<i class="rv-tick" aria-hidden="true"></i>{% endif %}{{ lead }}<span class="rv-t"><b>{% if raw %}{{ name }}{% else %}<bdi>{{ name }}</bdi>{% endif %}</b>{% if note %}<small{% if note_bad %} class="is-bad"{% endif %}>{{ note }}</small>{% endif %}</span>
 {%- if button %}{{ old_rate(old) }}<span class="rv-btn is-small{{ ' is-main' if main }}">{{ button }}</span>{% elif value is not none %}<span class="rv-v{{ ' is-' ~ tone if tone }}{{ ' is-words' if words }}">{{ old_rate(old) }}{% if words %}{{ value }}{% else %}<bdi class="fig">{{ value }}</bdi>{% endif %}{% if sub %}<small{% if sub_tone %} class="is-{{ sub_tone }}"{% endif %}>{{ sub }}</small>{% endif %}</span>{% endif -%}
 </{{ tag }}>
@@ -75,7 +75,7 @@
 <ul>{% for key, text in [('invested', 'Invested {n}'), ('cash', 'Cash {n}'), ('spent', 'Spent {n}')] if split[key] or key == 'invested' %}<li class="is-{{ key }}">{{ text|tr(locale, n='@@')|e|replace('@@', '<b class="fig">'|safe ~ split[key] ~ '%</b>'|safe) }}</li>{% endfor %}</ul></div>{% endif %}
 {%- endmacro %}
 {% macro btn(label, href, main=False, icon_name='', popup=False, small=False) -%}
-<a class="rv-btn{{ ' is-main' if main }}{{ ' is-small' if small }}" href="{{ href }}"{% if popup %} data-popup-open{% endif %}>{% if icon_name %}{{ ic(icon_name) }}{% endif %}<span>{{ label }}</span></a>
+<a class="rv-btn{{ ' is-main' if main }}{{ ' is-small' if small }}" href="{{ href }}"{% if popup %} data-popup-open{% endif %}{{ no_swap(href) }}>{% if icon_name %}{{ ic(icon_name) }}{% endif %}<span>{{ label }}</span></a>
 {%- endmacro %}
 {% macro nothing(text, icon_name='check') -%}<div class="rv-empty">{{ icon(icon_name) }}<p>{{ text }}</p></div>{%- endmacro %}
 {# When a bill is due, in words. #}

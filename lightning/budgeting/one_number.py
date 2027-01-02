@@ -100,9 +100,13 @@ class OneNumber:
 
     # ------------------------------------------------------------------ the choice
     @request_cached
+    def _rules(self) -> list[dict]:
+        return [dict(row) for row in self.db.all("SELECT month, mode, value_e6 FROM budget_rules ORDER BY month")]
+
+    @request_cached
     def rule(self, month: str) -> Rule | None:
         """The choice in force in a month; None while limits are set one by one."""
-        rows = self.db.all("SELECT month, mode, value_e6 FROM budget_rules WHERE month<=? ORDER BY month", (month,))
+        rows = [row for row in self._rules() if row["month"] <= month]
         since = None
         for row in rows:
             since = None if row["mode"] == OFF else since or row["month"]
@@ -123,8 +127,8 @@ class OneNumber:
     def choose(self, month: str, mode: str, value: object = None, amounts: Mapping[int, object] = MappingProxyType({}),
                only: bool = False, *, schedule: ScheduleView) -> Budget:
         """Save the choice from a month on, or with ``only`` for that month alone, and the everyday ``amounts`` typed for
-        single categories (None: back with the rest). The first time, the limits set one by one step aside from that
-        month (earlier months keep them). Keeping the choice already in force moves no limit."""
+        single categories (None: back with the rest). Limits set one by one before it stay, inside the amount (owner,
+        2026-12-31). Keeping the choice already in force moves no limit."""
         parse_month(month)
         amount, rule = self._value(mode, value), self.rule(month)
         if only and rule is None:
@@ -143,8 +147,6 @@ class OneNumber:
                 self.db.execute("INSERT INTO budget_month_choices(month,mode,value_e6,created_at,updated_at) VALUES(?,?,?,?,?)",
                                 (month, mode, None if amount is None else to_e6(amount), stamp, stamp))
             elif not only and not same:
-                if rule is None:
-                    self._set_limits_aside(month)
                 self._save_rule(month, mode, amount)
                 self.db.execute("DELETE FROM budget_rule_limits WHERE month=?", (month,))
                 for cid, usual in self.usual(month, schedule=schedule).items():
@@ -223,7 +225,7 @@ class OneNumber:
         """What a choice would come to in a month, before it is saved, with the ``amounts`` typed so far. The choice in
         force reads as it stands."""
         amount, current = self._value(mode, value), self.choice(month)
-        own = self.typed(self.own(month, schedule=schedule) if current else {}, amounts)
+        own = self.typed(self.own(month, schedule=schedule), amounts)
         if current and (current.mode, current.value) == (mode, amount):
             return self._apply(current, month, own, schedule)
         usual = self._weights(month, schedule)
@@ -438,6 +440,33 @@ class OneNumber:
                 out[cid] = max(amount - self._tree_sum(cid, scheduled), ZERO)
         return out
 
+    # ------------------------------------------------------------------ one category, for its popup and its suggestion
+    def full_window(self, month: str) -> bool:
+        return len(self._window(month)) == WINDOW
+
+    def bills_in(self, month: str, category_id: int, *, schedule: ScheduleView) -> Decimal:
+        """What a category has scheduled in a month: inside its limit, apart from its everyday part."""
+        return self._tree_sum(category_id, self.b.scheduled_payments(month, schedule=schedule))
+
+    def recent(self, month: str, category_id: int, *, schedule: ScheduleView) -> tuple[tuple[str, Decimal, int], ...]:
+        """The window's months, oldest first, each with a category's everyday spending and its number of purchases."""
+        monthly = self._add_up(self._monthly_bills(month, schedule), self._levels())
+        return tuple((key, self._by_category(key, set(), monthly, schedule).get(category_id, ZERO),
+                      len({txn for txn, cid, _ in self._month(key, schedule).lines if cid == category_id}))
+                     for key in reversed(self._window(month)))
+
+    def months_with_spending(self, month: str, category_id: int, *, schedule: ScheduleView) -> int:
+        """How many of the window's months had everyday spending in a category, one-time purchases apart."""
+        skip = {row["transaction_id"] for row in self.one_time(month, schedule=schedule) if not row["counted"]}
+        monthly = self._add_up(self._monthly_bills(month, schedule), self._levels())
+        return sum(category_id in self._by_category(key, skip, monthly, schedule) for key in self._window(month))
+
+    def related(self, category_id: int) -> set[int]:
+        return self._related(category_id) if category_id in self._categories() else set()
+
+    def round_limit(self, amount: Decimal) -> Decimal:
+        return self._rounded(amount)
+
     def _related(self, category_id: int) -> set[int]:
         """The category, the ones inside it and the ones it is inside."""
         code = self._categories()[category_id].code
@@ -564,11 +593,3 @@ class OneNumber:
                         "VALUES(?,?,?,?,?,?) ON CONFLICT(month,category_id) DO UPDATE SET amount_e6=excluded.amount_e6,"
                         "kept_e6=excluded.kept_e6,updated_at=excluded.updated_at",
                         (month, category_id, to_e6(amount), None if kept is None else to_e6(kept), stamp, stamp))
-
-    def _set_limits_aside(self, month: str) -> None:
-        """Limits set one by one end here: this month's own are dropped, the repeating ones stop from this month."""
-        for entry in self.b.repo.entries_up_to(month):
-            if entry.one_off:
-                self.b.repo.delete(entry.category_id, month, one_off=True)
-        for cid in {entry.category_id for entry in self.b.repo.entries_up_to(month)}:
-            self.b._write_rule(cid, month, False, None, None, None)

@@ -622,6 +622,9 @@ html:not(.phone) .trying-bar { inset-inline:auto 76px; bottom:14px; min-width:36
 :root[data-theme="papyrus"] .rv-page .lx-ground.is-papyrus, :root[data-theme="cotton"] .rv-page .lx-ground.is-cotton { display:block; } :root:is([data-theme="papyrus"], [data-theme="cotton"]) .rv-page.rv-sky-home .rv-ground:has(> .lx-ground) > .rv-scene { display:none; }
 .lx-ground .lx-wave { height:52px !important; } .lx-ground .lx-boat { bottom:10px; width:78px; --bx:150; } .lx-ground .lx-ros { bottom:36px; width:190px; margin-left:-95px; opacity:.55; } .lx-ground .lx-lot { bottom:26px; } .lx-ground .lx-lot.lx-a { width:70px; } .lx-ground .lx-lot.lx-c { width:90px; } .lx-ground .lx-lot.lx-d { width:44px; }
 .lx-ground .lx-sun { bottom:70px; width:96px; height:96px; } .lx-ground .lx-stem { width:128px; } .lx-ground.is-cotton .lx-boat { --bx:190; }
+/* The same bob (lx-bob) as a transform inside the boat: moving translate and rotate themselves keeps the main thread at work. 6.15 of its own units are 3px at 78px wide; the rest is the arc of a tilt about where the boat stands before --bx moves it. */
+@media (prefers-reduced-motion:no-preference) { .lx-ground .lx-boat { animation:none; } .lx-ground .lx-boat .z-bob { transform-origin:0 -70px; animation:lx-bob-in 5.5s ease-in-out infinite; } [dir="rtl"] .lx-ground .lx-boat .z-bob { animation-name:lx-bob-in-rtl; } }
+@keyframes lx-bob-in { 50% { transform:translateY(calc(6.15px + var(--bx) * .0501px)) rotate(1.4deg); } } @keyframes lx-bob-in-rtl { 50% { transform:translateY(calc(6.15px - var(--bx) * .0501px)) rotate(-1.4deg); } }
 @media (prefers-reduced-motion:reduce) { .lx-ground * { animation:none !important; } }
 
 /* Connecting a PC (3.3): the number both screens show, on the phone's Devices page and on the PC's glass sheet. */
@@ -640,3 +643,12 @@ html:not(.phone) .trying-bar { inset-inline:auto 76px; bottom:14px; min-width:36
 /* Count as cash (owner, 2026-12-31): a row whose end is a switch, or a lock where nothing can be switched. */
 .rv-count > form:not(#_), .rv-shut { display:flex; flex:none; margin:0; padding:0; border:0; background:none; box-shadow:none; } .rv-count .switch input:checked:not(#_) { background:var(--v2-switch, #14A874); }
 .rv-shut { display:grid; place-items:center; width:40px; } .rv-shut svg { width:20px; height:20px; fill:none; stroke:var(--rv-ink2); stroke-width:1.8; } .rv-pill s { opacity:.65; }
+
+/* A category's limit (owner, 2026-12-31): the three ways with what each comes to, the suggestion, and everything else. */
+.rv-set:not(#_) { margin:14px 0 10px; } .rv-set.rv-set label span { min-height:60px; align-content:center; gap:3px; padding:4px 2px; font-size:13px; text-align:center; } .rv-set b:not(#_) { color:inherit; font:800 17px/1.2 var(--body); }
+.rv-set-field:not(#_):not(.x_) { display:none; align-items:center; gap:10px; margin:0 0 12px; color:var(--rv-ink2); font:600 14px/1.3 var(--body); } .rv-set-field input:not(#_):not(.x_) { flex:none; width:120px; height:46px; min-height:46px; margin:0; padding:0 12px; border:0; border-radius:16px; background:var(--rv-well); color:var(--rv-ink); font:800 18px/1 var(--body); text-align:center; }
+[data-limit]:has([value="percent"]:checked) .rv-set-field.is-percent:not(#_):not(.x_), [data-limit]:has([value="own"]:checked) .rv-set-field.is-own:not(#_):not(.x_) { display:flex; }
+.rv-worth:not(#_), .rv-limit-form:not(#_) { display:block; margin:0; padding:0; border:0; background:none; box-shadow:none; } .rv-worth-top { display:flex; align-items:center; gap:12px; } .rv-worth-top em { margin-inline-start:auto; color:var(--rv-ink2); font:600 13px/1 var(--body); font-style:normal; }
+.rv-worth .rv-months i:not(#_) { background:var(--e2, var(--rv-t3)); } .rv-worth .rv-months, .rv-limit-form .rv-months { height:132px; justify-content:space-around; } .rv-worth .rv-btns .rv-btn, .rv-limit-form .rv-btns .rv-btn { flex:1 1 0; } .rv-btns.is-quiet { margin-top:10px; }
+.rv-limit-left:not(#_) { margin:0 0 4px; color:var(--rv-ink2); font:600 15px/1.4 var(--body); } .rv-limit-left b { color:var(--rv-ink); font:800 32px/1.1 var(--body); } .rv-limit-left small { display:block; font:500 14px/1.4 var(--body); } .rv-limit-left.is-over b { color:var(--rv-bad); }
+.rv-shared > summary { display:flex; align-items:center; gap:6px; cursor:pointer; list-style:none; } .rv-shared > summary::-webkit-details-marker { display:none; } .rv-shared > summary > .rv-row { flex:1 1 auto; min-width:0; }

@@ -3,7 +3,7 @@ Other, then one row "More analysis" whose sheet loads the rest when it opens. Th
 ``lightning.ui.spending_page``, the same start the PC page has."""
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from urllib.parse import urlencode
 
@@ -207,6 +207,9 @@ def build(request, c, boxed: bool = False) -> dict:
     selected, first, last, total, prior_total = f["selected"], f["first"], f["last"], f["spending_total"], f["prior_spending"]
     prior_label, category_filter, category_code = f["prior_label"], f["category_filter"], f["category_code"]
     part = request.query_params.get("part", "") if boxed else "everyday"  # the PC shows both at once
+    if not category_filter:  # one read of the year before, which the page then compares month by month
+        year_before = date(max(first.year - 1, 1), first.month, 1)  # not money: dates
+        c.reporting.spending_lines(year_before, max(last, parse_month(month_of(last))[1]))
     parts = parts_of(c, first, last, part) if not category_filter else None
     source = parts["of"] if parts else c.reporting
     analysis = visuals.expense_analysis(c, first, last, category_code, reporting=source)
