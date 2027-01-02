@@ -402,6 +402,14 @@ class BudgetService:
         """The limits the person set by hand, this month's own included: what the one-number budget leaves alone."""
         return {cid: row[0] for cid, row in self._amounts(month, self.repo.entries_up_to(month), schedule).items()}
 
+    def rules_by_hand(self, month: str, *, schedule: ScheduleView) -> dict[int, tuple[Decimal | None, bool, int | None, Decimal | None]]:
+        """The limits the person set, each as (amount, this month only, average months, income percent)."""
+        return self._amounts(month, self.repo.entries_up_to(month), schedule)
+
+    def average_for(self, category_id: int, month: str, months: int, *, schedule: ScheduleView) -> Decimal | None:
+        """What a limit set as an average comes to in a month, bills included; None with nothing to average."""
+        return self._rolling_average(category_id, month, months, self._outflow_children()[1], {})
+
     def everyday_lines(self, start: date, end: date, *, schedule: ScheduleView):
         """Everyday spending from ``start`` to ``end``, each line with its transaction, date, category and amount: the
         budget's spending (one-off and investment categories left out) less bill and loan payments. A payment is a
@@ -1442,42 +1450,6 @@ class BudgetService:
                                               "average6": average6, "observed6": observed6, "full6": full6,
                                               "spent6": sum((amounts.get(cid, ZERO) for amounts in six for cid in tree), ZERO)}
         return averages
-
-    def tracking_suggestions(self, month: str, percent: Decimal, *, schedule: ScheduleView) -> list[dict]:
-        """Untracked categories whose six-month average is at least `percent` of the month's budgeting
-        income, unless one-off or dismissed (for good or for this month)."""
-        income = self.budgeting_income(month, schedule=schedule)
-        if not income or self.one.rule(month) is not None:
-            return []
-        view = self._month_view(month, schedule=schedule)
-        tracked, exclusions = self.tracked_ids(month, schedule=schedule), self.one_off_ids()
-        by_id, _ = self._outflow_children()
-        try:
-            suppressed = json.loads(raw_setting(self.db, "budget_suppressed_categories") or "{}")
-        except (ValueError, TypeError):
-            suppressed = {}
-        if isinstance(suppressed, list):
-            suppressed = {str(category_id): "never" for category_id in suppressed}
-        averages = self.category_averages(month, schedule=schedule)
-        suggestions = []
-        for line in (line for section in view.sections for line in section.lines
-                     if line.depth > 1 and line.category_id not in tracked):
-            category = by_id.get(line.category_id)
-            if (not category or suppressed.get(str(line.category_id)) in {"never", month}
-                    or category.id in exclusions):
-                continue
-            average = averages[line.category_id]
-            if average["average6"] is None or average["spent6"] <= ZERO:
-                continue
-            share = average["average6"] / income * 100
-            if share < percent:
-                continue
-            parent = category
-            while parent.depth > 1 and parent.parent_id and by_id.get(parent.parent_id):
-                parent = by_id[parent.parent_id]
-            suggestions.append({"id": category.id, "name": line.name, "share": share, "group_id": parent.id,
-                                "spent": average["spent6"]})
-        return suggestions
 
     def background_estimates(self, month: str, *, schedule: ScheduleView, estimate_month: str | None = None) -> list[dict]:
         """Monthly expectations for untracked spending categories: the average of the last three

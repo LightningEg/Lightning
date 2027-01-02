@@ -4,7 +4,7 @@ from __future__ import annotations
 from fastapi import Request
 
 from lightning.core.dates import month_of, today
-from lightning.workflows import everyday_budget
+from lightning.workflows import category_limits, everyday_budget
 
 from .budget_exclusions import exclusion_context
 from .web import container
@@ -19,15 +19,20 @@ def chosen(request: Request) -> everyday_budget.EverydayScreen:
 
 
 def one_category(request: Request, category_id: int) -> dict | None:
-    """One category's choice: with the rest, its own amount, or no limit. None while no budget sets itself."""
-    c, month = container(request), month_of(today())
-    schedule, one = c.schedules.view(), c.budgets.one
+    """One category's limit and the ways to set it. None while no budget sets itself."""
+    c, day = container(request), today()
+    month, one = month_of(day), c.budgets.one
     if one.rule(month) is None:
         return None
+    schedule = c.schedules.view()
     c.budgets._budgetable(category_id)
-    own = one.everyday_of(month, category_id, schedule=schedule)
-    return {"category": c.categories.get(category_id), "own": own,
-            "how": "none" if category_id in c.budgets.one_off_ids() else "rest" if own is None else "own",
-            "only": any(e.one_off and e.category_id == category_id for e in c.budgets.repo.entries_up_to(month)),
-            "share": one.budget(month, schedule=schedule).shares.get(category_id),
+    row = next((row for some in everyday_budget.limits(c, month, day) for row in some if row.category_id == category_id), None)
+    return {"category": c.categories.get(category_id), "limit": category_limits.read(c, month, category_id, schedule=schedule),
+            "outside": category_id in c.budgets.one_off_ids(), "row": row, "month": month,
             "usual": one.usual(month, schedule=schedule).get(category_id)}
+
+
+def suggestions(request: Request, month: str) -> tuple[category_limits.CategoryLimit, ...]:
+    """The categories worth a limit, for this month's Budget only."""
+    c = container(request)
+    return category_limits.suggested(c, month, schedule=c.schedules.view()) if month == month_of(today()) else ()

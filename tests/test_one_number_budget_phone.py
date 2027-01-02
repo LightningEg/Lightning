@@ -85,7 +85,7 @@ def test_the_first_of_the_month_says_what_moved_and_asks_before_a_raise(steady, 
 def test_one_category_with_its_own_amount_the_rest_or_no_limit(steady, phone):  # noqa: F811
     steady.choose("FIXED", "6000")
     shop, url = steady.cat(SHOP), f"/budget/everyday/category/{steady.cat(SHOP)}"
-    assert "With the rest" in phone.get(url).text
+    assert "Limit it" in phone.get(url).text
     _post(phone, url, how="own", amount="2,000")
     assert steady.split() == {FOOD: 4000} and steady.budget().total == 6000
     assert "Your own amount" in phone.get("/budget/everyday").text

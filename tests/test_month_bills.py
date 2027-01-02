@@ -54,7 +54,7 @@ def test_a_bill_without_a_category_counts_and_one_outside_the_budget_leaves_the_
 
 def test_plan_shows_this_month_s_budget_and_leads_cash_with_its_lowest(mohab):
     page = _words(_phone(mohab).get("/plan").text)
-    assert re.search(r"Budget left this month 9,140 .*?Everyday money 3,410 of 12,550 spent", page)
+    assert re.search(r"Budget left this month 15,891 .*?Everyday money 3,410 of 19,301 spent", page)   # the sample's limits, kept inside
     assert re.search(r"at its lowest, before payday 143,241 .*?143,241 on 28 Oct .*?3 Nov: 183,075", page)
 
 
