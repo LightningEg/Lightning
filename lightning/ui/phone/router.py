@@ -120,6 +120,7 @@ def phone_router() -> APIRouter:
         if asked.get("month") == neighbours(month_of(today()))[1]:  # NF-12AL4: next month, read only
             return render_phone(request, "phone/budget_next.html",
                                 preview=c.budgets.preview(asked["month"], schedule=c.schedules.view()))
+        from lightning.ui.everyday_budget import suggestions
         from lightning.ui.kpis import PAIR_TIP
         from lightning.ui.answers import afford_on_budget, unspent_goes
         built = screen.build(c, today(), request.query_params.get("month", ""))
@@ -127,6 +128,7 @@ def phone_router() -> APIRouter:
         unspent = unspent_goes(c.budgets.month_view(built.month, schedule=c.schedules.view())) if current else None
         return render_phone(request, "phone/budget_flexible.html", pair_tip=PAIR_TIP, screen=built, unspent=unspent,
                             everyday={"rule": rule, "moved": everyday.moved(c, today()) if current else None,
+                                      "worth": suggestions(request, built.month), "mine": everyday.your_limits(c, built.month, today(), built) if built.everyday_plan else None,
                                       "back_to": everyday.for_this_month(c, this) if current else None},
                             **(afford_on_budget(c, request) if current else {}))
 
@@ -138,7 +140,7 @@ def phone_router() -> APIRouter:
 
     @router.get("/budget/everyday/category/{category_id:int}")
     async def budget_category_edit(request: Request, category_id: int):
-        """One category of a budget that sets itself: with the rest, its own amount, or no limit."""
+        """One category of a budget that sets itself: with the rest, its own limit, or none."""
         from lightning.ui.everyday_budget import one_category
         shown = one_category(request, category_id)
         return redirect("/budget/everyday") if shown is None else render_phone(request, "phone/budget_everyday_category.html", **shown)

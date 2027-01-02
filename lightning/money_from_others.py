@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from bisect import bisect_right
 from decimal import Decimal
+from operator import itemgetter
 
 from lightning.accounts.service import AccountService
 from lightning.core.dates import parse_date
@@ -158,17 +160,26 @@ class MoneyFromOthersService:
             raise ValidationError("The total marked for others cannot exceed the investment units held.",
                                   "units") from error
 
+    @request_cached
+    def _held_lines(self) -> tuple[dict, ...]:
+        """What other people's money and units moved by, per day, person, account and asset, oldest first. Read once:
+        a page asks for the totals on many days."""
+        return tuple(dict(row) for row in self.db.all(
+            "SELECT le.date,p.id owner_id,p.name owner,le.account_id,le.asset_id,f.is_cash,SUM(le.quantity_e6) quantity_e6 "
+            "FROM ledger_entries le JOIN counterparties p ON p.id=le.owner_id JOIN transactions t ON t.id=le.transaction_id "
+            "JOIN financial_assets f ON f.id=le.asset_id WHERE +t.status='POSTED' "
+            "GROUP BY le.date,p.id,le.account_id,le.asset_id ORDER BY le.date"))
+
+    def _held_until(self, day: str, cash: bool) -> list[dict]:
+        lines = self._held_lines()
+        return [line for line in lines[:bisect_right(lines, day, key=itemgetter("date"))] if bool(line["is_cash"]) == cash]
+
     @request_cached(deep=True)
     def totals_by_account(self, as_of: str) -> list[dict]:
-        day = parse_date(as_of).isoformat()
         totals = {}
-        for row in self.db.all("""SELECT le.account_id,SUM(le.quantity_e6) amount_e6 FROM ledger_entries le
-                                JOIN transactions t ON t.id=le.transaction_id
-                                JOIN financial_assets f ON f.id=le.asset_id AND f.is_cash=1
-                                WHERE le.owner_id IS NOT NULL AND le.date<=? AND t.status='POSTED'
-                                GROUP BY le.account_id""", (day,)):
-            totals[row["account_id"]] = int(row["amount_e6"])
-        return [{"account_id": account_id, "amount_e6": amount} for account_id, amount in totals.items()]
+        for line in self._held_until(parse_date(as_of).isoformat(), cash=True):
+            totals[line["account_id"]] = totals.get(line["account_id"], 0) + line["quantity_e6"]
+        return [{"account_id": account_id, "amount_e6": amount} for account_id, amount in sorted(totals.items())]
 
     @request_cached(deep=True)
     def by_owner(self, as_of: str) -> list[dict]:
@@ -178,7 +189,7 @@ class MoneyFromOthersService:
                              FROM ledger_entries le JOIN counterparties p ON p.id=le.owner_id
                              JOIN transactions t ON t.id=le.transaction_id
                              JOIN financial_assets f ON f.id=le.asset_id AND f.is_cash=1
-                             WHERE le.date<=? AND t.status='POSTED' GROUP BY p.id,le.account_id""", (day,))
+                             WHERE le.date<=? AND +t.status='POSTED' GROUP BY p.id,le.account_id""", (day,))
         for row in rows:
             sums[(row["owner"], row["account_id"])] = int(row["amount_e6"])
         return [dict(owner=owner, account_id=account_id,
@@ -201,13 +212,13 @@ class MoneyFromOthersService:
     @request_cached(deep=True)
     def investment_positions(self, as_of: str) -> list[dict]:
         day = parse_date(as_of).isoformat()
-        rows = self.db.all(
-            "SELECT p.id owner_id,p.name owner,le.account_id,le.asset_id,SUM(le.quantity_e6) AS units_e6 FROM ledger_entries le "
-            "JOIN counterparties p ON p.id=le.owner_id JOIN transactions t ON t.id=le.transaction_id "
-            "JOIN financial_assets f ON f.id=le.asset_id AND f.is_cash=0 "
-            "WHERE le.date<=? AND t.status='POSTED' GROUP BY p.id,le.account_id,le.asset_id "
-            "HAVING SUM(le.quantity_e6)<>0 ORDER BY owner,account_id,asset_id", (day,))
-        return [dict(row) | {"units": from_e6(row["units_e6"])} for row in rows]
+        units = {}
+        for line in self._held_until(day, cash=False):
+            key = (line["owner"], line["account_id"], line["asset_id"], line["owner_id"])
+            units[key] = units.get(key, 0) + line["quantity_e6"]
+        return [{"owner_id": owner_id, "owner": owner, "account_id": account_id, "asset_id": asset_id,
+                 "units_e6": amount, "units": from_e6(amount)}
+                for (owner, account_id, asset_id, owner_id), amount in sorted(units.items()) if amount]
 
     def investment_units_by_holding(self, as_of: str) -> dict[tuple[int, int], Decimal]:
         """Combine every other owner's units in each account and asset."""

@@ -104,3 +104,26 @@ def test_delete_marker_does_not_depend_on_wording(delete_page, c, locale, source
     expect(dialog.locator('[data-ask="no"]')).to_be_focused()
     page.keyboard.press("Escape")
     expect(dialog).to_have_count(0)
+
+
+def test_a_windows_own_delete_waits_for_the_answer(delete_page, c):
+    """A window sends its form by itself; it did so before the question was answered."""
+    from playwright.sync_api import expect
+    page, host = delete_page
+    item = c.db.scalar("SELECT MIN(id) FROM planned_items WHERE active = 1")
+    posts = []
+    page.on("request", lambda request: posts.append(request.url) if request.method == "POST" and "/delete" in request.url else None)
+    page.goto(host.origin + "/plan/recurring")
+    page.evaluate("(href) => { const a = document.createElement('a'); a.href = href; a.id = 'edit'; a.textContent = 'Edit';"
+                  " a.dataset.popupOpen = ''; document.querySelector('main').prepend(a); }", f"/plan/items/{item}/edit")
+    page.click("#edit")
+    stop = page.locator("#app-popup form.plan-delete button")
+    stop.click()
+    page.click("dialog.ask-dialog[open] [data-ask=no]")
+    page.wait_for_timeout(400)
+    assert posts == []
+    stop.click()
+    with page.expect_request(lambda request: request.method == "POST" and request.url.endswith(f"/plan/items/{item}/delete")):
+        page.click("dialog.ask-dialog[open] [data-ask=yes]")
+    expect(page.locator("#app-popup[open]")).to_have_count(0)
+    assert len(posts) == 1

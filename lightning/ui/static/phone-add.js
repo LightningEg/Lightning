@@ -64,6 +64,14 @@
       if (pane !== "pick") { clearTimeout(timer); serial++; choosing = null; }
       if (pane !== "pad") form.dispatchEvent(new Event("lightning:stop-dictation"));
     };
+    /* The phone's Back closes what is open inside the sheet first (popup.js); the pane it opened on is not one of those. */
+    let first = "";
+    setTimeout(() => { first = sheet.dataset.stage || "pad"; }, 0);
+    sheet.addEventListener("lightning:back", (event) => {
+      if (!sheet.dataset.stage || ["pad", first].includes(sheet.dataset.stage)) return;
+      event.preventDefault();
+      show(first === "own" && !amount.value ? "own" : "pad");
+    });
     /* The keys write into one field at a time: the amount, or the number in a tile. */
     const typeInto = (input) => {
       typing = input;

@@ -43,6 +43,26 @@ def test_a_correct_launch_link_sets_the_cookie_and_only_requests_with_it_pass():
     assert refused.status_code == 403 and refused.text == "Forbidden"
 
 
+def test_the_server_sends_small_answers_at_once():
+    """TCP_NODELAY on each accepted connection: without it a page after a redirect waited about 40 ms for its body."""
+    import http.client
+    import socket
+    from urllib.parse import urlsplit
+    from lightning.runtime.http import Host
+    host = Host(lambda cfg: Guard(_inner, cfg))
+    host.server.config.lifespan = "off"   # the little app inside answers requests only
+    host.start()
+    browser = http.client.HTTPConnection(urlsplit(host.origin).netloc, timeout=10)
+    try:
+        browser.request("GET", "/profiles")
+        assert browser.getresponse().read() == b"Forbidden"   # answered, and the connection stays open
+        accepted = [one.transport.get_extra_info("socket") for one in host.server.server_state.connections]
+        assert len(accepted) == 1 and all(one.getsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY) for one in accepted)
+    finally:
+        browser.close()
+        host.stop()
+
+
 def test_a_launch_link_works_once():
     browser, cfg = guarded()
     assert browser.get("/__launch", params={"code": cfg.launch_code}).status_code == 303

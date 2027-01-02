@@ -121,7 +121,7 @@ def page_of(item: dict) -> str:
     return next((key for key, prefixes in PAGES if item["href"].startswith(prefixes)), "overview")
 
 
-class _Same:
+class Same:
     """A container as a request-memo key: one profile's container is one key (Container itself is not hashable)."""
     __slots__ = ("c",)
 
@@ -132,11 +132,11 @@ class _Same:
         return id(self.c)
 
     def __eq__(self, other) -> bool:
-        return isinstance(other, _Same) and other.c is self.c
+        return isinstance(other, Same) and other.c is self.c
 
 
 @request_cached(deep=True)
-def _inbox(key: _Same, on: date) -> tuple[list[dict], dict, object]:
+def _inbox(key: Same, on: date) -> tuple[list[dict], dict, object]:
     """One page asks for the inbox up to three times (Home's To do, Money's two counts): build it once per request."""
     inbox = ReviewInbox(key.c)
     items = inbox._items(on)
@@ -151,7 +151,7 @@ class ReviewInbox:
 
     def items(self, on: date, *, include_handled: bool = False) -> list[dict]:
         """Everything waiting on the user on `on`, most urgent first (priority 0, then 1, then 2)."""
-        items, self.handled, forecast = _inbox(_Same(self.c), on)
+        items, self.handled, forecast = _inbox(Same(self.c), on)
         if forecast is not None:
             self.forecast = forecast
         return items if include_handled else [item for item in items if item.get("review_state", "active") == "active"]

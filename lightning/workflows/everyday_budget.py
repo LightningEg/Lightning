@@ -95,7 +95,7 @@ def to_save(c, month: str, typed: dict[int, str], only: bool) -> dict[int, str |
     for this month only is now meant for every month."""
     entries = {entry.category_id for entry in c.budgets.repo.entries_up_to(month) if entry.one_off}
     one = c.budgets.one
-    own = one.own(month, schedule=c.schedules.view()) if one.rule(month) else {}
+    own = one.own(month, schedule=c.schedules.view())
     return {cid: value or None for cid, value in typed.items()
             if not (cid in own and value == _plain(own[cid]) and (only or cid not in entries))}
 
@@ -140,7 +140,7 @@ def build(c, day: date, mode: str = "", value: str = "", exclusions: tuple = (),
     income = c.budgets.budgeting_income(month, schedule=schedule)
     bills = month_bills(c, month, day).total
     left = income - bills - budget.total if income is not None and budget else None
-    own = {} if rule is None else one.own(month, schedule=schedule)
+    own = one.own(month, schedule=schedule)
     before |= own
     if not error:
         own = one.typed(own, {cid: v or None for cid, v in typed.items()})
@@ -191,6 +191,35 @@ def limits(c, month: str, day: date) -> tuple[tuple[Limit, ...], tuple[Limit, ..
     rows.sort(key=lambda r: (r.left >= 0, -r.limit, r.name.casefold()))
     cut = LISTED if len(rows) > LISTED + 1 else LISTED + 1
     return tuple(rows[:cut]), tuple(rows[cut:])
+
+
+@dataclass(frozen=True)
+class YourLimits:
+    """A month of one amount: the limits the person set, and the rest of the amount as one line (owner, 2026-12-31)."""
+    own: tuple[tuple[Limit, str, str], ...]      # each limit, the way it is set and its percentage
+    more: tuple[tuple[Limit, str, str], ...]     # the ones past five
+    shared: Limit | None                         # everything else, with what is left of the amount for it
+    rest: tuple[Limit, ...]                      # the categories that share it
+
+
+def your_limits(c, month: str, day: date, everyday) -> YourLimits | None:
+    """The month's own limits beside everything else. None while no limit was set by hand: the split is shown whole."""
+    schedule = c.schedules.view()
+    rules = c.budgets.rules_by_hand(month, schedule=schedule)
+    held = c.budgets.one.own(month, schedule=schedule)
+    top, rest = limits(c, month, day)
+    own = [row for row in top + rest if row.category_id in held] if c.budgets.one.rule(month) else []
+    if not own:
+        return None
+    inside = {cid for row in own for cid in c.budgets.one.related(row.category_id)}
+    plan = max(everyday.everyday_plan - sum((row.limit for row in own), ZERO), ZERO)
+    spent = everyday.everyday_spent - sum((row.spent for row in own), ZERO)
+    share = min(max(spent / plan * 100, ZERO), Decimal(100)) if plan else Decimal(100)
+    lines = tuple((row, "average" if rules[row.category_id][2] else "percent" if rules[row.category_id][3] is not None else "own",
+                   _plain(rules[row.category_id][3])) for row in own)
+    cut = LISTED if len(lines) > LISTED + 1 else LISTED + 1
+    return YourLimits(lines[:cut], lines[cut:], Limit(0, "Everything else", plan, spent, plan - spent, share, False) if plan or spent else None,
+                      tuple(row for row in top + rest if row.category_id not in inside))
 
 
 def limit_lines(c, month: str, day: date, *, schedule) -> list[tuple]:

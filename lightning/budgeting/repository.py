@@ -5,6 +5,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from lightning.core.dates import now_iso
+from lightning.core.memo import request_cached
 from lightning.core.money import from_e6, to_e6
 from lightning.database.connection import Database
 
@@ -15,19 +16,16 @@ class BudgetRepository:
     def __init__(self, db: Database):
         self.db = db
 
+    @request_cached
+    def _entries(self) -> tuple[BudgetEntry, ...]:
+        return tuple(BudgetEntry(r["id"], r["category_id"], r["month"], bool(r["one_off"]),
+                                 None if r["amount_e6"] is None else from_e6(r["amount_e6"]), r["average_months"],
+                                 None if r["income_percent_e6"] is None else from_e6(r["income_percent_e6"]))
+                     for r in self.db.all("SELECT * FROM budgets ORDER BY category_id, month"))
+
     def entries_up_to(self, month: str) -> list[BudgetEntry]:
         """Every row that can affect `month`: repeating rows up to it, one-off rows for it."""
-        rows = self.db.all(
-            "SELECT * FROM budgets WHERE (one_off = 0 AND month <= ?) OR (one_off = 1 AND month = ?)"
-            " ORDER BY category_id, month",
-            (month, month),
-        )
-        return [
-            BudgetEntry(r["id"], r["category_id"], r["month"], bool(r["one_off"]),
-                        None if r["amount_e6"] is None else from_e6(r["amount_e6"]), r["average_months"],
-                        None if r["income_percent_e6"] is None else from_e6(r["income_percent_e6"]))
-            for r in rows
-        ]
+        return [e for e in self._entries() if (e.month == month if e.one_off else e.month <= month)]
 
     def upsert(self, category_id: int, month: str, one_off: bool, amount: Decimal | None,
                average_months: int | None = None, income_percent: Decimal | None = None) -> None:
@@ -55,12 +53,14 @@ class BudgetRepository:
         self.db.execute("DELETE FROM budgets WHERE category_id = ? AND month = ? AND one_off = ?",
                         (category_id, month, int(one_off)))
 
+    @request_cached
+    def _carryovers(self) -> tuple[tuple[int, str, bool], ...]:
+        return tuple((int(row["category_id"]), row["month"], bool(row["enabled"])) for row in self.db.all(
+            "SELECT category_id, month, enabled FROM budget_carryover ORDER BY month"))
+
     def carryover_settings(self, month: str) -> dict[int, bool]:
-        rows = self.db.all(
-            "SELECT c.category_id, c.enabled FROM budget_carryover c "
-            "JOIN (SELECT category_id, MAX(month) AS month FROM budget_carryover WHERE month <= ? GROUP BY category_id) latest "
-            "ON latest.category_id=c.category_id AND latest.month=c.month", (month,))
-        return {int(row["category_id"]): bool(row["enabled"]) for row in rows}
+        """Each category's latest choice up to `month`."""
+        return {category_id: enabled for category_id, since, enabled in self._carryovers() if since <= month}
 
     def carryover_settings_up_to(self, month: str, category_id: int) -> list[tuple[str, bool]]:
         rows = self.db.all("SELECT month, enabled FROM budget_carryover WHERE category_id=? AND month<=? ORDER BY month",

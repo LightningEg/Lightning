@@ -40,6 +40,9 @@ class OutsideCopy:
     def __init__(self, bridge: FolderBridge, staging: str | Path, state_path: str | Path):
         self.bridge, self.staging, self.state_path = bridge, Path(staging), Path(state_path)
         shutil.rmtree(self.staging, ignore_errors=True)  # nothing left by a closed app is ever written out
+        # The profile and day whose copy the folder is known to have, so Home does not ask the folder's app again (it
+        # can be slow). None once the folder picker was shown: its answer comes later, so the folder is always asked.
+        self.settled: tuple[str, str] | None = ("", "")
 
     # -- what the phone remembers: per profile, the day and folder of its last copy and the names it wrote ------
     def _read(self) -> dict:
@@ -73,6 +76,7 @@ class OutsideCopy:
         document["problem"] = ""
         document.pop("tried", None)  # a folder chosen again is tried again at once
         self._save(document)
+        self.settled = None
         self.bridge.choose()
 
     def stop(self) -> None:
@@ -116,6 +120,8 @@ class OutsideCopy:
         if session.container is None or profile is None or session.borrowed is not None \
                 or not session.container.db.encrypted:
             return None
+        if self.settled == (profile.profile_id, _today()):
+            return None
         state, folder = self.bridge.state()
         if state != "ok":
             return None
@@ -123,6 +129,8 @@ class OutsideCopy:
         entry = document["profiles"].get(profile.profile_id, {})
         same_folder = entry.get("folder") == folder
         if same_folder and entry.get("date") == _today():
+            if self.settled is not None:
+                self.settled = (profile.profile_id, _today())
             return None
         if document.get("tried") == [profile.profile_id, folder, _today()]:
             return None  # it failed today already: try again tomorrow, or when the folder is chosen again

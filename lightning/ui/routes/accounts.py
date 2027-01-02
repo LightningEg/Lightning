@@ -307,7 +307,7 @@ async def new_account(request: Request):
     values = {"account_type": request.query_params.get("type", "BANK"), "opening_balance": "",
               "currency": container(request).base_currency,
               "opening_balance_date": today().isoformat(), "institution": "", "owner_id": "",
-              "return_to": request.query_params.get("return_to", "")}  # a page that could not go on without an account
+              "return_to": _safe_return(_own_path(request, request.query_params.get("return_to")), "")}  # a page that could not go on without an account
     return render(request, "accounts/form.html", **_form_context(request, values))
 
 
@@ -315,7 +315,7 @@ async def new_account(request: Request):
 async def create_account(request: Request):
     c = container(request)
     form = await request.form()
-    values = {k: str(form.get(k, "")) for k in (*FIELDS, "return_to")}
+    values = {k: str(form.get(k, "")) for k in FIELDS} | {"return_to": _safe_return(_own_path(request, form.get("return_to")), "")}
     try:
         # The internal start date is intentionally not shown: users can enter their first
         # transaction on its real date, including history predating account setup.
@@ -449,6 +449,12 @@ def _category_id(request) -> str:
     """A category to start the entry with (Zakat's Record payment opens it with the Zakat category)."""
     text = str(request.query_params.get("category_id", ""))
     return text if text.isdigit() else ""
+
+
+def _own_path(request: Request, value) -> str:
+    """A sheet names the page behind it by its whole address: one of this app becomes its path, any other stays as it is."""
+    value, origin = str(value or ""), f"{request.url.scheme}://{request.url.netloc}"
+    return value.removeprefix(origin) if value.startswith(origin + "/") else value
 
 
 def _safe_return(value, fallback):
