@@ -32,6 +32,7 @@ from lightning.core.refs import DocType
 from lightning.ui import visuals
 from lightning.transactions.tags import normalize as normal_tag
 
+from ..entry import pocket_cash
 from ..web import settled_save, container, render
 from ..row_sheet import category_for_party
 from ..charts import class_tone
@@ -621,7 +622,7 @@ def page(request: Request, account_id: int | None, entry: dict | None = None, ed
         depends=c.linked.account(account.id) if account else None,
         account_spendable=account.counts_as_spendable(c.base_currency) if account else None,
         account_cost_method=account.cost_method if account else None,
-        pocket_cash=_pocket_cash(c, account),
+        pocket_cash=pocket_cash(c, account),
         pocket_homes=c.accounts.pocket_homes(account) if account else [],
         broker=c.accounts.broker_of(account) if account and account.account_type == AccountType.BROKERAGE else None,
         today=fmt_date(today()),
@@ -974,30 +975,4 @@ def _native_value(c, account, value):
         return None
     rate = c.reporting.valuer.fx(account.currency, fmt_date(today()))
     return account_figures.in_own_currency(value, rate)
-
-
-def _pocket_cash(c, account):
-    """A broker's pockets, its own currency first (one row per broker, owner 2026-10-16), as the overview and tabs
-    of its page (owner 2026-11-04): each pocket's cash and investments in its own currency and its value in the
-    profile currency. Empty for a broker with one pocket, which keeps the ordinary account page."""
-    if not account or account.account_type != AccountType.BROKERAGE:
-        return []
-    broker = c.accounts.broker_of(account)
-    pockets = c.accounts.pockets(broker.id)
-    if not pockets:
-        return []
-    day = today()
-    rows = []
-    for a in [broker, *pockets]:
-        cash = c.reporting.account_balance(a.id, day)
-        value = c.reporting.account_value(a.id, day)
-        if a.currency == c.base_currency:
-            rate = Decimal(1)
-        else:
-            found = c.reporting.valuer.fx(a.currency, fmt_date(day))
-            rate = found.rate if found and found.rate else None
-        invested = account_figures.pocket_invested(value, rate, cash)
-        rows.append({"id": a.id, "currency": a.currency, "cash": cash, "invested": invested, "value": value,
-                     "current": a.id == account.id})
-    return rows
 

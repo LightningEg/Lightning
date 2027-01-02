@@ -7,7 +7,7 @@
 {% from "partials/macros.html" import inst_tile with context %}
 {% from "partials/river.html" import other with context %}
 {% from "partials/linked.html" import depends_panel with context %}
-{% from "phone/partials/menu.html" import menu, menu_link, menu_post, menu_switch with context %}
+{% from "phone/partials/menu.html" import menu, menu_link with context %}
 {% block title %}{{ account.name if account else 'Transactions' }}{% endblock %}
 {% block phone_back %}{% if account %}<a class="phone-back" href="{{ '/accounts' if brief else '/accounts/' ~ account.id }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg><span>{{ 'Accounts'|tr(locale) if brief else account.name }}</span></a><span class="phone-appbar-title" data-section>{{ 'Accounts'|tr(locale) }}</span>{% else %}{{ super() }}{% endif %}{% endblock %}
 {# Opened plain, an account shows its last five; a period, a search, a filter or Select is the whole register (owner, 2026-12-28). #}
@@ -43,20 +43,7 @@
 {% if account %}
 {% set kind = account.account_type.value %}{% set cashy = account.active and kind in ('CASH','BANK') %}
 {% if kind == 'DEPOSIT' %}<a class="btn" href="/deposits/{{ account.id }}">{{ ('Open certificate' if certificate_rows|length == 1 else 'Open certificates')|tr(locale) }}</a>{% elif kind == 'GAMEYA' %}<a class="btn" href="/gameya/{{ account.id }}">{{ "Open gam'eya"|tr(locale) }}</a>{% elif cashy %}<a class="btn phone-transfer-btn" data-popup-open href="/accounts/{{ account.id }}/transaction/new?kind=transfer&amp;return_to={{ ('/accounts/' ~ account.id)|urlencode }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg>{{ "Transfer money"|tr(locale) }}</a>{% elif can_invest and account.active and not asset %}<a class="btn primary" href="#phone-trade" data-open-sheet>{{ "Add a trade"|tr(locale) }}</a>{% elif kind == 'BROKERAGE' %}<a class="btn" href="/accounts/{{ account.id }}/import">{{ "Import a statement"|tr(locale) }}</a>{% elif kind == 'OTHER_ASSET' %}<a class="btn primary" href="#phone-value" data-open-sheet>{{ "Update value"|tr(locale) }}</a>{% endif %}
-{% call menu((broker if pocket_cash else account).name) %}
-<div class="phone-rows is-list">{% set here = '/accounts/' ~ account.id %}
-{% if account.active and (cashy or kind == 'BROKERAGE') %}{{ menu_link('upload', 'Import a statement'|tr(locale), here ~ '/import') }}{% endif %}
-{% if kind in ('CASH','BANK','BROKERAGE','GAMEYA') %}{{ menu_link('scales', 'Adjust balance'|tr(locale), here ~ '/reconcile') }}{% elif kind == 'DEPOSIT' %}{{ menu_link('price', 'Update value'|tr(locale), '/deposits/' ~ account.id) }}{% endif %}
-{% if account.active and (cashy or kind == 'BROKERAGE') %}{{ menu_link('people', 'Whose money is it?'|tr(locale), here ~ '/ownership/new', 'data-popup-open') }}{% endif %}
-{% if cashy %}{{ menu_link('swap', 'Convert currency'|tr(locale), here ~ '/convert') }}{{ menu_link('calendar', 'Bought in instalments'|tr(locale), '/plan/purchases/new', 'data-popup-open') }}{% endif %}
-{% if not account.active %}{{ menu_post('check', 'Reactivate'|tr(locale), here ~ '/reactivate') }}{% endif %}
-</div>
-<h3 class="phone-sheet-sub">{{ 'Settings'|tr(locale) }}</h3>
-<div class="phone-rows is-list">
-{% if account.active and kind in ('CASH','BANK','BROKERAGE') %}{{ menu_switch('count-cash', 'cash', 'Count in Safe to spend'|tr(locale), here ~ '/spendable', 'spendable', 'yes', 'no', account_spendable) }}{% endif %}
-{% if account.active and kind == 'BROKERAGE' %}{{ menu_switch('oldest-first', 'clock', 'Sell the oldest first'|tr(locale), here ~ '/cost-method', 'method', 'fifo', 'average', account_cost_method == 'fifo', tip='On: a sale counts from the units you bought first. Off: it counts at the average price you paid.'|tr(locale)) }}{% endif %}
-{{ menu_link('edit', 'Edit account'|tr(locale), here ~ '/edit', 'data-popup-open') }}
-</div>{% endcall %}
+{% include "phone/partials/account_menu.html" %}
 {% endif %}
 {% endblock %}
 {% block content %}
