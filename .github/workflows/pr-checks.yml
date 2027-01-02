@@ -84,7 +84,7 @@ jobs:
           LIGHTNING_REQUIRE_BROWSER: '1'  # a browser test that skips for want of a browser fails (tests/browser_support.py)
           LIGHTNING_TEST_PART: ${{ matrix.part }}
         run: |
-          python -m pytest -o addopts= -o faulthandler_timeout=120 -q -n auto --dist loadfile --junitxml="$RUNNER_TEMP/suite.xml"
+          python -m pytest -o addopts= -o faulthandler_timeout=600 -q -n auto --dist loadfile --junitxml="$RUNNER_TEMP/suite.xml"
       - name: Seconds each slow file took
         run: python tests/suite_parts.py "$RUNNER_TEMP/suite.xml"
 

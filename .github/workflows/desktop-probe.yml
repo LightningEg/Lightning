@@ -75,12 +75,12 @@ jobs:
       - name: Full test suite
         if: steps.scope.outputs.suite == 'run'
         # One worker per core, each test file on one worker (Mohab's year is built once, not per worker).
-        run: python -m pytest -o addopts= -o faulthandler_timeout=120 -q -n auto --dist loadfile
+        run: python -m pytest -o addopts= -o faulthandler_timeout=600 -q -n auto --dist loadfile
       - name: Documentation tests (only documents changed since the last full suite)
         if: steps.scope.outputs.suite == 'docs'
         env:
           DOCS_TESTS: ${{ steps.scope.outputs.docs_tests }}
-        run: python -m pytest -o addopts= -o faulthandler_timeout=120 -q $DOCS_TESTS
+        run: python -m pytest -o addopts= -o faulthandler_timeout=600 -q $DOCS_TESTS
       - name: Check import contracts
         if: steps.scope.outputs.suite == 'run'
         run: lint-imports
@@ -106,7 +106,7 @@ jobs:
       - name: Test Windows profiles, encrypted storage, desktop and UI
         timeout-minutes: 20
         run: >-
-          python -m pytest -o addopts= -o faulthandler_timeout=120 -q -n auto --dist loadfile
+          python -m pytest -o addopts= -o faulthandler_timeout=600 -q -n auto --dist loadfile
           tests/test_desktop_crypto.py tests/test_desktop_window.py
           tests/test_desktop_packaging.py tests/test_profile_packaging.py
           tests/test_profile_app.py tests/test_profile_session.py
