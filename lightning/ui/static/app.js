@@ -256,7 +256,7 @@ window.lightningReload = () => { window.lightningRememberPlace(); location.reloa
 // a page first opens (RELOAD_ONLY; tests/test_save_in_place_everywhere.py lists the pages this leaves).
 const RELOAD_ONLY = [
   ".ledger", ".transaction-select", ".category-input", ".counterparty-input", ".import-category",
-  ".import-transfer-suggestion", ".investment-entry-form", ".quantity-input", "[data-unrequires]",
+  ".import-transfer-suggestion", ".quantity-input", "[data-unrequires]",
   "select[data-chip-add]", "[data-command-open]", "[data-fullscreen-toggle]", "#page-jump", "input[data-strength]",
 ].join(", ");
 const listensOnPage = (root) => [...root.querySelectorAll("script:not([src])")].some((script) =>
@@ -1417,7 +1417,7 @@ window.lightningAskBeforeDelete = askBeforeDelete;   // a sheet sends its forms 
 document.addEventListener("submit", (event) => {
   const form = event.target;
   if (!askBeforeDelete(event)) return;
-  if (!(form.matches("#f-new, #f-edit, .investment-entry-form"))) return;
+  if (!(form.matches("#f-new, #f-edit"))) return;
   if (form.dataset.submitting === "true") { event.preventDefault(); return; }
   form.dataset.submitting = "true";
   const buttons = [...form.querySelectorAll("button")];
@@ -1765,17 +1765,6 @@ document.querySelectorAll(".category-input").forEach((category) => {
 });
 
 // For brokerage trades, owner attribution is independent from the Counterparty field.
-const initInvestmentEntry = (root = document) => root.querySelectorAll(".investment-entry-form").forEach((form) => {
-  if (form.dataset.pageReady) return;
-  form.dataset.pageReady = "1";
-  const flag = form.querySelector('[name="is_others"]');
-  const field = form.querySelector(".investment-owner-field");
-  if (!flag || !field) return;
-  const sync = () => { field.hidden = !flag.checked; };
-  flag.addEventListener("change", sync);
-  sync();
-});
-initInvestmentEntry();
 const initInvestmentOwnership = (root = document) => root.querySelectorAll(".investment-ownership-form").forEach((form) => {
   if (form.dataset.pageReady) return;
   form.dataset.pageReady = "1";
@@ -2014,250 +2003,6 @@ const initTradeTotals = (root = document) => root.querySelectorAll(".trade-total
   update();
 });
 initTradeTotals();
-
-// Inline brokerage activity: pick an instrument, then sign units to buy or sell.
-const initTradeCatalogue = () => {
-  const tradeCatalogueNode = document.getElementById("trade-instrument-catalogue");
-  if (!tradeCatalogueNode || tradeCatalogueNode.dataset.pageReady) return;
-  tradeCatalogueNode.dataset.pageReady = "1";
-  const instruments = JSON.parse(tradeCatalogueNode.textContent || "[]");
-  const form = document.querySelector(".investment-entry-form");
-  const search = document.getElementById("trade-instrument-search");
-  const selectedKey = form.querySelector('[name="instrument_key"]');
-  const selectedLabel = form.querySelector('[name="instrument_label"]');
-  const results = document.getElementById("trade-instrument-results");
-  const units = document.getElementById("investment-units");
-  const unitsField = document.getElementById("investment-units-field");
-  const action = document.getElementById("investment-action");
-  const total = document.getElementById("investment-total");
-  const dividendBasis = document.getElementById("investment-dividend-basis");
-  const dividendBasisField = document.getElementById("investment-dividend-basis-field");
-  const unitPrice = document.getElementById("investment-unit-price");
-  const fees = document.getElementById("investment-fees");
-  const feesExcluded = document.getElementById("investment-fees-included");
-  const feesField = document.getElementById("investment-fees-field");
-  const feesToggleField = document.getElementById("investment-fees-toggle-field");
-  const priceField = document.getElementById("investment-price-field");
-  const basis = form.querySelector('[name="price_basis"]');
-  const amountLabel = document.getElementById("investment-total-label");
-  const positionHint = document.getElementById("trade-position-hint");
-  const payLine = document.getElementById("investment-pay-line");
-  const addButton = form.querySelector(".investment-entry-submit");
-  let selected = instruments.find((item) => item.key === selectedKey.value) || null;
-  let activeResult = 0;
-  const number = (input) => {
-    const value = input.value.replace(/,/g, "").trim();
-    if (!value || value === "-" || value === "+") return null;
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : null;
-  };
-  const formatted = (value, decimals = 6) => {
-    if (!(value > 0)) return "";
-    const maximumFractionDigits = Math.max(0, Number.isFinite(decimals) ? decimals : 6);
-    const minimumFractionDigits = Math.min(2, maximumFractionDigits);
-    return window.lightningNumber(value, {min: minimumFractionDigits, max: maximumFractionDigits});
-  };
-  const sync = () => {
-    const actionKind = action?.value || "buy";
-    const rawQty = number(units);
-    const qty = actionKind === "dividend" || actionKind === "fee" || actionKind === "interest" || rawQty === null
-      ? null : (actionKind === "sell" ? -rawQty : rawQty);
-    const cashTotal = number(total);
-    const price = number(unitPrice);
-    const fee = number(fees) || 0;
-    const included = !feesExcluded?.checked;
-    const isDividend = actionKind === "dividend";
-    const isCash = actionKind === "fee" || actionKind === "interest";  // the broker's own cash: no instrument
-    const isMove = actionKind === "move";
-    const isTrade = !isDividend && !isCash && !isMove;
-    form.classList.toggle("is-dividend", isDividend);
-    form.querySelectorAll("[data-trade-action]").forEach((button) => {
-      const active = button.dataset.tradeAction === actionKind;
-      button.classList.toggle("is-active", active);
-      button.setAttribute("aria-pressed", active ? "true" : "false");
-    });
-    const showField = (node, on) => { if (node) node.hidden = !on; };
-    const enable = (node, on) => { if (node) node.disabled = !on; };
-    showField(unitsField, isTrade || isMove);
-    enable(units, isTrade || isMove);
-    showField(dividendBasisField, isDividend);
-    showField(priceField, isTrade);
-    showField(feesField, isTrade);
-    showField(feesToggleField, isTrade);
-    enable(fees, isTrade);
-    enable(feesExcluded, isTrade);
-    enable(unitPrice, isTrade);
-    showField(total.closest(".field"), !isMove);
-    enable(total, !isMove);
-    showField(form.querySelector(".instrument-picker"), !isCash);
-    if (search) search.required = !isCash;
-    const taxField = document.getElementById("investment-tax-field");
-    showField(taxField, isDividend);
-    enable(taxField?.querySelector("input"), isDividend);
-    const moveField = document.getElementById("investment-move-field");
-    showField(moveField, isMove);
-    enable(moveField?.querySelector("select"), isMove);
-    ["investment-owner-field", "investment-cash-source"].forEach((name) => {
-      const field = form.querySelector("." + name);
-      showField(field, isTrade || isDividend);
-      field?.querySelectorAll("input, select").forEach((node) => enable(node, isTrade || isDividend));
-    });
-    if (isDividend) {
-      const perShare = dividendBasis?.value === "per_share";
-      amountLabel.textContent = t(perShare ? "Amount per unit" : "Amount");
-      total.placeholder = t(perShare ? "Amount per unit" : "Amount received");
-    }
-    else if (isCash) {
-      amountLabel.textContent = t(actionKind === "fee" ? "Fee charged" : "Interest received");
-      total.placeholder = "0.00";
-    }
-    else {
-      amountLabel.textContent = t("Amount");
-      total.placeholder = t(actionKind === "sell" ? "Amount received" : "Amount paid");
-    }
-    if (isTrade && qty !== null && Math.abs(qty) > 0) {
-      if (basis.value === "unit_price" && price !== null) {
-        const gross = Math.abs(qty) * price;
-        total.value = formatted(gross + (included ? (qty > 0 ? fee : -fee) : 0), 2);
-      } else if (cashTotal !== null) {
-        const gross = cashTotal + (included ? (qty > 0 ? -fee : fee) : 0);
-        unitPrice.value = formatted(gross / Math.abs(qty));
-      }
-    }
-    let exceeds = false;
-    positionHint.textContent = "";
-    if (selected && (actionKind === "sell" || actionKind === "move")) {
-      const owned = Number(selected.holding || 0);
-      exceeds = qty !== null && form.elements.date.value === form.dataset.holdingsDate && Math.abs(qty) > owned;
-      positionHint.textContent = exceeds
-        ? t("This account holds {owned} {unit}(s) today, fewer than {quantity}.", {owned: formatted(owned, selected.decimals), unit: selected.unit, quantity: formatted(Math.abs(qty), selected.decimals)})
-        : t("This account holds {quantity} {unit}(s) today.", {quantity: formatted(owned, selected.decimals), unit: selected.unit});
-      if (!exceeds && qty && Math.abs(qty) < owned) positionHint.textContent += ` ${t("{n} left", {n: formatted(owned - Math.abs(qty), selected.decimals)})}.`;
-    }
-    if (selected?.cost_method && actionKind === "sell") {
-      positionHint.textContent += " " + (selected.cost_method === "fifo" ? form.dataset.fifoLabel : form.dataset.averageLabel);
-    }
-    const held = Number(selected?.holding || 0);
-    if (actionKind === "sell" && held > 0 && Math.abs(qty || 0) !== held) {
-      const all = document.createElement("button");
-      all.type = "button"; all.className = "btn small"; all.textContent = t("Sell all");
-      all.addEventListener("click", () => { units.value = String(held); units.dispatchEvent(new Event("input", { bubbles: true })); });
-      setTimeout(() => { if (action.value === "sell") positionHint.append(" ", all); });
-    }
-    if (selected && selected.note) positionHint.textContent += ` ${t(selected.note)}`;
-    // The live "You pay …" line (display only; the posted amounts are recomputed in Python).
-    if (payLine) {
-      const cur = selected?.currency || form.dataset.currency || "";
-      const money = (value) => window.lightningNumber(value, {min: 2, max: 2});
-      let text = "";
-      if (isDividend) {
-        if (cashTotal !== null && dividendBasis?.value !== "per_share") text = t("You receive {cash} {currency}", {cash: money(cashTotal), currency: cur});
-      } else if (isTrade && qty !== null && Math.abs(qty) > 0 && number(total) !== null) {
-        const buying = qty > 0;
-        const gross = number(total) + (included ? (buying ? -fee : fee) : 0);
-        const cash = buying ? gross + fee : gross - fee;
-        text = t(buying ? "You pay {cash} {currency} · {gross} for {units} units at {price} + {fees} fees"
-                        : "You receive {cash} {currency} · {gross} for {units} units at {price} − {fees} fees",
-                 {cash: money(cash), currency: cur, gross: money(gross), units: formatted(Math.abs(qty), selected ? selected.decimals : 6) || money(Math.abs(qty)),
-                  price: money(gross / Math.abs(qty)), fees: money(fee)});
-      }
-      payLine.textContent = text;
-    }
-    addButton.disabled = exceeds;
-  };
-  let looking = 0;
-  const renderResults = (also = null) => {
-    const typed = search.value.trim(), query = typed.toLocaleLowerCase(), mine = ++looking;
-    results.replaceChildren();
-    if (!query) { results.hidden = true; search.setAttribute("aria-expanded", "false"); return; }
-    const matches = also || instruments.filter((item) => {
-      const text = `${item.name} ${item.ticker} ${item.exchange || ""}`.toLocaleLowerCase();
-      return query.split(/\s+/).every((word) => text.includes(word));
-    }).slice(0, 12);
-    if (!matches.length && !also) {  // the app's own search also knows the Arabic name and forgives a misspelling
-      rankPicker(typed, instruments.map((item, i) => ({id: String(i), label: item.name, code: item.ticker, context: item.exchange || ""})), "Investment")
-        .then((ids) => { if (mine === looking && document.activeElement === search) renderResults(ids.slice(0, 12).map((id) => instruments[Number(id)])); });
-      results.hidden = true;
-      return;
-    }
-    activeResult = 0;
-    if (!matches.length) {
-      const empty = document.createElement("div");
-      empty.className = "instrument-result";
-      empty.textContent = t("No match in your list. Choose a listed stock or fund.");
-      results.append(empty);
-    }
-    matches.forEach((item, index) => {
-      const button = document.createElement("button");
-      button.type = "button"; button.className = "instrument-result"; button.setAttribute("role", "option");
-      button.setAttribute("aria-selected", index === activeResult ? "true" : "false");
-      if (index === activeResult) button.classList.add("is-active");
-      const name = document.createElement("span"); name.className = "instrument-name"; name.textContent = item.name;
-      const ticker = document.createElement("small"); ticker.textContent = `${item.ticker}${item.exchange ? ` · ${item.exchange}` : ""}`;
-      button.title = `${item.name} · ${ticker.textContent}`;
-      button.append(name, ticker);
-      const choose = () => {
-        selected = item; selectedKey.value = item.key;
-        selectedLabel.value = item.name;
-        search.value = selectedLabel.value;
-        results.hidden = true; search.setAttribute("aria-expanded", "false"); sync();
-      };
-      button.addEventListener("click", choose);
-      button.dataset.instrumentIndex = String(index);
-      results.append(button);
-    });
-    results.hidden = false; search.setAttribute("aria-expanded", "true");
-  };
-  search.addEventListener("keydown", (event) => {
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      if (results.hidden) renderResults();
-      const options = [...results.querySelectorAll('[role="option"]')];
-      if (!options.length) return;
-      event.preventDefault();
-      activeResult = (activeResult + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length;
-      options.forEach((option, index) => {
-        option.classList.toggle("is-active", index === activeResult);
-        option.setAttribute("aria-selected", index === activeResult ? "true" : "false");
-      });
-    } else if (event.key === "Enter") {
-      // Enter in the typeahead chooses a result; it must not submit the trade
-      // form with an uncommitted, display-only instrument name.
-      event.preventDefault();
-      const options = [...results.querySelectorAll('[role="option"]')];
-      if (options.length) options[Math.min(activeResult, options.length - 1)].click();
-      else renderResults();
-    } else if (event.key === "Escape" && !results.hidden) {
-      event.preventDefault(); results.hidden = true; search.setAttribute("aria-expanded", "false");
-    }
-  });
-  search.addEventListener("input", () => {
-    selected = null; selectedKey.value = ""; selectedLabel.value = "";
-    positionHint.textContent = ""; renderResults(); sync();
-  });
-  search.addEventListener("focus", () => renderResults());
-  units.addEventListener("input", sync);
-  form.elements.date.addEventListener("input", sync);
-  action?.addEventListener("change", sync);
-  form.querySelectorAll("[data-trade-action]").forEach((button) => {
-    button.addEventListener("click", () => {
-      action.value = button.dataset.tradeAction;
-      action.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-  });
-  total.addEventListener("input", () => { basis.value = "total"; sync(); });
-  dividendBasis?.addEventListener("change", sync);
-  unitPrice.addEventListener("input", () => { basis.value = "unit_price"; sync(); });
-  fees?.addEventListener("input", sync);
-  feesExcluded?.addEventListener("change", sync);
-  document.addEventListener("click", (event) => {
-    if (!event.target.closest(".instrument-picker")) {
-      results.hidden = true; search.setAttribute("aria-expanded", "false");
-    }
-  });
-  if (selected) { search.value = selectedLabel.value || selected.name; }
-  sync();
-};
-initTradeCatalogue();
 
 // Only physical gold uses a karat selector; funds have fund units, not gold purity.
 const initKarat = () => {
@@ -3311,12 +3056,10 @@ document.addEventListener("lightning:page", (event) => {
   initAccountType();
   initCounterpartyFilters(root);
   initCurrencySearch(root);
-  initInvestmentEntry(root);
   initInvestmentOwnership(root);
   initTradeTotals(root);
   initTyped(root);
   initInvestmentCurrency(root);
-  initTradeCatalogue();
   initKarat();
   initInstrumentCatalogue();
   initCategoryCatalogue();

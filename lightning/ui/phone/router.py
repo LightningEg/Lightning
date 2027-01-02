@@ -11,6 +11,7 @@ from starlette.routing import Match
 from lightning.core.dates import month_of, today
 from lightning.core.errors import LightningError
 from lightning.ui.inside import is_inside
+from lightning.ui.phone import invest_entry
 from lightning.ui.web import container, redirect, render
 
 PHONE_TEMPLATES = "phone/"
@@ -67,12 +68,6 @@ def _is_broker(request: Request) -> bool:
     return screen.leads(container(request), int(request.url.path.rsplit("/", 1)[-1]), request.query_params)
 
 
-def _just_added(request: Request) -> bool:
-    """An investment added a moment ago, on its way to be bought: it has no account yet."""
-    asked = request.query_params
-    return asked.get("kind") in ("buy", "holding") and asked.get("asset", "").isdigit() and not asked.get("account")
-
-
 def phone_router() -> APIRouter:
     """Every phone-owned URL. Home answers / for every query: a period link goes to Money's report (3AY10)."""
     router = APIRouter()
@@ -81,7 +76,6 @@ def phone_router() -> APIRouter:
     months = APIRouter(route_class=_plain(any_query=True))   # Budget answers every query (3AY9): the older page is gone
     picking = APIRouter(route_class=_plain(any_query=True, when=_picks_account))  # the list, not the sheet
     brokers = APIRouter(route_class=_plain(any_query=True, when=_is_broker))
-    added = APIRouter(route_class=_plain(any_query=True, when=_just_added))
     unnarrowed = APIRouter(route_class=_plain(any_query=True, when=lambda request: not any(
         request.query_params.get(key) for key in NARROWS)))  # a register address that names no period or search
 
@@ -425,71 +419,7 @@ def phone_router() -> APIRouter:
             return JSONResponse({"error": exc.message}, status_code=400)
         return JSONResponse({"id": category.id, "name": category.name, "movement": category.movement.value})
 
-    def invest_page(request: Request, values: dict, back: str, status: int = 200, error=None):
-        from lightning.ui.phone.screens import add_invest
-        return render_phone(request, "phone/investments/add_entry.html", status, values=values, return_to=back,
-                            error=error.message if error else "", error_field=(error.field or "") if error else "",
-                            hide_global_error=True, **add_invest.context(container(request), values))
-
-    @router.get("/add/invest")
-    async def add_invest_tab(request: Request):
-        """Add's fourth tab (owner, 2026-12-24): what you own, what happened to it, then the amount."""
-        from lightning.core.dates import fmt_date, today
-        from lightning.ui.phone.screens.add_invest import FIELDS
-        asked = {key: request.query_params.get(key, "") for key in FIELDS}
-        return invest_page(request, asked | {"date": asked["date"] or fmt_date(today()), "whom": asked["whom"] or asked["for_whom"]}, inside(request.query_params.get("return_to")))
-
-    @added.get("/investments/new")
-    async def buy_what_was_added(request: Request):
-        """On in the phone's own form (Mohamed, 2026-12-31), with the new investment picked."""
-        asked = request.query_params
-        return redirect("/add/invest?" + urlencode({"holding": f"asset:{asked['asset']}@new", "happened": "buy" if asked["kind"] == "buy" else "own",
-                                                    "return_to": "/investments"}))
-
-    @router.get("/add/invest/find")
-    async def add_invest_find(request: Request):
-        from fastapi.responses import JSONResponse
-        from lightning.ui.phone.screens.add_invest import find
-        return JSONResponse(find(container(request), request.query_params.get("q", ""), request.query_params.get("whom", "")), headers={"Cache-Control": "no-store"})
-
-    @router.get("/add/invest/preview")
-    async def add_invest_preview(request: Request):
-        """Units held and left, or the gain, while the number is typed; an unfinished number says nothing."""
-        from fastapi.responses import JSONResponse
-        from lightning.core.errors import LightningError
-        from lightning.ui.phone.screens.add_invest import FIELDS, preview
-        try:
-            told = preview(container(request), {key: request.query_params.get(key, "").strip() for key in FIELDS})
-        except (LightningError, ValueError, ArithmeticError):
-            told = {}
-        return JSONResponse(told, headers={"Cache-Control": "no-store"})
-
-    @router.post("/add/invest")
-    async def save_add_invest(request: Request):
-        from contextlib import nullcontext
-        from lightning.core.errors import LightningError
-        from lightning.transactions.duplicates import record_answered
-        from lightning.ui.phone.screens import add_invest
-        from lightning.ui.web import settled_save
-        c, form = container(request), await request.form()
-        values = {key: str(form.get(key, "")).strip() for key in add_invest.FIELDS}
-        back, token = inside(form.get("return_to")), str(form.get("submission", ""))
-        journal = getattr(c, "journal_submission", None)
-        submission = None if getattr(c, "is_journal", False) else token
-        try:
-            with journal(token) if journal else nullcontext(), settled_save(request, c):
-                if values["happened"] in add_invest.NO_ENTRY:  # may be a new price alone, with no transaction to answer or remember
-                    if not c.transactions.form_seen(submission, values):
-                        add_invest.save(c, values)
-                        c.transactions.remember_form(submission, values)
-                elif c.transactions.submitted(submission, values) is None:  # a resent form returns its first save (2J)
-                    c.transactions.remember_submission(submission, values, record_answered(
-                        c, form.get("same_payment"), lambda: add_invest.save(c, values)).id)
-        except (LightningError, ValueError, ArithmeticError) as exc:
-            return invest_page(request, values | {"submission": token}, back, 400, add_invest.failed(exc))
-        if form.get("again") == "1":
-            return redirect("/add/invest?" + urlencode({"date": values["date"], "return_to": back} | {key: values[key] for key in ("for_whom", "at") if values[key]}), "Saved. Add the next one.")
-        return redirect(back, "Saved.")
+    invest_entry.add_to(router, render_phone, "/home")
 
     @router.get("/investments/changed")
     async def investments_changed(request: Request):
@@ -571,7 +501,6 @@ def phone_router() -> APIRouter:
     router.include_router(months)
     router.include_router(unnarrowed)
     router.include_router(brokers)
-    router.include_router(added)
     router.include_router(picking)
     return router
 

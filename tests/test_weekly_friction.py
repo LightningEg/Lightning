@@ -35,7 +35,7 @@ def test_holding_page_acts_with_its_account_and_asset(c, setup):
     c.investments.add_holding(accounts["thndr"].id, asset.id, "5", "50", fmt_date(today()))
     page = TestClient(create_app(c)).get(f"/investments/holding/{asset.id}?account={accounts['thndr'].id}").text
     for kind in ("buy", "sell", "dividend"):
-        assert f"/investments/new?kind={kind}&amp;account={accounts['thndr'].id}&amp;asset={asset.id}" in page
+        assert re.search(rf'href="/add/invest\?holding=asset%3A{asset.id}%40{accounts["thndr"].id}&amp;[^"]*happened={kind}"', page)
     assert f"#asset-{asset.id}" in page and "Buy more" in page
     assert "How bumpy" not in page  # X-5: one month, no history to draw (IV-11AJ4: and no sentence about it)
 

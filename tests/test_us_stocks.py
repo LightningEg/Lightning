@@ -95,17 +95,14 @@ def test_the_rebuild_tool_writes_the_same_columns_from_a_screener_answer(tmp_pat
         ("AAPL", "Stocks", "STOCK", "XNAS", "USD"), ("GLD", "ETFs", "FUND.GOLD", "ARCX", "USD")]
 
 
-def test_foreign_listing_requirements_are_arabic_in_the_picker(c, monkeypatch):
-    from lightning.ui.routes.register import _trade_choices
+def test_a_foreign_listing_is_offered_and_the_save_says_what_is_missing_in_arabic(c, monkeypatch):
+    from fastapi.testclient import TestClient
+    from lightning.ui.phone.screens.add_invest import find
+    from lightning.ui.web import create_app
     monkeypatch.setenv("LIGHTNING_TODAY", "2026-09-01")
     c.settings.set("locale", "ar")
     broker = c.account_flows.open_account("Broker", "BROKERAGE", "2026-09-01", "0")
-    choice = next(r for r in _trade_choices(c, broker, []) if r["ticker"] == "QQQM")
-    # A broker holds a foreign listing in its own pocket (2026-10-16): only the rate is missing.
-    assert "مسعّر" in choice["note"] and "سعر صرف" in choice["note"]
-    assert "Priced" not in choice["note"] and "account" not in choice["note"]
-    c.currencies.register("USD")
-    c.fx.save("USD", "2026-09-01", "50")
-    c.account_flows.open_account("US broker", "BROKERAGE", "2026-09-01", "0", currency="USD")
-    choice = next(r for r in _trade_choices(c, broker, []) if r["ticker"] == "QQQM")
-    assert "جيب" in choice["note"] and "pocket" not in choice["note"]
+    offered = next(r for r in find(c, "QQQM")["found"] if r["short"] == "QQQM")   # a broker holds it in a dollar pocket (2026-10-16)
+    refused = TestClient(create_app(c)).post("/add/invest", data={"holding": offered["key"], "happened": "buy", "date": "2026-09-01",
+        "amount": "1000", "units": "5", "broker_id": str(broker.id)})
+    assert refused.status_code == 400 and "USD" in refused.text and "is priced in" not in refused.text

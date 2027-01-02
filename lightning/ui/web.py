@@ -975,6 +975,11 @@ def create_app(c: Container | None = None) -> FastAPI:
     app.mount("/static", StaticFiles(directory=str(UI_DIR / "static")), name="static")
     for module in (dashboard, financial_health, accounts, deposits, gameya, bank_imports, birdview, transactions, budget, investments, physical_items, planning, payday, reimbursements, paybacks, reserves, history, activity, merge, todo, integrity, counterparties, categories, rules, settings, search, exports, sms, zakat, analysis, workbench):
         app.include_router(module.router)
+    from fastapi import APIRouter
+    from lightning.ui.phone import invest_entry
+    entry = APIRouter()  # the phone's own buy and sell form, in the PC's frame (Mohamed, 2026-12-31)
+    invest_entry.add_to(entry, render, "/")
+    app.include_router(entry)
 
     @app.exception_handler(LightningError)  # every expected refusal, a plain LightningError or a ConflictError too
     async def invalid_request(request: Request, exc: LightningError):

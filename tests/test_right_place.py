@@ -13,7 +13,7 @@ from lightning.core.dates import fmt_date, today
 from lightning.core.errors import ValidationError
 from lightning.planning.schedule import describe
 from lightning.ui.i18n import translate
-from lightning.ui.routes.register import _trade_choices
+from lightning.ui.phone.screens import add_invest
 from lightning.ui.sections import for_request
 from lightning.ui.web import create_app
 
@@ -42,15 +42,13 @@ def options(page: str, name: str) -> str:
     return re.search(rf'<select[^>]*name="{name}".*?</select>', page, re.S).group(0)
 
 
-def test_a_trade_box_offers_only_what_its_account_can_hold(c, own):
-    def offered(account):
-        return {row["name"] for row in _trade_choices(c, account, [])}
+def test_the_buy_form_offers_only_what_can_be_held(c, own):
+    """Shares at a broker; never a price reference, nor anything in a flat's account."""
+    def listed(account):
+        return {row["name"] for row in add_invest.context(c, {"at": str(account.id)})["rows"] if row["kind"] != "cash"}
 
-    broker = offered(own.broker)
-    assert own.comi.name in broker and len(broker) > 100
-    assert not {n for n in broker if "price reference" in n} and "Ring" not in broker
-    assert offered(own.home) == {"Ring"}
-    assert offered(own.flat) == set()  # shares are held at a broker, never in a flat's account
+    assert listed(own.broker) == {own.comi.name} and listed(own.flat) == set()
+    assert not [row for row in add_invest.find(c, "gold price reference")["found"] if "price reference" in row["name"]]
 
 
 def test_a_price_reference_is_never_listed_as_something_you_can_own(client, own):

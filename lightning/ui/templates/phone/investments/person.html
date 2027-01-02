@@ -10,7 +10,7 @@
 {% block heading %}<h1>{{ screen.owner }}</h1>{% endblock %}
 {% block content %}
 {% set s = screen %}{% set here = '/investments/for/' ~ s.owner_id %}
-{% macro act(what) -%}{{ ('/add/invest?' ~ {'for_whom': s.owner, 'happened': what, 'return_to': here}|urlencode) if phone_mode() else ('/investments/new?kind=' ~ what ~ '&owner=' ~ s.owner_id) }}{%- endmacro %}
+{% macro act(what) -%}{{ '/add/invest?' ~ {'for_whom': s.owner, 'happened': what, 'return_to': here}|urlencode }}{%- endmacro %}
 <header class="rv-head is-plain"><div class="rv-deep"><p class="rv-label" id="lead-heading" role="heading" aria-level="2">{{ fig.held_for_others.label }}</p></div><div class="rv-fall">
   {{ hero(s.value|money, base) }}
   <p class="rv-say">{% if s.gain %}{{ ('{amt} gained' if s.gain > 0 else '{amt} lost')|tr(locale, amt=s.gain|abs|money) }} · {% endif %}{{ 'Not counted in what you own'|tr(locale) }}</p>
@@ -20,7 +20,7 @@
 {% call sheet_of('What {name} holds'|tr(locale, name=s.owner), 'b', 1, s.value|money if s.rows|length > 1 else none, ('1 holding' if s.rows|length == 1 else '{n} holdings')|tr(locale, n=s.rows|length) if s.rows else '', id='holds-heading') %}
   {% for r in s.rows %}{{ row(r.name, r.units|units_of(r.unit) ~ (' · ' ~ 'paid {amt}'|tr(locale, amt=r.cost|money) if r.cost > 0 else ''), value=r.value|money if r.value is not none else 'No price'|tr(locale), words=r.value is none,
      sub=(r.gain|money(True) ~ ' · \u2066' ~ r.gain_pct|signed_pct ~ '%\u2069') if r.gain else '', sub_tone='good' if r.gain and r.gain > 0 else 'bad', lead=solid(r.icon, r.colour),
-     href='/add/invest?' ~ {'holding': r.key, 'return_to': here}|urlencode if phone_mode() else '/investments/new?kind=sell&owner=' ~ s.owner_id ~ '&account=' ~ r.account_id ~ '&asset=' ~ r.asset_id, popup=True) }}{% else %}{{ nothing('Nothing held now.'|tr(locale), 'up') }}{% endfor %}
+     href='/add/invest?' ~ {'holding': r.key, 'return_to': here}|urlencode, popup=True) }}{% else %}{{ nothing('Nothing held now.'|tr(locale), 'up') }}{% endfor %}
   {% if s.cash %}{{ other('Cash you hold for {name}'|tr(locale, name=s.owner), '/money-from-others', s.cash|money) }}{% endif %}
   {% call sheet('History'|tr(locale), '<span>'|safe ~ 'History'|tr(locale) ~ '</span><i class="rv-go" aria-hidden="true">'|safe ~ chev() ~ '</i>'|safe, cls='rv-other', bare=True) %}<div class="phone-rows">{% for h in s.history %}<a class="phone-row" href="/transactions/{{ h.txn_id }}"><span>{{ h.asset_name }}<small>{{ {'BUY': 'Bought', 'SEL': 'Sold', 'OPN': 'Already owned', 'TRF': 'Changed owner'}.get(h.type, 'Split')|tr(locale) }} · {{ h.date|day(locale) }}</small></span><b><bdi class="fig">{{ h.units|money(True, 4) }}</bdi></b></a>{% endfor %}</div>{% endcall %}
 {% endcall %}

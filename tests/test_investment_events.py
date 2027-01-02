@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from lightning.core.errors import ValidationError
 from lightning.investments.report import investment_period
+from lightning.ui.phone.screens import add_invest
 from lightning.ui.web import create_app
 
 D = Decimal
@@ -178,9 +179,10 @@ def test_move_is_refused_when_it_cannot_be_right(inv, setup):
 def test_entry_form_posts_each_event(inv):
     c, thndr, second, comi = inv
     client = TestClient(create_app(c), follow_redirects=False)
-    page = client.get(f"/accounts/{thndr.id}")
-    assert 'data-trade-action="fee"' in page.text and 'data-trade-action="move"' in page.text
-    assert 'name="tax_withheld"' in page.text and second.label in page.text
+    page = client.get("/add/invest")   # the one form, which offers each of them
+    offered = {name for r in add_invest.context(c, {})["rows"] for name in r["actions"] + r["rare"]}
+    assert {"fee", "move"} <= offered and 'name="happened"' in page.text
+    assert 'name="tax"' in page.text and second.label in page.text
     url = f"/accounts/{thndr.id}/investment-entry"
     key = f"asset:{comi.id}"
 

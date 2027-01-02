@@ -72,7 +72,7 @@
           <button type="button" data-open="new"><span class="add-face">{{ glyph('plus') }}</span><span>{{ 'New investment'|tr(locale) }}</span></button>
         </div>
       </div>
-      <div class="add-act" data-pane="act" hidden><div class="add-big" data-actions='{{ told|tojson }}' data-more-buy="{{ 'Buy more'|tr(locale) }}" data-more-own="{{ 'Units I already had'|tr(locale) }}"></div></div>
+      <div class="add-act" data-pane="act" hidden><div class="add-big" data-actions='{{ told|tojson }}' data-more-buy="{{ 'Buy more'|tr(locale) }}" data-more-own="{{ 'Units I already had'|tr(locale) }}" data-rest="{{ 'More'|tr(locale) }}" data-save-sale="{{ 'Sell {n} {name}'|tr(locale) }}"></div></div>
       <div class="add-new" data-pane="new" hidden><div class="add-list">
         <button type="button" data-open="stock"><span class="add-face">{{ glyph('up') }}</span><span>{{ 'Stock or fund'|tr(locale) }}</span></button>
         {% for label, icon, href in [('Certificate', 'cert', '/investments/certificate'), ('Gold', 'gold', '/investments/gold/new'), ('Property', 'house', '/accounts/new?type=OTHER_ASSET'), ('Something else', 'dot', '/investments/assets/new?class=OTHER')] %}<a href="{{ href }}"><span class="add-face">{{ glyph(icon) }}</span><span>{{ label|tr(locale) }}</span></a>
@@ -80,7 +80,7 @@
       {{ keypad() }}
       <div class="add-pick" data-pane="pick" hidden>
         {{ find('Search accounts'|tr(locale)) }}
-        <div class="add-options" data-choices role="group" data-nothing="{{ 'Nothing matches.'|tr(locale) }}" data-money='{{ money_accounts|tojson }}' data-brokers='{{ brokers|tojson }}' data-usual="{{ usual_id }}" data-people='{{ owners|map(attribute="name")|list|tojson }}' data-units="{{ 'More units'|tr(locale) }}" data-new="{{ 'Add “{name}”'|tr(locale) }}"></div>
+        <div class="add-options" data-choices role="group" data-nothing="{{ 'Nothing matches.'|tr(locale) }}" data-ask-account="{{ 'Search accounts'|tr(locale) }}" data-ask-where="{{ 'Type a broker or a name'|tr(locale) }}" data-money='{{ money_accounts|tojson }}' data-brokers='{{ brokers|tojson }}' data-usual="{{ usual_id }}" data-people='{{ owners|map(attribute="name")|list|tojson }}' data-units="{{ 'More units'|tr(locale) }}" data-new="{{ 'Add “{name}”'|tr(locale) }}"></div>
       </div>
       <div class="add-extras" data-pane="more" data-more-options hidden>
         <div class="add-doors"><button type="submit" name="again" value="1" class="phone-save-again">{{ glyph('plus') }}{{ 'Save and add another'|tr(locale) }}</button></div>

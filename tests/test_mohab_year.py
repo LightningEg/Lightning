@@ -33,6 +33,7 @@ assertions. Speed and look are judged on a real PC and in a browser; this file c
 from __future__ import annotations
 
 import html
+import json
 import os
 import re
 from dataclasses import dataclass
@@ -139,20 +140,23 @@ class Mohab:
             values["sign_checked"] = amount
         return self.b.submit(values, button="Add")
 
-    def trade(self, action: str, when: str, find: str, **values) -> Screen:
-        """Buy, sell or record a dividend in THNDR, picking the investment from the search results."""
-        screen = self.b.go("THNDR")
-        picked = next(x for x in screen.catalogue("trade-instrument-catalogue")
-                      if find.casefold() in f"{x.get('ticker', '')} {x.get('name', '')}".casefold())
-        return self.b.submit({"instrument_key": picked["key"], "trade_action": action, "date": when} | values,
-                             action="investment-entry")
+    def trade(self, action, when, find, **values):
+        """THNDR › Add a trade opens Add's Invest sheet: he finds it by name, says what happened, and types what the sheet asks for."""
+        self.b.go("THNDR", "Add a trade")
+        keys = [json.loads(html.unescape(facts))["key"] for facts, words in re.findall(r"data-holding='([^']*)' data-words=\"([^\"]*)\"", self.b.page.html)
+                if find.casefold() in words.casefold()]
+        key = keys[0] if keys else self.b.client.get("/add/invest/find", params={"q": find}).json()["found"][0]["key"]
+        number = {name: Decimal(str(values.get(name) or 0).replace(",", "")) for name in ("total", "fees", "unit_price")}
+        units = values.get("units") or (str((number["total"] + (number["fees"] if action == "sell" else 0)) / number["unit_price"]) if number["unit_price"] else "")
+        typed = {"counted": "1", "amount": units, "total": values["total"], "total_typed": "1"} if action == "sell" else {"amount": values["total"], "units": units}
+        return self.b.submit({"holding": key, "happened": action, "date": when, "fees": values.get("fees", "")} | typed, action="/add/invest")
 
-    def buy_etf(self, broker: str, expect: int = 200, **values):
-        """QQQM at one of his brokers: (what the search offers there, the page after Add)."""
-        screen = self.b.go("Transactions", "Accounts", broker)
-        choice = next(x for x in screen.catalogue("trade-instrument-catalogue") if x.get("ticker") == "QQQM")
-        return choice, self.b.submit({"instrument_key": choice["key"], "trade_action": "buy", "date": "2027-09-30"} | values,
-                                     action="investment-entry", expect=expect)
+    def buy_etf(self, broker, expect=200, units="", total="", fees=""):
+        self.b.go("Transactions", "Accounts", broker, "Add a trade")
+        choice = next(x for x in self.b.client.get("/add/invest/find", params={"q": "QQQM"}).json()["found"] if x["short"] == "QQQM")
+        at = self.b.page.path.split("at=")[1].split("&")[0]
+        return choice, self.b.submit({"holding": choice["key"], "happened": "buy", "date": "2027-09-30", "amount": total, "units": units,
+                                      "fees": fees, "broker_id": at}, action="/add/invest", expect=expect)
 
     def gold_piece(self, name: str, kind: str, grams: str) -> Screen:
         self.b.go("Gold at home", "Add item")
@@ -1743,15 +1747,10 @@ def test_his_dollar_brokerage_can_join_his_pound_broker_as_its_dollar_pocket(moh
     assert screen.shows("Make it a pocket of THNDR", "Import an Interactive Brokers statement")
 
 def test_the_buy_form_says_what_a_us_listing_needs_and_refuses_the_wrong_account(mohab):
-    assert notes_exchange(mohab.notes["etf_in_pounds_choice"]) == ("Nasdaq", "USD")
-    assert "held in this broker's USD pocket" in mohab.notes["etf_in_pounds_choice"]["note"]
-    assert mohab.notes["etf_in_dollars_choice"]["note"] == ""
+    assert mohab.notes["etf_in_pounds_choice"]["currency"] == "USD"
     # One row per broker (2026-10-16): an EGP broker can hold a USD pocket, but it has no dollars yet.
     assert mohab.notes["etf_in_pounds"].shows("is priced in USD;", "has no USD cash for it")
 
-
-def notes_exchange(choice):
-    return choice["exchange"], choice["currency"]
 
 def test_dollars_he_bought_show_their_cost_value_and_spread(mohab):
     """Buying dollars (50,000 pounds for 1,000 dollars at 50.00, the market at 49.25, then 49.40) is one Convert from

@@ -41,6 +41,8 @@
     const panes = [...form.querySelectorAll("[data-pane]")];
     const amount = field("amount"), search = get("[data-pane='pick'] [data-find]"), choices = get("[data-choices]");
     const more = get("[data-more-tools]"), figure = get("[data-figure]");
+    /* On the PC (Mohamed, 2026-12-31) the investments stay on the left, and what happened, the units and the rare fields on the right. */
+    const desk = document.documentElement.classList.contains("add-desk");
     let typing = amount, opened = "", choosing = null, serial = 0, timer = 0;
 
     const write = (name, value) => {
@@ -52,7 +54,9 @@
     const show = (pane, by = "") => {
       opened = by;
       sheet.dataset.stage = pane;
-      panes.forEach((part) => { part.hidden = part.dataset.pane !== pane; });
+      const beside = pane === "pad" || pane === "more" ? ["own", "act", "more"] : pane === "pick" ? ["own", "act"] : ["own"];
+      panes.forEach((part) => { part.hidden = part.dataset.pane !== pane && !(desk && beside.includes(part.dataset.pane)); });
+      if (desk) pad.hidden = true;
       form.querySelectorAll("[data-open]").forEach((button) => {
         if (button.hasAttribute("aria-expanded")) button.setAttribute("aria-expanded", String(!!by && button.dataset.open === by));
       });
@@ -98,7 +102,7 @@
     pad.addEventListener("pointerdown", (event) => event.preventDefault());  // a key keeps the caret where it is
     pad.addEventListener("click", (event) => { const key = event.target.closest("[data-key]"); if (key) press(key.dataset.key); });
     form.querySelectorAll("[name='amount'], [data-tile] input, [data-keyed]").forEach((input) => {
-      input.setAttribute("inputmode", "none");  // the keys are the keyboard; the field still takes typing
+      if (!desk) input.setAttribute("inputmode", "none");  // the keys are the keyboard; the field still takes typing
       input.addEventListener("focus", () => typeInto(input));
       input.addEventListener("click", () => typeInto(input));
     });
@@ -128,7 +132,7 @@
         button.append(face({ mark: PLUS }), label);
         button.addEventListener("click", () => choosing.add(typed));
         nodes.push(button);
-      } else if (!nodes.length) {
+      } else if (!nodes.length && (typed || !choosing.add)) {
         const nothing = document.createElement("p"); nothing.textContent = choices.dataset.nothing; nodes.push(nothing);
       }
       choices.replaceChildren(...nodes);
@@ -214,7 +218,7 @@
       place.replaceChildren(picture(item && (item.logo || item.mark) ? item : { mark: place.dataset.none }));
     };
     size();
-    return { sheet, form, get, field, amount, write, show, typeInto, choose, paint, swap, stage: () => sheet.dataset.stage, opened: () => opened };
+    return { sheet, form, get, field, amount, write, show, typeInto, choose, paint, swap, desk, stage: () => sheet.dataset.stage, opened: () => opened };
   };
 
   /* Expense, Income and Transfer. */
@@ -436,7 +440,7 @@
       const button = document.createElement("button"), words = document.createElement("span"), name = document.createElement("em"), count = document.createElement("b");
       button.type = "button"; button.className = "add-tile"; button.setAttribute("aria-pressed", String(on));
       name.textContent = who(p); count.textContent = p.units; words.append(name, count);
-      button.append(letter(who(p)), words);
+      button.append(arabic && /^[اأإآ]/.test(who(p)) ? face({ mark: USER }) : letter(who(p)), words);  // a lone alef reads as "!"
       button.addEventListener("click", press);
       return button;
     };
@@ -474,6 +478,7 @@
       const several = holders.length > 1 || holders[0]?.name;
       whose.textContent = [...holders.slice(0, 3).map((p) => several ? `${who(p)} ${p.count}` : p.units), held?.today].filter(Boolean).join(" · ");
       whose.hidden = !whose.textContent || !held.account;
+      if (ui.desk) mirror();
       if (!held || !action) return;
       const name = field("happened").value, value = name === "value", figure = counts(name), carded = people(name), named = carded || name === "price" || name === "lost" || value;
       get('[data-value="action"]').textContent = carded || name === "lost" ? `${action.chip} ${held.base}` : action.chip;
@@ -581,22 +586,38 @@
       amount.dispatchEvent(new Event("input", { bubbles: true }));
       amount.focus({ preventScroll: true });
     };
+    /* On the PC the chosen investment and what happened stay marked, and Save says what it sells. */
+    const mirror = () => {
+      list.querySelectorAll("[data-holding]").forEach((row) => { const facts = JSON.parse(row.dataset.holding); row.setAttribute("aria-pressed", String(!!held && (facts.key === held.key || facts.people.some((p) => p.key === held.key)))); });
+      board.querySelectorAll("[data-name]").forEach((chip) => chip.setAttribute("aria-pressed", String(chip.dataset.name === field("happened").value)));
+      if (field("happened").value) board.classList.remove("is-open");
+      const sale = held && field("happened").value === "sell" && field("counted").value && amount.value, save = get("[data-save-label]");
+      save.dataset.usual ??= save.textContent;
+      save.textContent = sale ? board.dataset.saveSale.replace("{n}", amount.value).replace("{name}", held.base) : save.dataset.usual;
+    };
     const pickHolding = (facts) => {
       if (held?.key !== facts.key) { field("happened").value = ""; field("into_id").value = ""; }
       held = { ...facts, base: facts.short };
       field("holding").value = facts.key;
-      const tile = (label, icon, press, rare) => {
+      const tile = (label, icon, press, rare, name = "") => {
         const button = document.createElement(typeof press === "string" ? "a" : "button");
         if (typeof press === "string") button.href = press; else { button.type = "button"; button.addEventListener("click", press); }
         const word = document.createElement("span"); word.textContent = label;
         button.className = rare ? "is-rare" : "";
+        if (name) button.dataset.name = name;
         button.append(face({ mark: icon }), word);
         return button;
       };
       board.replaceChildren(
-        ...facts.actions.map((name) => tile(name === "buy" && facts.account && facts.people.some((p) => p.plain !== "0") ? board.dataset.moreBuy : actions[name].label, actions[name].icon, () => act(name))),
+        ...facts.actions.map((name) => tile(name === "buy" && facts.account && facts.people.some((p) => p.plain !== "0") ? board.dataset.moreBuy : actions[name].label, actions[name].icon, () => act(name), false, name)),
         ...facts.links.map((link) => tile(link.label, link.icon, link.href)),
-        ...facts.rare.map((name) => tile(name === "own" && facts.account ? board.dataset.moreOwn : actions[name].label, actions[name].icon, () => act(name), true)));
+        ...facts.rare.map((name) => tile(name === "own" && facts.account ? board.dataset.moreOwn : actions[name].label, actions[name].icon, () => act(name), true, name)));
+      board.classList.remove("is-open");
+      if (ui.desk && facts.rare.length) {
+        const rest = tile(board.dataset.rest, DOTS, () => board.classList.add("is-open"));
+        rest.classList.add("is-rest");
+        board.append(rest);
+      }
       paint();
       step("act");
     };
@@ -674,7 +695,7 @@
     const lists = {
       cash: () => ({ items: cashChoices(), chosen: field("cash_account_id").value, name: "cash_account_id" }),
       broker: () => ({ items: brokers, chosen: field("broker_id").value, name: "broker_id" }),
-      to: () => ({ items: moves(), chosen: field("to_owner").value ? `=${field("to_owner").value}` : field("broker_id").value, pick: (item) => goes(item.id), add: (name) => goes(`=${name}`) }),
+      to: () => ({ ask: choices.dataset.askWhere, items: moves(), chosen: field("to_owner").value ? `=${field("to_owner").value}` : field("broker_id").value, pick: (item) => goes(item.id), add: (name) => goes(`=${name}`) }),
       into: () => ({ items: money.filter((a) => a.currency === held.currency), chosen: field("into_id").value, name: "into_id" })
     };
     form.addEventListener("click", (event) => {
@@ -683,12 +704,12 @@
       if (name === "own" || name === "stock") { step("own"); if (name === "stock") search.focus(); }
       else if (name === "act" || name === "new") step(name);
       else {
-        const { items, chosen, name: target, pick, add } = lists[name]();
-        ui.choose(name, { ask: get("[data-pane='pick'] [data-find]").placeholder, kind: "Account", items, first: [], chosen, add,
+        const { items, chosen, name: target, pick, add, ask: asks } = lists[name]();
+        ui.choose(name, { ask: asks || choices.dataset.askAccount, kind: "Account", items, first: [], chosen, add,
           pick: pick || ((item) => { field(target).value = item.id; show("pad"); paint(); }) });
       }
     });
-    form.addEventListener("input", () => { hint.hidden = true; tell(); });
+    form.addEventListener("input", () => { hint.hidden = true; if (ui.desk) mirror(); tell(); });
     field("date").addEventListener("change", tell);
     field("fees")?.addEventListener("input", tell);
     sheet.addEventListener("lightning:before-save", (event) => {

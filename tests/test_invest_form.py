@@ -161,7 +161,30 @@ def test_an_investment_added_by_hand_is_bought_in_the_same_form(phone, held):  #
     found = phone.get("/add/invest/find", params={"q": "neighbour"}).json()["found"]
     assert [(f["name"], f["actions"]) for f in found] == [("Neighbour's shop", ["buy", "own"])]
     assert not [f for f in phone.get("/add/invest/find", params={"q": "price reference"}).json()["found"] if "reference" in f["name"]]
-    page = phone.get(f"/investments/new?kind=buy&asset={asset.id}")
-    assert page.url.path == "/add/invest" and f'value="asset:{asset.id}@new"' in page.text
+    page = phone.post("/investments/assets/new?then=buy", data={"name": "Cousin's shop", "class_code": "STOCK", "symbol": "COUS", "currency": "EGP"})
+    made = next(a for a in c.assets.investments() if a.name == "Cousin's shop")
+    assert page.url.path == "/add/invest" and f'value="asset:{made.id}@new"' in page.text
     assert _save(phone, found[0]["key"], "buy", amount="100", units="2", broker_id=str(c.broker)).status_code == 200
     assert _units(c, asset.id) == D(2)
+
+
+def test_a_ticker_on_two_exchanges_stays_two_offers(c, monkeypatch):
+    c.account_flows.open_account("Broker", "BROKERAGE", "2026-09-01", "0")
+    rows = [{"ticker": "ABCX", "name": "Alpha Corp", "class_code": "STOCK", "mic": "XCAI", "currency": "EGP"},
+            {"ticker": "ABCX", "name": "Alpha Corp ADR", "class_code": "STOCK", "mic": "XNYS", "currency": "USD"}]
+    monkeypatch.setattr(add_invest, "instruments", lambda: rows)
+    assert [(f["key"], f["currency"]) for f in add_invest.find(c, "ABCX")["found"]] == [("catalog:ABCX@XCAI", "EGP"), ("catalog:ABCX@XNYS", "USD")]
+
+
+def test_a_foreign_sale_is_counted_in_its_own_pocket(c):
+    from fastapi.testclient import TestClient
+    from lightning.ui.web import create_app
+    broker = c.account_flows.open_account("Broker", "BROKERAGE", "2026-09-01", "0").id
+    pocket = c.accounts.add_pocket(broker, "USD")
+    c.fx.save("USD", DAY, "50")
+    stock = c.assets.create_investment("Pocket stock", "STOCK", "PCKT", mic="XNAS", currency="USD")
+    c.investments.add_holding(pocket.id, stock.id, 10, 100, DAY)
+    c.assets.set_price(stock.id, DAY, "12")
+    web, key = TestClient(create_app(c)), next(r for r in add_invest.context(c, {})["rows"] if r["short"] == "PCKT")["key"]
+    told = _said(web, key, "sell", counted="1", amount="5", fees="2")
+    assert told["total"] == "58" and told["left"] == "5 left" and _said(web, key, "sell", counted="1", amount="11")["over"] is True
